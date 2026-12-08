@@ -92,7 +92,7 @@ describe('ما كان يعد بالشريط يتبدّل معه', () => {
     // العدد من الإدارة (03/12/2026) — tests/partenaires-nombre.test.ts
     // الصفحة الأولى (07/12/2026): الشركاء في «شركاؤنا» (HomeShuraka)، بالعدد متاع الإدارة؛ اللي يخلّص (باك البانيير
     // موش مجّاني) قبل الأجدد، ويبان بشعارو حتّى بلا تصويرة — lib/ds/home-partners.ts
-    expect(read('app/[locale]/page.tsx')).toContain('{modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}')
+    expect(read('app/[locale]/page.tsx')).toContain('{modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} wall={wall} />}')
     expect(read('lib/ds/home-partners.ts')).toContain('.filter((r) => !!r.photo || r.featured || paying(r))')
   })
 })

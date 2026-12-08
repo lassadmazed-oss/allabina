@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import { metierIcon } from '@/components/ds/partenaires/metiers'
-import { HOME_PARTNERS_MIN, HOME_PARTNERS_PHONE } from '@/lib/ds/home-partners'
+import { HOME_PARTNERS_MIN, HOME_PARTNERS_PHONE, partnerInitials, wallRows } from '@/lib/ds/home-partners'
 import { fileImage, sizedFile } from '@/lib/file-image'
 import type { Dict, Locale } from '@/lib/i18n'
 import { isTrade, partnerSlug } from '@/lib/partners'
@@ -19,6 +19,9 @@ export type ShurakaCard = {
   logo: string | null
   featured: boolean
 }
+
+/** شعار في الجدار (lib/ds/home-partners.ts pickWallPartners): كلّ شريك منشور، بلا «مثال» */
+export type WallChip = { id: string; ref: string; name: string; trade: string; logo: string | null; featured: boolean }
 
 /** عرض البطاقة الحقيقي (partners-home.css): زوز في السطر حتّى 820، ومن بعد أربعة، والحاوية 1200 */
 export const SHURAKA_SIZES = '(max-width: 640px) calc(50vw - 23px), (max-width: 820px) calc(50vw - 36px), (max-width: 1240px) calc(25vw - 26px), 284px'
@@ -42,7 +45,7 @@ const latinWord = (name: string): [string, string] | null => {
  * صاحب المشروع (08/12، عبر الوكيل 4): البطاقات تطلع كي يوصلها السكرول وتترفع تحت الفأرة (data-animate / data-up متاع
  * runtime.ts، وبلا حركة لمن طلبها)؛ «كلّ الشركاء» زرّ غامق باين؛ و«عندك شركة؟» شريط في الآخر يفسّر وفيه زرّ ذهبي.
  */
-export default function HomeShuraka({ locale, t, cards }: { locale: Locale; t: Dict; cards: ShurakaCard[] }) {
+export default function HomeShuraka({ locale, t, cards, wall }: { locale: Locale; t: Dict; cards: ShurakaCard[]; wall: WallChip[] }) {
   const x = t.v4public.home
   const to = (p: string) => `/${locale}${p}`
   const few = cards.length < HOME_PARTNERS_MIN
@@ -125,6 +128,9 @@ export default function HomeShuraka({ locale, t, cards }: { locale: Locale; t: D
             </li>
           )}
         </ul>
+      </div>
+      {wall.length > 0 && <PartnerWall locale={locale} t={t} wall={wall} />}
+      <div className="container">
         {/* «عندك شركة؟»: كان رابط مسطّر تحت البطاقات، ولّى شريط يفسّر شنوّة تاخذ الشركة (نفس وعد /pro) */}
         <aside className="pn-banner" aria-labelledby="pn-banner-t" data-up>
           <span className="pn-banner-ic" aria-hidden="true">
@@ -154,5 +160,54 @@ export default function HomeShuraka({ locale, t, cards }: { locale: Locale; t: D
         </aside>
       </div>
     </section>
+  )
+}
+
+/**
+ * جدار الشعارات (صاحب المشروع 08/12/2026: «fill it with more logo data and add animations, something super nice»): صفّين
+ * يدورو بلا ما يوفاو، كلّ واحد في اتّجاه، على عرض الصفحة الكلّ. الحركة متاع runtime.ts ([data-loop]): ينسخ الصفّ حتّى
+ * يغطّي العرض (النسخ aria-hidden وبلا تاب)، ما يدورش كان كي يبان، يبطى تحت الفأرة حتّى يكاد يوقف باش الشعار يتنزل،
+ * والسكرول يزيدو شويّة؛ ولمن طلب بلا حركة ما يدورش (وهنا يولّي يتسكرول باليد). كلّ شعار ← صفحة الشريك. يطلع كي يوصلو
+ * السكرول (data-reveal): الصفّ الأوّل من جنب والثاني من الجنب الآخر. الطول ثابت (الشعار بعرضو وطولو): الصفحة ما تتحرّكش.
+ */
+function PartnerWall({ locale, t, wall }: { locale: Locale; t: Dict; wall: WallChip[] }) {
+  const to = (p: string) => `/${locale}${p}`
+  const { rows, echo } = wallRows(wall)
+  return (
+    <div className="pn-wall" data-reveal>
+      {rows.map((row, r) => {
+        const copy = echo && r === 1
+        return (
+          <div className={`pn-wall-row pn-wall-row--${r === 0 ? 'a' : 'b'}${copy ? ' pn-wall-row--echo' : ''}`} key={r} aria-hidden={copy || undefined}>
+            <div className="pn-wall-track" data-loop={r === 0 ? '30' : '24'} data-dir={r === 0 ? '1' : '-1'}>
+              {row.map((c) => (
+                <Link
+                  key={c.id}
+                  className={`pn-chip${c.featured ? ' pn-chip--star' : ''}`}
+                  href={to(`/partenaires/${partnerSlug(c.ref)}`)}
+                  dir={locale === 'ar' ? 'rtl' : 'ltr'}
+                  tabIndex={copy ? -1 : undefined}
+                >
+                  <span className="pn-chip-logo">
+                    {c.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- الشعار من /api/files
+                      <img src={sizedFile(c.logo, 160)} width={56} height={56} alt="" loading="lazy" decoding="async" />
+                    ) : (
+                      <b className="pn-chip-ini" aria-hidden="true">
+                        {partnerInitials(c.name)}
+                      </b>
+                    )}
+                  </span>
+                  <span className="pn-chip-txt">
+                    <b dir="auto">{c.name}</b>
+                    <small>{isTrade(c.trade) ? t.partners.trades[c.trade] : c.trade}</small>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }

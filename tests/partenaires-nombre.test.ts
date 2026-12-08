@@ -26,7 +26,7 @@ describe('عدد الشركاء في الصفحة الأولى من الإدار
     // 07/12/2026: «شركاء اللَّبنة» (الشعارات تحت الفريق) تلمّ في «شركاؤنا»، القسم الثاني (components/ds/home/HomeShuraka.tsx).
     // نفس العدد متاع الإدارة، في حدود 8 بطاقات (أربعة في السطر، زوز سطور) — homePartnersLimit
     const page = read('app/[locale]/page.tsx')
-    expect(page).toContain('{modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}')
+    expect(page).toContain('{modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} wall={wall} />}')
     expect(page).toContain('homePartnersLimit(modelSettings.partners_count)')
     expect(page).not.toContain('.slice(0, 12)')
     expect([0, -3, 3, 8, 12, 40].map(homePartnersLimit)).toEqual([0, 0, 3, 8, 8, 8])

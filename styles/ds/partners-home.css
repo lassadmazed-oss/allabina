@@ -95,3 +95,61 @@
   :where(.ds) .pn-join-ic img, :where(.ds) .pn-ph--icon img { width: 56px; height: 56px; }
   :where(.ds) .pn-body--nologo { padding-top: 10px; }
 }
+
+/* جدار الشعارات تحت البطاقات (صاحب المشروع 08/12/2026: «fill it with more logo data and add animations»): صفّين على عرض
+   الصفحة يدورو كلّ واحد في اتّجاه (runtime.ts [data-loop] يحرّك transform)، والأطراف تذوب. الطول ثابت: الصفحة ما تتحرّكش. */
+:where(.ds) .pn-wall {
+  position: relative; display: grid; gap: 6px; margin-top: 30px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+:where(.ds) .pn-wall-row { overflow: hidden; padding-block: 8px 12px; direction: ltr; } /* ltr: الصفّ يبدا من اليسار */
+:where(.ds) .pn-wall-track { display: flex; gap: 14px; width: max-content; direction: ltr; }
+:where(.ds) .pn-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 12px; height: 76px; padding-inline: 10px 22px; border-radius: 20px;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 12px 24px -20px rgba(20, 23, 26, .5); color: var(--ink); text-decoration: none;
+  transition: transform .45s var(--ease-out), border-color .3s, box-shadow .45s var(--ease-out);
+}
+:where(.ds) .pn-chip:hover { transform: translateY(-4px); border-color: var(--yellow); box-shadow: 0 20px 30px -22px rgba(20, 23, 26, .6); }
+:where(.ds) .pn-chip:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+:where(.ds) .pn-chip-logo {
+  flex: none; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 14px;
+  background: #fff; box-shadow: inset 0 0 0 1px rgba(20, 23, 26, .08);
+}
+:where(.ds) .pn-chip-logo img { width: 100%; height: 100%; object-fit: contain; transition: transform .5s var(--ease-out); }
+:where(.ds) .pn-chip:hover .pn-chip-logo img { transform: scale(1.08); }
+/* بلا شعار: حروف الاسم، أصفر على غامق كيما اللوغو */
+:where(.ds) .pn-chip-ini {
+  display: grid; place-items: center; width: 100%; height: 100%; background: var(--ink); color: var(--yellow);
+  font-family: var(--font-head); font-weight: 700; font-size: 22px; letter-spacing: .04em; line-height: 1;
+}
+:where(.ds) .pn-chip-txt { display: grid; gap: 1px; min-width: 0; max-width: 210px; }
+:where(.ds) .pn-chip-txt b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--font-head); font-weight: 600; font-size: 15px; line-height: 1.4; }
+:where(.ds) .pn-chip-txt small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+/* المميّز: إطار أصفر ونجمة قدّام المهنة */
+:where(.ds) .pn-chip--star { border-color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow), 0 12px 24px -20px rgba(20, 23, 26, .5); }
+:where(.ds) .pn-chip--star:hover { box-shadow: inset 0 0 0 1px var(--yellow), 0 20px 30px -22px rgba(20, 23, 26, .6); }
+:where(.ds) .pn-chip--star small::before { content: '★'; margin-inline-end: 5px; color: #D9A400; }
+/* يطلع كي يوصلو السكرول: الصفّ الأوّل من اليمين والثاني من اليسار، كلّ واحد في اتّجاه دورانو (translate، موش transform
+   اللي يحرّكو runtime.ts)؛ الصفّ overflow: hidden، فما يخرج شيء على جنب الصفحة */
+.anim-ready :where(.ds) .pn-wall-track { transition: translate 1.3s var(--ease-out), opacity 1s var(--ease-out); }
+.anim-ready :where(.ds) .pn-wall-row--b .pn-wall-track { transition-delay: .14s; }
+.anim-ready :where(.ds) .pn-wall:not(.is-in) .pn-wall-row--a .pn-wall-track { opacity: 0; translate: 140px 0; }
+.anim-ready :where(.ds) .pn-wall:not(.is-in) .pn-wall-row--b .pn-wall-track { opacity: 0; translate: -140px 0; }
+@media (max-width: 640px) {
+  :where(.ds) .pn-wall { gap: 2px; margin-top: 22px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+  :where(.ds) .pn-wall-track { gap: 10px; }
+  :where(.ds) .pn-chip { height: 62px; gap: 10px; padding-inline: 8px 16px; border-radius: 16px; }
+  :where(.ds) .pn-chip-logo { width: 46px; height: 46px; border-radius: 12px; }
+  :where(.ds) .pn-chip-ini { font-size: 18px; }
+  :where(.ds) .pn-chip-txt { max-width: 150px; }
+  :where(.ds) .pn-chip-txt b { font-size: 13.5px; }
+  :where(.ds) .pn-chip-txt small { font-size: 11.5px; }
+}
+/* بلا حركة: الصفّ ما يدورش ويتسكرول باليد، بلا النسخ وبلا الصفّ الثاني كي يعاود الأوّل */
+@media (prefers-reduced-motion: reduce) {
+  :where(.ds) .pn-wall-row { overflow-x: auto; scrollbar-width: thin; }
+  :where(.ds) .pn-wall-track { transform: none !important; }
+  :where(.ds) .pn-wall-row--echo, :where(.ds) .pn-wall-track > [aria-hidden='true'] { display: none; }
+  :where(.ds) .pn-chip, :where(.ds) .pn-chip-logo img { transition: none; }
+}

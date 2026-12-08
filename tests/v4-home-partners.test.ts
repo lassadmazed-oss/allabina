@@ -1,6 +1,17 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { HOME_PARTNERS_DESKTOP, HOME_PARTNERS_MIN, HOME_PARTNERS_PHONE, homePartnersLimit, pickHomePartners, type HomePartnerRow } from '@/lib/ds/home-partners'
+import {
+  HOME_PARTNERS_DESKTOP,
+  HOME_PARTNERS_MIN,
+  HOME_PARTNERS_PHONE,
+  HOME_WALL_MAX,
+  homePartnersLimit,
+  partnerInitials,
+  pickHomePartners,
+  pickWallPartners,
+  wallRows,
+  type HomePartnerRow,
+} from '@/lib/ds/home-partners'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 
@@ -54,7 +65,7 @@ describe('شكون يبان في «شركاؤنا»', () => {
     expect(pickHomePartners(rows, cover, homePartnersLimit(5))).toHaveLength(5)
     expect(pickHomePartners(rows, cover, homePartnersLimit(0))).toHaveLength(0)
     expect([HOME_PARTNERS_DESKTOP, HOME_PARTNERS_PHONE, HOME_PARTNERS_MIN]).toEqual([8, 6, 4])
-    expect(HOME).toContain('{modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}')
+    expect(HOME).toContain('{modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} wall={wall} />}')
   })
 })
 
@@ -96,7 +107,7 @@ describe('البطاقة كيما التصميم (#shuraka)', () => {
     expect(CARD).toContain('const few = cards.length < HOME_PARTNERS_MIN')
     expect(CARD).toMatch(/\{few && \(\s*<li data-up[^>]*>\s*<Link className="pn-card pn-card--join"/)
     expect(CARD).not.toContain('pn-foot')
-    expect(CARD).toMatch(/<\/ul>\s+\{\/\*[^*]*\*\/\}\s+<aside className="pn-banner" aria-labelledby="pn-banner-t" data-up>/)
+    expect(CARD).toMatch(/<div className="container">\s+\{\/\*[^*]*\*\/\}\s+<aside className="pn-banner" aria-labelledby="pn-banner-t" data-up>/)
   })
 
   it('أربعة في السطر في الحاسوب، زوز في التليفون؛ السابع والثامن يتخبّاو في التليفون', () => {
@@ -117,6 +128,79 @@ describe('البطاقة كيما التصميم (#shuraka)', () => {
     for (const line of CSS.split('\n')) {
       if (/^\s*[.#a-z][^{]*\{/.test(line) && !line.trim().startsWith('@')) expect(line, line).toContain(':where(.ds)')
     }
+  })
+})
+
+describe('جدار الشعارات تحت البطاقات (صاحب المشروع 08/12/2026: «fill it with more logo data and add animations»)', () => {
+  const many = (n: number) => Array.from({ length: n }, (_, i) => row(`frn-${String(i + 1).padStart(4, '0')}`))
+
+  it('كلّ شريك منشور، حتّى المجّاني بلا تصويرة؛ بلا «مثال»؛ بنفس الترتيب', () => {
+    const rows = [
+      row('frn-0001', { cover: null }),
+      row('frn-0002', { company_name: 'بيت الأبواب (مثال)', featured: true }),
+      row('frn-0003', { is_free: false, pack_sort: 2 }),
+      row('frn-0004', { featured: true, is_free: false }),
+    ]
+    expect(refs(pickWallPartners(rows))).toEqual(['frn-0004', 'frn-0003', 'frn-0001'])
+  })
+
+  it('أقلّ من 3 ← بلا جدار؛ وفي حدود 48', () => {
+    expect(pickWallPartners(many(2))).toEqual([])
+    expect(pickWallPartners(many(3))).toHaveLength(3)
+    expect(pickWallPartners(many(60))).toHaveLength(HOME_WALL_MAX)
+    expect(HOME_WALL_MAX).toBe(48)
+  })
+
+  it('من 10 وفوق: صفّين مختلفين واحد بواحد؛ تحت 10: الثاني يعاود الأوّل بالمقلوب (echo)', () => {
+    const ten = wallRows(many(10))
+    expect(ten.echo).toBe(false)
+    expect(refs(ten.rows[0])).toEqual(['frn-0001', 'frn-0003', 'frn-0005', 'frn-0007', 'frn-0009'])
+    expect(refs(ten.rows[1])).toEqual(['frn-0002', 'frn-0004', 'frn-0006', 'frn-0008', 'frn-0010'])
+    const seven = wallRows(many(7))
+    expect(seven.echo).toBe(true)
+    expect(refs(seven.rows[1])).toEqual(refs(seven.rows[0]).reverse())
+  })
+
+  it('بلا شعار ← حروف الاسم: حرف بالعربي، زوز باللاتيني، بلا «مكتب» و«ال» و«(تجربة)»', () => {
+    expect(partnerInitials('مكتب العمارة المتوسّطية (تجربة)')).toBe('ع')
+    expect(partnerInitials('بنك السكن الأهلي')).toBe('ب')
+    expect(partnerInitials('Bureau Dar Architecture (test)')).toBe('DA')
+    expect(partnerInitials("Bureau L'Équerre")).toBe('É')
+    expect(partnerInitials('Fatiska')).toBe('F')
+  })
+
+  it('الصفحة: نفس الدليل، والجدار بين البطاقات و«عندك شركة؟»', () => {
+    expect(HOME).toContain('const wall: WallChip[] = pickWallPartners(directory).map((x) => ({')
+    expect(CARD).toMatch(/<\/ul>\s+<\/div>\s+\{wall\.length > 0 && <PartnerWall locale=\{locale\} t=\{t\} wall=\{wall\} \/>\}\s+<div className="container">/)
+  })
+
+  it('صفّين يدورو كلّ واحد في اتّجاه (runtime.ts [data-loop])، كلّ شعار ← صفحة الشريك، والصفّ اللي يعاود مخبّي', () => {
+    expect(CARD).toContain('<div className="pn-wall" data-reveal>')
+    expect(CARD).toContain(`<div className="pn-wall-track" data-loop={r === 0 ? '30' : '24'} data-dir={r === 0 ? '1' : '-1'}>`)
+    expect(CARD).toContain("className={`pn-chip${c.featured ? ' pn-chip--star' : ''}`}")
+    expect(CARD.match(/href=\{to\(`\/partenaires\/\$\{partnerSlug\(c\.ref\)\}`\)\}/g)).toHaveLength(2)
+    expect(CARD).toContain('aria-hidden={copy || undefined}')
+    expect(CARD).toContain('tabIndex={copy ? -1 : undefined}')
+    expect(CARD).toContain('{partnerInitials(c.name)}')
+    // الشعار بعرضو وطولو: الصفحة ما تتحرّكش كي يتحمّل
+    expect(CARD).toContain('<img src={sizedFile(c.logo, 160)} width={56} height={56} alt="" loading="lazy" decoding="async" />')
+    expect(read('lib/ds/runtime.ts')).toContain("const loops = $$('[data-loop]')")
+  })
+
+  it('CSS: طول ثابت، الدخول بـtranslate (موش transform متاع runtime)، وبلا حركة ← يتسكرول باليد بلا النسخ', () => {
+    expect(CSS).toContain('height: 76px;')
+    expect(CSS).toContain('.anim-ready :where(.ds) .pn-wall:not(.is-in) .pn-wall-row--a .pn-wall-track { opacity: 0; translate: 140px 0; }')
+    expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s+:where\(\.ds\) \.pn-wall-row \{ overflow-x: auto;/)
+    expect(CSS).toContain(":where(.ds) .pn-wall-row--echo, :where(.ds) .pn-wall-track > [aria-hidden='true'] { display: none; }")
+    expect(CSS).toContain(':where(.ds) .pn-wall-track { transform: none !important; }')
+  })
+
+  it('بذرة التجربة: القاعدة المحلّية وحدها، بلا طريقة للتجاوز، أسماء «(تجربة)»', () => {
+    const seed = read('scripts/seed-partners-wall.mjs')
+    expect(seed).toContain("if (host !== '127.0.0.1' && host !== 'localhost') {")
+    expect(seed).not.toMatch(/ALLOW_REMOTE|production/)
+    expect(seed).toContain("const MARK = '(تجربة)'")
+    expect(seed).toContain("process.loadEnvFile('.env.local')")
   })
 })
 

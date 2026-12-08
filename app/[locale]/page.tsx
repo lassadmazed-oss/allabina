@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
-import HomeShuraka, { type ShurakaCard } from '@/components/ds/home/HomeShuraka'
+import HomeShuraka, { type ShurakaCard, type WallChip } from '@/components/ds/home/HomeShuraka'
 import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs, { HomeLbinaPromo } from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomePhasesDs, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
-import { homePartnersLimit, pickHomePartners } from '@/lib/ds/home-partners'
+import { homePartnersLimit, pickHomePartners, pickWallPartners } from '@/lib/ds/home-partners'
 import { partnerIn } from '@/lib/french-text'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { publicAds, publicBanners, publicCatalogue, publicChoiceCategories, publicDirectory, publicGovernorates, publicLbina, publicModelSettings } from '@/lib/public-cache'
@@ -76,6 +76,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       featured: x.featured,
     }
   })
+  // جدار الشعارات تحت البطاقات (08/12/2026): كلّ شريك منشور، نفس الدليل، بلا «مثال»
+  const wall: WallChip[] = pickWallPartners(directory).map((x) => ({
+    id: x.supplier_id,
+    ref: x.ref,
+    name: partnerIn(locale, x).company_name,
+    trade: x.trade,
+    logo: x.logo_media_id ? `/api/files/partner/${x.logo_media_id}` : null,
+    featured: x.featured,
+  }))
 
   return (
     <>
@@ -88,7 +97,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <div className="ds">
         <main id="main">
           <HomeHero locale={locale} calc={t.v4public.calc.homeCta} />
-          {modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}
+          {modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} wall={wall} />}
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           {showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}
           {/* صاحب المشروع 08/12/2026 («get them back but put them in the bottom»): الثلاثة رجعو في آخر الصفحة */}
