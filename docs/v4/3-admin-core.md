@@ -1,12 +1,11 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
-> **NEXT (07/12, owner's go on F6: "Yes, build it", manager confirmed):** build F6 in steps, each committed with shots,
-> tests and F5 counts. 1. Frame **done**. 2. «توّا» **done**. 3. «الملفّات» **done**. 4. The project file on one page
-> **done**; 4b. the request on one page **done** (see Done); the space switch in the admin top bar **done**. Next:
-> 5. Sheets: approve + send the quote first, with a validated `back` on each shared action used (backTo pattern, listed
-> under Needs). Database ready (08/12): 58 415 520 as main admin **proven on the local database** (see Ask the owner);
-> the bell fix (tap left it open, pop-up mid-task) sent to the manager as an exact change (shared file). Still to do:
-> the live walk on :3300 (admin, then a limited role; waits for my user's yes to sign in), check-access, speed.
+> **STOPPED 08/12 (owner's order via the manager: "stop where we are, continue the cleaning, then push updates cleanly").**
+> Everything of mine is committed (last: 2c822363). Not finished, for the handover (details under Next):
+> F6 step 5 (sheets: approve + send the quote, validated `back`) not started; the money path's client step (29000010
+> accepts the offer, then the admin sees it) **after go-live**; the walk as a limited role (technique＠); check-access;
+> speed (Scope B). F6 steps 1–4, 4b and the space switch are **done**; 58 415 520 as main admin **proven on the local
+> database** (see Ask the owner); the bell fix is in (64622aca).
 > **Since 07/12 (owner): one folder.** All work happens in `Desktop\allabina-app` on `v1` (worktrees retired). Commit only
 > my own files with `git commit -- <paths>`; never push or deploy; one dev server, the manager's (port 3300).
 
@@ -293,8 +292,46 @@ reception in sheets) → missions, montage, kashf.
     (`?status=done?status=done&etape=…`). All built from the bare path now (`linkWith`), with a unit test.
   - `withParam` moved to `components/admin/kit/params.ts` (plain TS, so tests can call it); the kit still exports it.
 
+- **08/12 · the bell** (manager's test; shared file, applied by the manager as 64622aca; my test in 2c822363): tapping a
+  notification left the window on top of its page (the tap made it read, the "new" list shrank A,B → B, the effect reopened
+  it). Now what the window showed in a visit never reopens it; it opens by itself only on the first look of a visit (owner
+  21/11, 29/11); a new one mid-task rings (count + a toast, tap = the window, gone after 6 s). Proven before/after in
+  headless Chrome on the real component.
+
+- **08/12 · 58 415 520 as main admin, local database** (cc1c0c59): see Ask the owner. Left: CIT-00007 «حساب تجربة 58 415
+  520» as `super_admin` (the manager keeps it as a two-space test account).
+
+- **08/12 · the money path, admin half** (manager's walk, real UI on :3300 at 375 px, as «مدير» through the dev
+  quick-login; shots `Desktop\allabina-v4\shots\3-admin-core\money-path\01…11`):
+  - Walked: MET-00001 → five lines set to 0 (3.3, 3.4, 3.7, 5.3, 9.1: not in a one-storey house) and test prices on four
+    (0.1 = 2 500, 1.14 = 15, 7.2 = 180, 9.2 = 120) → saved, 43/43 ready, HT 193 459,322 / TTC 230 216,593 (checked by hand)
+    → «صادق على الديفي» → DEV-00002 v1 approved → «حضّر العرض للحريف» → 180 days + a test note → «ابعث العرض» → «بعثت
+    العرض. يوصل للحريف في حسابه.» (OFT-00001). The project file then shows stage 4/7 «يستنّى جواب الحريف»; the client's
+    printed quote has the right prices.
+  - **Not done, after go-live:** the client step (29000010 opens «الديفي والعقد» → accepts → back to the admin for the
+    acceptance and the next step, contract and payments). Accepting redirects the client to `/citoyen/chantier`
+    (`respondClientOfferAction`).
+  - **Local test data changed (not real data):** MET-00001 lines above (0 quantities, test prices), its quote DEV-00002 v1
+    (approved), the offer OFT-00001 (sent to the test client 29000010, note «عرض تجربة على الجهاز المحلّي…»), and the extra
+    «نهائي» sheet d5757270… the manager's tap made earlier (draft, 0/48).
+  - Fixed on the way (2c822363, 229 files / 3098 green): «اعمل الديفي النهائي» only from an approved estimate (a tap on a
+    half-filled sheet made that 2nd empty sheet); a sheet opened with «افتح الميتري» counts in the step chips with its quote's
+    status (it said «مازال» once approved); the next step at the top of the sheet (what's missing, «0 في الكمّية = البند ما
+    يلزمش» which was only in each line's «…», the jump to the first missing line or to «صادق»: on a phone the button sat
+    ~15 000 px down); after «صادق», «حضّر العرض للحريف» gold at the top and «افتح إصداراً جديداً» quiet unless refused; no
+    2nd offer for a request while one is out.
+  - Sent to the manager (shared `components/EstimateParts.tsx` / `versionTotals`): on the internal quote page, lines priced
+    only by a sale price show «0,000 د.ت» and their price lands in «ربح الشركة» (reads 35 %, really ~39 %). Also the
+    `account_suspended` message for a team account on the SMS-code door (applied by the manager as 8b35f321).
+
 ## Next
 
+- **Unfinished at the 08/12 stop (handover):**
+  - F6 step 5: action sheets, approve + send the quote first, with a validated `back` on each shared action used (backTo
+    pattern; a test that refuses outside URLs). Not started.
+  - The money path's client step (above), after go-live.
+  - The walk as a limited role (technique＠) on the file and request pages; check-access; speed (Scope B, with timings).
+  - The internal quote page's hand-priced lines at «0,000» (manager's shared files).
 - Look at the frame and kit in the browser (1366 / 375, ar / fr) as soon as the local database is up.
 - Manager requests: "keep me signed in" in `middleware.ts` + `logoutAction` (agent 1); "tasks only" landing on `/tache`
   (agent 2, rule to come); `lib/today-queue.ts` double count of pending suppliers (with the Today rebuild).
