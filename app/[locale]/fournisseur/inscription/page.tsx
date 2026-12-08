@@ -4,7 +4,6 @@ import { type WizardPack } from '@/components/CompanyWizard'
 import CompanySignupView from '@/components/ds/auth/CompanySignupView'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell, { errsOf } from '@/components/ds/auth/AuthShell'
-import { SiteArt } from '@/components/ds/auth/AuthArt'
 import { Ic3d } from '@/components/ds/parts'
 import LaunchOfferCard from '@/components/LaunchOfferCard'
 import PackBenefits from '@/components/PackBenefits'
@@ -157,9 +156,9 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
       />
     )
   }
-  // الزائر، في إطار connexion.html (07/12/2026): الفورمولار في العمود والحضيرة على جنب — نفس الخانات والفعل
+  // الزائر، في إطار الدخول (AuthShell، كارت واحد في الوسط) — نفس الخانات والفعل
   return (
-    <AuthShell locale={locale} flow="signup" art={<SiteArt locale={locale} />}>
+    <AuthShell locale={locale} flow="signup">
       <section className="ax-view" data-view="company" data-root aria-labelledby="v-company-h">
         <span className="ax-badge-ic" aria-hidden="true">
           <Ic3d name="shop" size={64} eager />

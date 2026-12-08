@@ -14,16 +14,23 @@ const PHONE_LOGIN = read('lib/phone-login.ts')
 
 /** الدخول والتسجيل على طريقة مزاد — صاحب المشروع، 03/12/2026: «حتى ليتاب نتاع لا كرياسيون دو كونت نحبها كيما مزاد» */
 describe('شاشة الدخول والتسجيل', () => {
-  it('تصويرة على جنب (فوق في التليفون) والكارت على الجنب الآخر؛ النقاط حاجات موجودة، بلا أرقام', () => {
+  it('كارت واحد في الوسط، بلا رسمة على جنب؛ النقاط حاجات موجودة، بلا أرقام', () => {
     // النقاط الثلاثة (PhoneDoor): حاجات موجودة، بلا أرقام
     expect(ar.authScreen.points).toHaveLength(3)
     for (const p of [...ar.authScreen.points, ...fr.authScreen.points]) expect(p.title + p.body).not.toMatch(/\d{3,}/)
     // ما بقاتش شاشة على AuthScreen (07/12/2026): التسجيل بكلمة السرّ، «نسيت كلمة السرّ» والشريك زادة في إطار التصميم
     expect(existsSync('components/AuthScreen.tsx')).toBe(false)
-    // الدخول، «أنشئ حسابك»، الكود والإيميل: إطار التصميم — الفورمولار في عمود، والرسمة على جنب (aria-hidden)
+    // 08/12/2026 (صاحب المشروع: «no need for the side animation thing, simple center look and compact clean look»):
+    // الدخول والتسجيل الكلّ في كارت واحد في الوسط — الرسمة اللي على جنب (AuthArt) وحركتها في AuthRuntime تنحّاو
+    expect(SHELL).toContain('<div className="ax ax--one">')
     expect(SHELL).toContain('<main className="ax-main" id="ax-main">')
-    expect(SHELL).toContain('{art}')
-    expect(read('components/ds/auth/AuthArt.tsx')).toContain('<aside className="ax-art st" data-art="site" aria-hidden="true">')
+    expect(SHELL).toContain("import '@/styles/v4/auth-center.css'")
+    expect(SHELL).not.toContain('{art}')
+    expect(existsSync('components/ds/auth/AuthArt.tsx')).toBe(false)
+    expect(read('components/ds/auth/AuthRuntime.tsx')).not.toContain('ax-art')
+    expect(read('styles/v4/auth-center.css')).toContain(':where(.ds-c-auth) .ax--one .ax-main {')
+    // حسابات التجربة (جهاز التطوير) تحت الكارت، صغار
+    expect(read('app/[locale]/connexion/page.tsx')).toContain('<AuthShell locale={locale} flow="login" after={quick}>')
     for (const f of [
       'app/[locale]/connexion/page.tsx',
       'app/[locale]/citoyen/entrer/page.tsx',

@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 import Turnstile from '@/components/Turnstile'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell, { AxAlert, AxFlash, SignupSteps, flashOk } from '@/components/ds/auth/AuthShell'
-import { BadgeArt } from '@/components/ds/auth/AuthArt'
 import AxSubmit from '@/components/ds/auth/AxSubmit'
 import { Ic3d, pick } from '@/components/ds/parts'
 import { resendPhoneCodeAction, verifyPhoneCodeAction } from '@/lib/actions/phone-code'
@@ -47,7 +46,6 @@ export default async function CodePage({ params, searchParams }: { params: Promi
       locale={locale}
       flow="signup"
       steps={<SignupSteps locale={locale} at={2} />}
-      art={<BadgeArt locale={locale} state="wait" done={6} name={L('حسابك الجديد', 'Votre nouveau compte')} tel={`+216 ${masked}`} />}
       toast={flashOk(t, sp.ok)}
     >
       {/* 2 · الكود */}

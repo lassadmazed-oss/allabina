@@ -202,17 +202,6 @@ export default function CompanyWizard({
     if (code !== 'fournisseur') window.setTimeout(() => move(2), 220)
   }
 
-  // الرسمة على جنب (CompanySignupView) تشعل خطوة بخطوة: الحلقة، كارت لكلّ خطوة، و«خطوة 2 من 3»
-  useEffect(() => {
-    const art = document.querySelector<HTMLElement>('.cw-art')
-    if (!art) return
-    art.style.setProperty('--p', (step / 3).toFixed(3))
-    art.classList.toggle('is-ready', step === 3)
-    art.querySelectorAll('.st-chip').forEach((c, i) => c.classList.toggle('is-on', i < step))
-    const say = art.querySelector('[data-cw-state]')
-    if (say) say.textContent = L(`خطوة ${step} من 3`, `Étape ${step} sur 3`)
-  }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
-
   // الغلاف والشعار: يتصغّرو هنا، ويقعدو في الذاكرة حتّى البعث
   const [logo, setLogo] = useState<Photo | null>(null)
   const [cover, setCover] = useState<Photo | null>(null)

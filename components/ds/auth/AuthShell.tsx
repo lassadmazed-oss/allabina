@@ -7,11 +7,15 @@ import '@/styles/ds/style.css'
 import '@/styles/ds/auth.css'
 import '@/styles/ds/picker.css'
 import '@/styles/ds-b4.css'
+import '@/styles/v4/auth-center.css'
 import { iconHref } from '@/components/ds/sprite-url'
 
 /**
- * الإطار متاع connexion.html وinscription.html كيما هو (07/12/2026): الرأس (العلامة و«رجوع للموقع»)، العمود متاع
- * الفورمولار (المراحل، المسرح، الأسفل: «تحتاج معاونة؟» و«فضاء المحترفين»)، الرسمة على جنب، والتوست.
+ * الإطار متاع الدخول والتسجيل. 08/12/2026 (صاحب المشروع: «the login should be simpler, no need for the side animation
+ * thing, simple center look and compact clean look»): كارت واحد في الوسط — العلامة و«رجوع للموقع» فوق، المراحل،
+ * المسرح (الفورمولار)؛ تحت الكارت «تحتاج معاونة؟» و«فضاء المحترفين»، و`after` (أزرار حسابات التجربة على جهاز التطوير).
+ * الرسمة اللي كانت على جنب (والحركة متاعها في AuthRuntime) تنحّات. الشكل في styles/v4/auth-center.css (auth.css منقول
+ * من التصميم، ما يتبدّلش).
  *
  * «رجوع للموقع» هو فلاش الرجوع متاع الموقع (components/BackArrow.tsx): يرجّع للصفحة اللي قبلها بمنطق التطبيق، وإلّا
  * للأولى — والفلاش الطاير متاع صفحات الدخول يتخبّى هنا (ds-b4.css)، باش ما يقعدوش زوز «رجوع».
@@ -19,18 +23,19 @@ import { iconHref } from '@/components/ds/sprite-url'
 export default function AuthShell({
   locale,
   flow,
-  art,
   steps,
   toast,
+  after,
   children,
 }: {
   locale: Locale
   flow: 'login' | 'signup'
-  art: React.ReactNode
   /** مراحل التسجيل (inscription.html) */
   steps?: React.ReactNode
   /** رسالة «تمّ» تطلع في التوست كي تتحلّ الصفحة */
   toast?: string
+  /** تحت الكارت، صغير: أزرار حسابات التجربة (جهاز التطوير وحدو) */
+  after?: React.ReactNode
   children: React.ReactNode
 }) {
   const L = pick(locale)
@@ -41,50 +46,48 @@ export default function AuthShell({
         <a className="skip-link" href="#ax-main">
           {L('انزل للفورمولار', 'Aller au formulaire')}
         </a>
-        <div className="ax">
-          <header className="ax-top">
-            <Link className="brand" href={`/${locale}`} aria-label={L(`${BRAND_AR} — الصفحة الرئيسية`, 'AL LABINA — Accueil')}>
-              <svg className="brand-mark" aria-hidden="true">
-                <use href={iconHref('logo')} />
-              </svg>
-              <span className="brand-text">
-                <span className="brand-ar">{BRAND_AR}</span>
-                <span className="brand-en">AL LABINA</span>
-              </span>
-            </Link>
-            <BackArrow label={L('رجوع للموقع', 'Retour au site')} text className="ax-back">
-              <svg className="i" aria-hidden="true">
-                <use href={iconHref('arrow')} />
-              </svg>
-              <span>{L('رجوع للموقع', 'Retour au site')}</span>
-            </BackArrow>
-          </header>
-
+        <div className="ax ax--one">
           <main className="ax-main" id="ax-main">
+            <header className="ax-top">
+              <Link className="brand" href={`/${locale}`} aria-label={L(`${BRAND_AR} — الصفحة الرئيسية`, 'AL LABINA — Accueil')}>
+                <svg className="brand-mark" aria-hidden="true">
+                  <use href={iconHref('logo')} />
+                </svg>
+                <span className="brand-text">
+                  <span className="brand-ar">{BRAND_AR}</span>
+                  <span className="brand-en">AL LABINA</span>
+                </span>
+              </Link>
+              <BackArrow label={L('رجوع للموقع', 'Retour au site')} text className="ax-back">
+                <svg className="i" aria-hidden="true">
+                  <use href={iconHref('arrow')} />
+                </svg>
+                <span>{L('رجوع للموقع', 'Retour au site')}</span>
+              </BackArrow>
+            </header>
             {steps}
             <div className="ax-stage" data-stage>
               {children}
             </div>
-            <footer className="ax-foot">
-              <span className="ax-help">
-                <span className="ax-tile ax-tile--s" aria-hidden="true">
-                  <Ic3d name="headset" size={33} eager />
-                </span>
-                {L('تحتاج معاونة؟', 'Besoin d’aide ?')}{' '}
-                <a href={companyPhoneHref()} dir="ltr">
-                  {companyPhoneLabel()}
-                </a>
-              </span>
-              <Link className="ax-pro" href={`/${locale}/pro`}>
-                <span className="ax-tile ax-tile--s" aria-hidden="true">
-                  <Ic3d name="shop" size={33} eager />
-                </span>
-                {L('عندك شركة بناء؟', 'Vous avez une entreprise ?')} <b>{L('فضاء المحترفين', 'Espace pros')}</b>
-              </Link>
-            </footer>
           </main>
-
-          {art}
+          <footer className="ax-foot">
+            <span className="ax-help">
+              <span className="ax-tile ax-tile--s" aria-hidden="true">
+                <Ic3d name="headset" size={33} eager />
+              </span>
+              {L('تحتاج معاونة؟', 'Besoin d’aide ?')}{' '}
+              <a href={companyPhoneHref()} dir="ltr">
+                {companyPhoneLabel()}
+              </a>
+            </span>
+            <Link className="ax-pro" href={`/${locale}/pro`}>
+              <span className="ax-tile ax-tile--s" aria-hidden="true">
+                <Ic3d name="shop" size={33} eager />
+              </span>
+              {L('عندك شركة بناء؟', 'Vous avez une entreprise ?')} <b>{L('فضاء المحترفين', 'Espace pros')}</b>
+            </Link>
+          </footer>
+          {after && <div className="ax-after">{after}</div>}
         </div>
 
         <div className="ax-toast" role="status" aria-live="polite" data-toast={toast || undefined}>

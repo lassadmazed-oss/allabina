@@ -28,24 +28,6 @@ const M = {
     category: 'اختار الصنف.',
     resendIn: 'عاود ابعثو بعد',
     resend: 'عاود ابعثو',
-    ready: 'جاهز، اضغط «ادخل»',
-    phoneOk: 'النمرة صحيحة، باقي كلمة السرّ',
-    mailOk: 'الإيميل صحيح، باقي كلمة السرّ',
-    typeMail: 'اكتب الإيميل، وحضيرتك تشعل',
-    typePhone: 'اكتب نمرتك، وحضيرتك تشعل',
-    resetOk: 'صحيح، كمّل',
-    resetType: 'اكتب نمرتك ونرجّعولك حسابك',
-    busyLogin: 'نشعلو في الضو…',
-    busySend: 'نبعثو في الطلب…',
-    codeFull: 'الكود كامل…',
-    codeN: (n: number, of = 6) => `الكود: ${n} من ${of}`,
-    namePh: 'اسمك ولقبك',
-    wilPh: 'الولاية',
-    wallFull: 'الحيط كامل!',
-    wallMini: 'حجرات',
-    wall: 'حجرات في الحيط',
-    stamp: 'الكود',
-    since: 'ar-TN-u-nu-latn',
   },
   fr: {
     show: 'Afficher le mot de passe',
@@ -70,24 +52,6 @@ const M = {
     category: 'Choisissez la catégorie.',
     resendIn: 'Renvoyer dans',
     resend: 'Renvoyer',
-    ready: 'Prêt, appuyez sur « Entrer »',
-    phoneOk: 'Numéro correct, reste le mot de passe',
-    mailOk: 'E-mail correct, reste le mot de passe',
-    typeMail: 'Votre e-mail, et le chantier s’allume',
-    typePhone: 'Votre numéro, et le chantier s’allume',
-    resetOk: 'C’est bon, continuez',
-    resetType: 'Votre numéro, et on récupère votre compte',
-    busyLogin: 'On allume la lumière…',
-    busySend: 'Envoi en cours…',
-    codeFull: 'Code complet…',
-    codeN: (n: number, of = 6) => `Code : ${n} sur ${of}`,
-    namePh: 'Prénom et nom',
-    wilPh: 'Gouvernorat',
-    wallFull: 'Le mur est complet !',
-    wallMini: 'briques',
-    wall: 'briques dans le mur',
-    stamp: 'Le code',
-    since: 'fr-TN',
   },
 }
 
@@ -96,7 +60,7 @@ type Field = HTMLInputElement | HTMLSelectElement
 /**
  * auth.js متاع التصميم (07/12/2026) على صفحات الدخول والتسجيل والكود والإيميل: النمرة تتكتب «20 123 456»، الإيميل
  * والاسم يتعلّمو صحاح، العين متاع كلمة السرّ و«Caps Lock»، قوّة كلمة السرّ، «بالتليفون / بالإيميل»، «زيد إيميل»،
- * الشاشات (نسيت كلمة السرّ ← رجوع، والرابط #reset)، خانات الكود الستّة، «عاود ابعثو» بالعدّاد، التوست، والرسمة.
+ * الشاشات (نسيت كلمة السرّ ← رجوع، والرابط #reset)، خانات الكود الستّة، «عاود ابعثو» بالعدّاد، والتوست. الرسمة اللي كانت على جنب تنحّات (08/12/2026، «simple center look»).
  *
  * الإرسال للخادم موش هنا: كلّ فورمولار يمشي لعمليتو (loginAction، requestPhoneCodeAction…) كيما قبل. السكريبت
  * يثبّت الخانات قبل برك (كلام التصميم تحت كلّ خانة) — والخادم يعاود يثبّت كلّ شيء وحدو.
@@ -261,12 +225,11 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
           setBy(form)
           const box = form.querySelector<HTMLInputElement>(`[data-by="${r.value}"] input`)
           if (box && !touch) box.focus({ preventScroll: true })
-          art.read()
         },
         on,
       )
       // الخادم ردّ بغلطة وReact رجّع الفورمولار لأصلو: نرجّعو الخانة اللي تتبان معاه
-      form.addEventListener('reset', () => later(() => (setBy(form), art.read()), 0), on)
+      form.addEventListener('reset', () => later(() => setBy(form), 0), on)
     })
 
     /* ---------- «زيد إيميل» (التسجيل) ---------- */
@@ -319,7 +282,6 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
         const auto = [...next.querySelectorAll<HTMLElement>('[data-autofocus]')].find((el) => !(el as HTMLInputElement).disabled)
         if (auto && (!touch || auto.dataset.autofocus === 'always')) auto.focus({ preventScroll: true })
         else $<HTMLElement>('.ax-h', next)?.focus({ preventScroll: true })
-        art.view()
       }
       if (cur && !reduce) {
         cur.style.setProperty('--dir', back ? '-1' : '1')
@@ -358,7 +320,6 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
     let auto = 0
     function full() {
       if (!otp) return
-      art.read()
       clearTimeout(auto)
       if (code().length === N) {
         otp.classList.add('is-done')
@@ -471,218 +432,6 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
       later(() => toastEl.classList.add('is-on'), 400)
       later(() => toastEl.classList.remove('is-on'), 3600)
     }
-
-    /* =========================================================
-       الرسمة اللي على جنب الفورمولار
-       ========================================================= */
-    const art = (() => {
-      const site = $<HTMLElement>('[data-art="site"]')
-      const card = $<HTMLElement>('[data-art="badge"]')
-      const noop = { read() {}, view() {} }
-      const panel = site || card
-      if (!panel) return noop
-
-      /* الطبقات (data-depth) تتحرّك عكس الفارة، والبطاقة تميل */
-      const layers = $$<HTMLElement>('[data-depth]', panel)
-      const tilt = $<HTMLElement>('[data-tilt]', panel)
-      if (!reduce && !touch) {
-        let raf = 0
-        let mx = 0
-        let my = 0
-        const paint = () => {
-          raf = 0
-          layers.forEach((l) => {
-            const k = Number(l.dataset.depth) || 0
-            l.style.translate = `${(-mx * k * 18).toFixed(1)}px ${(-my * k * 14).toFixed(1)}px`
-          })
-          if (tilt) {
-            tilt.style.setProperty('--ry', `${(mx * 12).toFixed(2)}deg`)
-            tilt.style.setProperty('--rx', `${(-my * 9).toFixed(2)}deg`)
-          }
-        }
-        panel.addEventListener(
-          'pointermove',
-          (e) => {
-            const r = panel.getBoundingClientRect()
-            mx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2))
-            my = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2))
-            if (!raf) raf = requestAnimationFrame(paint)
-          },
-          on,
-        )
-        panel.addEventListener(
-          'pointerleave',
-          () => {
-            mx = 0
-            my = 0
-            if (!raf) raf = requestAnimationFrame(paint)
-          },
-          on,
-        )
-      }
-
-      /* ---------- الدخول: الحضيرة على أرضها ---------- */
-      if (site) {
-        const sayEl = $<HTMLElement>('[data-site-t]', site)
-        let last = ''
-        const say = (t: string) => {
-          if (!sayEl || t === last) return
-          last = t
-          sayEl.textContent = t
-          sayEl.classList.remove('is-swap')
-          void sayEl.offsetWidth
-          sayEl.classList.add('is-swap')
-        }
-        const set = (p: number, msg?: string) => {
-          const v = Math.max(0, Math.min(1, p))
-          site.style.setProperty('--p', v.toFixed(3))
-          site.classList.toggle('has-p', v > 0.001)
-          site.classList.toggle('is-ready', v >= 0.999)
-          $$<HTMLElement>('.st-chip', site).forEach((c, i) => c.classList.toggle('is-on', v >= [0.3, 0.62, 0.999][i]))
-          const f = $('form', curView() || stage)
-          if (f) f.classList.toggle('is-ready', v >= 0.999)
-          if (msg) say(msg)
-        }
-        const idOf = (form: HTMLFormElement) => {
-          const byMail = form.querySelector<HTMLInputElement>('.ax-seg input:checked')?.value === 'mail'
-          const inp = form.querySelector<HTMLInputElement>(`[data-by="${byMail ? 'mail' : 'phone'}"] input`)
-          const v = inp?.value ?? ''
-          return { byMail, score: byMail ? (okMail(v) ? 1 : Math.min(0.85, v.trim().length / 16)) : okTel(local(v)) ? 1 : Math.min(0.85, local(v).length / 8) }
-        }
-        const read = () => {
-          const v = curView()
-          if (!v || site.classList.contains('is-open')) return
-          const form = $<HTMLFormElement>('form', v)
-          const name = v.dataset.view
-          if (name === 'login' && form) {
-            const { byMail, score } = idOf(form)
-            const pw = Math.min(1, (form.querySelector<HTMLInputElement>('input[name="password"]')?.value.length ?? 0) / 8)
-            const p = score * 0.5 + pw * 0.5
-            set(p, p >= 0.999 ? W.ready : score === 1 ? (byMail ? W.mailOk : W.phoneOk) : byMail ? W.typeMail : W.typePhone)
-          } else if (name === 'reset' && form) {
-            const { score } = idOf(form)
-            set(score, score === 1 ? W.resetOk : W.resetType)
-          } else if (name === 'email' && form) {
-            // «نسيت كلمة السرّ» ← الإيميل: الحضيرة تشعل مع الإيميل
-            const v = form.querySelector<HTMLInputElement>('input[type="email"]')?.value ?? ''
-            const score = okMail(v) ? 1 : Math.min(0.85, v.trim().length / 16)
-            set(score, score === 1 ? W.resetOk : W.typeMail)
-          } else if (otp) {
-            const n = code().length
-            set(n / N, n === N ? W.codeFull : W.codeN(n, N))
-          }
-        }
-        stage.addEventListener('input', read, on)
-        stage.addEventListener('change', read, on)
-        document.addEventListener(
-          'ax:busy',
-          (e) => {
-            const d = (e as CustomEvent<{ on: boolean; kind: string }>).detail
-            site.classList.toggle('is-turn', d.on)
-            if (d.on) say(d.kind === 'login' ? W.busyLogin : W.busySend)
-            else read()
-          },
-          on,
-        )
-        return { read, view: read }
-      }
-
-      /* ---------- التسجيل: البطاقة وحيطها ---------- */
-      const badge = card!
-      const form = $<HTMLFormElement>('form[data-form="signup"]', stage)
-      const nameOut = $<HTMLElement>('[data-b-name]', badge)
-      const wilOut = $<HTMLElement>('[data-b-wil]', badge)
-      const telOut = $<HTMLElement>('[data-b-tel]', badge)
-      const stampB = $<HTMLElement>('[data-st-b]', badge)
-      const since = $<HTMLElement>('[data-b-since]', badge)
-      if (since) {
-        try {
-          since.textContent = new Intl.DateTimeFormat(W.since, { month: 'long', year: 'numeric' }).format(new Date())
-        } catch {
-          since.textContent = String(new Date().getFullYear())
-        }
-      }
-      const put = (el: HTMLElement | null, text: string, ph: string) => {
-        if (!el) return
-        const t = text || ph
-        if (el.textContent !== t) {
-          el.textContent = t
-          if (text) {
-            el.classList.remove('bd-pop')
-            void el.offsetWidth
-            el.classList.add('bd-pop')
-          }
-        }
-        el.classList.toggle('is-ph', !text)
-      }
-      const had: Record<string, boolean> = {}
-      const val = (n: string) => (form?.elements.namedItem(n) as Field | null)?.value.trim() ?? ''
-      const read = () => {
-        if (!form) {
-          if (otp && !badge.classList.contains('is-on')) {
-            const n = code().length
-            badge.style.setProperty('--sp', (n / N).toFixed(3))
-            if (stampB) stampB.textContent = `${n}/${N}`
-          }
-          return
-        }
-        const first = val('first')
-        const lastName = val('last')
-        put(nameOut, `${first} ${lastName}`.trim(), W.namePh)
-        const ini = `${first.charAt(0)}${lastName ? ` ${lastName.charAt(0)}` : ''}`.toUpperCase()
-        $$<HTMLElement>('[data-b-ini]').forEach((o) => (o.textContent = ini))
-        badge.classList.toggle('has-ini', !!first)
-        $$<HTMLElement>('.ax-mini').forEach((m) => m.classList.toggle('has-ini', !!first))
-        const sel = (form.elements.namedItem('governorate') ?? form.elements.namedItem('governorate_code')) as HTMLSelectElement | null
-        put(wilOut, sel && sel.value ? (sel.selectedOptions[0]?.textContent ?? '') : '', W.wilPh)
-        const d = local(val('phone'))
-        if (telOut) telOut.textContent = `+216 ${fmtTel((d + '••••••••').slice(0, 8))}`
-        const pass = (form.elements.namedItem('password') as HTMLInputElement | null)?.value ?? ''
-        const terms = form.elements.namedItem('accepted') as HTMLInputElement | null
-        const again = form.elements.namedItem('password2') as HTMLInputElement | null
-        const ok: Record<string, boolean> = {
-          first: first.length >= 2,
-          last: lastName.length >= 2,
-          phone: okTel(d),
-          wilaya: !!sel?.value,
-          pass: pass.length >= 8,
-          terms: terms ? terms.checked : !!again && pass.length >= 8 && again.value === pass,
-        }
-        let n = 0
-        Object.keys(ok).forEach((k) => {
-          if (ok[k]) n++
-          if (!!had[k] !== ok[k]) {
-            had[k] = ok[k]
-            $$<HTMLElement>(`[data-brick="${k}"]`).forEach((b) => b.classList.toggle('is-set', ok[k]))
-            if (ok[k]) {
-              badge.classList.remove('is-tap')
-              void badge.offsetWidth
-              badge.classList.add('is-tap')
-            }
-          }
-        })
-        $$<HTMLElement>('[data-b-n]').forEach((o) => (o.textContent = String(n)))
-        $$<HTMLElement>('[data-b-msg]').forEach((o) => (o.textContent = n === 6 ? W.wallFull : o.closest('.ax-mini') ? W.wallMini : W.wall))
-        const was = badge.classList.contains('is-full')
-        badge.classList.toggle('is-full', n === 6)
-        $$<HTMLElement>('.ax-mini').forEach((m) => m.classList.toggle('is-full', n === 6))
-        if (n === 6 && !was) {
-          badge.classList.remove('is-pulse')
-          void badge.offsetWidth
-          badge.classList.add('is-pulse')
-        }
-        form.classList.toggle('is-ready', n === 6)
-      }
-      if (form) {
-        form.addEventListener('input', read, on)
-        form.addEventListener('change', read, on)
-        $$<HTMLInputElement>('[data-namein]', form).forEach((i) => {
-          i.addEventListener('focus', () => badge.classList.add('is-typing'), on)
-          i.addEventListener('blur', () => badge.classList.remove('is-typing'), on)
-        })
-      }
-      return { read, view: read }
-    })()
 
     /* ---------- قبل ما يمشي للخادم: كلام التصميم تحت كلّ خانة ناقصة ---------- */
     const telMsg = (el: Field) => {
@@ -814,7 +563,6 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
     /* الشاشة الأولى تدخل كيما الأخرين، والرابط #reset يحلّ «نسيت كلمة السرّ؟» طول */
     const first = curView()
     if (first) enter(first)
-    art.read()
     const deep = location.hash.slice(1)
     if (deep === 'reset' && views.some((v) => v.dataset.view === deep)) show(deep)
 

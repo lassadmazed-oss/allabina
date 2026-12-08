@@ -4,7 +4,6 @@ import PendingPicks from '@/components/PendingPicks'
 import AlreadyInDs from '@/components/ds/auth/AlreadyInDs'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell, { errsOf } from '@/components/ds/auth/AuthShell'
-import { BadgeArt, MiniCard } from '@/components/ds/auth/AuthArt'
 import ClientLinkFormDs from '@/components/ds/auth/ClientLinkFormDs'
 import SignupPassFormDs from '@/components/ds/auth/SignupPassFormDs'
 import { Ic3d, pick } from '@/components/ds/parts'
@@ -29,8 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * الحساب الواحد (الدفعة الثانية، 26/11/2026): داخل بحساب ما فيهوش ملفّ حريف (شريك، فريق)؟ ما عادش «اخرج
  * وادخل بحساب آخر» — «افتح فضاء الحريف» في نفس الحساب، ويرجع للشاشة اللي كان يقصدها.
  *
- * في إطار inscription.html (07/12/2026): البطاقة اللي تتطبع على جنب، والحيط حجرة بحجرة — الحجرة السادسة «التأكيد»
- * (كلمة السرّ مرّتين) في بلاصة الشروط، على خاطر الباب هذا ما فيهوش موافقة. الكود محلول؟ الباب بالكود (entrer).
+ * في إطار inscription.html (07/12/2026)، كارت واحد في الوسط من 08/12/2026 (AuthShell): «التأكيد» (كلمة السرّ مرّتين)
+ * في بلاصة الشروط، على خاطر الباب هذا ما فيهوش موافقة. الكود محلول؟ الباب بالكود (entrer).
  */
 export default async function CitizenSignupPage({
   params,
@@ -56,13 +55,12 @@ export default async function CitizenSignupPage({
   const governorates = (await getGovernorates()).map((g) => ({ code: g.code, name: nameOf(locale, g) }))
 
   return (
-    <AuthShell locale={locale} flow="signup" art={<BadgeArt locale={locale} confirm />}>
+    <AuthShell locale={locale} flow="signup">
       <section className="ax-view" data-view="info" data-root aria-labelledby="v-info-h">
         <h1 className="ax-h" id="v-info-h" tabIndex={-1}>
           {t.space.signupTitle}
         </h1>
         <p className="ax-sub">{t.space.signupLede}</p>
-        <MiniCard locale={locale} confirm />
         <PendingPicks locale={locale} t={t} />
         <SignupPassFormDs
           locale={locale}
@@ -125,7 +123,7 @@ async function OpenClientSpace({ locale, session, next }: { locale: Locale; sess
   }
 
   return (
-    <AuthShell locale={locale} flow="signup" art={<BadgeArt locale={locale} name={session.fullName} />}>
+    <AuthShell locale={locale} flow="signup">
       <section className="ax-view" id="client-link" data-view="link" data-root aria-labelledby="v-link-h">
         <span className="ax-badge-ic" aria-hidden="true">
           <Ic3d name="key" size={64} eager />

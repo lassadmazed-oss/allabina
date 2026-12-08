@@ -4,7 +4,6 @@ import { DevLogin } from '@/components/AccountGate'
 import AlreadyInDs from '@/components/ds/auth/AlreadyInDs'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell from '@/components/ds/auth/AuthShell'
-import { SiteArt } from '@/components/ds/auth/AuthArt'
 import LoginFormDs from '@/components/ds/auth/LoginFormDs'
 import ResetRequestFormDs from '@/components/ds/auth/ResetRequestFormDs'
 import { Ic3d, pick } from '@/components/ds/parts'
@@ -20,8 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /**
- * «ادخل لحضيرتك» = connexion.html متاع التصميم كيما هو (07/12/2026): العمود متاع الفورمولار والحضيرة اللي تشعل على
- * جنب. الدخول بالتليفون ولّا بالإيميل (loginAction كيما قبل)، «نسيتها؟» يحلّ شاشة «نسيت كلمة السرّ؟» (والرابط
+ * «ادخل لحضيرتك» = connexion.html متاع التصميم (07/12/2026)، في كارت واحد في الوسط من 08/12/2026 (AuthShell، بلا الرسمة اللي
+ * على جنب). الدخول بالتليفون ولّا بالإيميل (loginAction كيما قبل)، «نسيتها؟» يحلّ شاشة «نسيت كلمة السرّ؟» (والرابط
  * /connexion#reset) اللي تبعث للاسترجاع الحقيقي (requestPasswordResetAction: رمز على الإيميل ولّا عون يكلّمك — بلا
  * SMS)، «ادخل بكود SMS» يمشي للباب بالكود كي يكون محلول، والتسجيل.
  *
@@ -56,7 +55,7 @@ export default async function LoginPage({
   const signupHref = `/${locale}/citoyen/entrer${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`
 
   return (
-    <AuthShell locale={locale} flow="login" art={<SiteArt locale={locale} />}>
+    <AuthShell locale={locale} flow="login" after={quick}>
       {/* 1 · الدخول */}
       <section className="ax-view" data-view="login" data-root aria-labelledby="v-login-h">
         <p className="ax-kick">
@@ -69,7 +68,7 @@ export default async function LoginPage({
         <h1 className="ax-h" id="v-login-h" tabIndex={-1}>
           {L('ادخل لحضيرتك', 'Entrez dans votre chantier')}
         </h1>
-        <p className="ax-sub">{L('نمرتك وكلمة السرّ، وحضيرتك تشعل قدّامك.', 'Votre numéro et votre mot de passe, et votre chantier s’allume.')}</p>
+        <p className="ax-sub">{L('بنمرة تليفونك ولّا بإيميلك، وكلمة السرّ.', 'Avec votre numéro ou votre e-mail, et votre mot de passe.')}</p>
         <LoginFormDs
           locale={locale}
           next={typeof next === 'string' ? next : undefined}
@@ -122,7 +121,6 @@ export default async function LoginPage({
             {L('أنشئ واحد في دقيقة', 'Créez-en un en une minute')}
           </Link>
         </p>
-        {quick}
       </section>
 
       {/* 2 · نسيت كلمة السرّ: الرقم (ولّا إيميل الشريك والفريق) ← صفحة الاسترجاع، وفيها تختار كيفاش */}

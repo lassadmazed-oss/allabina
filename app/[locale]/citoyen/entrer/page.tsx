@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 import PendingPicks from '@/components/PendingPicks'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell, { AxFlash, SignupSteps } from '@/components/ds/auth/AuthShell'
-import { BadgeArt, MiniCard } from '@/components/ds/auth/AuthArt'
 import SignupFormDs from '@/components/ds/auth/SignupFormDs'
 import { pick } from '@/components/ds/parts'
 import { getSession } from '@/lib/auth'
@@ -42,14 +41,13 @@ export default async function EnterPage({ params, searchParams }: { params: Prom
 
   const govs = (await getGovernorates()).map((g) => ({ code: g.code, name: nameOf(locale, g) }))
   return (
-    <AuthShell locale={locale} flow="signup" steps={<SignupSteps locale={locale} at={1} />} art={<BadgeArt locale={locale} />}>
+    <AuthShell locale={locale} flow="signup" steps={<SignupSteps locale={locale} at={1} />}>
       {/* 1 · معلوماتك */}
       <section className="ax-view" data-view="info" data-root aria-labelledby="v-info-h">
         <h1 className="ax-h" id="v-info-h" tabIndex={-1}>
           {L('أنشئ حسابك', 'Créez votre compte')}
         </h1>
-        <p className="ax-sub">{L('ستّة حاجات صغار، وحسابك يتبنى حجرة بحجرة.', 'Six petites choses, et votre compte se construit brique par brique.')}</p>
-        <MiniCard locale={locale} />
+        <p className="ax-sub">{L('ستّة حاجات صغار، وحسابك جاهز.', 'Six petites choses, et votre compte est prêt.')}</p>
         <AxFlash ok={sp.ok} err={sp.err} t={t} />
         <PendingPicks locale={locale} t={t} />
         <SignupFormDs locale={locale} next={next} governorates={govs} />

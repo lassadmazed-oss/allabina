@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell from '@/components/ds/auth/AuthShell'
-import { SiteArt } from '@/components/ds/auth/AuthArt'
 import { Ic3d } from '@/components/ds/parts'
 import { logoutAction } from '@/lib/actions/auth'
 import { homeOf, spaceHref, spacesOf, type Session } from '@/lib/auth'
@@ -36,7 +35,7 @@ export default function AlreadyInDs({
   const client = !!(next && !session.citizenId)
   const spaces = spacesOf(session)
   return (
-    <AuthShell locale={locale} flow="login" art={<SiteArt locale={locale} />}>
+    <AuthShell locale={locale} flow="login" after={children}>
       <section className="ax-view" data-view="already" data-root aria-labelledby="v-already-h">
         <span className="ax-badge-ic" aria-hidden="true">
           <Ic3d name="key" size={64} eager />
@@ -78,7 +77,6 @@ export default function AlreadyInDs({
             </button>
           </form>
         </div>
-        {children}
       </section>
       <AuthRuntime fr={locale === 'fr'} />
     </AuthShell>

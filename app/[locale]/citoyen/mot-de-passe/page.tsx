@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 import Turnstile from '@/components/Turnstile'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell, { AxAlert, AxFlash, errsOf } from '@/components/ds/auth/AuthShell'
-import { SiteArt } from '@/components/ds/auth/AuthArt'
 import AxSubmit from '@/components/ds/auth/AxSubmit'
 import { MailField } from '@/components/ds/auth/fields'
 import RedeemFormDs from '@/components/ds/auth/RedeemFormDs'
@@ -135,7 +134,7 @@ export default async function ForgotPasswordPage({
   )
 
   return (
-    <AuthShell locale={locale} flow="login" art={<SiteArt locale={locale} />}>
+    <AuthShell locale={locale} flow="login">
       {/* ── 1. الرقم ── */}
       {step === 'phone' && (
         <section className="ax-view" data-view="reset" data-root aria-labelledby="v-reset-h">

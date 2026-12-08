@@ -1,16 +1,13 @@
 import Link from 'next/link'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell, { AxFlash, SignupSteps, nbsp } from '@/components/ds/auth/AuthShell'
-import { BadgeArt } from '@/components/ds/auth/AuthArt'
 import AxSubmit from '@/components/ds/auth/AxSubmit'
 import { ArrowSwap } from '@/components/ds/bits'
 import { Ic3d, pick, v } from '@/components/ds/parts'
 import { saveDoorEmailAction } from '@/lib/actions/phone-code'
 import { requireCitizen } from '@/lib/auth'
 import { citizenNext } from '@/lib/form'
-import { displayPhone } from '@/lib/citizens'
-import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getGovernorates } from '@/lib/queries'
+import { getDict, toLocale } from '@/lib/i18n'
 import { emailStep } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 
@@ -35,7 +32,7 @@ const BURST: [number, number, number][] = [
  * الإيميل بعد الكود (صاحب المشروع، 28/11/2026: «اللي يحلّ الكونت على الأوّل يجيه SMS … من بعد المعاملة
  * معاه الكلّ نورمالمون برميل، لذا نذكّروه انّه يحطّ الميل … نبعثولو الديفي برميل»).
  *
- * في إطار inscription.html (07/12/2026): المرحلة الثالثة «جاهز»، والبطاقة على جنب مطبوعة بطابع «مفعّل». خانة وحدة،
+ * في إطار inscription.html (07/12/2026): المرحلة الثالثة «جاهز»، خانة وحدة،
  * و«من بعد» يكمّل لوين كان ماشي. بعد الحفظ: شاشة «جاهز» متاع التصميم (العلامة الصفراء) فيها الإيميل اللي تسجّل
  * (من القاعدة، موش من العنوان)، باش يثبّت إنّو صحيح قبل ما يكمّل.
  */
@@ -56,12 +53,9 @@ export default async function DoorEmailPage({ params, searchParams }: { params: 
   const { data: me } = await sb().from('citizens').select('email').eq('id', session.citizenId).maybeSingle()
   const email = (me?.email as string | null) ?? null
   const saved = sp.etape === 'ok' && email !== null
-  // البطاقة على جنب (زينة): رقمو وولايتو كيما تسجّلو — صفحتو هو، وراء الجلسة
-  const { data: card } = await sb().from('citizens').select('phone, governorate_code').eq('id', session.citizenId).maybeSingle()
-  const gov = card?.governorate_code ? (await getGovernorates()).find((g) => g.code === card.governorate_code) : undefined
 
   return (
-    <AuthShell locale={locale} flow="signup" steps={<SignupSteps locale={locale} at={3} />} art={<BadgeArt locale={locale} state="on" done={6} name={session.fullName} wil={gov ? nameOf(locale, gov) : undefined} tel={card?.phone ? `+216 ${displayPhone(card.phone as string)}` : undefined} />}>
+    <AuthShell locale={locale} flow="signup" steps={<SignupSteps locale={locale} at={3} />}>
       {saved ? (
         <section className="ax-view ax-done" data-view="done" data-root aria-labelledby="v-done-h">
           <div className="ax-mark" aria-hidden="true">
