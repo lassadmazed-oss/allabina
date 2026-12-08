@@ -242,7 +242,7 @@ export default async function MyArticlePage({
 
       {media.length < maxPhotos && (
         <Sheet id={ADD_PHOTO} title={k.addPhoto} kicker={k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', formatNumber(maxPhotos))} closeLabel={v.frame.close}>
-          <form action={uploadArticlePhotoAction} className="es-form" encType="multipart/form-data" id="article-add-photo">
+          <form action={uploadArticlePhotoAction} className="es-form" id="article-add-photo">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="article_id" value={article.id} />
             <label className="es-field">

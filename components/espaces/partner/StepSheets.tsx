@@ -46,7 +46,7 @@ export default function StepSheets({
     <>
       {want('details') && (
         <Sheet id={STEP_SHEET.details} kicker={`1 · ${s.title}`} title={s.details.title} closeLabel={v.frame.close}>
-          <form action={saveDetailsAction} className="es-form" encType="multipart/form-data">
+          <form action={saveDetailsAction} className="es-form">
             <Hidden locale={locale} back={back} />
             <label className="es-field">
               <span>{f.name}</span>
@@ -120,7 +120,7 @@ export default function StepSheets({
       {want('work') && (
         <Sheet id={STEP_SHEET.work} kicker={`3 · ${s.title}`} title={s.work.title} closeLabel={v.frame.close}>
           {room > 0 ? (
-            <form action={addWorkPhotosAction} className="es-form" encType="multipart/form-data">
+            <form action={addWorkPhotosAction} className="es-form">
               <Hidden locale={locale} back={back} />
               <label className="es-field">
                 <span>{f.photos}</span>

@@ -136,7 +136,7 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
       {/* the one main action: an item in one line (photo, name, kind with its unit, price) */}
       {!full && (
         <Sheet id={ADD} title={k.addTitle} kicker={quota} closeLabel={v.frame.close}>
-          <form action={quickItemAction} className="es-form" encType="multipart/form-data" id="quick-item">
+          <form action={quickItemAction} className="es-form" id="quick-item">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="back" value={base} />
             <label className="es-field">

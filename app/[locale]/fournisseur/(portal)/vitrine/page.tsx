@@ -294,7 +294,7 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
 
       {/* ── sheets ── */}
       <Sheet id={PHOTOS} title={w.addPhotos} kicker={k.photos.coverHint} closeLabel={v.frame.close}>
-        <form action={addWorkPhotosAction} className="es-form" encType="multipart/form-data" id="page-photos-form">
+        <form action={addWorkPhotosAction} className="es-form" id="page-photos-form">
           {hidden}
           <input type="hidden" name="back" value={here} />
           <label className="es-field">
@@ -325,7 +325,7 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
               <Ai name="shop" size={40} />
             )}
           </span>
-          <form action={uploadPartnerLogoAction} className="es-inline" style={{ ['--cols' as string]: 1 }} encType="multipart/form-data">
+          <form action={uploadPartnerLogoAction} className="es-inline" style={{ ['--cols' as string]: 1 }}>
             {hidden}
             <label className="es-field">
               <span>{logo ? k.who.logoChange : k.who.logoAdd}</span>
