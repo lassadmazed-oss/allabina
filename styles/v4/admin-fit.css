@@ -1,0 +1,88 @@
+/* ═══════════════ the admin's long lists scroll inside their own box (owner 08/12/2026, «admin compact») ═══════════════
+   components/admin/kit/Fit.tsx measures what sits above and under the box and writes --fit-off; the box takes the rest of
+   the screen, never less than --fit-min. The page head, the filters and the totals stay put; only the list scrolls. */
+
+.ak-fit {
+  max-height: max(var(--fit-min, 220px), calc(100dvh - var(--fit-off, 0px)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(20 23 26 / 0.22) transparent;
+}
+.ak-fit:focus-visible {
+  outline: 2px solid var(--ak-yellow);
+  outline-offset: 2px;
+}
+
+/* a table in the box: its header row stays on top while the rows scroll (the table's own frame clips without becoming a
+   scroller, or the header would stick to it instead of the box) */
+.ak-fit .ak-table-wrap {
+  margin-bottom: 0;
+  overflow: clip;
+}
+.ak-fit .ak-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #faf9f5;
+}
+
+/* the box is the card: a list with lines between rows, no outer padding of its own */
+.ak-fit.ak-fit--card {
+  border: 1px solid var(--ak-line);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--ak-shadow);
+}
+.ak-fit--card .ak-table-wrap {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* phones: the rows of a table become small cards, TWO in a row (owner 08/12: «2 per row where they fit»); the column
+   names in front of the small facts go, the card's layout already says what they are */
+@container (max-width: 40rem) {
+  .ak-fit--duo.ak-fit--card {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ak-fit--duo .ak-table-wrap {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ak-fit--duo .ak-table tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ak-fit--duo .ak-table tbody tr,
+  .ak-fit--duo .ak-table tbody tr:last-child {
+    align-content: flex-start;
+    gap: 2px 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--ak-line);
+    border-radius: 14px;
+    background: #fff;
+  }
+  .ak-fit--duo .ak-table-wrap .ak-table td {
+    padding-block: 0;
+    line-height: 1.35;
+  }
+  .ak-fit--duo .ak-table td[data-phone='title'] {
+    flex-basis: 100%;
+  }
+  .ak-fit--duo .ak-table td[data-phone='meta'][data-label]::before {
+    content: none;
+  }
+}
+@container (max-width: 40rem) {
+  .ak-fit--duo .ak-table td[data-phone='meta'] + td[data-phone='meta']::before {
+    content: '· ';
+    color: var(--ak-faint);
+  }
+}

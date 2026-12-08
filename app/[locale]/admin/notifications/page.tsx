@@ -1,4 +1,5 @@
-import { Card, Empty, Flash, PageHeader, btnGhost } from '@/components/ui'
+import { Empty, Notice, PageHead, btn } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { markMyNotificationsReadAction } from '@/lib/actions/notifications'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
@@ -31,59 +32,60 @@ export default async function StaffNotificationsPage({
 
   return (
     <>
-      <PageHeader
+      {/* compact (owner 08/12/2026): no lede; how many are unread first, the button on the title row, the list scrolls in its own box */}
+      <PageHead
         title={t.notify.title}
-        lede={t.notify.lede}
+        sub={unread > 0 ? `${unread} ${t.notify.unread}` : undefined}
         action={
           unread > 0 ? (
             <form action={markMyNotificationsReadAction}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="back" value={`/${locale}/admin/notifications`} />
               <input type="hidden" name="space" value="admin" />
-              <button type="submit" className={btnGhost}>
+              <button type="submit" className={btn('line', 'sm')}>
                 {t.notify.markRead}
               </button>
             </form>
           ) : undefined
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-      <Card>
-        {items.length === 0 ? (
-          <Empty>{t.notify.empty}</Empty>
-        ) : (
-          <ul id="staff-notifications" className="grid">
+      <Notice ok={sp.ok} err={sp.err} t={t} />
+      {items.length === 0 ? (
+        <Empty ai="mail" title={t.notify.empty} />
+      ) : (
+        <Fit className="ak-fit--card" label={t.notify.title}>
+          <ul id="staff-notifications">
             {items.map((n) => (
               <li key={n.id} className="border-b border-line last:border-b-0">
                 {n.href ? (
-                  <NotificationLink id={n.id} href={n.href} locale={locale} read={n.read} className="flex items-start gap-3 px-1 py-3 hover:bg-surface-2">
+                  <NotificationLink id={n.id} href={n.href} locale={locale} read={n.read} className="flex items-start gap-2.5 px-3 py-2 hover:bg-surface-2">
                     <NotificationBody n={n} />
                   </NotificationLink>
                 ) : (
-                  <div className="flex items-start gap-3 px-1 py-3">
+                  <div className="flex items-start gap-2.5 px-3 py-2">
                     <NotificationBody n={n} />
                   </div>
                 )}
               </li>
             ))}
           </ul>
-        )}
-      </Card>
+        </Fit>
+      )}
     </>
   )
 }
 
-/** السطر: النقطة (ما تقراش)، الجملة، المرجع والتاريخ */
+/** السطر: النقطة (ما تقراش)، الجملة، المرجع والتاريخ — على سطر واحد في الشاشة العريضة، سطرين في التلفون */
 function NotificationBody({ n }: { n: NotificationLine }) {
   return (
     <>
-      <span className={`mt-1.5 size-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-gold'}`} aria-hidden="true" />
-      <span className="min-w-0 flex-1">
-        <span className={`block text-sm leading-6 ${n.read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
+      <span className={`mt-2 size-2 shrink-0 rounded-full ${n.read ? 'bg-transparent' : 'bg-gold'}`} aria-hidden="true" />
+      <span className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-3">
+        <span className={`block text-sm leading-6 sm:flex-1 ${n.read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
           {n.text}
           {n.ref && <span className="num ms-1.5 text-xs font-semibold text-brand">{ltr(n.ref)}</span>}
         </span>
-        <span className="text-xs text-faint">{formatDate(n.at)}</span>
+        <span className="block shrink-0 text-xs leading-5 text-faint">{formatDate(n.at)}</span>
       </span>
     </>
   )

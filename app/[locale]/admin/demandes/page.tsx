@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { HousingStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnGhost, tdCls } from '@/components/ui'
+import { Chips, Empty, Notice, PageHead, Table, withParam, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/citizens'
 import { formatDate, ltr } from '@/lib/format'
@@ -48,86 +49,71 @@ export default async function HousingRequestsPage({
   const { data } = await query.order('created_at', { ascending: false }).limit(300)
   const rows = (data ?? []) as unknown as Row[]
 
+  const path = `${base}/demandes`
+  const cols: Col[] = [
+    { key: 'ref', label: t.requests.ref, width: '8rem', num: true, phone: 'title' },
+    { key: 'citizen', label: t.requests.citizen, phone: 'sub' },
+    { key: 'work', label: t.requests.housingType, phone: 'meta' },
+    { key: 'place', label: t.requests.governorate, phone: 'meta' },
+    { key: 'who', label: t.requests.assignedTo, phone: 'hide' },
+    { key: 'status', label: t.common.status, phone: 'meta' },
+    { key: 'date', label: t.common.date, num: true, phone: 'hide' },
+  ]
+
   return (
     <>
-      <PageHeader
+      {/* compact (owner 08/12/2026): no lede; the statuses as one row of chips; the list scrolls in its own box */}
+      <PageHead
         title={t.requests.title}
-        lede={t.requests.lede}
         action={
           // «احجز استشارة» (05/12/2026): طلبات الاستشارة من نتيجة الحاسبة، لنفس اللي يتبعو المطالب
           session.permissions.has('citizens.requests') ? (
-            <Link id="requests-consultations" href={`${base}/consultations`} className={btnGhost}>
+            <Link id="requests-consultations" href={`${base}/consultations`} className="ak-btn ak-btn--line ak-btn--sm">
               {t.consultAdmin.link}
             </Link>
           ) : undefined
         }
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      >
+        <Chips
+          label={t.common.status}
+          items={[
+            { href: withParam(path, sp, 'status', ''), label: t.requests.anyStatus, on: !status },
+            ...REQUEST_STATUSES.map((s) => ({ href: withParam(path, sp, 'status', s), label: t.requests.status[s], on: status === s })),
+          ]}
+        />
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <Card className="mb-4">
-        <form className="grid gap-3 @md:grid-cols-[16rem_auto] sm:justify-start">
-          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input">
-            <option value="">{t.requests.anyStatus}</option>
-            {REQUEST_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t.requests.status[s]}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={btnGhost}>
-            {t.common.filter}
-          </button>
-        </form>
-      </Card>
-
-      <Card>
-        {rows.length === 0 ? (
-          <Empty>{t.requests.empty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.requests.ref}</th>
-                  <th className="ui-th">{t.requests.citizen}</th>
-                  <th className="ui-th">{t.requests.housingType}</th>
-                  <th className="ui-th">{t.requests.governorate}</th>
-                  <th className="ui-th">{t.requests.assignedTo}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                  <th className="ui-th">{t.common.date}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td className="ui-td">
-                      <Link href={`${base}/demandes/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                        {ltr(r.ref)}
-                      </Link>
-                    </td>
-                    <td className="ui-td">
-                      {r.citizens ? (
-                        <Link href={`${base}/citoyens/${r.citizens.id}`} className="text-brand underline-offset-4 hover:underline">
-                          {r.citizens.full_name}
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={`${tdCls} text-muted`}>{workLabel(r, t)}</td>
-                    <td className={`${tdCls} text-muted`}>{nameOf(locale, r.governorates)}</td>
-                    <td className={`${tdCls} text-muted`}>{r.assignee?.full_name ?? '—'}</td>
-                    <td className="ui-td">
-                      <HousingStatusPill status={r.status} t={t} />
-                    </td>
-                    <td className={`${tdCls} text-xs text-muted`}>{formatDate(r.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      {rows.length === 0 ? (
+        <Empty ai="addressbook" title={t.requests.empty} />
+      ) : (
+        <Fit className="ak-fit--card ak-fit--duo" label={t.requests.title}>
+          <Table
+            dense
+            caption={t.requests.title}
+            cols={cols}
+            rows={rows.map((r) => ({
+              key: r.id,
+              href: `${base}/demandes/${r.id}`,
+              cells: {
+                ref: <span className="font-semibold">{ltr(r.ref)}</span>,
+                citizen: r.citizens ? (
+                  <Link href={`${base}/citoyens/${r.citizens.id}`} className="text-brand underline-offset-4 hover:underline">
+                    {r.citizens.full_name}
+                  </Link>
+                ) : (
+                  '—'
+                ),
+                work: workLabel(r, t),
+                place: nameOf(locale, r.governorates),
+                who: r.assignee?.full_name ?? '—',
+                status: <HousingStatusPill status={r.status} t={t} />,
+                date: <span className="text-xs">{formatDate(r.created_at)}</span>,
+              },
+            }))}
+          />
+        </Fit>
+      )}
     </>
   )
 }

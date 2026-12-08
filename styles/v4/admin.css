@@ -2728,17 +2728,18 @@ a.ak-more-item:hover {
   flex: none;
 }
 
-/* ── one file (order F, 07/12): the photo with the name, who (call · WhatsApp), the bars, the next step, «شنوّة صار» ── */
+/* ── one file (order F, 07/12): the photo with the name, who (call · WhatsApp), the bars, the next step, «شنوّة صار» ──
+   compact (owner 08/12): a lower photo and denser lines, so a file fits one screen at 1366×768 and 375×812 */
 .ak-hero {
   position: relative;
   overflow: hidden;
-  height: 210px;
+  height: 170px;
   margin: -8px -10px 0;
   background: var(--ak-ink);
 }
 @media (min-width: 1024px) {
   .ak-hero {
-    height: 260px;
+    height: 180px;
     margin: 0;
     border-radius: 22px;
   }
@@ -2796,7 +2797,7 @@ a.ak-more-item:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 12px 2px 10px;
+  margin: 10px 2px 8px;
 }
 .ak-who-av {
   display: grid;
@@ -2843,7 +2844,7 @@ a.ak-more-item:hover {
   color: #0f6b3a;
 }
 .ak-story {
-  margin-top: 16px;
+  margin-top: 12px;
 }
 .ak-story h2 {
   margin: 0 2px 8px;
@@ -2866,7 +2867,7 @@ a.ak-more-item:hover {
   grid-template-columns: 5.5rem 1fr;
   gap: 10px;
   align-items: baseline;
-  padding: 10px 14px;
+  padding: 6px 14px;
   border-top: 1px solid var(--ak-line);
   font-size: 0.9rem;
 }
@@ -2881,7 +2882,7 @@ a.ak-more-item:hover {
   color: var(--ak-faint);
 }
 .ak-file-all {
-  margin-top: 16px;
+  margin-top: 10px;
 }
 /* one request (F6.2, 4b): the client's name opens their page; «يحبّ يبدا» under who; the band's form button */
 .ak-who-txt a {
