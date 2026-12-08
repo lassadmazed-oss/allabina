@@ -32,11 +32,11 @@ export const HERO_AVIF = set('chantier-hero', [640, 960, 1440, 2000], 'avif')
 
 /**
  * أنواع المشاريع تحت زرّين الواجهة (صاحب المشروع 08/12/2026: «مشاريعكم» تنحّى من الصفحة الأولى، وتفاصيلو ولّات سطر
- * صغير هنا وصفحة كاملة /projets). كلّ نوع يحلّ بدايتو مباشرة، كيما بطاقات /commencer: المحسوبة للحاسبة ولّا للمحاكي،
- * واللي على البلان لمعالج /commencer?type=.
+ * صغير هنا وصفحة كاملة /projets). كلّ نوع يحلّ بدايتو مباشرة، كيما بطاقات /commencer: المحسوبة للمحاكي، واللي على
+ * البلان لمعالج /commencer?type=. الدار = «احسب داري» (الحاسبة)، أوّل السطر (صاحب المشروع 08/12: «Yes, add it»).
  */
+const CALC_HREF = `/commencer/maison?${NEW_PROJECT_QUERY}`
 const KINDS: { key: string; ic: string; ar: string; fr: string; href: string }[] = [
-  { key: 'construction', ic: 'house', ar: 'دار', fr: 'Maison', href: `/commencer/maison?${NEW_PROJECT_QUERY}` },
   { key: 'immeuble', ic: 'blueprint', ar: 'عمارة', fr: 'Immeuble', href: '/commencer?type=immeuble' },
   { key: 'amenagement', ic: 'shop', ar: 'محلّ', fr: 'Local', href: '/simulateur?kind=amenagement' },
   { key: 'cloture', ic: 'wall', ar: 'سور', fr: 'Clôture', href: '/simulateur?kind=cloture' },
@@ -50,7 +50,7 @@ const KINDS: { key: string; ic: string; ar: string; fr: string; href: string }[]
  * على فريقنا»، الصور الخمسة والشارات الثلاثة. صاحب المشروع 08/12/2026 («get this back»): رجّعها كيما كانت، وأمر F
  * (07/12: «احسب داري» و«مشروع آخر» في الواجهة، والباقي في HomeIntro قبل «فريقنا») تنحّى من الصفحة الأولى.
  */
-export function HomeHero({ locale }: { locale: Locale }) {
+export function HomeHero({ locale, calc }: { locale: Locale; calc: string }) {
   const L = pick(locale)
   const to = (p: string) => `/${locale}${p}`
   const n = SLIDES.length
@@ -138,6 +138,12 @@ export function HomeHero({ locale }: { locale: Locale }) {
             </div>
             <nav className="hero-kinds" aria-label={L('أنواع المشاريع', 'Types de projets')}>
               <ul className="hk-list">
+                <li>
+                  <Link className="hk-item hk-calc" href={to(CALC_HREF)}>
+                    <Ic3d name="calculator" size={24} eager />
+                    {calc}
+                  </Link>
+                </li>
                 {KINDS.map((k) => (
                   <li key={k.key}>
                     <Link className="hk-item" href={to(k.href)}>

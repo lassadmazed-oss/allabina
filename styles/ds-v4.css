@@ -487,6 +487,8 @@
   transition: background-color .25s, border-color .25s, color .25s;
 }
 :where(.ds) .hk-item .ic3d { width: 24px; height: 24px; flex-shrink: 0; }
+/* «احسب داري» أوّل السطر: مضوّي شويّة، موش زرّ ثالث ينافس الزرّين */
+:where(.ds) .hk-calc { border-color: rgba(246, 195, 36, .7); background: rgba(246, 195, 36, .16); color: #fff; font-weight: 600; }
 :where(.ds) .hk-item:hover, :where(.ds) .hk-item:focus-visible { border-color: var(--yellow); background: rgba(246, 195, 36, .1); color: #fff; }
 :where(.ds) .hk-all {
   flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-inline: 12px 10px; border-radius: 999px;

@@ -59,26 +59,33 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     const at = order.map((piece) => hero.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)
-    // ما يتعاود حتّى شيء: لا HomeIntro ولا «احسب داري» / «مشروع آخر» في الواجهة
+    // ما يتعاود حتّى شيء: لا HomeIntro ولا «مشروع آخر»، و«احسب داري» موش زرّ ثالث جنب الزرّين. صاحب المشروع 08/12/2026
+    // («Yes, add it»): «احسب داري» يرجع، صغير، أوّل سطر الأنواع تحت الزرّين (نفس الكلمة calc.homeCta)
     expect(TOP).not.toContain('export function HomeIntro')
     expect(HOME).not.toContain('HomeIntro')
     expect(hero).not.toMatch(/hero-other|hero-ctas--calc|words\./)
+    const ctas = hero.slice(hero.indexOf('<div className="hero-ctas">'), hero.indexOf('<nav className="hero-kinds"'))
+    expect(ctas).not.toContain('calc')
+    expect(HOME).toContain('<HomeHero locale={locale} calc={t.v4public.calc.homeCta} />')
     // لا موّرد ولا نموذج في أوّل شاشة
     expect(hero).not.toMatch(/AdShowcase|HomePartners|\/partenaires|\/modeles|featured/)
   })
 
   // صاحب المشروع 08/12/2026: «مشاريعكم» تنحّى؛ سطر صغير تحت الزرّين، كلّ نوع لبدايتو، و«كلّ أنواع المشاريع» ← /projets
-  it('سطر الأنواع تحت الزرّين: السبعة، كلّ واحد لبدايتو، و«كلّ أنواع المشاريع» في آخرو', () => {
+  it('سطر الأنواع تحت الزرّين: «احسب داري» أوّلو، الستّة الأخرين كلّ واحد لبدايتو، و«كلّ أنواع المشاريع» في آخرو', () => {
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
     const row = hero.slice(hero.indexOf('<nav className="hero-kinds"'), hero.indexOf('</nav>'))
     expect(hero.indexOf('<div className="hero-ctas">')).toBeLessThan(hero.indexOf('<nav className="hero-kinds"'))
     expect(hero.indexOf('</nav>')).toBeLessThan(hero.indexOf('<div className="hero-slides"'))
+    expect(row.indexOf('<Link className="hk-item hk-calc" href={to(CALC_HREF)}>')).toBeGreaterThan(-1)
+    expect(row.indexOf('<Link className="hk-item hk-calc" href={to(CALC_HREF)}>')).toBeLessThan(row.indexOf('{KINDS.map('))
+    expect(row).toContain('<Ic3d name="calculator" size={24} eager />')
+    expect(TOP).toContain('const CALC_HREF = `/commencer/maison?${NEW_PROJECT_QUERY}`')
     expect(row).toContain('<Link className="hk-item" href={to(k.href)}>')
     expect(row).toContain("<Link className=\"hk-all\" href={to('/projets')}>")
     expect(row).toContain("{L('كلّ أنواع المشاريع', 'Tous les projets')}")
     const kinds = TOP.slice(TOP.indexOf('const KINDS'), TOP.indexOf('export function HomeHero'))
     expect([...kinds.matchAll(/href: [`'](\/[^`']+)[`']/g)].map((x) => x[1])).toEqual([
-      '/commencer/maison?${NEW_PROJECT_QUERY}',
       '/commencer?type=immeuble',
       '/simulateur?kind=amenagement',
       '/simulateur?kind=cloture',

@@ -87,7 +87,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <PublicHeader locale={locale} t={t} overlay />
       <div className="ds">
         <main id="main">
-          <HomeHero locale={locale} />
+          <HomeHero locale={locale} calc={t.v4public.calc.homeCta} />
           {modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           <HomePhasesDs locale={locale} />
