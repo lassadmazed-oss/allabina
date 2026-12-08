@@ -28,6 +28,8 @@ type Words = { what: Record<string, string>; go: Record<string, string> }
  * short name. The shared titles (sentences) are the fallback for a kind without a short name.
  */
 export function lineText(x: Pick<TodayTask, 'key' | 'step' | 'title' | 'reason'>, w?: Words): { main: string; sub: string | null } {
+  // a partner due today (origin/v1, A1): its title is the company, its reason «stage · next step»
+  if (lineKind(x) === 'prospect') return { main: x.title, sub: x.reason?.split(' · ')[0]?.trim() || (w?.what.prospect ?? null) }
   const name = x.reason?.split(' · ')[0]?.trim()
   const what = w?.what[lineKind(x)] ?? x.title
   return name ? { main: name, sub: what } : { main: what, sub: null }

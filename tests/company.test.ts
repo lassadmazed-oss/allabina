@@ -147,8 +147,8 @@ describe('«اتّصل بنا» و«سياسة الخصوصية»: الرابط�
     for (const file of [...files('app', /\.tsx?$/), ...files('components', /\.tsx$/)]) expect(read(file), file).not.toMatch(/localStorage|document\.cookie/)
     // الكعكة الوحيدة اللي تتقرا في المتصفّح: علامة «عندو حساب ولّا سلّة» (04/12/2026)، «1» وبرك، مذكورة في السياسة
     expect(read('lib/account-hint.ts')).toContain('export const readAccountHint = (): boolean => hasAccountHint(document.cookie)')
-    expect(ar.legal.cookies).toContain('خمس كعكات')
-    expect(fr.legal.cookies).toContain('Cinq cookies')
+    expect(ar.legal.cookies).toContain('ستّ كعكات')
+    expect(fr.legal.cookies).toContain('Six cookies')
     // المعطيات المالية والوثائق مذكورة: هي أحسّ ما يُطلب
     expect(ar.legal.collect.join(' ')).toContain('مداخيلك')
     expect(ar.legal.collect.join(' ')).toContain('بطاقة التعريف')
@@ -157,7 +157,8 @@ describe('«اتّصل بنا» و«سياسة الخصوصية»: الرابط�
     expect(privacy).toContain('mailto:${COMPANY.email}')
     // confidentialite.html (07/12/2026): نفس المضمون مكتوب في الصفحة — الكعكات الخمسة، المزوّدون الثلاثة، المعطيات المالية والقانون
     for (const piece of ['Vercel', 'Supabase', 'Hostinger', 'مداخيلك', 'بطاقة التعريف', 'لا كعكات إشهار', '<bdi>63</bdi>']) expect(privacy, piece).toContain(piece)
-    expect(privacy.match(/\{cookie\(/g)?.length).toBe(5)
+    // السادسة (07/12/2026): الإحالة من رابط شريك (P5)، 60 يوماً، ما تتحطّ كان من الرابط
+    expect(privacy.match(/\{cookie\(/g)?.length).toBe(6)
     expect(privacy).toMatch(/const PRIVACY_UPDATED = '\d{4}-\d{2}-\d{2}'/)
     expect(privacy).not.toMatch(/export const PRIVACY_UPDATED/)
   })

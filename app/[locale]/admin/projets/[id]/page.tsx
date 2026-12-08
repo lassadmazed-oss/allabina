@@ -45,6 +45,9 @@ import { MISSION_TONE, isMissionStatus } from '@/lib/missions'
 import { partnerSlug } from '@/lib/partners'
 import { getSiteAccess } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
+import { fileSummary } from '@/lib/esp-admin-queries'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { fill } from '@/lib/lbina-text'
 
 // the section's title, not the project's name: the title is computed before the permission check
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -128,6 +131,8 @@ export default async function ProjectPage({
   const editing = canManage && sp.modifier === '1'
   // the bin (30/11/2026), in the sheet since V4: `projects.delete` only; the sheet itself says when the project may not go
   const trashing = !editing && has('projects.delete') && sp.supprimer === '1'
+  // «استوديو التصميم» (A3, origin/v1): the next step's gold button says the step in its own words
+  const e = espAdmin(locale)
 
   // speed (V4, 07/12): the worksite access starts with the project, and the head paints as soon as the project is read.
   // The step (facts) and the open tab are read together after it and come in Suspense.
@@ -279,16 +284,18 @@ export default async function ProjectPage({
   /** the next step: its button opens the screen where the step is, when this account may see it (lib/project-file.ts) */
   async function NextStep() {
     const [step, siteAccess] = await Promise.all([stepRead, accessRead])
-    return <FileNext step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} />
+    return <FileNext step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} goLabels={e.file.go} />
   }
 
   // ── overview: where it stands (3 tiles), the card (what, for whom, where) with its status, then requests folded ──
   async function ResumeTab() {
-    const [client, { data: requestData }] = await Promise.all([
+    const [client, { data: requestData }, summary] = await Promise.all([
       clientRead,
       seesClients
         ? sb().from('housing_requests').select('id, ref, status, created_at, citizen_id, citizens(full_name)').eq('project_id', id).order('created_at', { ascending: false })
         : Promise.resolve({ data: [] }),
+      // A3: ملخّص الحريف — اختياراتو من الكاتالوج، ومجاميع آخر ديفي (نفس الحساب، بلا تبديل)
+      fileSummary(id, { clients: seesClients, estimates: canSeeEstimates }),
     ])
     const linked = (requestData ?? []) as unknown as LinkedRequest[]
     const citizenIds = [...new Set(linked.map((r) => r.citizen_id))]
@@ -297,8 +304,56 @@ export default async function ProjectPage({
       : { data: [] }
     const others = projectsOfClient((otherData ?? []) as unknown as { project: OtherProject | null }[])
 
+    const d = summary.devis
+    const ef = e.file
+
     return (
       <>
+        {/* A3 (origin/v1, «استوديو التصميم»): the client's summary — their catalogue choices and the latest quote's totals
+            (TTC, HT, VAT, margin), read from the existing numbers (versionTotals), nothing recomputed */}
+        <Card
+          id="file-summary"
+          ai="addressbook"
+          title={ef.summary}
+          sub={
+            <>
+              {ef.client}: <b>{client?.name ?? ef.noClient}</b>
+              {summary.choices !== null ? <> · {summary.choices > 0 ? fill(ef.choices, { n: summary.choices }) : ef.noChoices}</> : null}
+            </>
+          }
+          action={
+            d ? (
+              <Link id="file-summary-devis" href={`/${locale}/admin/devis/${d.id}`} className={btn('line', 'sm')}>
+                <span>
+                  {ef.openDevis} <bdi className="num">{ltr(`${d.ref} v${d.version_no}`)}</bdi>
+                </span>
+              </Link>
+            ) : undefined
+          }
+        >
+          {canSeeEstimates ? (
+            d ? (
+              <div id="file-total">
+                <Stats label={ef.totalTitle}>
+                  <Stat tone="ink" value={formatMoney(d.ttc, locale)} amount={d.ttc} locale={locale} label={ef.totalTitle} />
+                  <Stat value={formatMoney(d.ht, locale)} amount={d.ht} locale={locale} label={ef.ht} />
+                  <Stat value={formatMoney(d.vat, locale)} amount={d.vat} locale={locale} label={ef.vat} />
+                  <Stat value={formatMoney(d.margin, locale)} amount={d.margin} locale={locale} label={ef.margin} />
+                </Stats>
+                <p className="ak-sub">
+                  {d.partial ? ef.partial : ef.marginOk} · {fill(ef.fromVersion, { ref: `${d.ref} v${d.version_no}` })} ·{' '}
+                  <Link id="file-summary-print" href={`/${locale}/admin/devis/${d.id}/imprimer`}>
+                    {ef.print}
+                  </Link>
+                </p>
+              </div>
+            ) : (
+              <p id="file-total" className="ak-sub">
+                {ef.noDevis}
+              </p>
+            )
+          ) : null}
+        </Card>
         <FileDecisions />
 
         <Card

@@ -6,7 +6,11 @@ import { Btn, Card, Choice, Ic3d, btn, Facts, Field, FormActions, FormGrid, Grid
 import { addProspectContactAction, inviteProspectAction, setProspectStageAction } from '@/lib/actions/prospects'
 import { rejectSupplierAction, setSupplierStatusAction, verifySupplierAction } from '@/lib/actions/suppliers'
 import type { Session } from '@/lib/auth'
-import { formatDate, formatNumber, ltr } from '@/lib/format'
+import AmountWords from '@/components/AmountWords'
+import { deckFor, deckHref, deckPdf, pitchMessage } from '@/lib/esp-admin'
+import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { fill } from '@/lib/lbina-text'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { getPartnerActivity } from '@/lib/mission-queries'
 import { activeReason } from '@/lib/missions'
@@ -54,7 +58,8 @@ const TONE: Record<string, Tone> = { gold: 'gold', blue: 'info', amber: 'warn', 
 const ACCOUNT_TONE: Record<string, Tone> = { pending: 'gold', active: 'ok', suspended: 'bad', rejected: 'dim' }
 const RECENT = 4
 
-export type FileParams = { ok?: string; err?: string; mail?: string; open?: string }
+/** `offre`: the pack screen (/admin/prospection/[ref]/pack, origin/v1 A2) comes back with `ok` (pack saved) or `none` (cleared) */
+export type FileParams = { ok?: string; err?: string; mail?: string; open?: string; offre?: string }
 
 export default async function PartnerFile({
   by,
@@ -247,7 +252,7 @@ export default async function PartnerFile({
   const nowHint: Record<string, string | undefined> = {
     candidate: w.created.replace('{date}', formatDate(prospect?.created_at ?? (account?.created_at as string | undefined) ?? today)),
     contacted: prospect?.last_contact_at ? `${p.lastContact}: ${formatDate(prospect.last_contact_at)}` : undefined,
-    shown: account?.requested_pack ? w.requested.replace('{name}', packName(account.requested_pack)) : flow?.pack_shown_code ? packName(flow.pack_shown_code) : undefined,
+    shown: account?.requested_pack ? w.requested.replace('{name}', packName(account.requested_pack)) : flow?.offered_pack ? packName(flow.offered_pack) : undefined,
     paying: unpaid.length ? w.invoiceDue : undefined,
     live: running ? w.packRunning.replace('{name}', packName(running.pack_code)).replace('{date}', formatDate(running.ends_on)) : flow?.free ? f.free : undefined,
   }
@@ -255,11 +260,35 @@ export default async function PartnerFile({
 
   // ── the invitation (a card not signed up yet) ──
   let invite: { link: string | null; text: string; wa: string | null } | null = null
+  // ── the pitch of a card not signed up yet («استوديو التصميم» A2, origin/v1): the pack shown with its price from the
+  //    database, the deck full screen, its PDF, and a WhatsApp message ready (a link only: the platform sends nothing) ──
+  let pitch: { line: string; price: number | null; deck: string; pdf: string; wa: string | null; pack: string } | null = null
   if (prospect && !account) {
     const h = await headers()
     const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'www.allabina.site'}`
     const link = prospect.invite_token ? `${origin}/${locale}/fournisseur/inscription?invitation=${prospect.invite_token}` : null
     invite = { link, text: link ? p.invite.text.replace('{company}', prospect.company_name).replace('{link}', link) : '', wa: whatsappNumber(prospect.phone) }
+
+    const pt = espAdmin(locale).pitch
+    const offered = packs.find((x) => x.code === flow?.offered_pack) ?? null
+    const offeredName = offered ? nameOf(locale, offered) : null
+    const price = offered && !offered.is_free && !offered.price_on_request ? formatMoney(offered.monthly_price, locale) : null
+    const deck = deckFor(prospect.trade)
+    const message = pitchMessage(pt, { company: prospect.company_name, deck: `${origin}${deckHref(deck, locale)}`, pack: offeredName, price, invite: link })
+    pitch = {
+      line: !offered
+        ? pt.noPack
+        : offered.price_on_request
+          ? fill(pt.offeredOnRequest, { pack: offeredName ?? '' })
+          : offered.is_free
+            ? fill(pt.offeredFree, { pack: offeredName ?? '' })
+            : fill(pt.offered, { pack: offeredName ?? '', price: price ?? '' }),
+      price: offered && price ? offered.monthly_price : null,
+      deck: deckHref(deck, locale),
+      pdf: deckPdf(deck, locale),
+      wa: invite.wa ? `https://wa.me/${invite.wa}?text=${encodeURIComponent(message)}` : null,
+      pack: `${base}/prospection/${encodeURIComponent(prospect.ref)}/pack`,
+    }
   }
   const group = prospect ? prospectGroup(prospect.trade) : null
   const script = !prospect ? null : group === 'societes' && prospect.trade !== 'banque' ? 'supplier' : group === 'architectes' || group === 'interieur' ? 'architect' : null
@@ -426,7 +455,38 @@ export default async function PartnerFile({
             </>
           ) : (
             <>
-              <p>{flow?.pack_shown_code && flow.pack_shown_at ? w.packShown.replace('{name}', packName(flow.pack_shown_code)).replace('{date}', formatDate(flow.pack_shown_at)) : w.packNotShown}</p>
+              <p>{flow?.offered_pack && flow.offered_at ? w.packShown.replace('{name}', packName(flow.offered_pack)).replace('{date}', formatDate(flow.offered_at)) : w.packNotShown}</p>
+              {pitch ? (
+                <div id="prospect-pitch" className="aa-pitch">
+                  {sp.offre ? (
+                    <p id="prospect-offer-saved" role="status" className="ak-notice ak-notice--ok">
+                      {sp.offre === 'none' ? espAdmin(locale).pitch.packPage.cleared : espAdmin(locale).pitch.packPage.saved}
+                    </p>
+                  ) : null}
+                  <p id="prospect-offered">
+                    {pitch.line}
+                    {pitch.price !== null ? <AmountWords amount={pitch.price} locale={locale} className="ak-words" /> : null}
+                  </p>
+                  <span className="aa-tags">
+                    <a id="pitch-open" href={pitch.deck} target="_blank" rel="noopener" className={btn('gold', 'sm')}>
+                      <span>{espAdmin(locale).pitch.openDeck}</span>
+                    </a>
+                    {pitch.wa ? (
+                      <a id="pitch-whatsapp" href={pitch.wa} target="_blank" rel="noopener noreferrer" className={btn('line', 'sm')}>
+                        <span>{espAdmin(locale).pitch.whatsapp}</span>
+                      </a>
+                    ) : null}
+                    <a id="pitch-pdf" href={pitch.pdf} download className={btn('line', 'sm')}>
+                      <span>{espAdmin(locale).pitch.pdf}</span>
+                    </a>
+                    {canFollow ? (
+                      <a id="pitch-pack" href={pitch.pack} className={btn('line', 'sm')}>
+                        <span>{flow?.offered_pack ? espAdmin(locale).pitch.changePack : espAdmin(locale).pitch.choosePack}</span>
+                      </a>
+                    ) : null}
+                  </span>
+                </div>
+              ) : null}
               <a id="prospect-card-pitch" href={pitchHref} className={btn('line', 'sm')}>
                 <Ic3d name="megaphone" size={18} />
                 <span>{t.admin3.commercial.openPitch}</span>

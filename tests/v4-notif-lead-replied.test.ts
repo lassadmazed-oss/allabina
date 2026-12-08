@@ -18,7 +18,7 @@ const row = (payload: NotificationRow['payload']): NotificationRow => ({
 describe('lead_replied', () => {
   it('the new rule keeps every kind of the previous one and adds lead_replied', () => {
     const before = list('20270330090000_packs_portfolio_reponses.sql')
-    const after = list('20270402100009_v4_notif_lead_replied.sql')
+    const after = list('20270409090009_v4_notif_lead_replied.sql')
     expect(before.length).toBeGreaterThan(80)
     expect(after).toEqual([...before, 'lead_replied'])
     expect(CLIENT_PERSON_NOTIFICATION_KINDS).toContain('lead_replied')

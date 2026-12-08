@@ -7,7 +7,7 @@ import { countLeadTabs } from '@/components/espaces/server/leads'
 import { getPartnerState } from '../../_lib/state'
 import { getGovernorates } from '@/lib/queries'
 import { getRfqsFor, isRfqOpen } from '@/lib/supplier-rfq'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).portal.rfqTitle }
@@ -31,7 +31,8 @@ export default async function SupplierRfqsPage({
   const t = getDict(locale)
   const r = t.v4espaces.requests
   const session = await requireSupplier(locale)
-  const base = `/${locale}/fournisseur/demandes`
+  const portal = `/${locale}/fournisseur`
+  const base = `${portal}/demandes`
 
   const [state, leadTabs, rfqs, governorates] = await Promise.all([
     getPartnerState(session.supplierId, session.supplierStatus),
@@ -39,8 +40,8 @@ export default async function SupplierRfqsPage({
     getRfqsFor(session.supplierId),
     getGovernorates(),
   ])
-  // team price requests are a supplier's business only
-  if (state.kind !== 'supplier') notFound()
+  // team price requests are a supplier's business only: the others land on their contacts (live P4, 07/12)
+  if (state.kind !== 'supplier') redirect(`${portal}/contacts`)
 
   return (
     <>

@@ -1,152 +1,244 @@
 import AmountWords from '@/components/AmountWords'
+import Icon from '@/components/Icon'
 import Link from 'next/link'
-import PackBenefits from '@/components/PackBenefits'
-import PackPrice from '@/components/PackPrice'
 import RenewalNotice from '@/components/RenewalNotice'
-import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
-import { requestPackAction } from '@/lib/actions/partners'
+import CopyLink from '@/components/partenaire/CopyLink'
+import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
-import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
+import { companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
+import { referralPath, whatsappShare } from '@/lib/esp-partenaire'
+import { getPartnerState } from '@/lib/esp-partenaire-queries'
+import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { getInvoices, getLaunchOffer, getPackSettings, getPacks, getRenewalState, getRunningPack, getSubscriptions, type PackInvoice } from '@/lib/partner-queries'
-import { launchLeft, launchOpen, packAudience, packFits, packPeriods, periodPrice } from '@/lib/partners'
+import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
+import { fill } from '@/lib/lbina-text'
+import { isPaymentPref } from '@/lib/partner-page'
+import { getInvoices, getPackSettings, getPacks, getRenewalState, getRequestedPayments, type PackInvoice } from '@/lib/partner-queries'
+import { isPeriod, packFits, periodPrice } from '@/lib/partners'
 import { withholdingOf } from '@/lib/retenue'
+import { SITE_URL } from '@/lib/seo'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).partners.subscriptionTitle }
+  return { title: ep(toLocale((await params).locale)).pack.title }
 }
 
-const COLUMNS: Record<number, string> = { 1: '', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-2 xl:grid-cols-4' }
-
 /**
- * «اشتراكي وفواتيري» — الشريك يرى مستواه الجاري، يطلب باكاً أو تجديداً، ويفتح فواتيره ليطبعها.
- * الباكات المعروضة هي المعروضة لمهنته، ومكتوبة بلغتها. لا دفع من هنا: الطلب يصل الفريق،
- * فيتّصل، يفوتر، ويفعّل.
+ * P5 «الباك والفواتير» (07/12/2026، «استوديو التصميم»): وضوح تامّ في الاشتراك.
+ *   · بطاقة فحمية للباك النشط: الاسم والثمن، مفعّل إلى…، مستعمل x من y قطعة (والتصاور)؛ وأزرار فورية: «ترقية
+ *     للباك المميّز» (/abonnement/packs) · «تحميل البروفورما» · «كشف الفواتير».
+ *   · طلب باك وصل: «مبروك» بالبروفورما وواتساب الفريق (#merci).
+ *   · وثائقي: البروفورما اللي تستنّى، والفواتير بالأداء والخصم من المورد والصافي (نفس حساب الفاتورة).
+ *   · الإحالة: رابط شخصي (suppliers.referral_code) للواتساب، والشركات اللي دخلت بيه.
+ * لا دفع من هنا: الطلب يوصل الفريق، فيتّصل، يفوتر، ويفعّل.
  */
-export default async function PartnerSubscriptionPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
-}) {
+export default async function PartnerSubscriptionPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const p = t.partners
-  const s = t.subs
+  const k = t.safhati
+  const e = ep(locale).pack
   const session = await requireSupplier(locale)
+  const portal = `/${locale}/fournisseur`
 
-  const [allPacks, running, subscriptions, invoices, offer, settings, renewal, { data: supplier }] = await Promise.all([
+  const [st, allPacks, invoices, settings, renewal, payments, { data: supplier }, { data: joined }] = await Promise.all([
+    getPartnerState(session.supplierId, portal),
     getPacks(),
-    getRunningPack(session.supplierId),
-    getSubscriptions(session.supplierId),
     getInvoices({ supplierId: session.supplierId }),
-    getLaunchOffer(),
     getPackSettings(),
     getRenewalState(session.supplierId),
-    sb().from('suppliers').select('requested_pack, requested_period, status, trade').eq('id', session.supplierId).maybeSingle(),
+    getRequestedPayments(session.supplierId),
+    sb().from('suppliers').select('requested_pack, requested_period, pack_requested_at').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('ref, company_name, status, created_at').eq('referred_by', session.supplierId).order('created_at', { ascending: false }).limit(50),
   ])
-  const trade = (supplier?.trade as string | undefined) ?? null
   // الخصم من المورد والصافي (04/12/2026، «زيد الخصم والصافي في فضاء الشريك زادة»): بنفس حساب الفاتورة
   const rsOf = (i: PackInvoice) => (i.status === 'cancelled' ? null : withholdingOf(i.amount_ttc, settings.withholding_rate, settings.withholding_threshold))
   const anyWithholding = invoices.some((i) => rsOf(i) !== null)
-  const audience = packAudience(trade)
-  const packs = allPacks.filter((x) => packFits(x, trade))
-  const packName = (code: string) => nameOf(locale, allPacks.find((x) => x.code === code)) || code
   const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
-  const firstTime = subscriptions.length === 0
+  const packName = (code: string) => nameOf(locale, allPacks.find((x) => x.code === code)) || code
+
+  const running = st.pack
+  const runningRow = st.packRow
+  const paid = !!running && !running.is_free
+  // «ترقية للباك المميّز» برك كي يكون فما باك أغلى يناسب مهنتو؛ اللي عندو الأعلى يقرا «بدّل الباك»
+  const canUpgrade =
+    paid &&
+    !!runningRow &&
+    !runningRow.price_on_request &&
+    allPacks.some((x) => x.code !== runningRow.code && !x.is_free && packFits(x, st.trade) && (x.price_on_request || x.monthly_price > runningRow.monthly_price))
+  const requested = allPacks.find((x) => x.code === supplier?.requested_pack && !x.is_free) ?? null
+  const requestedPeriod = isPeriod(supplier?.requested_period as string | null) ? (supplier?.requested_period as 'month' | 'year') : null
+  const requestedPayment = payments.get(session.supplierId)
+  const cycle = requestedPeriod === 'year' ? k.packs.byYear : k.packs.byMonth
+  const proformaAmount = requested && !requested.price_on_request ? periodPrice(requested, requestedPeriod ?? 'month', settings.annual_discount_rate) : null
+
+  // «مستعمل x من y»: القطع (المزوّد)، النماذج (المعماري)، مشاريع ملفّ الأعمال (المعماري الداخلي)، والتصاور
+  const used =
+    st.space === 'supplier'
+      ? st.itemsMax === null
+        ? fill(e.usedItemsFree, { x: formatNumber(st.items) })
+        : fill(e.usedItems, { x: formatNumber(st.items), y: formatNumber(st.itemsMax) })
+      : st.space === 'architect'
+        ? st.trade === 'architecte'
+          ? fill(e.usedModels, { x: formatNumber(st.items) })
+          : fill(e.usedProjects, { x: formatNumber(st.items), y: formatNumber(st.itemsMax ?? st.items) })
+        : null
+  const photos = fill(e.usedPhotos, { x: formatNumber(st.photos), y: formatNumber(st.photosAllowed) })
+
+  const referral = st.referralCode ? `${SITE_URL}${referralPath(locale, st.referralCode)}` : null
+  const referred = (joined ?? []) as { ref: string; company_name: string; status: string; created_at: string }[]
 
   return (
     <>
-      <PageHeader title={p.subscriptionTitle} lede={p.subscriptionLede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHeader title={e.title} lede={p.subscriptionLede} />
+      <Flash ok={sp.ok} err={sp.err} t={withEspMessages(t, locale)} />
       <RenewalNotice state={renewal} locale={locale} t={t} />
 
-      <div className="mb-5 rounded-xl border border-line bg-surface p-4">
-        <p className="text-xs text-muted">{p.currentPack}</p>
-        {running && !running.is_free ? (
-          <p id="my-pack" className="display text-lg font-semibold text-ink">
-            {packName(running.pack_code)} <span className="text-sm font-medium text-ink-soft">· {p.until}</span> <span className="num text-sm text-ink-soft">{formatDate(running.ends_on)}</span>
-          </p>
-        ) : running ? (
-          <p id="my-pack" className="text-sm text-ink">
-            <span className="display text-lg font-bold text-ok">{packName(running.pack_code)}</span> <span className="ms-2">{p.freeYours}</span> <span className="text-ink-soft">{p.freeUpgrade}</span>
-          </p>
-        ) : (
-          <p className="text-sm text-muted">{p.noPack}</p>
-        )}
-      </div>
-
-      {firstTime && launchOpen(offer) && (
-        <div className="mb-5">
-          <Banner tone="ok">
-            {p.launchTitle}: {p.launchRate} <span className="num font-bold">{ltr(`${formatQuantity(offer.rate)} %`)}</span> {p.launchMonths} <span className="num font-bold">{formatQuantity(offer.months)}</span> · {p.launchLeft}:{' '}
-            <span className="num font-bold">{formatQuantity(launchLeft(offer))}</span>
-          </Banner>
-        </div>
-      )}
-      {settings.annual_discount_rate > 0 && (
-        <p id="annual-offer" className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink">
-          {p.annualOffer} <span className="num font-bold text-gold">{formatPercent(settings.annual_discount_rate)}</span>
-        </p>
-      )}
-
-      <ul id="pack-choices" className={`grid gap-4 ${COLUMNS[packs.length] ?? 'md:grid-cols-3'}`}>
-        {packs.map((pack) => (
-          <li key={pack.code} className={`flex flex-col rounded-[22px] border-[1.5px] bg-surface p-5 shadow-xs ${running?.pack_code === pack.code ? 'border-ink' : pack.featured ? 'border-gold-light' : 'border-line'}`}>
-            <h2 className="display text-lg font-semibold text-ink">{nameOf(locale, pack)}</h2>
-            {pack.is_free ? (
-              <>
-                <p className="mt-1">
-                  <span className="display text-2xl font-extrabold text-ok">{p.freeTag}</span>
-                </p>
-                <p className="text-xs text-muted">{p.freeNote}</p>
-              </>
-            ) : (
-              <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} />
-            )}
-            <div className="mt-3">
-              <PackBenefits pack={pack} audience={audience} t={t} dense />
-            </div>
-            <div className="mt-auto pt-4">
-              {pack.is_free ? null : supplier?.requested_pack === pack.code ? (
-                <p className="text-sm font-semibold text-ok">{supplier.requested_period === 'year' ? s.askedYear : supplier.requested_period === 'month' ? s.askedMonth : p.requested}</p>
-              ) : (
-                <form action={requestPackAction} className="grid gap-2.5">
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="pack_code" value={pack.code} />
-                  {/* «هو يختار»: بالشهر ولّا بالعام — كان الباك يتباع بالاثنين */}
-                  {packPeriods(pack).length > 1 ? (
-                    <fieldset className="grid gap-1.5">
-                      <legend className="mb-1 font-display text-[0.8125rem] font-medium text-ink">{s.choose}</legend>
-                      {packPeriods(pack).map((period, index) => (
-                        <label key={period} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[14px] border-[1.5px] border-line bg-white px-3 py-2 text-sm transition hover:border-[#cfc8b6] has-[:checked]:border-ink has-[:checked]:bg-gold-soft">
-                          <input id={`period-${pack.code}-${period}`} type="radio" name="period" value={period} defaultChecked={index === 0} className="accent-brand" />
-                          <span className="min-w-0 flex-1 font-semibold text-ink">{period === 'year' ? s.byYear : s.byMonth}</span>
-                          <span className="num shrink-0 text-ink-soft">{formatMoney(periodPrice(pack, period, settings.annual_discount_rate), locale)}
-                          <AmountWords amount={periodPrice(pack, period, settings.annual_discount_rate)} locale={locale} /></span>
-                        </label>
-                      ))}
-                    </fieldset>
-                  ) : (
-                    <input type="hidden" name="period" value={packPeriods(pack)[0] ?? 'month'} />
-                  )}
-                  <div>
-                    <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
-                      {p.requestPack}
-                    </button>
-                  </div>
-                </form>
+      {/* بعد الطلب: «مبروك» بالملخّص، الفاتورة الأولية، وواتساب الفريق — الطلب نفسو عند الإدارة في «طلبات الباكات» */}
+      {requested && (
+        <section id="merci" className="safhati-thanks mb-5 scroll-mt-28">
+          <span className="safhati-thanks-icon">
+            <Icon name="check" className="size-6" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="display text-lg font-extrabold text-ink">{fill(k.thanks.title, { pack: nameOf(locale, requested) ?? requested.code })}</h2>
+            <p className="mt-1 text-sm leading-7 text-ink-soft">
+              {k.thanks.text} {k.thanks.call}{' '}
+              <a href={companyPhoneHref()} className="num font-bold text-ink underline underline-offset-4">
+                {ltr(companyPhoneLabel())}
+              </a>
+            </p>
+            <p className="mt-1 text-xs font-semibold text-ink-soft">
+              {cycle}
+              {isPaymentPref(requestedPayment) && (
+                <>
+                  {' · '}
+                  {k.thanks.payment}: {k.packs.pay[requestedPayment]}
+                </>
               )}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a
+                id="whatsapp-team"
+                href={companyWhatsappHref(fill(k.thanks.waText, { company: st.company, pack: nameOf(locale, requested) ?? requested.code, cycle }))}
+                target="_blank"
+                rel="noopener noreferrer nofollow"
+                className={btnGhost}
+              >
+                <Icon name="chat" className="size-4" />
+                {k.thanks.whatsapp}
+              </a>
             </div>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs leading-6 text-muted">{p.howBody}</p>
+          </div>
+        </section>
+      )}
 
-      <Card title={p.invoices} className="mt-5">
+      {/* بطاقة فحمية للباك النشط */}
+      <section id="pack-active" className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-ink p-5 text-white shadow-[0_18px_40px_-18px_rgb(20_23_26/0.45)] sm:p-6">
+        <div className="min-w-0">
+          <span className="inline-flex rounded-full border border-gold-light/40 bg-gold-light/15 px-2.5 py-0.5 font-display text-xs font-medium text-gold-light">{paid ? e.active : running ? e.free : e.none}</span>
+          {running ? (
+            <>
+              <h2 id="my-pack" className="display mt-2 text-xl font-bold sm:text-2xl">
+                {packName(running.pack_code)}
+                {paid && runningRow && !runningRow.price_on_request && (
+                  <span className="num ms-2 text-base font-semibold text-white/85">
+                    · {formatMoney(runningRow.monthly_price, locale)} {e.perMonth}
+                  </span>
+                )}
+              </h2>
+              {paid && runningRow && !runningRow.price_on_request && (
+                <span className="text-white/70 [&_*]:!text-white/70">
+                  <AmountWords amount={runningRow.monthly_price} locale={locale} />
+                </span>
+              )}
+              <p className="mt-1 text-xs leading-6 text-white/75">
+                {paid && running.ends_on && (
+                  <>
+                    {fill(e.until, { date: formatDate(running.ends_on) })}
+                    {' · '}
+                  </>
+                )}
+                {used && (
+                  <>
+                    <span id="pack-used">{used}</span>
+                    {' · '}
+                  </>
+                )}
+                <span id="pack-photos">{photos}</span>
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 id="my-pack" className="display mt-2 text-xl font-bold">
+                {e.none}
+              </h2>
+              <p className="mt-1 text-xs leading-6 text-white/75">{e.noneHint}</p>
+            </>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link id="pack-upgrade" href={`${portal}/abonnement/packs`} className={btnGold}>
+            {paid ? (canUpgrade ? e.upgrade : e.change) : e.choose} <span aria-hidden="true">←</span>
+          </Link>
+          {requested && (
+            <Link id="proforma-link" href={`${portal}/abonnement/proforma`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-4 font-display text-sm font-medium text-white transition hover:bg-white/10">
+              <Icon name="file" className="size-4" />
+              {e.proforma}
+            </Link>
+          )}
+          {invoices.length > 0 && (
+            <Link id="pack-statement" href={`${portal}/abonnement/kashf`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-4 font-display text-sm font-medium text-white transition hover:bg-white/10">
+              {e.statement}
+            </Link>
+          )}
+        </div>
+      </section>
+
+      {/* البروفورما اللي تستنّى */}
+      {requested && (
+        <Card title={e.docs} className="mb-5">
+          <div className="table-wrap">
+            <table id="my-proforma">
+              <thead>
+                <tr>
+                  <th className="ui-th">{e.colDoc}</th>
+                  <th className="ui-th">{e.colDate}</th>
+                  <th className="ui-th">{e.colAmount}</th>
+                  <th className="ui-th">{e.colState}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="ui-td">
+                    <Link href={`${portal}/abonnement/proforma`} className="font-semibold text-ink underline-offset-4 hover:underline">
+                      {fill(e.proformaRow, { pack: nameOf(locale, requested) ?? requested.code })}
+                    </Link>
+                    <span className="block text-xs text-muted">{cycle}</span>
+                  </td>
+                  <td className={`${tdCls} num text-muted`}>{formatDate(supplier?.pack_requested_at as string | null)}</td>
+                  <td className={`${tdCls} num font-semibold`}>
+                    {proformaAmount === null ? (
+                      e.onRequest
+                    ) : (
+                      <>
+                        {formatMoney(proformaAmount, locale)}
+                        <AmountWords amount={proformaAmount} locale={locale} />
+                      </>
+                    )}
+                  </td>
+                  <td className="ui-td">
+                    <Pill tone="amber">{e.waiting}</Pill>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+
+      <Card title={p.invoices}>
         {invoices.length === 0 ? (
           <Empty>{p.noInvoices}</Empty>
         ) : (
@@ -170,50 +262,56 @@ export default async function PartnerSubscriptionPage({
                   // الملغاة بلا صافي؛ تحت السقف الصافي = بالأداء
                   const net = i.status === 'cancelled' ? null : rs ? rs.net : i.amount_ttc
                   return (
-                  <tr key={i.id}>
-                    <td className="ui-td">
-                      <span className="num font-semibold">{ltr(i.ref)}</span>
-                      <span className="block text-xs text-muted">{formatDate(i.issued_on)}</span>
-                    </td>
-                    <td className="ui-td">
-                      {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
-                      <span className="num block text-xs text-muted">
-                        {formatQuantity(i.months)} {p.monthsUnit}
-                      </span>
-                    </td>
-                    <td className={`${tdCls} num`}>{formatMoney(i.amount_ht, locale)}
-                    <AmountWords amount={i.amount_ht} locale={locale} /></td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(i.amount_vat, locale)}
-                    <AmountWords amount={i.amount_vat} locale={locale} /></td>
-                    <td className={`${tdCls} num font-semibold`}>{formatMoney(i.amount_ttc, locale)}
-                    <AmountWords amount={i.amount_ttc} locale={locale} /></td>
-                    <td className={`${tdCls} num text-muted`}>
-                      {rs ? (
-                        <>
-                          {ltr(`− ${formatMoney(rs.amount, locale)}`)}
-                          <AmountWords amount={rs.amount} locale={locale} />
-                        </>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={`${tdCls} num font-semibold`}>
-                      {net === null ? (
-                        '—'
-                      ) : (
-                        <>
-                          {formatMoney(net, locale)}
-                          <AmountWords amount={net} locale={locale} />
-                        </>
-                      )}
-                    </td>
-                    <td className="ui-td">
-                      <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
-                      <Link href={`/${locale}/fournisseur/abonnement/facture/${i.id}`} className={`${btnGhost} ${btnSmall} ms-2`}>
-                        {p.print}
-                      </Link>
-                    </td>
-                  </tr>
+                    <tr key={i.id}>
+                      <td className="ui-td">
+                        <span className="num font-semibold">{ltr(i.ref)}</span>
+                        <span className="block text-xs text-muted">{formatDate(i.issued_on)}</span>
+                      </td>
+                      <td className="ui-td">
+                        {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
+                        <span className="num block text-xs text-muted">
+                          {formatQuantity(i.months)} {p.monthsUnit}
+                        </span>
+                      </td>
+                      <td className={`${tdCls} num`}>
+                        {formatMoney(i.amount_ht, locale)}
+                        <AmountWords amount={i.amount_ht} locale={locale} />
+                      </td>
+                      <td className={`${tdCls} num text-muted`}>
+                        {formatMoney(i.amount_vat, locale)}
+                        <AmountWords amount={i.amount_vat} locale={locale} />
+                      </td>
+                      <td className={`${tdCls} num font-semibold`}>
+                        {formatMoney(i.amount_ttc, locale)}
+                        <AmountWords amount={i.amount_ttc} locale={locale} />
+                      </td>
+                      <td className={`${tdCls} num text-muted`}>
+                        {rs ? (
+                          <>
+                            {ltr(`− ${formatMoney(rs.amount, locale)}`)}
+                            <AmountWords amount={rs.amount} locale={locale} />
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className={`${tdCls} num font-semibold`}>
+                        {net === null ? (
+                          '—'
+                        ) : (
+                          <>
+                            {formatMoney(net, locale)}
+                            <AmountWords amount={net} locale={locale} />
+                          </>
+                        )}
+                      </td>
+                      <td className="ui-td">
+                        <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
+                        <Link href={`/${locale}/fournisseur/abonnement/facture/${i.id}`} className={`${btnGhost} ${btnSmall} ms-2`}>
+                          {p.print}
+                        </Link>
+                      </td>
+                    </tr>
                   )
                 })}
               </tbody>
@@ -228,6 +326,50 @@ export default async function PartnerSubscriptionPage({
           </Link>
         )}
       </Card>
+
+      {/* الإحالة: رابط خاصّ لمشاركة اللَّبنة مع شركاء آخرين */}
+      <section id="parrainage" className="mt-5 grid scroll-mt-28 gap-3 rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+        <div>
+          <h2 className="display text-base font-bold text-ink">{e.referTitle}</h2>
+          <p className="text-sm leading-6 text-muted">{e.referLede}</p>
+        </div>
+        {referral && (
+          <>
+            <p className="text-xs font-semibold text-ink-soft">{e.referLink}</p>
+            <CopyLink id="referral-link" url={referral} label={ep(locale).dash.copy} done={ep(locale).dash.copied} />
+            <div>
+              <a id="referral-share" href={whatsappShare(fill(e.referText, { url: referral }))} target="_blank" rel="noopener noreferrer nofollow" className={`${btnPrimary} ${btnSmall}`}>
+                <Icon name="chat" className="size-4" />
+                {e.referShare}
+              </a>
+            </div>
+          </>
+        )}
+        <div className="border-t border-line pt-3">
+          <p className="mb-2 text-xs font-semibold text-ink-soft">{fill(e.referJoined, { n: formatNumber(referred.length) })}</p>
+          {referred.length === 0 ? (
+            <p className="text-sm text-muted">{e.referNone}</p>
+          ) : (
+            <ul id="referred" className="grid gap-1.5 text-sm">
+              {referred.map((x) => (
+                <li key={x.ref} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-line px-3 py-2">
+                  <bdi className="font-semibold text-ink">{x.company_name}</bdi>
+                  <span className="flex items-center gap-2 text-xs text-muted">
+                    <span className="num">{formatDate(x.created_at)}</span>
+                    {x.status === 'active' ? <Pill tone="green">{t.referral.active}</Pill> : <Pill tone="gray">{t.referral.received}</Pill>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <span>{e.noPromise}</span>
+          <Link id="to-referral-form" href={`${portal}/parrainage`} className="font-semibold text-ink underline underline-offset-4">
+            {e.referForm}
+          </Link>
+        </p>
+      </section>
     </>
   )
 }

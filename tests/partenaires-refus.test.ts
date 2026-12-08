@@ -8,7 +8,7 @@ const SQL = read('supabase/migrations/20270310090000_partenaires_refus.sql')
 /** V4 (agent 4): the queue is now the Partners board (its rules in board.ts, the step of each company in the view) */
 const LIST = read('components/admin/areas/partners/PartnersBoard.tsx')
 const BOARD = read('components/admin/areas/partners/board.ts')
-const FLOW = read('supabase/migrations/20270402100004_v4_4_admin_areas_partner_flow.sql')
+const FLOW = read('supabase/migrations/20270409090004_v4_4_admin_areas_partner_flow.sql')
 /** V4 (agent 4): the account's page renders the partner file */
 const FILE = [read('app/[locale]/admin/fournisseurs/[id]/page.tsx'), read('components/admin/areas/partners/PartnerFile.tsx'), read('components/admin/areas/partners/FileSection.tsx')].join('\n')
 const ADMIN = read('lib/actions/suppliers.ts')

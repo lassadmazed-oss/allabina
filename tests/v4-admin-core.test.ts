@@ -330,7 +330,8 @@ describe('«توّا» (order F, F6.1): one list, the first line gold, no readin
     const sites = [...queue.matchAll(/key: `([a-z]+)-\$\{c\.id\}`/g)].map((m) => m[1])
     const steps = [...queue.slice(queue.indexOf('const STEP'), queue.indexOf('const ICON')).matchAll(/^  ([a-z_]+): /gm)].map((m) => m[1])
     expect(counts.length).toBeGreaterThan(15)
-    expect(new Set(sites)).toEqual(new Set(['validate', 'report', 'tasks', 'incoming']))
+    // + `pay-<site>`: Saturday's pay per site (live A1, origin/v1 07/12/2026)
+    expect(new Set(sites)).toEqual(new Set(['validate', 'report', 'tasks', 'incoming', 'pay']))
     expect(steps.length).toBe(16)
     for (const now of [v4adminAr.now, v4adminFr.now]) {
       for (const k of [...counts, ...sites, ...steps]) {

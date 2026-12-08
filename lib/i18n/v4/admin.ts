@@ -98,6 +98,8 @@ export const v4adminAr = {
       social: 'منشورات',
       montage: 'فيديوات للفرز',
       noref: 'موادّ بلا مرجع',
+      pay: 'خلاص السبت',
+      prospect: 'شريك للمتابعة',
     } as Record<string, string>,
     /** the one verb of a count or site line (file steps keep their own verb) */
     go: {
@@ -126,6 +128,8 @@ export const v4adminAr = {
       social: 'صادق',
       montage: 'رتّب',
       noref: 'كمّل',
+      pay: 'خلّص',
+      prospect: 'الباك',
     } as Record<string, string>,
   },
   /** "Today", the admin home */
@@ -349,6 +353,8 @@ export const v4adminFr: typeof v4adminAr = {
       social: 'Publications',
       montage: 'Vidéos à trier',
       noref: 'Sans référence',
+      pay: 'Paie du samedi',
+      prospect: 'Partenaire à relancer',
     } as Record<string, string>,
     go: {
       validate: 'Valider',
@@ -376,6 +382,8 @@ export const v4adminFr: typeof v4adminAr = {
       social: 'Valider',
       montage: 'Trier',
       noref: 'Compléter',
+      pay: 'Payer',
+      prospect: 'Le pack',
     } as Record<string, string>,
   },
   today: {

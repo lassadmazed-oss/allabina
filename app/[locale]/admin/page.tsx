@@ -7,7 +7,10 @@ import { formatNumber } from '@/lib/format'
 import { getDict, toLocale, type Dict, type Locale } from '@/lib/i18n'
 import { PIPELINE_STAGES } from '@/lib/pipeline'
 import { tunisToday } from '@/lib/sites'
-import { todayTasks } from '@/lib/today-queue'
+import { prospectsFollow } from '@/lib/esp-admin-queries'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { fill } from '@/lib/lbina-text'
+import { todayBoard, type TodayBoard } from '@/lib/today-queue'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).v4admin.nav.today }
@@ -24,9 +27,14 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const session = await requireStaff(locale)
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
-  const tasks = await todayTasks(session, t, locale)
+  // the list = lib/today-queue.ts (with origin/v1's A1 lines: Saturday's pay per site and the partners due today)
+  const [board, follow] = await Promise.all([todayBoard(session, t, locale), has('suppliers.read') ? prospectsFollow() : Promise.resolve(null)])
+  const tasks = board.tasks
+  // the pay is already in the list site by site (A1, those who pay on a site): then no second, all-sites pay line
+  const payInList = tasks.some((x) => x.key.startsWith('pay-'))
   // the search opens «الملفّات» (projects; clients for an account without projects)
   const searchIn = has('projects.read') ? `${base}/projets` : has('citizens.read') ? `${base}/citoyens` : null
+  const kpis = <Counters board={board} follow={follow} locale={locale} base={base} />
 
   return (
     <NowBody
@@ -36,7 +44,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       locale={locale}
       searchIn={searchIn}
       pay={
-        has('budgets.read') ? (
+        has('budgets.read') && !payInList ? (
           <Suspense fallback={null}>
             <PayLine t={t} base={base} />
           </Suspense>
@@ -44,12 +52,65 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       }
       numbers={
         has('catalog.read') ? (
-          <Suspense fallback={<Skel h="5rem" />}>
-            <Numbers has={has} locale={locale} t={t} base={base} />
-          </Suspense>
+          <>
+            {kpis}
+            <Suspense fallback={<Skel h="5rem" />}>
+              <Numbers has={has} locale={locale} t={t} base={base} />
+            </Suspense>
+          </>
+        ) : board.awaiting !== null || board.sites || follow ? (
+          kpis
         ) : null
       }
     />
+  )
+}
+
+/**
+ * The three counters of «استوديو التصميم» A1 (origin/v1, 07/12): files waiting for a quote · sites being built (and how many
+ * have no report today) · partners to follow. Order F keeps the first screen to the one list, so they live in the fold
+ * (and the page's one gold is the first line's button: «warn» marks the files waiting).
+ */
+function Counters({ board, follow, locale, base }: { board: TodayBoard; follow: { follow: number; near: number } | null; locale: Locale; base: string }) {
+  const e = espAdmin(locale)
+  const o = e.today.kpi
+  const n = (v: number) => formatNumber(v)
+  const s = board.sites
+  if (board.awaiting === null && !s && !follow) return null
+  return (
+    <div id="today-kpis">
+      <Stats label={e.doors.today}>
+        {board.awaiting !== null ? (
+          <Stat
+            value={n(board.awaiting)}
+            label={o.files}
+            hint={board.awaiting > 0 ? o.filesUrgent : o.filesNone}
+            href={`${base}/projets`}
+            tone={board.awaiting > 0 ? 'warn' : undefined}
+            ai="calculator"
+          />
+        ) : null}
+        {s ? (
+          <Stat
+            value={n(s.active)}
+            label={o.sites}
+            hint={s.active === 0 ? o.sitesNone : s.noReport > 0 ? fill(o.sitesNoReport, { n: n(s.noReport) }) : o.sitesAll}
+            href={`${base}/chantiers`}
+            tone={s.noReport > 0 ? 'warn' : undefined}
+            ai="hardhat"
+          />
+        ) : null}
+        {follow ? (
+          <Stat
+            value={n(follow.follow)}
+            label={o.partners}
+            hint={follow.near > 0 ? fill(o.partnersNear, { n: n(follow.near) }) : o.partnersNone}
+            href={`${base}/prospection`}
+            ai="handshake"
+          />
+        ) : null}
+      </Stats>
+    </div>
   )
 }
 

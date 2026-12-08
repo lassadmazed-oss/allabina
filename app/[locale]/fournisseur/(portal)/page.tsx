@@ -6,6 +6,8 @@ import StepSheets, { STEP_SHEET, type StepKey } from '@/components/espaces/partn
 import { getArchitectHome } from '@/components/espaces/server/architect'
 import { countLeadTabs, getPartnerLeads } from '@/components/espaces/server/leads'
 import { requireSupplier } from '@/lib/auth'
+import { whatsappShare } from '@/lib/esp-partenaire'
+import { ep } from '@/lib/i18n/esp-partenaire'
 import { formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
@@ -14,6 +16,7 @@ import { getRenewalState } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { getProjectTypes } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
+import { SITE_URL } from '@/lib/seo'
 import { STEP_CHECKS, getPartnerState, type Check } from '../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -123,6 +126,10 @@ export default async function PartnerHomePage({ params, searchParams }: { params
         ? [{ id: 'more-missions', href: `${base}/missions`, label: v.requests.missions, count: state.counts.missionsAwaiting }]
         : [{ id: 'more-clients', href: `${base}/clients`, label: v.partner.doors.clients, count: state.counts.clients }]),
     ...(visible && state.ref ? [{ id: 'more-public', href: `/${locale}/partenaires/${partnerSlug(state.ref)}`, label: h.partner.publicPage }] : []),
+    // P1 (origin/v1): the public page's clean link, ready for WhatsApp
+    ...(visible && state.ref
+      ? [{ id: 'more-share', href: whatsappShare(fill(ep(locale).dash.shareText, { company: state.name, url: `${SITE_URL}/${locale}/partenaires/${partnerSlug(state.ref)}` })), label: ep(locale).dash.sharePage }]
+      : []),
     { id: 'more-news', href: `${base}?nouvelles=1`, label: h.news, count: news.filter((n) => !n.read).length },
   ]
 

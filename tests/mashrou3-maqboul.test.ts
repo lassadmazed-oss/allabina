@@ -61,6 +61,9 @@ describe('حالة المشروع «مقبول»', () => {
   it('العدّادات تحسب «مقبول» مع المشاريع المفتوحة', () => {
     // V4 (agent 3): the folded numbers of «اليوم» are read in components/admin/today/queries.ts
     expect(read('components/admin/today/queries.ts')).toContain("count('projects', (q) => q.in('status', [...OPEN_PROJECT_STATUSES]))")
+    // «اليوم» (A1، 07/12/2026): «ملفّات تستنّى ديفي» تُحسب من الملفّات الكلّ غير المؤرشفة — «مقبول» معاهم
+    expect(read('lib/today-queue.ts')).toContain(".neq('status', 'archived')")
+    expect(read('lib/today-queue.ts')).toContain('projects.filter((p) => awaitsDevis(steps.get(p.id)?.next ?? null)).length')
     expect(read('lib/gestion.ts')).toContain(".in('status', [...OPEN_PROJECT_STATUSES])")
   })
 

@@ -13,6 +13,9 @@ import { countSocialToDo } from '@/lib/social-queries'
 import { countReportsToValidate } from '@/lib/site-queries'
 import { countByStage } from '@/lib/pipeline-queries'
 import { DOOR_HOME, DOOR_ICON, DOORS, doorOf, type Door } from '@/lib/admin-doors'
+import { countProspectsDue } from '@/lib/esp-admin-queries'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { tunisToday } from '@/lib/sites'
 
 /**
  * كلّ صفحات الإدارة اللي يحقّلو يحلّها صاحب الحساب، بأرقامها — نفس القائمة اللي كانت في layout (المرحلة 3،
@@ -23,7 +26,7 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
 
   // السرعة (25/11/2026، «البلاتفورم ثقيلة»): الأرقام الكلّ مع بعضها، موش وحدة ورا وحدة
   const when = <T,>(ok: boolean, read: () => Promise<T>, none: T): Promise<T> => (ok ? read() : Promise.resolve(none))
-  const [stages, resets, proposals, estimatesWaiting, reports, requestsWaiting, needsWaiting, transportsWaiting, followup, articles, adRequests, pros, pricesPending, toSort, socialToDo] =
+  const [stages, resets, proposals, estimatesWaiting, reports, requestsWaiting, needsWaiting, transportsWaiting, followup, articles, adRequests, pros, pricesPending, toSort, socialToDo, prospectsDue] =
     await Promise.all([
       when(has('citizens.read'), () => countByStage(), null),
       when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),
@@ -42,6 +45,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
       when(has('media.publish'), () => countToSort(), 0),
       // المنشورات (30/11/2026): اللي يستنّى المصادقة + اللي تستنّى يد
       when(has('media.publish'), () => countSocialToDo(), 0),
+      // «الشركاء والعرض» (07/12/2026، A2): الشركاء اللي جا وقت متابعتهم (الخطوة الجاية اليوم ولّا فاتت)
+      when(has('suppliers.read'), () => countProspectsDue(tunisToday()), 0),
     ])
 
   const g = t.nav.groups
@@ -108,7 +113,7 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
     items.push({ href: `${base}/choix`, label: t.nav.choicesAdmin, badge: articles || undefined, icon: 'choices', group: g.partners })
     items.push({ href: `${base}/publicite`, label: t.nav.ads, badge: adRequests || undefined, icon: 'megaphone', group: g.partners })
     items.push({ href: `${base}/candidatures`, label: t.nav.proApplications, badge: pros || undefined, icon: 'helmet', group: g.partners })
-    items.push({ href: `${base}/prospection`, label: t.nav.prospects, icon: 'phone', group: g.partners })
+    items.push({ href: `${base}/prospection`, label: t.nav.prospects, badge: prospectsDue || undefined, icon: 'phone', group: g.partners })
   }
 
   // ── الكاتالوج والأسعار ──
@@ -131,28 +136,44 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
   // V4 (07/12/2026): every setting in one place, from the account sheet
   if (!fieldOnly && !session.mustChangePassword) items.push({ href: `${base}/outils`, label: t.v4admin.allSettings, icon: 'settings', group: settings })
 
-  return items
+  return byDoor(items, locale(base))
+}
+
+const locale = (base: string) => (base.startsWith('/fr/') ? 'fr' : 'ar')
+
+/**
+ * الأبواب الخمسة كيما «استوديو التصميم» (07/12/2026): ورقة القائمة على التليفون تتقسّم بالأبواب موش بالمجموعات القديمة —
+ * كلّ صفحة عنوانها بابها، والترتيب ترتيب الأبواب (اليوم · الحرفاء والديفي · الورشات · الشركاء والعرض · المالية والباقات).
+ * لمن ما عندوش كان «اليوم» وصفحاتو (أدوار الميدان، كلمة سرّ مؤقّتة) ما يتبدّل شيء.
+ */
+function byDoor(items: NavItem[], lang: 'ar' | 'fr'): NavItem[] {
+  const doors = new Set(items.map((i) => doorOf(i.href)))
+  if (doors.size <= 1 || items.every((i) => !i.group)) return items
+  const label = espAdmin(lang).doors
+  return DOORS.flatMap((d) => items.filter((i) => doorOf(i.href) === d).map((i) => ({ ...i, group: label[d] })))
 }
 
 /** باب من الأبواب الخمسة، كيما يتعرض في القائمة */
-export type DoorItem = { key: Door; href: string; label: string; icon: (typeof DOOR_ICON)[Door]; badge?: number }
+export type DoorItem = { key: Door; href: string; label: string; short: string; icon: (typeof DOOR_ICON)[Door]; badge?: number }
 
 /**
  * الأبواب الخمسة من الصفحات اللي يحقّلو يحلّها: الباب يبان كان فيه صفحة وحدة على الأقلّ، والرقم متاعو = مجموع
- * أرقام صفحاتو. «اليوم» ديما (هو قائمة الخدمة)، إلّا للّي لازم يبدّل كلمة السرّ قبل كلّ شيء.
+ * أرقام صفحاتو. «اليوم» ديما (هو قائمة الخدمة)، ورقمو = كلّ اللي يستنّاك في الأبواب الكلّ — إلّا للّي لازم يبدّل كلمة
+ * السرّ قبل كلّ شيء. الباب يحلّ صفحتو، وكان موش من حقّك يحلّ أوّل صفحة فيه تحقّلك.
  */
 export function adminDoors(items: readonly NavItem[], t: Dict, base: string, mustChangePassword: boolean): DoorItem[] {
   if (mustChangePassword) return []
+  const { doors: label, doorsShort: short } = espAdmin(locale(base))
+  const sumOf = (list: readonly NavItem[]) => list.reduce((sum, i) => sum + (typeof i.badge === 'number' ? i.badge : 0), 0)
   const out: DoorItem[] = []
   for (const key of DOORS) {
     const inside = items.filter((i) => doorOf(i.href) === key)
-    if (key !== 'today' && key !== 'finance' && key !== 'tools' && inside.length === 0) continue
-    if ((key === 'finance' || key === 'tools') && inside.length === 0) continue
-    // «الملفات» تحلّ المشاريع، وإلّا أوّل صفحة يحقّلو فيها (متابعة الحرفاء…)
+    if (key !== 'today' && inside.length === 0) continue
     const home = `${base}${DOOR_HOME[key]}`
-    const href = key === 'files' && !inside.some((i) => i.href === home) ? inside[0].href : key === 'sites' && !inside.some((i) => i.href === home) ? inside[0].href : home
-    const badge = key === 'today' ? 0 : inside.reduce((sum, i) => sum + (typeof i.badge === 'number' ? i.badge : 0), 0)
-    out.push({ key, href, label: t.admin3.doors[key], icon: DOOR_ICON[key], badge: badge || undefined })
+    // «المالية والباقات» صفحتها نظرة عامّة (A7) تبان لكلّ من عندو صفحة فيها؛ الباقي: صفحة الباب ولّا أوّل صفحة تحقّلك
+    const href = key === 'today' || key === 'finance' || inside.some((i) => i.href === home) ? home : inside[0].href
+    const badge = key === 'today' ? sumOf(items.filter((i) => doorOf(i.href) !== 'today')) : sumOf(inside)
+    out.push({ key, href, label: label[key], short: short[key], icon: DOOR_ICON[key], badge: badge || undefined })
   }
   return out
 }

@@ -5,6 +5,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { REQUEST_TAB_PATH, requestTabKeys } from '@/lib/esp-partenaire'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { MISSION_STATUSES, activeReason, architectCan, isMissionOpen, isWorkedMission, offerProblem, parseAmount, teamCan } from '@/lib/missions'
@@ -136,6 +137,10 @@ describe('الصلاحية والأقفال', () => {
     // V4 (07/12/2026): missions are a tab of the «Requests» door, for architects; order F: that door is «مشاريعي»
     expect(PORTAL).toContain('`${base}/missions`, `${base}/clients`]')
     expect(read('components/espaces/partner/RequestsTabs.tsx')).toContain("{ href: `${base}/missions`, label: r.missions")
+    // المهام تحت باب «طلبات الحرفاء» (P4، 07/12/2026): تبويب للمعماري وحدو (lib/esp-partenaire.ts)
+    expect(requestTabKeys('architect')).toContain('missions')
+    expect(requestTabKeys('supplier')).not.toContain('missions')
+    expect(REQUEST_TAB_PATH.missions).toBe('/missions')
     for (const d of [ar, fr]) {
       const k = d.notify.kinds as Record<string, string>
       for (const key of ['mission_sent', 'mission_accepted', 'mission_refused', 'mission_done', 'mission_returned', 'mission_cancelled', 'mission_staff_offer', 'mission_staff_declined', 'mission_staff_delivered']) expect(k[key], key).toBeTruthy()

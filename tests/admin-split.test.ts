@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { partnerDoors } from '@/lib/esp-partenaire'
 import { ar } from '@/lib/i18n/ar'
+import { ep } from '@/lib/i18n/esp-partenaire'
 import { fr } from '@/lib/i18n/fr'
 import { partnerSpaceOf } from '@/lib/partners'
 import { PIPELINE_STAGES, TEAM_ACTION_STAGES, pipelineStage } from '@/lib/pipeline'
@@ -64,6 +66,10 @@ describe('الإدارة مقسومة', () => {
     const queue = read('lib/today-queue.ts')
     expect(page.indexOf('id="today-list"')).toBeGreaterThan(0)
     expect(page.indexOf('id="today-list"')).toBeLessThan(page.indexOf('id="today-numbers"'))
+    // live A1's three counters (07/12/2026) are kept, inside the fold (merge of origin/v1: order F keeps one list on top)
+    const today = read('app/[locale]/admin/page.tsx')
+    expect(today).toContain('<div id="today-kpis">')
+    expect(today).toContain('{kpis}')
     for (const k of ['todoNew', 'todoAccepted', 'todoRemarks', 'todoPacks', 'todoPros', 'todoAds', 'todoArticles', 'todoModels']) {
       expect(queue, k).toContain(`d.${k},`)
       expect((ar.dashboard as Record<string, string>)[k], k).toBeTruthy()
@@ -89,6 +95,13 @@ describe('فضاء الشريك حسب مهنته', () => {
     expect(layout).toContain("spaceLabel={space === 'bank' ? n.bankSpace : space === 'architect' ? n.architectSpace : n.supplierSpace}")
     // compact (07/12 night): Today no longer repeats the doors' numbers (items x/y lives on the supplier's door)
     expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).not.toContain('partner-stats')
+    // live P1–P5 (07/12/2026): the same rule in lib/esp-partenaire.ts — price requests and items for the supplier only
+    const counters = { completion: 50, items: { count: 1, max: 10 }, requests: 0 }
+    const hrefs = (space: 'supplier' | 'architect' | 'bank', trade: string) => partnerDoors('/ar/fournisseur', space, trade, counters, ep('ar')).map((x) => x.href)
+    expect(hrefs('supplier', 'fournisseur')).toEqual(expect.arrayContaining(['/ar/fournisseur/demandes', '/ar/fournisseur/articles']))
+    expect(hrefs('architect', 'architecte')).not.toContain('/ar/fournisseur/demandes')
+    expect(hrefs('architect', 'architecte')).not.toContain('/ar/fournisseur/articles')
+    expect(hrefs('bank', 'banque')).not.toContain('/ar/fournisseur/articles')
   })
 })
 

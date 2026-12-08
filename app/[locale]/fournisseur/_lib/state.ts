@@ -89,7 +89,8 @@ export const getPartnerState = cache(async (supplierId: string, status: string |
     count(db.from('house_models').select('id', { count: 'exact', head: true }).eq('architect_id', supplierId)),
     count(db.from('partner_projects').select('id', { count: 'exact', head: true }).eq('supplier_id', supplierId)),
     count(db.from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', supplierId).eq('status', 'new')),
-    count(db.from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', supplierId).eq('status', 'won')),
+    // a bank's «my clients»: the requests it answered (the live statuses have no «went ahead»)
+    count(db.from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', supplierId).eq('status', 'answered')),
   ])
   const row = (s ?? {}) as Record<string, unknown>
   const trade = (row.trade as string | null) ?? 'fournisseur'

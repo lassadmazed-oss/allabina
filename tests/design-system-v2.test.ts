@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
+import { EQUIPE } from '@/lib/i18n/esp-equipe'
+import { TACHE_KEYS } from '@/lib/tache'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 
@@ -47,13 +49,11 @@ describe('تطبيق الهوية الموحّدة 60/30/10 + التصغير ا�
     expect(fr.iqtirahi.title).toBeTruthy()
   })
 
-  it('شريط توزيع المهام بالكعبة مركّب في بطاقة صلاحيات الشخص وباللغتين', () => {
+  it('«المهام بالكعبة» (T0) مركّبة في بطاقة الشخص وباللغتين — تزيد المهام برك، ما تمسّش الصلاحيات (07/12/2026)', () => {
     const page = read('app/[locale]/admin/utilisateurs/[id]/page.tsx')
-    expect(page).toContain('<TaskPresetPicker formId="rights-form"')
-    const keys = ['photo', 'montage', 'commercial', 'khlas', 'needs', 'report', 'purchases', 'devis'] as const
-    for (const k of keys) {
-      expect(ar.rights.taskPresets.items[k], `ar.${k}`).toBeTruthy()
-      expect(fr.rights.taskPresets.items[k], `fr.${k}`).toBeTruthy()
-    }
+    expect(page).toContain('<TaskPanel')
+    expect(page).not.toContain('TaskPresetPicker')
+    expect(existsSync('components/TaskPresetPicker.tsx')).toBe(false)
+    for (const dict of [EQUIPE.ar, EQUIPE.fr]) for (const k of TACHE_KEYS) expect(dict.tasks[k].label, k).toBeTruthy()
   })
 })

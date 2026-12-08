@@ -2,24 +2,26 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { DoorHead, Empty, Flash, Money, PhotoCard, Pill, TabLinks } from '@/components/espaces/kit'
+import { quickDraftItemAction, quickItemAction } from '@/lib/actions/esp-partenaire'
 import { createCatalogAction, deleteCatalogAction } from '@/lib/actions/portfolio'
 import { requireSupplier } from '@/lib/auth'
 import { coversOf, getChoiceCategories, getMyArticles } from '@/lib/choice-queries'
 import { formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { getRunningPack } from '@/lib/partner-queries'
 import { catalogAllowance, isUnlimited } from '@/lib/partners'
 import { getSupplierCatalogs } from '@/lib/portfolio-queries'
-import { quickItemAction } from '../../_lib/actions'
 import { getPartnerState } from '../../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).v4espaces.catalogue.title }
 }
 
-const STATES = ['all', 'pending', 'published', 'refused', 'archived'] as const
+// live P3 (07/12): an item can stay a draft (only its owner sees it); it counts in the pack's quota
+const STATES = ['all', 'draft', 'pending', 'published', 'refused', 'archived'] as const
 type State = (typeof STATES)[number]
-const TONE = { pending: 'hot', published: 'ok', refused: 'bad', archived: undefined } as const
+const TONE = { draft: undefined, pending: 'hot', published: 'ok', refused: 'bad', archived: undefined } as const
 /** items on one screen before «show more» (the DOM budget) */
 const STEP = 48
 const COLLECTIONS = 'collections-sheet'
@@ -30,7 +32,9 @@ const ADD = 'add-item-sheet'
  * «add an item», a sheet with one short form (name, kind with its unit, price, photo). The items in photo cards,
  * 2 per row on a phone, 4 on a computer, filtered by state in one row of tabs (the reference prices at its end).
  * The x/y quota is the head's one line (the door carries no number: nothing waits there). Named catalogues are a side trip (sheet). Each item
- * opens its own page.
+ * opens its own page (its price, «publish» / «back to draft», out of the catalogue).
+ * Live P3 (07/12, carried into V4): the add sheet sends to the team («publish») or keeps a draft; the full form
+ * (supply, stock, delivery…) is its own screen (`articles/nouvelle`).
  */
 export default async function MyItemsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ etat?: string; n?: string; ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -38,6 +42,7 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
   const t = getDict(locale)
   const v = t.v4espaces
   const k = v.catalogue
+  const e = ep(locale).items
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur/articles`
 
@@ -67,7 +72,7 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
     <>
       <DoorHead title={k.title} lead={quota}>
         {full ? (
-          <Link href={`/${locale}/fournisseur/abonnement`} className="es-btn es-btn-line es-btn-sm">
+          <Link id="items-upgrade" href={`/${locale}/fournisseur/abonnement/packs`} className="es-btn es-btn-line es-btn-sm">
             {k.bigger}
           </Link>
         ) : (
@@ -76,19 +81,21 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
           </SheetOpen>
         )}
       </DoorHead>
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Flash ok={sp.ok} err={sp.err} t={withEspMessages(t, locale)} />
+      {!state.pack && <p className="es-note">{t.partners.notVisible}</p>}
       {/* one row: the items by state, then the reference prices (another page of the door) */}
       <TabLinks
         label={k.title}
         id="items-states"
         tabs={[
-          ...STATES.map((s) => ({ href: href(s), label: k.states[s], count: s === 'all' ? undefined : counts[s] || undefined, hot: s === 'refused' && counts.refused > 0, on: on === s })),
+          ...STATES.map((s) => ({ href: href(s), label: s === 'draft' ? e.states.draft : k.states[s], count: s === 'all' ? undefined : counts[s] || undefined, hot: s === 'refused' && counts.refused > 0, on: on === s })),
           { href: `/${locale}/fournisseur/produits`, label: k.refPrices, on: false },
           // order F: items and page share one door; the page is the last tab
           { href: `/${locale}/fournisseur/vitrine`, label: t.v4espaces.home.doors.page, on: false },
         ]}
       />
 
+      <div id="list" className="scroll-mt-28" />
       {articles.length === 0 ? (
         <Empty icon="pricetag" title={k.empty} />
       ) : visible.length === 0 ? (
@@ -105,7 +112,7 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
                 src={cover ? `/api/files/partner/${cover}` : null}
                 fallback="pricetag"
                 title={locale === 'fr' && a.name_fr ? a.name_fr : a.name}
-                badge={<Pill tone={TONE[a.status as keyof typeof TONE]}>{t.choices.statuses[a.status]}</Pill>}
+                badge={<Pill tone={TONE[a.status as keyof typeof TONE]}>{e.states[a.status]}</Pill>}
                 sub={cat ? `${nameOf(locale, cat)} · ${t.choices.unit[cat.quantity_mode]}` : undefined}
               >
                 <Money amount={a.price} locale={locale} />
@@ -133,12 +140,12 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
         </SheetOpen>
       </div>
 
-      {/* the one main action: an item in one line (photo, name, kind with its unit, price) */}
+      {/* the one main action: an item in one line (photo, name, kind with its unit, price); it goes to the team, or
+          stays a draft (live P3) */}
       {!full && (
         <Sheet id={ADD} title={k.addTitle} kicker={quota} closeLabel={v.frame.close}>
           <form action={quickItemAction} className="es-form" encType="multipart/form-data" id="quick-item">
             <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="back" value={base} />
             <label className="es-field">
               <span>{k.name}</span>
               <input id="q-name" className="es-input" name="name" required minLength={2} maxLength={120} />
@@ -168,10 +175,18 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
                 <input className="es-input" type="file" name="photo" accept="image/png,image/jpeg,image/webp" />
               </label>
             </div>
-            <button type="submit" className="es-btn es-btn-yellow es-btn-block">
-              {k.add}
+            <p className="es-words">{e.reviewNote}</p>
+            <button type="submit" id="q-publish" className="es-btn es-btn-yellow es-btn-block">
+              {e.publish}
+            </button>
+            <button type="submit" id="q-draft" data-do="item_draft" formAction={quickDraftItemAction} className="es-btn es-btn-line es-btn-block">
+              {e.draft}
             </button>
           </form>
+          {/* the full form (supply, stock, delivery, French text) is its own screen */}
+          <Link id="to-detailed" href={`${base}/nouvelle`} className="es-btn es-btn-ghost es-btn-sm mt-3">
+            {e.detailed}
+          </Link>
         </Sheet>
       )}
 

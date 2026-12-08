@@ -3,13 +3,16 @@ import { notFound } from 'next/navigation'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { DoorHead, Empty, Flash, Pill } from '@/components/espaces/kit'
 import { removeArticlePhotoAction, saveArticleAction, setArticleArchivedAction, uploadArticlePhotoAction } from '@/lib/actions/articles'
+import { draftItemAction, publishItemAction } from '@/lib/actions/esp-partenaire'
 import { requireSupplier } from '@/lib/auth'
 import { getArticleMedia, getChoiceCategories, getMyArticle } from '@/lib/choice-queries'
 import { MAX_ARTICLE_PHOTOS, articleSlug } from '@/lib/choices'
 import { fileImage } from '@/lib/file-image'
 import { formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
+import { itemNextState } from '@/lib/esp-partenaire'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { getRunningPack } from '@/lib/partner-queries'
 import { ARTICLE_AVAILABILITIES, BUILD_STAGES, SUPPLY_MODES, articlePhotoAllowance } from '@/lib/partners'
 import { getSupplierCatalogs } from '@/lib/portfolio-queries'
@@ -18,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).choices.editTitle }
 }
 
-const TONE = { pending: 'hot', published: 'ok', refused: 'bad', archived: undefined } as const
+const TONE = { draft: undefined, pending: 'hot', published: 'ok', refused: 'bad', archived: undefined } as const
 /** a stored photo in the item's grid: 2 per row on a phone, 4 in the wide column on a computer */
 const ADD_PHOTO = 'add-photo-sheet'
 const PHOTO_SIZES = '(min-width: 1100px) 12vw, (min-width: 900px) 22vw, 46vw'
@@ -60,15 +63,28 @@ export default async function MyArticlePage({
   const cat = categories.find((x) => x.code === article.category_code)
   const archived = article.status === 'archived'
   const french = !!(article.name_fr || article.description_fr)
+  const e = ep(locale).items
+  // live P3 (07/12): «publish» a draft (or a refused item once fixed), or take it back to a draft — the list's moves
+  const toPublish = itemNextState(article.status, 'publish')
+  const toDraft = itemNextState(article.status, 'draft')
 
   return (
     <>
       <DoorHead title={locale === 'fr' && article.name_fr ? article.name_fr : article.name} lead={`${ltr(article.ref)}${cat ? ` · ${nameOf(locale, cat)} · ${c.unit[cat.quantity_mode]}` : ''}`}>
         <span id="article-state">
-          <Pill tone={TONE[article.status]}>{c.statuses[article.status]}</Pill>
+          <Pill tone={TONE[article.status]}>{e.states[article.status]}</Pill>
         </span>
+        {(toPublish || toDraft) && (
+          <form action={toPublish ? publishItemAction : draftItemAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={article.id} />
+            <button type="submit" id="item-state" className={`es-btn ${toPublish ? 'es-btn-yellow' : 'es-btn-line'} es-btn-sm`}>
+              {toPublish ? e.toPublish : e.toDraft}
+            </button>
+          </form>
+        )}
       </DoorHead>
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Flash ok={sp.ok} err={sp.err} t={withEspMessages(t, locale)} />
       {article.status === 'refused' && article.refuse_reason && (
         <p className="es-note is-bad">
           {c.refusedBecause}: {article.refuse_reason}

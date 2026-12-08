@@ -58,7 +58,9 @@ describe('«كشف حسابي» — الأبواب', () => {
     expect(site).toContain('href={`${page}/kashf`}')
     expect(site).toContain('statementHref={access.pay || access.validator || access.all ? `${page}/kashf` : null}')
     expect(day).toContain('id="ma-caisse-kashf"')
-    expect(khlas).toContain('id="pay-kashf-link"')
+    // A5 «استوديو التصميم» (07/12/2026): الزرّ اللي في رأس «الخلاص» ولّى تبويب في المبدّل الموحّد (خلاص الفرقة · كشف الشاف · العهدة)
+    expect(khlas).toContain('<ChefTabs locale={locale} siteId={id} on="khlas"')
+    expect(page).toContain('<ChefTabs locale={locale} siteId={id} on="kashf"')
   })
 })
 

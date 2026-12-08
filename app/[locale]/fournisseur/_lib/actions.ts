@@ -10,7 +10,6 @@ import { toLocale } from '@/lib/i18n'
 import { HOURS_MAX, cleanLine, cleanMapsUrl } from '@/lib/partner-profile'
 import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
 import { photoAllowance } from '@/lib/partners'
-import { articleAllowance } from '@/lib/choices'
 import { revalidatePublic } from '@/lib/revalidate'
 import { parsePin } from '@/lib/shuraka'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -214,8 +213,10 @@ const PRICE_MAX = 100_000_000
 const NOTE_MAX = 600
 
 /**
- * The answer to a client's request, inside the platform: a price, a delay in days, a note. At least one of them.
- * The request moves to «answered»; the client reads it in their space.
+ * The answer to a client's request, inside the platform: a price, a delay in days, a note. The price is needed: the live
+ * rule (20270402090000_espace_partenaire.sql, `partner_leads_reply_complete`) says an «answered» request has its price
+ * and its date. The request moves to «answered» (the live status); the client reads it in their space.
+ * Same columns and audit name as the live P4 reply screen (/fournisseur/contacts/[id], lib/actions/esp-partenaire.ts).
  */
 export async function replyLeadAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -224,25 +225,26 @@ export async function replyLeadAction(form: FormData): Promise<void> {
   const id = str(form, 'lead_id')
   if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
 
-  const rawPrice = str(form, 'price')
-  const price = rawPrice ? parseDecimal(rawPrice) : null
-  if (rawPrice && (price === null || price <= 0 || price > PRICE_MAX)) redirect(withFlash(page, 'err', 'amount_invalid'))
+  const price = parseDecimal(str(form, 'price'))
+  if (price === null || price <= 0 || price > PRICE_MAX) redirect(withFlash(page, 'err', 'amount_invalid'))
   const rawDelay = str(form, 'delay')
   const delay = rawDelay ? Number.parseInt(rawDelay, 10) : null
   if (rawDelay && (delay === null || !Number.isFinite(delay) || delay < 0 || delay > 365)) redirect(withFlash(page, 'err', 'generic'))
   const note = opt(form, 'note')?.slice(0, NOTE_MAX) ?? null
-  if (price === null && delay === null && !note) redirect(withFlash(page, 'err', 'generic'))
 
   // his own request: the id is tied to the session's company in the same write
+  const { data: before } = await sb().from('partner_leads').select('id, status').eq('id', id).eq('supplier_id', session.supplierId).maybeSingle()
+  if (!before) redirect(withFlash(page, 'err', 'not_found'))
   const { data, error } = await sb()
     .from('partner_leads')
-    .update({ reply_price: price, reply_delay_days: delay, reply_note: note, replied_at: new Date().toISOString(), status: 'replied' })
+    .update({ status: 'answered', reply_price: price, reply_days: delay, reply_note: note, replied_at: new Date().toISOString(), replied_by: session.userId })
     .eq('id', id)
     .eq('supplier_id', session.supplierId)
     .select('id, citizen_id')
     .maybeSingle()
   if (error || !data) redirect(withFlash(page, 'err', error ? 'generic' : 'not_found'))
-  await audit(session, 'lead.reply', 'partner_lead', id, { after: { price, delay } })
+  // the audit's known name for «the partner sent a price on a request» (the same as the live reply screen)
+  await audit(session, 'supplier.quote', 'supplier', session.supplierId, { before: { lead: id, status: before.status }, after: { lead: id, status: 'answered', reply_price: price, reply_days: delay } })
 
   // the client hears it in their space (kind added to the shared list by the manager, 07/12/2026); the lookup of
   // the client's account lives outside the partner space (§10.3)
@@ -250,64 +252,21 @@ export async function replyLeadAction(form: FormData): Promise<void> {
   redirect(withFlash(`${page}?onglet=replied`, 'ok', 'reply_sent'))
 }
 
-/** The request's end: the client went ahead (won) or not (lost) */
+/**
+ * «نعتذر» from the request's sheet: the request closes on the partner's side (live status «declined»), the client turns
+ * to someone else. The live statuses have no «went ahead / did not» (won · lost): the first V4 draft's two buttons are gone.
+ */
 export async function closeLeadAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireSupplier(locale)
   const page = backOf(form, locale)
   const id = str(form, 'lead_id')
-  const outcome = str(form, 'outcome')
-  if (!isUuid(id) || (outcome !== 'won' && outcome !== 'lost')) redirect(withFlash(page, 'err', 'not_found'))
-  const { data, error } = await sb()
-    .from('partner_leads')
-    .update({ status: outcome, closed_at: new Date().toISOString() })
-    .eq('id', id)
-    .eq('supplier_id', session.supplierId)
-    .select('id')
-    .maybeSingle()
-  if (error || !data) redirect(withFlash(page, 'err', error ? 'generic' : 'not_found'))
-  await audit(session, `lead.${outcome}`, 'partner_lead', id)
+  if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
+  const { data: before } = await sb().from('partner_leads').select('id, status').eq('id', id).eq('supplier_id', session.supplierId).maybeSingle()
+  if (!before) redirect(withFlash(page, 'err', 'not_found'))
+  const { error } = await sb().from('partner_leads').update({ status: 'declined' }).eq('id', id).eq('supplier_id', session.supplierId)
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await audit(session, 'supplier.rfq_decline', 'supplier', session.supplierId, { before: { lead: id, status: before.status }, after: { lead: id, status: 'declined' } })
   redirect(withFlash(`${page}?onglet=closed`, 'ok', 'lead_closed'))
 }
 
-/**
- * An item in one line: photo, name, kind (which carries its unit: m², piece, lump sum) and price.
- * It waits for the team's check before a client sees it, like any item; the rest is filled later on its page.
- */
-export async function quickItemAction(form: FormData): Promise<void> {
-  const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
-  const page = backOf(form, locale)
-
-  const name = str(form, 'name').slice(0, 120)
-  const category = str(form, 'category_code')
-  const price = parseDecimal(str(form, 'price'))
-  if (name.length < 2) redirect(withFlash(page, 'err', 'name_required'))
-  if (price === null || price <= 0 || price > PRICE_MAX) redirect(withFlash(page, 'err', 'amount_invalid'))
-  const { data: cat } = await sb().from('choice_categories').select('code').eq('code', category).eq('is_active', true).maybeSingle()
-  if (!cat) redirect(withFlash(page, 'err', 'category_required'))
-
-  // the pack's count; archived items do not count
-  const [pack, { count }, settings] = await Promise.all([
-    getRunningPack(session.supplierId),
-    sb().from('partner_articles').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).neq('status', 'archived'),
-    getPackSettings(),
-  ])
-  if ((count ?? 0) >= articleAllowance(pack, settings.free_articles)) redirect(withFlash(page, 'err', 'article_limit'))
-
-  const { data, error } = await sb().from('partner_articles').insert({ supplier_id: session.supplierId, category_code: category, name, price }).select('id, ref').single()
-  if (error || !data) redirect(withFlash(page, 'err', 'generic'))
-
-  // its photo, if one came with it
-  const photo = fileOf(form, 'photo')
-  if (photo) {
-    const stored = await storeUpload('partner', photo)
-    if (stored.ok) {
-      const { error: mediaError } = await sb().from('partner_media').insert({ supplier_id: session.supplierId, article_id: data.id, storage_path: stored.file.path, mime: stored.file.mime, size_bytes: stored.file.size, sort: 0 })
-      if (mediaError) await removeStored('partner', stored.file.path)
-    }
-  }
-  await audit(session, 'article.create', 'partner_article', data.id, { after: { ref: data.ref, name, price, category_code: category } })
-  revalidatePublic(page)
-  redirect(withFlash(page, 'ok', 'item_added'))
-}

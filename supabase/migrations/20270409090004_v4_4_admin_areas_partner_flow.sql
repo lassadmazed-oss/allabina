@@ -1,23 +1,17 @@
 -- V4، المسار 4 (07/12/2026): الشريك في خمس خطوات — مترشّح ← تكلّمنا معاه ← وريناه الباك ← يخلّص ← ظاهر.
 -- candidate → contacted → shown → paying → live, plus the exits (postponed, refused, rejected, suspended).
 --
--- Additive only:
---   1. «الباك اللي وريناه»: two nullable columns on the CRM card, written by the pitch screen.
---      PLAN.md (الفضاءات كيما استوديو التصميم) already planned "the pack shown to the prospect".
---   2. A read-only view: one row per company (its CRM card and/or its account), with its step.
---      The Partners board reads 50 rows of it per page, and counts per step.
+-- Merged with the live database (08/12/2026; was 20270402100004, given a later number so it runs after the live 20270402–20270405 files):
+--   «الباك اللي وريناه» is the live «عرض الباك» (20270403090000_admin_espaces.sql, A2): partner_prospects.offered_pack /
+--   offered_at / offered_by, written by the pack screen (/admin/prospection/[ref]/pack) and the commercial task
+--   (/tache/commercial). The first V4 draft added its own pack_shown_code / pack_shown_at / pack_shown_by for the same
+--   thing: removed, the view reads the live columns.
+--
+-- Additive only: a read-only view, one row per company (its CRM card and/or its account), with its step.
+-- The Partners board reads 50 rows of it per page, and counts per step.
 -- The 10 stored CRM stages stay as they are; the view maps them (manager's decision for the owner, 07/12).
 -- The same rules live in components/admin/areas/partners/flow.ts; tests/v4-admin-areas-flow.test.ts keeps both in step.
 -- The owner's rule stays: an active company is live even on the free pack, before any invoice is paid.
-
-alter table partner_prospects
-  add column if not exists pack_shown_code text references packs (code),
-  add column if not exists pack_shown_at timestamptz,
-  add column if not exists pack_shown_by uuid references users (id);
-
-alter table partner_prospects drop constraint if exists partner_prospects_pack_shown_pair;
-alter table partner_prospects
-  add constraint partner_prospects_pack_shown_pair check ((pack_shown_code is null) = (pack_shown_at is null));
 
 create or replace view v4_partner_flow
 with (security_invoker = true) as
@@ -46,8 +40,8 @@ companies as (
     p.status as prospect_status,
     s.status::text as supplier_status,
     s.requested_pack,
-    p.pack_shown_code,
-    p.pack_shown_at,
+    p.offered_pack,
+    p.offered_at,
     p.owner_id,
     p.next_step,
     p.next_step_on,
@@ -69,7 +63,7 @@ companies as (
       when 'review' then 3
       when 'active' then 3
     end as card_n,
-    case when p.pack_shown_at is not null then 3 end as shown_n
+    case when p.offered_at is not null then 3 end as shown_n
   from partner_prospects p
   full join suppliers s on s.id = p.supplier_id
 ),
@@ -106,8 +100,8 @@ select
   f.prospect_status,
   f.supplier_status,
   f.requested_pack,
-  f.pack_shown_code,
-  f.pack_shown_at,
+  f.offered_pack,
+  f.offered_at,
   f.owner_id,
   f.next_step,
   f.next_step_on,

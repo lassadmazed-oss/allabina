@@ -262,11 +262,12 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
       duration_years: null,
       article_id: null,
       reply_price: null,
-      reply_delay_days: null,
+      quantity: null,
+      reply_days: null,
       reply_note: null,
       replied_at: null,
       model: null,
-      article: { name: 'جليز بورسلان 60×60', name_fr: 'Grès cérame 60×60' },
+      article: { name: 'جليز بورسلان 60×60', name_fr: 'Grès cérame 60×60', quantity_mode: null },
       project: null,
       cover: IMG.a,
       ...over,
@@ -275,10 +276,10 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
     ? [lead(3, { full_name: 'Karim Jaziri', article: null, cover: null, kind: 'consultation', message: L('قدّاش تكلّف فيلا 200 م²؟', 'Combien pour une villa de 200 m² ?'), created_at: '2026-12-04T09:00:00Z' })]
     : [
         lead(1, {}),
-        lead(2, { full_name: 'Leila Trabelsi', article: { name: 'فايونس بيت الحمّام', name_fr: 'Faïence salle de bain' }, cover: IMG.b, created_at: '2026-12-05T09:00:00Z' }),
+        lead(2, { full_name: 'Leila Trabelsi', article: { name: 'فايونس بيت الحمّام', name_fr: 'Faïence salle de bain', quantity_mode: null }, cover: IMG.b, created_at: '2026-12-05T09:00:00Z' }),
         lead(3, { full_name: 'Karim Jaziri', article: null, cover: null, message: L('قدّاش تكلّف فيلا 200 م²؟', 'Combien pour une villa de 200 m² ?'), created_at: '2026-12-04T09:00:00Z' }),
-        lead(4, { full_name: 'Nour Hamdi', article: { name: 'باب ألومنيوم بالتركيب', name_fr: 'Porte alu posée' }, cover: IMG.d, status: 'seen', created_at: '2026-12-03T09:00:00Z' }),
-        lead(5, { full_name: 'Hichem Gharbi', article: { name: 'دهن داخلي', name_fr: 'Peinture intérieure' }, cover: IMG.g, status: 'seen', created_at: '2026-12-02T09:00:00Z' }),
+        lead(4, { full_name: 'Nour Hamdi', article: { name: 'باب ألومنيوم بالتركيب', name_fr: 'Porte alu posée', quantity_mode: null }, cover: IMG.d, status: 'seen', created_at: '2026-12-03T09:00:00Z' }),
+        lead(5, { full_name: 'Hichem Gharbi', article: { name: 'دهن داخلي', name_fr: 'Peinture intérieure', quantity_mode: null }, cover: IMG.g, status: 'seen', created_at: '2026-12-02T09:00:00Z' }),
       ]
   const news = architect
     ? [note(2, L('الحريف بعث البلان', 'Le client a envoyé le plan'), today, false), note(1, L('قبلت المهمّة', 'Mission acceptée'), '2026-12-05T09:00:00Z')]

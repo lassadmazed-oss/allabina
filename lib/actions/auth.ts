@@ -15,6 +15,7 @@ import { toLocale } from '@/lib/i18n'
 import { tradeForKind } from '@/lib/partners'
 import { codeFlow } from '@/lib/phone-codes'
 import { linkInvitedSignup } from '@/lib/prospect-invite'
+import { adoptReferral } from '@/lib/esp-partenaire-referral'
 import { clientDoor } from '@/lib/sms'
 import { companySignupPath } from '@/lib/spaces'
 import { authClient, sb } from '@/lib/supabase'
@@ -80,12 +81,19 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     if (citizen && phone) await rememberDevice(citizen.id as string)
   }
 
+  // حساب عادي عندو مهام بالكعبة (07/12/2026): بلا وجهة مطلوبة، يدخل لشاشات مهامو
+  const asked = String(form.get('next') ?? '')
+  if (profile.kind === 'citizen' && asked === '') {
+    const { count } = await sb().from('user_tasks').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id)
+    if ((count ?? 0) > 0) redirect(`/${locale}/tache`)
+  }
+
   redirect(
     profile.kind === 'staff'
       ? `/${locale}/admin`
       : profile.kind === 'supplier'
         ? `/${locale}/fournisseur`
-        : citizenNext(String(form.get('next') ?? ''), locale)
+        : citizenNext(asked, locale)
   )
 }
 
@@ -249,6 +257,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches)
   // من رابط الدعوة (الـCRM، 25/11/2026): البطاقة متاع الجهة تتربط بالحساب وحدها
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
+  // رابط الإحالة الشخصي (فضاء الشريك P5، 07/12/2026): «جات من عند فلان»
+  await adoptReferral(supplier.id as string)
   await emailPartnerSignup(supplier.id as string, { welcome: false })
 
   const client = await authClient()

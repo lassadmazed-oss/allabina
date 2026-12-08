@@ -279,7 +279,11 @@ describe('الخانات الأربعة كيما الماكيتة V3', () => {
     expect(BAND).toContain('<section id="file-head"')
     // V4 speed (agent 3): the head streams in (Suspense) once the step and the site access are read
     expect(PAGE).toContain('const [step, siteAccess] = await Promise.all([stepRead, accessRead])')
-    expect(PAGE).toContain('<FileNext step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} />')
+    // live A3 (07/12/2026): the gold button speaks the step's words («ولّد العرض وابعث للحريف»…) — tests/espaces-admin.test.ts
+    expect(PAGE).toContain('<FileNext step={step} lead={leadName} href={nextHrefOf(step, { locale, projectId: id, tabs, has, siteAccess: !!siteAccess })} t={t} goLabels={e.file.go} />')
+    // the older head component keeps the same marks
+    expect(HEAD).toContain('id="file-stage"')
+    expect(HEAD).toContain('id="file-next-open"')
     expect(FILE).toContain("return devis && c.has('citizens.offer') ? `${devis}/offre` : devis")
   })
 })

@@ -4,6 +4,7 @@ import { THIN_NBSP, formatDate, formatMoney, formatNumber, formatQuantity, parse
 import { slugify } from '@/lib/form'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
+import { espAdmin } from '@/lib/i18n/esp-admin'
 
 const LRI = '⁦'
 const PDI = '⁩'
@@ -98,9 +99,12 @@ describe('سجلّ التدقيق يُقرأ بلغة الناس', () => {
   it('كلّ عملية تُسجَّل لها اسم بالعربية والفرنسية', () => {
     const literal = [...code.matchAll(/'((?:site|report|story|article|board|pack|partner|category|material|price|supplier|user|unit|conversion|role|project|lot|estimate|rate|labor|budget|purchase|expense|document|citizen|request|simulator|workitem|offer|model)\.[a-z_]+)'/g)].map((m) => m[1])
     expect(literal.length).toBeGreaterThan(15)
+    // باك-أوفيس «استوديو التصميم» (07/12/2026): أسامي عملياتو الجديدة في lib/i18n/esp-admin.ts، وصفحة السجلّ تزيدها
+    const arActions = { ...ar.journal.actions, ...espAdmin('ar').journal }
+    const frActions = { ...fr.journal.actions, ...espAdmin('fr').journal }
     for (const action of new Set(literal)) {
-      expect(ar.journal.actions, action).toHaveProperty([action])
-      expect(fr.journal.actions, action).toHaveProperty([action])
+      expect(arActions, action).toHaveProperty([action])
+      expect(frActions, action).toHaveProperty([action])
     }
   })
 

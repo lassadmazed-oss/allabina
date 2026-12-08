@@ -8,15 +8,30 @@ import { formatDate, formatNumber } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Phase, PublicStory, StoryMedia } from '@/lib/site-queries'
 
-/** لون كلّ مرحلة: فاتح يبان على الفحمي، والأصفر يقعد للّبنة (الأزرار والشريط) */
+/**
+ * لون كلّ مرحلة: فاتح يبان على الفحمي، والأصفر يقعد للّبنة (الأزرار والشريط). المراحل العشرين بترتيبها
+ * (07/12/2026، الترحيلة 20270405090000_marahil_20.sql): الثمانية القديمة بنفس لونها، والجداد بيناتهم.
+ */
 export const PHASE_COLORS: Readonly<Record<string, string>> = {
   etudes: '#60a5fa',
   autorisations: '#a78bfa',
   preparation: '#fb923c',
   fondations: '#d9a066',
+  longrines: '#c08457',
+  poteaux: '#fca5a5',
+  murs: '#fb7185',
   'gros-oeuvre': '#f87171',
+  acrotere: '#fdba74',
+  etancheite: '#38bdf8',
   'second-oeuvre': '#2dd4bf',
+  electricite: '#a3e635',
+  'enduit-interieur': '#e879f9',
+  facade: '#22d3ee',
+  'menuiserie-exterieure': '#818cf8',
   finitions: '#f472b6',
+  'faux-plafonds': '#f9a8d4',
+  'menuiserie-interieure': '#c4b5fd',
+  'sanitaires-eclairage': '#67e8f9',
   reception: '#4ade80',
 }
 

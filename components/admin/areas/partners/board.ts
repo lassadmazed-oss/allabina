@@ -18,9 +18,9 @@ export type FlowRow = {
   prospect_status: string | null
   supplier_status: string | null
   requested_pack: string | null
-  /** the pack shown in the pitch (recorded by the pitch screen), and when */
-  pack_shown_code: string | null
-  pack_shown_at: string | null
+  /** the pack shown in the pitch (the live «عرض الباك», partner_prospects.offered_pack), and when */
+  offered_pack: string | null
+  offered_at: string | null
   owner_id: string | null
   next_step: string | null
   next_step_on: string | null

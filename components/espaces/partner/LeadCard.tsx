@@ -4,13 +4,16 @@ import { closeLeadAction, replyLeadAction } from '@/app/[locale]/fournisseur/_li
 import type { PartnerLead } from '@/components/espaces/server/leads'
 import { fileImage } from '@/lib/file-image'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
+import { ep } from '@/lib/i18n/esp-partenaire'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { phoneLabel } from '@/lib/partners'
 import { workLabel } from '@/lib/work-kinds'
 
 /**
- * One client request in the Requests door: who, about what, the message; call / WhatsApp / e-mail at hand;
- * the answer (price, delay, note) sent inside the platform; then «went ahead» or «did not».
+ * One client request in the Requests door: who, about what (with the quantity asked, live P4), the message; call /
+ * WhatsApp / e-mail at hand; the answer (price, delay, note) sent inside the platform, or «نعتذر» (live statuses:
+ * new · seen · answered · declined). Once answered, the live reply screen (/contacts/[id]) sends the same words to the
+ * client on WhatsApp or by e-mail.
  */
 export default function LeadCard({ lead: l, locale, t, back, compact = false }: { lead: PartnerLead; locale: Locale; t: Dict; back: string; /** in its sheet: the sheet's title already names the client */ compact?: boolean }) {
   const r = t.v4espaces.requests
@@ -32,7 +35,7 @@ export default function LeadCard({ lead: l, locale, t, back, compact = false }: 
       <div className="es-form-row">
         <label className="es-field">
           <span>{r.price}</span>
-          <input className="es-input" name="price" inputMode="decimal" dir="ltr" />
+          <input className="es-input" name="price" inputMode="decimal" dir="ltr" required />
         </label>
         <label className="es-field">
           <span>{r.delay}</span>
@@ -83,9 +86,8 @@ export default function LeadCard({ lead: l, locale, t, back, compact = false }: 
         </span>
         <span className={compact ? 'flex flex-wrap items-center gap-2' : 'grid justify-items-end gap-1'}>
           {l.status === 'new' && <Pill tone="hot">{p.newLead}</Pill>}
-          {l.status === 'replied' && <Pill tone="ink">{r.repliedPill}</Pill>}
-          {l.status === 'won' && <Pill tone="ok">{r.wonPill}</Pill>}
-          {l.status === 'lost' && <Pill>{r.lostPill}</Pill>}
+          {l.status === 'answered' && <Pill tone="ink">{r.repliedPill}</Pill>}
+          {l.status === 'declined' && <Pill>{r.declinedPill}</Pill>}
           {l.kind !== 'contact' && <Pill>{(p.leadKinds as Record<string, string>)[l.kind] ?? l.kind}</Pill>}
           <small className="es-words">{formatDate(l.created_at)}</small>
         </span>
@@ -110,6 +112,11 @@ export default function LeadCard({ lead: l, locale, t, back, compact = false }: 
             )}
           </dl>
         </div>
+      )}
+      {l.quantity !== null && (
+        <p className="es-lead-msg" id={`lead-quantity-${l.id}`}>
+          {r.quantity}: <span className="num">{ltr(`${formatQuantity(l.quantity)} ${l.article?.quantity_mode ? ep(locale).req.qtyUnit[l.article.quantity_mode] : ''}`.trim())}</span>
+        </p>
       )}
       {l.message && <p className="es-lead-msg">{l.message}</p>}
 
@@ -144,11 +151,11 @@ export default function LeadCard({ lead: l, locale, t, back, compact = false }: 
                 </dd>
               </div>
             )}
-            {l.reply_delay_days !== null && (
+            {l.reply_days !== null && (
               <div>
                 <dt>{r.delay}</dt>
                 <dd>
-                  <span className="num">{ltr(String(l.reply_delay_days))}</span> {r.days}
+                  <span className="num">{ltr(String(l.reply_days))}</span> {r.days}
                 </dd>
               </div>
             )}
@@ -166,23 +173,23 @@ export default function LeadCard({ lead: l, locale, t, back, compact = false }: 
         </details>
       )}
 
-      {/* went ahead or not */}
-      {l.status === 'replied' && (
+      {/* «نعتذر» (live «declined»): the request closes on the partner's side */}
+      {open && (
         <div className="es-lead-acts">
           <form action={closeLeadAction}>
             {hidden}
-            <input type="hidden" name="outcome" value="won" />
-            <button type="submit" className="es-btn es-btn-ink es-btn-sm">
-              {r.won}
+            <button type="submit" className="es-btn es-btn-line es-btn-sm" id={`lead-decline-${l.id}`}>
+              {r.decline}
             </button>
           </form>
-          <form action={closeLeadAction}>
-            {hidden}
-            <input type="hidden" name="outcome" value="lost" />
-            <button type="submit" className="es-btn es-btn-line es-btn-sm">
-              {r.lost}
-            </button>
-          </form>
+        </div>
+      )}
+      {/* answered: the live reply screen puts the same words in a WhatsApp message or an e-mail to the client */}
+      {l.status === 'answered' && (
+        <div className="es-lead-acts">
+          <a href={`/${locale}/fournisseur/contacts/${l.id}#reply`} className="es-btn es-btn-line es-btn-sm" id={`lead-send-${l.id}`}>
+            {r.sendToClient}
+          </a>
         </div>
       )}
     </article>

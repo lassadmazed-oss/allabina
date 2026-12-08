@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { authClient, sb } from '@/lib/supabase'
 import type { Locale } from '@/lib/i18n'
 import { RETIRED_PERMISSIONS, STAFF_ROLES, type Permission } from '@/lib/rbac'
+import { isTacheKey, tasksOnly, type TaskGrant } from '@/lib/tache'
 
 /**
  * من أنا، وماذا يحقّ لي — كرّاس الشروط §10.3.
@@ -37,6 +38,8 @@ export type Session = {
   mustChangePassword: boolean
   /** «العرض» (users.display_prefs, lib/display.ts): read with the profile, so the admin frame needs no extra query (V4 speed) */
   displayPrefs?: unknown
+  /** مهامو المخزّنة بالكعبة (user_tasks، 07/12/2026): تزيد شاشاتها برك، ما تبدّل حتّى صلاحية — lib/tache.ts */
+  tasks?: readonly TaskGrant[]
 }
 
 /** كلمة سرّ الموظّف: اثنا عشر حرفاً على الأقلّ — كما في سكربتات الطرفية */
@@ -71,13 +74,14 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const sessionId = typeof claims?.session_id === 'string' ? claims.session_id : null
   if (!userId || !sessionId) return null
 
-  const [{ data: stateRows }, { data: profile }, { data: roleRows }, { data: permissionRows }, { data: supplier }, { data: citizen }] = await Promise.all([
+  const [{ data: stateRows }, { data: profile }, { data: roleRows }, { data: permissionRows }, { data: supplier }, { data: citizen }, { data: taskRows }] = await Promise.all([
     sb().rpc('session_state', { p_session: sessionId, p_user: userId }),
     sb().from('users').select('id, kind, full_name, email, status, display_prefs').eq('id', userId).maybeSingle(),
     sb().from('user_roles').select('roles(code)').eq('user_id', userId),
     sb().from('user_effective_permissions').select('permission_code').eq('user_id', userId),
     sb().from('suppliers').select('id, status').eq('user_id', userId).maybeSingle(),
     sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),
+    sb().from('user_tasks').select('task, project_id').eq('user_id', userId),
   ])
   const state = ((stateRows ?? []) as SessionState[])[0]
   // جلسة خرج منها ولّا تسكّرت، حساب ممسوح ولّا موقوف: كأنّو ما دخلش
@@ -116,11 +120,16 @@ export const getSession = cache(async (): Promise<Session | null> => {
     // من القاعدة في كلّ طلب (auth.users): تبديل الكلمة يرفع العلامة فوراً
     mustChangePassword: state.temp_password === true,
     displayPrefs: profile.display_prefs ?? null,
+    tasks: ((taskRows ?? []) as { task: string; project_id: string | null }[])
+      .filter((r) => isTacheKey(r.task))
+      .map((r) => ({ task: r.task as TaskGrant['task'], projectId: r.project_id })),
   }
 })
 
 /** الصفحة التي يُرسَل إليها كلّ صنف بعد الدخول */
 export function homeOf(session: Session, locale: Locale): string {
+  // حساب مهام برك (07/12/2026): بيتو شاشات مهامو
+  if (tasksOnly(session)) return `/${locale}/tache`
   if (session.kind === 'staff') return `/${locale}/admin`
   if (session.kind === 'supplier') return `/${locale}/fournisseur`
   if (session.kind === 'citizen') return `/${locale}/citoyen`
@@ -148,6 +157,8 @@ export const getStaffRoleNames = cache(async (): Promise<{ name_ar: string; name
 export async function requireStaff(locale: Locale, permission?: Permission, options: { allowTemporary?: boolean } = {}): Promise<Session> {
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
+  // حساب مهام برك (07/12/2026): الإدارة الكلّ تردّو لشاشات مهامو — إلّا «حسابي» وقت لازمو يبدّل كلمة سرّ مؤقّتة
+  if (tasksOnly(session) && !(session.kind === 'staff' && session.mustChangePassword && options.allowTemporary)) redirect(`/${locale}/tache`)
   if (session.kind !== 'staff') redirect(`/${locale}/interdit`)
   if (session.mustChangePassword && !options.allowTemporary) redirect(`/${locale}/admin/compte`)
   if (permission && !session.permissions.has(permission)) redirect(`/${locale}/interdit`)

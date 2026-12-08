@@ -75,6 +75,8 @@ describe('ما كان يعد بالشريط يتبدّل معه', () => {
     const page = read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')
     expect(page).toContain('{BANNER_STRIP_VISIBLE && (\n          <SheetOpen target={SLOGAN} className="es-row">')
     expect(page).toContain('{BANNER_STRIP_VISIBLE && (\n        <Sheet id={SLOGAN}')
+    // الخطوة 3 «صور أعمالك» (P2، 07/12/2026)
+    expect(read('app/[locale]/fournisseur/(portal)/vitrine/photos/page.tsx')).toContain('{BANNER_STRIP_VISIBLE && (\n        <section id="banniere"')
     expect(read('app/[locale]/admin/packs/page.tsx')).toContain('{BANNER_STRIP_VISIBLE && slogans.length > 0 && (')
   })
 

@@ -42,9 +42,14 @@ const story = (id: string, cover: string | null = null): PublicStory => ({
 })
 
 describe('لون لكلّ مرحلة', () => {
-  it('الثمانية مراحل، كلّ وحدة بلونها، والأصفر يقعد للّبنة', () => {
-    expect(Object.keys(PHASE_COLORS)).toEqual(ORDER)
-    expect(new Set(Object.values(PHASE_COLORS)).size).toBe(ORDER.length)
+  it('العشرين مرحلة (07/12/2026) بترتيب الترحيلة، كلّ وحدة بلونها، والأصفر يقعد للّبنة', () => {
+    const sql = read('supabase/migrations/20270405090000_marahil_20.sql')
+    const codes = [...sql.matchAll(/^\s+\('([a-z-]+)',/gm)].map((m) => m[1])
+    expect(codes).toHaveLength(20)
+    expect(Object.keys(PHASE_COLORS)).toEqual(codes)
+    expect(new Set(Object.values(PHASE_COLORS)).size).toBe(20)
+    // الثمانية القديمة في نفس ترتيبها بين العشرين
+    expect(codes.filter((c) => ORDER.includes(c))).toEqual(ORDER)
     expect(Object.values(PHASE_COLORS)).not.toContain('#f6c225')
     expect(phaseColor('fondations')).toBe(PHASE_COLORS.fondations)
     expect(phaseColor(null)).toBe(PHASE_NO_COLOR)

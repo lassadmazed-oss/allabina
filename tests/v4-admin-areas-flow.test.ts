@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { FLOW_STEPS, PROSPECT_STEP, partnerFlowOf, stepNumber, type SubscriptionInput } from '@/components/admin/areas/partners/flow'
 import { PROSPECT_STATUSES } from '@/lib/prospects'
 
-const SQL = readFileSync('supabase/migrations/20270402100004_v4_4_admin_areas_partner_flow.sql', 'utf8')
+const SQL = readFileSync('supabase/migrations/20270409090004_v4_4_admin_areas_partner_flow.sql', 'utf8')
 
 /**
  * V4 (agent 4): الشريك في خمس خطوات. The step is read from stored data, never typed:
@@ -43,7 +43,7 @@ describe('a CRM card alone', () => {
   })
 
   it('recording the pitch moves an early card to "shown"', () => {
-    expect(flow({ status: 'contacted', pack_shown_at: '2026-12-01T10:00:00Z' }, null).step).toBe('shown')
+    expect(flow({ status: 'contacted', offered_at: '2026-12-01T10:00:00Z' }, null).step).toBe('shown')
   })
 
   it('postponed and refused leave the flow', () => {

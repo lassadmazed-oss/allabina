@@ -4,7 +4,7 @@ import { displayPhone } from '@/lib/citizens'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { cleanScope } from '@/lib/price-status'
-import { FILE_STAGES, type FileStage, type FileStep } from '@/lib/project-file'
+import { FILE_STAGES, type FileStage, type FileStep, type NextAction } from '@/lib/project-file'
 import type { ProjectClient } from '@/lib/project-queries'
 
 /**
@@ -37,8 +37,9 @@ export function FileStages({ step, t }: { step: FileStep; t: Dict }) {
 }
 
 /** the next step of the file in one band: what, how many, at whom, since when, the technical lead, and one button */
-export function FileNext({ step, lead, href, t }: { step: FileStep; lead: string; href: string | null; t: Dict }) {
-  const f = t.projectFile
+export function FileNext({ step, lead, href, t, goLabels }: { step: FileStep; lead: string; href: string | null; t: Dict; goLabels?: Partial<Record<NextAction, string>> }) {
+  // «استوديو التصميم» (A3, origin/v1): the gold button says the step in its own words («ولّد العرض وابعث للحريف», «حوّله لورشة»)
+  const f = goLabels ? { ...t.projectFile, go: { ...t.projectFile.go, ...goLabels } } : t.projectFile
   const v = t.admin3.file
   const at = FILE_PATH.indexOf(step.stage)
   const counted = step.next === 'prices_confirm' || step.next === 'report_validate' ? step.count : 0

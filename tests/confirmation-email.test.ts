@@ -141,7 +141,7 @@ describe('التأكيد من بلايص أخرى', () => {
 
   it('الإدارة تشوف «الإيميل ما تأكّدش»', () => {
     // V4 (agent 4): the list is now the Partners board; the view carries the flag, the row shows it
-    expect(read('supabase/migrations/20270402100004_v4_4_admin_areas_partner_flow.sql')).toContain('(s.user_id is not null and s.email_confirmed_at is null) as email_unconfirmed')
+    expect(read('supabase/migrations/20270409090004_v4_4_admin_areas_partner_flow.sql')).toContain('(s.user_id is not null and s.email_confirmed_at is null) as email_unconfirmed')
     const board = read('components/admin/areas/partners/PartnersBoard.tsx')
     expect(board).toContain('r.email_unconfirmed ? (')
     expect(board).toContain('{t.suppliers.emailUnconfirmed}')

@@ -1,6 +1,8 @@
 -- V4 (manager, 07/12/2026): a partner answers a client's request inside the platform, so the client gets 'lead_replied'.
 -- Payload {company, price?, delay_days?}, link /citoyen/projet. Agent 2 (spaces) writes the insert.
--- Additive: the same list as 20270330090000_packs_portfolio_reponses.sql, plus 'lead_replied'.
+-- Additive: the same list as 20270330090000_packs_portfolio_reponses.sql, plus 'lead_replied'. That file is the latest
+-- definition on the live database too (none of the live 20270402–20270405 files touches the kinds), so every live row
+-- keeps its kind. Was 20270402100009, renamed (08/12/2026) to run after the live files.
 -- Anyone who redefines this rule later must start from this list.
 
 alter table notifications drop constraint if exists notifications_kind_check;

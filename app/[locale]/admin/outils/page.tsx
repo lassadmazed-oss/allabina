@@ -1,45 +1,70 @@
 import Link from 'next/link'
 import Icon from '@/components/Icon'
+import { SpaceIcon } from '@/components/SpaceIcon'
 import { btnGhost, btnPrimary } from '@/components/ui'
-import { adminNavItems } from '@/lib/admin-nav'
-import { TOOL_GROUPS, doorOf, normalizeSearch, toolGroupOf } from '@/lib/admin-doors'
+import { adminDoors, adminNavItems } from '@/lib/admin-nav'
+import { DOORS, DOOR_ICON, doorOf, isMorePage, normalizeSearch, type Door } from '@/lib/admin-doors'
 import { requireStaff } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { espAdmin } from '@/lib/i18n/esp-admin'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).admin3.doors.tools }
+  return { title: espAdmin(toLocale((await params).locale)).allPages }
 }
 
 /**
- * «الأدوات» (النموذج V3، صاحب المشروع، 02/12/2026): الصفحات اللي ما تتحلّش كلّ يوم — الشركاء، الموادّ والأسعار،
- * الموقع والنشر، الحسابات والإعدادات — أربع مجموعات تتحلّ وتتسكّر، وبحث. نفس الصفحات ونفس الروابط، كلّ وحدة بصلاحيتها.
+ * «كلّ الصفحات» (07/12/2026): «الأدوات» تفرّقت على الأبواب الخمسة كيما «استوديو التصميم»، والصفحة هاذي ولّات البحث
+ * في الصفحات الكلّ مقسومة على الأبواب — نفس الصفحات ونفس الروابط، كلّ وحدة بصلاحيتها. `?door=` يحلّ باب وحدو
+ * (الرابط «أدوات أخرى» في سطر صفحات الباب).
  */
-export default async function ToolsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string }> }) {
+export default async function AllPagesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string; door?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  const e = espAdmin(locale)
   const o = t.admin3.tools
   const session = await requireStaff(locale)
   const base = `/${locale}/admin`
-  const items = (await adminNavItems(session, t, base)).filter((i) => doorOf(i.href) === 'tools')
+  const items = await adminNavItems(session, t, base)
+  const doors = adminDoors(items, t, base, session.mustChangePassword)
+  const only = (DOORS as readonly string[]).includes(sp.door ?? '') ? (sp.door as Door) : null
 
   const raw = (sp.q ?? '').slice(0, 80).trim()
   const q = normalizeSearch(raw)
-  const groups = TOOL_GROUPS.map((g) => {
-    const label = o.groups[g.key]
-    const inside = items.filter((i) => toolGroupOf(i.href) === g.key && (!q || normalizeSearch(`${i.label} ${label}`).includes(q)))
-    return { ...g, label, inside }
-  }).filter((g) => g.inside.length > 0)
+  const groups = DOORS.filter((d) => !only || d === only)
+    .map((key) => {
+      const door = doors.find((d) => d.key === key)
+      const label = e.doors[key]
+      const inside = items.filter((i) => doorOf(i.href) === key && (!q || normalizeSearch(`${i.label} ${label}`).includes(q)))
+      // الصفحات اليومية قبل، و«أدوات أخرى» بعدها (مطويّة)
+      const daily = inside.filter((i) => !isMorePage(i.href))
+      const more = inside.filter((i) => isMorePage(i.href))
+      return { key, label, door, daily, more, count: inside.length }
+    })
+    .filter((g) => g.count > 0)
+
+  const pageLink = (i: (typeof items)[number]) => (
+    <li key={i.href}>
+      <Link href={i.href} className="flex min-h-12 items-center justify-between gap-2 rounded-[16px] border-[1.5px] border-line bg-white px-3.5 py-2 font-display text-sm font-medium text-ink transition hover:border-ink hover:bg-[#fbf5e4]">
+        <span className="flex min-w-0 items-center gap-2">
+          {i.icon && <Icon name={i.icon} className="size-5 shrink-0" />}
+          <span className="min-w-0">{i.label}</span>
+        </span>
+        {i.badge ? <span className="num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{i.badge}</span> : null}
+      </Link>
+    </li>
+  )
 
   return (
     <>
       <header className="mb-5">
-        <h1 className="display text-3xl font-extrabold text-ink sm:text-4xl">{t.admin3.doors.tools}</h1>
-        <p className="mt-2 max-w-[72ch] text-muted">{o.lede}</p>
+        <h1 className="display text-3xl font-extrabold text-ink sm:text-4xl">{only ? `${e.doors[only]} · ${e.morePages}` : e.allPages}</h1>
+        <p className="mt-2 max-w-[72ch] text-muted">{e.allPagesLede}</p>
       </header>
 
       <form id="tools-search" role="search" className="mb-4 flex flex-wrap items-end gap-2.5 rounded-2xl border border-line bg-surface p-4">
+        {only && <input type="hidden" name="door" value={only} />}
         <label className="grid min-w-52 flex-1 gap-1 text-sm font-semibold text-ink-soft">
           {o.search}
           <input type="search" name="q" defaultValue={raw} placeholder={o.searchPh} className="ui-input h-11" />
@@ -47,9 +72,9 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
         <button type="submit" className={btnPrimary}>
           {o.searchBtn}
         </button>
-        {raw && (
+        {(raw || only) && (
           <Link href={`${base}/outils`} className={btnGhost}>
-            {o.clear}
+            {only ? e.allPages : o.clear}
           </Link>
         )}
       </form>
@@ -59,37 +84,40 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
       ) : (
         <div id="tools-groups" className="grid items-start gap-3 @3xl:grid-cols-2">
           {groups.map((g) => {
-            const waiting = g.inside.reduce((sum, i) => sum + (typeof i.badge === 'number' ? i.badge : 0), 0)
+            const waiting = [...g.daily, ...g.more].reduce((sum, i) => sum + (typeof i.badge === 'number' ? i.badge : 0), 0)
             return (
-              <details key={g.key} id={`tools-${g.key}`} open={!!q || waiting > 0 || groups.length === 1} className="group rounded-2xl border border-line bg-surface">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
-                    <Icon name={g.icon} className="size-5" />
+              <section key={g.key} id={`tools-${g.key}`} className="rounded-2xl border border-line bg-surface">
+                <header className="flex min-h-14 items-center gap-3 px-4 py-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white">
+                    <SpaceIcon name={DOOR_ICON[g.key]} size={28} />
                   </span>
-                  <strong className="min-w-0 flex-1 text-ink">{g.label}</strong>
+                  {g.door ? (
+                    <Link href={g.door.href} className="min-w-0 flex-1 font-display font-bold text-ink underline decoration-gold-light decoration-2 underline-offset-[6px] hover:decoration-ink">
+                      {g.label}
+                    </Link>
+                  ) : (
+                    <strong className="min-w-0 flex-1 text-ink">{g.label}</strong>
+                  )}
                   {waiting > 0 && <span className="num rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{formatNumber(waiting)}</span>}
-                  <small className="num text-muted">{formatNumber(g.inside.length)}</small>
-                  <span aria-hidden="true" className="text-lg font-extrabold text-brand group-open:hidden">
-                    +
-                  </span>
-                  <span aria-hidden="true" className="hidden text-lg font-extrabold text-brand group-open:inline">
-                    −
-                  </span>
-                </summary>
-                <ul className="grid gap-2 px-4 pb-4 @lg:grid-cols-2">
-                  {g.inside.map((i) => (
-                    <li key={i.href}>
-                      <Link href={i.href} className="flex min-h-12 items-center justify-between gap-2 rounded-[16px] border-[1.5px] border-line bg-white px-3.5 py-2 text-sm font-display font-medium text-ink transition hover:border-ink hover:bg-[#fbf5e4]">
-                        <span className="flex min-w-0 items-center gap-2">
-                          {i.icon && <Icon name={i.icon} className="size-5 shrink-0" />}
-                          <span className="min-w-0">{i.label}</span>
-                        </span>
-                        {i.badge ? <span className="num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{i.badge}</span> : null}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+                  <small className="num text-muted">{formatNumber(g.count)}</small>
+                </header>
+                {g.daily.length > 0 && <ul className="grid gap-2 px-4 pb-4 @lg:grid-cols-2">{g.daily.map(pageLink)}</ul>}
+                {g.more.length > 0 && (
+                  <details id={`tools-${g.key}-more`} open={!!q || !!only} className="group border-t border-line px-4 py-3">
+                    <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-display text-sm font-medium text-ink-soft [&::-webkit-details-marker]:hidden">
+                      {e.morePages}
+                      <small className="num text-muted">{formatNumber(g.more.length)}</small>
+                      <span aria-hidden="true" className="ms-auto font-extrabold text-brand group-open:hidden">
+                        +
+                      </span>
+                      <span aria-hidden="true" className="ms-auto hidden font-extrabold text-brand group-open:inline">
+                        −
+                      </span>
+                    </summary>
+                    <ul className="mt-2 grid gap-2 @lg:grid-cols-2">{g.more.map(pageLink)}</ul>
+                  </details>
+                )}
+              </section>
             )
           })}
         </div>

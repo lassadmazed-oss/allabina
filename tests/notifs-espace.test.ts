@@ -56,6 +56,7 @@ describe('الجرس كلّ فضاء وحدو', () => {
       else expect(src, file).toContain(`space: '${space}'`)
     }
     expect(read('app/[locale]/admin/notifications/page.tsx')).toContain("getMyNotifications(session.userId, t, locale, 'admin')")
+    // the partner's home (V4, kept over live P1 in the merge of 08/12/2026): the news sheet reads the last ten
     expect(read('app/[locale]/fournisseur/(portal)/page.tsx')).toContain("getMyNotifications(session.userId, t, locale, 'company', 10)")
     expect(read('components/client/RequestsBlock.tsx')).toContain(".eq('user_id', userId).eq('space', 'client')")
   })

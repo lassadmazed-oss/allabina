@@ -45,10 +45,16 @@ describe('العدد بلا باك من الإدارة', () => {
     const articles = read('lib/actions/articles.ts')
     expect(articles.split('articleAllowance(pack, settings.free_articles)').length - 1).toBe(2)
     expect(read('lib/actions/partners.ts')).toContain('photoAllowance(pack, settings.free_photos)')
-    // V4 (07/12/2026): the partner space reads the count once (fournisseur/_lib/state.ts) and the one-line add checks it
+    // V4 (07/12/2026): the partner space reads the count once (fournisseur/_lib/state.ts); the catalogue door shows it
     expect(read('app/[locale]/fournisseur/_lib/state.ts')).toContain('articleAllowance(pack, settings.free_articles)')
-    expect(read('app/[locale]/fournisseur/_lib/actions.ts')).toContain('articleAllowance(pack, settings.free_articles)')
+    expect(read('app/[locale]/fournisseur/(portal)/articles/page.tsx')).toContain('const full = c.items >= c.itemsMax')
     expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('photoAllowance(pack, packSettings.free_photos)')
+    // فضاء الشريك (P1–P5، 07/12/2026): الشاشات متاعو يقراو نفس الحساب (getPartnerState)، والقطعة السريعة تحرسو
+    const state = read('lib/esp-partenaire-queries.ts')
+    expect(state).toContain('itemsAllowed = articleAllowance(running, settings.free_articles)')
+    expect(state).toContain('photosAllowed: photoAllowance(running, settings.free_photos),')
+    expect(read('lib/actions/esp-partenaire.ts')).toContain('articleAllowance(pack, settings.free_articles)')
+    expect(read('app/[locale]/fournisseur/(portal)/vitrine/photos/page.tsx')).toContain('const allowed = st.photosAllowed')
     expect(read('lib/partner-queries.ts')).toContain('free_articles: num(data?.free_articles ?? FREE_ARTICLES),')
   })
 

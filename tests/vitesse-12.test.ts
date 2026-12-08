@@ -60,6 +60,8 @@ describe('كلّ شبكة بأعمدتها', () => {
     ['app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx', '<ul id="article-photos" className="es-grid">', "fileImage(`/api/files/partner/${m.id}`, 'card', PHOTO_SIZES)"],
     // V4 (agent 2): «My page» photos in the same spaces' grid (2 on a phone, 4 from 900 px)
     ['app/[locale]/fournisseur/(portal)/vitrine/page.tsx', '<ul id="my-photos" className="es-grid">', "fileImage(`/api/files/partner/${m.id}`, 'card', '(min-width: 900px) 22vw, 46vw')"],
+    // الخطوة 3 «صور أعمالك» (P2، 07/12/2026): زوز، ثلاثة، أربعة
+    ['app/[locale]/fournisseur/(portal)/vitrine/photos/page.tsx', 'mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4', "fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3, lg: 4 }))"],
   ]
   it.each(cases)('%s', (file, grid, call) => {
     const src = read(file)

@@ -17,7 +17,7 @@ import '@/styles/ds-b4.css'
 export const revalidate = 300
 
 /** يتبدّل كلّما تبدّل نصّ السياسة. لا يُصدَّر: ملفّ الصفحة لا يصدّر إلّا ما يعرفه Next */
-const PRIVACY_UPDATED = '2026-12-04'
+const PRIVACY_UPDATED = '2026-12-07'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -169,10 +169,10 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
     {
       id: 'cookies',
       title: L('الكعكات (Cookies)', 'Les cookies'),
-      tldr: L('خمسة كعكات باش الموقع يخدم، ولا وحدة للإشهار ولا للتتبّع.', 'Cinq cookies pour que le site fonctionne, aucun pour la publicité ni le suivi.'),
+      tldr: L('ستّة كعكات باش الموقع يخدم، ولا وحدة للإشهار ولا للتتبّع.', 'Six cookies pour que le site fonctionne, aucun pour la publicité ni le suivi.'),
       body: (
         <>
-          <p>{L('لا تستعمل المنصّة إلّا خمس كعكات:', 'La plateforme n’utilise que cinq cookies :')}</p>
+          <p>{L('لا تستعمل المنصّة إلّا ستّ كعكات:', 'La plateforme n’utilise que six cookies :')}</p>
           <ul className="lg-cookies">
             {cookie('key', L('الجلسة', 'La session'), L('تُبقيك متّصلاً بحسابك بعد الدخول.', 'Elle vous garde connecté à votre compte après la connexion.'))}
             {cookie('blueprint', L('مشروعك', 'Votre projet'), L('تحفظ نوع مشروعك ومساحته بين التقدير والاختيارات.', 'Elle garde le type et la surface de votre projet entre l’estimation et vos choix.'), L('إلى أن تُنشئ حسابك', 'jusqu’à la création de votre compte'))}
@@ -195,6 +195,20 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               'flag',
               L('علامة صغيرة', 'Un petit repère'),
               L('لا تحمل أيّ معلومة عنك: تُعلم الصفحة فقط أنّ لك حساباً أو قطعاً مختارة، لتُظهر اسمك وسلّتك.', 'Sans aucune information sur vous : il indique seulement à la page que vous avez un compte ou des articles choisis, pour afficher votre nom et votre panier.'),
+            )}
+            {cookie(
+              'handshake',
+              L('الإحالة', 'Le parrainage'),
+              L('لا تُوضع إلّا حين تفتح رابط إحالة من شريك: تحفظ رمزه، لنعرف حين تفتح شركتك من عرّفك بالمنصّة. لا تحمل أيّ معلومة عنك.', 'Posé seulement quand vous ouvrez le lien de parrainage d’un partenaire : il garde son code, pour savoir à l’ouverture de votre entreprise qui vous a fait connaître la plateforme. Aucune information sur vous.'),
+              fr ? (
+                <>
+                  <bdi>60</bdi> jours
+                </>
+              ) : (
+                <>
+                  <bdi>60</bdi> يوماً
+                </>
+              ),
             )}
           </ul>
           {noAds(L('لا كعكات إشهار، ولا كعكات تتبّع.', 'Aucun cookie publicitaire, aucun cookie de suivi.'))}
@@ -290,7 +304,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
             items={[
               { icon: 'shield', title: L('ما نبيعوهاش', 'Jamais vendues'), body: L('معطياتك ما تتباعش، وما تستعملش في الإشهار.', 'Vos données ne sont ni vendues ni utilisées pour la publicité.') },
               { icon: 'key', title: L('ملفّك المالي مسكّر', 'Votre dossier financier reste fermé'), body: L('ما يشوفو كان اللي يلزمو باش يدرسو.', 'Seuls ceux qui l’étudient y ont accès.') },
-              { icon: 'laptop', title: L('خمسة كعكات للخدمة', 'Cinq cookies utiles'), body: L('ولا وحدة للإشهار ولا للتتبّع.', 'Aucun pour la publicité ni le suivi.') },
+              { icon: 'laptop', title: L('ستّة كعكات للخدمة', 'Six cookies utiles'), body: L('ولا وحدة للإشهار ولا للتتبّع.', 'Aucun pour la publicité ni le suivi.') },
               { icon: 'mail', title: L('معطياتك بيدك', 'Vos données en main'), body: L('تنجم تطّلع عليها، تصلّحها ولا تطلب فسخ حسابك.', 'Consultez-les, rectifiez-les ou demandez la suppression de votre compte.') },
             ]}
           />

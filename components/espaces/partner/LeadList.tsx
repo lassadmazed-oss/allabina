@@ -15,7 +15,7 @@ export function leadAbout(l: PartnerLead, locale: Locale): string | null {
 /**
  * Client requests as rows (compact, 07/12 night: four and more on a phone's first screen). A row opens the request
  * in a sheet by its address (`?lead=<id>`): the message, call / WhatsApp / e-mail, the answer inside the platform,
- * «went ahead» or «did not». Only the open one renders its forms.
+ * or «نعتذر» (live statuses). Only the open one renders its forms.
  */
 export default function LeadList({ leads, locale, t, page, open, empty, id, waiting = false, rowsFrom = 0 }: { leads: PartnerLead[]; locale: Locale; t: Dict; page: string; open?: string; empty: string; id: string; /** a list of the waiting ones only: «new» on each row would repeat the list's name */ waiting?: boolean; /** the first rows already show above (the «الخطوة الجاية» band): skipped here, their sheet still opens */ rowsFrom?: number }) {
   const r = t.v4espaces.requests
@@ -39,12 +39,10 @@ export default function LeadList({ leads, locale, t, page, open, empty, id, wait
               <>
                 {waiting ? null : l.status === 'new' ? (
                   <Pill tone="hot">{t.partners.newLead}</Pill>
-                ) : l.status === 'replied' ? (
+                ) : l.status === 'answered' ? (
                   <Pill tone="ink">{r.repliedPill}</Pill>
-                ) : l.status === 'won' ? (
-                  <Pill tone="ok">{r.wonPill}</Pill>
-                ) : l.status === 'lost' ? (
-                  <Pill>{r.lostPill}</Pill>
+                ) : l.status === 'declined' ? (
+                  <Pill>{r.declinedPill}</Pill>
                 ) : null}
                 <small className="es-words">{formatDate(l.created_at)}</small>
               </>

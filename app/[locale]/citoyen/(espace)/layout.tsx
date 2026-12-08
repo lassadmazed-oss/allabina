@@ -2,7 +2,6 @@ import SpaceFrame, { type Door } from '@/components/espaces/SpaceFrame'
 import { requireCitizen, spaceLinks, spacesOf } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
-import { tasksLink } from '@/lib/spaces'
 
 /**
  * فضاء الحريف (V4, order F — owner's go 07/12/2026: "a linear line with simple stuff"): the same frame as the partner
@@ -46,7 +45,7 @@ export default async function CitizenLayout({
       userName={session.fullName}
       doors={doors}
       bell={{ data: bell, allHref: `${base}?nouvelles=1`, space: 'client' }}
-      spaces={[...spaceLinks(session, locale, t.spaces, 'client', elsewhere), ...tasksLink(session, locale, t.v4espaces.frame.tasks)]}
+      spaces={spaceLinks(session, locale, t.spaces, 'client', elsewhere)}
       lean
     >
       {/* the pages not yet redone keep the V2 look (.v2-site .v2-space, app/globals.css) inside the new frame */}

@@ -36,9 +36,19 @@ export async function citizenOwnsProject(citizenId: string, projectId: string): 
   return (data ?? []).length > 0
 }
 
-/** صورة من الحضيرة يشوفها الحريف: من تقرير مصادق عليه في مشروعو، وموش منحّاة */
-export async function citizenSeesSiteMedia(citizenId: string, media: { project_id: string; report_id: string | null; discarded_at: string | null }): Promise<boolean> {
-  if (!media.report_id || media.discarded_at) return false
+/** تقرير الجمعة (T6، 07/12/2026): صورة مختارة في تقرير جمعة مصادق عليه في مشروعو */
+async function inValidatedWeekly(citizenId: string, mediaId: string, projectId: string): Promise<boolean> {
+  const [{ data }, owns] = await Promise.all([
+    sb().from('site_weekly_reports').select('id').eq('project_id', projectId).eq('status', 'validated').contains('media_ids', [mediaId]).limit(1),
+    citizenOwnsProject(citizenId, projectId),
+  ])
+  return owns && (data ?? []).length > 0
+}
+
+/** صورة من الحضيرة يشوفها الحريف: من تقرير مصادق عليه في مشروعو (تقرير اليوم ولّا تقرير الجمعة)، وموش منحّاة */
+export async function citizenSeesSiteMedia(citizenId: string, media: { id?: string; project_id: string; report_id: string | null; discarded_at: string | null }): Promise<boolean> {
+  if (media.discarded_at) return false
+  if (!media.report_id) return media.id ? inValidatedWeekly(citizenId, media.id, media.project_id) : false
   const [{ data: report }, owns] = await Promise.all([
     sb().from('site_reports').select('project_id, status').eq('id', media.report_id).maybeSingle(),
     citizenOwnsProject(citizenId, media.project_id),

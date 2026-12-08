@@ -17,6 +17,11 @@ import { getSites } from '@/lib/site-queries'
 import { tunisToday } from '@/lib/sites'
 import { countSocialToDo } from '@/lib/social-queries'
 import { sb } from '@/lib/supabase'
+import { awaitsDevis } from '@/lib/esp-admin'
+import { dueProspects, payReadySites, type DueProspect, type PayReady } from '@/lib/esp-admin-queries'
+import { espAdmin } from '@/lib/i18n/esp-admin'
+import { fill } from '@/lib/lbina-text'
+import { formatDate } from '@/lib/format'
 
 /**
  * «اليوم» (النموذج V3، صاحب المشروع، 02/12/2026): قائمة خدمة وحدة — كلّ سطر شنوّة يلزم يتعمل، علاش، المرجع، شكون،
@@ -75,7 +80,26 @@ const STEP: Record<NextAction, { bucket: Bucket; team: Team; can: (has: Has) => 
 
 const ICON: Record<Bucket, IconName> = { todo: 'file', review: 'check', wait: 'clock' }
 
+/**
+ * «اليوم» كيما «استوديو التصميم» (07/12/2026، A1): نفس قائمة الخدمة، وزيدة العدّادات الثلاثة (ملفّات تستنّى ديفي ·
+ * ورشات في التنفيذ · الشركاء) وسطور خلاص السبت والشركاء اللي جا وقت متابعتهم — من نفس القراءات، في نفس الموجة.
+ */
+export type TodayBoard = {
+  tasks: TodayTask[]
+  /** ملفّات تستنّى ديفي (null = ما يشوفش الملفّات) */
+  awaiting: number | null
+  /** الورشات الجارية اللي يدخلها، وكم منها بلا تقرير اليوم (null = ما يدخلش الورشات) */
+  sites: { active: number; noReport: number; first: { id: string; name: string; todayStatus: string | null } | null } | null
+  pay: PayReady[]
+  prospects: DueProspect[]
+}
+
+/** «اليوم» القديم: قائمة الخدمة برك */
 export async function todayTasks(session: Session, t: Dict, locale: Locale): Promise<TodayTask[]> {
+  return (await todayBoard(session, t, locale)).tasks
+}
+
+export async function todayBoard(session: Session, t: Dict, locale: Locale): Promise<TodayBoard> {
   const has: Has = (p) => session.permissions.has(p)
   const base = `/${locale}/admin`
   const d = t.dashboard
@@ -101,12 +125,23 @@ export async function todayTasks(session: Session, t: Dict, locale: Locale): Pro
   // الخطوة الجاية متاع كلّ ملفّ تبدا كي توصل قائمة المشاريع، موش كي يكمّل الكلّ (السرعة، 04/12/2026: كانت تستنّى
   // قائمة الحضائر — أربعة رحلات — وبعدها ثلاثة متاعها؛ توّا يمشيو مع بعضهم)
   const stepsRead = projectsRead.then((list) => (list.length > 0 ? getFileSteps(list.map(withContractPriced)) : new Map<string, FileStep>()))
+  // خلاص السبت (A1): الورشات الجارية اللي يخلّص فيها (فريقها وعندو «الخلاص»، ولّا المكتب، ولّا الكلّ) — كي توصل الورشات
+  const sitesRead = when(has('sites.work'), () => getSites(session, today), [])
+  const payRead = sitesRead.then((list) =>
+    payReadySites(
+      list.filter((c) => !c.storyOnly && c.status === 'active' && ((c.member && has('sites.pay')) || has('expenses.pay') || has('sites.all'))),
+      today
+    )
+  )
 
-  const [projects, steps, sites, stages, resets, housingToDecide, packs, pros, ads, articles, models, suppliersPending, purchases, needs, transports, money, estimates, prices, materialsPending, withoutReference, social, toSort] =
+  const [projects, steps, sites, pay, prospects, stages, resets, housingToDecide, packs, pros, ads, articles, models, suppliersPending, purchases, needs, transports, money, estimates, prices, materialsPending, withoutReference, social, toSort] =
     await Promise.all([
       projectsRead,
       stepsRead,
-      when(has('sites.work'), () => getSites(session, today), []),
+      sitesRead,
+      payRead,
+      // الشركاء اللي جا وقت متابعتهم (A1 · A2): متاعي كان عندي، وإلّا الكلّ
+      when(has('suppliers.read'), () => dueProspects(today, session.userId), []),
       when(has('citizens.read'), () => countByStage(), null),
       when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),
       when(has('citizens.decide'), () => countRows('housing_requests', (q) => q.eq('status', 'pending_decision')), 0),
@@ -212,12 +247,53 @@ export async function todayTasks(session: Session, t: Dict, locale: Locale): Pro
   count('montage', toSort, 'todo', 'media', 'camera', y.montage, `${base}/montage`, y.montageWhy)
   count('noref', withoutReference, 'todo', 'finance', 'tag', d.withoutReference, `${base}/materiaux?ref=none`)
 
+  // ── خلاص السبت (A1): ورشة بورشة، زرّ واحد يحلّ الخلاص ──
+  const e = espAdmin(locale).today
+  for (const c of pay) {
+    out.push({ key: `pay-${c.id}`, bucket: 'todo', team: 'field', icon: 'coins', title: e.payTitle, reason: fill(e.payWhy, { site: c.name, n: String(c.workers), date: formatDate(c.saturday) }), ref: c.ref, who: f.who.site, since: null, n: c.workers, href: `${base}/chantiers/${c.id}/khlas`, cta: e.payGo })
+  }
+
+  // ── الشركاء (A1 · A2): الخطوة الجاية اليوم ولّا فاتت — خمسة، والباقي سطر واحد ──
+  const st = t.prospects.statuses as Record<string, string>
+  for (const p of prospects.slice(0, 5)) {
+    out.push({
+      key: `prospect-${p.id}`,
+      bucket: 'todo',
+      team: 'partners',
+      icon: 'phone',
+      title: p.company_name,
+      reason: fill(e.partnerWhy, { stage: st[p.status] ?? p.status, next: p.next_step ?? e.noNext }),
+      ref: p.ref,
+      who: p.owner ?? y.teams.partners,
+      since: p.next_step_on,
+      n: null,
+      href: `${base}/prospection/${encodeURIComponent(p.ref)}/pack`,
+      cta: e.partnerGo,
+    })
+  }
+  if (prospects.length > 5) {
+    const more = prospects.length - 5
+    out.push({ key: 'prospects-more', bucket: 'todo', team: 'partners', icon: 'phone', title: fill(e.partnersMore, { n: String(more) }), reason: null, ref: null, who: y.teams.partners, since: null, n: more, href: `${base}/prospection?retard=1`, cta: e.partnersMoreGo })
+  }
+
   // للمصادقة أوّلاً، ثمّ اللي يلزم يتعمل، ثمّ اللي يستنّى؛ وفي كلّ حالة الأقدم فوق
   const rank: Record<Bucket, number> = { review: 0, todo: 1, wait: 2 }
-  return out
+  const tasks = out
     .map((task, i) => ({ task, i }))
     .sort((a, b) => rank[a.task.bucket] - rank[b.task.bucket] || (a.task.since ?? '9').localeCompare(b.task.since ?? '9') || a.i - b.i)
     .map((x) => x.task)
+
+  // ── العدّادات الثلاثة (A1): نفس القراءات ──
+  const awaiting = has('projects.read') ? projects.filter((p) => awaitsDevis(steps.get(p.id)?.next ?? null)).length : null
+  const running = sites.filter((c) => !c.storyOnly && c.status === 'active')
+  const mineFirst = running.find((c) => c.member) ?? null
+  return {
+    tasks,
+    awaiting,
+    sites: has('sites.work') ? { active: running.length, noReport: running.filter((c) => c.todayStatus === null).length, first: mineFirst ? { id: mineFirst.id, name: mineFirst.name, todayStatus: mineFirst.todayStatus } : null } : null,
+    pay,
+    prospects,
+  }
 }
 
 /** منشئ فلتر PostgREST — بلا أنواع مولَّدة للقاعدة بعد، فنوعه مفتوح */

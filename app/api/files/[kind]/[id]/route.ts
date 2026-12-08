@@ -9,6 +9,7 @@ import { partnerMaySeeDocument } from '@/lib/mission-queries'
 import { citizenSeesSiteMedia } from '@/lib/client-site'
 import { getSiteAccess, getStoryAccess } from '@/lib/site-queries'
 import { signedFileUrl } from '@/lib/large-files'
+import { taskSeesPlans, taskSeesSite } from '@/lib/tache'
 import { readStored, readVariant, storeVariant, type VariantExt } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
@@ -189,7 +190,8 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     if (!published && viewer) {
       // مسؤول النشر والمونتاج يشوف تصاوير الحضائر الكلّ، واللي يصوّر لقصّة يشوف تصاويرها (25/11/2026)
       const publisher = viewer.kind === 'staff' && viewer.permissions.has('media.publish')
-      const team = publisher || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id))
+      // المهام بالكعبة (07/12/2026): التصوير، القصص وتقرير الجمعة يشوفو تصاور ورشات نطاقهم (taskSeesSite)
+      const team = publisher || (await getSiteAccess(viewer, media.project_id)) || (await getStoryAccess(viewer, media.project_id)) || taskSeesSite(viewer, media.project_id)
       // الحريف يتفرّج برك: تصاور التقارير المصادق عليها في مشروعو (lib/client-site.ts)
       const client = !team && !!viewer.citizenId && (await citizenSeesSiteMedia(viewer.citizenId, media))
       if (!team && !client) return notFound()
@@ -289,18 +291,28 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const staff = session.kind === 'staff' && (session.permissions.has('purchases.read') || session.permissions.has('budgets.read') || session.permissions.has('projects.missions'))
     // المعماري: وثيقة اختارها الفريق لمهمة متاعو، ولّا رفعها هو في مهمة متاعو — وما ثمّاش غيرها
     const architect = !!session.supplierId && (await partnerMaySeeDocument(session.supplierId, id))
+    // مهمّة «المتري والديفي» (T8، 07/12/2026): المخطّطات برك — حتّى وثيقة أخرى (فاتورة، وصل…)
+    const plansOnly = !staff && !architect && taskSeesPlans(session)
+    if (plansOnly) return projectDocument(id, 'plan')
     if (!staff && !architect) return notFound()
-    const { data: doc } = await sb().from('project_documents').select('id, storage_path, mime, size_bytes').eq('id', id).maybeSingle()
-    if (!doc) return notFound()
-    const mime = doc.mime as FileMime
-    const name = `document-${doc.id.slice(0, 8)}.${extensionOf(mime)}`
-    if (Number(doc.size_bytes) > SERVE_DIRECT_ABOVE) return bigFile('project', doc.storage_path, mime, name)
-    const blob = await readStored('project', doc.storage_path)
-    if (!blob) return notFound()
-    return fileResponse(blob, mime, name, 'private, max-age=300')
+    return projectDocument(id, null)
   }
 
   return notFound()
+}
+
+/** وثيقة مشروع بعد فحص الحماية (kind: نوع الوثيقة المسموح، ولّا الكلّ) */
+async function projectDocument(id: string, kind: 'plan' | null): Promise<Response> {
+  let query = sb().from('project_documents').select('id, storage_path, mime, size_bytes').eq('id', id)
+  if (kind) query = query.eq('kind', kind)
+  const { data: doc } = await query.maybeSingle()
+  if (!doc) return notFound()
+  const mime = doc.mime as FileMime
+  const name = `document-${doc.id.slice(0, 8)}.${extensionOf(mime)}`
+  if (Number(doc.size_bytes) > SERVE_DIRECT_ABOVE) return bigFile('project', doc.storage_path, mime, name)
+  const blob = await readStored('project', doc.storage_path)
+  if (!blob) return notFound()
+  return fileResponse(blob, mime, name, 'private, max-age=300')
 }
 
 /** أوّل قراية من التخزين: النسخة الصغيرة كي تتطلب (lib/storage.ts)، وإلّا الأصلية */

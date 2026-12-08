@@ -3,7 +3,7 @@
  * candidate → contacted → pack shown → paying → live, plus the exits.
  *
  * The step is never typed by the team: it is read from what is already stored.
- * - the CRM card (`partner_prospects.status`, 10 stages, and the new `pack_shown_at`);
+ * - the CRM card (`partner_prospects.status`, 10 stages, and the pack shown `offered_pack`, the live «عرض الباك»);
  * - the company (`suppliers.status` and `requested_pack`);
  * - its subscriptions and their invoices.
  * The 10 stored stages stay as they are (no data change, manager's decision of 07/12).
@@ -23,7 +23,7 @@ export type FlowExit = (typeof FLOW_EXITS)[number]
 export const stepNumber = (step: FlowStep): number => FLOW_STEPS.indexOf(step) + 1
 
 /** The CRM card's stage, as stored (`lib/prospects.ts` PROSPECT_STATUSES) */
-export type ProspectInput = { status: string; pack_shown_at?: string | null }
+export type ProspectInput = { status: string; offered_at?: string | null }
 
 /** The company's account (`supplier_status`: pending, active, suspended, rejected) */
 export type SupplierInput = { status: string; requested_pack: string | null }
@@ -54,7 +54,7 @@ export type PartnerFlow = {
 
 /**
  * CRM stage → step. `active` needs a linked company, so it only says "live" through the company.
- * The view `v4_partner_flow` (migration 20270402100004) carries the same table; a test keeps them equal.
+ * The view `v4_partner_flow` (migration 20270409090004) carries the same table; a test keeps them equal.
  */
 export const PROSPECT_STEP: Record<string, FlowStep> = {
   new: 'candidate',
@@ -108,7 +108,7 @@ export function partnerFlowOf(
     if (supplier.status === 'suspended') return out(null, 'suspended')
 
     const fromCard = prospect ? (PROSPECT_STEP[prospect.status] ?? null) : null
-    const shown = prospect?.pack_shown_at ? 'shown' : null
+    const shown = prospect?.offered_at ? 'shown' : null
 
     if (supplier.status === 'pending') {
       // signed up, waiting for the team: a pack asked for = the team shows/approves it now
@@ -132,6 +132,6 @@ export function partnerFlowOf(
   if (!prospect) return out('candidate', null)
   if (prospect.status === 'postponed') return out(null, 'postponed')
   if (prospect.status === 'refused') return out(null, 'refused')
-  const step = later(PROSPECT_STEP[prospect.status] ?? 'candidate', prospect.pack_shown_at ? 'shown' : null)
+  const step = later(PROSPECT_STEP[prospect.status] ?? 'candidate', prospect.offered_at ? 'shown' : null)
   return out(step, null)
 }

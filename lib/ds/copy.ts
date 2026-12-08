@@ -19,8 +19,11 @@ export function rangeWords(lo: number, hi: number, locale: Locale): string {
   return locale === 'fr' ? `de ${amountWords(a, locale)} à ${amountWords(b, locale)}` : `من ${amountWords(a, locale)} إلى ${amountWords(b, locale)}`
 }
 
-/** 24 000 كيما في التصميم: فراغ بين الآلاف (main.js والصفحات يكتبو بنفس الطريقة) */
-export const nb = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+/**
+ * 24 000 كيما في التصميم: فراغ بين الآلاف (main.js والصفحات يكتبو بنفس الطريقة). الفراغ هو U+00A0 (نفس العرض): الفراغ
+ * العادي في سطر عربي يقلب الرقم («13 800» يولّي «800 13» في كرطابة اللبنة 08، 07/12/2026)، أمّا U+00A0 يقعد داخل الرقم.
+ */
+export const nb = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
 
 /** «109 210,084» كيما في التصميم (methodes.html): دنانير وملّيمات، فراغ بين الآلاف، بلا علامات العزل متاع formatMoney */
 export function nb3(n: number): string {

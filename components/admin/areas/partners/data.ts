@@ -4,7 +4,7 @@ import { newestFirst } from '@/lib/prospects'
 import { sb } from '@/lib/supabase'
 
 /**
- * V4 (agent 4): the Partners board reads the view `v4_partner_flow` (migration 20270402100004): one row per company,
+ * V4 (agent 4): the Partners board reads the view `v4_partner_flow` (migration 20270409090004): one row per company,
  * its CRM card and/or its account, with its step already worked out. A few hundred rows (the plan aims at 550), so the
  * board reads them once, counts the tabs and filters on the server, and renders 50.
  */
@@ -13,7 +13,7 @@ export type { FlowRow } from './board'
 import type { FlowRow } from './board'
 
 const COLUMNS =
-  'prospect_id, prospect_ref, supplier_id, supplier_ref, company_name, trade, governorate_code, prospect_status, supplier_status, requested_pack, pack_shown_code, pack_shown_at, owner_id, next_step, next_step_on, last_contact_at, created_at, flow_n, flow_step, flow_exit, waiting, visible, free, renewal_on, email_unconfirmed, coverage, source'
+  'prospect_id, prospect_ref, supplier_id, supplier_ref, company_name, trade, governorate_code, prospect_status, supplier_status, requested_pack, offered_pack, offered_at, owner_id, next_step, next_step_on, last_contact_at, created_at, flow_n, flow_step, flow_exit, waiting, visible, free, renewal_on, email_unconfirmed, coverage, source'
 
 /** every company, newest first. One read per request (the board and its counters share it). */
 export const getFlowRows = cache(async (): Promise<FlowRow[]> => {

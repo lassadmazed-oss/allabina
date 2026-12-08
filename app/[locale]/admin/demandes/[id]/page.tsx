@@ -99,7 +99,7 @@ export default async function HousingRequestPage({
     sb()
       .from('housing_requests')
       .select(
-        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name), housing_simulations(area_m2, floors, result, completion_stage, construction_method), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
+        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name, status), housing_simulations(area_m2, floors, result, completion_stage, construction_method), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
       )
       .eq('id', id)
       .maybeSingle(),
@@ -129,7 +129,7 @@ export default async function HousingRequestPage({
   if (!request) notFound()
 
   const citizen = request.citizens as unknown as { id: string; ref: string; full_name: string; phone: string; user_id: string | null }
-  const project = request.projects as unknown as { id: string; ref: string; name: string } | null
+  const project = request.projects as unknown as { id: string; ref: string; name: string; status: string } | null
   // محاكاة أرفقها المواطن بمطلبه (§6.3): ما حسبه هو — تقدير، لا ديفي
   const simulation = request.housing_simulations as unknown as { area_m2: number; floors: number; result: { low?: number; high?: number; hasiba?: HasibaSnapshot }; completion_stage: string | null; construction_method: string | null } | null
   // ما طلبه في التقدير (23/11/2026: «يوصللنا، نلقى أنا عامل رسمك وكذا»): المرحلة والطريقة — محاكاة قديمة بلا مرحلة لا تعرضهما

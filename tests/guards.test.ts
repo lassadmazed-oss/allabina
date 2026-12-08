@@ -160,7 +160,8 @@ describe('القائمة لا تعرض رابطاً ميّتاً', () => {
     expect(adminLinks.length).toBeGreaterThan(4)
     for (const link of adminLinks) expect(hasPage(link, 'admin'), `admin${link}`).toBe(true)
 
-    const supplier = readFileSync('app/[locale]/fournisseur/(portal)/layout.tsx', 'utf8')
+    // الأبواب الخمسة وصفحاتها التابعة في lib/esp-partenaire.ts (P1–P5، 07/12/2026)
+    const supplier = readFileSync('app/[locale]/fournisseur/(portal)/layout.tsx', 'utf8') + readFileSync('lib/esp-partenaire.ts', 'utf8')
     const supplierLinks = [...supplier.matchAll(/`\$\{base\}(\/[a-z-]+)`/g)].map((m) => m[1])
     expect(supplierLinks.length).toBeGreaterThan(1)
     for (const link of supplierLinks) expect(hasPage(link, 'fournisseur'), `fournisseur${link}`).toBe(true)
