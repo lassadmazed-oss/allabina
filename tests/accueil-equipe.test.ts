@@ -55,7 +55,7 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
   // صاحب المشروع 08/12/2026 («get this back»): الواجهة رجعت كيما الموقع المنشور (6ffcbfb7)، وHomeIntro (أمر F) تنحّى
   it('الواجهة كيما التصميم: السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، فعلان، ثمّ صور الورشة والشارات', () => {
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
-    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to('/commencer')}>", "'احكيلنا على مشروعك'", "<Link className=\"btn-glass\" href={to('/presentation#equipe')}>", "'تعرّف على فريقنا'", '<div className="hero-slides"', '<ul className="hero-badges">', "ar: 'شريك تثق فيه'", "ar: 'احترام الآجال'", "ar: 'جودة مضمونة'"]
+    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to('/commencer')}>", "'احكيلنا على مشروعك'", '<a className="btn-glass" href="#team">', "'تعرّف على فريقنا'", '<div className="hero-slides"', '<ul className="hero-badges">', "ar: 'شريك تثق فيه'", "ar: 'احترام الآجال'", "ar: 'جودة مضمونة'"]
     const at = order.map((piece) => hero.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)
@@ -104,8 +104,9 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     const CSS = read('styles/ds-v4.css')
     const desk = CSS.slice(CSS.indexOf('@media (min-width: 1100px) {\n  :where(.ds) .hk-list'))
     expect(desk).toContain(':where(.ds) .hk-list > li.is-cut { opacity: 0; pointer-events: none; }')
-    expect(TOP).not.toContain('export function HomeProjects')
-    expect(HOME).not.toContain('HomeProjects')
+    // صاحب المشروع 08/12/2026 («get them back but put them in the bottom»): «مشاريعكم» رجعت، في آخر الصفحة
+    expect(TOP).toContain('export function HomeProjects')
+    expect(HOME).toContain('<HomeProjects locale={locale} />')
   })
 
   it('البطاقة: سطراه من القاموس وحده، بلا اسم ولا دور زائد', () => {
@@ -125,8 +126,9 @@ describe('التصويرة: الحقيقية وحدها تُقدَّم على أ
     expect(HOME).not.toContain('TEAM_PHOTO')
     expect(TOP).toContain('<div className="hero-media" aria-hidden="true">')
     expect(TOP).toMatch(/<img className="hero-img"[^>]* alt=""/)
-    // «مع شكون تتعامل؟» تنحّى من الصفحة الأولى (صاحب المشروع 08/12/2026)
-    expect(MIDDLE).not.toContain('export function HomeTeam')
+    const team = MIDDLE.slice(MIDDLE.indexOf('export function HomeTeam'))
+    expect(team.length).toBeGreaterThan(100)
+    expect(team).not.toMatch(/<img |TEAM_PHOTO|teamPhotoAlt/)
     // في «من نحن؟» التصويرة تحت عنوان «فريق اللَّبنة»: تُعرض للتصويرة الحقيقية فقط
     // «من نحن» = presentation.html (07/12/2026): جنب «فريق اللّبنة» التصويرة الحقيقية وحدها بوصفها، وإلّا تصويرة التصميم زينة (alt فارغ)
     expect(ABOUT).toContain('{TEAM_PHOTO.isTeam ? (')
@@ -138,11 +140,11 @@ describe('التصويرة: الحقيقية وحدها تُقدَّم على أ
 
 describe('«تعرّف على فريقنا» يفتح شاشة جديدة: «من نحن؟» على الفريق', () => {
   it('الرابط إلى القسم، والقسم بكلامه', () => {
-    // صاحب المشروع 08/12/2026: «مع شكون تتعامل؟» (#team) تنحّى من الصفحة الأولى، فـ«تعرّف على فريقنا» يمشي لقسم
-    // الفريق في «من نحن؟» (#equipe)؛ ما بقى حتّى رابط لـ#team في الصفحة الأولى
-    expect(TOP).toContain("<Link className=\"btn-glass\" href={to('/presentation#equipe')}>")
-    expect(TOP + MIDDLE + BOTTOM + HOME).not.toMatch(/#team|id="team"|team-title/)
-    expect(HOME).not.toContain('HomeTeam')
+    // التصميم (06/12/2026): «تعرّف على فريقنا» ينزل لـ«مع شكون تتعامل؟» في نفس الصفحة؛ «من نحن؟» تقعد بقسم الفريق.
+    // صاحب المشروع 08/12/2026: القسم رجع في آخر الصفحة الأولى، والزرّ يهبط ليه كيما في الموقع المنشور
+    expect(TOP).toContain('<a className="btn-glass" href="#team">')
+    expect(MIDDLE).toContain('<section className="team" id="team" aria-labelledby="team-title" data-animate>')
+    expect(HOME).toContain('<HomeTeam locale={locale} />')
     // «من نحن» = presentation.html: القسم #equipe متاع التصميم، و«مع شكون تتعامل؟» سطرين بكلامو (نفس accueil.whoLines)
     expect(ABOUT).toContain('<section className="ap-team" id="equipe" aria-labelledby="ap-team-t" data-animate>')
     expect(ABOUT).toContain("{L('فريق اللّبنة', t.accueil.teamTitle)}")
@@ -156,7 +158,8 @@ describe('المورّدون بعد الفريق وأعماله، والقائم
     // التصميم (06/12/2026): نفس القاعدة متاع 24/11 — الحريف يعرف شكون يخدم معاه قبل ما يشوف شكون يزوّد المواد.
     // أمر صاحب المشروع 07/12/2026 (أحدث): «شركاؤنا» (#shuraka في index.html) القسم الثاني بعد الواجهة، وشريط
     // الشعارات القديم اللي كان تحت الفريق تلمّ فيه (الشركاء ما يتعاودوش). الواجهة (HomeOffers) تقعد تحت الفريق.
-    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeOffers ', '<HomeCta ']
+    // صاحب المشروع 08/12/2026: «مشاريعكم»، «من فكرتك… إلى دارك» و«مع شكون تتعامل؟» رجعو تحت منتوجات الشركاء
+    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeOffers ', '<HomeProjects ', '<HomeJourney ', '<HomeTeam ', '<HomeCta ']
     const at = order.map((piece) => HOME.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)

@@ -130,6 +130,8 @@ describe('الصفحة /commencer/maison', () => {
     expect(TOP).not.toContain('hero-other')
     expect(TOP).toContain('const CALC_HREF = `/commencer/maison?${NEW_PROJECT_QUERY}`')
     expect(TOP).toContain('<Link className="hk-item hk-calc" href={to(CALC_HREF)}>')
+    // «مشاريعكم» رجعت في آخر الصفحة (08/12/2026): كرت «بناء دار» يحلّ الحاسبة ديما
+    expect(TOP).toContain('href: to(`/commencer/maison?${NEW_PROJECT_QUERY}`),')
   })
 })
 

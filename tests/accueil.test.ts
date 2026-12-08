@@ -30,13 +30,13 @@ describe('الصفحة الأولى على الحاسوب', () => {
 
   it('الأقسام في الصفحة، بالترتيب: أقسام التصميم من الواجهة لـ«عندك مشروع؟»', () => {
     // «شركاؤنا» القسم الثاني (أمر صاحب المشروع 07/12/2026، #shuraka في index.html)؛ الشريط القديم تحت الفريق تلمّ فيه.
-    // «مشاريعكم» تنحّى (صاحب المشروع 08/12/2026): سطر أنواع صغير في الواجهة والتفاصيل في /projets
-    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeOffers ', '<HomeCta ']
+    // صاحب المشروع 08/12/2026: سطر أنواع صغير في الواجهة والتفاصيل في /projets؛ «مشاريعكم»، «من فكرتك… إلى دارك»
+    // و«مع شكون تتعامل؟» رجعو في آخر الصفحة، بعد منتوجات الشركاء وقبل «عندك مشروع؟»
+    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeOffers ', '<HomeProjects ', '<HomeJourney ', '<HomeTeam ', '<HomeCta ']
     const at = order.map((x) => HOME.indexOf(x))
     for (const [i, x] of order.entries()) expect(at[i], x).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
     expect(HOME).not.toContain('<HomePartnersDs ')
-    expect(HOME).not.toContain('HomeProjects')
     // الرأس شفّاف فوق الصورة (التصميم)، قبل جذر الصفحة
     // بلا جلسة: الصفحة الأولى مخبّية، والحساب يجي في المتصفّح (04/12/2026، tests/static-public.test.ts)
     expect(HOME).toContain('<PublicHeader locale={locale} t={t} overlay />')

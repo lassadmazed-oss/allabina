@@ -25,21 +25,25 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
   it('الصفحة الأولى: فعلٌ واحد للمشروع في الأعلى، والطريق بخطواته تحت', () => {
     // 24/11/2026: الواجهة تقدّم الفريق؛ الفعل الأوّل يبقى واحداً («احكيلنا على مشروعك» ← «ابدأ مشروعك»)،
     // والثاني يعرّف بالفريق ولا يفتح باباً آخر للمشروع. الواجهة = واجهة التصميم (06/12/2026): components/ds/home/HomeTop.tsx
-    // صاحب المشروع 08/12/2026: الواجهة رجعت كيما الموقع المنشور («احكيلنا على مشروعك» ← /commencer)، و«تعرّف على فريقنا» ← «من نحن؟» #equipe
+    // صاحب المشروع 08/12/2026: الواجهة رجعت كيما الموقع المنشور («احكيلنا على مشروعك» ← /commencer)، و«تعرّف على فريقنا»
+    // يهبط لـ«مع شكون تتعامل؟» (#team) في آخر الصفحة
     const top = read('components/ds/home/HomeTop.tsx')
     const hero = top.slice(top.indexOf('<div className="hero-ctas">'), top.indexOf('<nav className="hero-kinds"'))
     expect(hero.length).toBeGreaterThan(100)
     expect(hero).toContain("<Link className=\"btn-hero magnetic\" href={to('/commencer')}>")
-    expect(hero.split('<Link ').length - 1).toBe(2) // «احكيلنا على مشروعك» + «تعرّف على فريقنا» (لـ«من نحن؟»)
+    expect(hero.split('<Link ').length - 1).toBe(1) // «احكيلنا على مشروعك»؛ «تعرّف على فريقنا» رابط في نفس الصفحة
     expect(hero.match(/btn-hero/g)).toHaveLength(1)
-    expect(hero).toContain("<Link className=\"btn-glass\" href={to('/presentation#equipe')}>")
+    expect(hero).toContain('<a className="btn-glass" href="#team">')
     expect(hero).not.toContain('/simulateur')
     expect(hero).not.toContain('/choix')
-    // الطريق «من فكرتك… إلى دارك» تنحّى من الصفحة الأولى (صاحب المشروع 08/12/2026): الخطوات السبعة في
-    // /comment-ca-marche («كيف تشتغل» في الرأس)؛ و«ابدأ مشروعك» نفسها تبقى في أربع خطوات
+    // الطريق: قسم التصميم «من فكرتك… إلى دارك» (خطواته السبعة متاعو، 06/12/2026) ويوفى بـ«ابدأ مشروعك»؛ صاحب المشروع
+    // 08/12/2026: رجع في آخر الصفحة. و«ابدأ مشروعك» نفسها تبقى في أربع خطوات
     const middle = read('components/ds/home/HomeMiddle.tsx')
-    expect(HOME).not.toContain('HomeJourney')
-    expect(middle).not.toContain('export function HomeJourney')
+    const road = middle.slice(middle.indexOf('export function HomeJourney'), middle.indexOf('export function HomeTeam'))
+    expect(road.length).toBeGreaterThan(100)
+    expect(HOME).toContain('<HomeJourney locale={locale} />')
+    expect(road).toContain('<Link className="btn-hero magnetic" href={`/${locale}/commencer`}>')
+    expect(road).not.toMatch(/\/simulateur|\/choix/)
     expect(HEADER).toContain("to('/comment-ca-marche')")
     for (const dict of [ar, fr]) expect(dict.journey.trail.length).toBe(4)
   })
