@@ -15,6 +15,9 @@ import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, PUBLIC_STAGES, STAGES, S
 
 const SQL = readFileSync('supabase/migrations/20261118110000_portail_citoyen.sql', 'utf8')
 const PORTAL = readFileSync('lib/actions/citizen-portal.ts', 'utf8')
+/** «الإعدادات» (08/12/2026): معطياتي وكلمة السرّ من فضاء الحريف — بدّلو saveMyProfileAction وchangeMyPasswordAction */
+const ACCOUNT = readFileSync('lib/actions/citizen-account.ts', 'utf8')
+const ACCOUNT_HELPERS = readFileSync('lib/citizen-account.ts', 'utf8')
 const STAFF = readFileSync('lib/actions/citizens.ts', 'utf8')
 const CODES = readFileSync('lib/account-codes.ts', 'utf8')
 
@@ -306,9 +309,11 @@ describe('دخول المواطن: رقم هاتف وكلمة سرّ، بلا SM
 
   it('كلمة السرّ ثمانية حروف على الأقلّ، في النموذج وفي الخادم', () => {
     expect(PASSWORD_MIN).toBe(8)
-    for (const name of ['citizenSignupAction', 'redeemCodeAction', 'changeMyPasswordAction']) {
+    for (const name of ['citizenSignupAction', 'redeemCodeAction']) {
       expect(bodyOf(PORTAL, name), name).toContain('password.length < PASSWORD_MIN')
     }
+    expect(bodyOf(ACCOUNT, 'setMyPasswordAction')).toContain('password.length < PASSWORD_LIMITS.min')
+    expect(ACCOUNT_HELPERS).toContain('PASSWORD_LIMITS = { min: 8,')
   })
 
   it('كود SMS (قرار 23/11/2026) يمرّ من وحدتنا وحدها: لا مكتبة رسائل، ولا كود يبعثه Supabase', () => {
@@ -392,11 +397,11 @@ describe('استرجاع كلمة السرّ: رمزٌ يمليه عون، لا 
   })
 
   it('تبديل كلمة السرّ من الحساب يطلب الحالية', () => {
-    const body = bodyOf(PORTAL, 'changeMyPasswordAction')
+    const body = bodyOf(ACCOUNT, 'setMyPasswordAction')
     expect(body.indexOf('passwordMatches(')).toBeGreaterThan(-1)
     expect(body.indexOf('passwordMatches(')).toBeLessThan(body.indexOf('updateUserById('))
     // فحص الكلمة لا يُسقط جلسات المواطن الأخرى
-    expect(PORTAL).toContain("signOut({ scope: 'local' })")
+    expect(ACCOUNT_HELPERS).toContain("signOut({ scope: 'local' })")
   })
 })
 
@@ -426,9 +431,11 @@ describe('المواطن يرى ملفّه هو (السيناريو 14 · 15)', 
 
   it('ولا عملية من عملياته تقرأ معرّف ملفّ من النموذج', () => {
     expect(PORTAL).not.toMatch(/str\(form, 'citizen_id'\)|form\.get\('citizen_id'\)/)
-    for (const name of ['depositRequestAction', 'saveSimulationAction', 'saveMyProfileAction', 'submitComplementAction']) {
+    for (const name of ['depositRequestAction', 'saveSimulationAction', 'submitComplementAction']) {
       expect(bodyOf(PORTAL, name), name).toContain('session.citizenId')
     }
+    expect(ACCOUNT).not.toMatch(/str\(form, 'citizen_id'\)|form\.get\('citizen_id'\)/)
+    expect(bodyOf(ACCOUNT, 'saveMyDetailsAction')).toContain('session.citizenId')
   })
 
   it('وثيقة تُرفع على مطلبه هو فقط، وما دام مفتوحاً', () => {

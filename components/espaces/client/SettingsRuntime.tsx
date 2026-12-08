@@ -39,6 +39,17 @@ export default function SettingsRuntime({ mismatch }: { mismatch: string }) {
         on
       )
     )
+    // on desktop the four cards stay open (client-settings.css): a click on a card's title must not fold it
+    const wide = matchMedia('(min-width: 1024px)')
+    rows.forEach((d) =>
+      d.querySelector('summary')?.addEventListener(
+        'click',
+        (e) => {
+          if (wide.matches) e.preventDefault()
+        },
+        on
+      )
+    )
     const openFromHash = () => {
       const d = rows.find((r) => `#${r.id}` === location.hash)
       if (d && !d.open) d.open = true

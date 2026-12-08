@@ -8,7 +8,6 @@ import type { Locale } from '@/lib/i18n'
  */
 export const v4settingsAr = {
   title: 'الإعدادات',
-  lede: 'حسابك: معطياتك، كلمة السرّ، ونمرة التليفون.',
   file: 'ملفّك',
   open: 'حلّ',
   details: {
@@ -16,7 +15,6 @@ export const v4settingsAr = {
     name: 'الاسم واللقب',
     email: 'الإيميل',
     optional: 'اختياري',
-    emailHint: 'فيه توصلك الديفيات والأخبار.',
     noEmail: 'بلا إيميل',
     region: 'الولاية',
     pick: 'اختار ولايتك',
@@ -32,14 +30,13 @@ export const v4settingsAr = {
     len: '8 حروف',
     num: 'رقم',
     abc: 'حرف',
-    others: 'كي تبدّلها، الأجهزة الأخرى تخرج من حسابك.',
     save: 'بدّل كلمة السرّ',
     forgot: 'نسيت كلمة السرّ؟',
     show: 'ورّي كلمة السرّ',
   },
   phone: {
     title: 'نمرة التليفون',
-    lede: 'هي اللي تدخل بيها. نبعثو كود للنمرة الجديدة باش نتأكّدو إنها متاعك، والقديمة ما عادش تدخل بيها.',
+    lede: 'نبعثو كود للنمرة الجديدة. القديمة ما عادش تدخل بيها.',
     fresh: 'النمرة الجديدة',
     current: 'كلمة السرّ',
     send: 'ابعثلي الكود',
@@ -53,6 +50,7 @@ export const v4settingsAr = {
     dev: 'جهاز التطوير: ما خرجتش حتّى رسالة. الكود:',
     expired: 'الكود وفى وقتو. عاود ابعثو.',
     noCode: 'تبديل النمرة يستحقّ كود SMS، وموش متاح توّا. كلّمنا ونبدّلوهالك.',
+    call: 'كلّمنا باش نبدّلوها',
   },
   remove: {
     title: 'احذف حسابي',
@@ -92,6 +90,7 @@ export const v4settingsAr = {
     password_long: 'كلمة السرّ طويلة برشا: 72 حرف على الأكثر.',
     password_mismatch: 'كلمة السرّ موش كيف كيف، عاود اكتبها.',
     password_wrong: 'كلمة السرّ الحالية موش صحيحة.',
+    password_busy: 'جرّبت برشا مرّات. استنّى خمس دقايق وعاود.',
     password_same: 'هذي نفس كلمة السرّ متاعك توّا. اختار وحدة أخرى.',
     phone_invalid: 'النمرة فيها 8 أرقام، كيما 20 123 456.',
     phone_same: 'هذي نمرتك توّا.',
@@ -115,7 +114,6 @@ export type SettingsText = typeof v4settingsAr
 
 export const v4settingsFr: SettingsText = {
   title: 'Paramètres',
-  lede: 'Votre compte : vos informations, le mot de passe et le numéro.',
   file: 'Votre dossier',
   open: 'Ouvrir',
   details: {
@@ -123,7 +121,6 @@ export const v4settingsFr: SettingsText = {
     name: 'Nom et prénom',
     email: 'E-mail',
     optional: 'facultatif',
-    emailHint: 'Vos devis et nouvelles y arrivent.',
     noEmail: 'Sans e-mail',
     region: 'Gouvernorat',
     pick: 'Choisissez votre gouvernorat',
@@ -139,14 +136,13 @@ export const v4settingsFr: SettingsText = {
     len: '8 caractères',
     num: 'un chiffre',
     abc: 'une lettre',
-    others: 'Après le changement, vos autres appareils sont déconnectés.',
     save: 'Changer le mot de passe',
     forgot: 'Mot de passe oublié ?',
     show: 'Afficher le mot de passe',
   },
   phone: {
     title: 'Numéro de téléphone',
-    lede: 'C’est lui qui vous connecte. Nous envoyons un code au nouveau numéro pour vérifier qu’il est à vous ; l’ancien ne vous connecte plus.',
+    lede: 'Un code part au nouveau numéro. L’ancien ne vous connecte plus.',
     fresh: 'Nouveau numéro',
     current: 'Mot de passe',
     send: 'Envoyer le code',
@@ -160,6 +156,7 @@ export const v4settingsFr: SettingsText = {
     dev: 'Poste de développement : aucun SMS n’est parti. Le code :',
     expired: 'Le code a expiré. Renvoyez-le.',
     noCode: 'Changer de numéro demande un code SMS, indisponible pour le moment. Appelez-nous et nous le changerons.',
+    call: 'Appelez-nous pour le changer',
   },
   remove: {
     title: 'Supprimer mon compte',
@@ -198,6 +195,7 @@ export const v4settingsFr: SettingsText = {
     password_long: 'Le mot de passe est trop long : 72 caractères au plus.',
     password_mismatch: 'Les deux mots de passe diffèrent, répétez-le.',
     password_wrong: 'Le mot de passe actuel n’est pas le bon.',
+    password_busy: 'Trop d’essais. Attendez cinq minutes, puis réessayez.',
     password_same: 'C’est déjà votre mot de passe. Choisissez-en un autre.',
     phone_invalid: 'Le numéro a 8 chiffres, comme 20 123 456.',
     phone_same: 'C’est déjà votre numéro.',

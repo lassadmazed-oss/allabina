@@ -60,7 +60,8 @@ export async function setMyPasswordAction(form: FormData): Promise<void> {
   // جلسة محلولة على جهاز منسي ما تكفيش: الكلمة الحالية قبل كلّ شيء
   const { data: me } = await sb().from('citizens').select('phone').eq('id', session.citizenId).maybeSingle()
   const phone = (me?.phone as string | null | undefined) ?? null
-  if (!phone || !(await passwordMatches(phone, current))) redirect(back(locale, 'password', 'err', 'password_wrong'))
+  const pw = phone ? await passwordMatches(phone, current) : 'wrong'
+  if (!phone || pw !== 'ok') redirect(back(locale, 'password', 'err', pw === 'busy' ? 'password_busy' : 'password_wrong'))
   if (password === current) redirect(back(locale, 'password', 'err', 'password_same'))
 
   const { error } = await sb().auth.admin.updateUserById(session.userId, { password })
@@ -87,7 +88,8 @@ export async function requestPhoneChangeAction(form: FormData): Promise<void> {
   const current = (me?.phone as string | null | undefined) ?? null
   if (!current) redirect(back(locale, 'phone', 'err', 'generic'))
   if (phone === current) redirect(back(locale, 'phone', 'err', 'phone_same'))
-  if (!(await passwordMatches(current, String(form.get('current') ?? '')))) redirect(back(locale, 'phone', 'err', 'password_wrong'))
+  const pw = await passwordMatches(current, String(form.get('current') ?? ''))
+  if (pw !== 'ok') redirect(back(locale, 'phone', 'err', pw === 'busy' ? 'password_busy' : 'password_wrong'))
   if (!(await humanCheck(form))) redirect(back(locale, 'phone', 'err', 'human_check'))
   if (await phoneTaken(phone, session.citizenId, session.userId)) redirect(back(locale, 'phone', 'err', 'phone_taken'))
   // بلا كود (الإدارة سكّرت الرسائل): الرقم ما يتبدّلش وحدو — الصفحة تقول «كلّمنا»
@@ -179,7 +181,8 @@ export async function closeMyAccountAction(form: FormData): Promise<void> {
   const session = await requireCitizen(locale)
   const { data: me } = await sb().from('citizens').select('phone').eq('id', session.citizenId).maybeSingle()
   const phone = (me?.phone as string | null | undefined) ?? null
-  if (!phone || !(await passwordMatches(phone, String(form.get('current') ?? '')))) redirect(back(locale, 'delete', 'err', 'password_wrong'))
+  const pw = phone ? await passwordMatches(phone, String(form.get('current') ?? '')) : 'wrong'
+  if (!phone || pw !== 'ok') redirect(back(locale, 'delete', 'err', pw === 'busy' ? 'password_busy' : 'password_wrong'))
   if (str(form, 'confirm') !== 'on') redirect(back(locale, 'delete', 'err', 'delete_confirm'))
 
   const { data, error } = await sb().rpc('close_citizen_account', { p_citizen: session.citizenId, p_user: session.userId })

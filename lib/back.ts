@@ -71,6 +71,8 @@ const PARENTS: [pattern: string, parent: string][] = [
   ['/admin/commandes/*', '/admin/achats'],
   ['/admin/metres/*', '/admin/projets'],
   ['/citoyen/mot-de-passe', '/connexion'],
+  // «حسابك تسكّر» (08/12/2026): الحساب تسكّر، فالفلاش يمشي للصفحة الأولى — موش لفضاءو اللي يرجّع للدخول
+  ['/citoyen/au-revoir', ''],
   // «فضاءاتك» (08/12/2026): «رجوع للموقع» يرجّع للموقع، موش لصفحة الدخول (هو داخل أصلاً)
   ['/connexion/espaces', ''],
   ['/citoyen/entrer', ''],
@@ -149,6 +151,9 @@ export function isBarePath(pathname: string): boolean {
  * - مدخل لا نعرف عنوانه: ما قبله لا يُوثق به، فيُنسى.
  */
 export function backTarget(urls: readonly (string | null | undefined)[], index: number, signedIn: boolean): number | null {
+  // «حسابك تسكّر»: ما قبلها فضاء تسكّر — الصفحة الأمّ (الأولى) دائماً
+  const here = urls[index]
+  if (here && pathOf(here) === '/citoyen/au-revoir') return null
   const stack = screenStack(urls, index, signedIn)
   return stack.length >= 2 ? stack[stack.length - 2].at : null
 }

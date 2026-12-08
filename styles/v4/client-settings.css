@@ -1,12 +1,13 @@
 /* «الإعدادات» in the client space (agent 3, owner 08/12/2026: «the settings page … change password or delete account, can
    change phone number of course + SMS verification, cleanly»): app/[locale]/citoyen/(espace)/profil. Scope: .cst, inside
-   the client frame (.es tokens, styles/v4/espaces.css). A short list like a phone's settings: each row says what it holds
-   and opens in place. Phone first; logical properties only, so ar (RTL) and fr (LTR) mirror. */
+   the client frame (.es tokens, styles/v4/espaces.css). Phone: a short list like a phone's settings, each row says what it
+   holds and opens in place. Desktop (owner 08/12: «compact … show more on the screen without scrolling»): the four rows
+   become four open cards, two per row (details | password, phone | delete), fields two per row, so it fits 1366 × 768.
+   Logical properties only, so ar (RTL) and fr (LTR) mirror. */
 
 .cst { max-width: 640px; margin-inline: auto; }
-.cst-head { margin: 4px 2px 14px; }
-.cst-head h1 { margin: 0; font-family: var(--head); font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
-.cst-head p { margin: 4px 0 0; font-size: .9rem; line-height: 1.5; color: var(--muted); }
+.cst-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 2px 2px 12px; }
+.cst-head h1 { margin: 0; font-family: var(--head); font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
 
 /* ---------- the list ---------- */
 .cst-list { overflow: hidden; border-radius: 24px; border: 1.5px solid var(--line); background: #fff; box-shadow: var(--shadow); }
@@ -30,12 +31,13 @@
 @keyframes cst-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 
 /* ---------- fields ---------- */
-.cst-form { display: grid; gap: 14px; }
+.cst-form { display: grid; gap: 12px; }
+.cst-pair { display: grid; gap: 12px; }
 .cst-f { display: grid; gap: 6px; min-width: 0; }
 .cst-l { font-family: var(--head); font-size: .84rem; font-weight: 600; }
 .cst-opt { font-family: var(--body); font-weight: 400; color: var(--muted); }
 .cst-in {
-  width: 100%; height: 50px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff;
+  width: 100%; height: 48px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff;
   color: var(--ink); font: inherit; font-size: 1rem; transition: border-color .2s, box-shadow .2s;
 }
 .cst-in:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 4px var(--yellow-soft); }
@@ -102,7 +104,9 @@ select.cst-in { cursor: pointer; }
 .cst-check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--bad); cursor: pointer; }
 .cst-btn-bad { background: var(--bad); color: #fff; }
 .cst-btn-bad:hover { background: #8F1E18; }
-.cst-ref { margin: 18px 2px 0; text-align: center; font-size: .8rem; color: var(--muted); }
+.cst-ref { margin: 0; font-size: .8rem; color: var(--muted); }
+.cst-more { margin: 14px 2px 0; text-align: center; font-size: .86rem; }
+.cst-more .cst-link { display: inline-flex; align-items: center; min-height: 40px; }
 
 /* «حسابك تسكّر» (/citoyen/au-revoir): one card, in the middle, after the account is closed */
 .cst-bye-page { display: grid; place-items: center; padding: 24px 16px; }
@@ -119,10 +123,27 @@ select.cst-in { cursor: pointer; }
   .cst-acts .es-btn { flex: 1 1 auto; }
 }
 @media (min-width: 1024px) {
-  .cst-head { margin-bottom: 18px; }
-  .cst-head h1 { font-size: 2rem; }
-  .cst-sum { padding-inline: 20px; }
-  .cst-body { padding: 2px 20px 22px; }
+  .cst { max-width: 1080px; }
+  .cst-head { margin-bottom: 14px; }
+  .cst-head h1 { font-size: 1.75rem; }
+  /* four open cards, two per row; the rows don't fold here (SettingsRuntime keeps the summaries from toggling) */
+  .cst-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+  .cst-list { display: contents; }
+  .cst-row, .cst-row + .cst-row { overflow: hidden; border: 1.5px solid var(--line); border-radius: 22px; background: #fff; box-shadow: var(--shadow); }
+  .cst-row::details-content { display: block; content-visibility: visible; }
+  .cst-sum { grid-template-columns: 40px minmax(0, 1fr); min-height: 0; padding: 14px 18px 10px; cursor: default; }
+  .cst-sum:hover { background: transparent; }
+  .cst-chev { display: none; }
+  .cst-body { padding: 0 18px 16px; animation: none; }
+  .cst-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+  .cst-pair > .cst-acts { align-self: end; }
+  .cst-form, .cst-code { gap: 10px; }
+  .cst-in { height: 44px; border-radius: 12px; }
+  .cst-eye { top: 2px; right: 2px; }
+  .cst-otp { height: 52px; }
+  .cst-note { margin-bottom: 10px; padding: 8px 12px; }
+  .cst-warn { padding: 10px 12px; font-size: .86rem; line-height: 1.5; }
+  .cst-warn ul { margin: 4px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cst-body { animation: none; }

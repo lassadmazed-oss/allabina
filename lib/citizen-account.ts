@@ -18,13 +18,15 @@ export const PASSWORD_LIMITS = { min: 8, max: 72 } as const
  * يتثبّت من كلمة السرّ بعميل لا يحفظ جلسة ولا يمسّ كعكات صاحب الطلب (كيما citizen-portal.ts). والخروج «local»:
  * يُنهي جلسة الفحص وحدها، لا جلسات الحريف.
  */
-export async function passwordMatches(phone: string, password: string): Promise<boolean> {
-  if (!password || password.length > 200) return false
+export async function passwordMatches(phone: string, password: string): Promise<'ok' | 'wrong' | 'busy'> {
+  if (!password || password.length > 200) return 'wrong'
   const probe = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPABASE_PUBLISHABLE_KEY ?? '', { auth: { persistSession: false, autoRefreshToken: false } })
   const { data, error } = await probe.auth.signInWithPassword({ email: phoneAlias(phone), password })
-  if (error || !data.session) return false
+  // the sign-in limit (Supabase: so many tries per 5 minutes) is not a wrong password: the client is told to wait
+  if (error?.status === 429) return 'busy'
+  if (error || !data.session) return 'wrong'
   await probe.auth.signOut({ scope: 'local' })
-  return true
+  return 'ok'
 }
 
 /** رقم مستعمل في ملفّ حريف آخر (حتّى في السلّة) ولّا في حساب آخر (فريق، شركة) */

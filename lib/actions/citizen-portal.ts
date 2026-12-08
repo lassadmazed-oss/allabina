@@ -2,7 +2,6 @@
 
 import { randomUUID } from 'node:crypto'
 import { after } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { checkCode, checkUserCode, spendCode, spendUserCode } from '@/lib/account-codes'
@@ -66,19 +65,6 @@ async function createCitizenUser(fullName: string, phone: string, password: stri
     return null
   }
   return userId
-}
-
-/**
- * يتثبّت من كلمة السرّ بعميل لا يحفظ جلسة ولا يمسّ كعكات صاحب الطلب.
- * والخروج «local»: يُنهي جلسة الفحص وحدها، لا جلسات المواطن.
- */
-async function passwordMatches(phone: string, password: string): Promise<boolean> {
-  if (!password) return false
-  const probe = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPABASE_PUBLISHABLE_KEY ?? '', { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data, error } = await probe.auth.signInWithPassword({ email: phoneAlias(phone), password })
-  if (error || !data.session) return false
-  await probe.auth.signOut({ scope: 'local' })
-  return true
 }
 
 // ───────────────────────────────────────────────── التسجيل
@@ -388,33 +374,6 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : `/${locale}/citoyen`, 'ok', 'password_set'))
 }
 
-// ───────────────────────────────────────────────── معطياتي
-
-export async function saveMyProfileAction(form: FormData): Promise<void> {
-  const locale = toLocale(form.get('locale'))
-  const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/profil`
-
-  const fullName = str(form, 'full_name')
-  const email = str(form, 'email').toLowerCase()
-  const governorate = str(form, 'governorate_code')
-  if (fullName.length < 2) redirect(withFlash(page, 'err', 'citizen_name'))
-  if (email && !isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
-  const { data: gov } = await sb().from('governorates').select('code').eq('code', governorate).maybeSingle()
-  if (!gov) redirect(withFlash(page, 'err', 'zone_required'))
-
-  // رقم الهاتف هو مفتاح الدخول: لا يتبدّل من هنا
-  const { error } = await sb()
-    .from('citizens')
-    .update({ full_name: fullName.slice(0, 120), email: email || null, governorate_code: governorate, address: opt(form, 'address') })
-    .eq('id', session.citizenId)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
-  await sb().from('users').update({ full_name: fullName.slice(0, 120) }).eq('id', session.userId)
-
-  revalidatePath(page)
-  redirect(withFlash(page, 'ok', 'saved'))
-}
-
 /**
  * النموذج التكميلي (§9): الوضعية العائلية والمالية كما يصرّح بها هو — حين
  * يطلبها الفريق لمطلبٍ صار جدّياً، لا عند الإيداع (قرار 17/11/2026).
@@ -465,30 +424,6 @@ export async function submitComplementAction(form: FormData): Promise<void> {
   await audit(session, 'request.details_submit', 'housing_request', requestId)
   revalidatePath(tracking)
   redirect(withFlash(tracking, 'ok', 'details_submitted'))
-}
-
-export async function changeMyPasswordAction(form: FormData): Promise<void> {
-  const locale = toLocale(form.get('locale'))
-  const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/profil`
-  const password = String(form.get('password') ?? '')
-  if (password.length < PASSWORD_MIN) redirect(withFlash(page, 'err', 'password_short'))
-  if (password !== String(form.get('password2') ?? '')) redirect(withFlash(page, 'err', 'password_mismatch'))
-
-  // جلسة مفتوحة على جهاز منسيّ لا تكفي لتبديل الكلمة: الحالية أوّلاً
-  const { data: me } = await sb().from('citizens').select('phone').eq('id', session.citizenId).maybeSingle()
-  if (!me || !(await passwordMatches(me.phone as string, String(form.get('current') ?? '')))) redirect(withFlash(page, 'err', 'password_wrong'))
-
-  const { error } = await sb().auth.admin.updateUserById(session.userId, { password })
-  if (error) redirect(withFlash(page, 'err', 'generic'))
-
-  // تبديل الكلمة يُسقط كلّ الجلسات القديمة (ومنها هذه): يدخل من جديد بالكلمة الجديدة
-  const client = await authClient()
-  const { error: signInError } = await client.auth.signInWithPassword({ email: phoneAlias(me.phone as string), password })
-  if (!signInError) await markSignedIn()
-
-  await audit(session, 'citizen.password_change', 'citizen', session.citizenId)
-  redirect(`${withFlash(page, 'ok', 'password_set')}#password`)
 }
 
 // ───────────────────────────────────────────────── المحاكاة والمطلب

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { backTarget, parentOf } from '@/lib/back'
 import { v4settingsAr, v4settingsFr } from '@/lib/i18n/v4/settings'
 
 /**
@@ -55,6 +56,10 @@ describe('«الإعدادات»: النصوص', () => {
     const codes = new Set([...ACTIONS.matchAll(/back\(locale, '\w+', '(?:ok|err)', '(\w+)'\)/g)].map((m) => m[1]))
     // أخطاء الكود (lib/phone-codes.ts CodeError) تمرّ كما هي
     for (const c of ['code_wait', 'code_too_many', 'code_cap', 'code_unavailable', 'code_send_failed']) codes.add(c)
+    // the sign-in limit is told apart from a wrong password (lib/citizen-account.ts passwordMatches → 'busy')
+    expect(HELPERS).toContain("if (error?.status === 429) return 'busy'")
+    expect(ACTIONS.match(/pw === 'busy' \? 'password_busy' : 'password_wrong'/g)).toHaveLength(3)
+    codes.add('password_busy')
     expect(codes.size).toBeGreaterThan(20)
     for (const c of codes) expect(v4settingsAr.flash, c).toHaveProperty(c)
   })
@@ -169,5 +174,12 @@ describe('«الإعدادات»: تسكير الحساب بلا ما يتفسخ
     expect(BYE).toContain("get(BYE_COOKIE)?.value !== '1'")
     expect(close).toContain('BYE_COOKIE')
     expect(close).toContain('/citoyen/au-revoir')
+  })
+
+  it('فلاش «حسابك تسكّر» يمشي للصفحة الأولى، موش للفضاء اللي يرجّع للدخول (manager 08/12)', () => {
+    expect(parentOf('/ar/citoyen/au-revoir')).toBe('/ar')
+    expect(parentOf('/fr/citoyen/au-revoir')).toBe('/fr')
+    expect(backTarget(['/ar', '/ar/citoyen/profil', '/ar/citoyen/au-revoir'], 2, false)).toBeNull()
+    expect(backTarget(['/ar', '/ar/citoyen/profil', '/ar/citoyen/au-revoir'], 2, true)).toBeNull()
   })
 })
