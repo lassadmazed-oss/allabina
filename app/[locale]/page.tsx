@@ -98,12 +98,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <main id="main">
           <HomeHero locale={locale} />
           {modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} wall={wall} />}
-          {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
+          {/* صاحب المشروع 08/12/2026 («flip these places»): كارطة «برنامج لبنة بلبنة» بعد «شركاؤنا»، و«دارك تتبنى مرحلة بمرحلة» بعد «مشاريعكم» */}
+          {lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}
           {showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}
           {/* صاحب المشروع 08/12/2026 («get them back but put them in the bottom»): الثلاثة رجعو في آخر الصفحة */}
           <HomeProjects locale={locale} />
-          {/* «ما عادش لازمك 180 مليون» (أجون 3، المدير 08/12/2026): بين «مشاريعكم» و«من فكرتك… إلى دارك» */}
-          {lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}
+          {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           <HomeJourney locale={locale} />
           <HomeTeam locale={locale} />
           {/* «مراحل الأشغال» تحت «مع شكون تتعامل؟» (صاحب المشروع 08/12/2026) */}

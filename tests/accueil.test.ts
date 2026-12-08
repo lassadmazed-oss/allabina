@@ -32,7 +32,8 @@ describe('الصفحة الأولى على الحاسوب', () => {
     // «شركاؤنا» القسم الثاني (أمر صاحب المشروع 07/12/2026، #shuraka في index.html)؛ الشريط القديم تحت الفريق تلمّ فيه.
     // صاحب المشروع 08/12/2026: سطر أنواع صغير في الواجهة والتفاصيل في /projets؛ «مشاريعكم»، «من فكرتك… إلى دارك»
     // و«مع شكون تتعامل؟» رجعو في آخر الصفحة، بعد منتوجات الشركاء وقبل «عندك مشروع؟»
-    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaPromo ', '<HomeJourney ', '<HomeTeam ', '<HomePhasesDs ', '<HomeCta ']
+    // صاحب المشروع 08/12/2026 («flip these places»): كارطة البرنامج (HomeLbinaPromo) بعد «شركاؤنا»، و«دارك تتبنى» (HomeLbinaDs) بعد «مشاريعكم»
+    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaPromo ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaDs ', '<HomeJourney ', '<HomeTeam ', '<HomePhasesDs ', '<HomeCta ']
     const at = order.map((x) => HOME.indexOf(x))
     for (const [i, x] of order.entries()) expect(at[i], x).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)

@@ -403,9 +403,14 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
 
   // الصفحة الأولى = index.html متاع التصميم (06/12/2026): البرنامج (زوز أقسام، components/ds/home/HomeLbinaDs.tsx) بعد
   // «تحبّ تبني، تكمّل ولا تجدّد؟» وقبل «مراحل الأشغال»، والأرقام من نفس إعداد الإدارة
-  // «مشاريعكم» تنحّى من الصفحة الأولى (صاحب المشروع 08/12/2026): البرنامج يجي بعد «شركاؤنا»
-  it('بعد «شركاؤنا» وقبل «مراحل الأشغال»، وكي يتسكّر البرنامج ما يظهرش', () => {
-    const projects = page.indexOf('<HomeShuraka ')
+  // صاحب المشروع 08/12/2026 («flip these places»): الكارطة (HomeLbinaPromo) بعد «شركاؤنا»، و«دارك تتبنى» (HomeLbinaDs) بعد «مشاريعكم»
+  it('الكارطة بعد «شركاؤنا»، «دارك تتبنى» بعد «مشاريعكم» وقبل «مراحل الأشغال»، وكي يتسكّر البرنامج ما يظهرش', () => {
+    const shuraka = page.indexOf('<HomeShuraka ')
+    const promo = page.indexOf('<HomeLbinaPromo ')
+    expect(promo).toBeGreaterThan(shuraka)
+    expect(page.indexOf('<HomeOffers ')).toBeGreaterThan(promo)
+    expect(page).toContain('{lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}')
+    const projects = page.indexOf('<HomeProjects ')
     const lbina = page.indexOf('<HomeLbinaDs ')
     const phases = page.indexOf('<HomePhasesDs ')
     expect(projects).toBeGreaterThan(-1)
