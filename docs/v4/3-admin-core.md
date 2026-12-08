@@ -2,10 +2,11 @@
 
 > **NEXT (07/12, owner's go on F6: "Yes, build it", manager confirmed):** build F6 in steps, each committed with shots,
 > tests and F5 counts. 1. Frame **done**. 2. «توّا» **done**. 3. «الملفّات» **done**. 4. The project file on one page
-> **done**; 4b. the request on one page **done** (see Done). Next: the space switch in the admin top bar (manager 07/12:
-> same look and words as agent 2's SpaceFrame, list from lib/spaces.ts, nothing changes with one space, the «المزيد» row
-> stays). Then 5. Sheets: approve + send the quote first, with a validated `back` on each shared action used (backTo
-> pattern, listed under Needs). On "database ready": the main admin for 58 415 520, check-access, speed, and the live look.
+> **done**; 4b. the request on one page **done** (see Done); the space switch in the admin top bar **done**. Next:
+> 5. Sheets: approve + send the quote first, with a validated `back` on each shared action used (backTo pattern, listed
+> under Needs). Database ready (08/12): 58 415 520 as main admin **proven on the local database** (see Ask the owner);
+> the bell fix (tap left it open, pop-up mid-task) sent to the manager as an exact change (shared file). Still to do:
+> the live walk on :3300 (admin, then a limited role; waits for my user's yes to sign in), check-access, speed.
 > **Since 07/12 (owner): one folder.** All work happens in `Desktop\allabina-app` on `v1` (worktrees retired). Commit only
 > my own files with `git commit -- <paths>`; never push or deploy; one dev server, the manager's (port 3300).
 
@@ -464,21 +465,24 @@ None yet.
 
 - To confirm (projects list, 07/12, done by the manager's rule): the technical lead as a 22px initial in the card's corner,
   and a «مشاريعي» chip (the projects I lead). Keep both? (The F6 proposal keeps «مشاريعي» and drops the initial.)
-- **58 415 520 as the main admin** (owner, 07/12; local database first, the live site is the owner's call). Read in the
-  code, to test on "database ready":
-  - Keeps the client space: yes. Spaces follow the rows tied to the account (`citizens.user_id`), not `users.kind`
-    (`lib/auth.ts` getSession, `requireCitizen`). After login he lands in `/admin`; the client space is in the space switcher.
-  - Login by SMS code stops: `signInByPhone` refuses a `staff` account (`lib/phone-login.ts`, by design: a team account logs
-    in with its password). Login with phone + password keeps working (`phoneAlias`). If the account was opened by code
-    only, its password is random: he sets one first (in «معطياتي», before the switch, or locally with
-    `scripts/set-password.mjs`, typing it himself).
-  - Do it the way the app does it for a client who joins the team (`openAdminAction`, `lib/actions/team.ts`): add the
-    role, then `kind='staff'` only if the account is an active client, then remove the `citoyen` role, plus an audit row.
-    Then «أوقف من الفريق» (`closeAdminAction`) can undo it. The two-line version keeps the `citoyen` role, so the undo path
-    and the team page see a mixed account.
-  - The role is `super_admin`, which the team page cannot give (`EDITABLE_ROLES`), so it is a one-time SQL or script.
+- **58 415 520 as the main admin** (owner, 07/12; the live site is the owner's call). **Proven on the local database
+  08/12** (the app's own `signInByPhone`, then `openAdminAction`, run against 127.0.0.1; only the browser session was
+  stubbed, nobody was signed in):
+  1. A client opens his account with the number → `citizen`, role `citoyen`, file CIT-00007, lands on `/ar/citoyen`.
+  2. `openAdminAction` with role `super_admin` → `?ok=team_added`. The account becomes `staff`, role `super_admin` only
+     (88 permissions, `users.manage` included). The client file stays tied to the account, so the spaces are client +
+     admin, and he lands on `/ar/admin`. He gets the `admin_opened` notification, and the audit log has `user.team_add`.
+  3. **No SQL needed**: the team page's open form lists every `staff` role, `super_admin` included (`EDITABLE_ROLES` only
+     limits per-role permission editing). Only a super admin holds `users.manage`, so only a super admin can do it.
+  4. SMS-code login after the switch: refused, and the page says «هذا الحساب موقوف» (`account_suspended`). That message is
+     wrong for him: the account isn't stopped, it must use phone + password. The fix was proposed to the manager
+     (shared files). If the account was opened by code only, its password is random, so he sets one first (in «معطياتي»,
+     before the switch, or with `scripts/set-password.mjs`, typing it himself).
+  5. The undo works: `closeAdminAction` → back to `citizen`, role `citoyen`, the file kept, `/ar/citoyen`. Opening
+     again works too.
+  - Left in the local database: «حساب تجربة 58 415 520» (CIT-00007) as `super_admin`, with a random password nobody knows.
   - He receives every staff notification (all permissions).
-  - The account must exist in that database: the one he made on the design site lives only in his browser
-    («مثال: الحساب محفوظ في هالمتصفّح برك»).
+  - For the live site: the account must exist there (the one he made on the design site lives only in his browser,
+    «مثال: الحساب محفوظ في هالمتصفّح برك»), then a super admin opens it from the team page, as above.
 
 - (none for now: the manager confirmed the door list, 07/12)
