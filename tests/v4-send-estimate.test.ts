@@ -93,7 +93,7 @@ describe('الكود', () => {
     expect(VERIFY.indexOf('await readPendingSend(codeId)')).toBeLessThan(VERIFY.indexOf('await verifyCode(codeId, code)'))
     expect(VERIFY.indexOf('await verifyCode(codeId, code)')).toBeLessThan(VERIFY.indexOf('await signInByPhone('))
     expect(VERIFY.indexOf('await signInByPhone(')).toBeLessThan(VERIFY.indexOf('await clearPendingSend()'))
-    expect(VERIFY).toContain("error: login.error === 'suspended' ? 'account_suspended' : 'generic'")
+    expect(VERIFY).toContain("error: login.error === 'generic' ? 'generic' : 'account_suspended'")
   })
 
   it('ملفّ عندو ولاية ما يتبدّلش', () => {

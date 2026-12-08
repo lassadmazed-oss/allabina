@@ -2755,6 +2755,7 @@ export const fr: Dict = {
     sms_code_invalid: 'Code incorrect ou expiré. Vérifiez-le, ou demandez un nouveau code.',
     sms_sender: 'Nom d’expéditeur : lettres latines et chiffres, de trois à onze caractères.',
     account_suspended: 'Ce compte est suspendu. Contactez l’administration AL LABINA.',
+    team_password: 'Compte de l’équipe : connectez-vous avec le numéro et le mot de passe.',
     lot_missing: 'Aucun lot de travaux actif : ajoutez un lot avant d’ouvrir un devis.',
     forbidden: 'Vous n’avez pas le droit d’effectuer cette opération.',
     not_found: 'Élément introuvable.',

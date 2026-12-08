@@ -18,7 +18,7 @@ import { markSignedIn } from '@/lib/signed-in-hint'
  * الجلسة تُفتح على عميل الجلسة (authClient) برمز دخول يولّده الخادم لحسابه هو.
  */
 
-export type PhoneLogin = { ok: true; citizenId: string; created: boolean; emailRemoved: boolean } | { ok: false; error: 'suspended' | 'generic' }
+export type PhoneLogin = { ok: true; citizenId: string; created: boolean; emailRemoved: boolean } | { ok: false; error: 'suspended' | 'team' | 'generic' }
 
 /**
  * أوّل مرّة يثبت فيها الرقم بكود على حساب موجود. أيّ واحد ينجّم يفتح حساب بكلمة سرّ برقم موش متاعو؛
@@ -56,8 +56,10 @@ export async function signInByPhone(input: { phone: string; fullName: string | n
     // الحساب الواحد (26/11/2026): شركة تسجّلت بالرقم (نوعها «مزوّد») تدخل بالكود كيما الحريف — كان الحساب
     // يتحلّ بنفس الرقم هذا. حساب يتحلّ بإيميل (فريق، شريك قديم) ما يتحلّش بكود على رقم كتبو في ملفّو
     if (profile.kind !== 'citizen') {
+      // a team account logs in with its number and password (the code is for clients): it is not stopped, say so (08/12/2026)
+      if (profile.kind === 'staff') return { ok: false, error: 'team' }
       const { data: auth } = await sb().auth.admin.getUserById(userId)
-      if (profile.kind === 'staff' || auth.user?.email !== phoneAlias(input.phone)) return { ok: false, error: 'suspended' }
+      if (auth.user?.email !== phoneAlias(input.phone)) return { ok: false, error: 'suspended' }
     }
     if (!existing?.phone_verified_at && citizenId) {
       const back = await takeBack(userId, citizenId)

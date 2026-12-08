@@ -163,7 +163,9 @@ describe('الحساب من أوّل لحظة', () => {
     expect(LOGIN).toContain(".insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId, phone_verified_at: new Date().toISOString() })")
     expect(LOGIN).toContain("if (!profile || profile.status !== 'active') return { ok: false, error: 'suspended' }")
     // الحساب الواحد: شركة تسجّلت بالرقم تدخل بالكود؛ حساب بالإيميل (فريق، شريك قديم) لا
-    expect(LOGIN).toContain("if (profile.kind === 'staff' || auth.user?.email !== phoneAlias(input.phone)) return { ok: false, error: 'suspended' }")
+    expect(LOGIN).toContain("if (profile.kind === 'staff') return { ok: false, error: 'team' }")
+    // a team account isn't «stopped»: it gets its own message (team_password), a company still has to be the same number
+    expect(LOGIN).toContain("if (auth.user?.email !== phoneAlias(input.phone)) return { ok: false, error: 'suspended' }")
     // الجلسة على عميل الجلسة، برمز يولّده الخادم لحسابه هو
     expect(LOGIN).toContain("sb().auth.admin.generateLink({ type: 'magiclink', email: phoneAlias(input.phone) })")
     expect(LOGIN).toContain('const client = await authClient()')
