@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
-import Icon, { type IconName } from '@/components/Icon'
+import { Ai, type AiName } from '@/components/espaces/Ai'
 import JourneySteps from '@/components/JourneySteps'
 import KeepAnswers from '@/components/KeepAnswers'
 import LargeFileInput from '@/components/LargeFileInput'
@@ -21,8 +21,9 @@ import type { Dict, Locale } from '@/lib/i18n'
 import { journeySteps } from '@/lib/journey'
 import { AMENAGEMENT_AREA, CLOTURE_LENGTH, PLAN_WORK_KINDS, SPACE_KINDS, WORK_KINDS, asksFloors, isPlanWorkKind, type PlanWorkKind, type RequestWorkKind, type WorkKind } from '@/lib/work-kinds'
 
-const KIND_ICONS: Record<WorkKind, IconName> = { construction: 'home', cloture: 'bricks', amenagement: 'store' }
-const PLAN_ICONS: Record<PlanWorkKind, IconName> = { immeuble: 'building', usine: 'box', extension: 'plus', existant: 'helmet' }
+// the design's AI-made 3D icons (owner: never hand-drawn ones)
+const KIND_ICONS: Record<WorkKind, AiName> = { construction: 'house', cloture: 'wall', amenagement: 'shop' }
+const PLAN_ICONS: Record<PlanWorkKind, AiName> = { immeuble: 'crane', usine: 'factory', extension: 'extension', existant: 'toolbox' }
 
 export type SendViewProps = {
   locale: Locale
@@ -265,7 +266,8 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
 
   return (
     <>
-      <DoorHead title={title} />
+      {/* no kind yet: the question is the title (it was said twice) */}
+      <DoorHead title={kind === null ? w.requestChooseTitle : title} />
       {/* the last step of «ابدأ مشروعك»: the same bar, and what came before is one tap back */}
       {recap && <JourneySteps t={t} className="mb-3" steps={journeySteps('construction')} current="send" hrefs={recap.journey} />}
       <Flash ok={sp.ok} err={sp.err} t={t} />
@@ -274,37 +276,27 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
 
       {/* ── 1. the kind ── */}
       {kind === null && (
-        <section id="nr-kinds">
-          <h2 className="display text-lg font-bold text-brand">{w.requestChooseTitle}</h2>
-          <ul className="mt-3 grid gap-3">
+        <section id="nr-kinds" className="cx-kinds">
+          {/* compact (owner 08/12/2026): every kind a small tile, two a row on a phone, four on a wide screen */}
+          <ul className="cx-kinds-grid">
             {WORK_KINDS.map((k) => (
               <li key={k}>
-                <Link href={`${page}?travaux=${k}`} className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand sm:p-5">
-                  <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
-                    <Icon name={KIND_ICONS[k]} className="size-7" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="display block text-lg font-bold text-brand">{w.kinds[k]}</span>
-                    <span className="mt-0.5 block text-sm leading-6 text-ink-soft">{w.kindHints[k]}</span>
-                  </span>
-                  <Icon name="chevron" className="size-5 shrink-0 text-faint rtl:-scale-x-100" />
+                <Link href={`${page}?travaux=${k}`} className="cx-kind">
+                  <Ai name={KIND_ICONS[k]} size={40} />
+                  <b>{w.kinds[k]}</b>
+                  <small>{w.kindHints[k]}</small>
                 </Link>
               </li>
             ))}
           </ul>
-          <h2 className="display mt-6 text-lg font-bold text-brand">{t.journey.groupPlan}</h2>
-          <ul className="mt-3 grid gap-3">
+          <h2 className="cx-kinds-h">{t.journey.groupPlan}</h2>
+          <ul className="cx-kinds-grid">
             {PLAN_WORK_KINDS.map((k) => (
               <li key={k}>
-                <Link href={`${page}?travaux=${k}`} className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:border-brand sm:p-5">
-                  <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
-                    <Icon name={PLAN_ICONS[k]} className="size-7" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="display block text-lg font-bold text-brand">{w.planKinds[k]}</span>
-                    <span className="mt-0.5 block text-sm leading-6 text-ink-soft">{w.planKindHints[k]}</span>
-                  </span>
-                  <Icon name="chevron" className="size-5 shrink-0 text-faint rtl:-scale-x-100" />
+                <Link href={`${page}?travaux=${k}`} className="cx-kind">
+                  <Ai name={PLAN_ICONS[k]} size={40} />
+                  <b>{w.planKinds[k]}</b>
+                  <small>{w.planKindHints[k]}</small>
                 </Link>
               </li>
             ))}

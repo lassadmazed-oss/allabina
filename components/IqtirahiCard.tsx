@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import Icon from '@/components/Icon'
-import { Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { Ai } from '@/components/espaces/Ai'
 import { prepareIqtirahiVideoAction, submitIqtirahiAction } from '@/lib/actions/iqtirahi'
 import { formatDate } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
@@ -213,155 +213,122 @@ export default function IqtirahiCard({
     router.refresh()
   }
 
+  // compact (owner 08/12/2026): the page's title says what this is, so no second title or lede; the stars, the words,
+  // the video and the send button in one box; what was sent before folds behind one line with its count
   return (
-    <section id="iqtirahi" className="mb-6 rounded-3xl border border-gold-light bg-surface p-5 shadow-sm sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-gold-soft text-gold">
-              <Icon name="star" className="size-5" />
-            </span>
-            <h2 className="display text-lg font-extrabold text-ink sm:text-xl">{q.title}</h2>
-          </div>
-          <p className="mt-1.5 text-sm leading-6 text-ink-soft">{q.subtitle}</p>
-        </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-ok/25 bg-ok-soft px-3 py-1 text-xs font-bold text-ok">
-          <Icon name="check" className="size-3.5" />
-          {q.autoCompressBadge}
-        </span>
-      </div>
-
-      <form onSubmit={submit} className="mt-5 grid gap-4">
-        {/* نجوم التقييم (1..5) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface-2 px-4 py-3">
-          <span className="text-sm font-bold text-ink">{q.starsLabel}</span>
-          <div className="flex items-center gap-1" role="radiogroup" aria-label={q.starsLabel}>
-            {[1, 2, 3, 4, 5].map((n) => {
-              const on = n <= rating
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  role="radio"
-                  aria-checked={rating === n}
-                  aria-label={`${n} / 5`}
-                  onClick={() => setRating(n)}
-                  className={`grid size-10 cursor-pointer place-items-center rounded-xl transition ${
-                    on ? 'bg-gold-soft text-gold' : 'text-line-strong hover:text-gold'
-                  }`}
-                >
+    <>
+      <section id="iqtirahi" className="cx-box cx-vo">
+        <form onSubmit={submit} className="cx-vo-form">
+          {/* نجوم التقييم (1..5) */}
+          <div className="cx-vo-stars">
+            <span>{q.starsLabel}</span>
+            <div role="radiogroup" aria-label={q.starsLabel}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} / 5`} onClick={() => setRating(n)} className={n <= rating ? 'is-on' : ''}>
                   <Icon name="star" className="size-5" />
                 </button>
-              )
-            })}
-            <span className="num ms-2 text-sm font-extrabold text-brand">{rating} / 5</span>
+              ))}
+              <b className="num" dir="ltr">
+                {rating}/5
+              </b>
+            </div>
           </div>
-        </div>
 
-        {/* نص الاقتراح أو تجربة الحريف */}
-        <label className="grid gap-1.5 text-sm font-bold text-ink">
-          {q.messageLabel}
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            rows={3}
-            maxLength={1200}
-            placeholder={q.messagePlaceholder}
-            className="ui-input min-h-24 resize-y"
-          />
-        </label>
+          {/* نص الاقتراح أو تجربة الحريف */}
+          <label className="es-field">
+            <span>{q.messageLabel}</span>
+            <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={1200} placeholder={q.messagePlaceholder} className="es-input cx-vo-text" />
+          </label>
 
-        {/* تسجيل أو رفع فيديو التجربة مع التصغير التلقائي */}
-        <div className="grid gap-3 rounded-2xl border border-line bg-ground p-4">
-          {recording ? (
-            <div className="grid gap-3">
-              <video ref={liveRef} muted playsInline className="aspect-video w-full max-w-md rounded-xl bg-brand object-cover" />
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="num rounded-full bg-bad px-3 py-1 text-xs font-bold text-white">{clock(seconds)}</span>
-                <button type="button" onClick={stopRecording} className={`${btnPrimary} ${btnSmall}`}>
-                  {q.stopRecord}
+          {/* تسجيل أو رفع فيديو التجربة مع التصغير التلقائي */}
+          <div className="cx-vo-video">
+            {recording ? (
+              <>
+                <video ref={liveRef} muted playsInline className="cx-vo-clip" />
+                <div className="cx-vo-row">
+                  <span className="num cx-vo-rec">{clock(seconds)}</span>
+                  <button type="button" onClick={stopRecording} className="es-btn es-btn-sm es-btn-ink">
+                    {q.stopRecord}
+                  </button>
+                </div>
+              </>
+            ) : preview ? (
+              <>
+                <video src={preview} controls playsInline className="cx-vo-clip" />
+                <div className="cx-vo-row">
+                  <button type="button" onClick={startRecording} className="es-btn es-btn-sm es-btn-line">
+                    {q.retakeVideo}
+                  </button>
+                  <button type="button" onClick={() => attachBlob(null)} className="es-btn es-btn-sm es-btn-line">
+                    {q.removeVideo}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="cx-vo-row">
+                <button type="button" onClick={startRecording} disabled={!!busy} className="es-btn es-btn-sm es-btn-ink">
+                  {q.recordVideo}
                 </button>
+                <label className="es-btn es-btn-sm es-btn-line cx-vo-pick">
+                  <span>{q.pickVideo}</span>
+                  <input
+                    type="file"
+                    data-own-size=""
+                    accept="video/*"
+                    className="sr-only"
+                    disabled={!!busy}
+                    onChange={(e) => void pickVideoFile(e.target.files?.[0])}
+                  />
+                </label>
               </div>
-            </div>
-          ) : preview ? (
-            <div className="grid gap-3">
-              <video src={preview} controls playsInline className="aspect-video w-full max-w-md rounded-xl bg-brand" />
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={startRecording} className={`${btnGhost} ${btnSmall}`}>
-                  {q.retakeVideo}
-                </button>
-                <button type="button" onClick={() => attachBlob(null)} className={`${btnGhost} ${btnSmall}`}>
-                  {q.removeVideo}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button type="button" onClick={startRecording} disabled={!!busy} className={`${btnPrimary} ${btnSmall} gap-1.5`}>
-                <Icon name="camera" className="size-4" />
-                {q.recordVideo}
-              </button>
-              <label className={`${btnGhost} ${btnSmall} cursor-pointer gap-1.5`}>
-                <Icon name="play" className="size-4" />
-                <span>{q.pickVideo}</span>
-                <input
-                  type="file"
-                  data-own-size=""
-                  accept="video/*"
-                  className="sr-only"
-                  disabled={!!busy}
-                  onChange={(e) => void pickVideoFile(e.target.files?.[0])}
-                />
-              </label>
-            </div>
+            )}
+            <small className="cx-vo-hint">{q.autoCompressBadge}</small>
+            <label className="cx-vo-ok">
+              <input type="checkbox" checked={allowSocial} onChange={(e) => setAllowSocial(e.target.checked)} />
+              <span>{q.allowSocial}</span>
+            </label>
+          </div>
+
+          {error && (
+            <p role="alert" className="cx-dnote is-bad">
+              {error}
+            </p>
+          )}
+          {done && (
+            <p role="status" className="cx-dnote cx-vo-done">
+              {q.sentOk}
+            </p>
           )}
 
-          <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-ink-soft">
-            <input type="checkbox" checked={allowSocial} onChange={(e) => setAllowSocial(e.target.checked)} className="size-4 shrink-0 accent-brand" />
-            <span>{q.allowSocial}</span>
-          </label>
-        </div>
-
-        {error && (
-          <p role="alert" className="rounded-xl border border-bad/25 bg-bad-soft px-4 py-2.5 text-sm font-semibold text-bad">
-            {error}
-          </p>
-        )}
-        {done && (
-          <p role="status" className="rounded-xl border border-ok/25 bg-ok-soft px-4 py-2.5 text-sm font-semibold text-ok">
-            {q.sentOk}
-          </p>
-        )}
-
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button id="iqtirahi-submit" type="submit" disabled={!!busy || recording} className={`${btnGold} min-h-12 gap-2 px-6 text-sm disabled:opacity-50`}>
-            <Icon name="check" className="size-4" />
+          <button id="iqtirahi-submit" type="submit" disabled={!!busy || recording} className="es-btn es-btn-yellow cx-vo-send">
             {busy || q.submit}
           </button>
-        </div>
-      </form>
+        </form>
+      </section>
 
       {history.length > 0 && (
-        <div className="mt-5 border-t border-line pt-4">
-          <p className="text-xs font-bold text-muted">{q.myHistory}</p>
-          <ul className="mt-2 grid gap-2">
-            {history.slice(0, 4).map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-sm">
-                <div className="min-w-0 flex-1">
-                  <span className="num font-extrabold text-gold">{item.rating}/5</span>
-                  {item.message && <span className="ms-2 text-ink">{item.message}</span>}
-                </div>
-                <div className="flex items-center gap-2">
-                  <Pill tone={item.status === 'published' ? 'green' : item.status === 'montage' ? 'gold' : 'gray'}>
-                    {q.status[item.status]}
-                  </Pill>
-                  <span className="text-xs text-muted">{formatDate(item.created_at)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <details id="iqtirahi-history" className="cx-fold">
+          <summary>
+            <Ai name="megaphone" size={28} />
+            <b>{q.myHistory}</b>
+            <span className="cx-fold-n num">{history.length}</span>
+          </summary>
+          <div className="cx-fold-in">
+            <ul className="cx-hist">
+              {history.slice(0, 4).map((item) => (
+                <li key={item.id}>
+                  <b className="num" dir="ltr">
+                    {item.rating}/5
+                  </b>
+                  <span className={`cx-vo-st is-${item.status}`}>{q.status[item.status]}</span>
+                  <small>{formatDate(item.created_at)}</small>
+                  {item.message && <span>{item.message}</span>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
       )}
-    </section>
+    </>
   )
 }

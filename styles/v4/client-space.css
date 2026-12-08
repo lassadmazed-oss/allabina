@@ -613,3 +613,45 @@ a.cx-ch-pick:hover { border-style: solid; border-color: var(--ink); background: 
 .cx-ch-bank b { font-family: var(--head); font-size: .88rem; font-weight: 600; }
 .cx-ch-bank:hover b { text-decoration: underline 2px var(--yellow); text-underline-offset: 4px; }
 .cx-ch-start .cx-ch-house b { font-size: 1rem; }
+
+/* ---------- a new request (/demandes/nouvelle), no kind yet: every kind a small tile, two a row, four on a wide screen ---------- */
+.cx-kinds { display: grid; gap: 8px; container-type: inline-size; }
+.cx-kinds-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+@container (min-width: 760px) { .cx-kinds-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cx-kinds-grid > li { display: grid; min-width: 0; }
+.cx-kind {
+  display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; padding: 10px 12px; border-radius: 18px; border: 1.5px solid var(--line);
+  background: #fff; color: var(--ink); text-decoration: none; transition: border-color .15s, box-shadow .15s;
+}
+.cx-kind:hover { border-color: var(--ink); box-shadow: 0 10px 24px -18px rgba(17, 17, 17, .5); }
+.cx-kind b { font-family: var(--head); font-size: .95rem; font-weight: 700; line-height: 1.3; }
+.cx-kind small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .74rem; line-height: 1.4; color: var(--muted); }
+@container (min-width: 760px) { .cx-kind small { -webkit-line-clamp: 3; } }
+@container (max-width: 520px) { .cx-kind { gap: 2px; padding: 8px 10px; } .cx-kind .es-ai { width: 32px !important; height: 32px !important; } .cx-kind b { font-size: .88rem; } }
+.cx-kinds-h { margin: 6px 2px 0; font-family: var(--head); font-size: .9rem; font-weight: 600; }
+
+/* ---------- «رأيي» (/avis): the stars, the words, the video and «ابعث» in one box; what was sent before folded ---------- */
+.cx-vo-form { display: grid; gap: 10px; }
+.cx-vo-stars { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 6px 10px; border-radius: 14px; background: var(--yellow-soft); }
+.cx-vo-stars > span { font-family: var(--head); font-size: .84rem; font-weight: 600; }
+.cx-vo-stars [role="radiogroup"] { display: flex; align-items: center; gap: 2px; }
+.cx-vo-stars button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 10px; background: none; color: #C9C3B3; cursor: pointer; }
+.cx-vo-stars button.is-on { color: #D9A400; }
+.cx-vo-stars button.is-on svg { fill: currentColor; }
+.cx-vo-stars button:hover { color: #D9A400; }
+.cx-vo-stars b { margin-inline-start: 6px; font-family: var(--head); font-size: .9rem; }
+.cx-vo-text { min-height: 84px; resize: vertical; }
+.cx-vo-video { display: grid; gap: 6px; padding: 10px; border-radius: 14px; border: 1px dashed var(--line); }
+.cx-vo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cx-vo-pick { position: relative; cursor: pointer; }
+.cx-vo-clip { width: 100%; max-width: 420px; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--ink); object-fit: cover; }
+.cx-vo-rec { padding: 2px 10px; border-radius: 999px; background: var(--bad); color: #fff; font-size: .78rem; font-weight: 700; }
+.cx-vo-hint { font-size: .74rem; color: var(--muted); }
+.cx-vo-ok { display: flex; align-items: flex-start; gap: 8px; font-size: .78rem; line-height: 1.45; cursor: pointer; }
+.cx-vo-ok input { width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; accent-color: var(--ink); }
+.cx-vo-done { background: #E6F4EA; }
+.cx-vo-send { width: 100%; }
+@media (min-width: 700px) { .cx-vo-send { width: auto; justify-self: end; padding-inline: 28px; } }
+.cx-vo-st { padding: 1px 8px; border-radius: 999px; background: var(--paper-2); font-size: .72rem; font-weight: 600; }
+.cx-vo-st.is-published { background: #E6F4EA; }
+.cx-vo-st.is-montage { background: var(--yellow-soft); }

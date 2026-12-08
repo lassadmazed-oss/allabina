@@ -1,5 +1,4 @@
 import IqtirahiCard from '@/components/IqtirahiCard'
-import { PageHeader } from '@/components/ui'
 import { requireCitizen } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getCitizenFeedback } from '@/lib/iqtirahi-queries'
@@ -17,10 +16,13 @@ export default async function ClientVoicePage({ params }: { params: Promise<{ lo
   const t = getDict(locale)
   const session = await requireCitizen(locale)
   const feedback = await getCitizenFeedback(session.citizenId)
+  // compact (owner 08/12/2026): the title, then the one box; no lede
   return (
-    <>
-      <PageHeader title={t.clientSpace.doors.voice} lede={t.clientSpace.voiceLede} />
+    <div className="cx-rq">
+      <header className="cx-head cx-rq-head">
+        <h1>{t.clientSpace.doors.voice}</h1>
+      </header>
       <IqtirahiCard locale={locale} t={t} history={feedback} />
-    </>
+    </div>
   )
 }
