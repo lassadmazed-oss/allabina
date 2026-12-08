@@ -17,6 +17,9 @@ import { MORE_SHEET, type AdminMenu } from './doors'
 import { Skel } from './kit/Skeleton'
 import Sheet, { SheetButton } from './kit/Sheet'
 
+/** «فضاءاتك» in its own sheet (the space pill opens it) */
+export const SPACES_SHEET = 'ak-spaces-sheet'
+
 export type SpaceLink = { key: string; href: string; label: string; current: boolean; unread?: number }
 
 /**
@@ -69,6 +72,9 @@ export default function AdminShell({
         <Link href={`/${locale}/admin`} className="ak-top-brand" aria-label={BRAND_AR}>
           <BrandMark className="size-[26px]" />
         </Link>
+        <Suspense fallback={null}>
+          <SpaceChipSlot spaces={spaces} id="space-chip" label={v.space} title={t.spaces.title} />
+        </Suspense>
         <Suspense fallback={<span className="ak-top-title">{v.space}</span>}>
           <TopTitleSlot menu={menu} fallback={v.space} />
         </Suspense>
@@ -96,6 +102,9 @@ export default function AdminShell({
             <BellSlot bell={bell} label={t.notify.title} />
           </Suspense>
         </div>
+        <Suspense fallback={null}>
+          <SpaceChipSlot spaces={spaces} id="space-chip-rail" label={v.space} title={t.spaces.title} rail />
+        </Suspense>
         <Suspense fallback={<RailSkeleton />}>
           <RailSlot menu={menu} label={v.doorsLabel} pagesLabel={v.pagesLabel} />
         </Suspense>
@@ -157,6 +166,10 @@ export default function AdminShell({
           </div>
         </div>
       </Sheet>
+
+      <Suspense fallback={null}>
+        <SpacesSheetSlot spaces={spaces} title={t.spaces.title} closeLabel={v.close} unreadLabel={t.notify.unread} />
+      </Suspense>
 
       <Suspense fallback={null}>
         <BellCenterSlot
@@ -234,6 +247,47 @@ async function SpacesSlot({ spaces, title, unreadLabel }: { spaces: Promise<Spac
         ))}
       </ul>
     </nav>
+  )
+}
+
+/**
+ * The space pill IS the switch when the account has 2+ spaces (manager 07/12, after agent 2's SpaceFrame; the owner:
+ * «how to access the spaces … it don't make any sense»): «الإدارة» ▾, a red dot when another space has news, and one tap
+ * opens «فضاءاتك» as big rows. With one space nothing shows. The «المزيد» row stays.
+ */
+async function SpaceChipSlot({ spaces, id, label, title, rail = false }: { spaces: Promise<SpaceLink[]>; id: string; label: string; title: string; rail?: boolean }) {
+  const list = await spaces
+  if (list.length < 2) return null
+  const news = list.some((s) => !s.current && s.unread)
+  return (
+    <SheetButton target={SPACES_SHEET} id={id} className={`ak-space-chip${rail ? ' ak-space-chip--rail' : ''}`} label={`${label} · ${title}`}>
+      <span className="ak-space-brick" aria-hidden="true" />
+      <span className="ak-space-chip-l">{label}</span>
+      {news ? <span className="ak-space-dot" data-space-news="1" aria-hidden="true" /> : null}
+      <Icon name="chevron" className="ak-space-more" />
+    </SheetButton>
+  )
+}
+
+async function SpacesSheetSlot({ spaces, title, closeLabel, unreadLabel }: { spaces: Promise<SpaceLink[]>; title: string; closeLabel: string; unreadLabel: string }) {
+  const list = await spaces
+  if (list.length < 2) return null
+  return (
+    // 2 or 3 links: drawn at once (lazy={false}), so the rows are there the moment the pill is tapped
+    <Sheet id={SPACES_SHEET} title={title} closeLabel={closeLabel} lazy={false}>
+      <nav id="space-switch-sheet" aria-label={title} className="ak-space-rows">
+        {list.map((s) => (
+          <Link key={s.key} href={s.href} aria-current={s.current ? 'page' : undefined} data-space={s.key} aria-label={s.unread ? `${s.label} · ${unreadLabel} ${s.unread}` : undefined}>
+            <span>{s.label}</span>
+            {s.unread ? (
+              <b className="ak-count ak-count--gold num" data-space-unread={s.key} aria-hidden="true">
+                {s.unread > 99 ? '99+' : s.unread}
+              </b>
+            ) : null}
+          </Link>
+        ))}
+      </nav>
+    </Sheet>
   )
 }
 

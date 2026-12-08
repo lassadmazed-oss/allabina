@@ -560,3 +560,36 @@ describe('one request = one file (order F, F6.2, step 4b): the project page at s
     expect(page).toContain('<RequestStart value={(request.wanted_start as string | null) ?? null} locale={locale} t={t} />')
   })
 })
+
+describe('the space switch in the admin bar (manager 07/12, same as the spaces\' SpaceFrame): «الإدارة» ▾ opens «فضاءاتك»', () => {
+  const shell = read('components/admin/AdminShell.tsx')
+  const frame = read('components/espaces/SpaceFrame.tsx')
+  const css = read('styles/v4/admin.css')
+  it('with 2+ spaces the pill is the switch, in the phone bar after the logo and under the brand on a computer; with one space nothing', () => {
+    expect(shell).toMatch(/<BrandMark className="size-\[26px\]" \/>\s*<\/Link>\s*<Suspense fallback=\{null\}>\s*<SpaceChipSlot spaces=\{spaces\} id="space-chip"/)
+    expect(shell).toMatch(/<SpaceChipSlot spaces=\{spaces\} id="space-chip-rail"[^>]*rail \/>\s*<\/Suspense>\s*<Suspense fallback=\{<RailSkeleton \/>\}>/)
+    expect(shell.match(/if \(list\.length < 2\) return null/g)).toHaveLength(3)
+    expect(shell).toContain("const news = list.some((s) => !s.current && s.unread)")
+    expect(frame).toContain('many.some((s) => !s.current && s.unread)')
+  })
+  it('one tap opens «فضاءاتك» as big rows, the current one marked, unread counts kept; the «المزيد» row stays', () => {
+    expect(shell).toContain("export const SPACES_SHEET = 'ak-spaces-sheet'")
+    expect(shell).toContain('<SheetButton target={SPACES_SHEET} id={id}')
+    expect(shell).toContain('<Sheet id={SPACES_SHEET} title={title} closeLabel={closeLabel} lazy={false}>')
+    expect(shell).toContain('<nav id="space-switch-sheet" aria-label={title} className="ak-space-rows">')
+    expect(shell).toContain("aria-current={s.current ? 'page' : undefined}")
+    expect(shell).toContain('<SpacesSlot spaces={spaces} title={v.otherSpaces} unreadLabel={t.notify.unread} />')
+    // the same words as the spaces: the pill says the space, the sheet «فضاءاتك»
+    expect(shell).toContain('<SpacesSheetSlot spaces={spaces} title={t.spaces.title}')
+    expect(frame).toContain('<Sheet id={SPACES_SHEET} title={t.spaces.title}')
+    expect(shell).toContain('label={`${label} · ${title}`}')
+  })
+  it('the same look: yellow pill with the brick, ▾, a red dot ringed by the bar', () => {
+    expect(css).toMatch(/\.ak-space-chip \{[^}]*border: 1px solid rgb\(246 195 36 \/ 0\.55\);[^}]*color: var\(--ak-yellow\);/)
+    expect(css).toMatch(/\.ak-space-dot \{[^}]*background: var\(--ak-bad\);[^}]*box-shadow: 0 0 0 2px var\(--ak-ink\);/)
+    expect(css).toMatch(/\.ak-space-more \{[^}]*transform: rotate\(90deg\);/)
+    expect(css).toMatch(/\.ak-space-rows a \{[^}]*min-height: 52px;/)
+    expect(css).toMatch(/\.ak-rail:has\(\.ak-space-chip--rail\) \.ak-brand-txt small \{\s+display: none;/)
+    expect(read('components/admin/kit/Sheet.tsx')).toContain('<button type="button" id={id} aria-haspopup="dialog"')
+  })
+})

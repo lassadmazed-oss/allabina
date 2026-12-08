@@ -83,6 +83,85 @@
   gap: 6px;
   flex: none;
 }
+/* the space switch (2+ spaces, manager 07/12): «الإدارة» ▾ in the top bar (phone) and under the brand (rail), the same
+   pill as the client and partner spaces (styles/v4/espaces.css .es-chip.is-switch); a red dot = news in another space */
+.ak-space-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgb(246 195 36 / 0.55);
+  background: rgb(246 195 36 / 0.1);
+  color: var(--ak-yellow);
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ak-space-chip:hover {
+  background: rgb(246 195 36 / 0.2);
+}
+.ak-space-brick {
+  width: 13px;
+  height: 7px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--ak-yellow);
+}
+.ak-space-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 99px;
+  background: var(--ak-bad);
+  box-shadow: 0 0 0 2px var(--ak-ink);
+}
+.ak-space-more {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  transform: rotate(90deg);
+  opacity: 0.9;
+}
+.ak-space-chip--rail {
+  align-self: flex-start;
+  margin: -4px 14px 12px;
+}
+/* the pill says the space: the brand does not say it twice */
+.ak-rail:has(.ak-space-chip--rail) .ak-brand-txt small {
+  display: none;
+}
+.ak-space-rows {
+  display: grid;
+  gap: 8px;
+}
+.ak-space-rows a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding-inline: 16px;
+  border: 1px solid var(--ak-line);
+  border-radius: 14px;
+  background: #fff;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.ak-space-rows a:hover {
+  border-color: var(--ak-ink);
+}
+.ak-space-rows a[aria-current='page'] {
+  background: var(--ak-ink);
+  border-color: var(--ak-ink);
+  color: #fff;
+}
 .ak-me {
   display: grid;
   place-items: center;

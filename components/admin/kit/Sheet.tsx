@@ -28,18 +28,20 @@ export function closeSheet(id: string): void {
 
 export function SheetButton({
   target,
+  id,
   className,
   label,
   children,
 }: {
   target: string
+  id?: string
   className?: string
   /** when the button shows only an icon */
   label?: string
   children: React.ReactNode
 }) {
   return (
-    <button type="button" aria-haspopup="dialog" aria-controls={target} aria-label={label} className={className} onClick={() => openSheet(target)}>
+    <button type="button" id={id} aria-haspopup="dialog" aria-controls={target} aria-label={label} className={className} onClick={() => openSheet(target)}>
       {children}
     </button>
   )

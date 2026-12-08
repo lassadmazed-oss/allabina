@@ -108,6 +108,15 @@ reception in sheets) → missions, montage, kashf.
 
 ## Done
 
+- **08/12 · the space switch in the admin bar** (manager 07/12, after agent 2's SpaceFrame; tsc clean, vitest 229 files ·
+  3089 tests green; shots of the REAL AdminShell, every streamed part resolved, for an account with a client space that
+  has 2 unread: `shots/3-admin-core/f-switch/switch-{closed,open}-{ar,fr}-{375,1366}.png`):
+  - With 2+ spaces the pill «الإدارة» ▾ IS the switch: in the phone bar after the logo, under the brand on a computer
+    (the brand's small «الإدارة» hides then, not said twice). A red dot when another space has news. One tap opens
+    «فضاءاتك» as big rows (the current one dark, unread counts kept). With one space nothing shows. The «المزيد» row stays.
+  - Same words and list as the spaces (`t.spaces`, `lib/spaces.ts` via the layout's `spaces` promise); the kit's
+    `SheetButton` takes an optional `id` (`#space-chip`, `#space-chip-rail`); the rows are drawn at once (2–3 links).
+
 - **07/12 · F6 step 4b, one request = one file** (8cd46ec, finished in the main folder; tsc clean, vitest green for my
   files; shots of the REAL page code before and after, the database calls answered by one sample request (under study,
   no project, wants to start in February 2027): `shots/3-admin-core/f-request/frame-request{,before}-{ar,fr}-{375,1366}.png`):
