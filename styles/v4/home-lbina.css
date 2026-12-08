@@ -1,0 +1,49 @@
+/* «لبنة بلبنة» on the home page, the short version (owner 08/12/2026): title, one sentence, 3 points, one gold button.
+   Built on the design's .lb / .lb-intro parts (styles/ds/style.css, synced, not edited here); only the layout is new.
+   The section starts on white (where the projects end) and ends on #FFFCF4 (where «مراحل الأشغال» starts). */
+
+:where(.ds) .lbs { background: linear-gradient(180deg, #FFFFFF 0%, #FFFCF4 22%, #FBF5E6 70%, #FFFCF4 100%); }
+:where(.ds) .lbs .lb-sun { bottom: calc(var(--sun) * -1); }
+
+/* desktop: the words on one side, the house photo on the other (as tall as the words) */
+:where(.ds) .lbs-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px;
+  grid-template-rows: 1fr auto auto auto 1fr;
+  grid-template-areas: ". photo" "head photo" "points photo" "cta photo" ". photo";
+}
+:where(.ds) .lbs-head { grid-area: head; }
+:where(.ds) .lbs-photo { grid-area: photo; align-self: stretch; aspect-ratio: auto; min-height: 440px; }
+:where(.ds) .lbs-photo picture { display: block; height: 100%; }
+:where(.ds) .lbs-points { grid-area: points; }
+:where(.ds) .lbs-cta { grid-area: cta; justify-self: start; }
+
+/* the 3 points: one white card, one row each (3D icon, two words, one short line) */
+:where(.ds) .lbs-points {
+  display: grid; gap: 0; margin: 30px 0 0; padding: 6px 18px; list-style: none; max-width: 30em;
+  border-radius: 24px; background: rgba(255, 255, 255, .82); border: 1px solid rgba(20, 23, 26, .06);
+  box-shadow: 0 24px 48px -36px rgba(80, 60, 10, .45);
+}
+:where(.ds) .lbs-points li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+:where(.ds) .lbs-points li + li { border-top: 1px dashed #E7DCC0; }
+:where(.ds) .lbs-ic { flex-shrink: 0; display: grid; place-items: center; width: 52px; height: 52px; padding: 6px; border-radius: 50%; background: #FFF3CC; }
+:where(.ds) .lbs-ic .ic3d { width: 40px; height: 40px; }
+:where(.ds) .lbs-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+:where(.ds) .lbs-txt b { font-family: var(--font-head); font-weight: 600; font-size: 17px; line-height: 1.35; color: var(--ink); }
+:where(.ds) .lbs-txt span { font-size: 14.5px; line-height: 1.5; color: var(--muted); }
+
+/* tablets and phones: title, photo, the 3 points, the button */
+@media (max-width: 1100px) {
+  :where(.ds) .lbs-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "photo" "points" "cta"; max-width: 640px; margin-inline: auto; }
+  :where(.ds) .lbs-photo { align-self: auto; min-height: 0; aspect-ratio: 16 / 9; margin-top: 32px; }
+  :where(.ds) .lbs-points { max-width: none; }
+}
+@media (max-width: 640px) {
+  :where(.ds) .lbs-photo { aspect-ratio: 16 / 10; margin-top: 26px; }
+  :where(.ds) .lbs-points { margin-top: 22px; padding: 4px 14px; border-radius: 20px; }
+  :where(.ds) .lbs-points li { gap: 12px; padding: 10px 0; }
+  :where(.ds) .lbs-ic { width: 46px; height: 46px; padding: 5px; }
+  :where(.ds) .lbs-ic .ic3d { width: 36px; height: 36px; }
+  :where(.ds) .lbs-txt b { font-size: 16px; }
+  :where(.ds) .lbs-txt span { font-size: 13.5px; }
+  :where(.ds) .lbs-cta { justify-self: stretch; }
+}

@@ -403,20 +403,34 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
 
   // الصفحة الأولى = index.html متاع التصميم (06/12/2026): البرنامج (زوز أقسام، components/ds/home/HomeLbinaDs.tsx) بعد
   // «تحبّ تبني، تكمّل ولا تجدّد؟» وقبل «مراحل الأشغال»، والأرقام من نفس إعداد الإدارة
-  // «مشاريعكم» تنحّى من الصفحة الأولى (صاحب المشروع 08/12/2026): البرنامج يجي بعد «شركاؤنا»
-  it('بعد «شركاؤنا» وقبل «مراحل الأشغال»، وكي يتسكّر البرنامج ما يظهرش', () => {
-    const projects = page.indexOf('<HomeShuraka ')
+  it('بعد المشاريع وقبل «مراحل الأشغال»، وكي يتسكّر البرنامج ما يظهرش', () => {
+    const projects = page.indexOf('<HomeProjects ')
     const lbina = page.indexOf('<HomeLbinaDs ')
     const phases = page.indexOf('<HomePhasesDs ')
     expect(projects).toBeGreaterThan(-1)
     expect(lbina).toBeGreaterThan(projects)
     expect(phases).toBeGreaterThan(lbina)
     expect(page).toContain('{lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}')
-    const ds = read('components/ds/home/HomeLbinaDs.tsx')
-    expect(ds).toContain('lbinaPlan(params, { area: params.defaultArea, rate: standing.rate, cash: params.cash.start, monthly: params.monthly.start })')
-    expect(ds).toContain('<AmountWords amount={plan.cash} locale={locale}')
     // نفس القراءة المخبّية متاع صفحة البرنامج، مع بقيّة قراءات الصفحة (موجة وحدة)
     expect(page).toMatch(/await Promise\.all\(\[[^\]]*publicLbina\(\)[^\]]*\]\)/)
+  })
+
+  // صاحب المشروع 08/12/2026: «كيفاش يعمل البرنامج؟» كانت مكلكة. ولّات قسم واحد قصير: العنوان، جملة، 3 نقاط، وزرّ ذهبي
+  // واحد لصفحة البرنامج. المثال (4 من 20، العشرين نقطة، المراحل بالترتيب، السوم) تنحّى: موجود في /brique-par-brique.
+  it('في الصفحة الأولى قصيرة: 3 نقاط وزرّ واحد لصفحة البرنامج، والتفاصيل غادي', () => {
+    const ds = read('components/ds/home/HomeLbinaDs.tsx')
+    expect(ds).toContain("const page = `/${locale}/brique-par-brique`")
+    expect(ds.match(/<Link /g)).toHaveLength(1)
+    expect(ds).toContain('href={page}')
+    expect(ds).toContain('<ol className="lbs-points">')
+    expect(ds.match(/\{ ic: '/g)).toHaveLength(3)
+    // لا مثال ولا شاشة ولا أرقام هنا
+    expect(ds).not.toMatch(/lbinaPlan|data-hw|lb-card|lb-steps|hw-bricks|AmountWords/)
+    expect(ds).not.toContain("'use client'")
+    // كلّ اللي تنحّى يتلقى في صفحة البرنامج: الحاسبة (لوين توصّل فلوسك)، العشرين لبنة، المحطات الآمنة، شكون معاك
+    const program = read('components/ds/brique/BriqueProgram.tsx')
+    for (const id of ['id="pocket"', 'id="house"', 'id="team"']) expect(program).toContain(id)
+    expect(program).toContain("L('محطة آمنة', 'Arrêt sûr')")
   })
 
   it('خفيف: بلا JavaScript في المتصفّح، بلا تصاور', () => {
