@@ -45,6 +45,57 @@ export const COMPANY = {
   website: 'www.allabina.site',
 } as const
 
+/**
+ * مكاتب اللَّبنة الثلاثة (صاحب المشروع، 08/12/2026: «دونك نزيدوهم في الصفحات الكل»)، بالترتيب اللي بعثو: تونس، سوسة،
+ * وصفاقس = المقرّ الاجتماعي (نفس `COMPANY.address`، والفواتير والوثائق المطبوعة تبقى عليه).
+ * `address` بلا المدينة (المدينة عنوان البطاقة)؛ `officeAddress()` يرجّع العنوان كامل. الأرقام في العربي معزولة (`ltr`).
+ * `map`: ما يتبعث لخرائط Google (بالفرنسي، بلا الطابق).
+ */
+export type Office = {
+  key: 'tunis' | 'sousse' | 'sfax'
+  city: { ar: string; fr: string }
+  address: { ar: string; fr: string }
+  seat: boolean
+  map: string
+}
+export const OFFICES: readonly Office[] = [
+  {
+    key: 'tunis',
+    city: { ar: 'تونس', fr: 'Tunis' },
+    address: { ar: `إقامة دار المغاربية، الطابق ${ltr('2')}، البحيرة ${ltr('1')}`, fr: 'Résidence Dar El Magharibya, 2e étage, Lac 1' },
+    seat: false,
+    map: 'Résidence Dar El Magharibya, Les Berges du Lac 1, Tunis',
+  },
+  {
+    key: 'sousse',
+    city: { ar: 'سوسة', fr: 'Sousse' },
+    address: { ar: `عمارة شيماء، الطابق ${ltr('5')}، شارع ياسر عرفات، سهلول`, fr: 'Immeuble Chaima, 5e étage, avenue Yasser Arafat, Sahloul' },
+    seat: false,
+    map: 'Immeuble Chaima, Avenue Yasser Arafat, Sahloul, Sousse',
+  },
+  {
+    key: 'sfax',
+    city: { ar: 'صفاقس', fr: 'Sfax' },
+    address: {
+      ar: `شارع الهادي نويرة، عمارة لكوران، الطابق ${ltr('6')}، مكتب ${ltr('B02')}، ${ltr('3027')} صفاقس المدينة`,
+      fr: 'Avenue Hédi Nouira, Immeuble La Couronne, 6e étage, bureau B02, 3027 Sfax Ville',
+    },
+    seat: true,
+    map: 'Avenue Hédi Nouira, Immeuble La Couronne, Sfax',
+  },
+]
+
+/** العنوان كامل بالمدينة: «…، سهلول، سوسة» (صفاقس = `COMPANY.address`) */
+export const officeAddress = (o: Office, locale: Locale): string => `${o.address[locale]}${locale === 'fr' ? ', ' : '، '}${o.city[locale]}`
+/** المكتب على خرائط Google */
+export const officeMapHref = (o: Office): string => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.map)}`
+/** المدن بالترتيب، جملة عادية: «تونس، سوسة وصفاقس» / «Tunis, Sousse et Sfax» — كي تتقصّ على زوز سطور تتقرا طبيعية */
+export const officeCities = (locale: Locale): string => {
+  const c = OFFICES.map((o) => o.city[locale])
+  const head = c.slice(0, -1).join(locale === 'fr' ? ', ' : '، ')
+  return locale === 'fr' ? `${head} et ${c[c.length - 1]}` : `${head} و${c[c.length - 1]}`
+}
+
 /** الهاتف كما يُقرأ: «98 124 111»، ورابط الاتّصال به من الخارج */
 export const companyPhoneLabel = (): string => `${COMPANY.phone.slice(0, 2)} ${COMPANY.phone.slice(2, 5)} ${COMPANY.phone.slice(5)}`
 export const companyPhoneHref = (): string => `tel:+216${COMPANY.phone}`

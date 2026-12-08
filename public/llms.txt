@@ -2,7 +2,7 @@
 
 > AL LABINA is a building and general-contracting company based in Sfax, Tunisia (SARL "LABINA pour la Construction et la Reconstitution", RNE 2005254J). Its platform www.allabina.site lets people in Tunisia estimate what their house will cost, choose models, architects and materials, and hand the whole project to one contractor that follows the site from the first study to the handover.
 
-Languages: Arabic (default, `/ar`) and French (`/fr`). Country: Tunisia. Head office: Avenue Hédi Nouira, Immeuble La Couronne, 6e étage, bureau B02, 3027 Sfax. Phone: +216 98 124 111. E-mail: contact@allabina.site.
+Languages: Arabic (default, `/ar`) and French (`/fr`). Country: Tunisia. Head office: Avenue Hédi Nouira, Immeuble La Couronne, 6e étage, bureau B02, 3027 Sfax. Other offices: Tunis (Résidence Dar El Magharibya, 2e étage, Lac 1) and Sousse (Immeuble Chaima, 5e étage, avenue Yasser Arafat, Sahloul). Phone: +216 98 124 111. E-mail: contact@allabina.site.
 
 ## What AL LABINA does
 

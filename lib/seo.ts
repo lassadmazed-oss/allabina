@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { COMPANY } from '@/lib/company'
+import { COMPANY, OFFICES } from '@/lib/company'
 import type { Dict, Locale } from '@/lib/i18n'
 
 /**
@@ -142,6 +142,12 @@ export function organizationJsonLd(locale: Locale, t: Dict): Record<string, unkn
           addressRegion: 'Sfax',
           addressCountry: 'TN',
         },
+        // المكاتب الثلاثة (08/12/2026): تونس، سوسة، وصفاقس = المقرّ (address فوق)
+        location: OFFICES.map((o) => ({
+          '@type': 'Place',
+          name: `AL LABINA ${o.city.fr}`,
+          address: { '@type': 'PostalAddress', streetAddress: o.address.fr, addressLocality: o.city.fr, addressRegion: o.city.fr, addressCountry: 'TN' },
+        })),
         areaServed: { '@type': 'Country', name: 'Tunisia' },
         identifier: { '@type': 'PropertyValue', propertyID: 'RNE', value: COMPANY.rne },
         knowsLanguage: ['ar', 'fr'],

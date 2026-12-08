@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import LangLinkHere from '@/components/ds/LangLinkHere'
 import { BRAND_AR, Ic3d, Ico, pick } from '@/components/ds/parts'
-import { COMPANY, companyPhoneHref, companyPhoneLabel } from '@/lib/company'
+import { COMPANY, OFFICES, companyPhoneHref, companyPhoneLabel, officeCities, officeMapHref } from '@/lib/company'
 import { ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import '@/styles/ds/style.css'
@@ -149,9 +149,9 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
                   <Ic3d name="pin" size={38} />
                 </span>
                 <p className="fc-txt">
-                  <small>{L('المكتب', 'Le bureau')}</small>
-                  <Link className="fc-link" href={to('/contact')}>
-                    {COMPANY.addressShort[locale]}
+                  <small>{L('مكاتبنا', 'Nos bureaux')}</small>
+                  <Link className="fc-link" href={to('/contact#bureaux')}>
+                    {officeCities(locale)}
                   </Link>
                 </p>
                 <span className="fc-go" aria-hidden="true">
@@ -160,6 +160,21 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
               </div>
             </div>
           </div>
+          {/* المكاتب الثلاثة بعناوينهم (08/12/2026، «نزيدوهم في الصفحات الكل»): أسفل كلّ صفحة عمومية */}
+          <ul className="ft-offices" aria-label={L('مكاتبنا', 'Nos bureaux')} data-reveal>
+            {OFFICES.map((o) => (
+              <li key={o.key} className="ft-office">
+                <p className="f-title">
+                  {o.city[locale]}
+                  {o.seat && <span className="ft-office-tag">{L('المقرّ الاجتماعي', 'Siège social')}</span>}
+                </p>
+                <address>{o.address[locale]}</address>
+                <a href={officeMapHref(o)} target="_blank" rel="noopener">
+                  {L('شوف على الخريطة', 'Voir sur la carte')}
+                </a>
+              </li>
+            ))}
+          </ul>
           <div className="ft-links" data-reveal>
             {columns.map((col) => (
               <nav key={col.title} aria-label={col.title}>

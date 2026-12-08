@@ -5,7 +5,7 @@ import { CopyBtn } from '@/components/ds/bits'
 import { Swoosh } from '@/components/ds/legal/LegalDs'
 import LegalRuntime from '@/components/ds/legal/LegalRuntime'
 import { Ic3d, pick, v } from '@/components/ds/parts'
-import { COMPANY, companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
+import { COMPANY, OFFICES, companyPhoneHref, companyPhoneLabel, companyWhatsappHref, officeAddress, officeCities, officeMapHref } from '@/lib/company'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { pageSeo } from '@/lib/seo'
@@ -46,13 +46,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   const fr = locale === 'fr'
   const to = (p: string) => `/${locale}${p}`
   const phone = companyPhoneLabel()
-  // العنوان كيما في السجلّ: «الشارع، العمارة، الطابق، المكتب، الرمز المدينة، الولاية» — البطاقة تقسمو على زوز سطور
-  const sep = fr ? ', ' : '، '
-  const parts = COMPANY.address[locale].split(sep)
-  const street = parts.slice(0, 4).join(sep)
-  const town = parts[4].replace(/^⁦?\d+⁩?\s*/, '')
   const address = plain(COMPANY.address[locale])
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(plain([parts[0], parts[1], COMPANY.city[locale]].join(sep)))}`
   const mail = (subject: string) => `mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}`
   const copyAddress = L('انسخ العنوان', 'Copier l’adresse')
 
@@ -146,18 +140,52 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
                     </span>
                   </div>
                   <div>
-                    <small>{L('المكتب', 'Le bureau')}</small>
-                    <span className="ct-way-v">{town}</span>
-                    <address>{street}</address>
+                    <small>{L('مكاتبنا', 'Nos bureaux')}</small>
+                    <span className="ct-way-v">{officeCities(locale)}</span>
+                    <address>{L('المقرّ الاجتماعي في صفاقس', 'Siège social à Sfax')}</address>
                   </div>
                   <div className="ct-way-acts">
-                    <a className="ct-go" href={maps} target="_blank" rel="noopener">
-                      {L('الخريطة', 'La carte')}
+                    <a className="ct-go" href="#bureaux">
+                      {L('العناوين', 'Les adresses')}
                       <Arrow />
                     </a>
-                    <CopyBtn value={address} label={copyAddress} />
                   </div>
                 </li>
+              </ul>
+            </div>
+          </section>
+
+          {/* المكاتب الثلاثة (08/12/2026، «نزيدوهم في الصفحات الكل»): نفس بطاقات الطرق، بالخريطة و«انسخ» لكلّ عنوان */}
+          <section className="ct-offices" id="bureaux" aria-labelledby="ct-offices-t">
+            <div className="container">
+              <div className="ct-head" data-reveal>
+                <h2 id="ct-offices-t">
+                  {L('مكاتبنا', 'Nos bureaux,')} <span>{L('في ثلاث مدن', 'dans trois villes')}</span>
+                </h2>
+                <p>{L('عناويننا في تونس وسوسة وصفاقس، والمقرّ الاجتماعي في صفاقس.', 'Nos adresses à Tunis, Sousse et Sfax ; le siège social est à Sfax.')}</p>
+              </div>
+              <ul className="ct-ways ct-ways--offices" data-reveal>
+                {OFFICES.map((o) => (
+                  <li key={o.key} id={`bureau-${o.key}`} className="ct-way">
+                    <div className="ct-way-top">
+                      <span className="ct-way-ic" aria-hidden="true">
+                        <Ic3d name="pin" size={64} />
+                      </span>
+                    </div>
+                    <div>
+                      <small>{o.seat ? L('المقرّ الاجتماعي', 'Siège social') : L('مكتب', 'Bureau')}</small>
+                      <span className="ct-way-v">{o.city[locale]}</span>
+                      <address>{o.address[locale]}</address>
+                    </div>
+                    <div className="ct-way-acts">
+                      <a className="ct-go" href={officeMapHref(o)} target="_blank" rel="noopener">
+                        {L('الخريطة', 'La carte')}
+                        <Arrow />
+                      </a>
+                      <CopyBtn value={plain(officeAddress(o, locale))} label={`${copyAddress} — ${o.city[locale]}`} />
+                    </div>
+                  </li>
+                ))}
               </ul>
             </div>
           </section>

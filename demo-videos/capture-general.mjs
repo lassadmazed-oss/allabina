@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { createRequire } from 'node:module'
 import { createClient } from '@supabase/supabase-js'
 import { clientOptions } from '../scripts/lib/auth-user.mjs'
+import { CONTEXT, HIDE_ALWAYS, makeShooter } from './shoot-lib.mjs'
 
 const TOOLS = process.env.VIDEO_TOOLS
 if (!TOOLS) throw new Error('VIDEO_TOOLS: folder holding node_modules/playwright-core')
@@ -27,64 +28,27 @@ rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 
 const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--lang=ar'] })
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'ar-TN' })
-await context.addInitScript(() => {
+const context = await browser.newContext(CONTEXT)
+await context.addInitScript((css) => {
   document.addEventListener('DOMContentLoaded', () => {
     const st = document.createElement('style')
-    st.textContent = 'nextjs-portal{display:none!important}'
+    st.textContent = css
     document.head.append(st)
   })
-})
+}, HIDE_ALWAYS)
 const page = await context.newPage()
 const manifest = { subject: key, shots: {} }
+const { settle, shoot } = makeShooter(page, out, manifest)
 
-async function settle() {
-  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    for (const i of document.images) i.loading = 'eager'
-    const all = Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => { i.addEventListener('load', r); i.addEventListener('error', r) }))))
-    await Promise.race([all, new Promise((r) => setTimeout(r, 8000))])
-  })
-  await page.waitForTimeout(400)
-}
-
-async function shoot(name, { marks = [] } = {}) {
-  await settle()
-  const meta = await page.evaluate((marks) => {
-    const header = document.querySelector('header.app-bar')
-    const tab = document.querySelector('[data-tabbar]')
-    const find = (sel, text) =>
-      [...document.querySelectorAll(sel)]
-        .filter((el) => (!text || el.textContent.includes(text)) && el.getBoundingClientRect().height >= 30)
-        .sort((a, b) => a.getBoundingClientRect().width * a.getBoundingClientRect().height - b.getBoundingClientRect().width * b.getBoundingClientRect().height)[0]
-    const rect = (el) => {
-      const r = el.getBoundingClientRect()
-      return { x: r.x, y: r.y + window.scrollY, w: r.width, h: r.height }
-    }
-    const out = {}
-    for (const [k, sel, text] of marks) {
-      const el = find(sel, text)
-      out[k] = el ? rect(el) : null
-    }
-    return {
-      top: header ? header.getBoundingClientRect().height : 0,
-      bottom: tab && getComputedStyle(tab).display !== 'none' ? tab.getBoundingClientRect().height : 0,
-      docHeight: document.documentElement.scrollHeight,
-      marks: out,
-    }
-  }, marks)
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await page.waitForTimeout(250)
-  const vp = `${name}-vp.png`
-  await page.screenshot({ path: join(out, vp), animations: 'disabled' })
-  const style = await page.addStyleTag({ content: '[data-tabbar]{display:none!important}' })
-  const file = `${name}.png`
-  await page.screenshot({ path: join(out, file), fullPage: true, animations: 'disabled' })
-  await style.evaluate((el) => el.remove())
-  manifest.shots[name] = { file, vp, ...meta }
-  const missing = Object.entries(meta.marks).filter(([, v]) => !v).map(([k]) => k)
-  console.log(`${name}: ${Math.round(meta.docHeight)}px${missing.length ? ` — missing marks: ${missing.join(', ')}` : ''}`)
+// الضغطة على «زيد لمشروعي» / «اختارو لمشروعي» تبعث server action: نستنّاو جوابو قبل ما نمشيو لصفحة أخرى
+// (07/12/2026: لقطة «مشروعي» متاع الفايونس طلعت فارغة كي التنقّل سبق الجواب)
+async function submitAndWait(button) {
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+  const posted = page.waitForResponse((r) => r.request().method() === 'POST', { timeout: 20000 }).catch(() => null)
+  await button.click()
+  if (!(await posted)) console.log('WARNING: no POST after the click')
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+  await page.waitForTimeout(600)
 }
 
 async function login(label) {
@@ -98,21 +62,24 @@ const SIM = `${BASE}/ar/simulateur?kind=construction&type=maison&area=120&floors
 
 if (key === 'citoyen' || key === 'societe') {
   await page.goto(`${BASE}/ar`)
-  await shoot('home', { marks: [['hero', '#hero-actions'], ['quick', '#home-quick'], ['models', '#home-models'], ['architects', '#architects']] })
+  await shoot('home', { marks: [['hero', 'section.hero'], ['projects', '#projects']] })
   await page.goto(`${BASE}/ar/simulateur`)
-  await shoot('kinds', { marks: [['kinds', '#sim-kinds, #project-kinds'], ['house', 'main a', 'بناء دار']] })
+  // `/simulateur` بلا نوع يحوّل لـ`/commencer` (#project-kinds)
+  await shoot('kinds', { marks: [['kinds', '#project-kinds'], ['house', 'main a, main button, main li', 'بناء دار']] })
   await page.goto(`${BASE}/ar/simulateur?kind=construction`)
-  await shoot('form', { marks: [['form', '#sim-form'], ['area', '#sim-area']] })
+  await shoot('form', { marks: [['form', '#sim-steps form, #sim-steps'], ['area', 'main .wz-field, main fieldset, main label, main div', 'المساحة']] })
   await page.goto(SIM)
-  await shoot('result', { marks: [['steps', '#sim-steps'], ['range', '#sim-range'], ['stages', '#sim-stages']] })
+  // الورقة الجديدة: المجموع بالأداء (`#sim-total-other`) في وسطها، والمدى في السوق تحتو
+  await shoot('result', { marks: [['steps', '#sim-steps'], ['total', '#sim-total-other, #sim-total'], ['range', '#sim-range']] })
   await page.goto(`${BASE}/ar/modeles`)
-  await shoot('models', { marks: [['list', '#models-list'], ['first', '#models-list a, #models-list li']] })
+  await shoot('models', { marks: [['list', '#models-list'], ['first', '#models-list li']] })
   await page.goto(`${BASE}/ar/modeles/villa-220`)
   await shoot('model', {})
   await page.goto(`${BASE}/ar/choix`)
-  await shoot('choices', { marks: [['companies', 'main section', 'الشركات']] })
+  await shoot('choices', { marks: [['companies', '#brands']] })
   await page.goto(`${BASE}/ar/architectes`)
-  await shoot('architects', { marks: [['first', 'main li, main article', 'مكتبك للعمارة']] })
+  // بالرابط لصفحتو: «مكتبك للعمارة» موجود زادة في «مكتبك للعمارة الداخلية»
+  await shoot('architects', { marks: [['first', 'main li:has(a[href$="/partenaires/frn-0005"]), main li:has(a[href*="/partenaires/frn-0005#"])']] })
 }
 
 if (key === 'citoyen') {
@@ -130,19 +97,19 @@ if (key === 'citoyen') {
     if (!a) continue
     await page.goto(`${BASE}/ar/choix/${a.ref.toLowerCase()}`)
     await settle()
-    await page.locator('form:has(input[name="article_id"]) button[type=submit]').first().click()
-    await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+      await submitAndWait(page.locator('form:has(input[name="article_id"]) button[type=submit]').first())
   }
-  await page.goto(`${BASE}/ar/partenaires/frn-0005#contact`)
+  // «اختارو لمشروعي» في رأس صفحة المعماري (ArchitectPick)
+  await page.goto(`${BASE}/ar/partenaires/frn-0005`)
   await settle()
-  await page.locator('form:has(input[name="architect_id"]) button[type=submit]').first().click()
-  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+  await submitAndWait(page.locator('form:has(input[name="architect_id"]) button[type=submit]').first())
   await page.goto(`${BASE}/ar/citoyen/projet`)
   await shoot('board', { marks: [['categories', '#board-categories'], ['total', '#board-grand-total, #board-total'], ['architect', '#architecte']] })
   await page.goto(`${BASE}/ar/citoyen/demandes/nouvelle`)
   await shoot('request', { marks: [['kinds', '#nr-kinds']] })
   await page.goto(`${BASE}/ar/citoyen`)
-  await shoot('space', { marks: [['first', 'main li, main article', 'DEM-']] })
+  // فضاء الحريف الجديد: «دارك وصلت للمرحلة…» في الأعلى
+  await shoot('space', { marks: [['first', '#client-news, main li, main article']] })
 }
 
 if (key === 'pro' || key === 'societe') {

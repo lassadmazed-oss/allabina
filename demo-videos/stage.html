@@ -4,72 +4,84 @@
 <meta charset="utf-8">
 <title>stage</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@500;600;700&display=block" rel="stylesheet">
 <style>
-  /* الشكل الجديد V2 (02/12/2026، «طبّق الشكل الجديد على الفيديوات زادة»): ألوان الموقع وخطّو —
-     الحبر #12313c، العنبري #e4af66، الورق #fffdf8. نفس الكلام ونفس المشاهد.
-     الشعار النهائي وخطّ Cairo (06/12/2026): الشعار مرسوم هنا SVG (نفس رسم components/Brand.tsx)؛ الفيديوات التسعة
-     القديمة مازالت بالشعار القديم حتّى تتعاود. */
-  :root { --brand: #12313c; --deep: #0b2530; --gold: #e4af66; --gold2: #8a5928; --ink: #12313c; --on-gold: #1f261e; --cream: #fffdf8; --gold-text: #f0c894; }
+  /* التصميم الجديد (07/12/2026، «عاود الفيديوات باللوغو الجديد»): ألوان الموقع وخطوطو كيما styles/ds/style.css —
+     الحبر #14171A / #1B1F23، الأصفر #F6C324، الورق #F7F5EF، Readex Pro للعناوين وIBM Plex Sans Arabic للنصّ —
+     واللوغو الذهبي متاع الرأس (رمز i-logo: القوس والدائرة بالتدرّج #F7CD5C → #E8B347 → #C98F2E، و«اللّبنة | AL LABINA»).
+     نفس الكلام ونفس المشاهد. */
+  :root { --ink: #14171A; --ink2: #1B1F23; --ink3: #23282D; --yellow: #F6C324; --yellow2: #FFD54A; --paper: #F7F5EF; --muted: #B4BAC1;
+    --head: 'Readex Pro', 'IBM Plex Sans Arabic', sans-serif; --body: 'IBM Plex Sans Arabic', sans-serif; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--deep); font-family: Cairo, sans-serif; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); font-family: var(--body); }
   #stage { position: absolute; inset: 0; overflow: hidden;
-    background: radial-gradient(1200px 900px at 85% 8%, rgba(228,175,102,.2), transparent 60%),
-                radial-gradient(900px 900px at 0% 100%, rgba(255,253,248,.06), transparent 60%),
-                linear-gradient(170deg, #12313c 0%, #0b2530 70%, #081c24 100%); }
+    background: radial-gradient(1100px 900px at 88% 6%, rgba(246,195,36,.16), transparent 60%),
+                radial-gradient(900px 900px at 0% 100%, rgba(255,255,255,.05), transparent 60%),
+                linear-gradient(170deg, #1B1F23 0%, #14171A 68%, #0F1113 100%); }
+  /* الياجور الرقيق متاع التصميم (pattern bricks-dark) */
   .grid-bg { position: absolute; inset: 0; opacity: .07;
-    background-image: linear-gradient(rgba(255,255,255,.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.9) 1px, transparent 1px);
-    background-size: 90px 90px; }
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='72' viewBox='0 0 72 36'%3E%3Cpath d='M0 1H72M0 19H72M1 0V18M37 18V36' stroke='%23fff' stroke-width='1.4' fill='none'/%3E%3C/svg%3E");
+    background-size: 144px 72px; }
+
+  /* اللوغو كيما رأس الموقع: الرمز، خطّ ذهبي، «اللّبنة» وAL LABINA */
+  .lockup { display: inline-flex; align-items: center; direction: rtl; }
+  .lockup .mk { display: block; flex: none; filter: drop-shadow(0 8px 20px rgba(232,179,71,.28)); }
+  .lockup .lk { display: flex; flex-direction: column; border-inline-start: solid #E2AC45; }
+  .lockup .lk b { font-family: 'Readex Pro', sans-serif; font-weight: 700; color: #fff; line-height: 1; }
+  .lockup .lk i { font-family: 'Readex Pro', sans-serif; font-style: normal; font-weight: 500; letter-spacing: .34em; color: #E6E9EC; line-height: 1; direction: ltr; text-align: right; }
+  .lockup.s4 { gap: 40px; } .lockup.s4 .mk { width: 128px; height: 128px; } .lockup.s4 .lk { gap: 18px; padding-inline-start: 40px; border-inline-start-width: 5px; } .lockup.s4 .lk b { font-size: 78px; } .lockup.s4 .lk i { font-size: 27px; }
+  .lockup.s6 { gap: 62px; } .lockup.s6 .mk { width: 210px; height: 210px; } .lockup.s6 .lk { gap: 28px; padding-inline-start: 62px; border-inline-start-width: 8px; } .lockup.s6 .lk b { font-size: 128px; } .lockup.s6 .lk i { font-size: 44px; }
 
   /* البداية: صورة كاملة */
   #hook { position: absolute; inset: 0; overflow: hidden; }
   #hook img { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; transform-origin: 60% 40%; }
-  #hook .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,37,48,.15) 0%, rgba(11,37,48,.25) 40%, rgba(11,37,48,.92) 78%, #081c24 100%); }
-  #hook .txt { position: absolute; right: 80px; left: 80px; bottom: 260px; color: var(--cream); }
-  #hook .kicker { display: inline-block; font-size: 46px; font-weight: 800; color: var(--on-gold); background: var(--gold); border-radius: 18px; padding: 6px 28px 10px; }
-  #hook h1 { margin-top: 26px; font-size: 92px; line-height: 1.22; font-weight: 900; letter-spacing: -.5px; text-shadow: 0 6px 30px rgba(0,0,0,.35); }
-  #hook .brand { position: absolute; top: 90px; right: 80px; background: var(--cream); border-radius: 26px; padding: 18px 30px; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
-  #hook .brand svg { display: block; width: 300px; height: auto; }
+  #hook .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,23,26,.35) 0%, rgba(20,23,26,.2) 30%, rgba(20,23,26,.9) 76%, #14171A 100%); }
+  #hook .txt { position: absolute; right: 80px; left: 80px; bottom: 260px; color: #fff; }
+  #hook .kicker { display: inline-block; font-family: var(--head); font-size: 46px; font-weight: 600; color: var(--ink); background: var(--yellow); border-radius: 999px; padding: 10px 38px 14px; }
+  #hook h1 { margin-top: 30px; font-family: var(--head); font-size: 90px; line-height: 1.25; font-weight: 700; letter-spacing: -.5px; text-shadow: 0 6px 30px rgba(0,0,0,.35); }
+  #hook .brand { position: absolute; top: 90px; right: 70px; background: rgba(20,23,26,.84); border: 2px solid rgba(255,255,255,.08); border-radius: 999px; padding: 26px 46px 26px 56px; box-shadow: 0 16px 50px rgba(0,0,0,.35); }
 
   /* الشرح فوق الهاتف */
-  #caption { position: absolute; top: 70px; right: 70px; left: 70px; height: 330px; color: var(--cream); }
+  #caption { position: absolute; top: 70px; right: 70px; left: 70px; height: 330px; color: #fff; }
   #caption .step { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 18px; }
-  #caption .num { width: 74px; height: 74px; border-radius: 50%; background: var(--gold); color: var(--on-gold); font-size: 42px; font-weight: 900; display: grid; place-items: center; }
+  #caption .num { width: 74px; height: 74px; border-radius: 50%; background: var(--yellow); color: var(--ink); font-family: var(--head); font-size: 40px; font-weight: 700; display: grid; place-items: center; }
   #caption .dots { display: flex; gap: 10px; }
-  #caption .dots i { display: block; width: 16px; height: 16px; border-radius: 8px; background: rgba(255,253,248,.25); }
-  #caption .dots i.on { background: var(--gold); width: 44px; }
-  #caption .l1 { position: absolute; top: 104px; right: 0; left: 0; font-size: 70px; font-weight: 900; line-height: 1.18; white-space: nowrap; }
-  #caption .l2 { position: absolute; top: 200px; right: 0; left: 0; font-size: 52px; font-weight: 700; line-height: 1.3; color: var(--gold-text); white-space: nowrap; }
+  #caption .dots i { display: block; width: 16px; height: 16px; border-radius: 8px; background: rgba(255,255,255,.22); }
+  #caption .dots i.on { background: var(--yellow); width: 44px; }
+  #caption .l1 { position: absolute; top: 104px; right: 0; left: 0; font-family: var(--head); font-size: 70px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  #caption .l2 { position: absolute; top: 202px; right: 0; left: 0; font-family: var(--head); font-size: 52px; font-weight: 500; line-height: 1.3; color: var(--yellow); white-space: nowrap; }
 
   /* الهاتف */
-  #phone { position: absolute; left: 50%; top: 430px; width: 716px; height: 1508px; margin-left: -358px; border-radius: 84px; background: #0b1a20;
-    box-shadow: 0 50px 120px rgba(0,0,0,.55), 0 0 0 3px rgba(255,255,255,.12) inset; padding: 18px; }
-  #screen { position: relative; width: 680px; height: 1472px; border-radius: 66px; overflow: hidden; background: var(--cream); }
+  #phone { position: absolute; left: 50%; top: 430px; width: 716px; height: 1508px; margin-left: -358px; border-radius: 84px; background: #0D0F11;
+    box-shadow: 0 50px 120px rgba(0,0,0,.6), 0 0 0 3px rgba(255,255,255,.1) inset; padding: 18px; }
+  #screen { position: relative; width: 680px; height: 1472px; border-radius: 66px; overflow: hidden; background: var(--paper); }
   .layer { position: absolute; inset: 0; overflow: hidden; }
   .layer img.page { position: absolute; top: 0; right: 0; width: 680px; height: auto; will-change: transform; }
-  .bar { position: absolute; right: 0; left: 0; overflow: hidden; }
+  /* الرأس اللي يطفو والشريط اللي تحت: لقطة شفّافة فوق الصفحة اللي تتمرّر */
+  .layer img.bars { position: absolute; top: 0; right: 0; width: 680px; height: auto; z-index: 2; }
+  .bar { position: absolute; right: 0; left: 0; overflow: hidden; z-index: 2; }
   .bar img { position: absolute; right: 0; width: 680px; height: auto; }
   .bar.top { top: 0; } .bar.bottom { bottom: 0; }
-  .notch { position: absolute; top: 14px; left: 50%; width: 200px; height: 40px; margin-left: -100px; border-radius: 22px; background: #0b1a20; z-index: 5; }
-  .hl { position: absolute; border: 6px solid var(--gold); border-radius: 26px; box-shadow: 0 0 0 9999px rgba(11,37,48,.0), 0 0 40px rgba(228,175,102,.9); pointer-events: none; z-index: 3; }
-  .tap { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(228,175,102,.45); border: 5px solid var(--cream); z-index: 4; }
+  /* بلا «نوتش»: الرأس متاع الموقع يطفو في أعلى الشاشة وكان يتغطّى */
+  .hl { position: absolute; border: 6px solid var(--yellow); border-radius: 26px; box-shadow: 0 0 40px rgba(246,195,36,.85); pointer-events: none; z-index: 3; }
+  .tap { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(246,195,36,.45); border: 5px solid #fff; z-index: 4; }
 
   /* ما تعطيك اللَّبنة */
-  #benefits { position: absolute; inset: 0; padding: 120px 80px; color: var(--cream); }
-  #benefits h2 { font-size: 84px; font-weight: 900; line-height: 1.2; }
-  #benefits .sub { margin-top: 14px; font-size: 46px; font-weight: 700; color: var(--gold-text); }
+  #benefits { position: absolute; inset: 0; padding: 120px 80px; color: #fff; }
+  #benefits h2 { font-family: var(--head); font-size: 82px; font-weight: 700; line-height: 1.22; }
+  #benefits .sub { margin-top: 16px; font-family: var(--head); font-size: 46px; font-weight: 500; color: var(--yellow); }
   #benefits ul { list-style: none; margin-top: 70px; display: grid; gap: 30px; }
-  #benefits li { display: flex; align-items: center; gap: 30px; font-size: 44px; font-weight: 700; line-height: 1.35; background: rgba(255,253,248,.07); border: 2px solid rgba(255,253,248,.14); border-radius: 30px; padding: 30px 36px; }
-  #benefits li b { flex: none; width: 70px; height: 70px; border-radius: 50%; background: var(--gold); color: var(--on-gold); display: grid; place-items: center; font-size: 44px; font-weight: 900; }
+  #benefits li { display: flex; align-items: center; gap: 30px; font-size: 44px; font-weight: 600; line-height: 1.4; background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.12); border-radius: 30px; padding: 30px 36px; }
+  #benefits li b { flex: none; width: 70px; height: 70px; border-radius: 50%; background: var(--yellow); display: grid; place-items: center; }
+  #benefits li b svg { width: 38px; height: 38px; }
 
   /* الخاتمة */
-  #outro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--cream); padding: 0 90px; }
-  #outro .card { background: var(--cream); border-radius: 44px; padding: 50px 70px; box-shadow: 0 30px 90px rgba(0,0,0,.4); }
-  #outro .card svg { display: block; width: 560px; height: auto; }
-  #outro .cta { margin-top: 80px; font-size: 76px; font-weight: 900; line-height: 1.25; }
-  #outro .url { margin-top: 40px; display: inline-block; direction: ltr; unicode-bidi: isolate; font-size: 70px; font-weight: 800; color: var(--on-gold); background: var(--gold); border-radius: 26px; padding: 10px 50px 18px; }
-  #outro .how { margin-top: 40px; font-size: 44px; font-weight: 700; color: rgba(255,253,248,.85); }
-  #outro .note { position: absolute; bottom: 90px; right: 80px; left: 80px; font-size: 32px; font-weight: 500; color: rgba(255,253,248,.6); }
+  #outro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 0 90px; }
+  #outro .card { background: var(--ink2); border: 2px solid rgba(255,255,255,.08); border-radius: 48px; padding: 64px 80px; box-shadow: 0 30px 90px rgba(0,0,0,.45); }
+  #outro .cta { margin-top: 80px; font-family: var(--head); font-size: 74px; font-weight: 700; line-height: 1.28; }
+  #outro .url { margin-top: 44px; display: inline-block; direction: ltr; unicode-bidi: isolate; font-family: var(--head); font-size: 68px; font-weight: 600; color: var(--ink); background: var(--yellow); border-radius: 999px; padding: 14px 60px 22px; }
+  #outro .how { margin-top: 40px; font-size: 44px; font-weight: 600; color: rgba(255,255,255,.85); }
+  #outro .note { position: absolute; bottom: 90px; right: 80px; left: 80px; font-size: 32px; font-weight: 500; color: rgba(255,255,255,.55); }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -77,13 +89,13 @@
 <div id="stage">
   <div class="grid-bg"></div>
   <div id="hook"><img id="hookImg" alt=""><div class="shade"></div>
-    <div class="brand"><svg viewBox="0 0 238 100" style="direction:ltr" aria-hidden="true"><svg x="0" y="0" width="100" height="100" viewBox="3.686 4 92 92"><path d="M 84.6 35 A 38 38 0 1 0 84.6 65" fill="none" stroke="#f6c225" stroke-width="16"/><rect x="39" y="39" width="22" height="22" fill="#f6c225"/></svg><text x="108.4" y="52.2" font-size="53.7" stroke="#1b1f22" stroke-width="0.35" fill="#1b1f22" style="font-family:Cairo;font-weight:900">اللّبنة</text><text x="110" y="89.5" font-size="27.45" textLength="127.1" lengthAdjust="spacingAndGlyphs" fill="#1b1f22" style="font-family:Cairo;font-weight:900">AL LABINA</text></svg></div>
+    <div class="brand"><div class="lockup s4"><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lgh" x1="8" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F7CD5C"/><stop offset=".55" stop-color="#E8B347"/><stop offset="1" stop-color="#C98F2E"/></linearGradient></defs><path d="M44.86 17A22 22 0 1 0 44.86 31H36.7A14.5 14.5 0 1 1 36.7 17Z" fill="url(#lgh)"/><circle cx="24" cy="24" r="6.3" fill="url(#lgh)"/></svg><span class="lk"><b>اللّبنة</b><i>AL LABINA</i></span></div></div>
     <div class="txt"><span class="kicker" id="hookKicker"></span><h1 id="hookTitle"></h1></div>
   </div>
   <div id="caption"><div class="step"><div class="num" id="capNum"></div><div class="dots" id="capDots"></div></div><div class="l1" id="capL1"></div><div class="l2" id="capL2"></div></div>
-  <div id="phone"><div id="screen"><div class="notch"></div></div></div>
+  <div id="phone"><div id="screen"></div></div>
   <div id="benefits"><h2 id="benTitle"></h2><p class="sub" id="benSub"></p><ul id="benList"></ul></div>
-  <div id="outro"><div class="card"><svg viewBox="0 0 238 100" style="direction:ltr" aria-hidden="true"><svg x="0" y="0" width="100" height="100" viewBox="3.686 4 92 92"><path d="M 84.6 35 A 38 38 0 1 0 84.6 65" fill="none" stroke="#f6c225" stroke-width="16"/><rect x="39" y="39" width="22" height="22" fill="#f6c225"/></svg><text x="108.4" y="52.2" font-size="53.7" stroke="#1b1f22" stroke-width="0.35" fill="#1b1f22" style="font-family:Cairo;font-weight:900">اللّبنة</text><text x="110" y="89.5" font-size="27.45" textLength="127.1" lengthAdjust="spacingAndGlyphs" fill="#1b1f22" style="font-family:Cairo;font-weight:900">AL LABINA</text></svg></div><p class="cta" id="outCta"></p><p class="url">allabina.site</p><p class="how" id="outHow"></p><p class="note" id="outNote"></p></div>
+  <div id="outro"><div class="card"><div class="lockup s6"><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lgo" x1="8" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F7CD5C"/><stop offset=".55" stop-color="#E8B347"/><stop offset="1" stop-color="#C98F2E"/></linearGradient></defs><path d="M44.86 17A22 22 0 1 0 44.86 31H36.7A14.5 14.5 0 1 1 36.7 17Z" fill="url(#lgo)"/><circle cx="24" cy="24" r="6.3" fill="url(#lgo)"/></svg><span class="lk"><b>اللّبنة</b><i>AL LABINA</i></span></div></div><p class="cta" id="outCta"></p><p class="url">allabina.site</p><p class="how" id="outHow"></p><p class="note" id="outNote"></p></div>
 </div>
 <script>
 // يُحقن من render.mjs: window.__CONFIG = { scenes, shots, base }
@@ -110,6 +122,7 @@ for (const s of phoneScenes) {
   layer.className = 'layer'
   const img = document.createElement('img'); img.className = 'page'; img.src = `${C.base}/${shot.file}`
   layer.appendChild(img)
+  if (shot.bars) { const b = document.createElement('img'); b.className = 'bars'; b.src = `${C.base}/${shot.bars}`; layer.appendChild(b) }
   // الشريطان الثابتان من لقطة الشاشة (844 بكسل CSS)
   const vpSrc = `${C.base}/${shot.vp}`
   if (shot.top > 0) { const b = document.createElement('div'); b.className = 'bar top'; b.style.height = `${shot.top * K}px`; const i = document.createElement('img'); i.src = vpSrc; i.style.top = '0'; b.appendChild(i); layer.appendChild(b) }
@@ -128,7 +141,7 @@ for (const s of phoneScenes) {
 // الفوائد
 $('benTitle').textContent = C.benefits.title
 $('benSub').textContent = C.benefits.sub
-for (const item of C.benefits.items) { const li = document.createElement('li'); li.innerHTML = '<b>✓</b><span></span>'; li.querySelector('span').textContent = item; $('benList').appendChild(li) }
+for (const item of C.benefits.items) { const li = document.createElement('li'); li.innerHTML = '<b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#14171A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></b><span></span>'; li.querySelector('span').textContent = item; $('benList').appendChild(li) }
 $('outCta').textContent = C.outro.cta
 $('outHow').textContent = C.outro.how
 $('outNote').textContent = C.outro.note
