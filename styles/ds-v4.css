@@ -401,9 +401,10 @@
 
 /* ---------- التقدير ---------- */
 :where(.ds-c-calc) .hc-est { gap: 6px; text-align: center; }
+:where(.ds-c-calc) .hc-card > * { min-width: 0; }
 :where(.ds-c-calc) .hc-sum { margin: 0; font-size: 14.5px; color: var(--muted); }
-:where(.ds-c-calc) .hc-total { margin: 2px 0 0; font-family: var(--font-head); font-weight: 700; font-size: clamp(40px, 11vw, 56px); line-height: 1.1; color: var(--ink); }
-:where(.ds-c-calc) .hc-total .ds-dt { white-space: nowrap; }
+:where(.ds-c-calc) .hc-total { margin: 2px 0 0; font-family: var(--font-head); font-weight: 700; font-size: clamp(34px, 10vw, 56px); line-height: 1.15; color: var(--ink); overflow-wrap: anywhere; }
+:where(.ds-c-calc) .hc-total bdi { white-space: nowrap; }
 :where(.ds-c-calc) .hc-words { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
 :where(.ds-c-calc) .hc-words .ds-words { display: inline; margin: 0; padding: 0; background: none; border: 0; font-size: inherit; color: inherit; }
 :where(.ds-c-calc) .hc-tax { white-space: nowrap; }

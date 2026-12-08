@@ -109,13 +109,15 @@ describe('الحاسبة: شاشة وحدة، والـ13 الأخرى تحت «�
 describe('الصفحة /commencer/maison', () => {
   it('الرقم اللي يبان = الرقم اللي يتبعث: نفس estimateInputs + runEstimate متاع الفعل', () => {
     expect(PAGE).toContain('await runEstimate(estimateInputs(flat))')
-    expect(PAGE).toContain('<Dt v={run.result.total} locale={locale} />')
-    expect(PAGE).toContain('<Words v={run.result.total} locale={locale} />')
+    // المبلغ الكبير بالدينار، والحروف نفس الرقم
+    expect(PAGE).toContain('const total = run?.ok ? Math.round(run.result.total) : 0')
+    expect(PAGE).toContain('<bdi dir="ltr">{group(total)}</bdi>')
+    expect(PAGE).toContain('<Words v={total} locale={locale} />')
   })
 
   it('«الحساب قبل التقدير» كيما المحاكي: الورقة قبل المبلغ، والحاسبة الذكية ما تتسكّرش', () => {
     expect(PAGE).toContain('const gated = done && sms.gate_estimate && !session && !smart')
-    expect(PAGE).toMatch(/\{!gated && \(\s*<>\s*<p className="hc-total">/)
+    expect(PAGE).toMatch(/\{!gated && \(\s*<>\s*\{\/\*[^*]*\*\/\}\s*<p className="hc-total">/)
     expect(PAGE).toContain('inline={gated}')
   })
 

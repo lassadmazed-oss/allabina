@@ -14,7 +14,6 @@ several equal buttons.
 
 | Route | What it is for | Who | What's wrong today |
 |---|---|---|---|
-| `/` (home, «شركاؤنا» only) | unverified | 2nd section = the design's #shuraka: real published partners only (no «مثال»), /partenaires order, 8 on desktop / 6 on phones, «عندك شركة؟» card under 4; the old logo strip under the team is folded in | sample route shots `home-shuraka/` (ar+fr, 375+1366, few, zero, no-photo); real home without DB shows the join card only; home DOM 1406/1446 without partners; needs the database for real cards and photo KB |
 | `/projet` | the visitor's project: what they picked in the catalogue, priced, then "send it" (sign up) | visitor without an account | wizard hero + long recap; the total and the one action ("send it to us") are not the obvious thing; no photo of the house or the pieces |
 | `/projet/[token]` | read-only share link of a client's board ("he and his wife pick together") | family of a client | same block as above; nothing says "this is someone's choice, start your own" |
 | `/offres` | housing offers for sale | visitor | **hidden** (`HOUSING_OFFERS_VISIBLE = false`, owner 21/11). Rebuilt light, stays hidden |
@@ -83,6 +82,7 @@ Element counts include header and footer, on the dev server. KB is measured on a
 
 | Route | Status | What changed | Proof |
 |---|---|---|---|
+| `/` (home) | unverified | Order F: hero = title + gold «احسب داري» + quiet «مشروع آخر»; the question line, contract sentence, «تعرّف على فريقنا» and badges folded into a band before «فريقنا». «شركاؤنا»: 2nd section = the design's #shuraka (real published partners only, /partenaires order, 8 desktop / 6 phone); cards reveal and lift, solid «كلّ الشركاء», join banner with a gold button (owner via agent 4, 08/12) | F shots pending; earlier sample shots `home-shuraka/`; needs the database for real cards and photo KB |
 | `/[...introuvable]` | done | Door screen: photo + 404 mark, one button, 4 door tiles; icon sheet loads lazily | introuvable-ar-375/1366, introuvable-fr-375; 182 el; only the expected 404 status |
 | `/annuaire` | todo | | |
 | `/application` | done | Photo hero, one install button that knows the phone, 4 photo cards, 2 step cards, help line | application-ar-375/1366, application-fr-375/1366; 874 el; 0 console errors; no overflow |
@@ -98,7 +98,8 @@ Element counts include header and footer, on the dev server. KB is measured on a
 | `/choix` | unverified | Side-by-side 08/12: shell matches choix.html; chips, cards and basket are data. Closed loop (07/12): «ابدأ مشروعك» in «مشروعي» (picks, no house yet) opens the start of the estimate; picks stay | |
 | `/commencer/f/[key]` | todo | | |
 | `/commencer/filtre` | todo | | |
-| `/commencer` | todo | Layout not rebuilt yet. Closed loop (07/12): its wizard answers now last 30 days in the browser | |
+| `/commencer/maison` | unverified | New (order F): one-screen calculator, the estimate (total, words, finish level) and the «ابعثلنا» sheet (name, phone, governorate; no password); 13 other questions behind «المزيد»; bare = resumes an unfinished project | shots pending; needs the database for figures and the send |
+| `/commencer` | todo | Layout not rebuilt yet. Closed loop (07/12): its wizard answers now last 30 days in the browser. Order F: the 7-kind chooser behind «مشروع آخر» (`?nouveau=1`); the header goes to `/commencer/maison` | |
 | `/commencer/suite` | unverified (citizen cases) | New (closed loop): «ابدأ مشروعك» for someone with a project goes to the next unfinished step (`lib/ds/journey-resume.ts`); nothing to resume = the normal start | needs the database, and agent 3's middleware line (Needs) |
 | `/comment-ca-marche` | todo | | |
 | `/conditions` | todo | | |
@@ -351,7 +352,7 @@ the code, to measure first when the database is up:
 Design `modeles.html` at 1366 crashes headless Chrome (twice, even with the capture capped at 6000 px); its 375 shot is
 fine. The shoot script now stops cleanly when Chrome dies instead of hanging.
 
-## Order F proposal: the visitor's path, home → «ابعثلنا» (08/12, waiting for the owner's go)
+## Order F proposal: the visitor's path, home → «ابعثلنا» (08/12; owner's go 07/12 23:20 «Yes, no password»: built, see «Order F build»)
 
 Measured on the dev server at 375 px (phone), Arabic, house path («بناء دار»), a visitor with no account, every default accepted.
 Words = words visible on the first screen; taps = taps to move on (typing not counted). Same measuring script for before and
@@ -417,6 +418,52 @@ Totals: **2 pages, 4 screens, 6 questions (+1 pre-chosen), 4 taps**, 9–18 word
   `gate_estimate` setting (account before the estimate) would have to move to the send step.
 - Agent 2: step 5 with only the governorate required, the rest optional.
 - Agent 1 (me): home hero, the one-screen calculator, the estimate, the send sheet; port to the design files after the go.
+
+## Order F build (08/12, commit 02661b9 in the worktree, now in `allabina-app` v1)
+
+What a person sees:
+1. **Home**: the title, one gold «احسب داري» → `/commencer/maison?nouveau=1`, and a quiet «مشروع آخر» → `/commencer?nouveau=1`
+   (the 7 kinds). The question line, the contract sentence, «تعرّف على فريقنا» and the 3 badges moved unchanged to a light band
+   just before «فريقنا» (`HomeIntro`). The photo counter stays in the hero (the slideshow needs it). The «بناء دار» card opens
+   the calculator too.
+2. **Header** «ابدأ مشروعك» (bar and phone menu) → `/commencer/maison`. Opened bare, it still sends someone with an unfinished
+   project to the next step, as `/commencer` did (`lib/ds/resume-state.ts`, shared with `/commencer/suite`). Manager approved
+   08/12. `?nouveau=1` (the home links) always gives the calculator.
+3. **Calculator** (`components/ds/calc/HouseCalc.tsx`): دار / فيلا / دوبلكس, the area slider, floors أرضي / +1 / +2 / +3, «احسب».
+   «المزيد» opens the 13 other simulator questions with the admin defaults (governorate, walls, foundation, plumbing, the 5
+   extras, finish level, floors, windows, doors), the method (when there is more than one), the stage (when more than one), the
+   start month, and a link to the full simulator with the same answers. Answers kept 30 days in the browser.
+4. **Estimate** (same page): «دارك · 150 م² · أرضي + 1», the total, the total in words with the tax label, the finish level
+   (3 links that recompute; the level picks its floors, windows and doors as in the simulator), «بدّل», «ابعثلنا», and the note
+   with a link to the detailed estimate in the simulator. Computed with the send action's own `estimateInputs` + `runEstimate`,
+   so the figure shown is the figure sent.
+5. **Sheet «ابعثلنا»** (`components/ds/calc/EstimateSendSheet.tsx`, on the manager's contract): name, phone, governorate
+   (pre-filled from the site's governorate in «المزيد»), the start month if answered; honeypot + Turnstile. Codes on: the code
+   in the same sheet, «عاود ابعث الكود», an expired code → the form again with what was typed. A known number: «عندك حساب
+   بهالنمرة. ادخل» → sign-in → back to the same estimate, answers kept. Signed-in client: one line (name · phone, «بدّل» →
+   profile) and the governorate only if the profile has none.
+6. **gate_estimate on** (smart calculator off, as the simulator): the sheet takes the total's place; the total shows in the
+   client space after sending.
+
+Deviations from the approved mock (for the owner):
+- «عمارة» became «دوبلكس»: a building is not priced per m² (the simulator has no building type). Buildings stay one tap away
+  under «مشروع آخر» (quote on plan).
+- The photo counter stays in the hero (the mock had none).
+- No «زيد تفاصيل» in the sheet (manager: the action ignores those fields). City, plan, architect, budget and note stay in the
+  client space.
+
+Home «شركاؤنا» (owner's two asks, relayed by agent 4, 08/12):
+- The cards appear one after another as the section scrolls in and lift under the mouse (static when the phone asks for less
+  motion).
+- «كلّ الشركاء» is a solid dark button with a yellow arrow, full width on phones.
+- «عندك شركة؟ اعرضها معانا» became a dark banner at the end of the section: what a company gets (the same promise as `/pro`:
+  a page in its name, its work in photos, clients who order through AL LABINA), 3 points and a gold «اعرض شركتك» → `/pro`.
+  Under 4 partners the join card in the grid stays too.
+
+Proven: `tsc` clean; vitest 228 files / 3067 tests (new `tests/v4-calc.test.ts`, 17; 7 older tests moved to the new hero,
+header and banner). Pictures: pending (shared dev server). Waits for the test database: the real figures (admin prices), the
+send (account + request + redirect), the code flow, a known number, the signed-in line, the gate, and the partners with real
+photos. All `unverified`.
 
 ## Closed loop: where each piece lands (07/12, from the code; to be walked on the local database)
 

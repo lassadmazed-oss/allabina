@@ -4,7 +4,7 @@ import PublicHeader from '@/components/PublicHeader'
 import EstimateSendSheet from '@/components/ds/calc/EstimateSendSheet'
 import HouseCalc, { type CalcWords } from '@/components/ds/calc/HouseCalc'
 import { Ico } from '@/components/ds/parts'
-import { Dt, Words } from '@/components/ds/wizard/money'
+import { Words, group } from '@/components/ds/wizard/money'
 import { getSession } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
 import { pickMethod } from '@/lib/construction'
@@ -123,6 +123,7 @@ export default async function HouseCalcPage({ params, searchParams }: { params: 
   const editHref = `${path}?${qs([...current, ['edit', '1']])}`
   const simHref = `/${locale}/simulateur?kind=construction&${qs(pairs)}#resultat`
   const level = run?.ok ? run.result.hasiba?.choices.standing : undefined
+  const total = run?.ok ? Math.round(run.result.total) : 0
   const floorText = (n: number) => (n <= 1 ? c.ground : `${c.ground} + ${n - 1}`)
   const tax = config.settings.tax_mode === 'ttc' ? c.ttc : c.ht
 
@@ -223,11 +224,14 @@ export default async function HouseCalcPage({ params, searchParams }: { params: 
                   </p>
                   {!gated && (
                     <>
+                      {/* المبلغ الكبير بالدينار (بلا ملّيمات): تقدير، موش فاتورة — والحروف نفس الرقم */}
                       <p className="hc-total">
-                        <Dt v={run.result.total} locale={locale} />
+                        <span className="ds-dt">
+                          <bdi dir="ltr">{group(total)}</bdi> {locale === 'fr' ? 'DT' : 'د.ت'}
+                        </span>
                       </p>
                       <p className="hc-words">
-                        <Words v={run.result.total} locale={locale} /> <span className="hc-tax">· {tax}</span>
+                        <Words v={total} locale={locale} /> <span className="hc-tax">· {tax}</span>
                       </p>
                     </>
                   )}
