@@ -16,6 +16,8 @@ export const v4espacesAr = {
     loading: 'يتحلّ…',
     fullPage: 'الصفحة كاملة',
     tasks: 'مهامي',
+    /** a file field in the page's language (components/LargeFileInput.tsx, `pick`) */
+    pick: { choose: 'اختار ملفّ', none: 'ما اخترت حتّى ملفّ' },
   },
   /** Messages a saved form comes back with (only the ones the shared dictionary does not have) */
   flash: {
@@ -419,11 +421,9 @@ export const v4espacesAr = {
     /** «وثائقي»: what the team asks me to send, and every file I sent (components/espaces/client/DocumentsView.tsx) */
     docs: {
       title: 'وثائقي',
-      lede: 'الأوراق اللي يستحقّها منك فريق اللَّبنة، وكلّ ملفّ بعثتو.',
       missing: '{n} ناقصة',
       waiting: '{n} عند الفريق',
       accepted: '{n} مقبولة',
-      allGood: 'ما ناقصك حتّى ورقة. كي يطلب منك الفريق حاجة، تلقاها هنا.',
       asked: 'المطلوب منك',
       nothingAsked: 'الفريق ما طلب منك حتّى ورقة للتوّ.',
       sentFiles: 'اللي بعثتو',
@@ -434,9 +434,7 @@ export const v4espacesAr = {
       why: 'علاش',
       teamNote: 'كلمة الفريق',
       legacy: 'الفريق يستنّى منك أوراق',
-      legacyLede: 'شوف كلمة الفريق، وابعث الورقة من هنا.',
       add: 'زيد ملفّ',
-      addLede: 'ورقة ما طلبهاش الفريق، أما تحبّ تزيدها لملفّك.',
       kind: 'شنيّة الورقة',
       name: 'اسمها',
       file: 'الملفّ',
@@ -478,6 +476,8 @@ export const v4espacesFr: typeof v4espacesAr = {
     loading: 'Chargement…',
     fullPage: 'Page entière',
     tasks: 'Mes tâches',
+    /** a file field in the page's language (components/LargeFileInput.tsx, `pick`) */
+    pick: { choose: 'Choisir un fichier', none: 'Aucun fichier choisi' },
   },
   flash: {
     photo_limit_some: "Nous avons ajouté ce que votre pack permet ; le reste n'a pas été ajouté.",
@@ -863,11 +863,9 @@ export const v4espacesFr: typeof v4espacesAr = {
     },
     docs: {
       title: 'Mes documents',
-      lede: 'Les pièces que l’équipe AL LABINA vous demande, et tous les fichiers envoyés.',
       missing: '{n} manquant(s)',
       waiting: '{n} chez l’équipe',
       accepted: '{n} accepté(s)',
-      allGood: 'Il ne vous manque aucune pièce. Si l’équipe en demande une, elle apparaîtra ici.',
       asked: 'Pièces demandées',
       nothingAsked: 'L’équipe ne vous a encore demandé aucune pièce.',
       sentFiles: 'Fichiers envoyés',
@@ -878,9 +876,7 @@ export const v4espacesFr: typeof v4espacesAr = {
       why: 'Pourquoi',
       teamNote: 'Le mot de l’équipe',
       legacy: 'L’équipe attend des pièces',
-      legacyLede: 'Lisez le mot de l’équipe et envoyez la pièce d’ici.',
       add: 'Ajouter un fichier',
-      addLede: 'Une pièce que l’équipe n’a pas demandée, mais que vous voulez joindre à votre dossier.',
       kind: 'Type de pièce',
       name: 'Son nom',
       file: 'Fichier',

@@ -62,9 +62,6 @@ type History = {
 
 type Doc = { id: string; kind: string; title: string; mime: string; size_bytes: number; created_at: string }
 
-const fileCls =
-  'block w-full text-sm text-muted file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand'
-
 /** «…», the status sheet and the decision sheet of a request (order F: every action in a sheet over the page) */
 const MORE_SHEET = 'ak-request-more'
 const MOVE_SHEET = 'ak-request-move'
@@ -529,7 +526,7 @@ export default async function HousingRequestPage({
                     <input id="adoc-title" name="title" maxLength={120} className="ui-input" />
                   </Field>
                   <Field label={t.common.file}>
-                    <LargeFileInput id="adoc-file" name="file" kind="citizen" required accept={acceptOf('citizen')} className={fileCls} labels={t.notify.bigFile} />
+                    <LargeFileInput id="adoc-file" name="file" kind="citizen" required accept={acceptOf('citizen')} labels={t.notify.bigFile} pick={t.v4espaces.frame.pick} />
                   </Field>
                   <button type="submit" className={btnGhost}>
                     {t.purchases.addDocument}

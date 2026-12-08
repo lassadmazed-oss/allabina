@@ -132,11 +132,14 @@ describe('«وثائقي»: what the team asks me to send, and every file I sent
     expect(ACTIONS).toContain("const actor = await requireStaff(locale, 'citizens.requests')")
   })
 
-  it('the checklist: tiles two a row on a phone; a missing one opens its sheet with the file field', () => {
-    expect(VIEW).toContain('<SheetOpen target={askSheet(a.id)} className={`cx-check is-${a.status}`}')
+  it('compact: small counts, one row per paper with its own «send», and the requests side by side on a computer', () => {
+    expect(VIEW).toContain('<ul className="cx-chips" id="cx-sum">')
+    expect(VIEW).toContain('<li key={a.id} id={`ask-${a.id}`} className={`cx-drow is-${a.status}`}>')
+    expect(VIEW).toContain('<SheetOpen target={askSheet(a.id)} className="cx-send"')
     expect(VIEW).toContain('<form action={sendAskedDocumentAction} className="es-form">')
     expect(VIEW).toContain('<form action={addMyFileAction} className="es-form">')
-    expect(CSS).toContain('.cx-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));')
+    expect(CSS).toContain('@media (min-width: 900px) { .cx-dgrid.is-many { grid-template-columns: repeat(2, minmax(0, 1fr));')
+    expect(CSS).toMatch(/\.cx-send \{[^}]*min-height: 40px;/)
   })
 
   it('the team asks, accepts or refuses with why, from the request’s page; the home card and popup say it', () => {

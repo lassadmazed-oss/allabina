@@ -14,6 +14,13 @@ import { put } from '@/lib/video-client'
 
 type Labels = { uploading: string; done: string; failed: string; tooBig: string; type: string; keepOpen: string }
 
+/**
+ * `pick` (08/12/2026, owner: the browser's English «Choose File / No file chosen» in an Arabic page): the field is our
+ * own button in the page's language, then the chosen file's name. The real input lies over the whole box, see-through,
+ * so a tap, the keyboard and the browser's «required» bubble all stay the browser's own.
+ */
+type Pick = { choose: string; none: string }
+
 export default function LargeFileInput({
   id,
   name,
@@ -22,6 +29,7 @@ export default function LargeFileInput({
   required = false,
   className,
   labels,
+  pick,
 }: {
   id: string
   name: string
@@ -30,7 +38,9 @@ export default function LargeFileInput({
   required?: boolean
   className?: string
   labels: Labels
+  pick?: Pick
 }) {
+  const [chosen, setChosen] = useState('')
   const [path, setPath] = useState('')
   const [fileName, setFileName] = useState('')
   const [size, setSize] = useState(0)
@@ -48,6 +58,7 @@ export default function LargeFileInput({
   async function onChange(event: React.ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
     const file = input.files?.[0]
+    setChosen(file?.name ?? '')
     setPath('')
     setFileName('')
     setMessage('')
@@ -81,18 +92,36 @@ export default function LargeFileInput({
     input.setCustomValidity('')
   }
 
+  const field = (
+    <input
+      id={id}
+      name={name}
+      type="file"
+      accept={accept}
+      required={required && !path}
+      className={pick ? 'absolute inset-0 h-full w-full cursor-pointer opacity-0' : className}
+      onChange={onChange}
+      {...{ [OWN_SIZE_ATTRIBUTE]: '' }}
+    />
+  )
+
   return (
     <>
-      <input
-        id={id}
-        name={name}
-        type="file"
-        accept={accept}
-        required={required && !path}
-        className={className}
-        onChange={onChange}
-        {...{ [OWN_SIZE_ATTRIBUTE]: '' }}
-      />
+      {pick ? (
+        <span
+          className={`file-pick relative flex min-h-11 items-center gap-3 rounded-xl border border-dashed border-line-strong bg-white p-1.5 pe-3 hover:border-ink focus-within:border-ink focus-within:ring-2 focus-within:ring-ink/20${className ? ` ${className}` : ''}`}
+        >
+          {field}
+          <span className="file-pick-btn pointer-events-none inline-flex min-h-9 shrink-0 items-center rounded-lg bg-ink px-4 text-sm font-semibold text-white" aria-hidden="true">
+            {pick.choose}
+          </span>
+          <span className="file-pick-name pointer-events-none min-w-0 truncate text-sm text-muted" dir="auto" aria-hidden="true">
+            {chosen || pick.none}
+          </span>
+        </span>
+      ) : (
+        field
+      )}
       <input type="hidden" name="large_path" value={path} />
       <input type="hidden" name="large_name" value={fileName} />
       {progress !== null && (
