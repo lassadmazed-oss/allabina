@@ -15,19 +15,24 @@ import { fr } from '@/lib/i18n/fr'
 const read = (f: string) => readFileSync(f, 'utf8')
 
 describe('التطبيق يرجع للنسخة الجديدة كي ترجعلو', () => {
-  const saved = process.env.VERCEL_DEPLOYMENT_ID
+  const saved = { build: process.env.VERCEL_DEPLOYMENT_ID, commit: process.env.APP_COMMIT }
   afterEach(() => {
-    if (saved === undefined) delete process.env.VERCEL_DEPLOYMENT_ID
-    else process.env.VERCEL_DEPLOYMENT_ID = saved
+    if (saved.build === undefined) delete process.env.VERCEL_DEPLOYMENT_ID
+    else process.env.VERCEL_DEPLOYMENT_ID = saved.build
+    if (saved.commit === undefined) delete process.env.APP_COMMIT
+    else process.env.APP_COMMIT = saved.commit
   })
 
   it('/api/version: النسخة اللي في الموقع توّا، بلا حفظ', async () => {
     process.env.VERCEL_DEPLOYMENT_ID = 'dpl_test123'
+    process.env.APP_COMMIT = 'c661764'
     const res = version()
     expect(res.headers.get('Cache-Control')).toBe('no-store')
-    expect(await res.json()).toEqual({ build: 'dpl_test123' })
+    // commit: النشر التلقائي (08/12/2026) يعرف بيه شنوّة الكود اللي منشور
+    expect(await res.json()).toEqual({ build: 'dpl_test123', commit: 'c661764' })
     delete process.env.VERCEL_DEPLOYMENT_ID
-    expect(await version().json()).toEqual({ build: '' })
+    delete process.env.APP_COMMIT
+    expect(await version().json()).toEqual({ build: '', commit: '' })
     // ما يقرا حتّى حاجة من الطلب ولا من القاعدة، والـmiddleware ما يمرّش عليه
     const src = read('app/api/version/route.ts')
     expect(src).not.toMatch(/sb\(\)|getSession|cookies|request/)
