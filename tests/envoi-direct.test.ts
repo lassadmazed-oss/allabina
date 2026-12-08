@@ -215,9 +215,10 @@ describe('البعث: ما يوصل للفريق هو ما حسبه الخادم
 describe('«وصلنا مطلبك»: النتيجة في أعلى الشاشة، والفريق يلقى كلّ شيء', () => {
   it('صفحة مطلبه: الرقم والملخّص الكامل فوق ما دام جديداً، وقائمة واحدة لا اثنتان', () => {
     expect(MINE.indexOf('<div id="request-received"')).toBeGreaterThan(0)
-    expect(MINE.indexOf('<div id="request-received"')).toBeLessThan(MINE.indexOf('<Card title={t.space.steps}>'))
-    expect(MINE).toContain('{!fresh && <Card title={t.requests.details}>{details}</Card>}')
-    expect(MINE.match(/\{details\}/g)).toHaveLength(2)
+    expect(MINE.indexOf('<div id="request-received"')).toBeLessThan(MINE.indexOf('<section className="cx-box cx-rq-now"'))
+    // compact (owner, 08/12/2026): the summary once, in its fold, open while the request is new
+    expect(MINE).toContain("{fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, open: fresh, children: details })}")
+    expect(MINE.match(/children: details\b/g)).toHaveLength(1)
     for (const piece of ['{t.journey.stageWanted}', '{t.journey.hasArchitect}', '{t.build.label}', '{t.works.hasPlan}', '{t.space.attachedSimulation}']) expect(MINE, piece).toContain(piece)
     expect(ar.journey.receivedTitle).toBe('وصلنا مطلبك')
   })

@@ -2,8 +2,10 @@ import OfferDuration from '@/components/OfferDuration'
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
-import { ClientOfferPill, HousingStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary } from '@/components/ui'
+import { ClientOfferPill } from '@/components/status'
+import { Flash } from '@/components/ui'
+import { Ai, type AiName } from '@/components/espaces/Ai'
+import { StepLine } from '@/components/espaces/client/ProjectsHome'
 import { uploadMyDocumentAction } from '@/lib/actions/citizen-portal'
 import { requireCitizen } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
@@ -18,20 +20,17 @@ import { requestArchitectMeetingAction } from '@/lib/actions/board'
 import { partnerSlug } from '@/lib/partners'
 import { isUuid, todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { fill } from '@/lib/lbina-text'
 import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
-import Icon from '@/components/Icon'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).requests.one }
 }
 
 type Doc = { id: string; kind: string; title: string; mime: string; size_bytes: number; created_at: string }
-
-const fileCls =
-  'block w-full text-sm text-muted file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand'
 
 /** موضع كلّ حالة على مسار المطلب (ستّ محطّات) */
 const STEP_OF: Record<string, number> = {
@@ -45,8 +44,25 @@ const STEP_OF: Record<string, number> = {
   completed: 5,
 }
 
+/** the state chip of «وثائقي»: red = waits for me, yellow = at the team, green = going on */
+const STATE_TONE: Record<string, string> = {
+  new: 'is-sent',
+  under_study: 'is-sent',
+  pending_decision: 'is-sent',
+  missing_documents: 'is-open',
+  refused: 'is-refused',
+  accepted_conditional: 'is-accepted',
+  in_progress: 'is-accepted',
+  completed: 'is-accepted',
+}
+
 /**
  * «Suivi du dossier» (§2.1 · §9): أين وصل مطلبي، ماذا يُنتظر منّي، وثائقي.
+ *
+ * Compact (owner, 08/12/2026: «show more on the screen without scrolling»): the title row says what and where, with
+ * the state; then one box with the six steps, what happens now and what the team wrote, and the one thing to do
+ * (the complement, the missing papers); the offer and the site on one row each; the papers, the details and the
+ * history fold behind a one-line summary. On a computer the folds sit beside the rest.
  *
  * المطلب يُقرأ بمعرّفه **وبمعرّف ملفّ صاحب الجلسة معاً**: مطلب مواطن آخر
  * «غير موجود». والتاريخ يمرّ بـcitizenVisibleHistory — الملاحظات الداخلية
@@ -63,6 +79,7 @@ export default async function MyRequestPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  const x = t.v4espaces.cx
   const session = await requireCitizen(locale)
   if (!isUuid(id)) notFound()
 
@@ -75,7 +92,7 @@ export default async function MyRequestPage({
   if (!request) notFound()
 
   // المطلب مطلبُه (فُحص أعلاه): الباقي، وعروض الأشغال معاه، في رحلة وحدة (السرعة، 25/11/2026)
-  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers, siteSummary] = await Promise.all([
+  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers, siteSummary, { count: askedCount }] = await Promise.all([
     sb().from('application_history').select('id, kind, from_status, to_status, note, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     getGovernorates(),
@@ -91,6 +108,8 @@ export default async function MyRequestPage({
     getOffersByRequest(id),
     // «حضيرتك» (29/11/2026): المطلب مربوط بمشروع → كم تقرير صادقت عليه الإدارة
     request.project_id ? clientSiteSummary(request.project_id as string) : Promise.resolve(null),
+    // «وثائقي» (08/12/2026): the papers the team still waits for on this request
+    sb().from('document_asks').select('id', { count: 'exact', head: true }).eq('request_id', id).in('status', ['open', 'refused']),
   ])
   const history = citizenVisibleHistory((historyData ?? []) as HistoryRow[])
   const documents = (documentData ?? []) as Doc[]
@@ -110,33 +129,37 @@ export default async function MyRequestPage({
   const latest = offers[0] ?? null
   const offerPage = (offerId: string) => `/${locale}/citoyen/demandes/${id}/offre/${offerId}`
   const offerKinds = OFFER_HISTORY_KINDS as readonly string[]
+  const place = nameOf(locale, governorates.find((g) => g.code === request.governorate_code))
+  const canUpload = citizenCanUpload(status)
+  const missing = canUpload ? Math.max(askedCount ?? 0, status === 'missing_documents' ? 1 : 0) : 0
+  const docsPage = `/${locale}/citoyen/documents#req-${request.ref}`
 
   // ما كُتب ليُبلَّغ إليه: القرار، أو الوثائق الناقصة
   const teamNote = request.decision_note ?? (status === 'missing_documents' ? (history.find((h) => h.to_status === 'missing_documents')?.note ?? null) : null)
 
   const steps = [
     statusLabels.new,
-    statusLabels.under_study,
+    status === 'missing_documents' ? statusLabels.missing_documents : statusLabels.under_study,
     statusLabels.pending_decision,
     status === 'refused' ? statusLabels.refused : current >= 3 ? statusLabels.accepted_conditional : t.requests.decision,
     statusLabels.in_progress,
     statusLabels.completed,
   ]
 
-  // تفاصيل المطلب: ما قاله وما حسبه — نفس القائمة فوق («وصلنا مطلبك») وفي بطاقتها
+  // تفاصيل المطلب: ما قاله وما حسبه، في صندوق يتطوى (محلول كي يكون المطلب جديد)
   const details = (
-    <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+    <dl className="cx-facts cx-facts--2">
       <div>
-        <dt className="text-xs text-muted">{t.requests.housingType}</dt>
-        <dd className="font-semibold">{workLabel(request, t)}</dd>
+        <dt>{t.requests.housingType}</dt>
+        <dd>{workLabel(request, t)}</dd>
       </div>
       <div>
-        <dt className="text-xs text-muted">{t.requests.governorate}</dt>
-        <dd className="font-semibold">{nameOf(locale, governorates.find((g) => g.code === request.governorate_code))}</dd>
+        <dt>{t.requests.governorate}</dt>
+        <dd>{place}</dd>
       </div>
       <div>
-        <dt className="text-xs text-muted">{t.requests.area}</dt>
-        <dd className="font-semibold">
+        <dt>{t.requests.area}</dt>
+        <dd>
           {request.desired_area_m2 ? (
             <>
               <span className="num">{formatQuantity(Number(request.desired_area_m2))}</span> {t.projects.squareMeters}
@@ -149,95 +172,51 @@ export default async function MyRequestPage({
       {/* مسار الحريف (20/11/2026): ما قاله في «ابدأ مشروعك» */}
       {request.city && (
         <div>
-          <dt className="text-xs text-muted">{t.works.city}</dt>
-          <dd className="font-semibold">{request.city}</dd>
+          <dt>{t.works.city}</dt>
+          <dd dir="auto">{request.city}</dd>
         </div>
       )}
       {request.floors !== null && (
         <div>
-          <dt className="text-xs text-muted">{t.works.floors}</dt>
-          <dd className="num font-semibold">{formatQuantity(Number(request.floors))}</dd>
+          <dt>{t.works.floors}</dt>
+          <dd className="num">{formatQuantity(Number(request.floors))}</dd>
         </div>
       )}
       {request.budget_amount !== null && (
         <div>
-          <dt className="text-xs text-muted">{t.works.budget}</dt>
-          <dd className="num font-semibold">{formatMoney(Number(request.budget_amount), locale)}</dd>
-          <dd>
-            <AmountWords amount={Number(request.budget_amount)} locale={locale} />
-          </dd>
+          <dt>{t.works.budget}</dt>
+          <dd className="num">{formatMoney(Number(request.budget_amount), locale)}</dd>
+          <AmountWords amount={Number(request.budget_amount)} locale={locale} className="cx-words" />
         </div>
       )}
       {request.has_plan !== null && (
         <div>
-          <dt className="text-xs text-muted">{t.works.hasPlan}</dt>
-          <dd className="font-semibold">{request.has_plan ? t.works.planYes : t.works.planNo}</dd>
+          <dt>{t.works.hasPlan}</dt>
+          <dd>{request.has_plan ? t.works.planYes : t.works.planNo}</dd>
         </div>
       )}
       {request.has_architect !== null && (
         <div>
-          <dt className="text-xs text-muted">{t.journey.hasArchitect}</dt>
-          <dd className="font-semibold">{request.has_architect ? t.journey.architectYes : t.journey.architectNo}</dd>
-        </div>
-      )}
-      {architectName && (
-        <div className="sm:col-span-2">
-          <dt className="text-xs text-muted">{t.journey.pickArchitect}</dt>
-          <dd className="mt-1 flex flex-wrap items-center gap-2 font-semibold">
-            {architectRef ? (
-              <Link href={`/${locale}/partenaires/${partnerSlug(architectRef)}#architect-portfolio`} className="text-brand underline-offset-4 hover:underline">
-                {architectName}
-              </Link>
-            ) : (
-              architectName
-            )}
-          </dd>
-          <details className="mt-2 rounded-xl border border-line bg-surface-2 p-3">
-            <summary className="cursor-pointer text-xs font-bold text-brand">{t.nav.meetingRequestTitle}</summary>
-            <form action={requestArchitectMeetingAction} className="mt-3 grid gap-2 sm:grid-cols-2">
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="request_id" value={request.id} />
-              <label className="grid gap-1 text-xs text-muted">
-                {t.nav.meetingDate}
-                <input name="preferred_date" type="date" dir="ltr" min={todayIso()} className="ui-input text-sm" />
-              </label>
-              <label className="grid gap-1 text-xs text-muted">
-                {t.nav.meetingMode}
-                <select name="meeting_mode" defaultValue="call" className="ui-input text-sm">
-                  <option value="call">{t.nav.meetingModes.call}</option>
-                  <option value="visit">{t.nav.meetingModes.visit}</option>
-                  <option value="video">{t.nav.meetingModes.video}</option>
-                </select>
-              </label>
-              <label className="grid gap-1 text-xs text-muted sm:col-span-2">
-                {t.nav.meetingNote}
-                <input name="message" maxLength={1000} className="ui-input text-sm" />
-              </label>
-              <div className="sm:col-span-2">
-                <button type="submit" className={btnPrimary}>
-                  {t.nav.meetingSubmit}
-                </button>
-              </div>
-            </form>
-          </details>
+          <dt>{t.journey.hasArchitect}</dt>
+          <dd>{request.has_architect ? t.journey.architectYes : t.journey.architectNo}</dd>
         </div>
       )}
       {stageName && (
         <div>
-          <dt className="text-xs text-muted">{t.journey.stageWanted}</dt>
-          <dd className="font-semibold">{stageName}</dd>
+          <dt>{t.journey.stageWanted}</dt>
+          <dd>{stageName}</dd>
         </div>
       )}
       {method && (
         <div>
-          <dt className="text-xs text-muted">{t.build.label}</dt>
-          <dd className="font-semibold">{nameOf(locale, method)}</dd>
+          <dt>{t.build.label}</dt>
+          <dd>{nameOf(locale, method)}</dd>
         </div>
       )}
       {choicesCount > 0 && (
         <div>
-          <dt className="text-xs text-muted">{t.journey.withChoices}</dt>
-          <dd className="font-semibold">
+          <dt>{t.journey.withChoices}</dt>
+          <dd>
             <span className="num">{formatNumber(choicesCount)}</span> {t.journey.pieces}
           </dd>
         </div>
@@ -245,284 +224,351 @@ export default async function MyRequestPage({
       {/* مستوى التشطيب لم يعد يُسأل عنه المواطن (18/11/2026): يُعرض إن كتبه الفريق */}
       {request.finishing_level_code && (
         <div>
-          <dt className="text-xs text-muted">{t.requests.level}</dt>
-          <dd className="font-semibold">{nameOf(locale, levels.find((l) => l.code === request.finishing_level_code))}</dd>
-        </div>
-      )}
-      {request.description && (
-        <div className="sm:col-span-2">
-          <dt className="text-xs text-muted">{t.requests.description}</dt>
-          <dd className="whitespace-pre-line">{request.description}</dd>
+          <dt>{t.requests.level}</dt>
+          <dd>{nameOf(locale, levels.find((l) => l.code === request.finishing_level_code))}</dd>
         </div>
       )}
       {result && (
-        <div className="sm:col-span-2">
-          <dt className="text-xs text-muted">{t.space.attachedSimulation}</dt>
+        <div className="is-wide">
+          <dt>{t.space.attachedSimulation}</dt>
           <dd>
-            {t.sim.between} <span className="num font-semibold text-brand">{formatMoney(Number(result.low ?? 0), locale)}</span>
-            <AmountWords amount={Number(result.low ?? 0)} locale={locale} className="mb-1" />
-            {t.sim.and} <span className="num font-semibold text-brand">{formatMoney(Number(result.high ?? 0), locale)}</span>
-            <AmountWords amount={Number(result.high ?? 0)} locale={locale} />
+            {t.sim.between} <span className="num">{formatMoney(Number(result.low ?? 0), locale)}</span> {t.sim.and}{' '}
+            <span className="num">{formatMoney(Number(result.high ?? 0), locale)}</span>
           </dd>
+          <AmountWords amount={Number(result.low ?? 0)} locale={locale} className="cx-words" />
+          <AmountWords amount={Number(result.high ?? 0)} locale={locale} className="cx-words" />
+        </div>
+      )}
+      {request.description && (
+        <div className="is-wide">
+          <dt>{t.requests.description}</dt>
+          <dd className="cx-pre" dir="auto">
+            {request.description}
+          </dd>
+        </div>
+      )}
+      {architectName && (
+        <div className="is-wide">
+          <dt>{t.journey.pickArchitect}</dt>
+          <dd>
+            {architectRef ? (
+              <Link href={`/${locale}/partenaires/${partnerSlug(architectRef)}#architect-portfolio`} className="cx-inline-link">
+                {architectName}
+              </Link>
+            ) : (
+              architectName
+            )}
+          </dd>
+          <details className="cx-meet">
+            <summary>{t.nav.meetingRequestTitle}</summary>
+            <form action={requestArchitectMeetingAction} className="es-form">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="request_id" value={request.id} />
+              <label className="es-field">
+                <span>{t.nav.meetingDate}</span>
+                <input name="preferred_date" type="date" dir="ltr" min={todayIso()} className="es-input" />
+              </label>
+              <label className="es-field">
+                <span>{t.nav.meetingMode}</span>
+                <select name="meeting_mode" defaultValue="call" className="es-input">
+                  <option value="call">{t.nav.meetingModes.call}</option>
+                  <option value="visit">{t.nav.meetingModes.visit}</option>
+                  <option value="video">{t.nav.meetingModes.video}</option>
+                </select>
+              </label>
+              <label className="es-field">
+                <span>{t.nav.meetingNote}</span>
+                <input name="message" maxLength={1000} className="es-input" />
+              </label>
+              <button type="submit" className="es-btn es-btn-ink es-btn-sm">
+                {t.nav.meetingSubmit}
+              </button>
+            </form>
+          </details>
         </div>
       )}
     </dl>
   )
 
+  /** a fold: its 3D icon, its name, how many, and what it holds once open */
+  const fold = (props: { id: string; ai: AiName; label: string; count?: number; hot?: string; open?: boolean; children: React.ReactNode }) => (
+    <details className="cx-fold" id={props.id} open={props.open}>
+      <summary>
+        <Ai name={props.ai} size={26} />
+        <b>{props.label}</b>
+        {props.count !== undefined && <span className="cx-fold-n num">{formatNumber(props.count)}</span>}
+        {props.hot && <span className="cx-state is-open">{props.hot}</span>}
+      </summary>
+      <div className="cx-fold-in">{props.children}</div>
+    </details>
+  )
+
   return (
-    <>
-      <PageHeader
-        title={`${t.requests.one} ${ltr(request.ref)}`}
-        lede={`${workLabel(request, t)} · ${nameOf(locale, governorates.find((g) => g.code === request.governorate_code))} · ${formatDate(request.created_at)}`}
-      />
+    <div className="cx-rq">
+      <header className="cx-head cx-head--row cx-rq-head">
+        <h1>
+          {workLabel(request, t)} <span className="cx-ref num">{ltr(request.ref)}</span>
+        </h1>
+        <span className={`cx-state ${STATE_TONE[status] ?? 'is-sent'}`} id="rq-state">
+          {statusLabels[status] ?? status}
+        </span>
+        <p className="cx-rq-meta">
+          {place} · <span className="num">{formatDate(request.created_at)}</span>
+        </p>
+      </header>
       <Flash ok={flashOk} err={sp.err} t={t} />
 
-      {fresh && (
-        <div id="request-received" className="mb-5">
-          <Card title={t.journey.receivedTitle} className="border-gold-light">
-            <p className="text-sm leading-7 text-ink">{t.journey.receivedBody}</p>
-            <p className="mt-2 text-sm text-ink-soft">
-              {t.journey.requestNumber}: <span className="num display text-lg font-extrabold text-brand">{ltr(request.ref)}</span>
-            </p>
-            <div id="request-recap" className="mt-4 border-t border-line pt-4">
-              {details}
-            </div>
-          </Card>
-        </div>
-      )}
-
-      <Card title={t.space.steps}>
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <HousingStatusPill status={status} t={t} />
-          <p className="text-sm text-ink-soft">
-            {/* قبل العرض (30/11/2026): المطلب «مقبول» وحدو، والجملة تقول العقد — موش «نحضّرلك عرض الأشغال» */}
-            {status === 'accepted_conditional' && latest?.status === 'accepted' ? t.clientOffer.acceptedNote : ((t.space.statusHelp as Record<string, string>)[status] ?? '')}
-          </p>
-        </div>
-
-        <ol className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {steps.map((label, i) => {
-            const done = i < current || status === 'completed'
-            const here = i === current && status !== 'completed'
-            const bad = here && status === 'refused'
-            const warn = here && status === 'missing_documents'
-            return (
-              <li
-                key={i}
-                aria-current={here ? 'step' : undefined}
-                className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                  bad
-                    ? 'border-bad/30 bg-bad-soft font-bold text-bad'
-                    : warn
-                      ? 'border-warn/30 bg-warn-soft font-bold text-warn'
-                      : here
-                        ? 'border-gold-light bg-gold-soft font-bold text-brand-deep'
-                        : done
-                          ? 'border-brand/20 bg-brand-soft font-semibold text-brand'
-                          : 'border-line text-faint'
-                }`}
-              >
-                <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-surface text-xs font-bold">{done ? <Icon name="check" className="size-4" /> : i + 1}</span>
-                <span className="min-w-0">{warn ? statusLabels.missing_documents : label}</span>
-              </li>
-            )
-          })}
-        </ol>
-
-        {/* ── الفريق يطلب تكملة المعطيات: النموذج التكميلي ── */}
-        {FAMILY_FINANCE_FILE && request.details_requested_at && citizenCanUpload(status) && (
-          <div id="complement" className="mt-4 scroll-mt-4 rounded-lg border border-gold-light bg-gold-soft px-4 py-3">
-            {request.details_submitted_at ? (
-              <p className="flex flex-wrap items-center justify-between gap-3 text-sm text-ink">
-                <span>
-                  {t.space.complementDone} {formatDate(request.details_submitted_at)}
-                </span>
-                <Link href={`/${locale}/citoyen/demandes/${id}/complement`} className="font-semibold text-brand underline underline-offset-4">
-                  {t.common.edit}
-                </Link>
+      <div className="cx-rq-grid">
+        <div className="cx-rq-main">
+          {fresh && (
+            <div id="request-received" className="cx-box cx-rq-got">
+              <Ai name="flag" size={36} />
+              <p>
+                <b>{t.journey.receivedTitle}</b>
+                <span>{t.journey.receivedBody}</span>
               </p>
-            ) : (
+            </div>
+          )}
+
+          {/* where it stands, what happens now, what the team wrote, and the one thing to do */}
+          <section className="cx-box cx-rq-now" id="rq-now" aria-label={t.space.steps}>
+            <StepLine at={current + 1} names={steps} label={t.space.steps} stopped={status === 'refused'} />
+            {/* a new request: «وصلنا مطلبك» above already says it */}
+            {!fresh && (
+              <p className="cx-rq-say">
+                {/* قبل العرض (30/11/2026): المطلب «مقبول» وحدو، والجملة تقول العقد — موش «نحضّرلك عرض الأشغال» */}
+                {status === 'accepted_conditional' && latest?.status === 'accepted' ? t.clientOffer.acceptedNote : ((t.space.statusHelp as Record<string, string>)[status] ?? '')}
+              </p>
+            )}
+
+            {teamNote && (
+              <p className={`cx-dnote${status === 'refused' || status === 'missing_documents' ? ' is-bad' : ''}`}>
+                <b>{t.space.teamNote}</b>
+                <span dir="auto">{teamNote}</span>
+              </p>
+            )}
+
+            {/* ── الفريق يطلب تكملة المعطيات: النموذج التكميلي ── */}
+            {FAMILY_FINANCE_FILE && request.details_requested_at && citizenCanUpload(status) && (
+              <div id="complement" className="cx-rq-do">
+                {request.details_submitted_at ? (
+                  <>
+                    <span>
+                      {t.space.complementDone} <span className="num">{formatDate(request.details_submitted_at)}</span>
+                    </span>
+                    <Link href={`/${locale}/citoyen/demandes/${id}/complement`} className="es-btn es-btn-sm">
+                      {t.common.edit}
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      <b>{t.space.complementAsked}</b>
+                      {request.details_note && <small dir="auto">{request.details_note}</small>}
+                    </span>
+                    <Link href={`/${locale}/citoyen/demandes/${id}/complement`} className="es-btn es-btn-yellow es-btn-sm">
+                      {t.space.complementCta}
+                    </Link>
+                  </>
+                )}
+              </div>
+            )}
+
+            {missing > 0 && (
+              <div className="cx-rq-do" id="rq-missing">
+                <span>
+                  <b>{fill(x.docs.missing, { n: formatNumber(missing) })}</b>
+                  <small>{x.pages.documents}</small>
+                </span>
+                <Link href={docsPage} className="es-btn es-btn-yellow es-btn-sm">
+                  {x.docs.send}
+                </Link>
+              </div>
+            )}
+          </section>
+
+          {latest && (
+            <section id="offre" className={`cx-box cx-rq-offer${latest.status === 'sent' ? ' is-new' : ''}`} aria-label={t.clientOffer.title}>
+              <div className="cx-rq-offer-top">
+                <div className="cx-rq-offer-sum">
+                  <small>{latest.status === 'sent' ? t.clientOffer.newOffer : t.clientOffer.title}</small>
+                  <b id="offer-amount" className="num">
+                    {formatMoney(latest.amount_ht, locale)}
+                  </b>
+                  <AmountWords amount={latest.amount_ht} locale={locale} className="cx-words" />
+                </div>
+                <ClientOfferPill status={latest.status} t={t} client />
+              </div>
+              <p className="cx-rq-meta">
+                <span className="num">{ltr(latest.ref)}</span> · {t.clientOffer.sentOn} <span className="num">{formatDate(latest.sent_at)}</span>
+                {latest.valid_until && (
+                  <>
+                    {' · '}
+                    {t.clientOffer.validUntil} <span className="num">{formatDate(latest.valid_until)}</span>
+                  </>
+                )}
+                {latest.duration_days !== null && (
+                  <>
+                    {' · '}
+                    <OfferDuration days={latest.duration_days} advance={latest.advance_percent} t={t} inline />
+                  </>
+                )}
+              </p>
+              {latest.message && (
+                <p className="cx-dnote">
+                  <b>{t.clientOffer.teamMessage}</b>
+                  <span dir="auto">{latest.message}</span>
+                </p>
+              )}
+              <Link id="offer-see" href={offerPage(latest.id)} className="es-btn es-btn-ink es-btn-sm">
+                {t.clientOffer.see}
+              </Link>
+              {offers.length > 1 && (
+                <details className="cx-meet">
+                  <summary>
+                    {t.clientOffer.previous} <span className="num">({formatNumber(offers.length - 1)})</span>
+                  </summary>
+                  <ul className="cx-hist">
+                    {offers.slice(1).map((o) => (
+                      <li key={o.id}>
+                        <Link href={offerPage(o.id)} className="cx-inline-link num">
+                          {ltr(o.ref)}
+                        </Link>
+                        <ClientOfferPill status={o.status} t={t} client />
+                        <span className="num">{formatMoney(o.amount_ht, locale)}</span>
+                        <AmountWords amount={o.amount_ht} locale={locale} block={false} />
+                        <small className="num">{formatDate(o.sent_at)}</small>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </section>
+          )}
+
+          {siteSummary && (
+            <section id="client-site" className="cx-box cx-rq-row" aria-label={t.clientSite.title}>
+              <Ai name="crane" size={34} />
+              <p>
+                <b>{t.clientSite.title}</b>
+                {siteSummary.count > 0 && siteSummary.last ? (
+                  <small>
+                    {t.clientSite.cardCount}: <span className="num">{formatNumber(siteSummary.count)}</span> · {t.clientSite.cardLast}:{' '}
+                    <span className="num">{formatDate(siteSummary.last)}</span>
+                  </small>
+                ) : (
+                  <small>{t.clientSite.cardEmpty}</small>
+                )}
+              </p>
+              <Link id="client-site-link" href={`/${locale}/citoyen/demandes/${id}/chantier`} className="es-btn es-btn-ink es-btn-sm">
+                {t.clientSite.cardCta}
+              </Link>
+            </section>
+          )}
+        </div>
+
+        <div className="cx-rq-side">
+          {/* «وصلنا مطلبك»: the full summary, open while the request is new */}
+          {fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, open: fresh, children: details })}
+
+          {fold({
+            id: 'documents',
+            ai: 'upload',
+            label: t.space.myDocuments,
+            count: documents.length,
+            hot: missing > 0 ? fill(x.docs.missing, { n: formatNumber(missing) }) : undefined,
+            children: (
               <>
-                <p className="text-sm font-bold text-brand-deep">{t.space.complementAsked}</p>
-                {request.details_note && <p className="mt-1 text-sm text-ink">{request.details_note}</p>}
-                <Link href={`/${locale}/citoyen/demandes/${id}/complement`} className={`${btnPrimary} mt-3`}>
-                  {t.space.complementCta}
+                {documents.length === 0 ? (
+                  <p className="cx-dquiet">{t.requests.noDocuments}</p>
+                ) : (
+                  <ul className="cx-files">
+                    {documents.map((d) => (
+                      <li key={d.id}>
+                        <a href={`/api/files/citizen/${d.id}`} target="_blank" rel="noopener" className="cx-file-row">
+                          <Ai name="upload" size={22} />
+                          <b dir="auto">{d.title}</b>
+                          <small>
+                            {(t.requests.documentKinds as Record<string, string>)[d.kind] ?? d.kind}
+                            <span className="num cx-file-size" dir="ltr">
+                              {fileTypeLabel(d.mime)} {sizeLabel(d.size_bytes)}
+                            </span>
+                          </small>
+                          <i>{x.docs.see}</i>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {canUpload ? (
+                  <form action={uploadMyDocumentAction} className="es-form cx-rq-up">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="request_id" value={id} />
+                    <label className="es-field">
+                      <span>{t.purchases.documentKind}</span>
+                      <select id="md-kind" name="kind" required defaultValue="identite" className="es-input">
+                        {APPLICATION_DOCUMENT_KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {t.requests.documentKinds[k]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="es-field">
+                      <span>{t.space.docTitle}</span>
+                      <small>{t.common.optional}</small>
+                      <input id="md-title" name="title" maxLength={120} className="es-input" dir="auto" />
+                    </label>
+                    <label className="es-field is-wide">
+                      <span>{t.common.file}</span>
+                      <LargeFileInput id="md-file" name="file" kind="citizen" required accept={acceptOf('citizen')} labels={t.notify.bigFile} pick={t.v4espaces.frame.pick} />
+                    </label>
+                    <button type="submit" className="es-btn es-btn-ink es-btn-sm">
+                      {t.space.uploadDoc}
+                    </button>
+                  </form>
+                ) : (
+                  <p className="cx-dquiet">{t.space.closedForDocs}</p>
+                )}
+                <Link href={docsPage} className="cx-inline-link">
+                  {x.pages.documents}
                 </Link>
               </>
-            )}
-          </div>
-        )}
+            ),
+          })}
 
-        {teamNote && (
-          <div className="mt-4">
-            <p className="mb-1 text-xs font-semibold text-muted">{t.space.teamNote}</p>
-            <Banner tone={status === 'refused' ? 'bad' : status === 'missing_documents' ? 'warn' : 'info'}>{teamNote}</Banner>
-          </div>
-        )}
-      </Card>
-
-      {siteSummary && (
-        <div id="client-site" className="mt-5 scroll-mt-4">
-          <Card title={t.clientSite.title}>
-            {siteSummary.count > 0 && siteSummary.last ? (
-              <p className="text-sm text-ink-soft">
-                {t.clientSite.cardCount}: <span className="num font-bold text-ink">{formatNumber(siteSummary.count)}</span> · {t.clientSite.cardLast}:{' '}
-                <span className="num font-semibold text-ink">{formatDate(siteSummary.last)}</span>
-              </p>
-            ) : (
-              <p className="text-sm leading-7 text-ink-soft">{t.clientSite.cardEmpty}</p>
-            )}
-            <Link id="client-site-link" href={`/${locale}/citoyen/demandes/${id}/chantier`} className={`${btnPrimary} mt-3`}>
-              {t.clientSite.cardCta}
-            </Link>
-          </Card>
-        </div>
-      )}
-
-      {latest && (
-        <div id="offre" className="mt-5 scroll-mt-4">
-          <Card title={t.clientOffer.title} className="border-gold-light/60">
-            {latest.status === 'sent' && <p className="mb-2 text-sm font-bold text-brand-deep">{t.clientOffer.newOffer}</p>}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold text-muted">{t.clientOffer.amount}</p>
-                <p id="offer-amount" className="num display text-2xl font-extrabold text-gold">
-                  {formatMoney(latest.amount_ht, locale)}
-                </p>
-                <AmountWords amount={latest.amount_ht} locale={locale} className="text-sm text-ink-soft" />
-              </div>
-              <ClientOfferPill status={latest.status} t={t} client />
-            </div>
-            <p className="mt-2 text-xs text-muted">
-              <span className="num">{ltr(latest.ref)}</span> · {t.clientOffer.sentOn} {formatDate(latest.sent_at)}
-              {latest.valid_until && (
-                <>
-                  {' · '}
-                  {t.clientOffer.validUntil} {formatDate(latest.valid_until)}
-                </>
-              )}
-              {latest.duration_days !== null && (
-                <>
-                  {' · '}
-                  <OfferDuration days={latest.duration_days} advance={latest.advance_percent} t={t} inline />
-                </>
-              )}
-            </p>
-            {latest.message && (
-              <div className="mt-3">
-                <p className="mb-1 text-xs font-semibold text-muted">{t.clientOffer.teamMessage}</p>
-                <Banner tone="info">{latest.message}</Banner>
-              </div>
-            )}
-            <Link id="offer-see" href={offerPage(latest.id)} className={`${btnPrimary} mt-4`}>
-              {t.clientOffer.see}
-            </Link>
-            {offers.length > 1 && (
-              <div className="mt-4 border-t border-line pt-3">
-                <p className="mb-2 text-xs font-semibold text-muted">{t.clientOffer.previous}</p>
-                <ul className="grid gap-1.5">
-                  {offers.slice(1).map((x) => (
-                    <li key={x.id} className="flex flex-wrap items-center gap-2 text-sm">
-                      <Link href={offerPage(x.id)} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                        {ltr(x.ref)}
-                      </Link>
-                      <ClientOfferPill status={x.status} t={t} client />
-                      <span className="num text-xs text-muted">{formatMoney(x.amount_ht, locale)}</span>
-                      <AmountWords amount={x.amount_ht} locale={locale} block={false} />
-                      <span className="text-xs text-faint">{formatDate(x.sent_at)}</span>
+          {fold({
+            id: 'rq-history',
+            ai: 'roadmap',
+            label: t.requests.history,
+            count: history.length,
+            children:
+              history.length === 0 ? (
+                <p className="cx-dquiet">{t.requests.historyEmpty}</p>
+              ) : (
+                <ol className="cx-hist">
+                  {history.map((h) => (
+                    <li key={h.id}>
+                      <small className="num">{formatDate(h.created_at)}</small>
+                      <b dir="auto">
+                        {h.kind === 'status'
+                          ? (statusLabels[h.to_status ?? ''] ?? h.to_status)
+                          : h.kind === 'document'
+                            ? `${t.requests.historyKinds.document}: ${h.note ?? ''}`
+                            : h.kind === 'details_request'
+                              ? t.space.historyDetailsRequest
+                              : offerKinds.includes(h.kind)
+                                ? (t.clientOffer.history as Record<string, string>)[h.kind]
+                                : t.space.historyDetailsSubmitted}
+                      </b>
+                      {(h.kind === 'status' || h.kind === 'details_request') && h.note && <span dir="auto">{h.note}</span>}
                     </li>
                   ))}
-                </ul>
-              </div>
-            )}
-          </Card>
+                </ol>
+              ),
+          })}
         </div>
-      )}
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-start">
-        <div className="grid gap-5">
-          {!fresh && <Card title={t.requests.details}>{details}</Card>}
-
-          <Card title={t.requests.history}>
-            {history.length === 0 ? (
-              <Empty>{t.requests.historyEmpty}</Empty>
-            ) : (
-              <ol className="grid gap-2">
-                {history.map((h) => (
-                  <li key={h.id} className="border-b border-line pb-2 text-sm">
-                    <span className="text-xs text-faint">{formatDate(h.created_at)}</span>
-                    <span className="ms-2 font-semibold">
-                      {h.kind === 'status'
-                        ? (statusLabels[h.to_status ?? ''] ?? h.to_status)
-                        : h.kind === 'document'
-                          ? `${t.requests.historyKinds.document}: ${h.note ?? ''}`
-                          : h.kind === 'details_request'
-                            ? t.space.historyDetailsRequest
-                            : offerKinds.includes(h.kind)
-                              ? (t.clientOffer.history as Record<string, string>)[h.kind]
-                              : t.space.historyDetailsSubmitted}
-                    </span>
-                    {(h.kind === 'status' || h.kind === 'details_request') && h.note && <span className="mt-0.5 block text-ink-soft">{h.note}</span>}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Card>
-        </div>
-
-        <Card title={t.space.myDocuments} hint={t.space.myDocumentsHint}>
-          <div id="documents" className="scroll-mt-4">
-            {documents.length === 0 ? (
-              <Empty>{t.requests.noDocuments}</Empty>
-            ) : (
-              <ul className="grid gap-2">
-                {documents.map((d) => (
-                  <li key={d.id} className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-2 text-sm">
-                    <a href={`/api/files/citizen/${d.id}`} target="_blank" rel="noopener" className="font-semibold text-brand underline-offset-4 hover:underline">
-                      {d.title}
-                      <span className="num ms-2 text-xs font-normal text-faint">{ltr(`${fileTypeLabel(d.mime)} · ${sizeLabel(d.size_bytes)}`)}</span>
-                    </a>
-                    <span className="text-xs text-muted">
-                      {(t.requests.documentKinds as Record<string, string>)[d.kind] ?? d.kind} · {formatDate(d.created_at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {citizenCanUpload(status) ? (
-              <form action={uploadMyDocumentAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="request_id" value={id} />
-                <Field label={t.purchases.documentKind}>
-                  <select id="md-kind" name="kind" required defaultValue="identite" className="ui-input">
-                    {APPLICATION_DOCUMENT_KINDS.map((k) => (
-                      <option key={k} value={k}>
-                        {t.requests.documentKinds[k]}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label={t.space.docTitle} optional={t.common.optional}>
-                  <input id="md-title" name="title" maxLength={120} className="ui-input" />
-                </Field>
-                <div className="sm:col-span-2">
-                  <Field label={t.common.file}>
-                    <LargeFileInput id="md-file" name="file" kind="citizen" required accept={acceptOf('citizen')} className={fileCls} labels={t.notify.bigFile} />
-                  </Field>
-                </div>
-                <div className="sm:col-span-2">
-                  <button type="submit" className={btnPrimary}>
-                    {t.space.uploadDoc}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <p className="mt-4 text-xs text-muted">{t.space.closedForDocs}</p>
-            )}
-          </div>
-        </Card>
       </div>
-    </>
+    </div>
   )
 }

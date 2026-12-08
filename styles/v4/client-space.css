@@ -349,3 +349,80 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 /* the file field in the page's language (LargeFileInput `pick`), in the space's own shape */
 .cx .file-pick { border-width: 1.5px; border-radius: 14px; }
 .cx .file-pick-btn { border-radius: 999px; font-family: var(--head); }
+
+/* ---------- a request (/demandes/[id]), compact: the state and what to do first, the rest folded ---------- */
+.cx-rq { display: grid; gap: 10px; }
+.cx-rq-head { margin-bottom: 0; }
+.cx-rq-head h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cx-rq-head h1 .cx-ref { align-self: center; font-size: .8rem; }
+.cx-rq-meta { flex-basis: 100%; margin: 0; font-size: .84rem; color: var(--muted); }
+.cx-rq-grid, .cx-rq-main, .cx-rq-side { display: grid; align-content: start; gap: 10px; min-width: 0; }
+@media (min-width: 1024px) { .cx-rq-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 14px; } }
+.cx-box { display: grid; gap: 10px; min-width: 0; padding: 12px; border-radius: 20px; border: 1.5px solid var(--line); background: #fff; }
+.cx-rq .es-btn-sm { --h: 40px; }
+.cx-rq .cx-box > .es-btn { justify-self: start; }
+.cx-rq-got { grid-template-columns: 36px minmax(0, 1fr); align-items: center; border-color: #F1D88A; background: var(--yellow-soft); }
+.cx-rq-got p { display: grid; gap: 2px; margin: 0; }
+.cx-rq-got b { font-family: var(--head); font-size: .95rem; }
+.cx-rq-got span { font-size: .84rem; line-height: 1.5; }
+.cx-rq-now { container-type: inline-size; }
+.cx-rq-say { margin: 0; font-size: .9rem; line-height: 1.5; }
+.cx-rq-do {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 14px;
+  border: 1px solid #F1D88A; background: var(--yellow-soft);
+}
+.cx-rq-do > span { display: grid; gap: 1px; min-width: 0; font-size: .875rem; }
+.cx-rq-do b { font-family: var(--head); font-size: .9rem; }
+.cx-rq-do small { font-size: .78rem; color: var(--muted); }
+.cx-rq-do .es-btn { flex-shrink: 0; }
+.cx-rq-offer.is-new { border-color: var(--yellow); }
+.cx-rq-offer-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.cx-rq-offer-sum { display: grid; gap: 1px; min-width: 0; }
+.cx-rq-offer-sum small { font-family: var(--head); font-size: .75rem; font-weight: 600; color: var(--muted); }
+.cx-rq-offer.is-new .cx-rq-offer-sum small { color: #7A5A00; }
+.cx-rq-offer-sum b { font-family: var(--head); font-size: 1.35rem; font-weight: 700; line-height: 1.25; }
+.cx-rq-row { grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; }
+.cx-rq-row p { display: grid; gap: 1px; min-width: 0; margin: 0; }
+.cx-rq-row b { font-family: var(--head); font-size: .92rem; }
+.cx-rq-row small { font-size: .78rem; color: var(--muted); }
+@media (max-width: 560px) { .cx-rq-row { grid-template-columns: 34px minmax(0, 1fr); } .cx-rq .cx-rq-row > .es-btn { grid-column: 1 / -1; justify-self: stretch; } }
+/* six long names (in French above all) do not fit beside each other: only the current one keeps its name */
+@container (max-width: 760px) {
+  .cx-rq-now .cx-steps li:not(.is-now) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .cx-rq-now .cx-steps li.is-now span { max-width: none; overflow: visible; }
+  .cx-rq-now .cx-steps li.is-now:first-child { justify-items: start; }
+  .cx-rq-now .cx-steps li.is-now:last-child { justify-items: end; }
+}
+
+/* a fold: one line (icon, name, count) until it is opened */
+.cx-fold { min-width: 0; border-radius: 18px; border: 1.5px solid var(--line); background: #fff; }
+.cx-fold > summary {
+  display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 12px; list-style: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cx-fold > summary::-webkit-details-marker { display: none; }
+.cx-fold > summary b { flex: 1; min-width: 0; font-family: var(--head); font-size: .92rem; font-weight: 600; }
+.cx-fold > summary::after {
+  content: ''; width: 8px; height: 8px; flex-shrink: 0; margin-inline: 4px 2px; border: solid var(--ink); border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg); transition: transform .2s;
+}
+.cx-fold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.cx-fold > summary:hover b { text-decoration: underline 2px var(--yellow); text-underline-offset: 4px; }
+.cx-fold-n { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: var(--paper-2); font-family: var(--head); font-size: .78rem; font-weight: 600; text-align: center; }
+.cx-fold-in { display: grid; gap: 8px; padding: 0 12px 12px; }
+.cx-facts--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cx-facts .is-wide { grid-column: 1 / -1; }
+.cx-pre { font-family: inherit; font-weight: 400; white-space: pre-line; }
+.cx-inline-link { justify-self: start; color: var(--ink); font-family: var(--head); font-size: .84rem; font-weight: 600; text-decoration: underline 2px var(--yellow); text-underline-offset: 4px; }
+.cx-meet { min-width: 0; }
+.cx-meet > summary { display: inline-flex; align-items: center; min-height: 36px; font-family: var(--head); font-size: .8rem; font-weight: 600; cursor: pointer; }
+.cx-meet[open] > summary { margin-bottom: 6px; }
+.cx-meet .es-form { display: grid; gap: 8px; }
+.cx-hist { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.cx-hist li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 2px; border-bottom: 1px solid var(--line); font-size: .84rem; }
+.cx-hist li:last-child { border-bottom: 0; }
+.cx-hist small { font-size: .75rem; color: var(--muted); }
+.cx-hist b { font-weight: 600; }
+.cx-hist li > span:not(.num) { flex-basis: 100%; font-size: .8rem; color: var(--muted); }
+.cx-rq-up { display: grid; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+@media (min-width: 600px) { .cx-rq-up { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cx-rq-up .is-wide { grid-column: 1 / -1; } .cx-rq-up .es-btn { justify-self: start; } }

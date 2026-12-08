@@ -42,7 +42,11 @@ function nowText(c: ProjectCard, t: Dict): string {
  */
 export function StepLine({ at, names, label, stopped = false }: { at: number; names: readonly string[]; label: string; stopped?: boolean }) {
   return (
-    <ol className={`cx-steps${stopped ? ' is-stopped' : ''}`} aria-label={label}>
+    <ol
+      className={`cx-steps${stopped ? ' is-stopped' : ''}`}
+      aria-label={label}
+      style={names.length === 7 ? undefined : { gridTemplateColumns: `repeat(${names.length}, minmax(0, 1fr))` }}
+    >
       {names.map((name, i) => {
         const state = i < at - 1 ? 'is-done' : i === at - 1 ? 'is-now' : 'is-next'
         return (
