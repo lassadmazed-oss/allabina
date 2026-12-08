@@ -59,7 +59,7 @@ describe('الديفي يتحلّ في الجدول', () => {
     expect(make).toContain("if (fromStatus === 'draft') await sb().rpc('set_estimate_status'")
   })
   it('الجدول: «نسخة» متاع الإصدار، ورابط الشاشة المفصّلة', () => {
-    expect(PAGE).toContain("sb().from('estimate_versions').select('id, version_no').eq('id', metre.version_id).maybeSingle()")
+    expect(PAGE).toContain("sb().from('estimate_versions').select('id, version_no, status').eq('id', metre.version_id).maybeSingle()")
     expect(PAGE).toContain('id="metre-devis-detail"')
     expect(PAGE).toContain('?vue=detail')
   })

@@ -104,6 +104,13 @@ export default async function EstimatePage({
   const catalogue = (catalogueData ?? []) as CatalogueItem[]
   const library = (libraryData ?? []) as LibraryItem[]
   const linked = (linkedData ?? []) as unknown as { id: string; ref: string; status: string; citizens: { full_name: string } | null }[]
+  // the next step after «صادق» is the offer to the client (manager's walk, 08/12): at the top, gold. It used to sit
+  // ~1650 px down under the totals, while the loud button up here was «افتح إصداراً جديداً»
+  // a request whose offer is out (sent, or accepted) gets no second one from here: «اسحب العرض» first
+  const liveOffer = (requestId: string) => offers.some((o) => o.request_id === requestId && (o.status === 'sent' || o.status === 'accepted'))
+  const openRequests = linked.filter((r) => r.status !== 'refused' && r.status !== 'completed' && !liveOffer(r.id))
+  const offerTargets = version.status === 'validated' && seeOffers && canSendOffer ? openRequests : []
+  const nextOffer = offerTargets.length === 1 ? `${here}/offre?demande=${offerTargets[0].id}` : offerTargets.length > 1 ? '#offre' : null
   const ctx = { locale, t, units, canConfirmPrices: has('estimates.prices'), versionEditable: isEditable(loaded.version.status) }
 
   const totals = versionTotals(items, version)
@@ -165,6 +172,11 @@ export default async function EstimatePage({
           </span>
         )}
         <div className="ms-auto flex flex-wrap items-center gap-2">
+          {nextOffer && (
+            <Link id="devis-next-offer" href={nextOffer} className={btnGold}>
+              {t.clientOffer.prepare}
+            </Link>
+          )}
           {canManage && isEditable(status) && items.length > 0 && <Move to="pending_validation" label={t.estimates.submit} cls={btnPrimary} />}
           {canManage && status === 'pending_validation' && <Move to="in_preparation" label={t.estimates.withdraw} cls={btnGhost} />}
           {canManage && (isEditable(status) || status === 'validated' || status === 'refused') && (
@@ -174,7 +186,8 @@ export default async function EstimatePage({
             <form action={newVersionAction} title={t.estimates.newVersionHint}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="version_id" value={id} />
-              <button type="submit" className={btnPrimary}>
+              {/* loud only after a refusal (then it IS the next step); after an approval it's a side door */}
+              <button type="submit" className={status === 'refused' ? btnPrimary : btnGhost}>
                 {t.estimates.newVersion}
               </button>
             </form>
@@ -424,21 +437,19 @@ export default async function EstimatePage({
                 <p className="text-sm text-muted">{t.clientOffer.noRequest}</p>
               ) : (
                 <ul className="grid gap-2">
-                  {linked
-                    .filter((r) => r.status !== 'refused' && r.status !== 'completed')
-                    .map((r) => (
-                      <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                        <span>
-                          <span className="num font-semibold">{ltr(r.ref)}</span>
-                          {r.citizens ? <span className="ms-2 text-ink-soft">{r.citizens.full_name}</span> : null}
-                        </span>
-                        {canSendOffer && (
-                          <Link href={`${here}/offre?demande=${r.id}`} className={btnGold}>
-                            {t.clientOffer.prepare}
-                          </Link>
-                        )}
-                      </li>
-                    ))}
+                  {openRequests.map((r) => (
+                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <span>
+                        <span className="num font-semibold">{ltr(r.ref)}</span>
+                        {r.citizens ? <span className="ms-2 text-ink-soft">{r.citizens.full_name}</span> : null}
+                      </span>
+                      {canSendOffer && (
+                        <Link href={`${here}/offre?demande=${r.id}`} className={btnGold}>
+                          {t.clientOffer.prepare}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
                 </ul>
               ))}
           </Card>
