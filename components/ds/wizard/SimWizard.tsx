@@ -31,7 +31,7 @@ import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, type WorkKi
 type HState = HasibaChoices & { type: HousingType; wilaya: string; area: number; floors: number; method: string; stage: Stage }
 type BState = { type: HousingType; area: number; floors: number; method: string; stage: Stage; opts: Record<string, string> }
 
-export type SimMethod = { code: string; name: string; summary: string; badge: string | null }
+export type SimMethod = { code: string; name: string; summary: string; badge: string | null; /** نسبة نقصان الأشغال الكبرى، بالمئة (البلوك 7) */ rate: number }
 export type SimOption = { code: string; name: string; input: 'count' | 'check'; included: number; max: number }
 
 export type SimWizardProps = {
@@ -139,7 +139,12 @@ export default function SimWizard(props: SimWizardProps) {
 
   // ── الحساب الحيني
   const floorsOf = (s: { type: HousingType; floors: number }) => (s.type === 'duplex' ? Math.max(2, s.floors) : s.floors)
-  const r = useMemo(() => (hasiba && hs ? computeHasiba({ ...hs, floors: floorsOf(hs), area: Math.min(Math.max(hs.area, AREA_MIN), AREA_MAX) }, hasiba.params, vatRate) : null), [hasiba, hs, vatRate])
+  // نفس حساب الخادم (runSimulation): نسبة الطريقة المختارة تنقص من الهيكل برك
+  const methodRate = hs ? (methods.find((m) => m.code === hs.method)?.rate ?? 0) : 0
+  const r = useMemo(
+    () => (hasiba && hs ? computeHasiba({ ...hs, floors: floorsOf(hs), area: Math.min(Math.max(hs.area, AREA_MIN), AREA_MAX) }, hasiba.params, vatRate, methodRate) : null),
+    [hasiba, hs, vatRate, methodRate]
+  )
   const parts = hs ? (STAGE_PARTS[hs.stage] as readonly string[]) : []
   const pillars = r
     ? ([

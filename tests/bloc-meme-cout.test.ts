@@ -47,18 +47,18 @@ describe('العرض: «نفس الكلفة · أسرع»', () => {
     expect(isHighlighted(method('bloc', 10))).toBe(true)
   })
 
-  it('النصوص ما عادش تقول «أقلّ كلفة»', () => {
+  it('النصوص الثابتة ما تقولش «نفس الكلفة» (البلوك أقلّ بـ7 % من 08/12/2026)، والرقم ما يتكتبش فيها: يجي من القاعدة', () => {
     expect(ar.build.sameCost).toBe('نفس الكلفة')
     expect(fr.build.sameCost).toBe('Même coût')
     for (const text of [ar.build.lede, ar.build.homeLede, ar.seo.pages['/methodes']]) {
-      expect(text).not.toMatch(/أقلّ|تربح/)
-      expect(text).toMatch(/نفس الكلفة/)
+      expect(text).not.toMatch(/نفس الكلفة|\d/)
+      expect(text).toMatch(/أقلّ كلفة/)
     }
     for (const text of [fr.build.lede, fr.build.homeLede, fr.seo.pages['/methodes']]) {
-      expect(text).not.toMatch(/moins c|économie/i)
-      expect(text).toMatch(/même coût/i)
+      expect(text).not.toMatch(/même coût|\d/i)
+      expect(text).toMatch(/moins cher/i)
     }
-    expect(read('public/llms.txt')).toContain('(same cost; block is faster)')
+    expect(read('public/llms.txt')).toContain('(block is faster and its structural work costs less)')
   })
 
   it('الصفحات: «نفس الكلفة» في كلّ بطاقة، المرجع بالرمز موش بالنسبة، وجملة النسبة كي فمّا نسبة برك', () => {

@@ -928,8 +928,16 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     code: x.code,
     name: nameOf(locale, x),
     summary: (locale === 'fr' ? x.summary_fr : x.summary_ar) ?? '',
-    // «نفس الكلفة · أسرع» (05/12/2026)، ولّا «أقلّ بنسبة» كي ترجع نسبة في اللوحة — ما نخترعوش ربح
-    badge: x.discount_rate > 0 ? `${t.build.cheaper} ${formatPercent(x.discount_rate)}` : isSameCost(x) ? (isFaster(x) ? `${t.build.sameCost} · ${t.build.faster}` : t.build.sameCost) : null,
+    // «أقلّ بنسبة 7 % · أسرع» (08/12/2026)، ولّا «نفس الكلفة · أسرع» كي النسبة صفر — ما نخترعوش ربح وقت
+    badge:
+      x.discount_rate > 0
+        ? `${t.build.cheaper} ${formatPercent(x.discount_rate)}${isFaster(x) ? ` · ${t.build.faster}` : ''}`
+        : isSameCost(x)
+          ? isFaster(x)
+            ? `${t.build.sameCost} · ${t.build.faster}`
+            : t.build.sameCost
+          : null,
+    rate: x.discount_rate,
   }))
   const houseOpen = kind === 'construction' && stages.length > 0
   const wizard =

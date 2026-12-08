@@ -82,7 +82,8 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
   const noDiscount = methods.length > 1 && methods.every((m) => m.discount_rate === 0)
 
   // الكلام: التصميم كي نصّ القاعدة مازال الأصل وما يقولش حاجة الأرقام ما تقولهاش
-  const leadOk = known && same(method.summary_ar, o?.summary_ar) && (k === 'traditionnel' ? method.code === DEFAULT_METHOD : isSameCost(method) && faster)
+  // جملة البلوك ما تقولش حاجة على الكلفة (08/12/2026): الكلفة في العلامات و«النتيجة»، من القاعدة
+  const leadOk = known && same(method.summary_ar, o?.summary_ar) && (k === 'traditionnel' ? method.code === DEFAULT_METHOD : faster)
   const timeNote = L(method.time_note_ar ?? '', method.time_note_fr ?? '')
   const lead = leadOk ? L(...c.lead) : [L(method.summary_ar, method.summary_fr), timeNote].filter(Boolean).join(' ')
   const principle = L(method.principle_ar ?? '', method.principle_fr ?? '')
@@ -115,7 +116,8 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
   const otherCard = (m: ConstructionMethod) => {
     const mk = mxKind(m)
     const mo = originalOf(m.code)
-    const claim = mk === 'bloc' ? isSameCost(m) && isFaster(m) : m.code === DEFAULT_METHOD
+    // جملة التصميم للبلوك ما تقولش حاجة على الكلفة (08/12/2026): تصلح بنسبة ولّا بلاش
+    const claim = mk === 'bloc' ? isFaster(m) : m.code === DEFAULT_METHOD
     const p = designed(m.code) && same(m.summary_ar, mo?.summary_ar) && claim ? L(...MX[m.code].other.p) : L(m.summary_ar, m.summary_fr)
     return (
       <Link key={m.code} className="mx-pcard" href={to(`/methodes/${m.code}`)} data-reveal>
@@ -262,12 +264,21 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                     {principle}
                   </p>
                 )}
-                {isSameCost(method) && faster && (
+                {(isSameCost(method) || method.discount_rate > 0) && faster && (
                   <div className="mx-sum" data-reveal>
                     <p>
                       <Ic3d name="coins" size={44} />
                       <span>
-                        <b>{L('النتيجة:', 'Le résultat :')}</b> {L('نفس كلفة البناء التقليدي، والإنجاز أسرع.', 'le même coût que la construction traditionnelle, et un chantier plus rapide.')}
+                        <b>{L('النتيجة:', 'Le résultat :')}</b>{' '}
+                        {method.discount_rate > 0 ? (
+                          <>
+                            {L('الأشغال الكبرى أقلّ بـ', 'un gros œuvre moins cher de ')}
+                            {formatPercent(method.discount_rate)}
+                            {L(' من البناء التقليدي، والإنجاز أسرع.', ' que la construction traditionnelle, et un chantier plus rapide.')}
+                          </>
+                        ) : (
+                          L('نفس كلفة البناء التقليدي، والإنجاز أسرع.', 'le même coût que la construction traditionnelle, et un chantier plus rapide.')
+                        )}
                       </span>
                     </p>
                     <Link className="mx-btn mx-btn--y" href={to('/methodes#compare')}>
@@ -276,7 +287,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                     </Link>
                   </div>
                 )}
-                {/* «النسبة على الأشغال الكبرى وحدها»: كان عند الطريقة هاذي نسبة برك (البلوك نفس الكلفة من 05/12/2026) */}
+                {/* «النسبة على الأشغال الكبرى وحدها»: كان عند الطريقة هاذي نسبة برك (البلوك أقلّ بـ7 % من 08/12/2026) */}
                 {method.discount_rate > 0 && <p className="mx-applies" data-reveal>{b.applies}</p>}
               </div>
             </section>

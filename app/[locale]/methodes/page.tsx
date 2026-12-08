@@ -58,6 +58,8 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
   const duo = methods.length === 2 && methods.every((m) => designed(m.code))
   const other = methods.find((m) => m.code !== DEFAULT_METHOD)
   const sameFaster = duo && !!other && isSameCost(other) && isFaster(other)
+  // البلوك أقلّ بـ7 % في الأشغال الكبرى وأسرع (08/12/2026، «أقل بالبلوك أقل ب7%»): النسبة من القاعدة
+  const cheaperFaster = duo && !!other && other.discount_rate > 0 && isFaster(other)
   const go = (cls: string) => (
     <span className={cls} aria-hidden="true">
       <Ico id="arrow" className="i" />
@@ -102,12 +104,20 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                 )}
               </h1>
               <p className="mt-lead" data-up style={v({ '--d': '.12s' })}>
-                {sameFaster
-                  ? L(
-                      'نبنيو بزوز طرق: التقليدية اللي يعرفها الكلّ، والبلوك اللي يوصل أسرع بنفس الكلفة. اختار اللي تمشي مع أرضك ووقتك.',
-                      'Nous construisons de deux façons : la traditionnelle que tout le monde connaît, et les blocs, plus rapides pour le même coût. Choisissez celle qui va avec votre terrain et votre calendrier.'
-                    )
-                  : b.lede}
+                {sameFaster ? (
+                  L(
+                    'نبنيو بزوز طرق: التقليدية اللي يعرفها الكلّ، والبلوك اللي يوصل أسرع بنفس الكلفة. اختار اللي تمشي مع أرضك ووقتك.',
+                    'Nous construisons de deux façons : la traditionnelle que tout le monde connaît, et les blocs, plus rapides pour le même coût. Choisissez celle qui va avec votre terrain et votre calendrier.'
+                  )
+                ) : cheaperFaster && other ? (
+                  <>
+                    {L('نبنيو بزوز طرق: التقليدية اللي يعرفها الكلّ، والبلوك اللي يوصل أسرع، وأشغالو الكبرى أقلّ بـ', 'Nous construisons de deux façons : la traditionnelle que tout le monde connaît, et les blocs, plus rapides, avec un gros œuvre moins cher de ')}
+                    {formatPercent(other.discount_rate)}
+                    {L('. اختار اللي تمشي مع أرضك ووقتك.', '. Choisissez celle qui va avec votre terrain et votre calendrier.')}
+                  </>
+                ) : (
+                  b.lede
+                )}
               </p>
             </div>
             {methods.length > 0 && (
@@ -234,6 +244,17 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                               <span>{b.cheaper}</span>
                               <b className="mt-pace mt-pace--fast">{formatPercent(x.method.discount_rate)}</b>
                             </p>
+                          )}
+                          {x.run.saving > 0 && (
+                            <>
+                              <p className="mt-tk-t">
+                                <span>{b.saving}</span>
+                                <b className="mt-pace mt-pace--fast">
+                                  <bdi dir="ltr">{nb3(x.run.saving)}</bdi>&nbsp;{cur}
+                                </b>
+                              </p>
+                              <Words n={x.run.saving} locale={locale} />
+                            </>
                           )}
                           <p className="mt-tk-t">
                             <span>{b.time}</span>
