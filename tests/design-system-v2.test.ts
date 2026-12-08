@@ -42,7 +42,8 @@ describe('تطبيق الهوية الموحّدة 60/30/10 + التصغير ا�
     const cit = read('app/[locale]/citoyen/(espace)/avis/page.tsx')
     const mon = read('app/[locale]/admin/montage/page.tsx')
     expect(cit).toContain('<IqtirahiCard')
-    expect(read('app/[locale]/citoyen/(espace)/page.tsx')).toContain("{ id: 'more-voice', href: `${base}/avis`, label: d.doors.voice }")
+    // owner, 08/12/2026: from the delivered project's popup in «مشروعي»
+    expect(read('components/espaces/client/ProjectsHome.tsx')).toContain("{ href: `${base}/avis`, label: x.voice")
     expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('also: [`${base}/avis`]')
     expect(mon).toContain('id="montage-iqtirahi"')
     expect(ar.iqtirahi.title).toBeTruthy()

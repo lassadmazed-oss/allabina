@@ -69,3 +69,29 @@ describe('the profile hub (ClientFrame)', () => {
     expect(ar.v4espaces.cx.pages).toEqual({ project: 'مشروعي', documents: 'وثائقي', choices: 'اختياراتي', settings: 'الإعدادات' })
   })
 })
+
+describe('«مشروعي»: one card per project, all its steps, the popup (owner, 08/12/2026)', () => {
+  const HOME = read('components/espaces/client/ProjectsHome.tsx')
+  const DATA = read('components/espaces/client/projects.ts')
+  const PAGE = read('app/[locale]/citoyen/(espace)/page.tsx')
+
+  it('every request of this citizen is a card, a just-sent one too (it sits on «المطلب»)', () => {
+    expect(PAGE).toContain('getProjectCards(session.citizenId)')
+    expect(DATA).toContain(".eq('citizen_id', citizenId)")
+    expect(DATA).toContain("const stage: FileStage = step?.stage ?? 'demande'")
+    expect(DATA).toContain('bar: STAGE_BAR[stage],')
+  })
+
+  it('a card shows the whole line of steps, the current one marked; tapping it opens the popup in the page', () => {
+    expect(HOME).toContain("const state = i < at - 1 ? 'is-done' : i === at - 1 ? 'is-now' : 'is-next'")
+    expect(HOME).toContain('aria-current={i === at - 1 ? \'step\' : undefined}')
+    expect(HOME).toContain('<SheetOpen target={popId(c.id)}')
+    expect(HOME).toContain('<Sheet id={popId(c.id)} title={title} kicker={c.ref}')
+    expect(CSS).toContain('.cx-steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));')
+  })
+
+  it('one column of cards on a phone, two on a computer', () => {
+    expect(CSS).toContain('.cx-cards { display: grid; grid-template-columns: minmax(0, 1fr);')
+    expect(CSS).toContain('@media (min-width: 760px) { .cx-cards { grid-template-columns: repeat(2, minmax(0, 1fr));')
+  })
+})

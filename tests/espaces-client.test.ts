@@ -31,8 +31,9 @@ describe('الأبواب الثلاثة (order F, 07/12/2026)', () => {
     // الديفي والعقد، المطالب وعروضها، صور الورشة: تحت «مشروعي»؛ «اقتراحي وتجربتي» تحت «حسابي»
     expect(LAYOUT).toContain('also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`]')
     expect(LAYOUT).toContain('also: [`${base}/avis`]')
-    // والدار (الرئيسية) تحلّهم بضغطة: «⋯»
-    for (const door of ['/devis`', '/chantier`', '/avis`']) expect(HOME).toContain(`href: \`\${base}${door}`)
+    // owner, 08/12/2026: «مشروعي» opens them from each project's popup (components/espaces/client/ProjectsHome.tsx)
+    const view = read('components/espaces/client/ProjectsHome.tsx')
+    for (const door of ['/devis`', '/demandes/${c.id}/chantier`', '/avis`']) expect(view).toContain(`href: \`\${base}${door}`)
     for (const dict of [ar, fr]) expect(Object.keys(dict.v4espaces.home.doors)).toEqual(['requests', 'projects', 'itemsPage', 'designsPage', 'page', 'account', 'project', 'choices', 'me'])
     expect(ar.v4espaces.home.doors.project).toBe('مشروعي')
   })
@@ -118,14 +119,16 @@ describe('الشاشات', () => {
   it('«مشروعي» (order F): الدار، 7 خطوط، الخطوة الجاية بزرّ واحد، شكون معايا، «شنوّة صار»', () => {
     const view = read('components/espaces/client/ClientHome.tsx')
     for (const part of ['<HouseHero ', '<StageBars ', '<NextBand id="home-next"', '<WithMe id="home-with"', '<WhatHappened id="home-feed"']) expect(view).toContain(part)
-    expect(HOME).toContain('<ClientHome')
+    // owner, 08/12/2026: the real home is now ProjectsHome (one card per project); ClientHome stays for the dev preview
+    expect(HOME).toContain('<ProjectsHome')
     // الأرقام الثلاثة والمراحل خرجو من أوّل شاشة لـ«صور الورشة»، ما تنحّاوش
     for (const part of ['<ClientKpis ', '<StageStrip ']) expect(SITE).toContain(part)
     for (const id of ['id="kpi-budget"', 'id="kpi-paid"', 'id="kpi-progress"', 'id="client-stages"']) expect(PARTS).toContain(id)
-    // ما عندوش مطلب: «ابدأ» (ولّا «ابعث» كي عندو اختيارات)؛ الحريف يجاوب على الديفي بالذهبي
-    expect(HOME).toContain("start: { text: c.start, action: { label: c.startGo, href: `/${locale}/commencer`, gold: true")
-    expect(HOME).toContain("send: { text: c.sendPicks, action: { label: c.sendGo, href: `${base}/demandes/nouvelle`, gold: true")
-    expect(HOME).toContain('offre: { text: c.offre, action: { label: c.look, href: offer ? `${base}/demandes/${offer.request_id}/offre/${offer.id}` : `${base}/devis`, gold: true')
+    // ما عندوش مطلب: «ابدأ» بالذهبي (ولّا «ابعث» كي عندو اختيارات)؛ والعرض يتحلّ من الكارت متاعو
+    const home = read('components/espaces/client/ProjectsHome.tsx')
+    expect(home).toContain('<Link href={`/${locale}/commencer`} className="es-btn es-btn-yellow" id="cx-start">')
+    expect(home).toContain('<Link href={`${base}/demandes/nouvelle`} className="es-btn es-btn-line" id="cx-send">')
+    expect(home).toContain('{ href: `${base}/demandes/${c.id}/offre/${c.offer.id}`, label: x.seeOffer')
   })
 
   it('C2: الثلاث مبالغ بالحروف، المدّة، الأبواب الكبرى، والزرّين يحلّو ورقتهم في نفس الصفحة (order F)', () => {
@@ -139,7 +142,8 @@ describe('الشاشات', () => {
     // «مطالبي» (requests, notifications, simulations): in a sheet from «⋯», read only when asked
     expect(DEVIS).toContain('requests={sp.demandes ? <RequestsBlock ')
     expect(view).toContain('<Sheet id={REQUESTS_SHEET} param="demandes"')
-    expect(HOME).toContain("{ id: 'more-requests', href: `${base}/devis?demandes=1`, label: d.myRequests }")
+    // every request is a card of «مشروعي», and its popup opens the request's page
+    expect(read('components/espaces/client/ProjectsHome.tsx')).toContain('{ href: `${base}/demandes/${c.id}`, label: x.requestPage')
   })
 
   it('القبول يفتح باب «صور الورشة»؛ الملاحظات ترجع للعرض', () => {

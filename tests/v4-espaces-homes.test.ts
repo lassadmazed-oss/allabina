@@ -71,7 +71,8 @@ describe('the one next step', () => {
     expect(count(CLIENT_VIEW, '<NextBand ')).toBe(1)
     expect(count(read('components/espaces/HomeParts.tsx'), "'es-btn-yellow'")).toBe(1)
     // the team holds it → a quiet button on the dark band, never a second gold one
-    expect(CLIENT_PAGE).toContain("demande: { text: c.demande, action: { label: c.look, href: requestPage, gold: false")
+    // the client's «مشروعي» (owner, 08/12/2026): a card says whose move it is from the file's own step
+    expect(read('components/espaces/client/projects.ts')).toContain("mine: step?.who === 'client',")
     expect(PARTNER_PAGE).toContain("else if (kind === 'team') band = { text: h.partner.teamCheck, action: null }")
   })
 })
@@ -116,7 +117,8 @@ describe('three doors, nothing deleted', () => {
 
 describe('what the homes read', () => {
   it('the client home reads by the session only; the architect sees no client name nor amount', () => {
-    expect(CLIENT_PAGE).toContain(".eq('id', request.id).eq('citizen_id', session.citizenId)")
+    expect(CLIENT_PAGE).toContain('getProjectCards(session.citizenId)')
+    expect(read('components/espaces/client/projects.ts')).toContain(".eq('citizen_id', citizenId)")
     const arch = read('components/espaces/server/architect.ts')
     expect(arch).toContain("project: full ? partnerView(full) : null")
     // the amount is read only to know whether it is written (the stage needs it), and never leaves
