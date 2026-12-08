@@ -387,7 +387,8 @@ export function HomeProjects({ locale }: { locale: Locale }) {
             </span>
             <div className="pj-body">
               <h3>
-                <Link className="pj-all-link" href={to('/commencer')}>
+                {/* صفحة كلّ الأنواع، كيما «كلّ أنواع المشاريع» في سطر الواجهة (المدير 08/12/2026) */}
+                <Link className="pj-all-link" href={to('/projets')}>
                   {L('كلّ أنواع المشاريع', 'Tous les types de projets')}
                 </Link>
                 <span className="pj-all-go" aria-hidden="true">

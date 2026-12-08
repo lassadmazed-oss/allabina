@@ -107,6 +107,10 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     // صاحب المشروع 08/12/2026 («get them back but put them in the bottom»): «مشاريعكم» رجعت، في آخر الصفحة
     expect(TOP).toContain('export function HomeProjects')
     expect(HOME).toContain('<HomeProjects locale={locale} />')
+    // كرتها الرابع «كلّ أنواع المشاريع» يحلّ نفس الصفحة متاع السطر (المدير 08/12/2026)
+    const projects = TOP.slice(TOP.indexOf('export function HomeProjects'))
+    expect(projects).toContain("<Link className=\"pj-all-link\" href={to('/projets')}>")
+    expect(projects).not.toContain("href={to('/commencer')}")
   })
 
   it('البطاقة: سطراه من القاموس وحده، بلا اسم ولا دور زائد', () => {
