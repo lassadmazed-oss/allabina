@@ -38,6 +38,21 @@ body:has(.ds-chrome) { background: #F7F5EF; }
 /* هويّة الشركة تحت الحقوق (السجلّ الوطني) */
 :where(.ds) .ft-id { opacity: .75; }
 
+/* مكاتبنا الثلاثة (08/12/2026) بين البطاقات والقوائم في أسفل كلّ صفحة: نفس عناوين القوائم (.f-title) ونفس الرمادي */
+:where(.ds) .site-footer .ft-offices {
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 32px; margin: 0; padding: 32px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .08); list-style: none;
+}
+:where(.ds) .ft-office { min-width: 0; }
+:where(.ds) .ft-office .f-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; font-size: 15px; }
+:where(.ds) .ft-office-tag { padding: 1px 9px; border-radius: 999px; background: rgba(246, 195, 36, .14); font-size: 12px; line-height: 1.7; }
+:where(.ds) .ft-office address { font-style: normal; font-size: 14.5px; line-height: 1.75; color: var(--muted-dark); }
+:where(.ds) .site-footer .ft-office a { margin-top: 4px; font-size: 13.5px; color: var(--yellow); }
+:where(.ds) .site-footer .ft-office a:hover { color: #fff; }
+@media (max-width: 760px) {
+  :where(.ds) .site-footer .ft-offices { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 26px 0; }
+}
+
 /* المبلغ بالحروف تحت كلّ مبلغ ظاهر (قاعدته، 21/11/2026: «أيّ رقم، تحت منه») — components/AmountWords.tsx */
 :where(.ds) .ds-words,
 :where(.ds) .lb-stat-txt > .ds-words { display: block; margin: 0; font-family: var(--font-body); font-size: 11.5px; line-height: 1.45; font-weight: 400; color: var(--muted); white-space: normal; text-align: start; }

@@ -3,7 +3,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { ArrowI, ArrowSwap } from '@/components/ds/bits'
 import { Ic3d, pick, v } from '@/components/ds/parts'
 import PresentationRuntime from '@/components/ds/presentation/PresentationRuntime'
-import { COMPANY, TEAM_PHOTO, companyPhoneHref, companyPhoneLabel } from '@/lib/company'
+import { COMPANY, OFFICES, TEAM_PHOTO, companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { sizedFile } from '@/lib/file-image'
 import { getDict, toLocale } from '@/lib/i18n'
 import { LBINA_STAGES, checkpointCount } from '@/lib/lbina'
@@ -773,6 +773,18 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                     <div className="ap-card-wide">
                       <dt>{L('المقرّ', 'Siège')}</dt>
                       <dd>{COMPANY.address[locale]}</dd>
+                    </div>
+                    {/* المكتبين الآخرين (08/12/2026) */}
+                    <div className="ap-card-wide">
+                      <dt>{L('مكاتب أخرى', 'Autres bureaux')}</dt>
+                      <dd>
+                        {OFFICES.filter((o) => !o.seat).map((o, i) => (
+                          <span key={o.key}>
+                            {i > 0 && <br />}
+                            <b>{o.city[locale]}</b> — {o.address[locale]}
+                          </span>
+                        ))}
+                      </dd>
                     </div>
                     <div>
                       <dt>{L('الهاتف', 'Téléphone')}</dt>

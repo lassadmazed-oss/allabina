@@ -15,6 +15,13 @@
   :where(.ds-c-legal) .ct-topic-acts a, :where(.ds-c-legal) .ct-go { height: 44px; }
   :where(.ds-c-legal) .ct-copy, :where(.ds-c-legal) .ct-dl .ct-copy { width: 44px; height: 44px; }
 }
+/* «مكاتبنا» (08/12/2026): نفس بطاقات الطرق، ثلاثة في الصفّ، وتحت بعضهم في الهاتف */
+:where(.ds-c-legal) .ct-offices { padding: 64px 0 0; scroll-margin-top: 90px; }
+:where(.ds-c-legal) .ct-ways.ct-ways--offices { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+@media (max-width: 760px) {
+  :where(.ds-c-legal) .ct-offices { padding-top: 44px; }
+  :where(.ds-c-legal) .ct-ways.ct-ways--offices { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ---------- «كيف تشتغل» (comment.css) — الفرنسي بالمراية ---------- */
 [dir='ltr'] :where(.ds-c-comment) .cm-strip ol::after { right: auto; left: 7.14%; transform-origin: left; }
