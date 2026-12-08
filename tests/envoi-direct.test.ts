@@ -18,7 +18,8 @@ import { PUBLIC_STAGES } from '@/lib/simulator'
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
-const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+// «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
+const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
 const PORTAL = read('lib/actions/citizen-portal.ts')
 const BOARD = read('lib/actions/board.ts')
 const ANSWERS = read('lib/request-answers.ts')

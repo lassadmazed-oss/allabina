@@ -18,7 +18,8 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const strip = (s: string) => s.replace(/[⁦-⁩]/g, '')
 const SQL = read('supabase/migrations/20261130090000_travaux.sql')
 const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
-const REQUEST = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+// «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
+const REQUEST = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
 const PORTAL = read('lib/actions/citizen-portal.ts')
 const bodyOf = (src: string, name: string) => {
   const start = src.indexOf(`export async function ${name}(`)

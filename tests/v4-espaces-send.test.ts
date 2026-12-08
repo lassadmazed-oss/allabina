@@ -8,7 +8,8 @@ import { v4espacesAr, v4espacesFr } from '@/lib/i18n/v4/espaces'
  * V4 agent 2, step 5 of the closed loop (owner order B): the «ابعثلنا» page asks when the client wants to start, shows
  * who the team will call (from the account, never asked again) and lists the pieces that go with the request.
  */
-const PAGE = readFileSync('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx', 'utf8')
+// «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
+const PAGE = readFileSync('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx', 'utf8') + readFileSync('components/espaces/client/SendView.tsx', 'utf8')
 const PICKS = readFileSync('components/espaces/client/SendPicks.tsx', 'utf8')
 const NOW = new Date('2026-12-07T10:00:00Z')
 
@@ -33,8 +34,9 @@ describe('«وقتاش تحبّ تبدا؟»', () => {
     expect(PAGE).toContain('<select id="nr-start" name="wanted_start" defaultValue={startPreset(sp.wanted_start)} className="ui-input">')
     expect(PAGE).toContain('<option value="">{s.startUnknown}</option>')
     expect(PAGE).toContain('{startOptions(s.months).map((o) => (')
-    // construction, fence, shop, on plan
-    expect(PAGE.split('{startField}').length - 1).toBe(4)
+    // construction, fence, shop, on plan: asked when the link has no month, else in «بدّل»
+    expect(PAGE.split('{asks.start && startField}').length - 1).toBe(4)
+    expect(PAGE.split('{known.start && startField}').length - 1).toBe(4)
     expect(v4espacesAr.send.startUnknown).toBe('ما نعرفش توّا')
     expect(v4espacesAr.send.start).toBe('وقتاش تحبّ تبدا؟')
   })

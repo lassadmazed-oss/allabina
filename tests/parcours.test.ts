@@ -14,7 +14,8 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261213090000_parcours.sql')
 const START = read('app/[locale]/commencer/commencer-view.tsx')
 const PLAN = read('components/ds/wizard/PlanWizard.tsx')
-const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+// «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
+const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
 const ACTIONS = read('lib/actions/citizen-portal.ts')
 const deposit = ACTIONS.slice(ACTIONS.indexOf('export async function depositRequestAction('), ACTIONS.indexOf('export async function uploadMyDocumentAction('))
 

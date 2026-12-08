@@ -333,10 +333,11 @@ describe('الصفحة العمومية والربط', () => {
 
   it('«ابدأ بأوّل لبنة» ← استمارة الطلب بالمساحة والفلوس والملخّص (الإدارة تقراه)', () => {
     expect(ui).toContain("travaux: 'construction', surface: String(plan.area), budget: String(plan.cash), lbina: lbinaToken(plan)")
-    const form = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+    const form = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
     expect(form).toContain('parseLbinaToken(sp.lbina, lbinaConfig.params)')
     // ومن «ديفي على البلان» (07/12/2026) الأجوبة اللي ما عندهاش خانة تجي في نفس الوصف
-    expect(form).toContain('defaultValue={lbinaNote || planNote}')
+    expect(form).toContain('note: lbinaNote || planNote,')
+    expect(form).toContain('defaultValue={values.note}')
     expect(form).toContain('id="nr-lbina"')
   })
 

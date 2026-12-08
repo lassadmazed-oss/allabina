@@ -171,7 +171,7 @@ describe('ملفّ المواطن: «المختصر المفيد» عند الإ
   })
 
   it('إيداع المطلب ومعطياتي: بلا أيّ سؤال عن المداخيل أو العائلة', () => {
-    for (const page of ['app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx', 'app/[locale]/citoyen/(espace)/profil/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx']) {
+    for (const page of ['app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx', 'components/espaces/client/SendView.tsx', 'app/[locale]/citoyen/(espace)/profil/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx']) {
       expect(read(page), page).not.toMatch(FINANCE_FIELDS)
     }
   })

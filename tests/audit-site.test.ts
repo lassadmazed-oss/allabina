@@ -38,7 +38,8 @@ describe('اللغة الأخرى بنفس الاختيارات', () => {
 describe('مطلب واحد ولو يتبعث مرّتين', () => {
   it('زرّ الإرسال يتسكّر من الضغطة الأولى (صفحة المطلب ولوحة «مشروعي»)', () => {
     expect(read('components/SubmitOnce.tsx')).toContain('disabled={disabled || pending}')
-    const page = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+    // «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
+    const page = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
     expect(page).toContain('<SubmitOnce className={`${btnGold} min-h-12 w-full sm:w-auto`} pendingLabel={t.common.sending}>')
     expect(page).not.toMatch(/<button type="submit" className=\{`\$\{btnGold\} min-h-12/)
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('<SubmitOnce disabled={!board.lines.some((l) => l.available)} className={btnGold} pendingLabel={t.common.sending}>')

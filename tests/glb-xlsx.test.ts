@@ -130,7 +130,7 @@ describe('السلّة القديمة، التحميل، والنماذج', () =
   it('خانات الرفع تقبل .xlsx و.glb (ويندوز ما يعرفش نوع glb)', () => {
     expect(acceptOf('citizen').split(',')).toEqual(expect.arrayContaining(['application/pdf', XLSX_MIME, '.xlsx', GLB_MIME, '.glb']))
     expect(acceptOf('photo')).not.toContain('.glb')
-    expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx').split("accept={acceptOf('citizen')}").length - 1).toBe(2)
+    expect(read('components/espaces/client/SendView.tsx').split("accept={acceptOf('citizen')}").length - 1).toBe(2)
     expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')).toContain("accept={acceptOf('citizen')}")
     expect(read('app/[locale]/admin/demandes/[id]/page.tsx')).toContain("accept={acceptOf('citizen')}")
     expect(read('components/gestion.tsx')).toContain("accept={acceptOf('project')}")

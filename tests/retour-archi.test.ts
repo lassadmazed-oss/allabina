@@ -15,7 +15,8 @@ import { SKIPPED_TYPES, keepKey, parseKept, restorable, resync, shouldRestore, t
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
-const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+// «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
+const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
 const PICKS = read('components/PublicPicks.tsx')
 const ARROW = read('components/BackArrow.tsx')
 const KEEP = read('components/KeepAnswers.tsx')

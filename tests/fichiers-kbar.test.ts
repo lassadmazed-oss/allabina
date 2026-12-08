@@ -101,7 +101,7 @@ describe('الرفع المباشر', () => {
     for (const [f, n] of [
       ['app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 1],
       ['app/[locale]/admin/demandes/[id]/page.tsx', 1],
-      ['app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx', 2],
+      ['components/espaces/client/SendView.tsx', 2],
       ['components/gestion.tsx', 1],
       ['app/[locale]/fournisseur/(portal)/missions/[ref]/page.tsx', 1],
     ] as const) {
