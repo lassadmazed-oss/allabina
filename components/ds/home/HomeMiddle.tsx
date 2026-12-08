@@ -3,8 +3,8 @@ import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import type { Locale } from '@/lib/i18n'
 
 /**
- * وسط الصفحة الأولى = index.html في التصميم كيما هو: «مراحل الأشغال» (ثلاث بطاقات تتمدّ)، «من فكرتك… إلى دارك»
- * (سبع خطوات، نصّها من صفحة «كيف تشتغل»)، و«مع شكون تتعامل؟» (الفريق، مسؤول الورشة، الشركاء).
+ * وسط الصفحة الأولى = index.html في التصميم كيما هو: «مراحل الأشغال» (ثلاث بطاقات تتمدّ). صاحب المشروع 08/12/2026
+ * نحّى «من فكرتك… إلى دارك» (الخطوات السبعة: صفحتها /comment-ca-marche) و«مع شكون تتعامل؟» (الفريق: «من نحن؟» #equipe).
  */
 
 const ARROW = <Ico id="arrow" className="i" />
@@ -117,99 +117,6 @@ export function HomePhasesDs({ locale }: { locale: Locale }) {
               </article>
             )
           })}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-export function HomeJourney({ locale }: { locale: Locale }) {
-  const L = pick(locale)
-  const steps: { ic: string; t: string; p: string }[] = [
-    { ic: 'house', t: L('اختار مشروعك', 'Choisissez votre projet'), p: L('دار، سور، تهيئة محلّ، عمارة، مصنع…', 'Maison, clôture, aménagement de local, immeuble, usine…') },
-    { ic: 'calculator', t: L('قلّنا قدّاش عندك', 'Dites-nous votre budget'), p: L('باش نقترحولك الأشغال اللي تنجم تعملها توّا.', 'Pour vous proposer les travaux que vous pouvez faire dès maintenant.') },
-    { ic: 'blueprint', t: L('البلان والمعماري', 'Le plan et l’architecte'), p: L('تبعثلنا البلان، ولا تختار معماري من اللَّبنة.', 'Envoyez-nous le plan, ou choisissez un architecte d’Al Labina.') },
-    { ic: 'upload', t: L('ابعثلنا مشروعك', 'Envoyez-nous votre projet'), p: L('تعمل حسابك باسمك وتليفونك وقت ما تبعث.', 'Vous créez votre compte avec votre nom et votre téléphone au moment de l’envoi.') },
-    { ic: 'headset', t: L('ندرسو ونعطيوك عرض واضح', 'On étudie et on vous fait une offre claire'), p: L('فريق اللَّبنة يتّصل بيك ويحضّرلك عرض قبل التعاقد.', 'L’équipe Al Labina vous appelle et vous prépare une offre avant le contrat.') },
-    { ic: 'laptop', t: L('تابع ورشتك من حسابك', 'Suivez votre chantier depuis votre compte'), p: L('وين وصلنا وشنوّة باقي، بالتصاور والتقارير.', 'Où on en est et ce qui reste, en photos et en rapports.') },
-    { ic: 'shield', t: L('التسليم والضمان', 'La remise et la garantie'), p: L('محضر تسليم في الآخر، وضمان عشر سنين.', 'Un procès-verbal de remise à la fin, et une garantie de dix ans.') },
-  ]
-  const total = String(steps.length).padStart(2, '0')
-  return (
-    <section className="journey" id="how" aria-labelledby="journey-title" data-animate>
-      <div className="container">
-        <div className="jr-head">
-          <p className="chip jr-chip" data-up>
-            <span className="jr-rule" aria-hidden="true" />
-            <span className="chip-in">{L('كيفاش تمشي الحكاية', 'Comment ça se passe')}</span>
-            <span className="jr-rule" aria-hidden="true" />
-          </p>
-          <h2 id="journey-title" data-up style={v({ '--d': '.06s' })}>
-            {L('من فكرتك… إلى ', 'De votre idée… à votre ')}
-            <span className="mark">
-              {L('دارك', 'maison')}
-              <svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true">
-                <path pathLength={1} d="M3 15C50 6 140 4 197 11" />
-              </svg>
-            </span>
-          </h2>
-          <p className="jr-lead" data-up style={v({ '--d': '.12s' })}>
-            {L('7 خطوات واضحة، باش تبني مشروعك مع اللَّبنة بكلّ ساهولة.', '7 étapes claires pour construire votre projet avec Al Labina, simplement.')}
-          </p>
-        </div>
-        <div className="jr-box">
-          <ol className="jr-list">
-            {steps.map((s, i) => (
-              <li key={s.ic} className={`jr-item${i === 0 ? ' is-on' : ''}`} style={v({ '--i': String(i) })}>
-                <button className="jr-btn" type="button" aria-expanded={i === 0}>
-                  <span className="jr-n">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="jr-t">{s.t}</span>
-                </button>
-                <div className="jr-more">
-                  <p>{s.p}</p>
-                </div>
-                <span className="jr-bar" aria-hidden="true">
-                  <i />
-                </span>
-              </li>
-            ))}
-          </ol>
-          <div className="jr-stage" aria-hidden="true">
-            <span className="jr-orbit">
-              <i />
-            </span>
-            <span className="jr-big">
-              <b>01</b>
-            </span>
-            <span className="jr-disc" />
-            <div className="jr-icons">
-              {steps.map((s, i) => (
-                <Ic3d key={s.ic} name={s.ic} size={206} className={i === 0 ? 'ic3d is-on' : 'ic3d'} />
-              ))}
-            </div>
-            <p className="jr-meter">
-              <span>
-                {L('الخطوة', 'Étape')} <b className="jr-cur">01</b> / {total}
-              </span>
-              <span className="jr-dots">
-                {steps.map((s, i) => (
-                  <i key={s.ic} className={i === 0 ? 'is-done' : undefined} />
-                ))}
-              </span>
-            </p>
-          </div>
-        </div>
-        <div className="jr-foot" data-up style={v({ '--d': '.2s' })}>
-          <Link className="btn-hero magnetic" href={`/${locale}/commencer`}>
-            <span>{L('ابدأ مشروعك', 'Commencez votre projet')}</span>
-            <span className="arrow-swap" aria-hidden="true">
-              {ARROW}
-              {ARROW}
-            </span>
-          </Link>
-          <Link className="link-more" href={`/${locale}/comment-ca-marche`}>
-            {L('التفاصيل الكلّ', 'Tous les détails')} {ARROW}
-          </Link>
         </div>
       </div>
     </section>

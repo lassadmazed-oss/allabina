@@ -35,13 +35,12 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
     expect(hero).toContain("<Link className=\"btn-glass\" href={to('/presentation#equipe')}>")
     expect(hero).not.toContain('/simulateur')
     expect(hero).not.toContain('/choix')
-    // الطريق: قسم التصميم «من فكرتك… إلى دارك» تحت (خطواته السبعة متاعو، 06/12/2026) ويوفى بـ«ابدأ مشروعك»؛
-    // و«ابدأ مشروعك» نفسها تبقى في أربع خطوات
+    // الطريق «من فكرتك… إلى دارك» تنحّى من الصفحة الأولى (صاحب المشروع 08/12/2026): الخطوات السبعة في
+    // /comment-ca-marche («كيف تشتغل» في الرأس)؛ و«ابدأ مشروعك» نفسها تبقى في أربع خطوات
     const middle = read('components/ds/home/HomeMiddle.tsx')
-    const road = middle.slice(middle.indexOf('export function HomeJourney'))
-    expect(HOME).toContain('<HomeJourney locale={locale} />')
-    expect(road).toContain('<Link className="btn-hero magnetic" href={`/${locale}/commencer`}>')
-    expect(road).not.toMatch(/\/simulateur|\/choix/)
+    expect(HOME).not.toContain('HomeJourney')
+    expect(middle).not.toContain('export function HomeJourney')
+    expect(HEADER).toContain("to('/comment-ca-marche')")
     for (const dict of [ar, fr]) expect(dict.journey.trail.length).toBe(4)
   })
 
