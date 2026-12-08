@@ -97,11 +97,20 @@ export function NotificationCenter({
   // ما يخصّ الصفحة اللي هو فيها: جا وشاف ← مقروء
   const here = items.filter((x) => !isRead(x) && x.href !== null && pagePath(x.href) === pathname).map((x) => x.id)
   const hereKey = here.join(',')
+  // 08/12/2026 (V4, the manager's real test): what this window already showed in this visit. The list changing after
+  // that (one of them read, or a new one coming) never opens it again for these: tapping a notification left the
+  // window open on top of its page, because the others it had just shown still counted as new here.
+  const [shown, setShown] = useState<readonly number[]>([])
   // الجدد اللي ما طلعوش في النافذة قبل (وموش متاع هذه الصفحة)
-  const freshKey = items
+  const fresh = items
     .filter((x) => !x.seen && !isRead(x) && !here.includes(x.id))
-    .map((x) => x.id)
-    .join(',')
+    .filter((x) => !shown.includes(x.id))
+  const freshKey = fresh.map((x) => x.id).join(',')
+  // the window opens by itself only on the first look of a visit (opening the platform: owner 21/11 and 29/11). A new
+  // one coming later while the admin works only rings: the count, and one short line at the bottom (tap = the window)
+  const firstLook = useRef(true)
+  const [toast, setToast] = useState<{ text: string; ids: string } | null>(null)
+  const toastText = fresh[0]?.text ?? ''
 
   // الجرس يقرا نفس الرقم
   useEffect(() => setBellCount(unread === fromServer ? null : unread), [unread, fromServer])
@@ -114,10 +123,25 @@ export function NotificationCenter({
   }, [hereKey, locale])
 
   useEffect(() => {
+    const first = firstLook.current
+    firstLook.current = false
     if (!freshKey || !ref.current || ref.current.open) return
+    setShown((s) => [...s, ...freshKey.split(',').map(Number)])
+    // mid-task: no window over the work; it stays «new» (not seen), so the next visit still shows it once
+    if (!first) {
+      setToast({ text: toastText, ids: freshKey })
+      return
+    }
     ref.current.showModal()
     for (const id of freshKey.split(',').map(Number)) post(locale, id, 'seen')
-  }, [freshKey, locale])
+  }, [freshKey, locale, toastText])
+
+  // the line goes by itself after 6 seconds
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
 
   const onOpen = (id: number) => {
     ref.current?.close()
@@ -125,90 +149,112 @@ export function NotificationCenter({
   }
 
   return (
-    <dialog
-      id={DIALOG}
-      ref={ref}
-      aria-labelledby={`${DIALOG}-title`}
-      // التصميم (الدفعة 5): نافذة بيضاء بزوايا 26 وظلّ التصميم، العنوان بـReadex بجرس على قرص أصفر، والأسطر تصفار شويّة عند المرور
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[26px] border-0 bg-surface p-0 text-ink shadow-[0_0_0_1px_rgb(20_23_26/0.06),0_40px_80px_-28px_rgb(0_0_0/0.6)] backdrop:bg-ink/45"
-    >
-      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
-        <h2 id={`${DIALOG}-title`} className="display flex items-center gap-2.5 text-lg font-semibold text-ink">
-          <span className="grid size-9 place-items-center rounded-full bg-gold-light text-ink">
-            <Icon name="bell" className="size-[1.1rem]" />
-          </span>
-          {labels.title}
-          {unread > 0 && (
-            <span className="num rounded-full bg-ink px-2 text-xs font-bold text-gold-light" title={labels.unread}>
-              {unread}
+    <>
+      <dialog
+        id={DIALOG}
+        ref={ref}
+        aria-labelledby={`${DIALOG}-title`}
+        // التصميم (الدفعة 5): نافذة بيضاء بزوايا 26 وظلّ التصميم، العنوان بـReadex بجرس على قرص أصفر، والأسطر تصفار شويّة عند المرور
+        className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-[26px] border-0 bg-surface p-0 text-ink shadow-[0_0_0_1px_rgb(20_23_26/0.06),0_40px_80px_-28px_rgb(0_0_0/0.6)] backdrop:bg-ink/45"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5">
+          <h2 id={`${DIALOG}-title`} className="display flex items-center gap-2.5 text-lg font-semibold text-ink">
+            <span className="grid size-9 place-items-center rounded-full bg-gold-light text-ink">
+              <Icon name="bell" className="size-[1.1rem]" />
             </span>
-          )}
-        </h2>
-        <form method="dialog">
-          <button type="submit" aria-label={labels.close} className="grid size-11 cursor-pointer place-items-center rounded-full border-[1.5px] border-line text-ink hover:border-ink">
-            <Icon name="close" className="size-5" />
-          </button>
-        </form>
-      </div>
-
-      {items.length === 0 ? (
-        <p className="px-4 py-7 text-center text-sm text-muted">{labels.empty}</p>
-      ) : (
-        <ul id="notification-list" className="max-h-[60vh] overflow-y-auto">
-          {items.map((n) => {
-            const read = isRead(n)
-            const body = (
-              <>
-                <span className={`mt-2 size-2.5 shrink-0 rounded-full ${read ? 'bg-line' : 'bg-gold-light shadow-[0_0_0_3px_rgb(246_195_36/0.25)]'}`} aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className={`block text-sm leading-6 ${read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
-                    {n.text}
-                    {n.ref && <span className="num ms-1.5 rounded-full bg-ground px-1.5 py-px font-display text-xs font-medium text-ink-soft">{ltr(n.ref)}</span>}
-                  </span>
-                  <span className="text-xs text-faint">{formatDate(n.at)}</span>
-                </span>
-              </>
-            )
-            return (
-              <li key={n.id} className="border-b border-line last:border-b-0">
-                {n.href ? (
-                  <NotificationLink id={n.id} href={n.href} locale={locale} read={read} onOpen={onOpen} className="flex items-start gap-3 px-4 py-3 transition hover:bg-[#fbf5e4]">
-                    {body}
-                  </NotificationLink>
-                ) : (
-                  <div className="flex items-start gap-3 px-4 py-3">{body}</div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
-        {allHref ? (
-          <Link href={allHref} prefetch={false} onClick={() => ref.current?.close()} className="inline-flex min-h-11 items-center font-display text-sm font-medium text-ink underline decoration-gold-light decoration-2 underline-offset-[6px] hover:decoration-ink">
-            {labels.all}
-          </Link>
-        ) : (
-          <span />
-        )}
-        {unread > 0 && (
-          <form
-            action={markRead}
-            onSubmit={() => {
-              ref.current?.close()
-            }}
-          >
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="back" value={pathname} />
-            {/* «علّمهم مقروءين» يمسّ إشعارات هالفضاء برك (04/12/2026) */}
-            <input type="hidden" name="space" value={space} />
-            <button type="submit" className="min-h-11 cursor-pointer rounded-full border-[1.5px] border-ink/20 px-4 font-display text-sm font-medium text-ink hover:border-ink">
-              {labels.markRead}
+            {labels.title}
+            {unread > 0 && (
+              <span className="num rounded-full bg-ink px-2 text-xs font-bold text-gold-light" title={labels.unread}>
+                {unread}
+              </span>
+            )}
+          </h2>
+          <form method="dialog">
+            <button type="submit" aria-label={labels.close} className="grid size-11 cursor-pointer place-items-center rounded-full border-[1.5px] border-line text-ink hover:border-ink">
+              <Icon name="close" className="size-5" />
             </button>
           </form>
+        </div>
+
+        {items.length === 0 ? (
+          <p className="px-4 py-7 text-center text-sm text-muted">{labels.empty}</p>
+        ) : (
+          <ul id="notification-list" className="max-h-[60vh] overflow-y-auto">
+            {items.map((n) => {
+              const read = isRead(n)
+              const body = (
+                <>
+                  <span className={`mt-2 size-2.5 shrink-0 rounded-full ${read ? 'bg-line' : 'bg-gold-light shadow-[0_0_0_3px_rgb(246_195_36/0.25)]'}`} aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-sm leading-6 ${read ? 'text-ink-soft' : 'font-semibold text-ink'}`}>
+                      {n.text}
+                      {n.ref && <span className="num ms-1.5 rounded-full bg-ground px-1.5 py-px font-display text-xs font-medium text-ink-soft">{ltr(n.ref)}</span>}
+                    </span>
+                    <span className="text-xs text-faint">{formatDate(n.at)}</span>
+                  </span>
+                </>
+              )
+              return (
+                <li key={n.id} className="border-b border-line last:border-b-0">
+                  {n.href ? (
+                    <NotificationLink id={n.id} href={n.href} locale={locale} read={read} onOpen={onOpen} className="flex items-start gap-3 px-4 py-3 transition hover:bg-[#fbf5e4]">
+                      {body}
+                    </NotificationLink>
+                  ) : (
+                    <div className="flex items-start gap-3 px-4 py-3">{body}</div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
+          {allHref ? (
+            <Link href={allHref} prefetch={false} onClick={() => ref.current?.close()} className="inline-flex min-h-11 items-center font-display text-sm font-medium text-ink underline decoration-gold-light decoration-2 underline-offset-[6px] hover:decoration-ink">
+              {labels.all}
+            </Link>
+          ) : (
+            <span />
+          )}
+          {unread > 0 && (
+            <form
+              action={markRead}
+              onSubmit={() => {
+                ref.current?.close()
+              }}
+            >
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="back" value={pathname} />
+              {/* «علّمهم مقروءين» يمسّ إشعارات هالفضاء برك (04/12/2026) */}
+              <input type="hidden" name="space" value={space} />
+              <button type="submit" className="min-h-11 cursor-pointer rounded-full border-[1.5px] border-ink/20 px-4 font-display text-sm font-medium text-ink hover:border-ink">
+                {labels.markRead}
+              </button>
+            </form>
+          )}
+        </div>
+      </dialog>
+      {/* a new one while working: one line above the tab bar, tap = the window; it goes after 6 seconds */}
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 lg:bottom-6">
+        {toast ? (
+          <button
+            type="button"
+            id="notification-toast"
+            onClick={() => {
+              setToast(null)
+              ref.current?.showModal()
+              for (const id of toast.ids.split(',').map(Number)) post(locale, id, 'seen')
+            }}
+            className="pointer-events-auto mx-auto flex w-full max-w-md cursor-pointer items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-start text-sm text-white shadow-[0_18px_40px_-18px_rgb(0_0_0/0.6)]"
+          >
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gold-light text-ink" aria-hidden="true">
+              <Icon name="bell" className="size-4" />
+            </span>
+            <span className="line-clamp-2 min-w-0 flex-1">{toast.text}</span>
+          </button>
+        ) : null}
       </div>
-    </dialog>
+    </>
   )
 }
