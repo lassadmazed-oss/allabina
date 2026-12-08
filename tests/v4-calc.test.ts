@@ -126,10 +126,10 @@ describe('الصفحة /commencer/maison', () => {
     expect(read('app/[locale]/commencer/suite/page.tsx')).toContain('const target = await resumeFor(locale, session)')
     expect(HEADER.match(/href=\{to\('\/commencer\/maison'\)\}/g)).toHaveLength(2)
     expect(HEADER).not.toContain("href={to('/commencer')}")
-    // الواجهة رجعت كيما الموقع المنشور (صاحب المشروع 08/12/2026)، و«احسب داري» (?nouveau=1) أوّل سطر الأنواع تحت الزرّين
+    // الواجهة رجعت كيما الموقع المنشور (صاحب المشروع 08/12/2026)، والزرّ الذهبي نفسو «أحسب داري» (?nouveau=1)
     expect(TOP).not.toContain('hero-other')
     expect(TOP).toContain('const CALC_HREF = `/commencer/maison?${NEW_PROJECT_QUERY}`')
-    expect(TOP).toContain('<Link className="hk-item hk-calc" href={to(CALC_HREF)}>')
+    expect(TOP).toContain('<Link className="btn-hero magnetic" href={to(CALC_HREF)}>')
     // «مشاريعكم» رجعت في آخر الصفحة (08/12/2026): كرت «بناء دار» يحلّ الحاسبة ديما
     expect(TOP).toContain('href: to(`/commencer/maison?${NEW_PROJECT_QUERY}`),')
   })

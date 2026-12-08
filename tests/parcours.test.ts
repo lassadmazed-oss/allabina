@@ -59,9 +59,9 @@ describe('«ابدأ مشروعك» — عمومية، بلا حساب', () => {
     // أمر F (07/12/2026): «ابدأ مشروعك» ← /commencer/maison (يكمّل من وين وقف)؛ في الأولى «احسب داري» و«مشروع آخر» ← /commencer
     expect(header).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer/maison')}>")
     expect(header).toContain("<Link className=\"btn btn-primary\" href={to('/commencer/maison')}>\n              {L('ابدأ مشروعك', t.journey.title)}")
-    // صاحب المشروع 08/12/2026: الواجهة رجعت كيما الموقع المنشور، أوّل فعل فيها «احكيلنا على مشروعك» ← /commencer
-    expect(read('app/[locale]/page.tsx')).toContain('<HomeHero locale={locale} calc={t.v4public.calc.homeCta} />')
-    expect(read('components/ds/home/HomeTop.tsx')).toContain("<Link className=\"btn-hero magnetic\" href={to('/commencer')}>")
+    // صاحب المشروع 08/12/2026: أوّل فعل في الواجهة «أحسب داري» ← الحاسبة، مشروع جديد ديما (?nouveau=1)
+    expect(read('app/[locale]/page.tsx')).toContain('<HomeHero locale={locale} />')
+    expect(read('components/ds/home/HomeTop.tsx')).toContain('<Link className="btn-hero magnetic" href={to(CALC_HREF)}>')
     expect(START).not.toMatch(/requireCitizen|requireStaff|from\('housing_requests'\)/)
   })
 

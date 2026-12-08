@@ -4124,7 +4124,6 @@ export const fr: Dict = {
     heroTitle: 'On chiffre avant de',
     heroTitleHl: 'construire',
     heroBody: 'Le contrat est avec AL LABINA. Nous convenons avec vous des travaux et du coût ; dès que le chantier démarre, le responsable de projet de notre équipe suit l’exécution et vous dit où nous en sommes, jusqu’à la livraison.',
-    heroTalk: 'Parlez-nous de votre projet',
     heroTeam: 'Découvrir notre équipe',
     whoTitle: 'Avec qui traitez-vous ?',
     whoLines: ['L’équipe AL LABINA prépare votre devis et votre contrat.', 'Le responsable du chantier suit les travaux et répond à vos questions.'],

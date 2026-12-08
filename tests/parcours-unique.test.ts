@@ -28,10 +28,11 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
     // صاحب المشروع 08/12/2026: الواجهة رجعت كيما الموقع المنشور («احكيلنا على مشروعك» ← /commencer)، و«تعرّف على فريقنا»
     // يهبط لـ«مع شكون تتعامل؟» (#team) في آخر الصفحة
     const top = read('components/ds/home/HomeTop.tsx')
-    const hero = top.slice(top.indexOf('<div className="hero-ctas">'), top.indexOf('<nav className="hero-kinds"'))
+    // صاحب المشروع 08/12/2026 (بعد): الزرّ الذهبي «أحسب داري» ← الحاسبة (?nouveau=1)، وسطر الأنواع تنحّى
+    const hero = top.slice(top.indexOf('<div className="hero-ctas">'), top.indexOf('<div className="hero-slides"'))
     expect(hero.length).toBeGreaterThan(100)
-    expect(hero).toContain("<Link className=\"btn-hero magnetic\" href={to('/commencer')}>")
-    expect(hero.split('<Link ').length - 1).toBe(1) // «احكيلنا على مشروعك»؛ «تعرّف على فريقنا» رابط في نفس الصفحة
+    expect(hero).toContain('<Link className="btn-hero magnetic" href={to(CALC_HREF)}>')
+    expect(hero.split('<Link ').length - 1).toBe(1) // «أحسب داري»؛ «تعرّف على فريقنا» رابط في نفس الصفحة
     expect(hero.match(/btn-hero/g)).toHaveLength(1)
     expect(hero).toContain('<a className="btn-glass" href="#team">')
     expect(hero).not.toContain('/simulateur')

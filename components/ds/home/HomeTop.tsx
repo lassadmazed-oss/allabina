@@ -30,27 +30,17 @@ const set = (name: string, widths: number[], ext: 'avif' | 'webp') => widths.map
 export const HERO_SIZES = '(max-width: 640px) 160vw, 100vw'
 export const HERO_AVIF = set('chantier-hero', [640, 960, 1440, 2000], 'avif')
 
-/**
- * أنواع المشاريع تحت زرّين الواجهة (صاحب المشروع 08/12/2026: سطر صغير هنا وصفحة كاملة /projets؛ «مشاريعكم»
- * رجعت في آخر الصفحة الأولى، بعد منتوجات الشركاء). كلّ نوع يحلّ بدايتو مباشرة، كيما بطاقات /commencer: المحسوبة للمحاكي، واللي على
- * البلان لمعالج /commencer?type=. الدار = «احسب داري» (الحاسبة)، أوّل السطر (صاحب المشروع 08/12: «Yes, add it»).
- */
+/** الحاسبة، مشروع جديد ديما (?nouveau=1): الزرّ الذهبي في الواجهة، وكرت «بناء دار» في «مشاريعكم» */
 const CALC_HREF = `/commencer/maison?${NEW_PROJECT_QUERY}`
-const KINDS: { key: string; ic: string; ar: string; fr: string; href: string }[] = [
-  { key: 'immeuble', ic: 'blueprint', ar: 'عمارة', fr: 'Immeuble', href: '/commencer?type=immeuble' },
-  { key: 'amenagement', ic: 'shop', ar: 'محلّ', fr: 'Local', href: '/simulateur?kind=amenagement' },
-  { key: 'cloture', ic: 'wall', ar: 'سور', fr: 'Clôture', href: '/simulateur?kind=cloture' },
-  { key: 'extension', ic: 'extension', ar: 'توسعة', fr: 'Extension', href: '/commencer?type=extension' },
-  { key: 'usine', ic: 'factory', ar: 'مصنع', fr: 'Usine', href: '/commencer?type=usine' },
-  { key: 'existant', ic: 'paint', ar: 'تكميل وتجديد', fr: 'Achever, rénover', href: '/commencer?type=existant' },
-]
 
 /**
- * الواجهة كيما في الموقع المنشور (6ffcbfb7): السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، «احكيلنا على مشروعك» و«تعرّف
- * على فريقنا»، الصور الخمسة والشارات الثلاثة. صاحب المشروع 08/12/2026 («get this back»): رجّعها كيما كانت، وأمر F
+ * الواجهة كيما في الموقع المنشور (6ffcbfb7): السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، الزرّ الذهبي و«تعرّف على
+ * فريقنا»، الصور الخمسة والشارات الثلاثة. صاحب المشروع 08/12/2026 («get this back»): رجّعها كيما كانت، وأمر F
  * (07/12: «احسب داري» و«مشروع آخر» في الواجهة، والباقي في HomeIntro قبل «فريقنا») تنحّى من الصفحة الأولى.
+ * صاحب المشروع 08/12/2026 (بعد): الزرّ الذهبي ولّى «أحسب داري» (بكتبتو، بالهمزة) ويحلّ الحاسبة، وسطر أنواع المشاريع اللي
+ * كان تحت الزرّين تنحّى — الأنواع الكلّ في /projets، وكرت «مشاريعكم» في الصفحة الأولى يحلّها.
  */
-export function HomeHero({ locale, calc }: { locale: Locale; calc: string }) {
+export function HomeHero({ locale }: { locale: Locale }) {
   const L = pick(locale)
   const to = (p: string) => `/${locale}${p}`
   const n = SLIDES.length
@@ -127,8 +117,8 @@ export function HomeHero({ locale, calc }: { locale: Locale; calc: string }) {
               )}
             </p>
             <div className="hero-ctas">
-              <Link className="btn-hero magnetic" href={to('/commencer')}>
-                <span>{L('احكيلنا على مشروعك', 'Parlez-nous de votre projet')}</span>
+              <Link className="btn-hero magnetic" href={to(CALC_HREF)}>
+                <span>{L('أحسب داري', 'Calculer ma maison')}</span>
                 {ARROW_SWAP}
               </Link>
               {/* «مع شكون تتعامل؟» رجعت في آخر الصفحة الأولى (صاحب المشروع 08/12/2026): الزرّ يهبط ليها كيما في الموقع */}
@@ -136,28 +126,6 @@ export function HomeHero({ locale, calc }: { locale: Locale; calc: string }) {
                 {L('تعرّف على فريقنا', 'Découvrir notre équipe')}
               </a>
             </div>
-            <nav className="hero-kinds" aria-label={L('أنواع المشاريع', 'Types de projets')}>
-              <ul className="hk-list">
-                <li>
-                  <Link className="hk-item hk-calc" href={to(CALC_HREF)}>
-                    <Ic3d name="calculator" size={24} eager />
-                    {calc}
-                  </Link>
-                </li>
-                {KINDS.map((k) => (
-                  <li key={k.key}>
-                    <Link className="hk-item" href={to(k.href)}>
-                      <Ic3d name={k.ic} size={24} eager />
-                      {L(k.ar, k.fr)}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Link className="hk-all" href={to('/projets')}>
-                {L('كلّ أنواع المشاريع', 'Tous les projets')}
-                <Ico id="arrow" className="i" />
-              </Link>
-            </nav>
 
             <div className="hero-slides" role="group" aria-label={L('صور من الورشة', 'Photos du chantier')}>
               <p className="hs-count" aria-hidden="true">

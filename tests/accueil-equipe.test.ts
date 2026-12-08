@@ -38,14 +38,15 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     // الشعار في الواجهة (05/12/2026، سيف: «نحسبوها قبل ما نبنيوها. دونك هي اللي نخليوها في بلاصه تتعاقد مع اللبنه»)
     expect(`${a.heroTitle} ${a.heroTitleHl}.`).toBe('نحسبوها قبل ما نبنيوها.')
     expect(plain(a.heroBody)).toBe(plain('العقد مع اللبنة. نتّفقوا معاك على الأشغال والكلفة، وكي تبدأ الورشة، مسؤول المشروع من فريقنا يتابع التنفيذ ويعلّمك وين وصلنا حتى التسليم.'))
-    expect(a.heroTalk).toBe('احكيلنا على مشروعك')
+    // صاحب المشروع 08/12/2026: الزرّ الذهبي ولّى «أحسب داري» (مكتوب في الواجهة)، و«احكيلنا على مشروعك» ما عادش
+    expect(a).not.toHaveProperty('heroTalk')
     expect(a.heroTeam).toBe('تعرّف على فريقنا')
     expect(a.whoTitle).toBe('مع شكون تتعامل؟')
     expect(a.whoLines.map(plain)).toEqual([plain('فريق اللبنة يحضّرلك الديفي والعقد.'), plain('مسؤول الورشة يتابع الأشغال ويجاوبك على أسئلتك.')])
   })
 
   it('الفرنسية تحمل نفس المفاتيح ونفس عدد الأسطر', () => {
-    const keys = ['heroKind', 'heroTitle', 'heroTitleHl', 'heroBody', 'heroTalk', 'heroTeam', 'whoTitle', 'teamTitle', 'teamPhotoAlt'] as const
+    const keys = ['heroKind', 'heroTitle', 'heroTitleHl', 'heroBody', 'heroTeam', 'whoTitle', 'teamTitle', 'teamPhotoAlt'] as const
     for (const key of keys) expect(fr.accueil[key].length, key).toBeGreaterThan(3)
     expect(fr.accueil.whoLines).toHaveLength(2)
     expect(`${fr.accueil.heroTitle} ${fr.accueil.heroTitleHl}.`).toBe('On chiffre avant de construire.')
@@ -55,55 +56,33 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
   // صاحب المشروع 08/12/2026 («get this back»): الواجهة رجعت كيما الموقع المنشور (6ffcbfb7)، وHomeIntro (أمر F) تنحّى
   it('الواجهة كيما التصميم: السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، فعلان، ثمّ صور الورشة والشارات', () => {
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
-    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to('/commencer')}>", "'احكيلنا على مشروعك'", '<a className="btn-glass" href="#team">', "'تعرّف على فريقنا'", '<div className="hero-slides"', '<ul className="hero-badges">', "ar: 'شريك تثق فيه'", "ar: 'احترام الآجال'", "ar: 'جودة مضمونة'"]
+    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to(CALC_HREF)}>", "'أحسب داري'", '<a className="btn-glass" href="#team">', "'تعرّف على فريقنا'", '<div className="hero-slides"', '<ul className="hero-badges">', "ar: 'شريك تثق فيه'", "ar: 'احترام الآجال'", "ar: 'جودة مضمونة'"]
     const at = order.map((piece) => hero.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)
     // ما يتعاود حتّى شيء: لا HomeIntro ولا «مشروع آخر»، و«احسب داري» موش زرّ ثالث جنب الزرّين. صاحب المشروع 08/12/2026
-    // («Yes, add it»): «احسب داري» يرجع، صغير، أوّل سطر الأنواع تحت الزرّين (نفس الكلمة calc.homeCta)
+    // (بعد): الزرّ الذهبي نفسو ولّى «أحسب داري» ← الحاسبة، بكتبة صاحب المشروع (بالهمزة) وبالفرنسي «Calculer ma maison»
     expect(TOP).not.toContain('export function HomeIntro')
     expect(HOME).not.toContain('HomeIntro')
     expect(hero).not.toMatch(/hero-other|hero-ctas--calc|words\./)
-    const ctas = hero.slice(hero.indexOf('<div className="hero-ctas">'), hero.indexOf('<nav className="hero-kinds"'))
-    expect(ctas).not.toContain('calc')
-    expect(HOME).toContain('<HomeHero locale={locale} calc={t.v4public.calc.homeCta} />')
+    const ctas = hero.slice(hero.indexOf('<div className="hero-ctas">'), hero.indexOf('<div className="hero-slides"'))
+    expect(ctas.match(/btn-hero/g)).toHaveLength(1)
+    expect(ctas).toContain("{L('أحسب داري', 'Calculer ma maison')}")
+    expect(HOME).toContain('<HomeHero locale={locale} />')
     // لا موّرد ولا نموذج في أوّل شاشة
     expect(hero).not.toMatch(/AdShowcase|HomePartners|\/partenaires|\/modeles|featured/)
   })
 
-  // صاحب المشروع 08/12/2026: «مشاريعكم» تنحّى؛ سطر صغير تحت الزرّين، كلّ نوع لبدايتو، و«كلّ أنواع المشاريع» ← /projets
-  it('سطر الأنواع تحت الزرّين: «احسب داري» أوّلو، الستّة الأخرين كلّ واحد لبدايتو، و«كلّ أنواع المشاريع» في آخرو', () => {
+  // صاحب المشروع 08/12/2026: سطر الأنواع اللي كان تحت الزرّين (و«احسب داري» أوّلو) تنحّى؛ الأنواع الكلّ في /projets،
+  // وكرت «مشاريعكم» الرابع يحلّها
+  it('بلا سطر الأنواع تحت الزرّين: لا في الواجهة، لا في الـCSS، لا في runtime.ts', () => {
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
-    const row = hero.slice(hero.indexOf('<nav className="hero-kinds"'), hero.indexOf('</nav>'))
-    expect(hero.indexOf('<div className="hero-ctas">')).toBeLessThan(hero.indexOf('<nav className="hero-kinds"'))
-    expect(hero.indexOf('</nav>')).toBeLessThan(hero.indexOf('<div className="hero-slides"'))
-    expect(row.indexOf('<Link className="hk-item hk-calc" href={to(CALC_HREF)}>')).toBeGreaterThan(-1)
-    expect(row.indexOf('<Link className="hk-item hk-calc" href={to(CALC_HREF)}>')).toBeLessThan(row.indexOf('{KINDS.map('))
-    expect(row).toContain('<Ic3d name="calculator" size={24} eager />')
+    expect(hero).not.toMatch(/hero-kinds|hk-list|hk-item|hk-calc|hk-all|KINDS\.map|كلّ أنواع المشاريع/)
+    expect(TOP).not.toContain('const KINDS')
     expect(TOP).toContain('const CALC_HREF = `/commencer/maison?${NEW_PROJECT_QUERY}`')
-    expect(row).toContain('<Link className="hk-item" href={to(k.href)}>')
-    expect(row).toContain("<Link className=\"hk-all\" href={to('/projets')}>")
-    expect(row).toContain("{L('كلّ أنواع المشاريع', 'Tous les projets')}")
-    const kinds = TOP.slice(TOP.indexOf('const KINDS'), TOP.indexOf('export function HomeHero'))
-    expect([...kinds.matchAll(/href: [`'](\/[^`']+)[`']/g)].map((x) => x[1])).toEqual([
-      '/commencer?type=immeuble',
-      '/simulateur?kind=amenagement',
-      '/simulateur?kind=cloture',
-      '/commencer?type=extension',
-      '/commencer?type=usine',
-      '/commencer?type=existant',
-    ])
-    // الحاسوب (≥ 1100، المدير 08/12/2026): بلا بطاقة مقصوصة، والروليت يحرّك السطر؛ التليفون يقعد بالسحب والتضبيب
-    const RUNTIME = read('lib/ds/runtime.ts')
-    const behaviour = RUNTIME.slice(RUNTIME.indexOf("const kindsRow = $('.hk-list')"), RUNTIME.indexOf('/* ---------- ribbons'))
-    expect(behaviour).toContain("window.matchMedia('(min-width: 1100px)')")
-    expect(behaviour).toContain("li.classList.toggle('is-cut', wide.matches && (r.left < box.left - 1 || r.right > box.right + 1))")
-    expect(behaviour).toContain("kindsRow.addEventListener('wheel', (e) => {")
-    expect(behaviour).toContain('}, L({ passive: false }))')
-    expect(behaviour).toContain('if (Math.abs(next - pos) < 2) return;') // في الطرف، الصفحة هي اللي تتحرّك
+    expect(read('lib/ds/runtime.ts')).not.toMatch(/kindsRow|\.hk-list/)
     const CSS = read('styles/ds-v4.css')
-    const desk = CSS.slice(CSS.indexOf('@media (min-width: 1100px) {\n  :where(.ds) .hk-list'))
-    expect(desk).toContain(':where(.ds) .hk-list > li.is-cut { opacity: 0; pointer-events: none; }')
+    expect(CSS).not.toMatch(/hero-kinds|\.hk-(list|item|calc|all)/)
     // صاحب المشروع 08/12/2026 («get them back but put them in the bottom»): «مشاريعكم» رجعت، في آخر الصفحة
     expect(TOP).toContain('export function HomeProjects')
     expect(HOME).toContain('<HomeProjects locale={locale} />')
