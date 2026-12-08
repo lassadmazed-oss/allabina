@@ -121,16 +121,18 @@ describe('الصفحة /commencer/maison', () => {
     expect(PAGE).toContain('inline={gated}')
   })
 
-  it('«ابدأ مشروعك» يكمّل من وين وقف؛ «احسب داري» (?nouveau=1) والأجوبة في الرابط: الحاسبة ديما', () => {
-    expect(PAGE).toMatch(/if \(!asked && !editing && one\(sp\.nouveau\) !== '1'\) \{\s+const target = await resumeFor\(locale, session\)\s+if \(target\) redirect\(target\)/)
+  // صاحب المشروع 08/12/2026 («where is the simulator…», «Yes, same simulator»): البداية = المحاكي الكامل، موش فورمولار
+  // الثلاثة أسئلة. «ابدأ مشروعك» يقعد يكمّل من وين وقف؛ روابط التقدير القديمة (الأجوبة في الرابط) و«بدّل» يخدمو.
+  it('«ابدأ مشروعك» يكمّل من وين وقف، وإلّا المحاكي الكامل؛ ?nouveau=1 = المحاكي ديما؛ «أحسب داري» = المحاكي', () => {
+    expect(PAGE).toMatch(/if \(!asked && !editing\) \{[\s\S]*?const target = one\(sp\.nouveau\) !== '1' \? await resumeFor\(locale, session\) : null\s+if \(target\) redirect\(target\)/)
+    expect(PAGE).toContain('redirect(`/${locale}/simulateur?kind=construction`)')
     expect(read('app/[locale]/commencer/suite/page.tsx')).toContain('const target = await resumeFor(locale, session)')
     expect(HEADER.match(/href=\{to\('\/commencer\/maison'\)\}/g)).toHaveLength(2)
     expect(HEADER).not.toContain("href={to('/commencer')}")
-    // الواجهة رجعت كيما الموقع المنشور (صاحب المشروع 08/12/2026)، والزرّ الذهبي نفسو «أحسب داري» (?nouveau=1)
     expect(TOP).not.toContain('hero-other')
-    expect(TOP).toContain('const CALC_HREF = `/commencer/maison?${NEW_PROJECT_QUERY}`')
+    expect(TOP).toContain("const CALC_HREF = '/simulateur?kind=construction'")
     expect(TOP).toContain('<Link className="btn-hero magnetic" href={to(CALC_HREF)}>')
-    // «مشاريعكم» رجعت في آخر الصفحة (08/12/2026): كرت «بناء دار» يحلّ الحاسبة ديما
+    // كرت «بناء دار» في «مشاريعكم»: ?nouveau=1 → المحاكي
     expect(TOP).toContain('href: to(`/commencer/maison?${NEW_PROJECT_QUERY}`),')
   })
 })

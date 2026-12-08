@@ -76,9 +76,14 @@ export default async function HouseCalcPage({ params, searchParams }: { params: 
   const stages = readyStages(config, config.settings.published, hasiba)
   const asked = ['type', 'area', 'floors'].every((k) => one(sp[k]) !== '')
   const editing = one(sp.edit) === '1'
-  if (!asked && !editing && one(sp.nouveau) !== '1') {
-    const target = await resumeFor(locale, session)
+  if (!asked && !editing) {
+    // اللي عندو مشروع بداه يكمّل من وين وقف (كيما قبل)؛ ?nouveau=1 = بداية جديدة ديما
+    const target = one(sp.nouveau) !== '1' ? await resumeFor(locale, session) : null
     if (target) redirect(target)
+    // صاحب المشروع 08/12/2026 («Yes, same simulator»): البداية = المحاكي الكامل (كلّ الأسئلة والتقدير على الجنب)،
+    // موش فورمولار الثلاثة أسئلة. «ابدأ مشروعك» في الرأس، كرت «بناء دار» و/projets يوصلو الكلّ لهنا.
+    // روابط التقدير القديمة (type/area/floors) و«بدّل» (edit=1) يقعدو يخدمو.
+    redirect(`/${locale}/simulateur?kind=construction`)
   }
 
   // نفس المدخلات اللي تتبعث (estimateInputs): الرقم هنا = الرقم في المطلب
