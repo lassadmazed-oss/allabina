@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import ClientHome from '@/components/espaces/client/ClientHome'
 import DevisView from '@/components/espaces/client/DevisView'
 import OfferView from '@/components/espaces/client/OfferView'
+import SendView, { type SendViewProps } from '@/components/espaces/client/SendView'
 import { houseImage } from '@/components/espaces/homes'
 import SpaceFrame, { type Door } from '@/components/espaces/SpaceFrame'
 import PartnerHome from '@/components/espaces/partner/PartnerHome'
@@ -28,9 +29,11 @@ const IMG = {
  * - `?p=client` (`&at=site`): «مشروعي».
  * - `?p=offer` (`&etape=accepter`): the client's quote, the answer in a sheet (`OfferView`);
  * - `?p=devis`: «الديفي والعقد», the same answer sheets (`DevisView`).
+ * - `?p=send` (`&k=guided|house|cloture|amenagement|immeuble|kinds`, `&wanted_start=2027-03`): «ابعثلنا» (`SendView`), only
+ *   what is missing; `guided` = from «ابدأ مشروعك» (the house, the governorate and the month are known).
  * 404 everywhere but `next dev`. Shots: MOCK-F-*.
  */
-export default async function OrderFMock({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; at?: string; lead?: string; nouvelles?: string; etape?: string; multi?: string }> }) {
+export default async function OrderFMock({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; at?: string; lead?: string; nouvelles?: string; etape?: string; multi?: string; k?: string; wanted_start?: string }> }) {
   if (process.env.NODE_ENV !== 'development') notFound()
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -84,6 +87,69 @@ export default async function OrderFMock({ params, searchParams }: { params: Pro
     return (
       <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={`${base}?p=client`} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={clientDoors(`${base}?p=offer`)} spaces={spacesOf('client')} lean>
         <OfferView locale={locale} t={t} {...sampleSheets} answerable step={step} note={null} />
+      </SpaceFrame>
+    )
+  }
+
+  if (sp.p === 'send') {
+    // «ابعثلنا» (SendView), order F: one known line + «بدّل», then only what is missing; the rest under «زيد تفاصيل»
+    const k = sp.k ?? 'guided'
+    const kind: SendViewProps['kind'] = k === 'kinds' ? null : k === 'guided' || k === 'house' ? 'construction' : k === 'cloture' || k === 'amenagement' || k === 'immeuble' ? k : 'construction'
+    const guided = k === 'guided'
+    const send = `${base}?p=send`
+    const view: SendViewProps = {
+      locale,
+      t,
+      page: send,
+      base,
+      kind,
+      title: kind === null ? t.nav.newRequest : guided ? t.journey.sendTitle : kind === 'immeuble' ? `${t.nav.newRequest} · ${t.works.planKinds.immeuble}` : `${t.nav.newRequest} · ${t.works.kinds[kind]}`,
+      // from «ابدأ مشروعك» the month comes in the link; elsewhere only when `&wanted_start=` is given
+      sp: { wanted_start: sp.wanted_start ?? (guided ? '2027-03' : undefined) },
+      recap: guided
+        ? {
+            house: { type: 'maison', area: 180, floors: 2, method: L('ياجور', 'Brique'), stage: 'gros_oeuvre' },
+            estimate: { low: 214000, high: 236500 },
+            picks: { lines: [], total: 0, left: 0 },
+            change: `${send}&k=house`,
+            journey: { project: '#', data: '#', estimate: '#', choices: null },
+          }
+        : null,
+      draft: false,
+      hidden: guided ? [['from_estimate', '1'], ['type', 'maison'], ['area', '180'], ['floors', '2'], ['stage', 'gros_oeuvre']] : [],
+      attached: {},
+      values: {
+        gov: guided || k === 'cloture' || k === 'amenagement' ? '61' : '',
+        city: '',
+        budget: '',
+        note: '',
+        type: 'maison',
+        area: '',
+        ml: k === 'cloture' ? '40' : '',
+        space: 'cafe',
+        surface: k === 'amenagement' ? '90' : '',
+        floors: '',
+        plan: '',
+        architect: '',
+      },
+      sizeKnown: k === 'cloture' || k === 'amenagement',
+      governorates: [
+        { code: '11', label: L('تونس', 'Tunis') },
+        { code: '21', label: L('نابل', 'Nabeul') },
+        { code: '51', label: L('سوسة', 'Sousse') },
+        { code: '52', label: L('المنستير', 'Monastir') },
+        { code: '61', label: L('صفاقس', 'Sfax') },
+        { code: '82', label: L('مدنين', 'Médenine') },
+      ],
+      architects: [
+        { supplier_id: '00000000-0000-4000-8000-0000000000a1', company_name: L('مكتب ليلى للهندسة', 'Atelier Leila Architecture') },
+        { supplier_id: '00000000-0000-4000-8000-0000000000a2', company_name: L('بيت ودار', 'Bayt & Dar') },
+      ],
+      contact: { name: L('أمين بن صالح', 'Amine Ben Salah'), phone: '29000001' },
+    }
+    return (
+      <SpaceFrame locale={locale} t={t} space="client" spaceLabel={t.nav.citizenSpace} home={`${base}?p=client`} userName={L('أمين بن صالح', 'Amine Ben Salah')} doors={clientDoors(send)} spaces={spacesOf('client')} lean>
+        <SendView {...view} />
       </SpaceFrame>
     )
   }

@@ -215,7 +215,7 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
     <Sheet id={`${formId}-known`} title={s.knownTitle} closeLabel={f.close}>
       <div className="grid gap-4">
         {fields}
-        <SheetClose target={`${formId}-known`} className="es-btn es-btn-dark es-btn-block">
+        <SheetClose target={`${formId}-known`} className="es-btn es-btn-ink es-btn-block">
           {s.done}
         </SheetClose>
       </div>

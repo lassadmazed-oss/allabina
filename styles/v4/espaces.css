@@ -516,3 +516,15 @@ button.es-row:hover { border-color: var(--ink); }
 .es-chip-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 99px; background: var(--bad); box-shadow: 0 0 0 2px var(--ink); }
 .es-sheet .es-spaces.is-big { display: grid; gap: 8px; }
 .es-sheet .es-spaces.is-big a { min-height: 52px; justify-content: space-between; padding-inline: 16px; border-radius: 14px; font-size: .95rem; }
+
+/* «ابعثلنا» (owner, 07/12/2026: "Yes, only what's missing"): what we know on ONE line with «بدّل» at its end; the
+   rare fields folded under «زيد تفاصيل», a quiet line that opens in place */
+.es-known { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: .9rem; line-height: 1.5; }
+.es-known b { flex: 1 1 14em; min-width: 0; font-family: var(--head); font-weight: 600; }
+.es-known-change { flex-shrink: 0; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--paper); color: var(--ink); font: 600 .82rem var(--head); cursor: pointer; }
+.es-known-change:hover { border-color: var(--ink); }
+.es-more-fields { border-top: 1px dashed var(--line); padding-top: 6px; }
+.es-more-fields > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; list-style: none; cursor: pointer; font: 600 .88rem var(--head); color: var(--ink); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; }
+.es-more-fields > summary::-webkit-details-marker { display: none; }
+.es-more-fields > summary::after { content: "+"; font-weight: 700; }
+.es-more-fields[open] > summary::after { content: "−"; }
