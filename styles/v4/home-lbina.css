@@ -2,7 +2,10 @@
    Built on the design's .lb / .lb-intro parts (styles/ds/style.css, synced, not edited here); only the layout is new.
    The section starts on white (where the projects end) and ends on #FFFCF4 (where «مراحل الأشغال» starts). */
 
-:where(.ds) .lbs { background: linear-gradient(180deg, #FFFFFF 0%, #FFFCF4 22%, #FBF5E6 70%, #FFFCF4 100%); }
+/* `.lb.lbs` / `.lb-photo.lbs-photo`: one class more than the design's rules, so they win whatever file loads first.
+   The bottom padding = the sun ring's half (its --sun size in style.css) + a gap: the ring sits under the button,
+   never on it (in Arabic the button is on the ring's side). */
+:where(.ds) .lb.lbs { padding-bottom: calc(min(13vw, 190px) + 40px); background: linear-gradient(180deg, #FFFFFF 0%, #FFFCF4 22%, #FBF5E6 70%, #FFFCF4 100%); }
 :where(.ds) .lbs .lb-sun { bottom: calc(var(--sun) * -1); }
 
 /* desktop: the words on one side, the house photo on the other (as tall as the words) */
@@ -12,8 +15,8 @@
   grid-template-areas: ". photo" "head photo" "points photo" "cta photo" ". photo";
 }
 :where(.ds) .lbs-head { grid-area: head; }
-:where(.ds) .lbs-photo { grid-area: photo; align-self: stretch; aspect-ratio: auto; min-height: 440px; }
-:where(.ds) .lbs-photo picture { display: block; height: 100%; }
+:where(.ds) .lb-photo.lbs-photo { grid-area: photo; align-self: stretch; aspect-ratio: auto; min-height: 440px; }
+:where(.ds) .lb-photo.lbs-photo picture { display: block; height: 100%; }
 :where(.ds) .lbs-points { grid-area: points; }
 :where(.ds) .lbs-cta { grid-area: cta; justify-self: start; }
 
@@ -34,11 +37,13 @@
 /* tablets and phones: title, photo, the 3 points, the button */
 @media (max-width: 1100px) {
   :where(.ds) .lbs-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "head" "photo" "points" "cta"; max-width: 640px; margin-inline: auto; }
-  :where(.ds) .lbs-photo { align-self: auto; min-height: 0; aspect-ratio: 16 / 9; margin-top: 32px; }
+  :where(.ds) .lb.lbs { padding-bottom: calc(min(13vw, 190px) + 32px); }
+  :where(.ds) .lb-photo.lbs-photo { align-self: auto; min-height: 0; aspect-ratio: 16 / 9; margin-top: 32px; }
   :where(.ds) .lbs-points { max-width: none; }
 }
 @media (max-width: 640px) {
-  :where(.ds) .lbs-photo { aspect-ratio: 16 / 10; margin-top: 26px; }
+  :where(.ds) .lb.lbs { padding-bottom: calc(22vw + 28px); }
+  :where(.ds) .lb-photo.lbs-photo { aspect-ratio: 16 / 10; margin-top: 26px; }
   :where(.ds) .lbs-points { margin-top: 22px; padding: 4px 14px; border-radius: 20px; }
   :where(.ds) .lbs-points li { gap: 12px; padding: 10px 0; }
   :where(.ds) .lbs-ic { width: 46px; height: 46px; padding: 5px; }
