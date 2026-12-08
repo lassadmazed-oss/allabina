@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { createClient } from '@supabase/supabase-js'
 import { clientOptions } from '../scripts/lib/auth-user.mjs'
 import { SUBJECTS } from './subjects.mjs'
+import { CONTEXT, HIDE_ALWAYS, makeShooter } from './shoot-lib.mjs'
 
 const TOOLS = process.env.VIDEO_TOOLS
 if (!TOOLS) throw new Error('VIDEO_TOOLS: folder holding node_modules/playwright-core')
@@ -46,69 +47,27 @@ if (draft) {
 must(await db.from('partner_leads').delete().eq('supplier_id', partner.id), 'reset leads')
 
 const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--lang=ar'] })
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'ar-TN' })
-// مؤشّر أدوات التطوير («N») لا يظهر في الفيديو
-await context.addInitScript(() => {
+const context = await browser.newContext(CONTEXT)
+await context.addInitScript((css) => {
   document.addEventListener('DOMContentLoaded', () => {
     const st = document.createElement('style')
-    st.textContent = 'nextjs-portal{display:none!important}'
+    st.textContent = css
     document.head.append(st)
   })
-})
+}, HIDE_ALWAYS)
 const page = await context.newPage()
 const manifest = { subject: key, partner: partner.ref, shots: {} }
+const { settle, shoot } = makeShooter(page, out, manifest)
 
-async function settle() {
-  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
-  // الصور «lazy» تحت الشاشة لا تُحمَّل وحدها: تُفرض، ولا ننتظر أكثر من 8 ثوانٍ
-  await page.evaluate(async () => {
-    await document.fonts.ready
-    for (const i of document.images) i.loading = 'eager'
-    const all = Promise.all([...document.images].map((i) => (i.complete ? 0 : new Promise((r) => { i.addEventListener('load', r); i.addEventListener('error', r) }))))
-    await Promise.race([all, new Promise((r) => setTimeout(r, 8000))])
-  })
-  await page.waitForTimeout(400)
-}
-
-/** marks: [[اسم، محدِّد CSS، نصّ يحتويه (اختياري)]] — مواضع تُبرَز في الفيديو، بإحداثيات الصفحة */
-async function shoot(name, { marks = [], full = true } = {}) {
-  await settle()
-  const meta = await page.evaluate((marks) => {
-    const header = document.querySelector('header.app-bar')
-    const tab = document.querySelector('[data-tabbar]')
-    // أصغر عنصر يطابق (البطاقة لا الصفحة كلّها)، بارتفاع 30 على الأقلّ
-    const find = (sel, text) =>
-      [...document.querySelectorAll(sel)]
-        .filter((el) => (!text || el.textContent.includes(text)) && el.getBoundingClientRect().height >= 30)
-        .sort((a, b) => a.getBoundingClientRect().width * a.getBoundingClientRect().height - b.getBoundingClientRect().width * b.getBoundingClientRect().height)[0]
-    const rect = (el) => {
-      const r = el.getBoundingClientRect()
-      return { x: r.x, y: r.y + window.scrollY, w: r.width, h: r.height }
-    }
-    const out = {}
-    for (const [k, sel, text] of marks) {
-      const el = find(sel, text)
-      out[k] = el ? rect(el) : null
-    }
-    return {
-      top: header ? header.getBoundingClientRect().height : 0,
-      bottom: tab && getComputedStyle(tab).display !== 'none' ? tab.getBoundingClientRect().height : 0,
-      docHeight: document.documentElement.scrollHeight,
-      marks: out,
-    }
-  }, marks)
-  // الصفحة من أوّلها: لقطة الشاشة (للشريطين الثابتين) ثمّ الصفحة كاملة بلا شريط الأسفل
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await page.waitForTimeout(250)
-  const vp = `${name}-vp.png`
-  await page.screenshot({ path: join(out, vp), animations: 'disabled' })
-  const style = await page.addStyleTag({ content: '[data-tabbar]{display:none!important}' })
-  const file = `${name}.png`
-  await page.screenshot({ path: join(out, file), fullPage: full, animations: 'disabled' })
-  await style.evaluate((el) => el.remove())
-  manifest.shots[name] = { file, vp, ...meta }
-  const missing = Object.entries(meta.marks).filter(([, v]) => !v).map(([k]) => k)
-  console.log(`${name}: ${Math.round(meta.docHeight)}px${missing.length ? ` — missing marks: ${missing.join(', ')}` : ''}`)
+// الضغطة على «زيد لمشروعي» / «اختارو لمشروعي» تبعث server action: نستنّاو جوابو قبل ما نمشيو لصفحة أخرى
+// (07/12/2026: لقطة «مشروعي» متاع الفايونس طلعت فارغة كي التنقّل سبق الجواب)
+async function submitAndWait(button) {
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+  const posted = page.waitForResponse((r) => r.request().method() === 'POST', { timeout: 20000 }).catch(() => null)
+  await button.click()
+  if (!(await posted)) console.log('WARNING: no POST after the click')
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+  await page.waitForTimeout(600)
 }
 
 async function login(label) {
@@ -122,6 +81,8 @@ async function login(label) {
 await page.goto(`${BASE}/ar/simulateur?kind=construction&type=maison&area=120&floors=1&stage=semi_fini#sim-steps`)
 await shoot('sim', { marks: [['steps', '#sim-steps']] })
 
+// التصميم الجديد يكتب الاسم بلا «(مثال)» ويحطّ «مثال» في شارة وحدها: نلوّجو على الاسم بلاها
+const shown = s.company.replace(/\s*\(مثال\)\s*$/, '')
 const isArchitect = s.trade === 'architecte'
 const isInterior = s.trade === 'architecteinterieur'
 
@@ -129,48 +90,55 @@ if (s.category) {
   // ─── 2. الكاتالوج: الصنف يفتح على شركاته
   await page.goto(`${BASE}/ar/choix?categorie=${s.category}`)
   // شريط الشركات ما يظهرش كي تكون شركة وحدة في الصنف (02/12/2026): البطاقة اللي فيها اسمها
-  await shoot('category', { marks: [['company', 'main a, main li, main article', s.company]] })
+  await shoot('category', { marks: [['company', 'main a, main li, main article', shown]] })
   // ─── 3. كاتالوج الشركة
   await page.goto(`${BASE}/ar/choix?categorie=${s.category}&partenaire=${slug}`)
   await shoot('catalogue', { marks: [['first', 'main li', articles[0].name]] })
 } else {
   // ─── 2. «اختر معماريك»
   await page.goto(`${BASE}/ar/architectes${isInterior ? '?type=interieur' : ''}`)
-  await shoot('architects', { marks: [['company', 'main li, main article', s.company]] })
+  // بالرابط لصفحتو: «مكتبك للعمارة» موجود زادة في «مكتبك للعمارة الداخلية»
+  await shoot('architects', { marks: [['company', `main li:has(a[href$="/partenaires/${slug}"]), main li:has(a[href*="/partenaires/${slug}#"])`]] })
 }
 
 // ─── 4. صفحة الشريك
 await page.goto(`${BASE}/ar/partenaires/${slug}`)
-await shoot('partner', { marks: [['contact', '#contact'], ['designs', '#architect-designs'], ['photos', '#partner-photos'], ['articles', '#partner-articles']] })
+// التصميم الجديد (07/12/2026): صور الأعمال في `#works` (غلاف المزوّد، قسم «من خدمتو» عند المعماري)
+await shoot('partner', { marks: [['contact', '#contact'], ['designs', '#architect-designs'], ['photos', '#works, #partner-photos'], ['articles', '#partner-articles']] })
 
 // ─── 5. المواطن: يختار، ويطلب أن يتّصلوا به
 await login('مواطن')
 if (s.category) {
   const art = articles[0]
   await page.goto(`${BASE}/ar/choix/${art.ref.toLowerCase()}`)
-  await shoot('article', { marks: [['choose', 'form button[type=submit]'], ['price', '#article-price']] })
-  await page.locator('form:has(input[name="article_id"]) button[type=submit]').first().click()
-  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+  await shoot('article', { marks: [['choose', '#article-actions form button[type=submit], form:has(input[name="article_id"]) button[type=submit]'], ['price', '#article-price, #article-company']] })
+  await submitAndWait(page.locator('form:has(input[name="article_id"]) button[type=submit]').first())
 } else if (isArchitect) {
-  await page.goto(`${BASE}/ar/partenaires/${slug}#contact`)
-  await page.locator('form:has(input[name="architect_id"]) button[type=submit]').first().click()
-  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
+  // «اختارو لمشروعي» في رأس صفحة المعماري (ArchitectPick، للحريف برك)
+  await page.goto(`${BASE}/ar/partenaires/${slug}`)
+  await submitAndWait(page.locator('form:has(input[name="architect_id"]) button[type=submit]').first())
 }
 await page.goto(`${BASE}/ar/citoyen/projet`)
-await shoot('board', { marks: [['company', 'main li, main section', s.category ? articles[0].name : s.company], ['total', '#board-total, [id*=total]']] })
+// المعماري المختار في «مشروعي» سطر وحدو (اسمو، 20 بكسل): أقلّ ارتفاع 16
+await shoot('board', { marks: [['company', s.category ? 'main li, main section' : '#architecte p, main li, main section', s.category ? articles[0].name : shown, s.category ? 30 : 16], ['total', '#board-total, [id*=total]']] })
 
 await page.goto(`${BASE}/ar/partenaires/${slug}#contact`)
 await settle()
 const message = s.category ? 'نحبّ نعرف السوم والآجال للدار متاعي، 120 متر.' : 'عندي أرض في صفاقس ونحبّ نعمل دار. وقتاش نجّمو نتلاقاو؟'
-// لا رقم هاتف حقيقي في الفيديو: اللقطة بـ00 000 000، والإرسال برقم المواطن التجريبي ثمّ يُستبدل في القاعدة
-await page.fill('#lead-phone', '00000000')
-await page.fill('#lead-message', message)
+// لا رقم هاتف حقيقي في الفيديو: اللقطة بـ00 000 000، والإرسال برقم المواطن التجريبي ثمّ يُستبدل في القاعدة.
+// التصميم الجديد: فورم المزوّد `#pv-f-name/tel/msg`، فورم المعماري `#lead-name/phone/message`
+const supplierForm = (await page.locator('#pv-f-msg').count()) > 0
+const F = supplierForm ? { name: '#pv-f-name', tel: '#pv-f-tel', msg: '#pv-f-msg' } : { name: '#lead-name', tel: '#lead-phone', msg: '#lead-message' }
+const LEAD_NAME = 'حريف (مثال)'
+await page.fill(F.name, LEAD_NAME).catch(() => {})
+await page.fill(F.tel, '00000000')
+await page.fill(F.msg, message)
 await shoot('lead-form', { marks: [['contact', '#contact']] })
-await page.fill('#lead-phone', '29000001')
-await page.locator('form:has(#lead-message) button[type=submit]').first().click()
+await page.fill(F.tel, '29000001')
+await page.locator(`form:has(${F.msg}) button[type=submit]`).first().click()
 await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
 await shoot('lead-sent', { marks: [['contact', '#contact']] })
-const sent = must(await db.from('partner_leads').update({ phone: '00000000' }).eq('supplier_id', partner.id).eq('phone', '29000001').select('id'), 'mask lead phone')
+const sent = must(await db.from('partner_leads').update({ phone: '00000000', full_name: LEAD_NAME }).eq('supplier_id', partner.id).in('phone', ['29000001', '+21629000001', '21629000001']).select('id'), 'mask lead phone')
 if (sent.length === 0) console.log('WARNING: no lead recorded')
 
 // ─── 6. الشريك في فضائه: الطلب وصله
@@ -200,7 +168,7 @@ try {
 if (isArchitect) {
   await context.clearCookies()
   await page.goto(`${BASE}/ar/modeles/villa-220`)
-  await shoot('model', { marks: [['architect', 'main a, main div, main p', s.company]] })
+  await shoot('model', { marks: [['architect', 'main a, main div, main p', shown]] })
 }
 
 writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2))
