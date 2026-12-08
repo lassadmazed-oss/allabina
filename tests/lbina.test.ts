@@ -415,22 +415,34 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
     expect(page).toMatch(/await Promise\.all\(\[[^\]]*publicLbina\(\)[^\]]*\]\)/)
   })
 
-  // صاحب المشروع 08/12/2026: «كيفاش يعمل البرنامج؟» كانت مكلكة. ولّات قسم واحد قصير: العنوان، جملة، 3 نقاط، وزرّ ذهبي
-  // واحد لصفحة البرنامج. المثال (4 من 20، العشرين نقطة، المراحل بالترتيب، السوم) تنحّى: موجود في /brique-par-brique.
-  it('في الصفحة الأولى قصيرة: 3 نقاط وزرّ واحد لصفحة البرنامج، والتفاصيل غادي', () => {
+  // صاحب المشروع 08/12/2026: القسمين القدام رجعوا كيف ما كانوا (بالحركة)، كلّ واحد وحدو.
+  // - HomeLbinaDs (الافتراضي) = «كيفاش يعمل البرنامج؟»: الشاشة الكحلة، الـ3 أزرار اللي يدوروا وحدهم، وشريط الثقة.
+  // - HomeLbinaPromo = «ما عادش لازمك 180 مليون…»: الدار، 24 000 و«4 من 20»، و«جرّب حاسبتنا». page.tsx يحطّو لوطة.
+  it('القسمين القدام رجعوا: «كيفاش يعمل» بالحركة، و«180 مليون» وحدو (HomeLbinaPromo)', () => {
     const ds = read('components/ds/home/HomeLbinaDs.tsx')
     expect(ds).toContain("const page = `/${locale}/brique-par-brique`")
-    expect(ds.match(/<Link /g)).toHaveLength(1)
-    expect(ds).toContain('href={page}')
-    expect(ds).toContain('<ol className="lbs-points">')
-    expect(ds.match(/\{ ic: '/g)).toHaveLength(3)
-    // لا مثال ولا شاشة ولا أرقام هنا
-    expect(ds).not.toMatch(/lbinaPlan|data-hw|lb-card|lb-steps|hw-bricks|AmountWords/)
+    // نفس المثال متاع الحاسبة (إعداد الإدارة)، والمبلغ بحروفو
+    expect(ds).toContain('lbinaPlan(params, { area: params.defaultArea, rate: standing.rate, cash: params.cash.start, monthly: params.monthly.start })')
+    expect(ds).toContain('<AmountWords amount={plan.cash} locale={locale}')
     expect(ds).not.toContain("'use client'")
-    // كلّ اللي تنحّى يتلقى في صفحة البرنامج: الحاسبة (لوين توصّل فلوسك)، العشرين لبنة، المحطات الآمنة، شكون معاك
-    const program = read('components/ds/brique/BriqueProgram.tsx')
-    for (const id of ['id="pocket"', 'id="house"', 'id="team"']) expect(program).toContain(id)
-    expect(program).toContain("L('محطة آمنة', 'Arrêt sûr')")
+    // «كيفاش يعمل البرنامج؟»: الشاشة تدور وحدها (lib/ds/runtime.ts)، و«شوف المراحل الـ20 كاملة» → صفحة البرنامج
+    const how = ds.slice(ds.indexOf('export default function HomeLbinaDs('), ds.indexOf('export function HomeLbinaPromo('))
+    expect(how).toContain('<section className="lb lb-how lbs-how" id="method"')
+    expect(how).toContain('<div className="hw" data-hw data-cost={cost} data-left={left} data-done={done}>')
+    expect(how).toContain('<Link className="hw-more" href={page}>')
+    // «180 مليون»: قسم وحدو، بنفس params، بالكارطة (24 000، 4 من 20) والزرّ للحاسبة
+    expect(ds).toContain('export function HomeLbinaPromo({ locale, params }: { locale: Locale; params: LbinaParams })')
+    const promo = ds.slice(ds.indexOf('export function HomeLbinaPromo('))
+    expect(promo).toContain('<section className="lb lb-intro lbs-promo" id="lbina-promo" aria-labelledby="lbina-promo-title"')
+    expect(promo).toContain('className="lb-card"')
+    expect(promo).toContain('href={`${page}#pocket`}')
+    // الكتلة الصفراء اللي كانت راكبة على الحدّ بين القسمين تنحّات: توّا ما عادش متلاصقين
+    expect(ds).not.toContain('className="lb-seam')
+    // الألوان والشمس حسب البلاصة الجديدة
+    expect(ds).toContain("import '@/styles/v4/home-lbina.css'")
+    const css = read('styles/v4/home-lbina.css')
+    expect(css).toContain(':where(.ds) .lb.lbs-how {')
+    expect(css).toContain(':where(.ds) .lb.lbs-promo {')
   })
 
   it('خفيف: بلا JavaScript في المتصفّح، بلا تصاور', () => {

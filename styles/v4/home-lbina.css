@@ -1,65 +1,29 @@
-/* «لبنة بلبنة» on the home page, the short version (owner 08/12/2026): title, one sentence, 3 points, one gold button.
-   Built on the design's .lb / .lb-intro parts (styles/ds/style.css, synced, not edited here); only the layout is new.
-   The section starts on white (where the projects end) and ends on #FFFCF4 (where «مراحل الأشغال» starts). */
+/* «لبنة بلبنة» on the home page (owner 08/12/2026): the design's two sections, now apart.
+   - .lbs-how  = «كيفاش يعمل البرنامج؟» (HomeLbinaDs), after «شركاؤنا» (paper) and before «مراحل الأشغال» (#FFFCF4).
+   - .lbs-promo = «ما عادش لازمك 180 مليون…» (HomeLbinaPromo), near the bottom (page.tsx: after «مشاريعكم», white,
+     and before «من فكرتك… إلى دارك», which starts white): white → the design's cream → white.
+   The design's rules stay in styles/ds/style.css (synced, not edited); here only what changes because they moved.
+   `.lb.lbs-*`: one class more than the design's rules, so these win whatever file loads first. */
 
-/* `.lb.lbs` / `.lb-photo.lbs-photo`: one class more than the design's rules, so they win whatever file loads first.
-   The sun ring crosses the border into «مراحل الأشغال» (its lower half: HomeMiddle .lb-sun--low); it must never sit
-   on the button or the photo.
-   - Desktop (≥ 1101 px, block at the end): the ring goes to the photo's side (left in Arabic, right in French), a bit
-     smaller, into the free corner under the photo (the photo stops at the 3 points), so the section ends close to
-     the button.
-   - Tablets and phones: the ring stays on the right, and the bottom space = its half + a gap (under the button). */
-:where(.ds) .lb.lbs { padding-bottom: max(48px, calc(min(10vw, 140px) - 80px)); background: linear-gradient(180deg, #FFFFFF 0%, #FFFCF4 22%, #FBF5E6 70%, #FFFCF4 100%); }
-:where(.ds) .lbs .lb-sun { bottom: calc(var(--sun) * -1); }
+/* each section starts on the colour the one above ends on */
+:where(.ds) .lb.lbs-how { background: linear-gradient(180deg, var(--paper) 0%, #FBF5E6 24%, #FFFCF4 100%); }
+:where(.ds) .lb.lbs-promo { background: linear-gradient(180deg, #FFFFFF 0%, #FFFCF4 22%, #FBF5E6 72%, #FFFFFF 100%); }
 
-/* desktop: the words on one side, the house photo on the other (as tall as the title, the sentence and the points;
-   the button's row is free on the photo side, for the ring) */
-:where(.ds) .lbs-grid {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px;
-  grid-template-areas: "head photo" "points photo" "cta .";
+/* The sun ring crosses into «مراحل الأشغال» (its lower half: HomeMiddle .lb-sun--low) and must touch nothing.
+   Desktop (≥ 1001 px, two columns): it goes to the tabs' side (right in Arabic, left in French, mirrored there),
+   where there is free space under the trust strip (the dark screen is taller), so the section ends 56 px under the
+   content. Its size = the outer margin minus a gap (big on wide screens, where it sits beside the content), never
+   under 72 px (then the 56 px under the content + the space under the strip hold it). Both halves: same rule.
+   Tablets and phones (one column): as the design (right, under the trust strip). */
+@media (min-width: 1001px) {
+  :where(.ds) .lb.lbs-how { padding-bottom: 56px; }
+  /* the dark screen's shadow (style.css: 0 54px 90px -50px, about 94 px deep) would be cut flat by the section's edge
+     56 px under it: the same shadow, shorter (about 44 px deep) */
+  :where(.ds) .lbs-how .hw-screen { box-shadow: 0 30px 50px -36px rgba(20, 23, 26, .75), inset 0 0 0 1px rgba(255, 255, 255, .06); }
+  :where(.ds) .lbs-how .lb-sun, :where(.ds) .phases .lb-sun--low { --sun: clamp(72px, calc((100vw - 1240px) / 2 + 4px), 190px); right: auto; inset-inline-start: 0; }
+  [dir="ltr"] :where(.ds) .lbs-how .lb-sun, [dir="ltr"] :where(.ds) .phases .lb-sun--low { transform: scaleX(-1); }
 }
-:where(.ds) .lbs-head { grid-area: head; }
-:where(.ds) .lb-photo.lbs-photo { grid-area: photo; align-self: stretch; aspect-ratio: auto; min-height: 440px; }
-:where(.ds) .lb-photo.lbs-photo picture { display: block; height: 100%; }
-:where(.ds) .lbs-points { grid-area: points; }
-:where(.ds) .lbs-cta { grid-area: cta; justify-self: start; }
-
-/* the 3 points: one white card, one row each (3D icon, two words, one short line) */
-:where(.ds) .lbs-points {
-  display: grid; gap: 0; margin: 30px 0 0; padding: 6px 18px; list-style: none; max-width: 30em;
-  border-radius: 24px; background: rgba(255, 255, 255, .82); border: 1px solid rgba(20, 23, 26, .06);
-  box-shadow: 0 24px 48px -36px rgba(80, 60, 10, .45);
-}
-:where(.ds) .lbs-points li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
-:where(.ds) .lbs-points li + li { border-top: 1px dashed #E7DCC0; }
-:where(.ds) .lbs-ic { flex-shrink: 0; display: grid; place-items: center; width: 52px; height: 52px; padding: 6px; border-radius: 50%; background: #FFF3CC; }
-:where(.ds) .lbs-ic .ic3d { width: 40px; height: 40px; }
-:where(.ds) .lbs-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-:where(.ds) .lbs-txt b { font-family: var(--font-head); font-weight: 600; font-size: 17px; line-height: 1.35; color: var(--ink); }
-:where(.ds) .lbs-txt span { font-size: 14.5px; line-height: 1.5; color: var(--muted); }
-
-/* desktop: the ring (both halves) on the photo's side, 10vw (max 140 px) instead of 13vw (max 190 px). The drawing is
-   the ring's left half; on the left edge (Arabic) it is mirrored to show the right half. */
-@media (min-width: 1101px) {
-  :where(.ds) .lbs .lb-sun, :where(.ds) .phases .lb-sun--low { --sun: min(10vw, 140px); right: auto; inset-inline-end: 0; }
-  [dir="rtl"] :where(.ds) .lbs .lb-sun, [dir="rtl"] :where(.ds) .phases .lb-sun--low { transform: scaleX(-1); }
-}
-
-/* tablets and phones: title, photo, the 3 points, the button */
-@media (max-width: 1100px) {
-  :where(.ds) .lbs-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "photo" "points" "cta"; max-width: 640px; margin-inline: auto; }
-  :where(.ds) .lb.lbs { padding-bottom: calc(min(13vw, 190px) + 32px); }
-  :where(.ds) .lb-photo.lbs-photo { align-self: auto; min-height: 0; aspect-ratio: 16 / 9; margin-top: 32px; }
-  :where(.ds) .lbs-points { max-width: none; }
-}
-@media (max-width: 640px) {
-  :where(.ds) .lb.lbs { padding-bottom: calc(22vw + 28px); }
-  :where(.ds) .lb-photo.lbs-photo { aspect-ratio: 16 / 10; margin-top: 26px; }
-  :where(.ds) .lbs-points { margin-top: 22px; padding: 4px 14px; border-radius: 20px; }
-  :where(.ds) .lbs-points li { gap: 12px; padding: 10px 0; }
-  :where(.ds) .lbs-ic { width: 46px; height: 46px; padding: 5px; }
-  :where(.ds) .lbs-ic .ic3d { width: 36px; height: 36px; }
-  :where(.ds) .lbs-txt b { font-size: 16px; }
-  :where(.ds) .lbs-txt span { font-size: 13.5px; }
-  :where(.ds) .lbs-cta { justify-self: stretch; }
+/* narrow desktops: the tabs' column is narrow, its texts wrap (French most), so less room under the strip */
+@media (min-width: 1001px) and (max-width: 1100px) {
+  :where(.ds) .lb.lbs-how { padding-bottom: 80px; }
 }
