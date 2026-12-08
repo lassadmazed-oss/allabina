@@ -415,7 +415,7 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-pre { font-family: inherit; font-weight: 400; white-space: pre-line; }
 .cx-inline-link { justify-self: start; color: var(--ink); font-family: var(--head); font-size: .84rem; font-weight: 600; text-decoration: underline 2px var(--yellow); text-underline-offset: 4px; }
 .cx-meet { min-width: 0; }
-.cx-meet > summary { display: inline-flex; align-items: center; min-height: 36px; font-family: var(--head); font-size: .8rem; font-weight: 600; cursor: pointer; }
+.cx-meet > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-family: var(--head); font-size: .8rem; font-weight: 600; cursor: pointer; }
 .cx-meet[open] > summary { margin-bottom: 6px; }
 .cx-meet .es-form { display: grid; gap: 8px; }
 .cx-hist { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
@@ -426,3 +426,66 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-hist li > span:not(.num) { flex-basis: 100%; font-size: .8rem; color: var(--muted); }
 .cx-rq-up { display: grid; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
 @media (min-width: 600px) { .cx-rq-up { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cx-rq-up .is-wide { grid-column: 1 / -1; } .cx-rq-up .es-btn { justify-self: start; } }
+
+/* ---------- «صور الورشة» (/chantier), compact: the figures in one box, the stages as one bar, the latest day ---------- */
+.cx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+.cx-kpi { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.cx-kpi.is-budget { grid-column: 1 / -1; }
+.cx-kpi small { font-family: var(--head); font-size: .75rem; font-weight: 600; color: var(--muted); }
+.cx-kpi b { font-family: var(--head); font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
+.cx-kpi .cx-state { justify-self: start; margin-top: 2px; }
+@media (min-width: 600px) { .cx-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cx-kpi.is-budget { grid-column: auto; } }
+.cx-bar { display: block; height: 8px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: var(--paper-2); }
+.cx-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--yellow); }
+.cx-stages { display: grid; gap: 8px; }
+.cx-stage-now { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; }
+.cx-stage-now b { flex: 1; min-width: 0; font-family: var(--head); font-size: .95rem; line-height: 1.35; }
+.cx-stage-now .cx-state .num { margin-inline-start: 4px; }
+.cx-segs { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.cx-segs li { height: 8px; border-radius: 4px; background: var(--line); }
+.cx-segs li.is-done { background: var(--ink); }
+.cx-segs li.is-current { background: var(--yellow); box-shadow: 0 0 0 2px var(--yellow-soft); }
+.cx-segs li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cx-stage-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 600px) { .cx-stage-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cx-stage-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 10px; background: var(--paper-2); font-size: .8rem; }
+.cx-stage-list li .num { font-size: .72rem; color: var(--muted); }
+.cx-stage-list li b { font-weight: 600; line-height: 1.3; }
+.cx-stage-list li small { font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.cx-stage-list li.is-done small { color: var(--ok); }
+.cx-stage-list li.is-current { background: var(--yellow-soft); }
+.cx-stage-list li.is-current small { color: #7A5A00; font-weight: 600; }
+.cx-site-reports { display: grid; gap: 8px; min-width: 0; }
+.cx-site-reports-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.cx-site-reports-head .cx-dsub { margin: 0 2px; font-size: .84rem; }
+.cx-reports { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cx-report-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.cx-report-head b { font-family: var(--head); font-size: .95rem; }
+.cx-report-head .cx-ref { align-self: center; white-space: normal; }
+.cx-report-head .cx-inline-link { margin-inline-start: auto; font-size: .78rem; }
+.cx-report-txt { margin: 0; font-size: .875rem; line-height: 1.6; white-space: pre-line; }
+.cx-lead { grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; }
+.cx-lead p { display: grid; gap: 1px; min-width: 0; margin: 0; }
+.cx-lead b { font-family: var(--head); font-size: .92rem; }
+.cx-lead small { font-size: .78rem; color: var(--muted); }
+.cx-lead-acts { display: flex; gap: 6px; }
+.cx-lead-mail { width: 40px; padding: 0; }
+@media (max-width: 420px) { .cx-lead { grid-template-columns: 34px minmax(0, 1fr); } .cx-lead-acts { grid-column: 1 / -1; } .cx-lead-acts > a:first-child { flex: 1; } }
+.cx-pays { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cx-pays > li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); }
+.cx-pays > li > div { display: grid; align-content: start; min-width: 0; }
+.cx-pays > li small { font-size: .72rem; color: var(--muted); }
+.cx-pays > li b { font-family: var(--head); font-size: .875rem; }
+.cx-pays > li.is-loose { grid-template-columns: minmax(0, 1fr) auto; border-style: dashed; }
+.cx-pay-what { grid-column: 1 / -1; display: grid; gap: 2px; margin: 0; }
+.cx-pay-what small { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cx-pays > li.is-loose .cx-pay-what { grid-column: auto; }
+.cx-pay-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; margin: 0; }
+.cx-pay-totals > div { padding: 8px 10px; border-radius: 12px; background: var(--paper-2); }
+.cx-pay-totals > div.is-paid { background: var(--ok-soft); }
+.cx-pay-totals > div.is-rest { background: var(--yellow-soft); }
+.cx-pay-totals dt { font-family: var(--head); font-size: .75rem; font-weight: 600; color: var(--muted); }
+.cx-pay-totals dd { margin: 1px 0 0; }
+.cx-pay-totals b { font-family: var(--head); font-size: .92rem; }
+/* the Friday reports keep their own component (components/tache/WeeklyClient.tsx): the fold already says its name */
+.cx-weekly #client-weekly-title { display: none; }

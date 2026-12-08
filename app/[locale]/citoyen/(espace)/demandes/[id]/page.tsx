@@ -356,7 +356,7 @@ export default async function MyRequestPage({
                     <span>
                       {t.space.complementDone} <span className="num">{formatDate(request.details_submitted_at)}</span>
                     </span>
-                    <Link href={`/${locale}/citoyen/demandes/${id}/complement`} className="es-btn es-btn-sm">
+                    <Link href={`/${locale}/citoyen/demandes/${id}/complement`} className="es-btn es-btn-line es-btn-sm">
                       {t.common.edit}
                     </Link>
                   </>

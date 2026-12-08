@@ -1,12 +1,11 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
-import Icon from '@/components/Icon'
-import { Card, Empty, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { Ai } from '@/components/espaces/Ai'
 import { COMPANY, companyPhoneLabel } from '@/lib/company'
 import { paidShare, type StageView, type Statement } from '@/lib/client-space-calc'
 import type { ClientProject, ProjectLead } from '@/lib/client-space'
 import { displayPhone } from '@/lib/citizens'
-import { formatDate, formatMoney, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import type { Phase } from '@/lib/site-queries'
@@ -14,6 +13,10 @@ import type { Phase } from '@/lib/site-queries'
 /**
  * قطع فضاء الحريف (07/12/2026، «استوديو التصميم» C1 · C3): الأرقام الثلاثة، شريط المراحل، كشف الدفعات، ومسؤول
  * المشروع. كلّ مبلغ تحتو بالحروف.
+ *
+ * Compact (owner, 08/12/2026: «show more on the screen without scrolling»): the three figures in one box, the stages
+ * as one bar with the current one named (all of them fold), the payments fold behind one line, the project lead on one
+ * row. Styles: styles/v4/client-space.css («صور الورشة»).
  */
 
 /** C1: الميزانية المتّفق عليها · المدفوع إلى اليوم · نسبة التقدّم */
@@ -21,165 +24,193 @@ export function ClientKpis({ project, paid, progress, locale, t }: { project: Cl
   const d = t.clientSpace
   const share = paidShare(paid, project.contractTtc)
   return (
-    <div id="client-kpis" className="grid gap-3 sm:grid-cols-3">
-      <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
-        <p className="text-xs font-semibold text-muted">{d.budget}</p>
+    <div id="client-kpis" className="cx-box cx-kpis">
+      <div className="cx-kpi is-budget">
+        <small>{d.budget}</small>
         {project.contractTtc !== null ? (
           <>
-            <p id="kpi-budget" className="num display mt-1 text-2xl font-extrabold text-ink">
+            <b id="kpi-budget" className="num">
               {formatMoney(project.contractTtc, locale)}
-            </p>
-            <AmountWords amount={project.contractTtc} locale={locale} className="text-xs text-ink-soft" />
+            </b>
+            <AmountWords amount={project.contractTtc} locale={locale} className="cx-words" />
           </>
         ) : (
-          <p className="mt-1 text-sm text-muted">—</p>
+          <b className="num">—</b>
         )}
-        <span className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${project.contractSignedOn ? 'bg-brand text-white' : 'bg-canvas text-muted'}`}>
-          {project.contractSignedOn ? d.contractOn : d.contractNone}
-        </span>
+        <span className={`cx-state ${project.contractSignedOn ? 'is-accepted' : 'is-sent'}`}>{project.contractSignedOn ? d.contractOn : d.contractNone}</span>
       </div>
-      <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
-        <p className="text-xs font-semibold text-muted">{d.paid}</p>
-        <p id="kpi-paid" className="num display mt-1 text-2xl font-extrabold text-ink">
+      <div className="cx-kpi">
+        <small>{d.paid}</small>
+        <b id="kpi-paid" className="num">
           {formatMoney(paid, locale)}
-        </p>
-        <AmountWords amount={paid} locale={locale} className="text-xs text-ink-soft" />
-        <span className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${paid > 0 ? 'bg-ok-soft text-ok' : 'bg-canvas text-muted'}`}>
-          {paid > 0 ? (share !== null ? fill(d.paidShare, { n: share }) : d.paid) : d.paidNone}
-        </span>
+        </b>
+        <AmountWords amount={paid} locale={locale} className="cx-words" />
+        <span className={`cx-state ${paid > 0 ? 'is-accepted' : 'is-sent'}`}>{paid > 0 ? (share !== null ? fill(d.paidShare, { n: share }) : d.paid) : d.paidNone}</span>
       </div>
-      <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
-        <p className="text-xs font-semibold text-muted">{d.progress}</p>
-        <p id="kpi-progress" className="num display mt-1 text-2xl font-extrabold text-ink">
+      <div className="cx-kpi">
+        <small>{d.progress}</small>
+        <b id="kpi-progress" className="num">
           {ltr(`${progress}%`)}
-        </p>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label={d.progress}>
-          <span className="block h-full rounded-full bg-gold" style={{ width: `${progress}%` }} />
-        </div>
+        </b>
+        <span className="cx-bar" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label={d.progress}>
+          <span style={{ width: `${progress}%` }} />
+        </span>
       </div>
     </div>
   )
 }
 
-/** شريط المراحل: المكتملة بالأخضر · الجارية بالذهبي · القادمة بالرمادي */
+/** شريط المراحل: one segment per stage (done ink, current gold, next grey), the current one named; all of them fold */
 export function StageStrip({ stages, locale, t }: { stages: StageView<Phase>[]; locale: Locale; t: Dict }) {
   const d = t.clientSpace
   if (stages.length === 0) return null
+  const at = stages.findIndex((s) => s.state === 'current')
+  const now = at >= 0 ? stages[at] : stages[stages.length - 1]
+  const n = at >= 0 ? at + 1 : stages.length
   return (
-    <ol id="client-stages" className="grid gap-2 sm:grid-cols-4 lg:grid-cols-8" aria-label={d.stagesTitle}>
-      {stages.map((s, i) => (
-        <li
-          key={s.code}
-          data-stage={s.state}
-          className={`rounded-[14px] border-[1.5px] px-3 py-2 text-xs ${
-            s.state === 'done' ? 'border-ok/30 bg-ok-soft text-ok' : s.state === 'current' ? 'border-gold-light bg-gold-soft font-display font-semibold text-ink' : 'border-line bg-canvas text-muted'
-          }`}
-        >
-          <span className="num me-1 opacity-70">{ltr(String(i + 1))}</span>
-          {nameOf(locale, s)}
-          <span className="mt-1 block text-[11px] font-semibold">
-            {d.stageStates[s.state]}
-            {s.state === 'current' && s.progress > 0 && <span className="num ms-1">{ltr(`${s.progress}%`)}</span>}
-          </span>
-        </li>
-      ))}
-    </ol>
+    <div id="client-stages" className="cx-stages">
+      <p className="cx-stage-now">
+        <span className="cx-fold-n num" dir="ltr">
+          {formatNumber(n)}/{formatNumber(stages.length)}
+        </span>
+        <b>{nameOf(locale, now)}</b>
+        <span className={`cx-state ${now.state === 'done' ? 'is-accepted' : 'is-sent'}`}>
+          {d.stageStates[now.state]}
+          {now.state === 'current' && now.progress > 0 && <span className="num">{ltr(`${now.progress}%`)}</span>}
+        </span>
+      </p>
+      <ol className="cx-segs" aria-label={d.stagesTitle} style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
+        {stages.map((s) => (
+          <li key={s.code} data-stage={s.state} className={`is-${s.state}`} aria-current={s.state === 'current' ? 'step' : undefined}>
+            <span>
+              {nameOf(locale, s)} · {d.stageStates[s.state]}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <details className="cx-meet">
+        <summary>
+          {d.stagesTitle} <span className="num">({formatNumber(stages.length)})</span>
+        </summary>
+        <ol className="cx-stage-list">
+          {stages.map((s, i) => (
+            <li key={s.code} className={`is-${s.state}`}>
+              <span className="num">{ltr(String(i + 1))}</span>
+              <b>{nameOf(locale, s)}</b>
+              <small>
+                {d.stageStates[s.state]}
+                {s.state === 'current' && s.progress > 0 && <span className="num"> {ltr(`${s.progress}%`)}</span>}
+              </small>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </div>
   )
 }
 
-/** C3: كشف الدفعات — كلّ قسط، المدفوع منه، والباقي؛ ثمّ المجاميع */
+/** C3: كشف الدفعات — كلّ قسط، المدفوع منه، والباقي؛ ثمّ المجاميع. Folded behind one line. */
 export function PaymentsStatement({ statement, locale, t }: { statement: Statement; locale: Locale; t: Dict }) {
   const d = t.clientSpace
   const money = (v: number) => (
     <>
-      <span className="num font-bold text-ink">{formatMoney(v, locale)}</span>
-      <AmountWords amount={v} locale={locale} className="text-[11px] text-ink-soft" />
+      <b className="num">{formatMoney(v, locale)}</b>
+      <AmountWords amount={v} locale={locale} className="cx-words" />
     </>
   )
+  const count = statement.lines.length + statement.loose.length
   return (
-    <Card title={d.statementTitle} hint={d.statementLede}>
-      <div id="client-statement">
-        {statement.lines.length === 0 && statement.loose.length === 0 ? (
-          <Empty>{d.noInstallments}</Empty>
+    <details className="cx-fold" id="client-statement-fold">
+      <summary>
+        <Ai name="wallet" size={26} />
+        <b>{d.statementTitle}</b>
+        {count > 0 && <span className="cx-fold-n num">{formatNumber(count)}</span>}
+      </summary>
+      <div id="client-statement" className="cx-fold-in">
+        {count === 0 ? (
+          <p className="cx-dquiet">{d.noInstallments}</p>
         ) : (
-          <ol className="grid gap-2">
+          <ol className="cx-pays">
             {statement.lines.map((l) => (
-              <li key={l.id} data-installment={l.state} className="grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))] sm:items-start">
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink">{l.label}</p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {l.due_date ? formatDate(l.due_date) : ''}
-                    <span className={`ms-2 rounded-full px-2 py-0.5 text-[11px] font-bold ${l.state === 'paid' ? 'bg-ok-soft text-ok' : l.state === 'partial' ? 'bg-gold-soft text-ink' : 'bg-canvas text-muted'}`}>
-                      {d.payState[l.state]}
-                    </span>
-                  </p>
-                </div>
+              <li key={l.id} data-installment={l.state}>
+                <p className="cx-pay-what">
+                  <b>{l.label}</b>
+                  <small>
+                    {l.due_date ? <span className="num">{formatDate(l.due_date)}</span> : null}
+                    <span className={`cx-state ${l.state === 'paid' ? 'is-accepted' : l.state === 'partial' ? 'is-sent' : 'is-open'}`}>{d.payState[l.state]}</span>
+                  </small>
+                </p>
                 <div>
-                  <p className="text-[11px] text-muted">{d.colAmount}</p>
+                  <small>{d.colAmount}</small>
                   {money(l.amount)}
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted">{d.colPaid}</p>
+                  <small>{d.colPaid}</small>
                   {money(l.paid)}
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted">{d.colRest}</p>
+                  <small>{d.colRest}</small>
                   {money(l.rest)}
                 </div>
               </li>
             ))}
             {statement.loose.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-start justify-between gap-2 rounded-xl border border-dashed border-line p-3">
-                <p className="text-sm text-ink-soft">
-                  {d.loose} · {formatDate(p.paid_on)} · {(d.methods as Record<string, string>)[p.method] ?? p.method}
+              <li key={p.id} className="is-loose">
+                <p className="cx-pay-what">
+                  <b>{d.loose}</b>
+                  <small>
+                    <span className="num">{formatDate(p.paid_on)}</span> · {(d.methods as Record<string, string>)[p.method] ?? p.method}
+                  </small>
                 </p>
-                <div className="text-end">{money(p.amount)}</div>
+                <div>{money(p.amount)}</div>
               </li>
             ))}
           </ol>
         )}
-        <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl bg-canvas p-3">
-            <dt className="text-xs font-semibold text-muted">{d.totalAgreed}</dt>
-            <dd className="mt-1">{money(statement.agreed)}</dd>
+        <dl className="cx-pay-totals">
+          {/* «المتّفق عليه» is the sum of the installments: shown once there are some (the contract is in the box above) */}
+          {statement.lines.length > 0 && (
+            <div>
+              <dt>{d.totalAgreed}</dt>
+              <dd>{money(statement.agreed)}</dd>
+            </div>
+          )}
+          <div className="is-paid">
+            <dt>{d.totalPaid}</dt>
+            <dd>{money(statement.paid)}</dd>
           </div>
-          <div className="rounded-xl bg-ok-soft p-3">
-            <dt className="text-xs font-semibold text-ok">{d.totalPaid}</dt>
-            <dd className="mt-1">{money(statement.paid)}</dd>
-          </div>
-          <div className="rounded-xl bg-gold-soft p-3">
-            <dt className="text-xs font-semibold text-ink">{d.totalRest}</dt>
-            <dd className="mt-1">{money(statement.rest)}</dd>
+          <div className="is-rest">
+            <dt>{d.totalRest}</dt>
+            <dd>{money(statement.rest)}</dd>
           </div>
         </dl>
       </div>
-    </Card>
+    </details>
   )
 }
 
-/** «عندك سؤال على الورشة؟»: مسؤول المشروع بالاسم، ونطلبوه (هاتفو، وإلّا هاتف الشركة) ولّا نكتبولو */
+/** «عندك سؤال على الورشة؟»: مسؤول المشروع بالاسم، ونطلبوه (هاتفو، وإلّا هاتف الشركة) ولّا نكتبولو — on one row */
 export function LeadCard({ lead, subject, t }: { lead: ProjectLead | null; subject: string; t: Dict }) {
   const d = t.clientSpace
   const own = !!lead?.phone && /^[2-9]\d{7}$/.test(lead.phone)
   const phone = own ? (lead?.phone as string) : COMPANY.phone
   const label = own ? displayPhone(phone) : companyPhoneLabel()
   return (
-    <div id="client-lead" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-xs">
-      <div className="min-w-0">
-        <p className="display font-extrabold text-ink">{d.leadTitle}</p>
-        <p className="text-sm text-ink-soft">
-          {d.leadBody}
-          {lead?.name && <span className="ms-1 font-semibold text-ink">{lead.name}</span>}
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <a id="client-lead-call" href={`tel:+216${phone}`} className={`${btnPrimary} ${btnSmall}`}>
-          <Icon name="phone" className="size-4" />
-          {d.leadCall} <span className="num">{ltr(label)}</span>
+    <div id="client-lead" className="cx-box cx-lead">
+      <Ai name="headset" size={34} />
+      <p>
+        <b>{d.leadTitle}</b>
+        <small>{lead?.name ? lead.name : d.leadBody}</small>
+      </p>
+      <div className="cx-lead-acts">
+        <a id="client-lead-call" href={`tel:+216${phone}`} className="es-btn es-btn-ink es-btn-sm" aria-label={`${d.leadCall} ${label}`}>
+          <Ai name="phone" size={20} />
+          <span className="num" dir="ltr">
+            {label}
+          </span>
         </a>
-        <a href={`mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}`} className={`${btnGhost} ${btnSmall}`}>
-          <Icon name="mail" className="size-4" />
-          {d.leadMail}
+        <a href={`mailto:${COMPANY.email}?subject=${encodeURIComponent(subject)}`} className="es-btn es-btn-line es-btn-sm cx-lead-mail" aria-label={d.leadMail}>
+          <Ai name="mail" size={20} />
         </a>
       </div>
     </div>
@@ -189,12 +220,12 @@ export function LeadCard({ lead, subject, t }: { lead: ProjectLead | null; subje
 /** الخطوة الجاية وحدها («مشروعك ما بداش» / «ابدا بمطلب»): جملة وزرّ واحد */
 export function NextStepCard({ title, body, href, cta }: { title: string; body: string; href: string; cta: string }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold-light bg-gold-soft p-4">
-      <div className="min-w-0">
-        <p className="display font-extrabold text-ink">{title}</p>
-        <p className="text-sm leading-6 text-ink-soft">{body}</p>
-      </div>
-      <Link href={href} className={`${btnPrimary} ${btnSmall}`}>
+    <div className="cx-rq-do">
+      <span>
+        <b>{title}</b>
+        <small>{body}</small>
+      </span>
+      <Link href={href} className="es-btn es-btn-yellow es-btn-sm">
         {cta}
       </Link>
     </div>
