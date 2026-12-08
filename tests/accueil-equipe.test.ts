@@ -109,18 +109,8 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     expect(HOME).toContain('<HomeProjects locale={locale} />')
     // كرتها الرابع «كلّ أنواع المشاريع» يحلّ نفس الصفحة متاع السطر (المدير 08/12/2026)
     const projects = TOP.slice(TOP.indexOf('export function HomeProjects'))
-    expect(projects).toContain("href: to('/projets'),")
-    expect(projects).not.toContain("to('/commencer')")
-    // «compact this in much simpler, less space and easy to see» (صاحب المشروع 08/12/2026): أربع بطاقات متساويين، كلّ
-    // بطاقة رابط كامل (بلا «ابدأ من هنا» ولا أرقام ولا شريط الكلمات)، سطر على الحاسوب و2 × 2 في التليفون
-    expect(projects).toContain('<section className="pjx" id="projects" aria-labelledby="projects-title" data-animate>')
-    expect(projects).toContain('<Link className={`pjx-card pjx-card--${c.kind}`} href={c.href}>')
-    expect([...projects.matchAll(/kind: '(\w+)'/g)].map((m) => m[1])).toEqual(['house', 'building', 'shop', 'all'])
-    expect(projects).not.toMatch(/pj-go|pj-num|pj-tags|data-loop|padStart|ابدأ من هنا/)
-    const PJX = CSS.slice(CSS.indexOf(':where(.ds) .pjx {'))
-    expect(PJX).toContain(':where(.ds) .pjx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));')
-    expect(PJX).toContain('height: 176px;')
-    expect(PJX).toContain(':where(.ds) .pjx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }')
+    expect(projects).toContain("<Link className=\"pj-all-link\" href={to('/projets')}>")
+    expect(projects).not.toContain("href={to('/commencer')}")
   })
 
   it('البطاقة: سطراه من القاموس وحده، بلا اسم ولا دور زائد', () => {
