@@ -43,10 +43,6 @@ export function HomePhasesDs({ locale }: { locale: Locale }) {
   ]
   return (
     <section className="phases" id="phases" aria-labelledby="phases-title" data-animate>
-      <svg className="lb-sun lb-sun--low" viewBox="0 0 150 300" aria-hidden="true">
-        <circle className="lb-d1" cx="150" cy="150" r="150" />
-        <circle className="lb-d2" cx="150" cy="150" r="88" />
-      </svg>
       <span className="ph-blob" aria-hidden="true" />
       <div className="container ph-grid">
         <div className="ph-head">

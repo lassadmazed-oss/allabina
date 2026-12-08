@@ -447,6 +447,9 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
     expect(ds).toContain("import '@/styles/v4/home-lbina.css'")
     const css = read('styles/v4/home-lbina.css')
     expect(css).toContain(':where(.ds) .lb.lbs-how {')
+    // «مراحل الأشغال» نزلت للوطة (صاحب المشروع 08/12/2026): الشمس اللي كانت مقسومة بيناتهم تنحّات من الزوز
+    expect(ds + read('components/ds/home/HomeMiddle.tsx')).not.toContain('className="lb-sun')
+    expect(css).not.toContain('.lb-sun')
     expect(css).toContain(':where(.ds) .lb.lbs-promo {')
     expect(css).toContain(':where(.ds) .lbp-in { display: flex; flex-direction: column; align-items: center; text-align: center; }')
   })

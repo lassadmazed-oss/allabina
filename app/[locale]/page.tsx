@@ -90,7 +90,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <HomeHero locale={locale} calc={t.v4public.calc.homeCta} />
           {modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
-          <HomePhasesDs locale={locale} />
           {showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}
           {/* صاحب المشروع 08/12/2026 («get them back but put them in the bottom»): الثلاثة رجعو في آخر الصفحة */}
           <HomeProjects locale={locale} />
@@ -98,6 +97,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           {lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}
           <HomeJourney locale={locale} />
           <HomeTeam locale={locale} />
+          {/* «مراحل الأشغال» تحت «مع شكون تتعامل؟» (صاحب المشروع 08/12/2026) */}
+          <HomePhasesDs locale={locale} />
           <HomeCta locale={locale} />
         </main>
       </div>

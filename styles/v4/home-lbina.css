@@ -1,5 +1,7 @@
 /* «لبنة بلبنة» on the home page (owner 08/12/2026): the design's two sections, now apart.
-   - .lbs-how  = «كيفاش يعمل البرنامج؟» (HomeLbinaDs), after «شركاؤنا» (paper) and before «مراحل الأشغال» (#FFFCF4).
+   - .lbs-how  = «كيفاش يعمل البرنامج؟» (HomeLbinaDs), after «شركاؤنا» (paper) and before the partners' products
+     (HomeOffers, paper): paper → the design's cream → paper. «مراحل الأشغال» moved to the bottom (owner 08/12), so
+     the sun ring that crossed into it (half here, half there) is gone from both sections.
    - .lbs-promo = the «لبنة بلبنة» box (HomeLbinaPromo), near the bottom (page.tsx: after «مشاريعكم», white, and before
      «من فكرتك… إلى دارك», which starts white): white → the design's cream → white. Owner 08/12: no «180 مليون» title,
      no house photo, no yellow blob; the pill is the headline and everything is stacked in the centre.
@@ -7,22 +9,15 @@
    `.lb.lbs-*`: one class more than the design's rules, so these win whatever file loads first. */
 
 /* each section starts on the colour the one above ends on */
-:where(.ds) .lb.lbs-how { background: linear-gradient(180deg, var(--paper) 0%, #FBF5E6 24%, #FFFCF4 100%); }
+:where(.ds) .lb.lbs-how { background: linear-gradient(180deg, var(--paper) 0%, #FBF5E6 24%, #FFFCF4 78%, var(--paper) 100%); }
 :where(.ds) .lb.lbs-promo { background: linear-gradient(180deg, #FFFFFF 0%, #FFFCF4 22%, #FBF5E6 72%, #FFFFFF 100%); }
 
-/* The sun ring crosses into «مراحل الأشغال» (its lower half: HomeMiddle .lb-sun--low) and must touch nothing.
-   Desktop (≥ 1001 px, two columns): it goes to the tabs' side (right in Arabic, left in French, mirrored there),
-   where there is free space under the trust strip (the dark screen is taller), so the section ends 56 px under the
-   content. Its size = the outer margin minus a gap (big on wide screens, where it sits beside the content), never
-   under 72 px (then the 56 px under the content + the space under the strip hold it). Both halves: same rule.
-   Tablets and phones (one column): as the design (right, under the trust strip). */
+/* Desktop (≥ 1001 px, two columns): the section ends 56 px under the content (owner 08/12: close to the button). */
 @media (min-width: 1001px) {
   :where(.ds) .lb.lbs-how { padding-bottom: 56px; }
   /* the dark screen's shadow (style.css: 0 54px 90px -50px, about 94 px deep) would be cut flat by the section's edge
      56 px under it: the same shadow, shorter (about 44 px deep) */
   :where(.ds) .lbs-how .hw-screen { box-shadow: 0 30px 50px -36px rgba(20, 23, 26, .75), inset 0 0 0 1px rgba(255, 255, 255, .06); }
-  :where(.ds) .lbs-how .lb-sun, :where(.ds) .phases .lb-sun--low { --sun: clamp(72px, calc((100vw - 1240px) / 2 + 4px), 190px); right: auto; inset-inline-start: 0; }
-  [dir="ltr"] :where(.ds) .lbs-how .lb-sun, [dir="ltr"] :where(.ds) .phases .lb-sun--low { transform: scaleX(-1); }
 }
 /* narrow desktops: the tabs' column is narrow, its texts wrap (French most), so less room under the strip */
 @media (min-width: 1001px) and (max-width: 1100px) {

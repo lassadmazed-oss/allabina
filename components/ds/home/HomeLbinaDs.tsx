@@ -16,8 +16,8 @@ import '@/styles/v4/home-lbina.css'
  * صاحب المشروع 08/12/2026 (بعد ما قصّرناها في 12b6e2fa): «رجّعلي هالقسم» = «كيفاش يعمل البرنامج؟ / دارك تتبنى مرحلة
  * بمرحلة.» كيما كان (الشاشة الكحلة بالحركة، الخطوات الثلاثة، الشريط) في بلاصتو تحت «شركاؤنا» (`HomeLbinaDs`)؛ و«ما عادش
  * لازمك 180 مليون…» مع الدار والكارطة يرجعو زادة، أما في لوطة الصفحة (`HomeLbinaPromo`، الصفحة الأولى تحطّو قبل «عندك
- * مشروع؟»). كلّ قسم وحدو توّا: تنحّات الكتلة الصفراء اللي كانت راكبة على الحدّ بيناتهم (.lb-seam). الشمس (.lb-sun) تقعد
- * في `HomeLbinaDs`: نصّها الفوقاني هنا ونصّها اللوطاني في أوّل «مراحل الأشغال» (HomeMiddle.tsx). الألوان والشمس:
+ * مشروع؟»). كلّ قسم وحدو توّا: تنحّات الكتلة الصفراء اللي كانت راكبة على الحدّ بيناتهم (.lb-seam). «مراحل الأشغال» نزلت
+ * للوطة (صاحب المشروع 08/12)، فالشمس (.lb-sun) اللي كان نصّها هنا ونصّها في أوّلها تنحّات من الزوز. الألوان:
  * styles/v4/home-lbina.css.
  */
 
@@ -75,11 +75,6 @@ export default function HomeLbinaDs({ locale, params }: { locale: Locale; params
         <path d="M0 30C110 0 250 10 330 80C420 160 430 250 360 330C300 400 330 470 300 540C276 596 160 624 0 600Z" />
       </svg>
       <span className="lb-dots" aria-hidden="true" />
-      {/* yellow ring + dark core: its top half here, its bottom half at the top of «كيفاش نخدموا» */}
-      <svg className="lb-sun" viewBox="0 0 150 300" aria-hidden="true">
-        <circle className="lb-d1" cx="150" cy="150" r="150" />
-        <circle className="lb-d2" cx="150" cy="150" r="88" />
-      </svg>
       <div className="container">
         <header className="lb-head">
           <p className="lb-pill lb-pill--q" data-up>
