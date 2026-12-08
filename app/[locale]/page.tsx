@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
 import HomeShuraka, { type ShurakaCard } from '@/components/ds/home/HomeShuraka'
 import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
-import HomeLbinaDs from '@/components/ds/home/HomeLbinaDs'
+import HomeLbinaDs, { HomeLbinaPromo } from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomePhasesDs, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
 import { homePartnersLimit, pickHomePartners } from '@/lib/ds/home-partners'
@@ -94,6 +94,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           {showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}
           {/* صاحب المشروع 08/12/2026 («get them back but put them in the bottom»): الثلاثة رجعو في آخر الصفحة */}
           <HomeProjects locale={locale} />
+          {/* «ما عادش لازمك 180 مليون» (أجون 3، المدير 08/12/2026): بين «مشاريعكم» و«من فكرتك… إلى دارك» */}
+          {lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}
           <HomeJourney locale={locale} />
           <HomeTeam locale={locale} />
           <HomeCta locale={locale} />

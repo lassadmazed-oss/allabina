@@ -163,7 +163,7 @@ describe('المورّدون بعد الفريق وأعماله، والقائم
     // أمر صاحب المشروع 07/12/2026 (أحدث): «شركاؤنا» (#shuraka في index.html) القسم الثاني بعد الواجهة، وشريط
     // الشعارات القديم اللي كان تحت الفريق تلمّ فيه (الشركاء ما يتعاودوش). الواجهة (HomeOffers) تقعد تحت الفريق.
     // صاحب المشروع 08/12/2026: «مشاريعكم»، «من فكرتك… إلى دارك» و«مع شكون تتعامل؟» رجعو تحت منتوجات الشركاء
-    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeOffers ', '<HomeProjects ', '<HomeJourney ', '<HomeTeam ', '<HomeCta ']
+    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaPromo ', '<HomeJourney ', '<HomeTeam ', '<HomeCta ']
     const at = order.map((piece) => HOME.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)
