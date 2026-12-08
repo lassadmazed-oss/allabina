@@ -829,18 +829,6 @@ body.no-scroll { overflow: hidden; }
 }
 :where(.ds) .site-footer ul a:hover { color: #fff; transform: translateX(-4px); }
 
-/* giant wordmark with a yellow light that follows the cursor */
-:where(.ds) .ft-word { display: flex; justify-content: center; overflow: hidden; margin-top: -.3em; margin-bottom: -.22em; user-select: none; }
-:where(.ds) .ft-word-in {
-  display: block; padding: 0 .1em;
-  font-family: var(--font-head); font-weight: 700; font-size: clamp(110px, 24vw, 340px); line-height: 1.5;
-  background:
-    radial-gradient(360px circle at var(--fx, 50%) var(--fy, 40%), rgba(246, 195, 36, .85), transparent 70%),
-    linear-gradient(to bottom, rgba(255, 255, 255, .15), rgba(255, 255, 255, .02) 85%);
-  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-}
-.anim-ready :where(.ds) .ft-word .ft-word-in { transform: translateY(45%); transition: transform 1.5s var(--ease-out); }
-.anim-ready :where(.ds) .ft-word.is-in .ft-word-in { transform: none; }
 :where(.ds) .ft-bottom {
   position: relative; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
   padding-block: 22px 28px; font-size: 14px; color: #9AA2AB;

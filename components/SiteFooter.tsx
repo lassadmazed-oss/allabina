@@ -198,9 +198,7 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
             ))}
           </div>
         </div>
-        <div className="ft-word" aria-hidden="true" data-animate>
-          <span className="ft-word-in">{BRAND_AR}</span>
-        </div>
+        {/* the giant «اللَّبنة» wordmark under the links is gone (owner, 08/12/2026: «remove this from the footer») */}
         <div className="container ft-bottom">
           <p>
             © <span data-year>{ltr(String(new Date().getFullYear()))}</span> {COMPANY.legalName[locale]}
