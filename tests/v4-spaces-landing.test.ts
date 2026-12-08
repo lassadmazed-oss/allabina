@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { AUTH_PATHS, parentOf } from '@/lib/back'
 import { v4publicAr, v4publicFr } from '@/lib/i18n/v4/public'
 
 const read = (p: string) => readFileSync(p, 'utf8')
@@ -24,6 +25,10 @@ describe('V4 الدخول: «ادخل لفضائك» و«فضاءاتك»', () =
     expect(page).toContain('if (!session) redirect(`/${locale}/connexion`)')
     expect(page).toContain('if (spacesOf(session).length < 2) redirect(homeOf(session, locale))')
     expect(page).toContain('<AlreadyInDs locale={locale} t={getDict(locale)} session={session} back="connexion" choose />')
+    // بلا رأس كيما الدخول، و«رجوع للموقع» يرجّع للموقع موش لـ/connexion (هو داخل أصلاً)
+    expect(AUTH_PATHS).toContain('/connexion/espaces')
+    expect(parentOf('/ar/connexion/espaces')).toBe('/ar')
+    expect(parentOf('/fr/connexion/espaces')).toBe('/fr')
   })
 
   it('AlreadyInDs choose: العنوان «فضاءاتك» والجملة متاع «وين تحبّ تدخل»، والباقي كيما قبل', () => {

@@ -71,6 +71,8 @@ const PARENTS: [pattern: string, parent: string][] = [
   ['/admin/commandes/*', '/admin/achats'],
   ['/admin/metres/*', '/admin/projets'],
   ['/citoyen/mot-de-passe', '/connexion'],
+  // «فضاءاتك» (08/12/2026): «رجوع للموقع» يرجّع للموقع، موش لصفحة الدخول (هو داخل أصلاً)
+  ['/connexion/espaces', ''],
   ['/citoyen/entrer', ''],
   ['/citoyen/inscription', ''],
   ['/fournisseur/inscription', ''],
