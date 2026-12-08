@@ -305,6 +305,14 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       sendAskedDocumentAction: 'requireCitizen(locale)',
       addMyFileAction: 'requireCitizen(locale)',
       markNotificationsReadAction: 'requireCitizen(locale)',
+      // «الإعدادات» (08/12/2026): الحريف يبدّل تفاصيلو، كلمة السرّ، رقمو (بكود SMS) ولّا يسكّر حسابو — حسابو هو برك
+      saveMyDetailsAction: 'requireCitizen(locale)',
+      setMyPasswordAction: 'requireCitizen(locale)',
+      requestPhoneChangeAction: 'requireCitizen(locale)',
+      resendPhoneChangeAction: 'requireCitizen(locale)',
+      cancelPhoneChangeAction: 'requireCitizen(locale)',
+      confirmPhoneChangeAction: 'requireCitizen(locale)',
+      closeMyAccountAction: 'requireCitizen(locale)',
       // الجرس في كلّ الفضاءات (21/11/2026): إشعارات صاحب الجلسة، أيّاً كان
       markMyNotificationsReadAction: 'requireSession(locale)',
       // «العرض» (21/11/2026): كلّ واحد يسجّل اختياراتو في حسابو هو

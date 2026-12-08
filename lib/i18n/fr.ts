@@ -1988,6 +1988,8 @@ export const fr: Dict = {
       'citizen.account_activate': 'Activation du compte par code',
       'citizen.password_reset': 'Récupération du mot de passe par code',
       'citizen.password_change': 'Changement de mot de passe par le client',
+      'citizen.phone_change': 'Changement de numéro par le client (code SMS)',
+      'citizen.account_close': 'Fermeture du compte par le client',
       'simulator.update': 'Modification des prix du simulateur',
       'simulator.method': 'Modification d’une méthode de construction',
       'hasiba.save': 'Modification des chiffres du calculateur intelligent',

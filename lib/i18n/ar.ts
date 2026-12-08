@@ -2005,6 +2005,8 @@ export const ar = {
       'citizen.account_activate': 'حريف فعّل حسابه برمز',
       'citizen.password_reset': 'حريف استرجع كلمة السرّ برمز',
       'citizen.password_change': 'حريف بدّل كلمة السرّ',
+      'citizen.phone_change': 'حريف بدّل رقمو بكود SMS',
+      'citizen.account_close': 'حريف سكّر حسابو',
       'simulator.update': 'تعديل أسعار المحاكي',
       'simulator.method': 'تعديل طريقة بناء',
       'hasiba.save': 'تبديل أرقام الحاسبة الذكية',
