@@ -131,9 +131,10 @@ export function HomeHero({ locale }: { locale: Locale }) {
                 <span>{L('احكيلنا على مشروعك', 'Parlez-nous de votre projet')}</span>
                 {ARROW_SWAP}
               </Link>
-              <a className="btn-glass" href="#team">
+              {/* «مع شكون تتعامل؟» تنحّى من الصفحة الأولى (صاحب المشروع 08/12/2026): الفريق في «من نحن؟» (#equipe) */}
+              <Link className="btn-glass" href={to('/presentation#equipe')}>
                 {L('تعرّف على فريقنا', 'Découvrir notre équipe')}
-              </a>
+              </Link>
             </div>
             <nav className="hero-kinds" aria-label={L('أنواع المشاريع', 'Types de projets')}>
               <ul className="hk-list">

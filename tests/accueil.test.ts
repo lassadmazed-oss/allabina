@@ -31,7 +31,7 @@ describe('الصفحة الأولى على الحاسوب', () => {
   it('الأقسام في الصفحة، بالترتيب: أقسام التصميم من الواجهة لـ«عندك مشروع؟»', () => {
     // «شركاؤنا» القسم الثاني (أمر صاحب المشروع 07/12/2026، #shuraka في index.html)؛ الشريط القديم تحت الفريق تلمّ فيه.
     // «مشاريعكم» تنحّى (صاحب المشروع 08/12/2026): سطر أنواع صغير في الواجهة والتفاصيل في /projets
-    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeJourney ', '<HomeTeam ', '<HomeOffers ', '<HomeCta ']
+    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeJourney ', '<HomeOffers ', '<HomeCta ']
     const at = order.map((x) => HOME.indexOf(x))
     for (const [i, x] of order.entries()) expect(at[i], x).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)

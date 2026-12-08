@@ -3,7 +3,7 @@ import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
 import HomeShuraka, { type ShurakaCard } from '@/components/ds/home/HomeShuraka'
 import { HERO_AVIF, HERO_SIZES, HomeHero } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs from '@/components/ds/home/HomeLbinaDs'
-import { HomeJourney, HomePhasesDs, HomeTeam } from '@/components/ds/home/HomeMiddle'
+import { HomeJourney, HomePhasesDs } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
 import { homePartnersLimit, pickHomePartners } from '@/lib/ds/home-partners'
 import { partnerIn } from '@/lib/french-text'
@@ -92,7 +92,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           <HomePhasesDs locale={locale} />
           <HomeJourney locale={locale} />
-          <HomeTeam locale={locale} />
           {showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}
           <HomeCta locale={locale} />
         </main>
