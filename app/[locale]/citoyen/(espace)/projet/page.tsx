@@ -1,9 +1,9 @@
 import Link from 'next/link'
-import BoardView from '@/components/BoardView'
-import AccountCard from '@/components/client/AccountCard'
+import { BoardHow, BoardSummary, BoardTiles } from '@/components/client/ChoicesBoard'
+import { Ai } from '@/components/espaces/Ai'
 import JourneySteps from '@/components/JourneySteps'
 import SubmitOnce from '@/components/SubmitOnce'
-import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { Flash } from '@/components/ui'
 import { chooseArchitectAction, saveBoardAction, sendBoardAction } from '@/lib/actions/board'
 import { requireCitizen } from '@/lib/auth'
 import { getMyBoard } from '@/lib/board-queries'
@@ -22,15 +22,19 @@ import { sb } from '@/lib/supabase'
 import { SPACE_KINDS, isSpaceKind, workLabel } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).choices.boardTitle }
+  return { title: getDict(toLocale((await params).locale)).v4espaces.cx.pages.choices }
 }
 
 /**
- * «مشروعي» — لوحة الحريف (المرحلة 3 من وجهة صاحب المشروع، 18/11/2026).
+ * «اختياراتي» — لوحة الحريف (المرحلة 3 من وجهة صاحب المشروع، 18/11/2026).
  *
  * «كلّ كليون عندو انترفاس ينجّم يقعد هو ومرتو يديفلوبي ويختار»: معطيات الدار، اختياراته
  * من الكاتالوج، معماريه، والتقدير الذي يتبع — ثمّ «ابعث مشروعي للَّبنة».
  * اللوحة تُقرأ من الجلسة: لا معرّف مشروع في العنوان.
+ *
+ * Compact (owner 08/12/2026: «more compact, takes less space, better organised»): one box with the house, the total
+ * and the one action; the categories as small tiles; the architect, the share link and how the total adds up folded.
+ * «معطياتي» left this page: they live in «الإعدادات» (/profil).
  */
 export default async function MyProjectPage({
   params,
@@ -43,6 +47,7 @@ export default async function MyProjectPage({
   const sp = await searchParams
   const t = getDict(locale)
   const c = t.choices
+  const x = t.v4espaces.cx
   const session = await requireCitizen(locale)
 
   // السرعة (25/11/2026): اللوحة والنموذج والمعماريين والطرق مع بعضهم، موش وحدة ورا وحدة
@@ -83,107 +88,108 @@ export default async function MyProjectPage({
   const simulator = board && draft && board.project.details_confirmed ? `/${locale}/simulateur?${simulatorQuery(board.project)}` : null
 
   const settingsForm = (submit: string) => (
-    <form action={saveBoardAction} className="grid gap-3 sm:grid-cols-3">
+    <form action={saveBoardAction} className="es-form cx-ch-form">
       <input type="hidden" name="locale" value={locale} />
       {model && <input type="hidden" name="model_id" value={model.id} />}
-      <div id="b-nature" className="flex flex-wrap gap-2 sm:col-span-3">
+      <div id="b-nature" className="cx-ch-chips">
         {(['construction', 'amenagement'] as const).map((k) => (
           <Link
             key={k}
             href={`/${locale}/citoyen/projet?nature=${k}${model ? `&modele=${model.id}` : ''}#b-nature`}
             aria-current={k === nature ? 'true' : undefined}
-            className={`inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold ${k === nature ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}
+            className={`cx-ch-chip${k === nature ? ' is-on' : ''}`}
           >
             {t.works.kinds[k]}
           </Link>
         ))}
       </div>
       {shop ? (
-        <>
+        <div className="cx-ch-fields is-two">
           <input type="hidden" name="work_kind" value="amenagement" />
           <input type="hidden" name="housing_type" value="autre" />
           <input type="hidden" name="floors" value="1" />
-          <Field label={t.works.space}>
-            <select id="b-space" name="space_kind" defaultValue={space} className="ui-input">
-              {SPACE_KINDS.map((x) => (
-                <option key={x} value={x}>
-                  {t.works.spaces[x]}
+          <label className="es-field">
+            <span>{t.works.space}</span>
+            <select id="b-space" name="space_kind" defaultValue={space} className="es-input">
+              {SPACE_KINDS.map((s) => (
+                <option key={s} value={s}>
+                  {t.works.spaces[s]}
                 </option>
               ))}
             </select>
-          </Field>
-          <div className="sm:col-span-2">
-            <Field label={t.works.surface}>
-              <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className="ui-input" />
-            </Field>
-          </div>
-        </>
+          </label>
+          <label className="es-field">
+            <span>{t.works.surface}</span>
+            <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className="es-input" />
+          </label>
+        </div>
       ) : (
         <>
-      <Field label={t.sim.step1}>
-        <select id="b-type" name="housing_type" defaultValue={house.type} className="ui-input">
-          {HOUSING_TYPES.map((x) => (
-            <option key={x} value={x}>
-              {t.requests.types[x]}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label={t.sim.area}>
-        <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className="ui-input" />
-      </Field>
-      <Field label={t.sim.floors}>
-        <select id="b-floors" name="floors" defaultValue={house.floors} className="ui-input">
-          {Array.from({ length: FLOORS_MAX }, (_, i) => i + 1).map((n) => (
-            <option key={n} value={n}>
-              {floorLabel(n)}
-            </option>
-          ))}
-        </select>
-      </Field>
-      {!shop && methods.length > 1 && (
-        <fieldset id="b-methods" className="sm:col-span-3">
-          <legend className="mb-1 block text-xs font-semibold text-ink-soft">{t.build.label}</legend>
-          <div className="flex flex-wrap gap-2">
-            {methods.map((x) => (
-              <label key={x.code} className="cursor-pointer">
-                <input type="radio" name="construction_method" value={x.code} defaultChecked={x.code === methodCode} className="peer sr-only" />
-                <span className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition peer-checked:border-brand peer-checked:bg-brand peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand">
-                  {nameOf(locale, x)}
-                  {x.discount_rate > 0 && <span className="num text-xs font-bold">{formatPercentDrop(x.discount_rate)}</span>}
-                </span>
-              </label>
-            ))}
+          <div className="cx-ch-fields">
+            <label className="es-field">
+              <span>{t.sim.step1}</span>
+              <select id="b-type" name="housing_type" defaultValue={house.type} className="es-input">
+                {HOUSING_TYPES.map((h) => (
+                  <option key={h} value={h}>
+                    {t.requests.types[h]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="es-field">
+              <span>{t.sim.area}</span>
+              <input id="b-area" name="area_m2" type="number" dir="ltr" required min={AREA_MIN} max={AREA_MAX} step="any" defaultValue={house.area} className="es-input" />
+            </label>
+            <label className="es-field">
+              <span>{t.sim.floors}</span>
+              <select id="b-floors" name="floors" defaultValue={house.floors} className="es-input">
+                {Array.from({ length: FLOORS_MAX }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {floorLabel(n)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-          {/* «النسبة على الأشغال الكبرى وحدها»: كان فمّا نسبة برك (البلوك نفس الكلفة من 05/12/2026) */}
-          {methods.some((m) => m.discount_rate > 0) && <span className="mt-1 block text-xs leading-5 text-faint">{t.build.applies}</span>}
-        </fieldset>
-      )}
+          {!shop && methods.length > 1 && (
+            <fieldset id="b-methods" className="cx-ch-methods">
+              <legend>{t.build.label}</legend>
+              <div className="cx-ch-chips">
+                {methods.map((m) => (
+                  <label key={m.code} className="cx-ch-radio">
+                    <input type="radio" name="construction_method" value={m.code} defaultChecked={m.code === methodCode} className="sr-only" />
+                    <span className="cx-ch-chip">
+                      {nameOf(locale, m)}
+                      {m.discount_rate > 0 && <span className="num">{formatPercentDrop(m.discount_rate)}</span>}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {/* «النسبة على الأشغال الكبرى وحدها»: كان فمّا نسبة برك (البلوك نفس الكلفة من 05/12/2026) */}
+              {methods.some((m) => m.discount_rate > 0) && <span className="cx-ch-hint">{t.build.applies}</span>}
+            </fieldset>
+          )}
         </>
       )}
-      <div className="sm:col-span-3">
-        <button type="submit" className={btnPrimary}>
-          {submit}
-        </button>
-      </div>
+      <button type="submit" className="es-btn es-btn-sm es-btn-ink cx-ch-save">
+        {submit}
+      </button>
     </form>
   )
 
   return (
-    <>
-      <PageHeader
-        title={c.boardTitle}
-        lede={c.boardLede}
-        action={
-          <Link href={`/${locale}/choix`} className={btnGold}>
-            {c.title}
-          </Link>
-        }
-      />
+    <div className="cx-rq cx-ch">
+      {/* on a phone with a board, «اختر» in each tile and the steps' «التشطيبات» already open the catalogue */}
+      <header className={`cx-head cx-head--row cx-rq-head cx-ch-head${board && draft ? ' is-board' : ''}`}>
+        <h1>{x.pages.choices}</h1>
+        <Link href={`/${locale}/choix`} className="es-btn es-btn-sm es-btn-yellow cx-new">
+          {c.title}
+        </Link>
+      </header>
       {draft && board && (
         <JourneySteps
           t={t}
-          className="mb-4"
+          className="cx-ch-steps"
           steps={journeySteps(board.project.work_kind)}
           current="send"
           hrefs={{ project: `/${locale}/commencer`, data: simulator && `${simulator}&edit=1#sim-steps`, estimate: simulator && `${simulator}#sim-steps`, choices: `/${locale}/choix` }}
@@ -191,170 +197,192 @@ export default async function MyProjectPage({
       )}
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {board && draft && !board.project.details_confirmed && (
-        <div id="area-suggested" className="mb-4">
-          <Banner tone="warn">{t.choices.areaSuggested}</Banner>
-        </div>
+        <p id="area-suggested" className="cx-dnote">
+          {t.choices.areaSuggested}
+        </p>
       )}
 
       {!board || (sent && model) ? (
-        <Card title={c.start}>
-          <p className="mb-4 text-sm text-muted">{model ? `${c.fromModel}: ${locale === 'ar' ? model.title_ar : model.title_fr}` : c.boardEmpty}</p>
-          {settingsForm(c.start)}
-        </Card>
-      ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
-          <div className="min-w-0">
-            {sent && (
-              <div className="mb-4">
-                <Banner tone="ok">
-                  {c.sentNote}{' '}
-                  {board.project.request_id && (
-                    <Link href={`/${locale}/citoyen/demandes/${board.project.request_id}`} className="font-bold underline underline-offset-4">
-                      {c.seeRequest}
-                    </Link>
-                  )}
-                </Banner>
-              </div>
-            )}
-            <BoardView lines={board.lines} totals={board.totals} categories={board.categories} taxMode={board.tax_mode} locale={locale} t={t} editable={draft} amenagement={board.project.work_kind === 'amenagement'} />
+        <section id="board-start" className="cx-box cx-ch-start">
+          <div className="cx-ch-house">
+            <Ai name="house" size={30} />
+            <p>
+              <b>{c.start}</b>
+              <small>{model ? `${c.fromModel}: ${locale === 'ar' ? model.title_ar : model.title_fr}` : c.boardEmpty}</small>
+            </p>
           </div>
-
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
-            <Card title={c.settings}>
-              {board.model && (
-                <p className="mb-3 text-sm text-ink-soft">
-                  {c.fromModel}:{' '}
-                  <Link href={`/${locale}/modeles/${board.model.slug}`} className="font-semibold text-brand underline underline-offset-4">
-                    {locale === 'ar' ? board.model.title_ar : board.model.title_fr}
-                  </Link>
-                </p>
-              )}
-              {draft ? (
-                settingsForm(c.update)
-              ) : (
-                <p className="text-sm text-ink-soft">
-                  {board.project.work_kind === 'amenagement' ? (
-                    <>
-                      {workLabel(board.project, t)} · <span className="num">{formatQuantity(board.project.area_m2)}</span> {t.projects.squareMeters}
-                    </>
-                  ) : (
-                    <>
-                      {t.requests.types[board.project.housing_type]} · <span className="num">{formatQuantity(board.project.area_m2)}</span> {t.projects.squareMeters} · <span className="num">{floorLabel(board.project.floors)}</span>
-                      {board.method && ` · ${nameOf(locale, board.method)}`}
-                    </>
-                  )}
-                </p>
-              )}
-            </Card>
-
-            <div id="architecte" className="scroll-mt-4">
-              <Card title={c.architect} hint={c.architectHint}>
-                {board.architect ? (
-                  <p className="text-sm">
-                    <Link href={`/${locale}/partenaires/${partnerSlug(board.architect.ref)}`} className="font-bold text-brand underline underline-offset-4">
-                      {board.architect.company_name}
-                    </Link>
-                  </p>
+          {settingsForm(c.start)}
+        </section>
+      ) : (
+        <div className="cx-ch-grid">
+          <BoardSummary
+            lines={board.lines}
+            categories={board.categories}
+            totals={board.totals}
+            taxMode={board.tax_mode}
+            locale={locale}
+            t={t}
+            amenagement={board.project.work_kind === 'amenagement'}
+            house={
+              <>
+                {board.project.work_kind === 'amenagement' ? (
+                  <b>
+                    {workLabel(board.project, t)} · <span className="num">{formatQuantity(board.project.area_m2)}</span> {t.projects.squareMeters}
+                  </b>
                 ) : (
-                  <p className="text-sm text-muted">{c.noArchitect}</p>
+                  <b>
+                    {t.requests.types[board.project.housing_type]} · <span className="num">{formatQuantity(board.project.area_m2)}</span> {t.projects.squareMeters} · {floorLabel(board.project.floors)}
+                    {board.method && ` · ${nameOf(locale, board.method)}`}
+                  </b>
                 )}
-                {draft && board.architect && (
-                  <form action={chooseArchitectAction} className="mt-2">
-                    <input type="hidden" name="locale" value={locale} />
-                    <input type="hidden" name="architect_id" value="" />
-                    <button type="submit" className={`${btnDanger} ${btnSmall}`}>
-                      {c.remove}
-                    </button>
-                  </form>
+                {board.model && (
+                  <small>
+                    {c.fromModel}: {locale === 'ar' ? board.model.title_ar : board.model.title_fr}
+                  </small>
                 )}
-                {draft && architects.length > 0 && (
-                  <ul id="architects" className="mt-3 grid gap-2 border-t border-line pt-3">
-                    {architects
-                      .filter((a) => a.supplier_id !== board.project.architect_id)
-                      .map((a) => (
-                        <li key={a.supplier_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                          <Link href={`/${locale}/partenaires/${partnerSlug(a.ref)}`} className="font-semibold text-ink underline-offset-4 hover:underline">
-                            {a.company_name}
-                          </Link>
-                          <form action={chooseArchitectAction}>
-                            <input type="hidden" name="locale" value={locale} />
-                            <input type="hidden" name="architect_id" value={a.supplier_id} />
-                            <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                              {c.chooseArchitect}
-                            </button>
-                          </form>
-                        </li>
-                      ))}
-                  </ul>
-                )}
-                {draft && architects.length === 0 && !board.architect && (
-                  <p className="mt-2">
-                    <Link href={`/${locale}/partenaires?metier=architecte`} className="text-sm font-semibold text-brand underline underline-offset-4">
-                      {c.architects}
+              </>
+            }
+            form={
+              draft && (
+                <>
+                  {board.model && (
+                    <Link href={`/${locale}/modeles/${board.model.slug}`} className="cx-inline-link">
+                      {c.fromModel}: {locale === 'ar' ? board.model.title_ar : board.model.title_fr}
                     </Link>
-                  </p>
+                  )}
+                  {settingsForm(c.update)}
+                </>
+              )
+            }
+            formOpen={Boolean(sp.nature || model || !board.project.details_confirmed)}
+          >
+            {sent && (
+              <p className="cx-rq-do cx-ch-sent">
+                <span>{c.sentNote}</span>
+                {board.project.request_id && (
+                  <Link href={`/${locale}/citoyen/demandes/${board.project.request_id}`} className="es-btn es-btn-sm es-btn-ink">
+                    {c.seeRequest}
+                  </Link>
                 )}
-              </Card>
-            </div>
-
-            <Card title={c.share} hint={c.shareHint}>
-              {/* بلا صنف «num»: هو يمنع انكسار السطر، والرمز أطول من شاشة الهاتف */}
-              <p id="share-link" className="rounded-lg bg-canvas px-3 py-2 font-mono text-xs break-all text-ink-soft" dir="ltr">
-                {`/${locale}/projet/${board.project.share_token}`}
-              </p>
-              <p className="mt-2">
-                <Link href={`/${locale}/projet/${board.project.share_token}`} className={`${btnGhost} ${btnSmall}`}>
-                  {c.share}
-                </Link>
-              </p>
-            </Card>
-
-            {/* «شوف البنوك الشريكة» كي يكون فمّا بنك شريك برك (أوديت 06/12/2026) */}
-            {hasBanks && (
-              <p>
-                <Link href={`/${locale}/financement`} className="text-sm font-semibold text-brand underline underline-offset-4">
-                  {t.bank.boardCta}
-                </Link>
               </p>
             )}
-
             {/*
               الدار (23/11/2026): «ابعث» يفتح شاشة «ابعثلنا» (وين الأرض، عندك بلان؟ عندك معماري؟) — وتُبعث ولو
               بلا تشطيبات: «ما نحبّش نختار تشطيبات، هي أوبسيون … ما تخلّينيش ندور في سيركل فيسيو».
               المحلّ كلفته اختياراته: يُبعث من هنا، وبقطعة واحدة على الأقلّ.
             */}
-            {draft && board.project.work_kind !== 'amenagement' && (
-              <Card title={c.send} hint={c.sendHint}>
-                {board.project.details_confirmed ? (
-                  <Link id="board-send" href={`/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`} className={btnGold}>
-                    {c.send}
-                  </Link>
-                ) : (
-                  <p className="text-xs text-muted">{t.err.details_required}</p>
-                )}
-                {board.project.details_confirmed && !board.lines.some((l) => l.available) && (
-                  <p id="board-send-empty" className="mt-2 text-xs leading-6 text-muted">
-                    {t.journey.emptyBasketOk}
-                  </p>
-                )}
-              </Card>
+            {draft && board.project.work_kind !== 'amenagement' &&
+              (board.project.details_confirmed ? (
+                <Link id="board-send" href={`/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`} className="es-btn es-btn-yellow cx-ch-send">
+                  {c.send}
+                </Link>
+              ) : (
+                <p className="cx-ch-hint">{t.err.details_required}</p>
+              ))}
+            {draft && board.project.work_kind !== 'amenagement' && board.project.details_confirmed && !board.lines.some((l) => l.available) && (
+              <p id="board-send-empty" className="cx-ch-hint">
+                {t.journey.emptyBasketOk}
+              </p>
             )}
             {draft && board.project.work_kind === 'amenagement' && (
-              <Card title={c.send} hint={c.sendHint}>
-                <form action={sendBoardAction}>
-                  <input type="hidden" name="locale" value={locale} />
-                  <SubmitOnce disabled={!board.lines.some((l) => l.available)} className={btnGold} pendingLabel={t.common.sending}>
-                    {c.send}
-                  </SubmitOnce>
-                </form>
-                {!board.lines.some((l) => l.available) && <p className="mt-2 text-xs text-muted">{t.err.project_empty}</p>}
-              </Card>
+              <form action={sendBoardAction} className="cx-ch-sendform">
+                <input type="hidden" name="locale" value={locale} />
+                <SubmitOnce disabled={!board.lines.some((l) => l.available)} className="es-btn es-btn-yellow cx-ch-send" pendingLabel={t.common.sending}>
+                  {c.send}
+                </SubmitOnce>
+                {!board.lines.some((l) => l.available) && <p className="cx-ch-hint">{t.err.project_empty}</p>}
+              </form>
+            )}
+          </BoardSummary>
+          <BoardTiles lines={board.lines} categories={board.categories} locale={locale} t={t} editable={draft} />
+
+          <div className="cx-rq-side cx-ch-side">
+            <div id="architecte" className="scroll-mt-4">
+              <details className="cx-fold">
+                <summary>
+                  <Ai name="compass" size={28} />
+                  <span className="cx-ch-sline">
+                    <b>{c.architect}</b>
+                    <small>{board.architect ? board.architect.company_name : c.noArchitect}</small>
+                  </span>
+                  {architects.length > 0 && (
+                    <span className="cx-fold-n num" aria-label={c.architects}>
+                      {architects.filter((a) => a.supplier_id !== board.project.architect_id).length}
+                    </span>
+                  )}
+                </summary>
+                <div className="cx-fold-in">
+                  <p className="cx-ch-note">{c.architectHint}</p>
+                  {board.architect && (
+                    <div className="cx-ch-arch is-mine">
+                      <Link href={`/${locale}/partenaires/${partnerSlug(board.architect.ref)}`}>{board.architect.company_name}</Link>
+                      {draft && (
+                        <form action={chooseArchitectAction}>
+                          <input type="hidden" name="locale" value={locale} />
+                          <input type="hidden" name="architect_id" value="" />
+                          <button type="submit" className="es-btn es-btn-sm es-btn-line cx-ch-remove">
+                            {c.remove}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  )}
+                  {draft && architects.length > 0 && (
+                    <ul id="architects" className="cx-ch-archs">
+                      {architects
+                        .filter((a) => a.supplier_id !== board.project.architect_id)
+                        .map((a) => (
+                          <li key={a.supplier_id} className="cx-ch-arch">
+                            <Link href={`/${locale}/partenaires/${partnerSlug(a.ref)}`}>{a.company_name}</Link>
+                            <form action={chooseArchitectAction}>
+                              <input type="hidden" name="locale" value={locale} />
+                              <input type="hidden" name="architect_id" value={a.supplier_id} />
+                              <button type="submit" className="es-btn es-btn-sm es-btn-line">
+                                {c.chooseArchitect}
+                              </button>
+                            </form>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                  {draft && architects.length === 0 && !board.architect && (
+                    <Link href={`/${locale}/partenaires?metier=architecte`} className="cx-inline-link">
+                      {c.architects}
+                    </Link>
+                  )}
+                </div>
+              </details>
+            </div>
+
+            <details id="board-share" className="cx-fold">
+              <summary>
+                <Ai name="mail" size={28} />
+                <b>{c.share}</b>
+              </summary>
+              <div className="cx-fold-in">
+                <p className="cx-ch-note">{c.shareHint}</p>
+                {/* بلا صنف «num»: هو يمنع انكسار السطر، والرمز أطول من شاشة الهاتف */}
+                <p id="share-link" className="cx-ch-link" dir="ltr">
+                  {`/${locale}/projet/${board.project.share_token}`}
+                </p>
+                <Link href={`/${locale}/projet/${board.project.share_token}`} className="es-btn es-btn-sm es-btn-line cx-ch-open">
+                  {c.share}
+                </Link>
+              </div>
+            </details>
+
+            <BoardHow totals={board.totals} taxMode={board.tax_mode} locale={locale} t={t} amenagement={board.project.work_kind === 'amenagement'} />
+
+            {/* «شوف البنوك الشريكة» كي يكون فمّا بنك شريك برك (أوديت 06/12/2026) */}
+            {hasBanks && (
+              <Link href={`/${locale}/financement`} className="cx-box cx-ch-bank">
+                <Ai name="wallet" size={28} />
+                <b>{t.bank.boardCta}</b>
+              </Link>
             )}
           </div>
         </div>
       )}
-      {/* C4 «اختياراتي وحسابي» (07/12/2026، «استوديو التصميم»): معطياتي تحت السلّة */}
-      <AccountCard citizenId={session.citizenId} supplierId={session.supplierId ?? null} locale={locale} t={t} />
-    </>
+    </div>
   )
 }

@@ -159,10 +159,13 @@ describe('الشاشات', () => {
     expect(PARTS).toContain('id="client-lead-call" href={`tel:+216${phone}`}')
   })
 
-  it('C4: سلّة الاختيارات ومعطياتي تحتها؛ الباب الخامس بطاقة «اقتراحي» وحدها', () => {
-    expect(CHOICES).toContain('<AccountCard citizenId={session.citizenId} supplierId={session.supplierId ?? null} locale={locale} t={t} />')
-    const card = read('components/client/AccountCard.tsx')
-    for (const field of ['d.accountName', 'd.accountPhone', 'd.accountEmail', 'd.accountGov', 'id="client-account-edit"']) expect(card).toContain(field)
+  it('C4: سلّة الاختيارات وحدها (معطياتي في «الإعدادات»)؛ الباب الخامس بطاقة «اقتراحي» وحدها', () => {
+    // «اختياراتي» compact (manager 08/12/2026: «one card, the AccountCard removed»): the name, the e-mail, the
+    // governorate and the company door live in the settings page, the phone in its own part there
+    expect(CHOICES).not.toContain('AccountCard')
+    expect(CHOICES).toContain('<BoardTiles lines={board.lines}')
+    const settings = read('app/[locale]/citoyen/(espace)/profil/page.tsx')
+    for (const field of ['id="st-name"', 'id="st-email"', 'id="st-gov"', "'phone'", 'id="cst-company"']) expect(settings).toContain(field)
     expect(VOICE).toContain('<IqtirahiCard locale={locale} t={t} history={feedback} />')
   })
 

@@ -42,7 +42,8 @@ describe('مطلب واحد ولو يتبعث مرّتين', () => {
     const page = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
     expect(page).toContain('<SubmitOnce className={`${btnGold} min-h-12 w-full sm:w-auto`} pendingLabel={t.common.sending}>')
     expect(page).not.toMatch(/<button type="submit" className=\{`\$\{btnGold\} min-h-12/)
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('<SubmitOnce disabled={!board.lines.some((l) => l.available)} className={btnGold} pendingLabel={t.common.sending}>')
+    // «اختياراتي» compact (08/12/2026): the same button in the space's own shape
+    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('<SubmitOnce disabled={!board.lines.some((l) => l.available)} className="es-btn es-btn-yellow cx-ch-send" pendingLabel={t.common.sending}>')
     expect(ar.common.sending).toBe('قاعد يتبعث…')
     expect(fr.common.sending).toBeTruthy()
   })
