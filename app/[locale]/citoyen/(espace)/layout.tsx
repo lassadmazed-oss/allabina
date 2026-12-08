@@ -12,11 +12,11 @@ import { sb } from '@/lib/supabase'
 /**
  * فضاء الحريف (owner, 08/12/2026: «the client espace router should be something like profile that holds all the stuff
  * cleanly … a completely different design for the espace client»): its own frame, components/espaces/client/ClientFrame —
- * no door bar any more. The profile chip (avatar and name) opens the hub with the pages:
+ * no door bar any more: a side bar on a computer, a bottom bar on a phone (owner, 08/12/2026), with the pages:
  *  - «مشروعي»: the home; the quote and the contract, every request and its offer, the site photos live under it (`also`)
  *  - «وثائقي»: what the team asks me to send, with the red count of what is missing (components/espaces/client/documents.ts)
  *  - «اختياراتي»: the board of picks
- *  - «الإعدادات»: the account (agent 3's page); «اقتراحي وتجربتي» lives under it
+ *  - «الإعدادات»: the account (agent 3's page); «اقتراحي وتجربتي» lives under it. On a phone it is in «حسابي» (`menu`)
  * plus the other spaces of the account, the language, the public site and «اخرج». Every old address is kept: nothing
  * is deleted, each page sits under one page of the hub. The partner space keeps SpaceFrame.
  */
@@ -49,6 +49,7 @@ export default async function CitizenLayout({
       href: base,
       exact: true,
       label: x.pages.project,
+      short: x.tabs.project,
       hint: open ? fill(x.hints.projects, { n: formatNumber(open) }) : x.hints.noProject,
       ai: 'house',
       also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`],
@@ -56,12 +57,13 @@ export default async function CitizenLayout({
     {
       href: `${base}/documents`,
       label: x.pages.documents,
+      short: x.tabs.documents,
       hint: missing ? fill(x.hints.documents, { n: formatNumber(missing) }) : x.hints.noDocuments,
       ai: 'upload',
       count: { value: missing, hot: true, label: fill(x.hints.documents, { n: formatNumber(missing) }) },
     },
-    { href: `${base}/projet`, label: x.pages.choices, hint: picks ? fill(x.hints.choices, { n: formatNumber(picks) }) : x.hints.noChoices, ai: 'sofa' },
-    { href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', also: [`${base}/avis`] },
+    { href: `${base}/projet`, label: x.pages.choices, short: x.tabs.choices, hint: picks ? fill(x.hints.choices, { n: formatNumber(picks) }) : x.hints.noChoices, ai: 'sofa' },
+    { href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', also: [`${base}/avis`], menu: true },
   ]
 
   return (

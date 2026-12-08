@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { BrandMark } from '@/components/Brand'
 import { BRAND_AR } from '@/components/ds/parts'
-import Icon from '@/components/Icon'
 import { BellButton, NotificationCenter } from '@/components/NotificationCenter'
 import type { SpaceLink } from '@/components/Shell'
 import { logoutAction } from '@/lib/actions/auth'
@@ -11,8 +10,9 @@ import type { BellData } from '@/lib/notification-queries'
 import type { SpaceKey } from '@/lib/spaces'
 import { Ai } from '../Ai'
 import FrameBack from '../FrameBack'
-import { Sheet, SheetOpen, UrlSheet } from '../Sheet'
-import { HubLang, HubPages, type HubPage } from './HubPages'
+import { Sheet, UrlSheet } from '../Sheet'
+import { MenuRows, SideNav, TabBar } from './ClientNav'
+import { HubLang, type HubPage } from './HubPages'
 import '@/styles/v4/client-space.css'
 
 export type { HubPage } from './HubPages'
@@ -28,12 +28,14 @@ const initialOf = (name: string): string => [...name.trim()][0]?.toUpperCase() ?
 
 /**
  * The client space's own frame (owner, 08/12/2026: «the client espace router should be something like profile that holds
- * all the stuff cleanly … a completely different design for the espace client»). No door bar, no rail: a light top bar
- * with the brand, the bell and the profile chip (the avatar and the first name). The chip opens the hub, a personal
- * account card: who I am, the pages two per row (مشروعي · وثائقي · اختياراتي · الإعدادات), the other spaces of the
- * account, the language, the public site, and «اخرج». The partner space keeps components/espaces/SpaceFrame.tsx.
- *
- * The page sheet (`SheetLink`) and the notification window are the same as in SpaceFrame.
+ * all the stuff cleanly», then: «I want this to be a side bar on the desktop and a bottom bar on the mobile»). The pages
+ * are always in sight, one tap away:
+ *  - from 1024 px: a fixed side bar on the start side (right in Arabic): the brand and the bell, who I am, the pages
+ *    with their 3D icons (مشروعي · وثائقي · اختياراتي · الإعدادات), then the other spaces, the language, the site, «اخرج»;
+ *  - on a phone: the top bar keeps the brand and the bell; a fixed bottom bar has the tabs مشروعي · وثائقي · اختياراتي ·
+ *    حسابي, and «حسابي» opens the account sheet (#cx-hub) with the settings and the rest.
+ * The open page is gold. The page sheet (`SheetLink`) and the notification window are the same as in SpaceFrame; sheets
+ * open above the bars. The partner space keeps components/espaces/SpaceFrame.tsx.
  */
 export default function ClientFrame({
   locale,
@@ -63,9 +65,65 @@ export default function ClientFrame({
   const x = t.v4espaces.cx
   const many = spaces && spaces.length > 1 ? spaces : null
   const initial = initialOf(userName)
-  const first = userName.trim().split(/\s+/)[0] ?? userName
-  // something waits for the client in a page of the hub (a missing paper): a dot on the chip
-  const hot = pages.some((p) => p.count?.hot && p.count.value > 0) || !!many?.some((s) => !s.current && s.unread)
+  // another space of the account has news: a dot on «حسابي» (the missing papers have their own count on «وثائقي»)
+  const hot = !!many?.some((s) => !s.current && s.unread)
+  const brand = (
+    <Link href={home} className="cx-brand" aria-label={`${BRAND_AR} · ${x.pages.project}`}>
+      <BrandMark className="size-[30px]" />
+      <span className="cx-brand-words">
+        <b>{BRAND_AR}</b>
+        <small dir="ltr">AL LABINA</small>
+      </span>
+    </Link>
+  )
+  const bellButton = bell ? <BellButton unread={bell.data.unread} label={t.notify.title} className="cx-bell" /> : null
+  const who = (big: boolean) => (
+    <div className="cx-who">
+      <span className={`cx-av${big ? ' cx-av--big' : ''}`} aria-hidden="true">
+        {initial}
+      </span>
+      <span className="cx-who-txt">
+        <b>{userName}</b>
+        <small>{userPhone ? <bdi dir="ltr">{userPhone}</bdi> : x.client}</small>
+      </span>
+    </div>
+  )
+  const spaceLinks = (id: string) =>
+    many && (
+      <div className="cx-hub-sec">
+        <h3>{t.spaces.title}</h3>
+        <nav className="cx-spaces" aria-label={t.spaces.title} id={id}>
+          {many.map((s) => (
+            <Link key={s.key} href={s.href} aria-current={s.current ? 'page' : undefined} data-space={s.key}>
+              {s.label}
+              {s.unread ? (
+                <span className="cx-count is-hot" aria-label={`${t.notify.unread} ${s.unread}`}>
+                  {s.unread > 99 ? '99+' : s.unread}
+                </span>
+              ) : null}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    )
+  const ends = (prefix: string) => (
+    <>
+      <div className="cx-rows">
+        <HubLang locale={locale} label={t.common.otherLang} />
+        <Link href={`/${locale}`} className="cx-row" id={`${prefix}site`}>
+          <BrandMark className="size-[24px]" />
+          {f.publicSite}
+        </Link>
+      </div>
+      <form action={logoutAction}>
+        <input type="hidden" name="locale" value={locale} />
+        <button type="submit" className="cx-out" id={`${prefix}logout`}>
+          <Ai name="door" size={24} />
+          {t.common.logout}
+        </button>
+      </form>
+    </>
+  )
   return (
     <div className="es es-client cx" data-space="client">
       <script dangerouslySetInnerHTML={{ __html: EMBED }} />
@@ -73,26 +131,29 @@ export default function ClientFrame({
         {t.common.skip}
       </a>
 
+      {/* from 1024 px: the side bar, always there */}
+      <aside className="cx-side" aria-label={x.menu} id="cx-side">
+        <div className="cx-side-top">
+          {brand}
+          <span className="es-grow" />
+          {bellButton}
+        </div>
+        {who(false)}
+        <SideNav pages={pages} label={x.menu} />
+        <span className="es-grow" />
+        <div className="cx-side-end">
+          {spaceLinks('cx-side-spaces')}
+          {ends('cx-side-')}
+        </div>
+      </aside>
+
+      {/* the phone's top bar: back (under a page), the brand, the bell; on a computer, the back button only */}
       <header className="cx-top">
         <div className="cx-top-in">
           <FrameBack label={t.common.back} homes={pages.map((p) => p.href)} className="cx-round" />
-          <Link href={home} className="cx-brand" aria-label={`${BRAND_AR} · ${x.pages.project}`}>
-            <BrandMark className="size-[30px]" />
-            <span className="cx-brand-words">
-              <b>{BRAND_AR}</b>
-              <small dir="ltr">AL LABINA</small>
-            </span>
-          </Link>
+          {brand}
           <span className="es-grow" />
-          {bell && <BellButton unread={bell.data.unread} label={t.notify.title} className="cx-bell" />}
-          <SheetOpen id="cx-me" target={CLIENT_HUB} className="cx-me" label={x.openMenu}>
-            <span className="cx-av" aria-hidden="true">
-              {initial}
-            </span>
-            <span className="cx-me-name">{first}</span>
-            <Icon name="chevron" className="cx-me-chev size-3.5" />
-            {hot ? <span className="cx-me-dot" aria-hidden="true" /> : null}
-          </SheetOpen>
+          {bellButton}
         </div>
       </header>
 
@@ -100,48 +161,16 @@ export default function ClientFrame({
         <div className="cx-page">{children}</div>
       </main>
 
+      {/* the phone's bottom bar: the pages one tap away, «حسابي» opens the rest */}
+      <TabBar pages={pages} label={x.menu} account={{ target: CLIENT_HUB, label: x.menu, initial, hot }} />
+
       <Sheet id={CLIENT_HUB} title={x.menu} kicker={spaceLabel} closeLabel={f.close}>
-        <div className="cx-who">
-          <span className="cx-av cx-av--big" aria-hidden="true">
-            {initial}
-          </span>
-          <span className="cx-who-txt">
-            <b>{userName}</b>
-            <small>{userPhone ? <bdi dir="ltr">{userPhone}</bdi> : x.client}</small>
-          </span>
+        {who(true)}
+        <div className="cx-rows cx-rows--pages">
+          <MenuRows pages={pages} />
         </div>
-        <HubPages pages={pages} label={x.menu} hereLabel={x.here} />
-        {many && (
-          <div className="cx-hub-sec">
-            <h3>{t.spaces.title}</h3>
-            <nav className="cx-spaces" aria-label={t.spaces.title} id="cx-spaces">
-              {many.map((s) => (
-                <Link key={s.key} href={s.href} aria-current={s.current ? 'page' : undefined} data-space={s.key}>
-                  {s.label}
-                  {s.unread ? (
-                    <span className="cx-count is-hot" aria-label={`${t.notify.unread} ${s.unread}`}>
-                      {s.unread > 99 ? '99+' : s.unread}
-                    </span>
-                  ) : null}
-                </Link>
-              ))}
-            </nav>
-          </div>
-        )}
-        <div className="cx-rows">
-          <HubLang locale={locale} label={t.common.otherLang} />
-          <Link href={`/${locale}`} className="cx-row" id="cx-site">
-            <BrandMark className="size-[24px]" />
-            {f.publicSite}
-          </Link>
-        </div>
-        <form action={logoutAction}>
-          <input type="hidden" name="locale" value={locale} />
-          <button type="submit" className="cx-out" id="cx-logout">
-            <Ai name="door" size={24} />
-            {t.common.logout}
-          </button>
-        </form>
+        {spaceLinks('cx-spaces')}
+        {ends('cx-')}
       </Sheet>
 
       <UrlSheet closeLabel={f.close} fullLabel={f.fullPage} loadingLabel={f.loading} />

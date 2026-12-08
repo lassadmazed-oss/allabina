@@ -79,7 +79,8 @@ export type ProjectsHomeProps = {
  * One compact card per project (a request just sent is one): its photo, what it is and where, its ref, ALL the steps as
  * a line with the current one marked, and who holds the next move. A tap opens the card's popup (the in-page sheet):
  * what was asked, the offer or the contract, the partners' prices, who answers me, the last news, and the full pages.
- * Nothing else on the screen. One card per row on a phone (the 7 step names need the width), two on a computer.
+ * Nothing else on the screen; «+ مشروع جديد» sits by the title. One card per row on a phone, two from 760 px. Compact
+ * (owner: «show more on the screen without scrolling»): in a narrow card only the current step keeps its name.
  */
 export default function ProjectsHome(p: ProjectsHomeProps) {
   const { locale, t, base, cards } = p
@@ -95,9 +96,14 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
 
   return (
     <div className="cx-home" id="cx-home">
-      <header className="cx-head">
+      <header className="cx-head cx-head--row">
         <h1>{many ? x.titleMany : x.title}</h1>
-        {cards.length > 0 && <p>{x.lede}</p>}
+        {cards.length > 0 && (
+          <Link href={`/${locale}/commencer`} className="cx-add cx-new" id="cx-new">
+            <span aria-hidden="true">+</span>
+            {x.newProject}
+          </Link>
+        )}
       </header>
       {p.top}
 
@@ -152,12 +158,6 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
               </SheetOpen>
             </li>
           ))}
-          <li>
-            <Link href={`/${locale}/commencer`} className="cx-card cx-card--new" id="cx-new">
-              <Ai name="bricks" size={40} />
-              <b>{x.newProject}</b>
-            </Link>
-          </li>
         </ul>
       )}
 

@@ -363,9 +363,10 @@ export const v4espacesAr = {
    */
   cx: {
     menu: 'حسابي',
-    openMenu: 'حلّ قائمة حسابي',
     client: 'حريف اللَّبنة',
     pages: { project: 'مشروعي', documents: 'وثائقي', choices: 'اختياراتي', settings: 'الإعدادات' },
+    /** the phone's bottom tabs, short */
+    tabs: { project: 'مشروعي', documents: 'وثائقي', choices: 'اختياراتي' },
     hints: {
       projects: '{n} في المتابعة',
       noProject: 'ابدأ مشروعك',
@@ -375,12 +376,10 @@ export const v4espacesAr = {
       documents: '{n} ناقصة',
       noDocuments: 'كلّ شي واصل',
     },
-    here: 'إنت هنا',
     /** «مشروعي»: one card per project, its steps, and the popup (components/espaces/client/ProjectsHome.tsx) */
     home: {
       title: 'مشروعي',
       titleMany: 'مشاريعي',
-      lede: 'كلّ مشروع ووين وصل. انزل عليه تشوف تفاصيلو.',
       steps: 'مراحل المشروع',
       details: 'التفاصيل',
       newProject: 'مشروع جديد',
@@ -807,9 +806,9 @@ export const v4espacesFr: typeof v4espacesAr = {
   },
   cx: {
     menu: 'Mon compte',
-    openMenu: 'Ouvrir le menu de mon compte',
     client: 'Client AL LABINA',
     pages: { project: 'Mon projet', documents: 'Mes documents', choices: 'Mes choix', settings: 'Paramètres' },
+    tabs: { project: 'Projet', documents: 'Documents', choices: 'Choix' },
     hints: {
       projects: '{n} en cours',
       noProject: 'Lancez votre projet',
@@ -819,11 +818,9 @@ export const v4espacesFr: typeof v4espacesAr = {
       documents: '{n} manquant(s)',
       noDocuments: 'Tout est arrivé',
     },
-    here: 'Vous êtes ici',
     home: {
       title: 'Mon projet',
       titleMany: 'Mes projets',
-      lede: 'Chaque projet et où il en est. Touchez-en un pour voir le détail.',
       steps: 'Étapes du projet',
       details: 'Détails',
       newProject: 'Nouveau projet',

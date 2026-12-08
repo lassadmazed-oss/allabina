@@ -11,23 +11,34 @@ import { activeNav } from '@/lib/nav-match'
 const read = (file: string) => readFileSync(file, 'utf8')
 const FRAME = read('components/espaces/client/ClientFrame.tsx')
 const HUB = read('components/espaces/client/HubPages.tsx')
+const NAV = read('components/espaces/client/ClientNav.tsx')
 const LAYOUT = read('app/[locale]/citoyen/(espace)/layout.tsx')
 const CSS = read('styles/v4/client-space.css')
 
 describe('the profile hub (ClientFrame)', () => {
-  it('no door bar and no rail: a light bar with the brand, the bell and the profile chip that opens the hub', () => {
+  it('always in view, one tap to each page: a side bar on a computer, a bottom bar on a phone (owner, 08/12/2026)', () => {
     expect(FRAME).not.toMatch(/DoorRail|DoorTabs/)
-    expect(FRAME).toContain('<SheetOpen id="cx-me" target={CLIENT_HUB} className="cx-me" label={x.openMenu}>')
-    expect(FRAME).toContain('<BellButton unread={bell.data.unread} label={t.notify.title} className="cx-bell" />')
+    // the computer: brand and bell, who I am, the pages, then the spaces, the language, the site and «اخرج»
+    expect(FRAME).toContain('<aside className="cx-side" aria-label={x.menu} id="cx-side">')
+    expect(FRAME).toContain('<SideNav pages={pages} label={x.menu} />')
+    // the phone: مشروعي · وثائقي · اختياراتي, and «حسابي» opens the sheet with the rest
+    expect(FRAME).toContain('<TabBar pages={pages} label={x.menu} account={{ target: CLIENT_HUB, label: x.menu, initial, hot }} />')
     expect(FRAME).toContain('<Sheet id={CLIENT_HUB} title={x.menu} kicker={spaceLabel} closeLabel={f.close}>')
-    // in the hub: who I am, the pages, the other spaces, the language, the public site, «اخرج»
-    for (const piece of ['<HubPages pages={pages}', '<HubLang locale={locale}', 'id="cx-spaces"', 'id="cx-site"', '<form action={logoutAction}>', 'id="cx-logout"'])
+    expect(FRAME).toContain('<MenuRows pages={pages} />')
+    for (const piece of ['<HubLang locale={locale}', 'id={`${prefix}site`}', '<form action={logoutAction}>', 'id={`${prefix}logout`}', "ends('cx-side-')", "ends('cx-')"])
       expect(FRAME, piece).toContain(piece)
+    expect(FRAME).toContain('<BellButton unread={bell.data.unread} label={t.notify.title} className="cx-bell" />')
     // the page sheet and the notification window, as in the partner's frame
     expect(FRAME).toContain('<UrlSheet ')
     expect(FRAME).toContain('<NotificationCenter')
+    // the tapped page turns gold at once, before the next page is there
+    expect(NAV).toContain('onClick={() => tapped(p.href)}')
+    expect(NAV).toContain('<nav className="cx-tabs" aria-label={label} id="cx-tabs">')
+    expect(NAV).toContain('.filter((p) => !p.menu)')
+    expect(NAV).toContain('id="cx-tab-account"')
     // 3D icons from the AI set, never a drawn one
-    expect(HUB).toContain('<Ai name={p.ai} size={38} />')
+    expect(NAV).toContain('<Ai name={p.ai} size={28} />')
+    expect(NAV).toContain('<Ai name={p.ai} size={26} />')
     expect(HUB).toContain('<Ai name="globe" size={26} />')
   })
 
@@ -45,7 +56,7 @@ describe('the profile hub (ClientFrame)', () => {
       { href: `${base}/profil`, also: [`${base}/avis`] },
     ]
     expect(LAYOUT).toContain('also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`]')
-    expect(LAYOUT).toContain("{ href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', also: [`${base}/avis`] }")
+    expect(LAYOUT).toContain("{ href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', also: [`${base}/avis`], menu: true }")
     for (const [path, page] of [
       ['/ar/citoyen', base],
       ['/ar/citoyen/devis', base],
@@ -57,10 +68,15 @@ describe('the profile hub (ClientFrame)', () => {
       expect(activeNav(path, pages), path).toBe(page)
   })
 
-  it('the hub is a bottom sheet on a phone and a compact card under the chip on a computer', () => {
-    expect(CSS).toContain('@media (min-width: 761px) {\n  #cx-hub .es-sheet-panel {')
-    expect(CSS).toContain('.cx-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }')
-    expect(CSS).toContain('html.is-embed .cx-top { display: none; }')
+  it('the bottom bar is fixed under 1024 px and never covers the page; the side bar takes over from 1024 px', () => {
+    expect(CSS).toContain('.cx-main { min-width: 0; padding: 12px 12px calc(var(--tab-h) + 20px + env(safe-area-inset-bottom)); }')
+    expect(CSS).toContain('padding: 5px 6px calc(5px + env(safe-area-inset-bottom));')
+    expect(CSS).toContain('@media (min-width: 1024px) {\n  .cx-tabs { display: none; }\n  .cx-side {')
+    expect(CSS).toContain('.cx-main { margin-inline-start: var(--side-w); padding: 18px 24px 32px; }')
+    expect(CSS).toContain('html.is-embed .cx-top, html.is-embed .cx-tabs, html.is-embed .cx-side { display: none; }')
+    // phone labels and tap targets stay readable
+    expect(CSS).toMatch(/\.cx-tab \{[^}]*min-height: 52px;/)
+    expect(CSS).toMatch(/\.cx-tab-txt \{[^}]*font-size: \.75rem;/)
   })
 
   it('both languages have the same keys', () => {
