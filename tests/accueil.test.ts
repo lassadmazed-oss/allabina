@@ -20,10 +20,11 @@ describe('الصفحة الأولى على الحاسوب', () => {
     expect(HOME).toMatch(/<div className="ds">\s+<main id="main">/)
     expect(HOME).not.toMatch(/lg:hidden|hidden lg:block|max-sm:hidden|sm:hidden/)
     expect(HOME).not.toContain('HomeDesk')
-    // «مراحل الأشغال»: الثلاث بطاقات متاع التصميم بتصاورها
-    expect(MIDDLE).toContain('<section className="phases" id="phases" aria-labelledby="phases-title" data-animate>')
+    // «مراحل الأشغال» تنحّات من الصفحة الأولى (صاحب المشروع 08/12/2026: «remove this section»)، وما كانت في حتّى صفحة
+    // أخرى: الكود متاعها تفسخ. تصاورها تقعد في public (متاع التصميم)
+    expect(MIDDLE).not.toMatch(/HomePhasesDs|className="phases"|phase-structure/)
+    expect(HOME).not.toMatch(/HomePhasesDs|id="phases"/)
     for (const name of ['phase-structure', 'phase-equip', 'phase-finish']) {
-      expect(MIDDLE).toContain(`img: '${name}'`)
       for (const w of [520, 800, 1200]) expect(existsSync(`public/ds/images/${name}-${w}.webp`), `${name}-${w}`).toBe(true)
     }
   })
@@ -33,7 +34,8 @@ describe('الصفحة الأولى على الحاسوب', () => {
     // صاحب المشروع 08/12/2026: سطر أنواع صغير في الواجهة والتفاصيل في /projets؛ «مشاريعكم»، «من فكرتك… إلى دارك»
     // و«مع شكون تتعامل؟» رجعو في آخر الصفحة، بعد منتوجات الشركاء وقبل «عندك مشروع؟»
     // صاحب المشروع 08/12/2026 («flip these places»): كارطة البرنامج (HomeLbinaPromo) بعد «شركاؤنا»، و«دارك تتبنى» (HomeLbinaDs) بعد «مشاريعكم»
-    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaPromo ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaDs ', '<HomeJourney ', '<HomeTeam ', '<HomePhasesDs ', '<HomeCta ']
+    // صاحب المشروع 08/12/2026 («remove this section»): «مراحل الأشغال» (HomePhasesDs) تنحّات
+    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaPromo ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaDs ', '<HomeJourney ', '<HomeTeam ', '<HomeCta ']
     const at = order.map((x) => HOME.indexOf(x))
     for (const [i, x] of order.entries()) expect(at[i], x).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)

@@ -404,7 +404,8 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
   // الصفحة الأولى = index.html متاع التصميم (06/12/2026): البرنامج (زوز أقسام، components/ds/home/HomeLbinaDs.tsx) بعد
   // «تحبّ تبني، تكمّل ولا تجدّد؟» وقبل «مراحل الأشغال»، والأرقام من نفس إعداد الإدارة
   // صاحب المشروع 08/12/2026 («flip these places»): الكارطة (HomeLbinaPromo) بعد «شركاؤنا»، و«دارك تتبنى» (HomeLbinaDs) بعد «مشاريعكم»
-  it('الكارطة بعد «شركاؤنا»، «دارك تتبنى» بعد «مشاريعكم» وقبل «مراحل الأشغال»، وكي يتسكّر البرنامج ما يظهرش', () => {
+  // صاحب المشروع 08/12/2026 («remove this section»): «مراحل الأشغال» تنحّات، فـ«دارك تتبنى» يجي قبل «من فكرتك… إلى دارك»
+  it('الكارطة بعد «شركاؤنا»، «دارك تتبنى» بعد «مشاريعكم» وقبل «من فكرتك… إلى دارك»، وكي يتسكّر البرنامج ما يظهرش', () => {
     const shuraka = page.indexOf('<HomeShuraka ')
     const promo = page.indexOf('<HomeLbinaPromo ')
     expect(promo).toBeGreaterThan(shuraka)
@@ -412,10 +413,11 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
     expect(page).toContain('{lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}')
     const projects = page.indexOf('<HomeProjects ')
     const lbina = page.indexOf('<HomeLbinaDs ')
-    const phases = page.indexOf('<HomePhasesDs ')
+    const journey = page.indexOf('<HomeJourney ')
     expect(projects).toBeGreaterThan(-1)
     expect(lbina).toBeGreaterThan(projects)
-    expect(phases).toBeGreaterThan(lbina)
+    expect(journey).toBeGreaterThan(lbina)
+    expect(page).not.toContain('<HomePhasesDs ')
     expect(page).toContain('{lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}')
     // نفس القراءة المخبّية متاع صفحة البرنامج، مع بقيّة قراءات الصفحة (موجة وحدة)
     expect(page).toMatch(/await Promise\.all\(\[[^\]]*publicLbina\(\)[^\]]*\]\)/)
@@ -452,10 +454,14 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
     expect(ds).toContain("import '@/styles/v4/home-lbina.css'")
     const css = read('styles/v4/home-lbina.css')
     expect(css).toContain(':where(.ds) .lb.lbs-how {')
-    // «مراحل الأشغال» نزلت للوطة (صاحب المشروع 08/12/2026): الشمس اللي كانت مقسومة بيناتهم تنحّات من الزوز
+    // «مراحل الأشغال» تنحّات (صاحب المشروع 08/12/2026): الشمس اللي كانت مقسومة بيناتهم تنحّات من الزوز
     expect(ds + read('components/ds/home/HomeMiddle.tsx')).not.toContain('className="lb-sun')
     expect(css).not.toContain('.lb-sun')
     expect(css).toContain(':where(.ds) .lb.lbs-promo {')
+    // «flip these places»: كلّ قسم يبدا ويوفى بلون جيرانو — الكارطة بين «شركاؤنا» ومنتوجات الشركاء (paper)،
+    // و«دارك تتبنى» بين «مشاريعكم» (أبيض) و«من فكرتك… إلى دارك» (يبدا أبيض)
+    expect(css).toContain(':where(.ds) .lb.lbs-promo { background: linear-gradient(180deg, var(--paper) 0%, #FFFCF4 22%, #FBF5E6 72%, var(--paper) 100%); }')
+    expect(css).toContain(':where(.ds) .lb.lbs-how { background: linear-gradient(180deg, #FFFFFF 0%, #FBF5E6 24%, #FFFCF4 78%, #FFFFFF 100%); }')
     expect(css).toContain(':where(.ds) .lbp-in { display: flex; flex-direction: column; align-items: center; text-align: center; }')
   })
 

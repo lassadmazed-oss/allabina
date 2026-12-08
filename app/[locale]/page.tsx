@@ -3,7 +3,7 @@ import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
 import HomeShuraka, { type ShurakaCard, type WallChip } from '@/components/ds/home/HomeShuraka'
 import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs, { HomeLbinaPromo } from '@/components/ds/home/HomeLbinaDs'
-import { HomeJourney, HomePhasesDs, HomeTeam } from '@/components/ds/home/HomeMiddle'
+import { HomeJourney, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
 import { homePartnersLimit, pickHomePartners, pickWallPartners } from '@/lib/ds/home-partners'
 import { partnerIn } from '@/lib/french-text'
@@ -106,8 +106,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           <HomeJourney locale={locale} />
           <HomeTeam locale={locale} />
-          {/* «مراحل الأشغال» تحت «مع شكون تتعامل؟» (صاحب المشروع 08/12/2026) */}
-          <HomePhasesDs locale={locale} />
+          {/* «مراحل الأشغال» تنحّات من الصفحة الأولى (صاحب المشروع 08/12/2026: «remove this section») */}
           <HomeCta locale={locale} />
         </main>
       </div>
