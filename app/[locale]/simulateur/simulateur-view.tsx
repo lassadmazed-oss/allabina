@@ -28,10 +28,11 @@ import { SITE_URL } from '@/lib/seo'
 import { HOUSING_TYPES, STAGE_PARTS, isStage, type Stage } from '@/lib/simulator'
 import { choicesFrom, getSimulatorConfig, readyStages, runQuery, runSimulation } from '@/lib/simulator-data'
 import { clientDoor } from '@/lib/sms'
-import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
+import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, clotureCost, isSpaceKind, isWorkKind, type WorkKind } from '@/lib/work-kinds'
 import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import '@/styles/ds/start.css'
 import '@/styles/ds/wizard.css'
+import '@/styles/v4/sim-steps.css'
 import { iconHref } from '@/components/ds/sprite-url'
 
 const one = (v: string | string[] | undefined): string => (typeof v === 'string' ? v : '')
@@ -961,8 +962,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         }
         methods={simMethods}
         stages={stages}
-        cloture={kind === 'cloture' ? { rate: liveGated ? 0 : clotureRate, initial: lengthOk ? lengthValue : 100 } : null}
-        amenagement={kind === 'amenagement' ? { initial: { espace: space || SPACE_KINDS[0], surface: surfaceOk ? surfaceValue : 100 } } : null}
+        cloture={kind === 'cloture' ? { rate: liveGated ? 0 : clotureRate, initial: lengthOk ? lengthValue : null } : null}
+        amenagement={kind === 'amenagement' ? { initial: { espace: space || null, surface: surfaceOk ? surfaceValue : null } } : null}
         text={{
           h,
           sim: {
@@ -999,7 +1000,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     <>
       <PublicHeader locale={locale} t={t} session={session} path="/simulateur" overlay />
       <div className="ds ds-c-start ds-c-wizard">
-        <main id="main" className="wz-page">
+        {/* المعطيات سؤال بسؤال (08/12/2026): الواجهة صغيرة، باش كلّ سؤال والتقدير يدخلو في شاشة */}
+        <main id="main" className={`wz-page${view === 'form' ? ' sx-page' : ''}`}>
           <WzHero
             steps={heroSteps}
             stepsLabel={L('مراحل الطّلب', 'Les étapes de la demande')}

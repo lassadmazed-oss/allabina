@@ -274,7 +274,8 @@ describe('العرض', () => {
     const page = read('app/[locale]/simulateur/simulateur-view.tsx')
     // التصميم (07/12/2026): الطريقة بطاقات في خطوة «الهيكل» متاع المعالج، وتمشي في العنوان (method=)
     const wizard = read('components/ds/wizard/SimWizard.tsx')
-    expect(wizard).toContain('<WzCards id="method" label={text.methodTitle} cols={2} options={methodOpts}')
+    // سؤال بسؤال (08/12/2026): «كيفاش نبنيوها؟» شاشة وحدها، بطاقات كبار
+    expect(wizard).toContain('<Choices id="method" labelledBy={T} cols={2} options={methodOpts}')
     expect(wizard).toContain("if (hs.method) q.set('method', hs.method)")
     expect(page).toContain('<span id="sim-saving">')
     expect(page).toContain("query.set('method', run.method.code)")

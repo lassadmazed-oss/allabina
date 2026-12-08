@@ -32,7 +32,9 @@ describe('الهويّة الصفراء: الرأس والحاسبة', () => {
     // البطاقة الفحمية: «ملخّص مشروعك» بلا رقم في الدار العادية (الرقم في «التقدير المفصّل»، بعد الباب)؛ الحاسبة الذكية
     // والسور يحسبو في الحين (05/12/2026، «المبلغ يبان بالكل»)، والسور يقعد بلا ثمن قبل الكود كي الباب محلول
     expect(WIZ).toContain('const hasNumber = !!r || clotureTotal !== null')
-    expect(WIZ).toContain('{hasNumber ? h.live : sim.summaryTitle}')
+    // سؤال بسؤال (08/12/2026): «التقدير الحيني» من الأوّل بـ0 د.ت كي فمّا رقم حيني، و«ملخّص مشروعك» كي ما فمّاش
+    expect(WIZ).toContain('const live = !!hasiba || (!!cloture && cloture.rate > 0)')
+    expect(WIZ).toContain('{live ? h.live : sim.summaryTitle}')
     expect(SIM).toContain('rate: liveGated ? 0 : clotureRate')
     // الأمثلة («نماذج مشاريع جاهزة») تعبّي المعطيات برك، والحساب المفصّل كي يضغط
     expect(WIZ).toContain('const PRESETS:')
@@ -41,14 +43,16 @@ describe('الهويّة الصفراء: الرأس والحاسبة', () => {
 
   it('المساحة: الشريط والأمثلة يبدّلو الخانة اللي تتبعث (name="area")، والملخّص يتبعهم', () => {
     expect(AREA).toContain('name={name}')
-    expect(WIZ).toContain('<WzRange id="area" name="area"')
+    // سؤال بسؤال (08/12/2026): المساحة خانة تبدا فارغة (NumberQ) والمسطرة تحتها، وتمشي للعنوان (area=)
+    expect(WIZ).toContain('<NumberQ id="area"')
+    expect(WIZ).toContain("q.set('area', String(hs.area))")
     expect(AREA).toContain("new Event('sim:change', { bubbles: true })")
     expect(SUMMARY).toContain("'sim:change'")
   })
 
   it('البطاقتين الفحميتين تقعدو ثابتين على الحاسوب: حتّى «position» على .sim-dark (كان يقتل lg:sticky)', () => {
     // التصميم: البطاقة الفحمية (`.est`) والجنب (`.side`) ثابتين بـ position: sticky في wizard.css
-    expect(WIZ).toContain('<aside className="est" id="est"')
+    expect(WIZ).toContain('<aside className="est sx-est" id="est"')
     expect(WIZ_CSS).toContain(':where(.ds-c-wizard) .side { position: sticky;')
     expect(WIZ_CSS).toMatch(/position: sticky; top: calc\(var\(--header-h\) \+ 6px\); overflow: hidden;/)
     const block = CSS.slice(CSS.indexOf('\n.sim-dark {'), CSS.indexOf('}', CSS.indexOf('\n.sim-dark {')))
