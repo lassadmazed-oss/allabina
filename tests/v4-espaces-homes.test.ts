@@ -92,10 +92,10 @@ describe('three doors, nothing deleted', () => {
     expect(read('app/[locale]/fournisseur/(portal)/modeles/page.tsx')).toContain('<PageTabs locale={locale} t={t} kind="architect" on="designs"')
   })
 
-  it('client: مشروعي · اختياراتي · حسابي, in the same frame as the partner', () => {
-    expect(CLIENT_LAYOUT).toContain('<SpaceFrame')
+  it('client: its own profile frame (owner, 08/12: «something like profile»), the pages in the hub', () => {
+    expect(CLIENT_LAYOUT).toContain('<ClientFrame')
     expect(CLIENT_LAYOUT).not.toContain('<Shell')
-    expect([...CLIENT_LAYOUT.matchAll(/ai: '(\w+)'/g)].map((m) => m[1])).toEqual(['house', 'sofa', 'avatar'])
+    expect([...CLIENT_LAYOUT.matchAll(/ai: '(\w+)'/g)].map((m) => m[1])).toEqual(['house', 'sofa', 'key'])
     expect(CLIENT_LAYOUT).toContain("allHref: `${base}?nouvelles=1`")
     expect(read('app/[locale]/citoyen/(espace)/chantier/page.tsx')).toContain('<ClientKpis project={project}')
   })

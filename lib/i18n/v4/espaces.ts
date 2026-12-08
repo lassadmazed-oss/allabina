@@ -355,6 +355,24 @@ export const v4espacesAr = {
       noPack: 'بلا باقة',
     },
   },
+  /**
+   * The client space, owner's new design (08/12/2026: «something like profile that holds all the stuff cleanly … a
+   * completely different design for the espace client»): the profile hub (components/espaces/client/ClientFrame.tsx)
+   */
+  cx: {
+    menu: 'حسابي',
+    openMenu: 'حلّ قائمة حسابي',
+    client: 'حريف اللَّبنة',
+    pages: { project: 'مشروعي', documents: 'وثائقي', choices: 'اختياراتي', settings: 'الإعدادات' },
+    hints: {
+      projects: '{n} في المتابعة',
+      noProject: 'ابدأ مشروعك',
+      choices: '{n} قطعة',
+      noChoices: 'لوحة اختياراتك',
+      settings: 'اسمك، تليفونك، كلمة السرّ',
+    },
+    here: 'إنت هنا',
+  },
 }
 
 export const v4espacesFr: typeof v4espacesAr = {
@@ -696,5 +714,19 @@ export const v4espacesFr: typeof v4espacesAr = {
       daysLeft: 'jours restants',
       noPack: 'sans pack',
     },
+  },
+  cx: {
+    menu: 'Mon compte',
+    openMenu: 'Ouvrir le menu de mon compte',
+    client: 'Client AL LABINA',
+    pages: { project: 'Mon projet', documents: 'Mes documents', choices: 'Mes choix', settings: 'Paramètres' },
+    hints: {
+      projects: '{n} en cours',
+      noProject: 'Lancez votre projet',
+      choices: '{n} articles',
+      noChoices: 'Votre tableau de choix',
+      settings: 'Nom, téléphone, mot de passe',
+    },
+    here: 'Vous êtes ici',
   },
 }

@@ -224,10 +224,10 @@ describe('الفضاءات (المواطن، المزوّد، الإدارة) ع
     expect(SHELL).toContain('<aside className="relative hidden bg-brand text-white lg:sticky lg:top-0 lg:flex')
   })
 
-  it('فضاء المواطن: ثلاثة أبواب، بأيقوناتها الثلاثية الأبعاد', () => {
-    // order F (owner's go, 07/12/2026): مشروعي · اختياراتي · حسابي (was five: «استوديو التصميم» C1)
+  it('فضاء المواطن: صفحات الحساب، بأيقوناتها الثلاثية الأبعاد', () => {
+    // owner, 08/12/2026 («something like profile»): the hub's pages مشروعي · اختياراتي · الإعدادات (was three doors)
     const layout = read('app/[locale]/citoyen/(espace)/layout.tsx')
-    expect(layout.match(/ai: '(\w+)'/g)).toEqual(["ai: 'house'", "ai: 'sofa'", "ai: 'avatar'"])
+    expect(layout.match(/ai: '(\w+)'/g)).toEqual(["ai: 'house'", "ai: 'sofa'", "ai: 'key'"])
   })
 })
 

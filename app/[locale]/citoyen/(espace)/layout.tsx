@@ -1,17 +1,22 @@
-import SpaceFrame, { type Door } from '@/components/espaces/SpaceFrame'
+import ClientFrame, { type HubPage } from '@/components/espaces/client/ClientFrame'
 import { requireCitizen, spaceLinks, spacesOf } from '@/lib/auth'
+import { displayPhone, isOpenRequest } from '@/lib/citizens'
+import { clientChoicesCount, getClientRequests } from '@/lib/client-space'
+import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { fill } from '@/lib/lbina-text'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
+import { sb } from '@/lib/supabase'
 
 /**
- * فضاء الحريف (V4, order F — owner's go 07/12/2026: "a linear line with simple stuff"): the same frame as the partner
- * space (`SpaceFrame lean`: the slim dark bar, the account sheet with the language, the bell of this space only) and
- * three doors instead of five:
- *  1. «مشروعي»: the home (house, 7 bars, next step, who answers me, «شنوّة صار»); the quote and the contract, every
- *     request and its offer, the site photos live under it (`also`) and open from the home's band or «⋯»
- *  2. «اختياراتي»: the board of picks
- *  3. «حسابي»: my details; «اقتراحي وتجربتي» lives under it
- * Every old address is kept: nothing is deleted, each page sits under one door.
+ * فضاء الحريف (owner, 08/12/2026: «the client espace router should be something like profile that holds all the stuff
+ * cleanly … a completely different design for the espace client»): its own frame, components/espaces/client/ClientFrame —
+ * no door bar any more. The profile chip (avatar and name) opens the hub with the pages:
+ *  - «مشروعي»: the home; the quote and the contract, every request and its offer, the site photos live under it (`also`)
+ *  - «اختياراتي»: the board of picks
+ *  - «الإعدادات»: the account (agent 3's page); «اقتراحي وتجربتي» lives under it
+ * plus the other spaces of the account, the language, the public site and «اخرج». Every old address is kept: nothing
+ * is deleted, each page sits under one page of the hub. The partner space keeps SpaceFrame.
  */
 export default async function CitizenLayout({
   children,
@@ -24,32 +29,45 @@ export default async function CitizenLayout({
   const t = getDict(locale)
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
-  const h = t.v4espaces.home
+  const x = t.v4espaces.cx
 
   // إشعارات الحريف برك (04/12/2026، صاحب المشروع: «الجرس كلّ فضاء وحدو»)، وعلى باب الشركة والإدارة اللي ما تقراش فيهم
-  const [bell, elsewhere] = await Promise.all([getBell(session.userId, t, locale, 'client'), getUnreadElsewhere(session.userId, 'client', spacesOf(session))])
+  const [bell, elsewhere, requests, picks, { data: me }] = await Promise.all([
+    getBell(session.userId, t, locale, 'client'),
+    getUnreadElsewhere(session.userId, 'client', spacesOf(session)),
+    getClientRequests(session.citizenId),
+    clientChoicesCount(session.citizenId),
+    sb().from('citizens').select('phone').eq('id', session.citizenId).maybeSingle(),
+  ])
+  const open = requests.filter((r) => isOpenRequest(r.status)).length
 
-  const doors: Door[] = [
-    { href: base, exact: true, label: h.doors.project, short: h.short.project, ai: 'house', also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`] },
-    { href: `${base}/projet`, label: h.doors.choices, short: h.short.choices, ai: 'sofa' },
-    { href: `${base}/profil`, label: h.doors.me, short: h.short.me, ai: 'avatar', also: [`${base}/avis`] },
+  const pages: HubPage[] = [
+    {
+      href: base,
+      exact: true,
+      label: x.pages.project,
+      hint: open ? fill(x.hints.projects, { n: formatNumber(open) }) : x.hints.noProject,
+      ai: 'house',
+      also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`],
+    },
+    { href: `${base}/projet`, label: x.pages.choices, hint: picks ? fill(x.hints.choices, { n: formatNumber(picks) }) : x.hints.noChoices, ai: 'sofa' },
+    { href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', also: [`${base}/avis`] },
   ]
 
   return (
-    <SpaceFrame
+    <ClientFrame
       locale={locale}
       t={t}
-      space="client"
       spaceLabel={t.nav.citizenSpace}
       home={base}
       userName={session.fullName}
-      doors={doors}
+      userPhone={me?.phone ? displayPhone(me.phone as string) : null}
+      pages={pages}
       bell={{ data: bell, allHref: `${base}?nouvelles=1`, space: 'client' }}
       spaces={spaceLinks(session, locale, t.spaces, 'client', elsewhere)}
-      lean
     >
       {/* the pages not yet redone keep the V2 look (.v2-site .v2-space, app/globals.css) inside the new frame */}
       <div className="v2-site v2-space">{children}</div>
-    </SpaceFrame>
+    </ClientFrame>
   )
 }

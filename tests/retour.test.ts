@@ -238,10 +238,12 @@ describe('الفلاش في كلّ صفحة', () => {
   it('الفضاءات الثلاثة تمرّ بهيكل واحد، وفيه الفلاش: في رأس الهاتف وفوق الصفحة على الحاسوب', () => {
     // V4 (07/12/2026): the client and partner spaces move to one frame (components/espaces/SpaceFrame.tsx)
     // order F (owner's go, 07/12): the client space joins the frame too; `lean` hides the arrow on a door's own page only
-    for (const layout of ['app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) {
-      expect(read(layout), layout).toContain('<SpaceFrame')
-      expect(read(layout), layout).toMatch(/\n\s+lean\r?\n/)
-    }
+    // owner, 08/12/2026 («a completely different design for the espace client»): the client has its own frame
+    // (components/espaces/client/ClientFrame.tsx), with the same arrow under a page of the hub
+    expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain('<SpaceFrame')
+    expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toMatch(/\n\s+lean\r?\n/)
+    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('<ClientFrame')
+    expect(read('components/espaces/client/ClientFrame.tsx')).toContain('<FrameBack label={t.common.back} homes={pages.map((p) => p.href)} className="cx-round" />')
     expect(read('components/espaces/SpaceFrame.tsx')).toContain('<BackArrow label={t.common.back} signedIn className="es-round" />')
     expect(read('components/espaces/SpaceFrame.tsx')).toContain('<FrameBack label={t.common.back} homes={doors.map((d) => d.href)} className="es-round" />')
     const frameBack = read('components/espaces/FrameBack.tsx')

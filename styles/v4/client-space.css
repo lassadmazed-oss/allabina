@@ -1,0 +1,115 @@
+/* The client space, owner's new design (08/12/2026: «something like profile that holds all the stuff cleanly … a
+   completely different design for the espace client»). Scope: .cx (components/espaces/client/ClientFrame.tsx), on top of
+   the shared tokens of styles/v4/espaces.css (.es). A light bar, a profile chip, and the hub (#cx-hub): a bottom sheet
+   on a phone, a compact card under the chip on a computer. Logical properties only: ar (RTL) and fr (LTR) mirror. */
+
+.cx { --top-h: 60px; --wrap: 1120px; }
+
+/* ---------- the bar: back (under a page), brand, bell, the profile chip ---------- */
+.cx-top {
+  position: sticky; top: 0; z-index: 40; background: rgba(247, 245, 239, .88);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); box-shadow: 0 1px 0 var(--line);
+}
+.cx-top-in { display: flex; align-items: center; gap: 8px; height: var(--top-h); max-width: var(--wrap); margin-inline: auto; padding-inline: 12px; }
+.cx-round {
+  display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--line); background: #fff; color: var(--ink); transition: border-color .2s;
+}
+.cx-round:hover { border-color: var(--ink); }
+.cx-brand { display: flex; align-items: center; gap: 9px; min-width: 0; color: var(--ink); text-decoration: none; }
+.cx-brand-words { display: grid; gap: 4px; padding-inline-start: 9px; border-inline-start: 1.5px solid #e2ac45; }
+.cx-brand-words b { font-family: var(--head); font-size: 1.1rem; line-height: 1; font-weight: 700; white-space: nowrap; }
+.cx-brand-words small { font-size: .48rem; line-height: 1; letter-spacing: .34em; white-space: nowrap; color: var(--muted); }
+/* the shared bell (NotificationCenter) is made for a dark bar: here it is a white disc */
+.cx .cx-bell { width: 42px; height: 42px; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+.cx .cx-bell:hover { border-color: var(--ink); background: #fff; }
+.cx .cx-bell > span { box-shadow: 0 0 0 2px #fff; }
+.cx-me {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 3px; padding-inline-end: 12px;
+  border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; cursor: pointer;
+  box-shadow: 0 8px 18px -14px rgba(20, 23, 26, .5); transition: border-color .2s;
+}
+.cx-me:hover { border-color: var(--ink); }
+.cx-av {
+  display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: var(--yellow);
+  color: var(--ink); font-family: var(--head); font-size: 1rem; font-weight: 700; line-height: 1;
+}
+.cx-me-name { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--head); font-size: .86rem; font-weight: 600; }
+.cx-me-chev { flex-shrink: 0; color: var(--muted); transform: rotate(90deg); }
+.cx-me-dot { position: absolute; top: 1px; inset-inline-start: 29px; width: 11px; height: 11px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px #fff; }
+
+/* ---------- the page ---------- */
+.cx-main { min-width: 0; padding: 14px 12px 40px; }
+.cx-page { max-width: var(--wrap); margin-inline: auto; }
+html.is-embed .cx-top { display: none; }
+html.is-embed .cx-main { padding: 10px 12px 20px; }
+
+@media (max-width: 380px) {
+  .cx-brand-words small { display: none; }
+  .cx-me-name { max-width: 72px; }
+}
+@media (min-width: 1024px) {
+  .cx { --top-h: 66px; }
+  .cx-top-in { padding-inline: 20px; gap: 10px; }
+  .cx-main { padding: 24px 20px 56px; }
+}
+
+/* ---------- the hub: who I am, the pages two per row, the spaces, the language and the site, «اخرج» ---------- */
+@media (min-width: 761px) {
+  #cx-hub .es-sheet-panel {
+    inset-block: calc(var(--top-h) + 8px) auto; inset-inline-end: max(12px, calc((100vw - var(--wrap)) / 2 + 12px));
+    width: 392px; max-height: calc(100dvh - var(--top-h) - 24px); border-radius: 24px; animation-name: cx-drop; animation-duration: .3s;
+  }
+}
+@keyframes cx-drop { from { opacity: 0; transform: translateY(-10px) scale(.98); } to { opacity: 1; transform: none; } }
+#cx-hub .es-sheet-body { padding: 14px 14px 18px; }
+
+.cx-who { display: flex; align-items: center; gap: 12px; padding: 2px 2px 14px; }
+.cx-av--big { width: 56px; height: 56px; font-size: 1.45rem; box-shadow: 0 0 0 4px #fff, 0 12px 24px -12px rgba(20, 23, 26, .45); }
+.cx-who-txt { display: grid; gap: 3px; min-width: 0; }
+.cx-who-txt b { font-family: var(--head); font-size: 1.05rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.cx-who-txt small { font-size: .8rem; color: var(--muted); }
+
+.cx-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cx-tile {
+  position: relative; display: grid; justify-items: start; align-content: start; gap: 2px; min-width: 0; min-height: 108px; padding: 12px;
+  border-radius: 20px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); text-decoration: none;
+  transition: border-color .2s, transform .2s var(--ease-out);
+}
+.cx-tile:hover { border-color: var(--ink); }
+.cx-tile:active { transform: scale(.98); }
+.cx-tile[aria-current="page"] { border-color: var(--ink); box-shadow: inset 0 -4px 0 var(--yellow); }
+.cx-tile-ic { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 6px; border-radius: 14px; background: var(--paper-2); }
+.cx-tile[aria-current="page"] .cx-tile-ic { background: var(--yellow-soft); }
+.cx-tile b { font-family: var(--head); font-size: .95rem; font-weight: 600; line-height: 1.3; }
+.cx-tile small { max-width: 100%; font-size: .74rem; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.cx-count {
+  min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--paper-2); color: var(--ink);
+  font-family: var(--head); font-size: .74rem; font-weight: 700; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.cx-count.is-hot { background: var(--bad); color: #fff; }
+.cx-tile .cx-count { position: absolute; top: 10px; inset-inline-end: 10px; }
+
+.cx-hub-sec { display: grid; gap: 6px; margin-top: 14px; }
+.cx-hub-sec h3 { margin: 0; font-family: var(--head); font-size: .78rem; font-weight: 500; color: var(--muted); }
+.cx-spaces { display: flex; flex-wrap: wrap; gap: 6px; }
+.cx-spaces a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding-inline: 14px; border-radius: 999px; border: 1px solid var(--line);
+  background: #fff; color: var(--ink); font-family: var(--head); font-size: .8rem; font-weight: 500; text-decoration: none;
+}
+.cx-spaces a:hover { border-color: var(--ink); }
+.cx-spaces a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.cx-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.cx-row {
+  display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding-inline: 12px; border-radius: 16px; border: 1px solid var(--line);
+  background: #fff; color: var(--ink); font-family: var(--head); font-size: .86rem; font-weight: 500; text-decoration: none;
+}
+.cx-row:hover { border-color: var(--ink); }
+.cx-row .brand-mark { color: #e2ac45; }
+.cx-out {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 8px; border: 0; border-radius: 16px;
+  background: var(--ink); color: #fff; font-family: var(--head); font-size: .9rem; font-weight: 600; cursor: pointer;
+}
+.cx-out:hover { background: #000; }
+.cx-out .es-ai { padding: 2px; border-radius: 8px; background: #fff; }
