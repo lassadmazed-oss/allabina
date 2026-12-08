@@ -293,6 +293,11 @@ const AR = {
   // أسامي العمليات الجديدة في «سجلّ التدقيق» (تتزاد على t.journal.actions في صفحة السجلّ)
   journal: {
     'site.handover': 'محضر تسليم ورشة',
+    // «وثائقي» (owner, 08/12/2026): the papers the team asks the client for (lib/actions/client-documents.ts)
+    'request.document_ask': 'ورقة طُلبت من الحريف («وثائقي»)',
+    'request.document_accept': 'ورقة الحريف تقبلت',
+    'request.document_refuse': 'ورقة الحريف ترفضت (يبعث أخرى)',
+    'request.document_cancel': 'ورقة مطلوبة تلغات',
     'prospect.pack_offer': 'باك معروض على شركة (مهمّة العون التجاري)',
     'prospect.branch_add': 'فرع زاد لشركة في المتابعة',
     'prospect.branch_remove': 'فرع تنحّى من شركة في المتابعة',
@@ -603,6 +608,10 @@ const FR: EspAdminDict = {
   },
   journal: {
     'site.handover': 'PV de réception d’un chantier',
+    'request.document_ask': 'Pièce demandée au client (« Mes documents »)',
+    'request.document_accept': 'Pièce du client acceptée',
+    'request.document_refuse': 'Pièce du client refusée (à renvoyer)',
+    'request.document_cancel': 'Pièce demandée annulée',
     'prospect.pack_offer': 'Pack proposé à une entreprise (tâche commerciale)',
     'prospect.branch_add': 'Succursale ajoutée à un prospect',
     'prospect.branch_remove': 'Succursale retirée d’un prospect',

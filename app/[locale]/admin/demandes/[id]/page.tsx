@@ -13,6 +13,7 @@ import { FileHero, FileStory, FileWho } from '@/components/admin/projects/FileTo
 import { requestPhoto } from '@/components/admin/projects/files'
 import { preferredMove, requestNext, requestStory, storyText } from '@/components/admin/requests/next'
 import { RequestNext, RequestStart } from '@/components/admin/requests/RequestTop'
+import DocumentAsks from '@/components/admin/requests/DocumentAsks'
 import { PHOTOS, photoFile } from '@/components/ds/v4/photos'
 import Icon from '@/components/Icon'
 import { tunisToday } from '@/lib/sites'
@@ -537,6 +538,8 @@ export default async function HousingRequestPage({
               )}
             </div>
           </Card>
+          {/* «وثائقي» (owner, 08/12/2026): the papers the team asks the client to send */}
+          <DocumentAsks locale={locale} t={t} requestId={id} open={open} canManage={canManage} canFinance={canFinance} />
           {/* ── تكملة المعطيات: مخبّاة (21/11/2026 — الملفّ العائلي والمالي في طلب التمويل وحده) ── */}
           {FAMILY_FINANCE_FILE && (
           <Card title={t.requests.complement} hint={t.requests.complementHint}>

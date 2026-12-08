@@ -95,3 +95,53 @@ describe('«مشروعي»: one card per project, all its steps, the popup (owne
     expect(CSS).toContain('@media (min-width: 760px) { .cx-cards { grid-template-columns: repeat(2, minmax(0, 1fr));')
   })
 })
+
+describe('«وثائقي»: what the team asks me to send, and every file I sent (owner, 08/12/2026)', () => {
+  const SQL = read('supabase/migrations/20270410100000_v4_document_asks.sql')
+  const DATA = read('components/espaces/client/documents.ts')
+  const VIEW = read('components/espaces/client/DocumentsView.tsx')
+  const PAGE = read('app/[locale]/citoyen/(espace)/documents/page.tsx')
+  const ACTIONS = read('lib/actions/client-documents.ts')
+  const ADMIN = read('app/[locale]/admin/demandes/[id]/page.tsx')
+  const base = '/ar/citoyen'
+
+  it('one table, additive: one ask per paper, its file in application_documents, gone with its request', () => {
+    expect(SQL).toContain('create table if not exists document_asks (')
+    expect(SQL).toContain("status text not null default 'open' check (status in ('open', 'sent', 'accepted', 'refused', 'cancelled')),")
+    expect(SQL).toContain('request_id uuid not null references housing_requests (id) on delete cascade,')
+    expect(SQL).toContain('document_id uuid references application_documents (id) on delete cascade,')
+    expect(SQL).toContain("check (status <> 'refused' or review_note is not null)")
+    expect(SQL).toContain('alter table document_asks enable row level security;')
+    expect(SQL).not.toMatch(/alter table (?!document_asks)\w+ (add|drop|alter)/)
+  })
+
+  it('a page in the hub, second after «مشروعي», with the red count of what is missing', () => {
+    expect(LAYOUT).toContain('missingDocuments(session.citizenId).then(totalOf)')
+    expect(LAYOUT).toContain("count: { value: missing, hot: true,")
+    const pages = [{ href: base, exact: true }, { href: `${base}/documents` }, { href: `${base}/projet` }, { href: `${base}/profil`, also: [`${base}/avis`] }]
+    expect(activeNav('/ar/citoyen/documents', pages)).toBe(`${base}/documents`)
+  })
+
+  it('everything is read by the session’s own file id', () => {
+    expect(PAGE).toContain('getDocumentBoard(session.citizenId)')
+    expect(DATA).toContain(".eq('citizen_id', citizenId)")
+    // the client sends only for an ask of his own open request, once: from «open» or «refused»
+    expect(ACTIONS).toContain(".eq('request.citizen_id', session.citizenId)")
+    expect(ACTIONS).toContain('if (!citizenCanUpload(request.status)) redirect(')
+    expect(ACTIONS).toContain(".in('status', ['open', 'refused'])")
+    expect(ACTIONS).toContain("const actor = await requireStaff(locale, 'citizens.requests')")
+  })
+
+  it('the checklist: tiles two a row on a phone; a missing one opens its sheet with the file field', () => {
+    expect(VIEW).toContain('<SheetOpen target={askSheet(a.id)} className={`cx-check is-${a.status}`}')
+    expect(VIEW).toContain('<form action={sendAskedDocumentAction} className="es-form">')
+    expect(VIEW).toContain('<form action={addMyFileAction} className="es-form">')
+    expect(CSS).toContain('.cx-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));')
+  })
+
+  it('the team asks, accepts or refuses with why, from the request’s page; the home card and popup say it', () => {
+    expect(ADMIN).toContain('<DocumentAsks locale={locale} t={t} requestId={id} open={open} canManage={canManage} canFinance={canFinance} />')
+    expect(read('components/espaces/client/ProjectsHome.tsx')).toContain('href: `${base}/documents#req-${c.ref}`')
+    expect(read('components/espaces/client/projects.ts')).toContain('missing: missing.get(r.id) ?? 0,')
+  })
+})

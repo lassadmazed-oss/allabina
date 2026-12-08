@@ -271,6 +271,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveHousingRequestAction: "requireStaff(locale, 'citizens.requests')",
       addHistoryNoteAction: "requireStaff(locale, 'citizens.requests')",
       uploadApplicationDocumentAction: "requireStaff(locale, 'citizens.requests')",
+      // «وثائقي» (08/12/2026): the team asks the client for a paper, then accepts, refuses or drops it
+      askDocumentAction: "requireStaff(locale, 'citizens.requests')",
+      reviewDocumentAskAction: "requireStaff(locale, 'citizens.requests')",
       issueAccountCodeAction: "requireStaff(locale, 'citizens.access')",
       emailResetCodeAction: "requireStaff(locale, 'citizens.access')",
       requestCitizenDetailsAction: "requireStaff(locale, 'citizens.requests')",
@@ -299,6 +302,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveSimulationAction: 'requireCitizen(locale)',
       depositRequestAction: 'requireCitizen(locale)',
       uploadMyDocumentAction: 'requireCitizen(locale)',
+      sendAskedDocumentAction: 'requireCitizen(locale)',
+      addMyFileAction: 'requireCitizen(locale)',
       markNotificationsReadAction: 'requireCitizen(locale)',
       // الجرس في كلّ الفضاءات (21/11/2026): إشعارات صاحب الجلسة، أيّاً كان
       markMyNotificationsReadAction: 'requireSession(locale)',

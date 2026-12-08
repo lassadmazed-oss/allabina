@@ -225,9 +225,9 @@ describe('الفضاءات (المواطن، المزوّد، الإدارة) ع
   })
 
   it('فضاء المواطن: صفحات الحساب، بأيقوناتها الثلاثية الأبعاد', () => {
-    // owner, 08/12/2026 («something like profile»): the hub's pages مشروعي · اختياراتي · الإعدادات (was three doors)
+    // owner, 08/12/2026 («something like profile»): the hub's pages مشروعي · وثائقي · اختياراتي · الإعدادات (was three doors)
     const layout = read('app/[locale]/citoyen/(espace)/layout.tsx')
-    expect(layout.match(/ai: '(\w+)'/g)).toEqual(["ai: 'house'", "ai: 'sofa'", "ai: 'key'"])
+    expect(layout.match(/ai: '(\w+)'/g)).toEqual(["ai: 'house'", "ai: 'upload'", "ai: 'sofa'", "ai: 'key'"])
   })
 })
 

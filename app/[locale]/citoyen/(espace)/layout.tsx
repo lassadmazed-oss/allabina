@@ -1,4 +1,5 @@
 import ClientFrame, { type HubPage } from '@/components/espaces/client/ClientFrame'
+import { missingDocuments, totalOf } from '@/components/espaces/client/documents'
 import { requireCitizen, spaceLinks, spacesOf } from '@/lib/auth'
 import { displayPhone, isOpenRequest } from '@/lib/citizens'
 import { clientChoicesCount, getClientRequests } from '@/lib/client-space'
@@ -13,6 +14,7 @@ import { sb } from '@/lib/supabase'
  * cleanly … a completely different design for the espace client»): its own frame, components/espaces/client/ClientFrame —
  * no door bar any more. The profile chip (avatar and name) opens the hub with the pages:
  *  - «مشروعي»: the home; the quote and the contract, every request and its offer, the site photos live under it (`also`)
+ *  - «وثائقي»: what the team asks me to send, with the red count of what is missing (components/espaces/client/documents.ts)
  *  - «اختياراتي»: the board of picks
  *  - «الإعدادات»: the account (agent 3's page); «اقتراحي وتجربتي» lives under it
  * plus the other spaces of the account, the language, the public site and «اخرج». Every old address is kept: nothing
@@ -32,12 +34,13 @@ export default async function CitizenLayout({
   const x = t.v4espaces.cx
 
   // إشعارات الحريف برك (04/12/2026، صاحب المشروع: «الجرس كلّ فضاء وحدو»)، وعلى باب الشركة والإدارة اللي ما تقراش فيهم
-  const [bell, elsewhere, requests, picks, { data: me }] = await Promise.all([
+  const [bell, elsewhere, requests, picks, { data: me }, missing] = await Promise.all([
     getBell(session.userId, t, locale, 'client'),
     getUnreadElsewhere(session.userId, 'client', spacesOf(session)),
     getClientRequests(session.citizenId),
     clientChoicesCount(session.citizenId),
     sb().from('citizens').select('phone').eq('id', session.citizenId).maybeSingle(),
+    missingDocuments(session.citizenId).then(totalOf),
   ])
   const open = requests.filter((r) => isOpenRequest(r.status)).length
 
@@ -49,6 +52,13 @@ export default async function CitizenLayout({
       hint: open ? fill(x.hints.projects, { n: formatNumber(open) }) : x.hints.noProject,
       ai: 'house',
       also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`],
+    },
+    {
+      href: `${base}/documents`,
+      label: x.pages.documents,
+      hint: missing ? fill(x.hints.documents, { n: formatNumber(missing) }) : x.hints.noDocuments,
+      ai: 'upload',
+      count: { value: missing, hot: true, label: fill(x.hints.documents, { n: formatNumber(missing) }) },
     },
     { href: `${base}/projet`, label: x.pages.choices, hint: picks ? fill(x.hints.choices, { n: formatNumber(picks) }) : x.hints.noChoices, ai: 'sofa' },
     { href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', also: [`${base}/avis`] },

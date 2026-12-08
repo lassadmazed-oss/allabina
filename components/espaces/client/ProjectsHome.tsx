@@ -132,6 +132,7 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
                   <span className="cx-card-ttl">
                     <b>{workLabel(c, t)}</b>
                     {subOf(c) ? <small dir="auto">{subOf(c)}</small> : null}
+                    {c.missing > 0 ? <em className="cx-state is-open">{fill(x.missing, { n: formatNumber(c.missing) })}</em> : null}
                   </span>
                   <span className="cx-ref num" dir="ltr">
                     {c.ref}
@@ -139,9 +140,9 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
                 </span>
                 <StepLine at={c.bar} names={h.stages} label={x.steps} stopped={c.refused} />
                 <span className="cx-card-now">
-                  <span className={`cx-now${c.mine ? ' is-mine' : ''}`}>
+                  <span className={`cx-now${c.mine || c.missing ? ' is-mine' : ''}`}>
                     <b>{nowText(c, t)}</b>
-                    {!c.refused && <small>{c.mine ? x.yours : x.ours}</small>}
+                    {!c.refused && <small>{c.mine || c.missing ? x.yours : x.ours}</small>}
                   </span>
                   <span className="cx-card-go">
                     {x.details}
@@ -196,6 +197,7 @@ function ProjectPopup({ locale, t, base, news, card: c, place }: ProjectsHomePro
   const site = c.projectId && (c.stage === 'chantier' || c.stage === 'livre' || c.stage === 'archive')
   const links = [
     { href: `${base}/demandes/${c.id}`, label: x.requestPage, ai: 'addressbook' as const, id: 'request' },
+    { href: `${base}/documents#req-${c.ref}`, label: c.missing ? fill(x.missing, { n: formatNumber(c.missing) }) : x.documents, ai: 'upload' as const, id: 'documents' },
     c.offer ? { href: `${base}/demandes/${c.id}/offre/${c.offer.id}`, label: x.seeOffer, ai: 'pricetag' as const, id: 'offer' } : null,
     c.projectId && c.contract ? { href: `${base}/devis`, label: x.quote, ai: 'handshake' as const, id: 'quote' } : null,
     site ? { href: `${base}/demandes/${c.id}/chantier`, label: x.photosPage, ai: 'site-mini' as const, id: 'photos' } : null,

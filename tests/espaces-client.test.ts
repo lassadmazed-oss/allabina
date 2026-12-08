@@ -27,7 +27,7 @@ describe('الأبواب الثلاثة (order F, 07/12/2026)', () => {
   it('مشروعي · اختياراتي · حسابي؛ كلّ صفحة قديمة تقعد تحت بابها، وما تتنحّى حتّى وحدة', () => {
     // owner, 08/12/2026 («something like profile»): the doors are the pages of the profile hub (ClientFrame)
     const hrefs = [...LAYOUT.matchAll(/\bhref: ([^,\n]+),/g)].map((m) => m[1])
-    expect(hrefs).toEqual(['base', '`${base}/projet`', '`${base}/profil`'])
+    expect(hrefs).toEqual(['base', '`${base}/documents`', '`${base}/projet`', '`${base}/profil`'])
     // الديفي والعقد، المطالب وعروضها، صور الورشة: تحت «مشروعي»؛ «اقتراحي وتجربتي» تحت «حسابي»
     expect(LAYOUT).toContain('also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`]')
     expect(LAYOUT).toContain('also: [`${base}/avis`]')

@@ -96,7 +96,7 @@ describe('three doors, nothing deleted', () => {
   it('client: its own profile frame (owner, 08/12: «something like profile»), the pages in the hub', () => {
     expect(CLIENT_LAYOUT).toContain('<ClientFrame')
     expect(CLIENT_LAYOUT).not.toContain('<Shell')
-    expect([...CLIENT_LAYOUT.matchAll(/ai: '(\w+)'/g)].map((m) => m[1])).toEqual(['house', 'sofa', 'key'])
+    expect([...CLIENT_LAYOUT.matchAll(/ai: '(\w+)'/g)].map((m) => m[1])).toEqual(['house', 'upload', 'sofa', 'key'])
     expect(CLIENT_LAYOUT).toContain("allHref: `${base}?nouvelles=1`")
     expect(read('app/[locale]/citoyen/(espace)/chantier/page.tsx')).toContain('<ClientKpis project={project}')
   })

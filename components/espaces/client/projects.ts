@@ -6,6 +6,7 @@ import { withContractPriced, type FileStage } from '@/lib/project-file'
 import { getFileSteps } from '@/lib/project-file-queries'
 import { contractAmounts } from '@/lib/project-card'
 import { sb } from '@/lib/supabase'
+import { missingDocuments } from './documents'
 
 /**
  * «مشروعي» (owner, 08/12/2026: «the first thing he sees is my project progress: can see the projects working on, even if
@@ -43,6 +44,8 @@ export type ProjectCard = {
   refused: boolean
   /** the client's move: an offer waits for the answer */
   mine: boolean
+  /** papers the team asks for and the client has not sent («وثائقي») */
+  missing: number
   contract: { ttc: number | null; signedOn: string } | null
   offer: CardOffer | null
   replies: CardReply[]
@@ -82,6 +85,7 @@ export async function getProjectCards(citizenId: string): Promise<ProjectCard[]>
   const requests = (data ?? []) as RequestRow[]
   if (requests.length === 0) return []
   const rids = requests.map((r) => r.id)
+  const missingP = missingDocuments(citizenId)
   const pids = [...new Set(requests.map((r) => r.project_id).filter((id): id is string => !!id))]
 
   const [{ data: projectData }, { data: offerData }, { data: replyData }, { data: reportData }] = await Promise.all([
@@ -124,6 +128,7 @@ export async function getProjectCards(citizenId: string): Promise<ProjectCard[]>
   const offers = ((offerData ?? []) as unknown as OfferRow[]).map((o) => ({ ...o, amount_ht: Number(o.amount_ht), duration_days: num(o.duration_days) }))
   const replies = (replyData ?? []) as unknown as ReplyRow[]
   const projectOf = new Map(projects.map((p) => [p.id, p]))
+  const missing = await missingP
 
   return requests.map((r): ProjectCard => {
     const project = r.project_id ? (projectOf.get(r.project_id) ?? null) : null
@@ -153,6 +158,7 @@ export async function getProjectCards(citizenId: string): Promise<ProjectCard[]>
       bar: STAGE_BAR[stage],
       refused: r.status === 'refused',
       mine: step?.who === 'client',
+      missing: missing.get(r.id) ?? 0,
       contract,
       offer: o
         ? {
