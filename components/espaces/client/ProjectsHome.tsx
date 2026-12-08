@@ -95,8 +95,19 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
     const gov = p.governorates.find((g) => g.code === c.governorate)
     return c.city ?? (gov ? nameOf(locale, gov) : null)
   }
-  const subOf = (c: ProjectCard) =>
-    [placeOf(c), c.area ? fill(h.client.area, { n: formatNumber(c.area) }) : null].filter(Boolean).join(' · ')
+  /** place · area in the page's direction; the place may be typed by the client in the other language, so it is isolated */
+  const subOf = (c: ProjectCard) => {
+    const place = placeOf(c)
+    const area = c.area ? fill(h.client.area, { n: formatNumber(c.area) }) : null
+    if (!place && !area) return null
+    return (
+      <>
+        {place && <bdi>{place}</bdi>}
+        {place && area ? ' · ' : null}
+        {area}
+      </>
+    )
+  }
 
   return (
     <div className="cx-home" id="cx-home">
@@ -141,7 +152,7 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
                   </span>
                   <span className="cx-card-ttl">
                     <b>{workLabel(c, t)}</b>
-                    {subOf(c) ? <small dir="auto">{subOf(c)}</small> : null}
+                    {subOf(c) ? <small>{subOf(c)}</small> : null}
                     {c.missing > 0 ? <em className="cx-state is-open">{fill(x.missing, { n: formatNumber(c.missing) })}</em> : null}
                   </span>
                   <span className="cx-ref num" dir="ltr">
