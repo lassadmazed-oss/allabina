@@ -126,7 +126,7 @@ describe('«وثائقي»: what the team asks me to send, and every file I sent
     expect(PAGE).toContain('getDocumentBoard(session.citizenId)')
     expect(DATA).toContain(".eq('citizen_id', citizenId)")
     // the client sends only for an ask of his own open request, once: from «open» or «refused»
-    expect(ACTIONS).toContain(".eq('request.citizen_id', session.citizenId)")
+    expect(ACTIONS).toContain(".eq('housing_requests.citizen_id', session.citizenId)")
     expect(ACTIONS).toContain('if (!citizenCanUpload(request.status)) redirect(')
     expect(ACTIONS).toContain(".in('status', ['open', 'refused'])")
     expect(ACTIONS).toContain("const actor = await requireStaff(locale, 'citizens.requests')")

@@ -50,11 +50,11 @@ export async function sendAskedDocumentAction(form: FormData): Promise<void> {
   // the ask of one of his own requests, still waiting for a file
   const { data: ask } = await sb()
     .from('document_asks')
-    .select('id, kind, title, status, request:housing_requests!inner(id, status, citizen_id)')
+    .select('id, kind, title, status, housing_requests!inner(id, status, citizen_id)')
     .eq('id', askId)
-    .eq('request.citizen_id', session.citizenId)
+    .eq('housing_requests.citizen_id', session.citizenId)
     .maybeSingle()
-  const request = ask?.request as unknown as { id: string; status: string } | undefined
+  const request = ask?.housing_requests as unknown as { id: string; status: string } | undefined
   if (!ask || !request) redirect(withFlash(page, 'err', 'not_found'))
   if (!citizenCanUpload(request.status)) redirect(withFlash(page, 'err', 'request_closed'))
   if (ask.status !== 'open' && ask.status !== 'refused') redirect(withFlash(page, 'ok', 'document_added'))
