@@ -63,7 +63,10 @@ export function installPicker(scope) {
     const btn = doc.createElement('button');
     btn.type = 'button';
     btn.className = 'pk-trigger';
-    if (sel.className) btn.className += ` ${sel.className}`; // keeps the field's own look (.sel …)
+    // keeps the field's own look (.sel …), never «pk-native» (1×1 px): a select set up a second time
+    // (React's double mount in dev, a remount) must not hand its hidden state to the new button
+    const own = [...sel.classList].filter((c) => c !== 'pk-native').join(' ');
+    if (own) btn.className += ` ${own}`;
     else if (!sel.hasAttribute('data-pk-bare')) btn.classList.add('pk-plain');
     btn.setAttribute('aria-haspopup', 'listbox');
     btn.setAttribute('aria-expanded', 'false');
@@ -102,6 +105,8 @@ export function installPicker(scope) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(sel); }
     });
 
+    const hadTab = sel.getAttribute('tabindex');
+    const hadHidden = sel.getAttribute('aria-hidden');
     sel.classList.add('pk-native');
     sel.tabIndex = -1;
     sel.setAttribute('aria-hidden', 'true');
@@ -117,6 +122,11 @@ export function installPicker(scope) {
       delete sel.value;
       delete sel.selectedIndex;
       delete sel.pk;
+      sel.classList.remove('pk-native');
+      if (hadTab === null) sel.removeAttribute('tabindex');
+      else sel.setAttribute('tabindex', hadTab);
+      if (hadHidden === null) sel.removeAttribute('aria-hidden');
+      else sel.setAttribute('aria-hidden', hadHidden);
       btn.remove();
     });
   };
