@@ -1,7 +1,8 @@
 /* «لبنة بلبنة» on the home page (owner 08/12/2026): the design's two sections, now apart.
    - .lbs-how  = «كيفاش يعمل البرنامج؟» (HomeLbinaDs), after «شركاؤنا» (paper) and before «مراحل الأشغال» (#FFFCF4).
-   - .lbs-promo = «ما عادش لازمك 180 مليون…» (HomeLbinaPromo), near the bottom (page.tsx: after «مشاريعكم», white,
-     and before «من فكرتك… إلى دارك», which starts white): white → the design's cream → white.
+   - .lbs-promo = the «لبنة بلبنة» box (HomeLbinaPromo), near the bottom (page.tsx: after «مشاريعكم», white, and before
+     «من فكرتك… إلى دارك», which starts white): white → the design's cream → white. Owner 08/12: no «180 مليون» title,
+     no house photo, no yellow blob; the pill is the headline and everything is stacked in the centre.
    The design's rules stay in styles/ds/style.css (synced, not edited); here only what changes because they moved.
    `.lb.lbs-*`: one class more than the design's rules, so these win whatever file loads first. */
 
@@ -26,4 +27,26 @@
 /* narrow desktops: the tabs' column is narrow, its texts wrap (French most), so less room under the strip */
 @media (min-width: 1001px) and (max-width: 1100px) {
   :where(.ds) .lb.lbs-how { padding-bottom: 80px; }
+}
+
+/* ---------- the box block, centred (owner 08/12/2026: «make the tagline bigger, centred … keep the nice box») ----------
+   pill (the headline) → one line → the box (the design's .lb-card, unchanged inside) → «جرّب حاسبتنا» */
+:where(.ds) .lb.lbs-promo { padding: 80px 0 88px; }
+:where(.ds) .lbp-in { display: flex; flex-direction: column; align-items: center; text-align: center; }
+:where(.ds) .lbs-promo .lbp-head {
+  min-height: 68px; margin: 0; padding-inline: 8px 30px; gap: 14px;
+  font-size: clamp(22px, 2.3vw, 30px); font-weight: 700; line-height: 1.25;
+  box-shadow: 0 18px 36px -18px rgba(190, 140, 8, .8);
+}
+:where(.ds) .lbs-promo .lbp-head .lb-pill-ic { width: 52px; height: 52px; padding: 5px; }
+:where(.ds) .lbs-promo .lbp-lead { max-width: 34em; margin: 18px auto 0; }
+:where(.ds) .lbs-promo .lb-card { width: min(100%, 640px); margin: 32px auto 0; text-align: start; }
+:where(.ds) .lbs-promo .lb-cta { margin-top: 32px; }
+@media (max-width: 640px) {
+  :where(.ds) .lb.lbs-promo { padding: 56px 0 64px; }
+  :where(.ds) .lbs-promo .lbp-head { min-height: 56px; padding-inline: 6px 22px; gap: 10px; font-size: clamp(18px, 5.4vw, 22px); }
+  :where(.ds) .lbs-promo .lbp-head .lb-pill-ic { width: 42px; height: 42px; padding: 4px; }
+  :where(.ds) .lbs-promo .lbp-lead { margin-top: 14px; }
+  :where(.ds) .lbs-promo .lb-card { margin-top: 24px; }
+  :where(.ds) .lbs-promo .lb-cta { width: auto; min-width: min(100%, 300px); justify-content: space-between; margin-top: 24px; }
 }

@@ -319,114 +319,90 @@ export default function HomeLbinaDs({ locale, params }: { locale: Locale; params
   )
 }
 
-/** «ما عادش لازمك 180 مليون باش تبدأ دارك!» + صورة الدار + كارطة التقدّم (ميزانيتك اليوم، 4 من 20، العشرين نقطة،
- * المحطات الآمنة) + «جرّب حاسبتنا» ← /brique-par-brique#pocket. في لوطة الصفحة الأولى، قبل «عندك مشروع؟». */
+/** «لبنة بلبنة» في لوطة الصفحة الأولى (صاحب المشروع 08/12/2026: «remove this text, make the tagline bigger, centred,
+ * and remove the img in the background, and keep the nice box»): الكلّ في الوسط، واحد تحت الآخر — «برنامج «لبنة بلبنة»»
+ * عنوان كبير، الجملة، الكارطة كيما هي (ميزانيتك اليوم، 4 من 20، العشرين نقطة، المحطات الآمنة، والأرقام تعدّ)، و«جرّب
+ * حاسبتنا» ← /brique-par-brique#pocket. بلا «180 مليون»، بلا تصويرة الدار وبلا الكتلة الصفراء. */
 export function HomeLbinaPromo({ locale, params }: { locale: Locale; params: LbinaParams }) {
   const { L, dt, page, plan, stages, stops, flag, check } = example(locale, params)
 
   return (
-    <section className="lb lb-intro lbs-promo" id="lbina-promo" aria-labelledby="lbina-promo-title" data-animate>
-      <svg className="lb-shape lb-shape--a" viewBox="0 0 600 520" aria-hidden="true">
-        <path d="M0 40C120 10 300 0 420 40C520 74 572 150 548 236C522 330 420 352 360 410C300 468 250 520 150 512C80 506 30 470 0 430Z" />
-      </svg>
-      <div className="container lb-intro-grid">
-        <div className="lb-copy">
-          <p className="lb-pill" data-up>
-            <span className="lb-pill-ic">
-              <Ic3d name="bricks" size={30} />
-            </span>
-            {L('برنامج «لبنة بلبنة»', 'Programme « Brique par brique »')}
-          </p>
-          <h2 className="lb-title" id="lbina-promo-title" data-up style={v({ '--d': '.08s' })}>
-            <span className="lb-l1">
-              {L('ما عادش لازمك', 'Plus besoin de')}
-              <span className="lb-spark" aria-hidden="true">
-                <i />
-                <i />
-                <i />
+    <section className="lb lbs-promo" id="lbina-promo" aria-labelledby="lbina-promo-title" data-animate>
+      <div className="container lbp-in">
+        <h2 className="lb-pill lbp-head" id="lbina-promo-title" data-up>
+          <span className="lb-pill-ic">
+            <Ic3d name="bricks" size={48} />
+          </span>
+          {L('برنامج «لبنة بلبنة»', 'Programme «\u00a0Brique\u00a0par\u00a0brique\u00a0»')}
+        </h2>
+        <p className="lb-lead lbp-lead" data-up style={v({ '--d': '.08s' })}>
+          {L('مع برنامج «لبنة بلبنة»، مشروع بناء دارك يتقسّم إلى ', 'Avec le programme « Brique par brique », la construction de votre maison se découpe en ')}
+          <b>{L(`${LBINA_STAGES} مرحلة واضحة`, `${LBINA_STAGES} étapes claires`)}</b>.
+        </p>
+        <div
+          className="lb-card"
+          data-reveal
+          style={v({ '--delay': '.15s' })}
+          role="img"
+          aria-label={L(
+            `مثال: بـ ${nb(plan.cash)} دينار تكمّل ${plan.unlocked} مراحل من ${LBINA_STAGES}، والمشروع فيه ${stops} محطات توقف آمنة`,
+            `Exemple : avec ${nb(plan.cash)} DT vous terminez ${plan.unlocked} étapes sur ${LBINA_STAGES}, et le projet compte ${stops} arrêts sûrs`
+          )}
+        >
+          <div className="lb-card-top" aria-hidden="true">
+            <div className="lb-stat">
+              <span className="lb-stat-ic lb-stat-ic--coins">
+                <Ic3d name="coins" size={48} />
               </span>
-            </span>{' '}
-            <span className="lb-brush">{L('180 مليون', '180 000 DT')}</span> <span className="lb-l3">{L('باش تبدأ دارك!', 'pour commencer votre maison !')}</span>
-          </h2>
-          <p className="lb-lead" data-up style={v({ '--d': '.16s' })}>
-            {L('مع برنامج «لبنة بلبنة»، مشروع بناء دارك يتقسّم إلى ', 'Avec le programme « Brique par brique », la construction de votre maison se découpe en ')}
-            <b>{L(`${LBINA_STAGES} مرحلة واضحة`, `${LBINA_STAGES} étapes claires`)}</b>.
-          </p>
-          <Link className="lb-cta magnetic" data-up style={v({ '--d': '.24s' })} href={`${page}#pocket`}>
-            <span>{L('جرّب حاسبتنا', 'Essayez notre calculateur')}</span>
-            <span className="arrow-swap" aria-hidden="true">
-              <Ico id="arrow" className="i" />
-              <Ico id="arrow" className="i" />
-            </span>
-          </Link>
-        </div>
-
-        <div className="lb-visual">
-          <figure className="lb-photo" data-reveal>
-            <picture>
-              <source type="image/avif" srcSet="/ds/images/maison-640.avif 640w, /ds/images/maison-1100.avif 1100w, /ds/images/maison-1800.avif 1800w" sizes="(max-width: 900px) 100vw, 680px" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- صور التصميم بنسخها، كيما هي */}
-              <img src="/ds/images/maison-1100.webp" srcSet="/ds/images/maison-640.webp 640w, /ds/images/maison-1100.webp 1100w, /ds/images/maison-1800.webp 1800w" sizes="(max-width: 900px) 100vw, 680px" width={1800} height={771} alt="" loading="lazy" decoding="async" />
-            </picture>
-          </figure>
-          <div
-            className="lb-card"
-            data-reveal
-            style={v({ '--delay': '.15s' })}
-            role="img"
-            aria-label={L(
-              `مثال: بـ ${nb(plan.cash)} دينار تكمّل ${plan.unlocked} مراحل من ${LBINA_STAGES}، والمشروع فيه ${stops} محطات توقف آمنة`,
-              `Exemple : avec ${nb(plan.cash)} DT vous terminez ${plan.unlocked} étapes sur ${LBINA_STAGES}, et le projet compte ${stops} arrêts sûrs`
-            )}
-          >
-            <div className="lb-card-top" aria-hidden="true">
-              <div className="lb-stat">
-                <span className="lb-stat-ic lb-stat-ic--coins">
-                  <Ic3d name="coins" size={48} />
-                </span>
-                <span className="lb-stat-txt">
-                  <b className="lb-num">
-                    <span data-count={plan.cash}>{nb(plan.cash)}</span> <small>{dt}</small>
-                  </b>
-                  <span>{L('ميزانيتك اليوم', 'votre budget aujourd’hui')}</span>
-                  <AmountWords amount={plan.cash} locale={locale} className="ds-words" />
-                </span>
-              </div>
-              <i className="lb-sep" />
-              <div className="lb-stat">
-                <span className="lb-stat-ic lb-stat-ic--house">
-                  <Ic3d name="house" size={48} />
-                </span>
-                <span className="lb-stat-txt">
-                  <b className="lb-num" dir="ltr">
-                    <span data-count={plan.unlocked}>{plan.unlocked}</span> / {LBINA_STAGES}
-                  </b>
-                  <span>{L('مراحل مكتملة', 'étapes terminées')}</span>
-                </span>
-              </div>
+              <span className="lb-stat-txt">
+                <b className="lb-num">
+                  <span data-count={plan.cash}>{nb(plan.cash)}</span> <small>{dt}</small>
+                </b>
+                <span>{L('ميزانيتك اليوم', 'votre budget aujourd’hui')}</span>
+                <AmountWords amount={plan.cash} locale={locale} className="ds-words" />
+              </span>
             </div>
-            <div className="lb-bar" aria-hidden="true">
-              <i style={{ width: `${(plan.unlocked / LBINA_STAGES) * 100}%` }} />
+            <i className="lb-sep" />
+            <div className="lb-stat">
+              <span className="lb-stat-ic lb-stat-ic--house">
+                <Ic3d name="house" size={48} />
+              </span>
+              <span className="lb-stat-txt">
+                <b className="lb-num" dir="ltr">
+                  <span data-count={plan.unlocked}>{plan.unlocked}</span> / {LBINA_STAGES}
+                </b>
+                <span>{L('مراحل مكتملة', 'étapes terminées')}</span>
+              </span>
             </div>
-            <ol className="lb-steps" aria-hidden="true">
-              {stages.map((s, i) => {
-                const isDone = s.id <= plan.unlocked
-                const cls = [isDone && 'is-done', s.id === plan.unlocked + 1 && 'is-next', s.checkpoint && 'is-stop'].filter(Boolean).join(' ')
-                return (
-                  <li key={s.id} className={cls || undefined} style={v({ '--i': String(i) })}>
-                    <span>{s.id}</span>
-                    {isDone && <i className="lb-tick">{check}</i>}
-                    {s.checkpoint && <i className="lb-flag">{flag(24)}</i>}
-                  </li>
-                )
-              })}
-            </ol>
-            <p className="lb-legend" aria-hidden="true">
-              <span className="lb-legend-ic">{flag(24)}</span>
-              {L(`${stops} محطات توقف آمنة`, `${stops} arrêts sûrs`)}
-            </p>
           </div>
+          <div className="lb-bar" aria-hidden="true">
+            <i style={{ width: `${(plan.unlocked / LBINA_STAGES) * 100}%` }} />
+          </div>
+          <ol className="lb-steps" aria-hidden="true">
+            {stages.map((s, i) => {
+              const isDone = s.id <= plan.unlocked
+              const cls = [isDone && 'is-done', s.id === plan.unlocked + 1 && 'is-next', s.checkpoint && 'is-stop'].filter(Boolean).join(' ')
+              return (
+                <li key={s.id} className={cls || undefined} style={v({ '--i': String(i) })}>
+                  <span>{s.id}</span>
+                  {isDone && <i className="lb-tick">{check}</i>}
+                  {s.checkpoint && <i className="lb-flag">{flag(24)}</i>}
+                </li>
+              )
+            })}
+          </ol>
+          <p className="lb-legend" aria-hidden="true">
+            <span className="lb-legend-ic">{flag(24)}</span>
+            {L(`${stops} محطات توقف آمنة`, `${stops} arrêts sûrs`)}
+          </p>
         </div>
+        <Link className="lb-cta magnetic" data-up style={v({ '--d': '.16s' })} href={`${page}#pocket`}>
+          <span>{L('جرّب حاسبتنا', 'Essayez notre calculateur')}</span>
+          <span className="arrow-swap" aria-hidden="true">
+            <Ico id="arrow" className="i" />
+            <Ico id="arrow" className="i" />
+          </span>
+        </Link>
       </div>
     </section>
   )

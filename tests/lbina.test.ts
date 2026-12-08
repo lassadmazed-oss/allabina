@@ -418,7 +418,8 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
 
   // صاحب المشروع 08/12/2026: القسمين القدام رجعوا كيف ما كانوا (بالحركة)، كلّ واحد وحدو.
   // - HomeLbinaDs (الافتراضي) = «كيفاش يعمل البرنامج؟»: الشاشة الكحلة، الـ3 أزرار اللي يدوروا وحدهم، وشريط الثقة.
-  // - HomeLbinaPromo = «ما عادش لازمك 180 مليون…»: الدار، 24 000 و«4 من 20»، و«جرّب حاسبتنا». page.tsx يحطّو لوطة.
+  // - HomeLbinaPromo = الكارطة (24 000 و«4 من 20») و«جرّب حاسبتنا». page.tsx يحطّو لوطة. صاحب المشروع 08/12: بلا «180 مليون»
+  //   وبلا تصويرة الدار، «برنامج «لبنة بلبنة»» هو العنوان، والكلّ في الوسط.
   it('القسمين القدام رجعوا: «كيفاش يعمل» بالحركة، و«180 مليون» وحدو (HomeLbinaPromo)', () => {
     const ds = read('components/ds/home/HomeLbinaDs.tsx')
     expect(ds).toContain("const page = `/${locale}/brique-par-brique`")
@@ -434,8 +435,11 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
     // «180 مليون»: قسم وحدو، بنفس params، بالكارطة (24 000، 4 من 20) والزرّ للحاسبة
     expect(ds).toContain('export function HomeLbinaPromo({ locale, params }: { locale: Locale; params: LbinaParams })')
     const promo = ds.slice(ds.indexOf('export function HomeLbinaPromo('))
-    expect(promo).toContain('<section className="lb lb-intro lbs-promo" id="lbina-promo" aria-labelledby="lbina-promo-title"')
+    expect(promo).toContain('<section className="lb lbs-promo" id="lbina-promo" aria-labelledby="lbina-promo-title"')
+    expect(promo).toContain('<h2 className="lb-pill lbp-head" id="lbina-promo-title" data-up>')
     expect(promo).toContain('className="lb-card"')
+    expect(promo).toContain('<span data-count={plan.cash}>')
+    expect(promo).not.toMatch(/lb-title|lb-brush|lb-spark|lb-photo|lb-shape|maison-1100|180 مليون/)
     expect(promo).toContain('href={`${page}#pocket`}')
     // الكتلة الصفراء اللي كانت راكبة على الحدّ بين القسمين تنحّات: توّا ما عادش متلاصقين
     expect(ds).not.toContain('className="lb-seam')
@@ -444,6 +448,7 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
     const css = read('styles/v4/home-lbina.css')
     expect(css).toContain(':where(.ds) .lb.lbs-how {')
     expect(css).toContain(':where(.ds) .lb.lbs-promo {')
+    expect(css).toContain(':where(.ds) .lbp-in { display: flex; flex-direction: column; align-items: center; text-align: center; }')
   })
 
   it('خفيف: بلا JavaScript في المتصفّح، بلا تصاور', () => {
