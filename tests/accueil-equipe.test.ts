@@ -67,6 +67,29 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     expect(hero).not.toMatch(/AdShowcase|HomePartners|\/partenaires|\/modeles|featured/)
   })
 
+  // صاحب المشروع 08/12/2026: «مشاريعكم» تنحّى؛ سطر صغير تحت الزرّين، كلّ نوع لبدايتو، و«كلّ أنواع المشاريع» ← /projets
+  it('سطر الأنواع تحت الزرّين: السبعة، كلّ واحد لبدايتو، و«كلّ أنواع المشاريع» في آخرو', () => {
+    const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
+    const row = hero.slice(hero.indexOf('<nav className="hero-kinds"'), hero.indexOf('</nav>'))
+    expect(hero.indexOf('<div className="hero-ctas">')).toBeLessThan(hero.indexOf('<nav className="hero-kinds"'))
+    expect(hero.indexOf('</nav>')).toBeLessThan(hero.indexOf('<div className="hero-slides"'))
+    expect(row).toContain('<Link className="hk-item" href={to(k.href)}>')
+    expect(row).toContain("<Link className=\"hk-all\" href={to('/projets')}>")
+    expect(row).toContain("{L('كلّ أنواع المشاريع', 'Tous les projets')}")
+    const kinds = TOP.slice(TOP.indexOf('const KINDS'), TOP.indexOf('export function HomeHero'))
+    expect([...kinds.matchAll(/href: [`'](\/[^`']+)[`']/g)].map((x) => x[1])).toEqual([
+      '/commencer/maison?${NEW_PROJECT_QUERY}',
+      '/commencer?type=immeuble',
+      '/simulateur?kind=amenagement',
+      '/simulateur?kind=cloture',
+      '/commencer?type=extension',
+      '/commencer?type=usine',
+      '/commencer?type=existant',
+    ])
+    expect(TOP).not.toContain('export function HomeProjects')
+    expect(HOME).not.toContain('HomeProjects')
+  })
+
   it('البطاقة: سطراه من القاموس وحده، بلا اسم ولا دور زائد', () => {
     expect(WHO).toContain('{a.whoTitle}')
     expect(WHO).toContain('{a.whoLines.map((line, i) => (')
@@ -113,7 +136,7 @@ describe('المورّدون بعد الفريق وأعماله، والقائم
     // التصميم (06/12/2026): نفس القاعدة متاع 24/11 — الحريف يعرف شكون يخدم معاه قبل ما يشوف شكون يزوّد المواد.
     // أمر صاحب المشروع 07/12/2026 (أحدث): «شركاؤنا» (#shuraka في index.html) القسم الثاني بعد الواجهة، وشريط
     // الشعارات القديم اللي كان تحت الفريق تلمّ فيه (الشركاء ما يتعاودوش). الواجهة (HomeOffers) تقعد تحت الفريق.
-    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeProjects ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeJourney ', '<HomeTeam ', '<HomeOffers ', '<HomeCta ']
+    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaDs ', '<HomePhasesDs ', '<HomeJourney ', '<HomeTeam ', '<HomeOffers ', '<HomeCta ']
     const at = order.map((piece) => HOME.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)

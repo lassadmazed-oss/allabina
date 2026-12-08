@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import { Fragment } from 'react'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import type { Locale } from '@/lib/i18n'
@@ -30,6 +29,21 @@ const SLIDES: { name: string; widths: number[]; pos: string; ar: string; fr: str
 const set = (name: string, widths: number[], ext: 'avif' | 'webp') => widths.map((w) => `/ds/images/${name}-${w}.${ext} ${w}w`).join(', ')
 export const HERO_SIZES = '(max-width: 640px) 160vw, 100vw'
 export const HERO_AVIF = set('chantier-hero', [640, 960, 1440, 2000], 'avif')
+
+/**
+ * أنواع المشاريع تحت زرّين الواجهة (صاحب المشروع 08/12/2026: «مشاريعكم» تنحّى من الصفحة الأولى، وتفاصيلو ولّات سطر
+ * صغير هنا وصفحة كاملة /projets). كلّ نوع يحلّ بدايتو مباشرة، كيما بطاقات /commencer: المحسوبة للحاسبة ولّا للمحاكي،
+ * واللي على البلان لمعالج /commencer?type=.
+ */
+const KINDS: { key: string; ic: string; ar: string; fr: string; href: string }[] = [
+  { key: 'construction', ic: 'house', ar: 'دار', fr: 'Maison', href: `/commencer/maison?${NEW_PROJECT_QUERY}` },
+  { key: 'immeuble', ic: 'blueprint', ar: 'عمارة', fr: 'Immeuble', href: '/commencer?type=immeuble' },
+  { key: 'amenagement', ic: 'shop', ar: 'محلّ', fr: 'Local', href: '/simulateur?kind=amenagement' },
+  { key: 'cloture', ic: 'wall', ar: 'سور', fr: 'Clôture', href: '/simulateur?kind=cloture' },
+  { key: 'extension', ic: 'extension', ar: 'توسعة', fr: 'Extension', href: '/commencer?type=extension' },
+  { key: 'usine', ic: 'factory', ar: 'مصنع', fr: 'Usine', href: '/commencer?type=usine' },
+  { key: 'existant', ic: 'paint', ar: 'تكميل وتجديد', fr: 'Achever, rénover', href: '/commencer?type=existant' },
+]
 
 /**
  * الواجهة كيما في الموقع المنشور (6ffcbfb7): السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، «احكيلنا على مشروعك» و«تعرّف
@@ -121,6 +135,22 @@ export function HomeHero({ locale }: { locale: Locale }) {
                 {L('تعرّف على فريقنا', 'Découvrir notre équipe')}
               </a>
             </div>
+            <nav className="hero-kinds" aria-label={L('أنواع المشاريع', 'Types de projets')}>
+              <ul className="hk-list">
+                {KINDS.map((k) => (
+                  <li key={k.key}>
+                    <Link className="hk-item" href={to(k.href)}>
+                      <Ic3d name={k.ic} size={24} eager />
+                      {L(k.ar, k.fr)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link className="hk-all" href={to('/projets')}>
+                {L('كلّ أنواع المشاريع', 'Tous les projets')}
+                <Ico id="arrow" className="i" />
+              </Link>
+            </nav>
 
             <div className="hero-slides" role="group" aria-label={L('صور من الورشة', 'Photos du chantier')}>
               <p className="hs-count" aria-hidden="true">
@@ -213,171 +243,3 @@ function Ribbon({ text }: { text: string }) {
   )
 }
 
-/** «تحبّ تبني، تكمّل ولا تجدّد؟»: أربع بطاقات بالصور. الأولى والثالثة للحاسبة، الثانية والرابعة لـ«ابدأ مشروعك» */
-export function HomeProjects({ locale }: { locale: Locale }) {
-  const L = pick(locale)
-  const to = (p: string) => `/${locale}${p}`
-  const cards = [
-    {
-      kind: 'house',
-      img: 'proj-villa',
-      widths: [480, 800, 1200],
-      w: 1200,
-      h: 1800,
-      big: '420px',
-      pos: '50% 50%',
-      ic: 'house',
-      title: L('بناء دار', 'Construire une maison'),
-      body: L('دار، فيلا أو دوبلكس: الأشغال الكبرى، نصف جاهز، ثمّ اختياراتك.', 'Maison, villa ou duplex : le gros œuvre, le semi-fini, puis vos choix.'),
-      // أمر F: الدار تمشي للحاسبة في شاشة وحدة (المحاكي الكامل من «المزيد»)
-      href: to(`/commencer/maison?${NEW_PROJECT_QUERY}`),
-    },
-    {
-      kind: 'building',
-      img: 'proj-immeuble',
-      widths: [480, 800, 1200],
-      w: 1200,
-      h: 800,
-      big: '780px',
-      pos: '50% 42%',
-      ic: 'blueprint',
-      title: L('عمارة', 'Un immeuble'),
-      body: L('عمارة سكنية ولا مختلطة: تبعثلنا البلان ونعطيوك ديفي.', 'Immeuble résidentiel ou mixte : envoyez-nous le plan, on vous fait un devis.'),
-      href: to('/commencer?type=immeuble'),
-    },
-    {
-      kind: 'shop',
-      img: 'proj-cafe',
-      widths: [480, 800],
-      w: 800,
-      h: 1200,
-      big: '390px',
-      pos: '50% 62%',
-      ic: 'shop',
-      title: L('تهيئة محلّ', 'Aménager un local'),
-      body: L(
-        'مقهى، صالون شاي، محلّ، معرض أو مكتب: بلا أشغال كبرى، مباشرة إلى الاختيارات والمعماري الداخلي.',
-        'Café, salon de thé, boutique, showroom ou bureau : sans gros œuvre, directement aux choix et à l’architecte d’intérieur.'
-      ),
-      href: to('/simulateur?kind=amenagement'),
-    },
-  ]
-  const go = L('ابدأ من هنا', 'Commencer ici')
-  return (
-    <section className="projects" id="projects" aria-labelledby="projects-title" data-animate>
-      <div className="container">
-        <div className="pj-head">
-          <div>
-            <p className="pj-kicker" data-up>
-              <span aria-hidden="true" />
-              {L('مشاريعكم', 'Vos projets')}
-            </p>
-            <h2 id="projects-title" data-up style={v({ '--d': '.06s' })}>
-              {L('تحبّ تبني، تكمّل ولا ', 'Construire, terminer ou ')}
-              <span className="mark">
-                {L('تجدّد؟', 'rénover ?')}
-                <svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true">
-                  <path pathLength={1} d="M3 15C50 6 140 4 197 11" />
-                </svg>
-              </span>
-            </h2>
-          </div>
-          <span className="pj-seal" aria-hidden="true" data-up style={v({ '--d': '.16s' })}>
-            <svg className="pj-seal-ring" viewBox="0 0 120 120">
-              <path id="pj-arc" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0" fill="none" />
-              <text>
-                <textPath href="#pj-arc" textLength={286} lengthAdjust="spacing">
-                  AL LABINA • AL LABINA • AL LABINA •
-                </textPath>
-              </text>
-            </svg>
-            <svg className="pj-seal-mark">
-              <use href={iconHref('logo')} />
-            </svg>
-          </span>
-        </div>
-
-        <div className="pj-grid">
-          {cards.map((c, i) => (
-            <article key={c.kind} className={`pj-card pj-card--${c.kind}`} style={v({ '--i': String(i) })}>
-              <picture className="pj-media">
-                <source type="image/avif" srcSet={c.widths.map((w) => `/ds/images/${c.img}-${w}.avif ${w}w`).join(', ')} sizes={`(max-width: 640px) 84vw, (max-width: 1024px) 50vw, ${c.big}`} />
-                {/* eslint-disable-next-line @next/next/no-img-element -- صور التصميم بنسخها، كيما هي */}
-                <img
-                  className="pj-img"
-                  src={`/ds/images/${c.img}-800.webp`}
-                  srcSet={c.widths.map((w) => `/ds/images/${c.img}-${w}.webp ${w}w`).join(', ')}
-                  sizes={`(max-width: 640px) 84vw, (max-width: 1024px) 50vw, ${c.big}`}
-                  width={c.w}
-                  height={c.h}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  style={v({ '--pos': c.pos })}
-                />
-              </picture>
-              <span className="pj-ic" aria-hidden="true">
-                <Ic3d name={c.ic} size={60} />
-              </span>
-              <span className="pj-num" aria-hidden="true">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <div className="pj-body">
-                <h3>{c.title}</h3>
-                <p>{c.body}</p>
-                <Link className="pj-go" href={c.href} aria-label={`${go}: ${c.title}`}>
-                  {go}
-                  <span className="pj-go-ic">
-                    <Ico id="arrow" className="i" />
-                  </span>
-                </Link>
-              </div>
-            </article>
-          ))}
-          <article className="pj-card pj-card--all" style={v({ '--i': '3' })}>
-            <picture className="pj-media">
-              <source type="image/avif" srcSet="/ds/images/proj-renovation-480.avif 480w, /ds/images/proj-renovation-800.avif 800w" sizes="(max-width: 640px) 84vw, (max-width: 1024px) 100vw, 390px" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- صور التصميم بنسخها، كيما هي */}
-              <img className="pj-img" src="/ds/images/proj-renovation-800.webp" srcSet="/ds/images/proj-renovation-480.webp 480w, /ds/images/proj-renovation-800.webp 800w" sizes="(max-width: 640px) 84vw, (max-width: 1024px) 100vw, 390px" width={800} height={665} alt="" loading="lazy" decoding="async" style={v({ '--pos': '50% 40%' })} />
-            </picture>
-            <span className="pj-ic" aria-hidden="true">
-              <Ic3d name="paint" size={60} />
-            </span>
-            <span className="pj-num" aria-hidden="true">
-              04
-            </span>
-            <div className="pj-body">
-              <h3>
-                <Link className="pj-all-link" href={to('/commencer')}>
-                  {L('كلّ أنواع المشاريع', 'Tous les types de projets')}
-                </Link>
-                <span className="pj-all-go" aria-hidden="true">
-                  <Ico id="arrow" className="i" />
-                </span>
-              </h3>
-              <p>{L('سور، مصنع، توسعة، ولا بناء موجود تكمّلو ولا تجدّدو.', 'Clôture, usine, extension, ou une construction existante à terminer ou rénover.')}</p>
-            </div>
-            <div className="pj-tags" aria-hidden="true">
-              <div className="pj-tags-track" data-loop="34" data-dir="1">
-                {[
-                  ['سور', 'Clôture'],
-                  ['مصنع', 'Usine'],
-                  ['توسعة', 'Extension'],
-                  ['تكميل', 'Achèvement'],
-                  ['تجديد', 'Rénovation'],
-                ].map(([ar, fr]) => (
-                  <Fragment key={ar}>
-                    <span>{L(ar, fr)}</span>
-                    <svg className="pj-star">
-                      <use href={iconHref('star')} />
-                    </svg>
-                  </Fragment>
-                ))}
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-  )
-}

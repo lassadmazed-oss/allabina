@@ -61,7 +61,7 @@ describe('شكون يبان في «شركاؤنا»', () => {
 describe('الصفحة الأولى: «شركاؤنا» القسم الثاني، بطلب واحد', () => {
   it('بعد الواجهة طول، والشريط القديم تلمّ فيه', () => {
     expect(HOME.indexOf('<HomeHero ')).toBeLessThan(HOME.indexOf('<HomeShuraka '))
-    expect(HOME.indexOf('<HomeShuraka ')).toBeLessThan(HOME.indexOf('<HomeProjects '))
+    expect(HOME.indexOf('<HomeShuraka ')).toBeLessThan(HOME.indexOf('<HomeLbinaDs '))
     expect(HOME).not.toContain('HomePartnersDs')
     expect(read('components/ds/home/HomeBottom.tsx')).not.toContain('HomePartnersDs')
     expect(read('lib/ds/runtime.ts')).not.toContain('.pt-row')

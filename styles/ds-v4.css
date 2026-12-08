@@ -471,6 +471,43 @@
   :where(.ds-c-calc) .hc-sheet[open] { animation: none; }
 }
 
+/* ---------- الواجهة: أنواع المشاريع تحت الزرّين (صاحب المشروع 08/12: «مشاريعكم» ولّى سطر صغير) ---------- */
+/* سطر واحد يتمرّر بالعرض، و«كلّ أنواع المشاريع» ديما ظاهر في آخرو: الواجهة ما تطولش */
+:where(.ds) .hero-kinds { display: flex; align-items: center; gap: 8px; margin-top: 14px; animation: ds-fadeUp 1s var(--ease-out) 1.22s both; }
+:where(.ds) .hk-list {
+  display: flex; gap: 6px; flex: 1; min-width: 0; margin: 0; padding: 0 0 0 26px; list-style: none;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 26px); mask-image: linear-gradient(to right, transparent 0, #000 26px);
+}
+:where(.ds) .hk-list::-webkit-scrollbar { display: none; }
+:where(.ds) .hk-item {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-inline: 5px 12px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .05); color: #E8EBEE;
+  font-family: var(--font-head); font-size: 13px; white-space: nowrap; text-decoration: none;
+  transition: background-color .25s, border-color .25s, color .25s;
+}
+:where(.ds) .hk-item .ic3d { width: 24px; height: 24px; flex-shrink: 0; }
+:where(.ds) .hk-item:hover, :where(.ds) .hk-item:focus-visible { border-color: var(--yellow); background: rgba(246, 195, 36, .1); color: #fff; }
+:where(.ds) .hk-all {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding-inline: 12px 10px; border-radius: 999px;
+  border: 1px solid var(--yellow); color: var(--yellow); font-family: var(--font-head); font-weight: 500; font-size: 13px;
+  white-space: nowrap; text-decoration: none; transition: background-color .25s, color .25s;
+}
+:where(.ds) .hk-all .i { width: 15px; height: 15px; }
+:where(.ds) .hk-all:hover, :where(.ds) .hk-all:focus-visible { background: var(--yellow); color: var(--ink); }
+/* الشريط تحت يقرب شويّة، باش الواجهة تقعد بنفس الطول */
+:where(.ds) .hero-kinds + .hero-slides { margin-top: 18px; }
+[dir='ltr'] :where(.ds) .hk-list {
+  padding: 0 26px 0 0; -webkit-mask-image: linear-gradient(to left, transparent 0, #000 26px); mask-image: linear-gradient(to left, transparent 0, #000 26px);
+}
+@media (min-width: 1025px) {
+  /* بالفرنسي الزرّين طوال: العمود أعرض شويّة باش يقعدو في سطر واحد كيما بالعربي (الواجهة تقعد بنفس الطول) */
+  [dir='ltr'] :where(.ds) .hero-copy:has(.hero-kinds) { width: min(510px, 38vw); }
+  /* كان الكلام ما يسعش (شاشة ضيّقة)، الواجهة تطول شويّة في بلاصة ما يطلع تحت الرأس */
+  :where(.ds) .hero:has(.hero-kinds) { height: auto; }
+  :where(.ds) .hero:has(.hero-kinds) > .hero-inner { height: auto; min-height: clamp(580px, 44vw, 700px); }
+}
+
 /* ---------- «شركاؤنا» (صاحب المشروع 08/12، عبر الوكيل 4) ---------- */
 /* «كلّ الشركاء»: زرّ فحمي بدائرة صفراء، موش كبسولة رقيقة */
 :where(.ds) .pn-all--solid { gap: 14px; height: 54px; padding-inline: 24px 6px; border-color: var(--ink); background: var(--ink); color: #fff; box-shadow: 0 14px 30px -18px rgba(20, 23, 26, .7); }

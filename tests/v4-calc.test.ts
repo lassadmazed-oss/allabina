@@ -126,9 +126,9 @@ describe('الصفحة /commencer/maison', () => {
     expect(read('app/[locale]/commencer/suite/page.tsx')).toContain('const target = await resumeFor(locale, session)')
     expect(HEADER.match(/href=\{to\('\/commencer\/maison'\)\}/g)).toHaveLength(2)
     expect(HEADER).not.toContain("href={to('/commencer')}")
-    // الواجهة رجعت كيما الموقع المنشور (صاحب المشروع 08/12/2026): «احسب داري» ما عادش فيها؛ كرت «بناء دار» يحلّ الحاسبة ديما
+    // الواجهة رجعت كيما الموقع المنشور (صاحب المشروع 08/12/2026): «احسب داري» ما عادش فيها؛ «دار» في سطر الأنواع يحلّ الحاسبة ديما
     expect(TOP).not.toContain('hero-other')
-    expect(TOP).toContain('href: to(`/commencer/maison?${NEW_PROJECT_QUERY}`),')
+    expect(TOP).toContain("{ key: 'construction', ic: 'house', ar: 'دار', fr: 'Maison', href: `/commencer/maison?${NEW_PROJECT_QUERY}` },")
   })
 })
 

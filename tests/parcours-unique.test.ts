@@ -27,7 +27,7 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
     // والثاني يعرّف بالفريق ولا يفتح باباً آخر للمشروع. الواجهة = واجهة التصميم (06/12/2026): components/ds/home/HomeTop.tsx
     // صاحب المشروع 08/12/2026: الواجهة رجعت كيما الموقع المنشور («احكيلنا على مشروعك» ← /commencer، «تعرّف على فريقنا» ← #team)
     const top = read('components/ds/home/HomeTop.tsx')
-    const hero = top.slice(top.indexOf('<div className="hero-ctas">'), top.indexOf('<div className="hero-slides"'))
+    const hero = top.slice(top.indexOf('<div className="hero-ctas">'), top.indexOf('<nav className="hero-kinds"'))
     expect(hero.length).toBeGreaterThan(100)
     expect(hero).toContain("<Link className=\"btn-hero magnetic\" href={to('/commencer')}>")
     expect(hero.split('<Link ').length - 1).toBe(1)

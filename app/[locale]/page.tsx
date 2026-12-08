@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
 import HomeShuraka, { type ShurakaCard } from '@/components/ds/home/HomeShuraka'
-import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
+import { HERO_AVIF, HERO_SIZES, HomeHero } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomePhasesDs, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
@@ -89,7 +89,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <main id="main">
           <HomeHero locale={locale} />
           {modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}
-          <HomeProjects locale={locale} />
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           <HomePhasesDs locale={locale} />
           <HomeJourney locale={locale} />
