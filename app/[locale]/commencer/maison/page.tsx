@@ -2,6 +2,10 @@ import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/auth'
 import { resumeFor } from '@/lib/ds/resume-state'
 import { toLocale } from '@/lib/i18n'
+import { NOINDEX } from '@/lib/seo'
+
+/** تحويل برك، ما فيه ما يتفهرس */
+export const metadata = NOINDEX
 
 type Query = Record<string, string | string[] | undefined>
 const one = (v: string | string[] | undefined): string => (typeof v === 'string' ? v : Array.isArray(v) ? (v[0] ?? '') : '')
