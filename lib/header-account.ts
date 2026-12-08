@@ -1,5 +1,5 @@
 import 'server-only'
-import { homeOf, type Session } from '@/lib/auth'
+import { homeOf, spacesOf, type Session } from '@/lib/auth'
 import { countMyChoices } from '@/lib/board-queries'
 import type { Locale } from '@/lib/i18n'
 import { readBasket } from '@/lib/visitor-basket'
@@ -32,7 +32,8 @@ export async function readHeaderAccount(session: Session | null, locale: Locale)
     user: session
       ? {
           fullName: session.fullName,
-          home: homeOf(session, locale),
+          // «فضاءاتك» (المدير، 08/12): حساب عندو أكثر من فضاء يختار وين يدخل — «فضائي» في الرأس، «ممنوع»، «ما لقيناهاش»
+          home: spacesOf(session).length > 1 ? `/${locale}/connexion/espaces` : homeOf(session, locale),
           citizen: !!session.citizenId,
           supplier: !!session.supplierId,
           email: session.citizenId && session.email && !session.email.endsWith('.invalid') ? session.email : null,

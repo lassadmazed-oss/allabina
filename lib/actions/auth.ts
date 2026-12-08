@@ -80,6 +80,10 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     if (citizen && phone) await rememberDevice(citizen.id as string)
   }
 
+  // الحساب الواحد (V4، المدير 08/12): أكثر من فضاء وما جاش لشاشة معيّنة ← «فضاءاتك» (الصفحة تعاود تحسب من الجلسة، وكان
+  // طلع فضاء واحد يدخلو مباشرة). فضاء واحد، ولّا جاء لشاشة: كيما قبل
+  if (!String(form.get('next') ?? '') && (await spaceCount(data.user.id, profile.kind)) > 1) redirect(`/${locale}/connexion/espaces`)
+
   redirect(
     profile.kind === 'staff'
       ? `/${locale}/admin`
@@ -87,6 +91,15 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
         ? `/${locale}/fournisseur`
         : citizenNext(String(form.get('next') ?? ''), locale)
   )
+}
+
+/** كم فضاء عند الحساب (حدّ أعلى: الفريق، ملفّ حريف، شركة) — «فضاءاتك» تثبّت من الجلسة (lib/spaces.ts → spacesOf) */
+async function spaceCount(userId: string, kind: string): Promise<number> {
+  const [{ data: citizen }, { data: company }] = await Promise.all([
+    sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),
+    sb().from('suppliers').select('id').eq('user_id', userId).maybeSingle(),
+  ])
+  return (kind === 'staff' ? 1 : 0) + (citizen ? 1 : 0) + (company ? 1 : 0)
 }
 
 /** بعد الخروج: صفحة الدخول، أو صفحة التسجيل التي جاء منها — لا عنوان آخر */

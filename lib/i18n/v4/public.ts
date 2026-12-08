@@ -5,6 +5,11 @@
 export const v4publicAr = {
   // الدخول (connexion): «خلّيني داخل»
   rememberDevice: 'خلّيني داخل في الجهاز هذا',
+  // الدخول واحد لكلّ الحسابات (المدير، 08/12): الشارة فوق محايدة، و«فضاءاتك» كي يكون للحساب أكثر من فضاء
+  login: {
+    kick: 'ادخل لفضائك',
+    chooseSub: 'حسابك عندو أكثر من فضاء. وين تحبّ تدخل توّا؟',
+  },
 
   // الأبواب الأربعة (ما لقيناهاش، ممنوع، السلّة الفارغة)
   doors: {
@@ -145,6 +150,10 @@ export const v4publicAr = {
 
 export const v4publicFr: typeof v4publicAr = {
   rememberDevice: 'Rester connecté sur cet appareil',
+  login: {
+    kick: 'Accédez à votre espace',
+    chooseSub: 'Votre compte a plusieurs espaces. Où voulez-vous aller maintenant ?',
+  },
 
   doors: {
     title: 'Ou repartez d’ici',
