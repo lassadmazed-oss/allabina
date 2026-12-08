@@ -4,6 +4,7 @@ import Turnstile from '@/components/Turnstile'
 import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell, { AxAlert, AxFlash, SignupSteps, flashOk } from '@/components/ds/auth/AuthShell'
 import AxSubmit from '@/components/ds/auth/AxSubmit'
+import CodeField from '@/components/ds/auth/CodeField'
 import { Ic3d, pick } from '@/components/ds/parts'
 import { resendPhoneCodeAction, verifyPhoneCodeAction } from '@/lib/actions/phone-code'
 import { getSession } from '@/lib/auth'
@@ -18,8 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 /**
- * «اكتب الكود» = شاشة الكود متاع inscription.html كيما هي (07/12/2026): الخانات الستّة (تتعبّى، تتلصق، وتبعث وحدها
- * كي تكمل)، «عاود ابعثو» بالعدّاد، والبطاقة على جنب تستنّى الطابع. الرقم مخبّي (أوّل رقمين وآخر ثلاثة)، والعنوان
+ * «اكتب الكود» = شاشة الكود متاع inscription.html (07/12/2026): الكود في خانة وحدة (صاحب المشروع 08/12/2026: الستّة
+ * خانات ما كانتش تقبل الكتيبة السريعة) تتعبّى، تتلصق، وتبعث وحدها كي تكمل، «عاود ابعثو» بالعدّاد، والبطاقة على جنب تستنّى الطابع. الرقم مخبّي (أوّل رقمين وآخر ثلاثة)، والعنوان
  * يحمل معرّف طلب الكود وحدو — لا رقم ولا اسم (البطاقة ما تكتبش الاسم). كود استُعمل أو طلب غير معروف يرجّع للباب.
  *
  * ما فماش في التصميم وتزاد بشكلو: غلطة الخادم، «الكود وفى وقتو»، والكود على الشاشة في جهاز التطوير وحدو.
@@ -80,27 +81,11 @@ export default async function CodePage({ params, searchParams }: { params: Promi
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="code_id" value={pending.id} />
           <div className="ax-f">
-            <p className="ax-l" id="otp-l">
+            <label className="ax-l" htmlFor="code-input">
               {L('الكود اللي وصلك', 'Le code reçu')}
-            </p>
-            {/* ستّة خانات بنفس الاسم: الخادم يلمّهم (وبلا سكريبت، الكود الكلّ في الأولى يكفي) */}
-            <div className="ax-otp" dir="ltr" data-otp role="group" aria-labelledby="otp-l" aria-describedby="otp-err">
-              {Array.from({ length: CODE_DIGITS }, (_, i) => (
-                <input
-                  key={i}
-                  id={i === 0 ? 'code-input' : `code-${i + 1}`}
-                  name="code"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={CODE_DIGITS}
-                  autoComplete={i === 0 ? 'one-time-code' : 'off'}
-                  required={i === 0}
-                  aria-label={L(`الرقم ${i + 1} من ${CODE_DIGITS}`, `Chiffre ${i + 1} sur ${CODE_DIGITS}`)}
-                  data-autofocus={i === 0 ? 'always' : undefined}
-                />
-              ))}
-            </div>
+            </label>
+            {/* خانة وحدة (صاحب المشروع 08/12/2026): تقبل الكتيبة السريعة، اللصق وتعبئة التليفون من الرسالة، وتبعث وحدها كي تكمل */}
+            <CodeField id="code-input" n={CODE_DIGITS} describedBy="otp-err" autoFocus />
             <p className="ax-err" id="otp-err">
               <span></span>
             </p>

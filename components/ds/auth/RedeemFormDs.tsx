@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react'
 import AxSubmit from '@/components/ds/auth/AxSubmit'
+import CodeField from '@/components/ds/auth/CodeField'
 import { AxErr, IdSeg, MailField, PassField, TelField } from '@/components/ds/auth/fields'
 import { redeemCodeAction, type RedeemState } from '@/lib/actions/citizen-portal'
 
@@ -21,8 +22,9 @@ export type RedeemTexts = {
 
 /**
  * «اكتب الكود» ثمّ «كلمة سرّ جديدة» متاع connexion.html في فورمولار واحد (07/12/2026): الخادم (redeemCodeAction)
- * ياخذ الرقم ولّا الإيميل، الرمز وكلمة السرّ مرّتين في ضربة — كيما قبل، بحدودو. الرمز ثمانية أرقام في ثمانية خانات
- * (تتعبّى، تتلصق)، وما يتبعثش وحدو: كلمة السرّ الجديدة تستنّى الزرّ.
+ * ياخذ الرقم ولّا الإيميل، الرمز وكلمة السرّ مرّتين في ضربة — كيما قبل، بحدودو. الرمز ثمانية أرقام في خانة وحدة
+ * (صاحب المشروع 08/12/2026: كانت ثمانية خانات وما تقبلش الكتيبة السريعة)، وما يتبعثش وحدو: كلمة السرّ الجديدة
+ * تستنّى الزرّ. `x.digit` («الرقم {i} من {n}») ما عادش يُستعمل.
  *
  * `identifier`: الحريف بتليفونو، الشريك والفريق بإيميل دخولهم، ولّا الزوز («بالتليفون / بالإيميل») كي ما نعرفوش.
  */
@@ -73,26 +75,11 @@ export default function RedeemFormDs({
         />
       )}
       <div className="ax-f">
-        <p className="ax-l" id="rc-otp-l">
+        <label className="ax-l" htmlFor="rc-code">
           {x.code}
-        </p>
-        {/* خانات بنفس الاسم: الخادم يلمّهم (وبلا سكريبت، الرمز الكلّ في الأولى يكفي) */}
-        <div className="ax-otp" dir="ltr" data-otp data-n={digits} role="group" aria-labelledby="rc-otp-l" aria-describedby="rc-otp-hint rc-otp-err">
-          {Array.from({ length: digits }, (_, i) => (
-            <input
-              key={i}
-              id={i === 0 ? 'rc-code' : `rc-code-${i + 1}`}
-              name="code"
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={digits}
-              autoComplete={i === 0 ? 'one-time-code' : 'off'}
-              required={i === 0}
-              aria-label={x.digit.replace('{i}', String(i + 1)).replace('{n}', String(digits))}
-            />
-          ))}
-        </div>
+        </label>
+        {/* خانة وحدة (صاحب المشروع 08/12/2026: الأرقام تتكتب بأيّ سرعة، تتلصق، والعربية تولّي 0–9) — CodeField.tsx */}
+        <CodeField id="rc-code" n={digits} describedBy="rc-otp-hint rc-otp-err" />
         <p className="ax-hint" id="rc-otp-hint">
           {x.codeHint}
         </p>

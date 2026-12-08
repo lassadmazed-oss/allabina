@@ -128,8 +128,8 @@ describe('الكود مفتاح حساب', () => {
     expect(maskPhone('20123456')).toBe('20 ••• 456')
     expect(CODE_PAGE).toContain('ltr(maskPhone(pending.phone))')
     expect(CODE_PAGE.match(/pending\.phone/g)).toHaveLength(1)
-    // ستّة خانات (inscription.html، 07/12/2026): الأولى تاخذ الكود من الرسالة، والخادم يلمّ الخانات
-    expect(CODE_PAGE).toContain("autoComplete={i === 0 ? 'one-time-code' : 'off'}")
+    // خانة وحدة (صاحب المشروع 08/12/2026، كانت ستّة): تاخذ الكود من الرسالة (one-time-code في CodeField)، والخادم يلمّ «code»
+    expect(CODE_PAGE).toContain('<CodeField id="code-input" n={CODE_DIGITS} describedBy="otp-err" autoFocus />')
     expect(ACTIONS).toContain(".getAll('code')")
   })
 

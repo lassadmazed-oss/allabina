@@ -1,0 +1,28 @@
+/* The code and the recovery key in one field (owner 08/12/2026), components/ds/auth/CodeField.tsx. It looks like the
+   design's code boxes (styles/ds/auth.css .ax-otp, synced, not edited here) and like «الإعدادات» .cst-otp: big
+   spaced digits, centred. It turns cream as you type and yellow when it is complete. */
+:where(.ds-c-auth) .ax-code {
+  display: block; width: 100%; height: 62px; margin: 0; border: 0; border-radius: 14px; outline: none;
+  /* letter-spacing adds space after the last digit too: the same on the left keeps the digits centred */
+  padding: 0 12px 0 calc(12px + .42em);
+  background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); caret-color: var(--yellow);
+  font: 600 28px/1 var(--font-head); letter-spacing: .42em; font-variant-numeric: tabular-nums;
+  color: var(--ink); text-align: center; transition: box-shadow .2s, background .2s;
+}
+:where(.ds-c-auth) .ax-code::placeholder { color: #C9CCCF; font-weight: 400; opacity: 1; }
+:where(.ds-c-auth) .ax-code:focus { box-shadow: inset 0 0 0 1.5px var(--ink), 0 0 0 4px rgba(246, 195, 36, .38); }
+:where(.ds-c-auth) .ax-code.is-filled { background: #FFF8DC; box-shadow: inset 0 0 0 1.5px var(--yellow); }
+:where(.ds-c-auth) .ax-code.is-filled:focus { box-shadow: inset 0 0 0 1.5px var(--yellow), 0 0 0 4px rgba(246, 195, 36, .38); }
+:where(.ds-c-auth) .ax-code.is-done { background: var(--yellow); box-shadow: none; }
+:where(.ds-c-auth) .ax-f.is-bad .ax-code { box-shadow: inset 0 0 0 1.5px #D92D20; }
+:where(.ds-c-auth) .ax-f.is-shake .ax-code { animation: ds-axShake .42s cubic-bezier(.36, .07, .19, .97); }
+/* the recovery key: 8 digits, a little tighter */
+:where(.ds-c-auth) .ax-code[data-codebox='8'] { padding-inline-start: calc(12px + .3em); letter-spacing: .3em; }
+
+@media (max-width: 640px) {
+  :where(.ds-c-auth) .ax-code { height: 56px; font-size: 25px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.ds-c-auth) .ax-code { transition: none; }
+  :where(.ds-c-auth) .ax-f.is-shake .ax-code { animation: none; }
+}

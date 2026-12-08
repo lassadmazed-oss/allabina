@@ -177,9 +177,9 @@ describe('«أنشئ حسابك» ثمّ الكود ثمّ الإيميل (inscr
 
   it('الشيفرة تمنع الإرسال كي الخانات غالطة، وما تبعثش وحدها كان الزرّ يخدم', () => {
     // الكود متاع SMS برك يتبعث وحدو كي يكمل؛ رمز الاسترجاع يستنّى كلمة السرّ الجديدة والزرّ
-    expect(RUNTIME).toContain("if (f && f.dataset.form === 'code' && !f.querySelector('.ax-btn.is-busy')) f.requestSubmit()")
-    // الكود الكلّ في ضربة (تعبئة التليفون من الرسالة) يتفرّق على الخانات؛ رقم فوق رقم يقعد الجديد
-    expect(RUNTIME).toContain("if (v.length > 1 && (e as InputEvent).inputType === 'insertText' && typed.length <= 1) v = v.slice(-1)")
+    expect(RUNTIME).toContain("if (v.length === N && f && f.dataset.form === 'code')")
+    expect(RUNTIME).toContain("if (codeDigits(box.value, N).length === N && !f.querySelector('.ax-btn.is-busy')) f.requestSubmit()")
+    // خانة وحدة (صاحب المشروع 08/12/2026): الكود الكلّ في ضربة، بأيّ سرعة — tests/champs-chiffres.test.ts
     expect(RUNTIME).toMatch(/e\.preventDefault\(\)/)
   })
 })
@@ -222,11 +222,12 @@ describe('الشاشات اللي كانت على AuthScreen (07/12/2026): نف�
     const redeem = read(`${AUTH}/RedeemFormDs.tsx`)
     expect(redeem).toContain('useActionState<RedeemState, FormData>(redeemCodeAction, {})')
     expect(redeem).toContain('digits = 8')
-    expect(redeem).toContain('name="code"')
     expect(redeem).toContain('<PassField id="rc-password2" name="password2"')
     expect(PORTAL).toMatch(/const code = form\s+\.getAll\('code'\)/)
     expect(PORTAL).toContain("const slot = await takeFormSlot('password_reset')")
-    expect(RUNTIME).toContain('const N = boxes.length || 6')
+    // خانة وحدة (صاحب المشروع 08/12/2026): الطول من data-codebox
+    expect(redeem).toContain('<CodeField id="rc-code" n={digits} describedBy="rc-otp-hint rc-otp-err" />')
+    expect(RUNTIME).toContain('const N = Number(box.dataset.codebox) || 6')
   })
 
   it('التسجيل بكلمة السرّ: الاسم واللقب يتلمّو، الكود محلول يحوّل للباب، والغلطات اللي تلزم برك للمتصفّح', () => {

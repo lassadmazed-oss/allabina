@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { installPicker } from '@/lib/ds/picker'
+import { codeDigits, onlyDigits, paintAfterTyping, telDigits, telSpaced } from '@/lib/typing'
 
 /** كلام السكريبت بلغة الصفحة (العربية متاع auth.js كيما هي) */
 const M = {
@@ -82,14 +83,10 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
     const trail: string[] = []
 
     /* ---------- الأرقام والتليفون والإيميل ---------- */
-    const digits = (v: string) => String(v || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\D/g, '')
-    const local = (v: string) => {
-      let d = digits(v)
-      if (d.length > 8 && d.startsWith('00216')) d = d.slice(5)
-      else if (d.length > 8 && d.startsWith('216')) d = d.slice(3)
-      return d.slice(0, 8)
-    }
-    const fmtTel = (d: string) => [d.slice(0, 2), d.slice(2, 5), d.slice(5, 8)].filter(Boolean).join(' ')
+    // lib/typing.ts (08/12/2026): الأرقام العربية والفارسية تولّي 0–9، و«+216 98 123 456» / «0021698123456» → «98123456»
+    const digits = onlyDigits
+    const local = telDigits
+    const fmtTel = telSpaced
     const okTel = (d: string) => /^[2-9]\d{7}$/.test(d)
     const okMail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim())
     const fieldOf = (el: Element | null) => el?.closest<HTMLElement>('.ax-f') ?? null
@@ -116,7 +113,8 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
     stage.addEventListener('change', clearOn, on)
     stage.addEventListener('animationend', (e) => (e as AnimationEvent).animationName === 'ds-axShake' && fieldOf(e.target as Element)?.classList.remove('is-shake'), on)
 
-    /* ---------- النمرة: أرقام برك، «20 123 456» ---------- */
+    /* ---------- النمرة: أرقام برك، «20 123 456» ----------
+       صاحب المشروع 08/12/2026: ما تتبدّلش وسط الكتيبة متاع كلافيي التليفون (composition): تتنظّم بعدها وكي تخرج منها */
     const paintTel = (inp: HTMLInputElement) => {
       const pos = inp.selectionStart == null ? inp.value.length : inp.selectionStart
       const before = Math.min(8, digits(inp.value.slice(0, pos)).length)
@@ -139,7 +137,7 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
       fieldOf(inp)?.classList.toggle('is-ok', okTel(d))
     }
     $$<HTMLInputElement>('[data-tel]').forEach((inp) => {
-      inp.addEventListener('input', () => paintTel(inp), on)
+      paintAfterTyping(inp, () => paintTel(inp), on)
       if (inp.value) paintTel(inp)
     })
     const paintMail = (inp: HTMLInputElement) => fieldOf(inp)?.classList.toggle('is-ok', okMail(inp.value))
@@ -310,100 +308,29 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
       on,
     )
 
-    /* ---------- خانات الكود الستّة: تتعبّى وحدها، تتلصق، وتبعث وحدها كي تكمل ---------- */
-    const otp = $<HTMLElement>('[data-otp]')
-    const boxes = otp ? $$<HTMLInputElement>('input', otp) : []
-    // ستّة (كود SMS) ولّا ثمانية (رمز الاسترجاع): الطول هو عدد الخانات
-    const N = boxes.length || 6
-    const code = () => boxes.map((b) => b.value).join('')
-    const mark = (b: HTMLInputElement) => b.classList.toggle('is-filled', !!b.value)
-    let auto = 0
-    function full() {
-      if (!otp) return
-      clearTimeout(auto)
-      if (code().length === N) {
-        otp.classList.add('is-done')
-        // يبعث وحدو في فورمولار الكود برك؛ رمز الاسترجاع معاه كلمة السرّ الجديدة، يستنّى الزرّ
-        auto = window.setTimeout(() => {
-          const f = otp.closest('form')
-          if (f && f.dataset.form === 'code' && !f.querySelector('.ax-btn.is-busy')) f.requestSubmit()
-        }, 420)
-      } else otp.classList.remove('is-done')
-    }
-    function fill(from: number, str: string) {
-      let i = from
-      digits(str)
-        .split('')
-        .forEach((d) => {
-          if (i < N) {
-            boxes[i].value = d
-            i++
-          }
-        })
-      boxes.forEach(mark)
-      boxes[Math.min(i, N - 1)].focus()
-      full()
-    }
-    boxes.forEach((b, i) => {
-      b.addEventListener(
-        'input',
-        (e) => {
-          let v = digits(b.value)
-          // رقم يتكتب فوق رقم: يقعد الجديد. أما الكود الكلّ في ضربة (تعبئة التليفون من الرسالة): يتفرّق على الخانات
-          const typed = (e as InputEvent).data ?? ''
-          if (v.length > 1 && (e as InputEvent).inputType === 'insertText' && typed.length <= 1) v = v.slice(-1)
-          if (v.length > 1) {
-            fill(v.length >= N ? 0 : i, v)
-            return
-          }
-          b.value = v
-          mark(b)
-          if (v && i < N - 1) boxes[i + 1].focus()
-          full()
-        },
-        on,
-      )
-      b.addEventListener(
-        'keydown',
-        (e) => {
-          if (e.key === 'Backspace' && !b.value && i > 0) {
-            e.preventDefault()
-            boxes[i - 1].value = ''
-            mark(boxes[i - 1])
-            boxes[i - 1].focus()
-            full()
-          } else if (e.key === 'ArrowLeft' && i > 0) {
-            e.preventDefault()
-            boxes[i - 1].focus()
-          } else if (e.key === 'ArrowRight' && i < N - 1) {
-            e.preventDefault()
-            boxes[i + 1].focus()
-          }
-        },
-        on,
-      )
-      b.addEventListener(
-        'paste',
-        (e) => {
-          e.preventDefault()
-          const t = digits(e.clipboardData?.getData('text') ?? '')
-          if (t) fill(t.length >= N ? 0 : i, t)
-        },
-        on,
-      )
-      b.addEventListener('focus', () => later(() => b.select(), 0), on)
-      mark(b)
+    /* ---------- الكود (6، SMS) والرمز (8): خانة وحدة (صاحب المشروع 08/12/2026) ----------
+       أيّ سرعة، لصق، تعبئة من الرسالة، الأرقام العربية؛ الفراغات والـ«-» تطيح. الكود يبعث وحدو كي يكمل؛ الرمز يستنّى
+       كلمة السرّ الجديدة. ما تتبدّلش وسط الكتيبة (composition). components/ds/auth/CodeField.tsx */
+    let auto = 0 // الإرسال الوحداني (يتلغى كي الصفحة تتبدّل)
+    $$<HTMLInputElement>('[data-codebox]').forEach((box) => {
+      const N = Number(box.dataset.codebox) || 6
+      const paint = () => {
+        const v = codeDigits(box.value, N)
+        if (v !== box.value) box.value = v
+        box.classList.toggle('is-filled', v.length > 0)
+        box.classList.toggle('is-done', v.length === N)
+        clearTimeout(auto)
+        const f = box.form
+        if (v.length === N && f && f.dataset.form === 'code')
+          auto = window.setTimeout(() => {
+            if (codeDigits(box.value, N).length === N && !f.querySelector('.ax-btn.is-busy')) f.requestSubmit()
+          }, 420)
+      }
+      paintAfterTyping(box, paint, on)
+      // الخادم ردّ بغلطة وReact فرّغ الفورمولار: الخانة ترجع فارغة بلونها
+      box.form?.addEventListener('reset', () => later(paint, 0), on)
+      paint()
     })
-    // الخادم ردّ بغلطة وReact فرّغ الفورمولار: الخانات ترجع فارغة بلونها
-    otp?.closest('form')?.addEventListener(
-      'reset',
-      () =>
-        later(() => {
-          boxes.forEach(mark)
-          full()
-        }, 0),
-      on,
-    )
 
     /* «عاود ابعثو» بالعدّاد: الكود توّا خرج — الزرّ يستنّى (الخادم عندو حدودو زادة) */
     const rs = $<HTMLButtonElement>('[data-resend]')
@@ -441,6 +368,12 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
     const mailMsg = (el: Field, optional = false) => {
       const v = el.value.trim()
       return !v ? (optional ? '' : W.mail0) : okMail(v) ? '' : W.mailBad
+    }
+    // الكود (6) ولّا الرمز (8) في خانتو الوحدة: ناقص رقم ولّا أكثر → «اكتب الـN أرقام»
+    const codeMsg = (form: HTMLFormElement): [Element | null, string] => {
+      const box = form.querySelector<HTMLInputElement>('[data-codebox]')
+      const n = Number(box?.dataset.codebox) || 6
+      return [box, !box || codeDigits(box.value, n).length === n ? '' : W.code(n)]
     }
     const need = (list: [Element | null | undefined, string][]) => {
       let first: HTMLElement | null = null
@@ -492,7 +425,7 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
         const idMsg = !one ? '' : one.type === 'email' ? mailMsg(one) : telMsg(one)
         return need([
           [one, idMsg],
-          [boxes.find((b) => !b.value) || boxes[0], code().length === N ? '' : W.code(N)],
+          codeMsg(form),
           [pass, !pass ? '' : pass.value.length >= 8 ? '' : pass.value ? W.passShort : W.pass0],
           [form.elements.namedItem('password2') as Field | null, againMsg(form)],
         ])
@@ -532,7 +465,7 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
         }
         return null
       },
-      code: () => need([[boxes.find((b) => !b.value) || boxes[0], code().length === N ? '' : W.code(N)]]),
+      code: (form) => need([codeMsg(form)]),
       email: (form) => {
         const mail = form.elements.namedItem('email') as Field | null
         return need([[mail, mail ? mailMsg(mail) : '']])

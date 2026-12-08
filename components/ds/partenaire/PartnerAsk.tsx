@@ -8,6 +8,7 @@ import { Ico } from '@/components/ds/packs/bits'
 import Turnstile from '@/components/Turnstile'
 import { sendPartnerLeadAction } from '@/lib/actions/partners'
 import type { Locale } from '@/lib/i18n'
+import { telDigits } from '@/lib/typing'
 import type { LeadKind } from '@/lib/partners'
 
 /**
@@ -99,7 +100,7 @@ function AskForm({ p, params }: { p: PartnerAskProps; params: URLSearchParams | 
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     const nm = name.trim()
-    const digits = tel.replace(/\D/g, '')
+    const digits = telDigits(tel)
     const wrong = [nm.length < 2 ? 'name' : '', /^[2-9]\d{7}$/.test(digits) ? '' : 'tel'].filter(Boolean)
     setBad(wrong)
     setAgain('')
@@ -206,10 +207,12 @@ function AskForm({ p, params }: { p: PartnerAskProps; params: URLSearchParams | 
               placeholder="98 124 111"
               aria-describedby="pv-e-tel"
               value={tel}
+              /* صاحب المشروع 08/12/2026: «+216 98 123 456» ولّا «٩٨١٢٣٤٥٦» يتلصقو صحاح، والخانة ما تتبدّلش وسط كتيبة كلافيي التليفون (lib/typing.ts) */
               onChange={(e) => {
-                setTel(telFmt(e.target.value.replace(/\D/g, '').slice(0, 8)))
+                setTel((e.nativeEvent as InputEvent).isComposing ? e.target.value : telFmt(telDigits(e.target.value)))
                 clear('tel')
               }}
+              onCompositionEnd={(e) => setTel(telFmt(telDigits(e.currentTarget.value)))}
             />
           </span>
           <p className="pv-err" id="pv-e-tel">

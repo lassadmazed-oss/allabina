@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
+import { telDigits } from '@/lib/typing'
 import { useFormStatus } from 'react-dom'
 import { useHeaderAccount } from '@/components/HeaderAccount'
 import { Ic3d, Ico } from '@/components/ds/light'
@@ -137,7 +138,7 @@ function AskForm({ p, params }: { p: AskProps; params: URLSearchParams | null })
       nameRef.current?.focus()
       return
     }
-    if (!/^[2-9]\d{7}$/.test(tel.replace(/\D/g, ''))) {
+    if (!/^[2-9]\d{7}$/.test(telDigits(tel))) {
       e.preventDefault()
       setErr(L('النمرة فيها 8 أرقام، كيما 20 123 456.', 'Le numéro a 8 chiffres, comme 20 123 456.'))
       setBad('tel')
@@ -168,7 +169,7 @@ function AskForm({ p, params }: { p: AskProps; params: URLSearchParams | null })
   ) : (
     p.name
   )
-  const digits = tel.replace(/\D/g, '')
+  const digits = telDigits(tel)
   const waText = fr
     ? `Bonjour, je suis ${name.trim()}. Je vous ai trouvé sur Al Labina.${kindLabel ? ` Projet : ${kindLabel}.` : ''}${msg.trim() ? ` ${msg.trim()}` : ''}`
     : `السلام، أنا ${name.trim()}. لقيتك في اللّبنة.${kindLabel ? ` المشروع: ${kindLabel}.` : ''}${msg.trim() ? ` ${msg.trim()}` : ''}`
@@ -253,10 +254,12 @@ function AskForm({ p, params }: { p: AskProps; params: URLSearchParams | null })
                 autoComplete="tel-national"
                 placeholder="20 123 456"
                 value={tel}
+                /* صاحب المشروع 08/12/2026: «+216 98 123 456» ولّا «٩٨١٢٣٤٥٦» يتلصقو صحاح، والخانة ما تتبدّلش وسط كتيبة كلافيي التليفون (lib/typing.ts) */
                 onChange={(e) => {
-                  setTel(telFmt(e.target.value.replace(/\D/g, '').slice(0, 8)))
+                  setTel((e.nativeEvent as InputEvent).isComposing ? e.target.value : telFmt(telDigits(e.target.value)))
                   if (bad === 'tel') setBad('')
                 }}
+                onCompositionEnd={(e) => setTel(telFmt(telDigits(e.currentTarget.value)))}
               />
             </span>
           </label>
