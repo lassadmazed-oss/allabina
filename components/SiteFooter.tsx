@@ -42,6 +42,8 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
     {
       title: L('اكتشف', t.app.groupDiscover),
       links: [
+        // «كلّ أنواع المشاريع» (08/12/2026): عوض قسم «مشاريعكم» في الصفحة الأولى
+        { href: to('/projets'), label: L('أنواع المشاريع', 'Types de projets') },
         // «لبنة بلبنة» في أسفل كلّ صفحة (05/12/2026) — قطعة ناقصة في أسفل التصميم
         { href: to('/brique-par-brique'), label: L('لبنة بلبنة', t.lbina.nav) },
         { href: to('/modeles'), label: L('نماذج', t.site.models) },

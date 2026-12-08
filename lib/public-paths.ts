@@ -33,6 +33,8 @@ export const PUBLIC_SECTIONS = [
   'prix',
   'professionnels',
   'projet',
+  // «كلّ أنواع المشاريع» (08/12/2026): عوض قسم «مشاريعكم» في الصفحة الأولى
+  'projets',
   'publicite',
   'realisations',
   'simulateur',

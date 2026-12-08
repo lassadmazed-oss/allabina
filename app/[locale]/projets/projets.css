@@ -1,0 +1,132 @@
+/*
+ * «كلّ أنواع المشاريع» (/projets، 08/12/2026): نفس لغة V4 (styles/ds-v4.css: الواجهة الغامقة بالتصويرة، .v4-chip،
+ * .v4-help) والبطاقات بنفس روح .pj-card متاع الصفحة الأولى، لكن مكثّفة: زوز في السطر في التليفون، ثلاثة في التابلت،
+ * أربعة في الحاسوب. كلّ كلاس يبدا بـtyp-.
+ */
+
+/* ---------- الواجهة: أقصر من باقي الصفحات، الشبكة تبان بسرعة ---------- */
+:where(.ds) .typ-hero .v4-hero-in { min-height: 0; padding-top: calc(var(--header-h) + 36px); padding-bottom: 30px; }
+:where(.ds) .typ-hero h1 { margin-top: 0; }
+:where(.ds) .typ-ways { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+:where(.ds) .typ-ways b { font-weight: 700; color: var(--yellow); }
+@media (min-width: 960px) {
+  :where(.ds) .typ-hero .v4-hero-in { min-height: 420px; padding-bottom: 44px; }
+}
+@media (max-width: 520px) {
+  :where(.ds) .typ-hero .v4-hero-in { min-height: 0; padding-top: calc(var(--header-h) + 20px); padding-bottom: 24px; }
+  :where(.ds) .typ-hero h1 { font-size: 30px; }
+  :where(.ds) .typ-hero .v4-hero-lead { font-size: 15px; line-height: 1.7; }
+  :where(.ds) .typ-ways .v4-chip { font-size: 13px; }
+}
+
+:where(.ds) .typ-sec { padding-block: 22px; }
+@media (min-width: 900px) { :where(.ds) .typ-sec { padding-block: 40px; } }
+:where(.ds) .typ-sec.v4-sec--end { padding-bottom: 72px; }
+
+/* ---------- الشبكة ---------- */
+:where(.ds) .typ-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 720px) { :where(.ds) .typ-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+@media (min-width: 1100px) { :where(.ds) .typ-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+
+:where(.ds) .typ-card {
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 18px;
+  background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(20, 23, 26, .04);
+  transition: translate .45s var(--ease-out), box-shadow .45s var(--ease-out);
+}
+:where(.ds) .typ-card:hover { translate: 0 -3px; box-shadow: 0 22px 40px -26px rgba(20, 23, 26, .55); }
+:where(.ds) .typ-card:focus-within { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+/* التصويرة في إطار 4/3 ثابت، حتّى الطويلة منها (الفيلا، المقهى) */
+:where(.ds) .typ-media { position: relative; aspect-ratio: 4 / 3; background: var(--ink); }
+:where(.ds) .typ-media picture { position: absolute; inset: 0; overflow: hidden; border-radius: 17px 17px 0 0; }
+:where(.ds) .typ-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); transition: scale 1.2s var(--ease-out); }
+:where(.ds) .typ-card:hover .typ-img { scale: 1.05; }
+
+/* الشريحة فوق التصويرة: تقدير في الحين / ديفي على البلان */
+:where(.ds) .typ-tag {
+  position: absolute; inset-block-start: 8px; inset-inline-start: 8px; display: inline-flex; align-items: center; gap: 4px;
+  max-width: calc(100% - 16px); padding: 3px 9px 3px 5px; border-radius: 999px; background: rgba(255, 255, 255, .94);
+  font-family: var(--font-head); font-size: 11.5px; font-weight: 600; line-height: 1.3; color: var(--ink);
+}
+[dir='rtl'] :where(.ds) .typ-tag { padding: 3px 5px 3px 9px; }
+:where(.ds) .typ-tag .ic3d { flex: none; width: 18px; height: 18px; }
+:where(.ds) .typ-card--plan .typ-tag { background: var(--yellow); }
+
+/* الأيقونة في الدائرة البيضاء، راكبة على حاشية التصويرة */
+:where(.ds) .typ-ic {
+  position: absolute; inset-block-end: -22px; inset-inline-end: 10px; display: grid; place-items: center; width: 50px; height: 50px;
+  border-radius: 50%; background: #fff; box-shadow: 0 10px 24px -12px rgba(20, 23, 26, .55);
+}
+:where(.ds) .typ-ic .ic3d { width: 40px; height: 40px; transition: transform .6s cubic-bezier(.34, 1.56, .64, 1); }
+:where(.ds) .typ-card:hover .typ-ic .ic3d { transform: scale(1.1) rotate(-7deg); }
+
+:where(.ds) .typ-body { display: flex; flex: 1; flex-direction: column; gap: 6px; padding: 14px 12px 12px; }
+:where(.ds) .typ-body h3 { padding-inline-end: 48px; font-size: 16px; font-weight: 700; line-height: 1.3; }
+:where(.ds) .typ-body p { font-size: 13px; line-height: 1.65; color: var(--muted); }
+
+/* شنوّة فيه */
+:where(.ds) .typ-pts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+:where(.ds) .typ-pts li {
+  padding: 2px 8px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line);
+  font-size: 11.5px; line-height: 1.5; color: var(--ink);
+}
+
+/* «ابدأ من هنا»: البطاقة الكلّ تتنقر (الـ::after يغطّيها) */
+:where(.ds) .typ-go {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 6px 6px 6px 12px;
+  min-height: 42px; border-radius: 12px; background: var(--ink); color: #fff;
+  font-family: var(--font-head); font-size: 14px; font-weight: 600; text-decoration: none;
+}
+[dir='rtl'] :where(.ds) .typ-go { padding: 6px 12px 6px 6px; }
+:where(.ds) .typ-go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+:where(.ds) .typ-go:focus-visible { outline: none; }
+:where(.ds) .typ-go-ic { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--yellow); color: var(--ink); }
+:where(.ds) .typ-go-ic .i { width: 15px; height: 15px; transition: transform .45s var(--ease-out); }
+[dir='ltr'] :where(.ds) .typ-go-ic .i { scale: -1 1; }
+:where(.ds) .typ-card:hover .typ-go-ic .i { transform: translateX(-3px); }
+/* الزرّ ينزل لآخر البطاقة، وبعيد شويّة على النقاط */
+:where(.ds) .typ-pts { margin-bottom: 6px; }
+
+/* البطاقة الثامنة: «ابدأ مشروعك» */
+:where(.ds) .typ-card--all { background: var(--ink); border-color: var(--ink); color: #fff; }
+:where(.ds) .typ-card--all .typ-img { opacity: .82; }
+:where(.ds) .typ-card--all .typ-body p { color: var(--muted-dark); }
+:where(.ds) .typ-card--all .typ-go { background: var(--yellow); color: var(--ink); }
+:where(.ds) .typ-card--all .typ-go-ic { background: var(--ink); color: var(--yellow); }
+
+/* التليفون: الأيقونة أصغر والعنوان ينزل تحتها، فياخذ العرض الكلّ؛ النقاط أصغر */
+@media (max-width: 719px) {
+  :where(.ds) .typ-ic { inset-block-end: -18px; inset-inline-end: 8px; width: 42px; height: 42px; }
+  :where(.ds) .typ-ic .ic3d { width: 34px; height: 34px; }
+  :where(.ds) .typ-body { gap: 5px; padding: 24px 10px 10px; }
+  :where(.ds) .typ-body h3 { padding-inline-end: 0; font-size: 15.5px; }
+  :where(.ds) .typ-body p { font-size: 12.5px; line-height: 1.6; }
+  :where(.ds) .typ-pts li { padding: 1px 7px; font-size: 11px; }
+  /* «Commencer ici» يقعد في سطر واحد في 375 */
+  :where(.ds) .typ-go { gap: 6px; min-height: 40px; padding: 5px 5px 5px 10px; font-size: 13px; white-space: nowrap; }
+  [dir='rtl'] :where(.ds) .typ-go { padding: 5px 10px 5px 5px; }
+  :where(.ds) .typ-go-ic { width: 26px; height: 26px; }
+  :where(.ds) .typ-go-ic .i { width: 13px; height: 13px; }
+  /* الشريحة في سطر واحد: بلا أيقونة (اللون يفرّق بين الطريقين) */
+  :where(.ds) .typ-tag { padding: 3px 8px; font-size: 11px; white-space: nowrap; }
+  [dir='rtl'] :where(.ds) .typ-tag { padding: 3px 8px; }
+  :where(.ds) .typ-tag .ic3d { display: none; }
+}
+@media (min-width: 720px) {
+  :where(.ds) .typ-body { padding: 16px 14px 14px; }
+  :where(.ds) .typ-body h3 { font-size: 18px; }
+  :where(.ds) .typ-body p { font-size: 14px; }
+  :where(.ds) .typ-pts li { font-size: 12.5px; }
+}
+
+/* ---------- الطريقين ---------- */
+:where(.ds) .typ-two { display: grid; gap: 10px; }
+@media (min-width: 760px) { :where(.ds) .typ-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+:where(.ds) .typ-two li { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: 18px; background: #fff; border: 1px solid var(--line); }
+:where(.ds) .typ-two .ic3d { flex: none; width: 46px; height: 46px; }
+:where(.ds) .typ-two h3 { font-size: 17px; font-weight: 700; line-height: 1.35; }
+:where(.ds) .typ-two p { margin-top: 4px; font-size: 14px; line-height: 1.75; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.ds) .typ-card, :where(.ds) .typ-img, :where(.ds) .typ-ic .ic3d, :where(.ds) .typ-go-ic .i { transition: none; }
+}

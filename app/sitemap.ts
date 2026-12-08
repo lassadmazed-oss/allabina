@@ -54,6 +54,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...PUBLIC_PATHS.flatMap((path) => entries(path, { priority: PRIORITY[path] ?? 0.5, changeFrequency: path === '' ? 'daily' : 'weekly' })),
+    ...entries('/projets', { priority: 0.8, changeFrequency: 'monthly' }),
     ...stories.flatMap((s) => {
       const story = s as { slug: string; published_at?: string | null }
       return entries(`/realisations/${story.slug}`, { priority: 0.7, changeFrequency: 'monthly', lastModified: story.published_at ?? undefined })
