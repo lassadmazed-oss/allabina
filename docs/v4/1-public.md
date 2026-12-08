@@ -537,11 +537,27 @@ once signed in). vitest 229 files / 3089 tests, `tsc` clean on source.
 | 5 ابعثلنا, estimate path (`…nouvelle?travaux=construction&type=…&area=…` → `depositRequestAction`) | same answers | same `housing_requests` columns + `simulation_id`; **no board link: picks already in a draft board are left behind** (Needs 3) | — |
 | Not asked anywhere | **start date** | nothing (Needs 4) | — |
 
-## Next
+## Next (stopped here on the owner's word, 08/12 evening)
 
-- «فضاءاتك» on screen with a 2-space test account; the code flow and the gate once codes are on in the test database.
-- Home on a production build: elements and KB against the 1500 / 120 KB targets (dev shows 2870 elements, 1000 KB).
-- The side-by-side pass; leftovers: `/partenaires?zone` caching, premium architects showing 0 projects, emails in the new style.
+Done and committed: 2934d562 (login and spaces), dacd7727 (the chooser's «رجوع للموقع» goes to the site).
+The «فضاءاتك» chooser works on :3300: client 29000001 got a test company through the app's own «سجّل شركتك»
+(«شركة تجربة الفضاءات», pack «من بعد»). The chooser shows «الحريف» → /ar/citoyen and «الشركة» → /ar/fournisseur.
+
+Not finished:
+1. Pictures of the «فضاءاتك» chooser (375 and 1366).
+2. The header «فضائي» for that 2-space account, and the landing on «فضاءاتك» through the real login form (it needs the demo
+   password typed, so the owner's go).
+3. The SMS code flow and the estimate gate: switch them on in the local database from the admin settings screen, walk
+   them, say where the dev code shows, switch them off again.
+4. The console error «An unknown error occurred when fetching the script» on every page of :3300: source and owner not found yet.
+5. Retake pictures of the other public pages on the fixed :3300 (only /connexion, the calculator, the estimate, the sheet
+   and the home at 375 were retaken).
+6. Reply to agent 4 about the home «شركاؤنا» (banner, animation, «كلّ الشركاء»), once seen on screen with real data.
+7. Home on a production build: elements and KB against the 1500 / 120 KB targets (dev shows 2870 elements, 1000 KB).
+8. The side-by-side pass; leftovers: `/partenaires?zone` caching, premium architects showing 0 projects, emails in the new style.
+
+Test data left in the local database: clients 29000099, 29000098, 29000097 (one request each), an extra request on
+29000001, and the test company on 29000001.
 
 ## Pages: elements and KB (before → after)
 
