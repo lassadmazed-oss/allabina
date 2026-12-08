@@ -531,6 +531,8 @@
 /* ---------- «مشاريعكم» مصغّرة (صاحب المشروع 08/12/2026: «compact this in much simpler, less space and easy to see»)
    أربع بطاقات متساويين: سطر واحد على الحاسوب، 2 × 2 في التليفون. البطاقة كلّها رابط، والكتيبة فوق تضبيب غامق ---------- */
 :where(.ds) .pjx { padding: 72px 0 76px; background: #fff; }
+/* under the partners' products (paper): starts on paper and turns white in its top padding, no straight line */
+:where(.ds) .offers + .pjx { background: linear-gradient(180deg, var(--paper) 0%, #fff 72px); }
 :where(.ds) .pjx .pj-kicker { margin-bottom: 8px; }
 :where(.ds) .pjx-title { margin: 0 0 24px; font-size: clamp(24px, 2.3vw, 32px); font-weight: 700; line-height: 1.25; color: var(--ink); }
 :where(.ds) .pjx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }

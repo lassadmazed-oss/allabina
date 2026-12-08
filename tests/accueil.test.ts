@@ -35,7 +35,8 @@ describe('الصفحة الأولى على الحاسوب', () => {
     // و«مع شكون تتعامل؟» رجعو في آخر الصفحة، بعد منتوجات الشركاء وقبل «عندك مشروع؟»
     // صاحب المشروع 08/12/2026 («flip these places»): كارطة البرنامج (HomeLbinaPromo) بعد «شركاؤنا»، و«دارك تتبنى» (HomeLbinaDs) بعد «مشاريعكم»
     // صاحب المشروع 08/12/2026 («remove this section»): «مراحل الأشغال» (HomePhasesDs) تنحّات
-    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaPromo ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaDs ', '<HomeJourney ', '<HomeTeam ', '<HomeCta ']
+    // صاحب المشروع 08/12/2026: «من فكرتك… إلى دارك» (HomeJourney) تحت كارطة «لبنة بلبنة» طول
+    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaPromo ', '<HomeJourney ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaDs ', '<HomeTeam ', '<HomeCta ']
     const at = order.map((x) => HOME.indexOf(x))
     for (const [i, x] of order.entries()) expect(at[i], x).toBeGreaterThan(-1)
     expect([...at].sort((a, b) => a - b)).toEqual(at)

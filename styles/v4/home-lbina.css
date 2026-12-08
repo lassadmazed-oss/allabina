@@ -1,11 +1,12 @@
 /* «لبنة بلبنة» on the home page (owner 08/12/2026): the design's two sections, now apart, and (owner 08/12, «flip
    these 2 sections' place») swapped:
-   - .lbs-promo = the «لبنة بلبنة» box (HomeLbinaPromo), right after «شركاؤنا» (paper) and before the partners'
-     products (HomeOffers, paper): paper → the design's cream → paper. Owner 08/12: no «180 مليون» title, no house
-     photo, no yellow blob; the pill is the headline and everything is stacked in the centre.
+   - .lbs-promo = the «لبنة بلبنة» box (HomeLbinaPromo), right after «شركاؤنا» (paper) and before «من فكرتك… إلى
+     دارك» (owner 08/12: right under the box): paper → the design's cream → paper. Owner 08/12: no «180 مليون» title,
+     no house photo, no yellow blob; the pill is the headline and everything is stacked in the centre.
    - .lbs-how  = «كيفاش يعمل البرنامج؟ / دارك تتبنى مرحلة بمرحلة» (HomeLbinaDs), after «مشاريعكم» (white) and before
-     «من فكرتك… إلى دارك», which starts white: white → the design's cream → white. «مراحل الأشغال» is off the home
-     (owner 08/12, «remove this section»): the sun ring that crossed into it (half here, half there) is gone from both.
+     «مع شكون تتعامل؟» (dark, its own hard edge, as under the design's «من فكرتك…»): white → the design's cream →
+     white. «مراحل الأشغال» is off the home (owner 08/12, «remove this section»): the sun ring that crossed into it
+     (half here, half there) is gone from both.
    The design's rules stay in styles/ds/style.css (synced, not edited); here only what changes because they moved.
    `.lb.lbs-*`: one class more than the design's rules, so these win whatever file loads first. */
 
@@ -13,12 +14,21 @@
 :where(.ds) .lb.lbs-promo { background: linear-gradient(180deg, var(--paper) 0%, #FFFCF4 22%, #FBF5E6 72%, var(--paper) 100%); }
 :where(.ds) .lb.lbs-how { background: linear-gradient(180deg, #FFFFFF 0%, #FBF5E6 24%, #FFFCF4 78%, #FFFFFF 100%); }
 
-/* «من فكرتك… إلى دارك» under .lbs-how: the design's yellow glow (style.css .journey::before, centred 40 px under the
-   section's top) is cut flat by the border, a faint straight line on white. Its top fades in instead (the glow's box
-   starts 240 px above the section). */
-:where(.ds) .lbs-how + .journey::before {
+/* «من فكرتك… إلى دارك» under the box (or under «شركاؤنا» when the programme is off), both paper, and above the
+   partners' products (paper). The design's section runs white → paper (style.css .journey), so here it starts on
+   paper too, lifts to white, and ends on paper as designed. */
+:where(.ds) :is(.pn, .lbs-promo) + .journey { background: linear-gradient(180deg, var(--paper) 0%, #FFFFFF 24%, var(--paper) 75%); }
+/* its yellow glow (.journey::before, centred 40 px under the section's top) would be cut flat by the border: its
+   top fades in instead (the glow's box starts 240 px above the section) */
+:where(.ds) :is(.pn, .lbs-promo) + .journey::before {
   -webkit-mask-image: linear-gradient(180deg, transparent 240px, #000 380px);
   mask-image: linear-gradient(180deg, transparent 240px, #000 380px);
+}
+/* its brick lines (.journey::after, strongest on the bottom edge, made to meet the dark «مع شكون») would stop on a
+   straight line above the plain paper products: they fade out before the edge too */
+:where(.ds) :is(.pn, .lbs-promo) + .journey::after {
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 110px, transparent 280px);
+  mask-image: linear-gradient(to top, transparent 0, #000 110px, transparent 280px);
 }
 
 /* Desktop (≥ 1001 px, two columns): the section ends 56 px under the content (owner 08/12: close to the button). */
