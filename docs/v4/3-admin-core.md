@@ -1,11 +1,11 @@
 # Agent 3, admin frame, kit, speed, clients / projects / worksite
 
-> **NEXT (07/12, owner's go on F6: "Yes, build it", manager confirmed):** build F6 in steps, each committed with shots,
-> tests and F5 counts. 1. Frame **done**. 2. «توّا» **done**. 3. «الملفّات» **done**. 4. The project file on one page
-> **done**; 4b. the request on one page **done** (see Done). Next: the space switch in the admin top bar (manager 07/12:
-> same look and words as agent 2's SpaceFrame, list from lib/spaces.ts, nothing changes with one space, the «المزيد» row
-> stays). Then 5. Sheets: approve + send the quote first, with a validated `back` on each shared action used (backTo
-> pattern, listed under Needs). On "database ready": the main admin for 58 415 520, check-access, speed, and the live look.
+> **STOPPED 08/12 (owner's order via the manager: "stop where we are, continue the cleaning, then push updates cleanly").**
+> Everything of mine is committed (last: 2c822363). Not finished, for the handover (details under Next):
+> F6 step 5 (sheets: approve + send the quote, validated `back`) not started; the money path's client step (29000010
+> accepts the offer, then the admin sees it) **after go-live**; the walk as a limited role (technique＠); check-access;
+> speed (Scope B). F6 steps 1–4, 4b and the space switch are **done**; 58 415 520 as main admin **proven on the local
+> database** (see Ask the owner); the bell fix is in (64622aca).
 > **Since 07/12 (owner): one folder.** All work happens in `Desktop\allabina-app` on `v1` (worktrees retired). Commit only
 > my own files with `git commit -- <paths>`; never push or deploy; one dev server, the manager's (port 3300).
 
@@ -292,8 +292,46 @@ reception in sheets) → missions, montage, kashf.
     (`?status=done?status=done&etape=…`). All built from the bare path now (`linkWith`), with a unit test.
   - `withParam` moved to `components/admin/kit/params.ts` (plain TS, so tests can call it); the kit still exports it.
 
+- **08/12 · the bell** (manager's test; shared file, applied by the manager as 64622aca; my test in 2c822363): tapping a
+  notification left the window on top of its page (the tap made it read, the "new" list shrank A,B → B, the effect reopened
+  it). Now what the window showed in a visit never reopens it; it opens by itself only on the first look of a visit (owner
+  21/11, 29/11); a new one mid-task rings (count + a toast, tap = the window, gone after 6 s). Proven before/after in
+  headless Chrome on the real component.
+
+- **08/12 · 58 415 520 as main admin, local database** (cc1c0c59): see Ask the owner. Left: CIT-00007 «حساب تجربة 58 415
+  520» as `super_admin` (the manager keeps it as a two-space test account).
+
+- **08/12 · the money path, admin half** (manager's walk, real UI on :3300 at 375 px, as «مدير» through the dev
+  quick-login; shots `Desktop\allabina-v4\shots\3-admin-core\money-path\01…11`):
+  - Walked: MET-00001 → five lines set to 0 (3.3, 3.4, 3.7, 5.3, 9.1: not in a one-storey house) and test prices on four
+    (0.1 = 2 500, 1.14 = 15, 7.2 = 180, 9.2 = 120) → saved, 43/43 ready, HT 193 459,322 / TTC 230 216,593 (checked by hand)
+    → «صادق على الديفي» → DEV-00002 v1 approved → «حضّر العرض للحريف» → 180 days + a test note → «ابعث العرض» → «بعثت
+    العرض. يوصل للحريف في حسابه.» (OFT-00001). The project file then shows stage 4/7 «يستنّى جواب الحريف»; the client's
+    printed quote has the right prices.
+  - **Not done, after go-live:** the client step (29000010 opens «الديفي والعقد» → accepts → back to the admin for the
+    acceptance and the next step, contract and payments). Accepting redirects the client to `/citoyen/chantier`
+    (`respondClientOfferAction`).
+  - **Local test data changed (not real data):** MET-00001 lines above (0 quantities, test prices), its quote DEV-00002 v1
+    (approved), the offer OFT-00001 (sent to the test client 29000010, note «عرض تجربة على الجهاز المحلّي…»), and the extra
+    «نهائي» sheet d5757270… the manager's tap made earlier (draft, 0/48).
+  - Fixed on the way (2c822363, 229 files / 3098 green): «اعمل الديفي النهائي» only from an approved estimate (a tap on a
+    half-filled sheet made that 2nd empty sheet); a sheet opened with «افتح الميتري» counts in the step chips with its quote's
+    status (it said «مازال» once approved); the next step at the top of the sheet (what's missing, «0 في الكمّية = البند ما
+    يلزمش» which was only in each line's «…», the jump to the first missing line or to «صادق»: on a phone the button sat
+    ~15 000 px down); after «صادق», «حضّر العرض للحريف» gold at the top and «افتح إصداراً جديداً» quiet unless refused; no
+    2nd offer for a request while one is out.
+  - Sent to the manager (shared `components/EstimateParts.tsx` / `versionTotals`): on the internal quote page, lines priced
+    only by a sale price show «0,000 د.ت» and their price lands in «ربح الشركة» (reads 35 %, really ~39 %). Also the
+    `account_suspended` message for a team account on the SMS-code door (applied by the manager as 8b35f321).
+
 ## Next
 
+- **Unfinished at the 08/12 stop (handover):**
+  - F6 step 5: action sheets, approve + send the quote first, with a validated `back` on each shared action used (backTo
+    pattern; a test that refuses outside URLs). Not started.
+  - The money path's client step (above), after go-live.
+  - The walk as a limited role (technique＠) on the file and request pages; check-access; speed (Scope B, with timings).
+  - The internal quote page's hand-priced lines at «0,000» (manager's shared files).
 - Look at the frame and kit in the browser (1366 / 375, ar / fr) as soon as the local database is up.
 - Manager requests: "keep me signed in" in `middleware.ts` + `logoutAction` (agent 1); "tasks only" landing on `/tache`
   (agent 2, rule to come); `lib/today-queue.ts` double count of pending suppliers (with the Today rebuild).
@@ -464,21 +502,24 @@ None yet.
 
 - To confirm (projects list, 07/12, done by the manager's rule): the technical lead as a 22px initial in the card's corner,
   and a «مشاريعي» chip (the projects I lead). Keep both? (The F6 proposal keeps «مشاريعي» and drops the initial.)
-- **58 415 520 as the main admin** (owner, 07/12; local database first, the live site is the owner's call). Read in the
-  code, to test on "database ready":
-  - Keeps the client space: yes. Spaces follow the rows tied to the account (`citizens.user_id`), not `users.kind`
-    (`lib/auth.ts` getSession, `requireCitizen`). After login he lands in `/admin`; the client space is in the space switcher.
-  - Login by SMS code stops: `signInByPhone` refuses a `staff` account (`lib/phone-login.ts`, by design: a team account logs
-    in with its password). Login with phone + password keeps working (`phoneAlias`). If the account was opened by code
-    only, its password is random: he sets one first (in «معطياتي», before the switch, or locally with
-    `scripts/set-password.mjs`, typing it himself).
-  - Do it the way the app does it for a client who joins the team (`openAdminAction`, `lib/actions/team.ts`): add the
-    role, then `kind='staff'` only if the account is an active client, then remove the `citoyen` role, plus an audit row.
-    Then «أوقف من الفريق» (`closeAdminAction`) can undo it. The two-line version keeps the `citoyen` role, so the undo path
-    and the team page see a mixed account.
-  - The role is `super_admin`, which the team page cannot give (`EDITABLE_ROLES`), so it is a one-time SQL or script.
+- **58 415 520 as the main admin** (owner, 07/12; the live site is the owner's call). **Proven on the local database
+  08/12** (the app's own `signInByPhone`, then `openAdminAction`, run against 127.0.0.1; only the browser session was
+  stubbed, nobody was signed in):
+  1. A client opens his account with the number → `citizen`, role `citoyen`, file CIT-00007, lands on `/ar/citoyen`.
+  2. `openAdminAction` with role `super_admin` → `?ok=team_added`. The account becomes `staff`, role `super_admin` only
+     (88 permissions, `users.manage` included). The client file stays tied to the account, so the spaces are client +
+     admin, and he lands on `/ar/admin`. He gets the `admin_opened` notification, and the audit log has `user.team_add`.
+  3. **No SQL needed**: the team page's open form lists every `staff` role, `super_admin` included (`EDITABLE_ROLES` only
+     limits per-role permission editing). Only a super admin holds `users.manage`, so only a super admin can do it.
+  4. SMS-code login after the switch: refused, and the page says «هذا الحساب موقوف» (`account_suspended`). That message is
+     wrong for him: the account isn't stopped, it must use phone + password. The fix was proposed to the manager
+     (shared files). If the account was opened by code only, its password is random, so he sets one first (in «معطياتي»,
+     before the switch, or with `scripts/set-password.mjs`, typing it himself).
+  5. The undo works: `closeAdminAction` → back to `citizen`, role `citoyen`, the file kept, `/ar/citoyen`. Opening
+     again works too.
+  - Left in the local database: «حساب تجربة 58 415 520» (CIT-00007) as `super_admin`, with a random password nobody knows.
   - He receives every staff notification (all permissions).
-  - The account must exist in that database: the one he made on the design site lives only in his browser
-    («مثال: الحساب محفوظ في هالمتصفّح برك»).
+  - For the live site: the account must exist there (the one he made on the design site lives only in his browser,
+    «مثال: الحساب محفوظ في هالمتصفّح برك»), then a super admin opens it from the team page, as above.
 
 - (none for now: the manager confirmed the door list, 07/12)

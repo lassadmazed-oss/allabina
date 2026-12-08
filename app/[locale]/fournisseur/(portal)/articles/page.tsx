@@ -144,7 +144,7 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
           stays a draft (live P3) */}
       {!full && (
         <Sheet id={ADD} title={k.addTitle} kicker={quota} closeLabel={v.frame.close}>
-          <form action={quickItemAction} className="es-form" encType="multipart/form-data" id="quick-item">
+          <form action={quickItemAction} className="es-form" id="quick-item">
             <input type="hidden" name="locale" value={locale} />
             <label className="es-field">
               <span>{k.name}</span>

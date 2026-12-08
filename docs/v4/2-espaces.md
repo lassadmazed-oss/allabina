@@ -201,6 +201,40 @@ dot when another space has unread news) and opens «فضاءاتك» as big rows
 With one space it stays a label. The bar's switch (computer) and the account sheet's stay. Shots (`&multi=1` in the
 mock): `MOCK-F-spaces-client-375-ar`, `MOCK-F-spaces-sheet-375-ar`, `MOCK-F-spaces-architect-375-ar`,
 `MOCK-F-spaces-client-375-fr`, `MOCK-F-spaces-client-1366-ar`, `MOCK-F-spaces-one-375-ar` (one space: unchanged).
+08/12: a team account with at least one task screen also gets «مهامي» (`/tache`) in «فضاءاتك», after its spaces
+(`tasksLink`, `lib/spaces.ts`; not a SpaceKey, so the landing and the bells are unchanged). 225f42f.
+
+## Step 5 «ابعثلنا», 08/12 (owner's go 07/12 23:35: "Yes, only what's missing"; in Desktopllabina-app, v1)
+
+The page is a loader (`demandes/nouvelle/page.tsx`: the same reads) + `SendView` (`components/espaces/client/`,
+also the dev-only `/fournisseur/apercu/f?p=send&k=guided|house|cloture|amenagement|immeuble|kinds`).
+- On top, ONE line of what we know («منزل فردي · 180 م² · أرضي + 1 · البناء بالبلوك · الأشغال الكبرى · صفاقس», + «يبدا
+  مارس 2027» when the link brings the month) with «بدّل»: a sheet holding the same fields (the house link, the
+  governorate, the month). The line follows the fields as they change (`KnownLine`).
+- Then only what is missing: the governorate if the file, the estimate and the link all lack it; «عندك بلان؟» and
+  «عندك معماري؟» always for a house (rule of 23/11); «عندك بلان؟» on a plan kind; the month if the link has none.
+- «زيد تفاصيل» (closed): city, plan file, which architect (+ «شوف المعماريين»), budget, note. A required field left
+  empty in a closed sheet or fold opens it, so the browser shows what is missing.
+- Same field names, same actions (`depositRequestAction`, `sendBoardAction` from «مشروعي»), no server rule changed.
+Before → after (guided house, 375 ar): before, 9 questions on the page (governorate, city, has_plan, plan file,
+has_architect, architect, budget, month, note) over ~3 screens. After: 2 (plan, architect) when the month comes in
+the link, 3 when it does not (the estimate's «ابعث مطلبك» link has no month today), the rest one tap away; 16 taps
+and 93 words on the first screen, 1 gold, page 1007px. Nothing known (`&k=house`): 6 questions (type, area,
+governorate, plan, architect, month). Fence / fit-out with the size and governorate known: 1 (the month).
+On-plan: 3 (governorate, has_plan, month). French 100 words; 1366 fits one screen; no sideways scroll, no console
+errors. Shots `MOCK-send-*` (+ `-full`, `-change` = the «بدّل» sheet, `-more` = the fold open).
+**Proven on the test database (:3300, 08/12):** a visitor estimates a house (`/simulateur`), presses «ابعث مطلبك»,
+signs in as 29000001, lands on «ابعثلنا» with the known line, answers plan + architect, sends → `DEM-00004`
+(`?ok=request_deposited`, Sfax, 180 m², 2 floors, both answers saved) → listed for the team in `/admin/demandes` as
+«مطلب جديد». Shots `REAL-step5-1-estimate…`, `-2-send…`, `-3-sent…`, `-4-admin-requests-1366-ar`.
+**Proven, a partner's answer reaches the client:** 29000001 asks the architect `cabinet@` from its public page
+(`/partenaires/frn-0003`, `?ok=consult_sent`); the architect's home says «مواطن تجربة يستنّى جوابك» → «جاوب» opens the
+request's sheet → price 4 500, 10 days → `?ok=reply_sent`; the client's bell and news show «جاك ردّ على مطلبك: مكتب
+العمارة المتوسّطية (تجربة) — 4 500,000 د.ت · المدّة 10 يوم» (`lead_replied`). Shots `REAL-lead-1…4`.
+`fournisseur@` could not be used: its company has no pack, so it is not public (rule: active + pack) and no client can
+reach it; giving a pack is the team's call. Same action and notice for every partner kind.
+Also fixed on the way: 7 partner forms set `encType` on a server action (React's dev console error on every partner
+page): removed, def8c708.
 
 ## Coverage
 
@@ -217,7 +251,7 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 | `/citoyen/(espace)/demandes/[id]/complement` | todo |  | |
 | `/citoyen/(espace)/demandes/[id]/offre/[offre]` | unverified | Order F: 3 screens → 1; «نوافق» and «عندي ملاحظات» open their sheets on the page (old `?etape=` addresses open them on arrival); the full quote below | `MOCK-F-offer-375-ar`, `MOCK-F-offer-sheet-375-ar`, `MOCK-F-offer-375-fr`, `MOCK-F-offer-1366-ar` |
 | `/citoyen/(espace)/demandes/[id]` | todo |  | |
-| `/citoyen/(espace)/demandes/nouvelle` | todo |  | |
+| `/citoyen/(espace)/demandes/nouvelle` | done | Step 5: one known line + «بدّل», only what is missing, the rest under «زيد تفاصيل»; same fields and actions | `MOCK-send-*`; real: `REAL-step5-1…4` (DEM-00004 seen by the team) |
 | `/citoyen/(espace)/devis` | unverified | Order F: final amount first, «نوافق» / «عندي ملاحظات» open the offer page's sheets here, the parts as bars, «مطالبي» in a sheet from «⋯» | `MOCK-F-devis-375-ar`, `MOCK-F-devis-375-fr`, `MOCK-F-devis-1366-ar` |
 | `/citoyen/(espace)` | unverified | Order F: «مشروعي» home (house, 7 file bars, one band, project lead, «شنوّة صار», «⋯»); the space in `SpaceFrame lean` with 3 doors | `MOCK-B-client-375-ar`, `MOCK-B-client-site-375-ar`, `MOCK-B-client-375-fr`, `MOCK-B-client-1366-ar` |
 | `/citoyen/(espace)/profil` | todo |  | |
@@ -304,8 +338,19 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 
 ## Next
 
-**NEXT (07/12 night):** the three homes are built and merged; the client's quote (batch 1) and «الديفي والعقد» (batch 2)
-are built. Next: step 5 «ابعثلنا» asking only what's missing (owner's go 23:35, the manager's 5 points); then, same
+**STOPPED (08/12 evening, owner via the manager: "stop where we are, continue the cleaning, then push updates
+cleanly").** Unfinished, nothing of it is written:
+- «ابعثلنا»: the estimate's range shows millimes («168 536,471 د.ت», and its words with millimes, which also make the page
+  long at 375). Show it in whole dinars as agent 1 did for the estimate's total (55c570d: `Math.round`, the figure and
+  its words): `SendView` recap (`recap.estimate.low/high`) and `attached.simulation`.
+- On HOLD (manager): the partner's reply. The live site (v1 on GitHub, another developer, deployed 08/12) built the same
+  feature in `20270402090000_espace_partenaire.sql` (statuses new/seen/answered/declined; reply_price, reply_days,
+  reply_note, replied_at, replied_by, quantity). Mine (`20270402100000_v4_espaces_partenaires.sql`: replied/won/lost,
+  reply_delay_days, closed_at) must not go live as it is; the reply part is to be rebuilt on the live design.
+- Still `unverified` on the test database: the offer page, «الديفي والعقد», «فضاءاتك» with a real 2-space account.
+
+**NEXT (08/12):** step 5 «ابعثلنا» is done and proven on the test database. Next: the `unverified` rows on the test
+database (offer, devis, «فضاءاتك» with a 2-space account), then, same
 shapes (one gold, actions in sheets, old routes → their sheet or tab): demandes/[id], chantier; then the partner tabs missions/[ref], modeles, portfolio/projets, abonnement. Once the test database is up, every `unverified` row first.
 
 - My page & work: projets / portfolio (My work, `addProjectPhotosAction`),
@@ -332,8 +377,17 @@ shapes (one gold, actions in sheets, old routes → their sheet or tab): demande
   - The landing is by `users.kind` only (`loginAction`, `homeOf`): a staff member who is also a client always lands in
     the admin. With 2+ spaces, `/connexion` could show «فضاءاتك» (as `AlreadyInDs` already does when signed in).
   - Admin (`AdminShell`): «فضاءاتك الأخرى» is buried in the «المزيد» sheet; the same pill-as-switch would fit there.
-  - `/tache` is in no «فضاءاتك» list (`lib/spaces.ts`), and the public header has no list (only «فضائي»).
+  - `/tache` is in no «فضاءاتك» list (`lib/spaces.ts`): done by me 08/12 (225f42f) for the client and partner frames;
+    the admin's list (`AdminShell`, agent 3) could add the same `tasksLink(session, locale, label)`. The public header has
+    no list (only «فضائي»).
 
+- `lib/notifications.ts` (not mine): the `lead_replied` line shows «4 500,000 د.ت» with no words, where every amount
+  should show its words; a notice line may not have room, so: words, or the amount without millimes?
+- `components/NotificationCenter.tsx` (shared): on a first look with new notices it opens by itself, also over the
+  page's own news sheet (`?nouvelles=1`, the bell's «شوف الكلّ»), so the client sees the same list twice. It could skip
+  the pop-up when the address already opens the news.
+- Test data (manager): `fournisseur@labina.test` has no pack, so it is not public and gets no client requests; give it
+  one in the seed if the partner reply should be tested with a supplier too.
 - Done by the manager: notification kind `lead_replied` (payload company, price?, delay_days?; link /citoyen/projet).
   The partner's reply action already sends it.
 - Manager: a "tasks only" account must land on `/tache` after sign-in: `homeOf()` (`lib/auth.ts`) and the login redirect

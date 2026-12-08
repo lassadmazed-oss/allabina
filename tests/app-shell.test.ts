@@ -155,7 +155,8 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
     expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer/maison')}>")
     expect(HEADER).toContain("<Link className=\"btn btn-primary\" href={to('/commencer/maison')}>")
     for (const step of ['/simulateur', '/choix']) expect(HEADER + FOOTER, step).not.toContain(`to('${step}')`)
-    expect(read('lib/header-account.ts')).toContain('fullName: session.fullName,\n          home: homeOf(session, locale),\n          citizen: !!session.citizenId,\n          supplier: !!session.supplierId,')
+    // «فضاءاتك» (08/12/2026): حساب بأكثر من فضاء ← «فضائي» يفتح القائمة؛ فضاء واحد ← homeOf كيما قبل
+    expect(read('lib/header-account.ts')).toContain('home: spacesOf(session).length > 1 ? `/${locale}/connexion/espaces` : homeOf(session, locale),\n          citizen: !!session.citizenId,\n          supplier: !!session.supplierId,')
   })
 
   it('كلّ الصفحات العمومية: في الرأس (الروابط، «اكتشف»، القائمة) ولّا في أسفل الصفحة', () => {

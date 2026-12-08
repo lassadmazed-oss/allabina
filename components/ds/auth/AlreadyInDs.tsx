@@ -19,6 +19,7 @@ export default function AlreadyInDs({
   session,
   back,
   next,
+  choose = false,
   children,
 }: {
   locale: Locale
@@ -28,6 +29,8 @@ export default function AlreadyInDs({
   back: string
   /** الشاشة التي كان يقصدها: تبقى معه بعد الخروج (logoutAction يفحصها) */
   next?: string
+  /** «فضاءاتك» بعد الدخول (./connexion/espaces): نفس القائمة، بعنوانها هي، بلا «إنت داخل أصلاً» */
+  choose?: boolean
   children?: React.ReactNode
 }) {
   const client = !!(next && !session.citizenId)
@@ -39,7 +42,7 @@ export default function AlreadyInDs({
           <Ic3d name="key" size={64} eager />
         </span>
         <h1 className="ax-h" id="v-already-h" tabIndex={-1}>
-          {t.auth.alreadyTitle}
+          {choose ? t.spaces.title : t.auth.alreadyTitle}
         </h1>
         <p className="ax-who">
           <b>{session.fullName}</b>
@@ -47,7 +50,7 @@ export default function AlreadyInDs({
         </p>
         {/* جاء من زرّ يطلب حساب حريف وهو داخل بحساب آخر: نقول له علاش، وشنوّة يعمل */}
         <p id="already-body" className="ax-sub">
-          {client ? t.auth.alreadyClient : t.auth.alreadyBody}
+          {client ? t.auth.alreadyClient : choose ? t.v4public.login.chooseSub : t.auth.alreadyBody}
         </p>
         <div className="ax-acts">
           {client && (

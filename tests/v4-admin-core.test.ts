@@ -594,3 +594,49 @@ describe('the space switch in the admin bar (manager 07/12, same as the spaces\'
     expect(read('components/admin/kit/Sheet.tsx')).toContain('<button type="button" id={id} aria-haspopup="dialog"')
   })
 })
+
+describe('the bell (manager\'s test 08/12, 64622aca): a tap closes it for good, a new one mid-task only rings', () => {
+  const bell = read('components/NotificationCenter.tsx')
+  it('what the window already showed in this visit never opens it again (the tap reopened it: A,B → B)', () => {
+    expect(bell).toContain('const [shown, setShown] = useState<readonly number[]>([])')
+    expect(bell).toContain('.filter((x) => !shown.includes(x.id))')
+    expect(bell).toContain("setShown((s) => [...s, ...freshKey.split(',').map(Number)])")
+  })
+  it('it opens by itself on the first look of a visit only; later, a short line (toast) and no «seen» until tapped', () => {
+    expect(bell).toContain('const firstLook = useRef(true)')
+    expect(bell).toMatch(/if \(!first\) \{\s*setToast\(\{ text: toastText, ids: freshKey \}\)\s*return\s*\}/)
+    expect(bell).toContain('id="notification-toast"')
+    expect(bell).toContain("for (const id of toast.ids.split(',').map(Number)) post(locale, id, 'seen')")
+    expect(bell).toContain('window.setTimeout(() => setToast(null), 6000)')
+    expect(bell).toContain('role="status" aria-live="polite"')
+  })
+})
+
+describe('the money path (manager\'s walk 08/12, MET-00001 → DEV-00002 → OFT-00001): no traps between the sheet and the offer', () => {
+  const metre = read('app/[locale]/admin/metres/[id]/page.tsx')
+  const devis = read('app/[locale]/admin/devis/[id]/page.tsx')
+  it('«اعمل الديفي النهائي» only from an APPROVED estimate (it made a 2nd empty sheet from a half-filled one)', () => {
+    expect(metre).toContain("canFinal={has('estimates.prepare') && stepOf('approximatif')?.status === 'validated'}")
+  })
+  it('a sheet opened with «افتح الميتري» counts in the steps, with its quote\'s status (it said «مازال» once approved)', () => {
+    expect(metre).toContain("if (metre.kind === kind) return { metreId: metre.id, versionId: version?.id ?? '', status: version?.status ?? 'draft' }")
+    expect(metre).toContain(".or('version_id.not.is.null,estimate_id.not.is.null')")
+    expect(metre).toContain("select('id, version_no, status')")
+  })
+  it('the next step at the top of the sheet: what is missing, «0 = not needed» (was only in each line\'s «…»), the jump', () => {
+    expect(metre).toContain('const missingRow = firstMissing(data.rows)')
+    expect(metre).toContain('id="metre-next"')
+    expect(metre).toContain('<span id="metre-zero-hint" className="block text-xs text-ink-soft">{b.notNeededHint}</span>')
+    expect(metre).toContain('href={`#b-${missingRow.item.code}`}')
+    expect(metre).toContain('href="#bordereau-actions"')
+  })
+  it('after «صادق»: «حضّر العرض للحريف» gold at the top; «افتح إصداراً جديداً» loud only after a refusal', () => {
+    expect(devis).toContain('id="devis-next-offer"')
+    expect(devis).toContain("className={status === 'refused' ? btnPrimary : btnGhost}")
+  })
+  it('no second offer for a request while one is out (sent or accepted): «اسحب العرض» first', () => {
+    expect(devis).toContain("const liveOffer = (requestId: string) => offers.some((o) => o.request_id === requestId && (o.status === 'sent' || o.status === 'accepted'))")
+    expect(devis).toContain('{openRequests.map((r) => (')
+    expect(devis).not.toContain(".filter((r) => r.status !== 'refused' && r.status !== 'completed')\n")
+  })
+})

@@ -294,7 +294,7 @@ export default async function SupplierProductsPage({
                       </div>
                     ))}
                     {catalogueDocs.length + myDocs.length === 0 && <p className="es-words">{t.materials.noDocuments}</p>}
-                    <form action={uploadProductDocumentAction} className="es-form" encType="multipart/form-data">
+                    <form action={uploadProductDocumentAction} className="es-form">
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="material_id" value={open.material_id} />
                       <div className="es-form-row">

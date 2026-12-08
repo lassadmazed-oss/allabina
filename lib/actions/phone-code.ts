@@ -92,7 +92,7 @@ export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
   if (!pending) redirect(withFlash(page, 'err', 'sms_code_invalid'))
 
   const login = await signInByPhone({ phone: pending.phone, fullName: pending.full_name, email: pending.email, locale: pending.locale })
-  if (!login.ok) redirect(withFlash(clientDoor(locale, '', true), 'err', login.error === 'suspended' ? 'account_suspended' : 'generic'))
+  if (!login.ok) redirect(withFlash(clientDoor(locale, '', true), 'err', login.error === 'team' ? 'team_password' : login.error === 'suspended' ? 'account_suspended' : 'generic'))
 
   // «أنشئ حسابك» (على طريقة مزاد، 03/12/2026): الحساب الجديد ياخذ كلمة السرّ والولاية اللي كتبهم قبل الكود — المرّة
   // الجاية يدخل بالتليفون وكلمة السرّ بلا SMS. حساب كان موجود ما يتبدّلّوش شيء: كلمة السرّ تتبدّل من «نسيت كلمة السرّ؟».

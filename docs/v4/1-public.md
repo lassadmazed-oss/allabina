@@ -465,6 +465,62 @@ header and banner). Pictures: pending (shared dev server). Waits for the test da
 send (account + request + redirect), the code flow, a known number, the signed-in line, the gate, and the partners with real
 photos. All `unverified`.
 
+## Order F on the test database (08/12, :3300, seeded local database)
+
+All pictures and numbers retaken after the manager fixed :3300. Until then the server was missing Tailwind's utility classes
+because it was started from the design folder.
+
+Walked for real:
+- **Visitor, 375**: home «احسب داري» → calculator (دار, 120 m², أرضي) → «احسب» → estimate **179 294 د.ت** with the words →
+  «ابعثلنا» → test name, new test number, صفاقس → «ابعث» → account opened without a password, request created (DEM-00003
+  in the browser; two more test clients, 29000098 and 29000097, from headless Chrome).
+- **Known number** (29000099 again): the sheet says «عندك حساب بهالنمرة. ادخل», and the typed name, number and governorate
+  stay in place.
+- **Signed-in client** (29000001, dev quick-login): the sheet shows one line «باسمك: مواطن (تجربة) · 29 000 001 · بدّل»
+  and nothing else to fill in. «ابعث» → DEM-00007 in 2.2 s.
+- The request page shows the band 168 536,471 to 190 051,765 د.ت. The estimate's 179 294 is exactly its middle, so the
+  figure shown and the figure sent come from the same run.
+- The anti-spam limit works: a fourth visitor send from this machine within the hour got «وصلتنا برشا طلبات من نفس الجهاز».
+- SMS codes and the estimate gate are both off in this database (`sms_settings`: enabled false, gate_estimate false), so
+  there is no code step. With no WinSMS key on this machine, a code could not leave it anyway.
+- Dev-only snag: in headless Chrome the visitor send stayed busy after the request was saved, because Fast Refresh
+  (files being saved in the shared folder) aborted the in-flight response. The rows were written each time. The same
+  send in the normal browser moved on in about 2 s.
+
+| Page | Elements | KB (dev) | Errors | Overflow |
+| --- | --- | --- | --- | --- |
+| `/ar/commencer/maison?nouveau=1` (calculator), 375 and 1366 | 451 | 183 | 0 | 0 |
+| `/fr/commencer/maison?nouveau=1`, 375 | 450 | 180 | 0 | 0 |
+| `/ar/commencer/maison?type=maison&area=120&floors=1` (estimate), 375 and 1366 | 502 | 194 | 0 | 0 |
+| `/fr/…` (estimate), 375 | 502 | 191 | 0 | 0 |
+| `/ar/connexion`, 375 and 1366 | 790 | 286 | 0 | 0 |
+| `/ar` (home), 375 | 2870 | 1000 | 0 | 0 |
+
+The home figures come from the dev server (`next dev` adds a lot). The 1500-element and 120 KB targets still need a production build.
+
+Pictures, `shots/1-public/f-real/`: `calc-*`, `est-*`, `sheet/sheet-ar-375.png`, `sheet/sheet-fr-375.png`,
+`more/more-ar-375.png`, and the walk in `walk/`: 1 estimate, 2 sheet filled, 3 known number (375), 4 signed-in sheet,
+5 signed-in request landed (desktop). The full-page estimate shot shows the header halfway down the page: that is the
+capture (the header is fixed); in a browser it sits at the top.
+
+Still not walked: the code flow (codes on) and the gate (`gate_estimate`): both need `sms_settings` changed in the shared
+database (manager).
+
+## Login and spaces (08/12, the manager's 3 items)
+
+1. `/connexion`: the line above the title said «فضاء الحريف» to everyone. It now says «ادخل لفضائك» / «Accédez à votre
+   espace». Desktop only (on phones that line is hidden by design). Before → after: `connexion-ar-1366.png` →
+   `spaces/kick-after-ar-1366.png` (crops: `spaces/kick-before-ar-1366.png` → `spaces/kick-after-ar-1366.png`).
+2. After signing in: an account with 2 or more spaces (client, company, team) and no screen to return to → «فضاءاتك»
+   (`/connexion/espaces`, the same list as «إنت داخل أصلاً», title «فضاءاتك»). One space, or a screen to return to: as before.
+3. The header «فضائي» (and the forbidden and not-found pages) → the same «فضاءاتك» for 2+ spaces, otherwise the space as before.
+
+On :3300 (dev quick-login, no password typed): client 29000001 → `/ar/citoyen`, `/ar/connexion/espaces` → `/ar/citoyen`,
+the header name chip → `/ar/citoyen`; admin → `/ar/admin`, same for both links. The seed has no account with 2+ spaces,
+so the list itself waits for one (asked the manager). Shared files (manager's go needed): `lib/actions/auth.ts`,
+`lib/header-account.ts`, `lib/back.ts` (`/connexion/espaces` with the sign-in pages: no header, skipped by the back arrow
+once signed in). vitest 229 files / 3089 tests, `tsc` clean on source.
+
 ## Closed loop: where each piece lands (07/12, from the code; to be walked on the local database)
 
 | Step | What the person gives | Where it is kept | Survives closing the tab |
@@ -481,9 +537,27 @@ photos. All `unverified`.
 | 5 ابعثلنا, estimate path (`…nouvelle?travaux=construction&type=…&area=…` → `depositRequestAction`) | same answers | same `housing_requests` columns + `simulation_id`; **no board link: picks already in a draft board are left behind** (Needs 3) | — |
 | Not asked anywhere | **start date** | nothing (Needs 4) | — |
 
-## Next
+## Next (stopped here on the owner's word, 08/12 evening)
 
-- Waiting for the local database (manager) to check pages in the browser and measure them.
+Done and committed: 2934d562 (login and spaces), dacd7727 (the chooser's «رجوع للموقع» goes to the site).
+The «فضاءاتك» chooser works on :3300: client 29000001 got a test company through the app's own «سجّل شركتك»
+(«شركة تجربة الفضاءات», pack «من بعد»). The chooser shows «الحريف» → /ar/citoyen and «الشركة» → /ar/fournisseur.
+
+Not finished:
+1. Pictures of the «فضاءاتك» chooser (375 and 1366).
+2. The header «فضائي» for that 2-space account, and the landing on «فضاءاتك» through the real login form (it needs the demo
+   password typed, so the owner's go).
+3. The SMS code flow and the estimate gate: switch them on in the local database from the admin settings screen, walk
+   them, say where the dev code shows, switch them off again.
+4. The console error «An unknown error occurred when fetching the script» on every page of :3300: source and owner not found yet.
+5. Retake pictures of the other public pages on the fixed :3300 (only /connexion, the calculator, the estimate, the sheet
+   and the home at 375 were retaken).
+6. Reply to agent 4 about the home «شركاؤنا» (banner, animation, «كلّ الشركاء»), once seen on screen with real data.
+7. Home on a production build: elements and KB against the 1500 / 120 KB targets (dev shows 2870 elements, 1000 KB).
+8. The side-by-side pass; leftovers: `/partenaires?zone` caching, premium architects showing 0 projects, emails in the new style.
+
+Test data left in the local database: clients 29000099, 29000098, 29000097 (one request each), an extra request on
+29000001, and the test company on 29000001.
 
 ## Pages: elements and KB (before → after)
 

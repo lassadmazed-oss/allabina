@@ -63,7 +63,8 @@ export default async function LoginPage({
           <span className="ax-tile ax-tile--s" aria-hidden="true">
             <Ic3d name="key" size={33} eager />
           </span>
-          {L('فضاء الحريف', 'Espace client')}
+          {/* الدخول واحد للحريف والشريك والفريق (المدير، 08/12): موش «فضاء الحريف» */}
+          {t.v4public.login.kick}
         </p>
         <h1 className="ax-h" id="v-login-h" tabIndex={-1}>
           {L('ادخل لحضيرتك', 'Entrez dans votre chantier')}

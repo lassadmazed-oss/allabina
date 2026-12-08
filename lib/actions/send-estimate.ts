@@ -134,7 +134,7 @@ export async function verifyEstimateCodeAction(_prev: SendEstimateState, form: F
   if (!run.ok || !isHousingType(run.type)) return { error: run.ok ? 'simulator_invalid' : run.reason === 'unpublished' ? 'simulator_closed' : 'simulator_invalid' }
 
   const login = await signInByPhone({ phone: pending.phone, fullName: pending.full_name, email: null, locale: pending.locale })
-  if (!login.ok) return { error: login.error === 'suspended' ? 'account_suspended' : 'generic' }
+  if (!login.ok) return { error: login.error === 'generic' ? 'generic' : 'account_suspended' }
   await clearPendingSend()
 
   // الولاية تتكتب في ملفّو كان ما عندوش؛ ملفّ عندو ولاية ما يتبدّلش

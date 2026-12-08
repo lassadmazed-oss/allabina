@@ -23,8 +23,8 @@ export const FLASH_PARAMS = ['ok', 'err', 'envoye', 'mail', 'unknown', 'noqty'] 
 /** منها ما يقول «نجح»: النموذج الذي قبله انتهى */
 const SUCCESS_PARAMS = ['ok', 'envoye', 'mail']
 
-/** صفحات الدخول والتسجيل: بلا رأس، ولا يُرجَع إليها بعد الدخول */
-export const AUTH_PATHS = ['/connexion', '/citoyen/entrer', '/citoyen/entrer/code', '/citoyen/entrer/email', '/citoyen/inscription', '/citoyen/mot-de-passe', '/fournisseur/inscription', '/fournisseur/inscription/verifier', '/fournisseur/confirmer']
+/** صفحات الدخول والتسجيل: بلا رأس، ولا يُرجَع إليها بعد الدخول («فضاءاتك» بعد الدخول، 08/12/2026: نفس الباب) */
+export const AUTH_PATHS = ['/connexion', '/connexion/espaces', '/citoyen/entrer', '/citoyen/entrer/code', '/citoyen/entrer/email', '/citoyen/inscription', '/citoyen/mot-de-passe', '/fournisseur/inscription', '/fournisseur/inscription/verifier', '/fournisseur/confirmer']
 /** «ممنوع»: لا يُرجَع إليها أبداً */
 const NEVER_PATHS = ['/interdit']
 /** صفحات بلا رأس ولا هيكل: فلاشها يُرسم فوقها وحده (components/BackArrow.tsx، `BareBack`) */
@@ -71,6 +71,8 @@ const PARENTS: [pattern: string, parent: string][] = [
   ['/admin/commandes/*', '/admin/achats'],
   ['/admin/metres/*', '/admin/projets'],
   ['/citoyen/mot-de-passe', '/connexion'],
+  // «فضاءاتك» (08/12/2026): «رجوع للموقع» يرجّع للموقع، موش لصفحة الدخول (هو داخل أصلاً)
+  ['/connexion/espaces', ''],
   ['/citoyen/entrer', ''],
   ['/citoyen/inscription', ''],
   ['/fournisseur/inscription', ''],

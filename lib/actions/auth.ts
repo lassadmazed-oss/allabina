@@ -81,8 +81,10 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     if (citizen && phone) await rememberDevice(citizen.id as string)
   }
 
-  // حساب عادي عندو مهام بالكعبة (07/12/2026): بلا وجهة مطلوبة، يدخل لشاشات مهامو
+  // الحساب الواحد (V4، المدير 08/12): أكثر من فضاء وما جاش لشاشة معيّنة ← «فضاءاتك» (فيها «مهامي» زادة كي عندو مهام)
   const asked = String(form.get('next') ?? '')
+  if (asked === '' && (await spaceCount(data.user.id, profile.kind)) > 1) redirect(`/${locale}/connexion/espaces`)
+  // حساب عادي بفضاء واحد عندو مهام بالكعبة (07/12/2026): بلا وجهة مطلوبة، يدخل لشاشات مهامو
   if (profile.kind === 'citizen' && asked === '') {
     const { count } = await sb().from('user_tasks').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id)
     if ((count ?? 0) > 0) redirect(`/${locale}/tache`)
@@ -95,6 +97,15 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
         ? `/${locale}/fournisseur`
         : citizenNext(asked, locale)
   )
+}
+
+/** كم فضاء عند الحساب (حدّ أعلى: الفريق، ملفّ حريف، شركة) — «فضاءاتك» تثبّت من الجلسة (lib/spaces.ts → spacesOf) */
+async function spaceCount(userId: string, kind: string): Promise<number> {
+  const [{ data: citizen }, { data: company }] = await Promise.all([
+    sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),
+    sb().from('suppliers').select('id').eq('user_id', userId).maybeSingle(),
+  ])
+  return (kind === 'staff' ? 1 : 0) + (citizen ? 1 : 0) + (company ? 1 : 0)
 }
 
 /** بعد الخروج: صفحة الدخول، أو صفحة التسجيل التي جاء منها — لا عنوان آخر */

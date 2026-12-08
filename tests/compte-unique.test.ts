@@ -280,7 +280,9 @@ describe('«سجّل شركتك» للزائر بالرقم', () => {
 
   it('شركة تسجّلت بالرقم تدخل بكود SMS كي يتشعّل؛ حساب بالإيميل لا', () => {
     const login = read('lib/phone-login.ts')
-    expect(login).toContain("if (profile.kind === 'staff' || auth.user?.email !== phoneAlias(input.phone)) return { ok: false, error: 'suspended' }")
+    expect(login).toContain("if (profile.kind === 'staff') return { ok: false, error: 'team' }")
+    // a team account isn't «stopped»: it gets its own message (team_password), a company still has to be the same number
+    expect(login).toContain("if (auth.user?.email !== phoneAlias(input.phone)) return { ok: false, error: 'suspended' }")
   })
 })
 
