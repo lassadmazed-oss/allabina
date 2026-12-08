@@ -338,6 +338,17 @@ Until then the proof is one static shot per page type at 375 (+1366, +fr) with s
 
 ## Next
 
+**STOPPED (08/12 evening, owner via the manager: "stop where we are, continue the cleaning, then push updates
+cleanly").** Unfinished, nothing of it is written:
+- «ابعثلنا»: the estimate's range shows millimes («168 536,471 د.ت», and its words with millimes, which also make the page
+  long at 375). Show it in whole dinars as agent 1 did for the estimate's total (55c570d: `Math.round`, the figure and
+  its words): `SendView` recap (`recap.estimate.low/high`) and `attached.simulation`.
+- On HOLD (manager): the partner's reply. The live site (v1 on GitHub, another developer, deployed 08/12) built the same
+  feature in `20270402090000_espace_partenaire.sql` (statuses new/seen/answered/declined; reply_price, reply_days,
+  reply_note, replied_at, replied_by, quantity). Mine (`20270402100000_v4_espaces_partenaires.sql`: replied/won/lost,
+  reply_delay_days, closed_at) must not go live as it is; the reply part is to be rebuilt on the live design.
+- Still `unverified` on the test database: the offer page, «الديفي والعقد», «فضاءاتك» with a real 2-space account.
+
 **NEXT (08/12):** step 5 «ابعثلنا» is done and proven on the test database. Next: the `unverified` rows on the test
 database (offer, devis, «فضاءاتك» with a 2-space account), then, same
 shapes (one gold, actions in sheets, old routes → their sheet or tab): demandes/[id], chantier; then the partner tabs missions/[ref], modeles, portfolio/projets, abonnement. Once the test database is up, every `unverified` row first.
