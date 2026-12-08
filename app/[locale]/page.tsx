@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
 import HomeShuraka, { type ShurakaCard } from '@/components/ds/home/HomeShuraka'
-import { HERO_AVIF, HERO_SIZES, HomeHero, HomeIntro, HomeProjects } from '@/components/ds/home/HomeTop'
+import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomePhasesDs, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
@@ -87,13 +87,12 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <PublicHeader locale={locale} t={t} overlay />
       <div className="ds">
         <main id="main">
-          <HomeHero locale={locale} words={{ cta: t.v4public.calc.homeCta, other: t.v4public.calc.other }} />
+          <HomeHero locale={locale} />
           {modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} />}
           <HomeProjects locale={locale} />
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           <HomePhasesDs locale={locale} />
           <HomeJourney locale={locale} />
-          <HomeIntro locale={locale} />
           <HomeTeam locale={locale} />
           {showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}
           <HomeCta locale={locale} />

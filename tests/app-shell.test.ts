@@ -254,14 +254,14 @@ describe('«برشا كتيبة»: الصفحة الأولى على الهاتف
   // نصّها وترتيبها حرفاً بحرف في tests/accueil-equipe.test.ts
   const TOP = read('components/ds/home/HomeTop.tsx')
 
-  // أمر F (07/12/2026): عنوان، زرّ ذهبي واحد «احسب داري»، و«مشروع آخر» هادي — السطر الصغير والفقرة في HomeIntro
-  it('أوّل شاشة (أمر F): عنوان، «احسب داري»، و«مشروع آخر» هادي', () => {
+  // صاحب المشروع 08/12/2026: الواجهة رجعت كيما الموقع المنشور (6ffcbfb7)
+  it('أوّل شاشة: سطر صغير، عنوان، فقرة واحدة، وفعلان', () => {
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
+    expect(hero.match(/<p className="hero-chip">/g)).toHaveLength(1)
     expect(hero.match(/<h1 /g)).toHaveLength(1)
-    expect(hero).not.toMatch(/hero-chip|hero-lead|btn-glass/)
-    const ctas = hero.slice(hero.indexOf('<div className="hero-ctas hero-ctas--calc">'), hero.indexOf('<div className="hero-slides"'))
-    expect(ctas.match(/className="(btn-hero magnetic|hero-other)"/g)).toEqual(['className="btn-hero magnetic"', 'className="hero-other"'])
-    expect(TOP).toContain('export function HomeIntro')
+    expect(hero.match(/<p className="hero-lead">/g)).toHaveLength(1)
+    const ctas = hero.slice(hero.indexOf('<div className="hero-ctas">'), hero.indexOf('<div className="hero-slides"'))
+    expect(ctas.match(/className="(btn-hero magnetic|btn-glass)"/g)).toEqual(['className="btn-hero magnetic"', 'className="btn-glass"'])
     for (const dict of [ar, fr]) expect(dict.accueil.heroBody.length).toBeLessThan(260)
   })
 

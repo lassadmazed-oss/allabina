@@ -17,11 +17,10 @@ const TOP = read('components/ds/home/HomeTop.tsx')
 const HEADER = read('components/PublicHeader.tsx')
 
 describe('أوّل شاشة', () => {
-  // أمر F (07/12/2026): السؤال وجملة الفريق نزلو من الواجهة لـHomeIntro، السؤال فوق والجملة كيما هي
+  // صاحب المشروع 08/12/2026: السؤال رجع في الواجهة فوق العنوان، كيما الموقع المنشور
   it('السؤال فوق جملة الفريق، والجملة ما تبدّلتش', () => {
-    const intro = TOP.slice(TOP.indexOf('export function HomeIntro'))
-    expect(intro.indexOf(`'${ar.accueil.heroQuestion}'`)).toBeGreaterThan(-1)
-    expect(intro.indexOf(`'${ar.accueil.heroQuestion}'`)).toBeLessThan(intro.indexOf("'العقد مع اللّبنة"))
+    expect(TOP.indexOf('<p className="hero-chip">')).toBeGreaterThan(-1)
+    expect(TOP.indexOf('<p className="hero-chip">')).toBeLessThan(TOP.indexOf('<span>نبنيوها</span>'))
     expect(TOP).toContain(`'${ar.accueil.heroQuestion}'`)
     expect(ar.accueil.heroQuestion).toBe('تحبّ تبني، تكمّل ولا تجدّد؟')
     expect(fr.accueil.heroQuestion).toBeTruthy()
