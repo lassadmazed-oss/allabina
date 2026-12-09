@@ -119,6 +119,9 @@ describe('pack upgrade at once: the admin forms', () => {
       expect(d.msg.pack_started.length).toBeGreaterThan(10)
     }
     expect(fr.partners.startNow).toBe('Démarrer aujourd’hui')
+    // the owner (09/12/2026): no credit for the days left of the replaced pack; every admin form that replaces one says so
+    expect(ar.partners.replacesHint).toContain('ما فمّاش تعويض على الأيّام اللي بقات.')
+    expect(fr.partners.replacesHint).toContain('Les jours restants ne sont pas remboursés.')
   })
 })
 

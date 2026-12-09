@@ -3366,7 +3366,7 @@ export const ar = {
     cancelSubscription: 'أوقف الاشتراك',
     startNow: 'يبدا اليوم',
     replacedBy: 'تعوّض بباك {pack} نهار {date}',
-    replacesHint: '«{old}» يوفى نهار {date}، والباك الجديد يبدا في نفس النهار.',
+    replacesHint: '«{old}» يوفى نهار {date}، والباك الجديد يبدا في نفس النهار. ما فمّاش تعويض على الأيّام اللي بقات.',
     history: 'الاشتراكات',
     wantsPack: 'طلب الباك',
     statuses: { issued: 'تنتظر الخلاص', paid: 'خالصة', cancelled: 'ملغاة' },

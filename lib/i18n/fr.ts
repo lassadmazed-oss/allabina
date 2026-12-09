@@ -3343,7 +3343,7 @@ export const fr: Dict = {
     cancelSubscription: 'Arrêter l’abonnement',
     startNow: 'Démarrer aujourd’hui',
     replacedBy: 'Remplacé par le pack {pack} le {date}',
-    replacesHint: '« {old} » s’arrête le {date} ; le nouveau pack commence le même jour.',
+    replacesHint: '« {old} » s’arrête le {date} ; le nouveau pack commence le même jour. Les jours restants ne sont pas remboursés.',
     history: 'Abonnements',
     wantsPack: 'A demandé le pack',
     statuses: { issued: 'En attente de paiement', paid: 'Payée', cancelled: 'Annulée' },
