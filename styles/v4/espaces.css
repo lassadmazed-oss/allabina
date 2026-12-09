@@ -77,6 +77,12 @@
 /* ---------- body: rail + page ---------- */
 .es-body { display: block; max-width: 1480px; margin-inline: auto; }
 .es-main { min-width: 0; padding: 10px 12px calc(var(--tabs-h) + 16px); }
+/* The door bar has its room inside every frame (.es-main pads var(--tabs-h) + 16px under the page), so the body's own
+   tab-bar padding (globals.css, body:has([data-tabbar])) only added 56px of empty page under it on a phone: one rule
+   for every space (manager 09/12/2026; the company space's own rule, company-space.css, says the same) */
+@media (max-width: 1023.98px) {
+  body:has(.es [data-tabbar]) { padding-bottom: 0; }
+}
 .es-page { max-width: 1180px; margin-inline: auto; }
 .es-rail { display: none; }
 
