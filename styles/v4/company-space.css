@@ -676,3 +676,120 @@
   font-weight: 600;
   color: var(--muted);
 }
+
+/* ── a request for prices and an order, from the supplier's side (company space batch 2, manager 09/12/2026): the
+      head's one line says the state and the dates; the lines are rows (name, quantity, price) with the amount and its
+      words at the end, never a table that scrolls sideways on a phone; each answer to a request in a sheet ── */
+.es-company .cs-doc-lead {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.es-company .cs-mission-acts.is-flush {
+  margin-top: 0;
+}
+.es-company .cs-lines {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.es-company .cs-lines > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+  align-items: start;
+  gap: 2px 12px;
+  padding: 6px 0;
+  line-height: 1.45;
+  border-top: 1px solid var(--line);
+}
+/* the name on its own line, the whole width; under it the quantity and the price, the amount at the end */
+.es-company .cs-line-name {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+.es-company .cs-line-name > small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.es-company .cs-lines > li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.es-company .cs-line-what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.es-company .cs-offer-lines small {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+.es-company .cs-line-meta {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.es-company .cs-lines [data-words] {
+  line-height: 1.35;
+}
+.es-company .cs-line-amount {
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: end;
+}
+.es-company .cs-lines-total {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);
+  align-items: start;
+  gap: 12px;
+  margin: 6px 0 0;
+  padding-top: 6px;
+  line-height: 1.45;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.es-company .cs-lines-total .cs-line-amount {
+  font-size: 1rem;
+  font-weight: 800;
+}
+/* the offer's terms: «label : value» on one line each, side by side */
+.es-company .cs-mission-facts.is-inline > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+}
+.es-company .cs-mission-facts.is-inline dt::after {
+  content: ' :';
+}
+/* the exchange with the team under «your answer», in the same fold */
+.es-company .cs-rfq-msgs {
+  margin-top: 10px;
+}
+.es-company .cs-offer-lines {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.es-company .cs-offer-lines > li {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* a label on two lines never pushes its field below its neighbour's */
+  align-items: end;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.es-company .cs-offer-lines > li > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.86rem;
+}

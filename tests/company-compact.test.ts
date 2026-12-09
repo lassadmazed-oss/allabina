@@ -227,4 +227,38 @@ describe('company compact — the pages no commit had touched since 08/12 (manag
     expect(src).toContain('{!sp.ok && !sp.err && <p className="mt-2 text-sm leading-6 text-ink">{c.verifyLede}</p>}')
     expect(src).not.toContain('<Banner')
   })
+
+  it('a request for prices (supplier): the head carries «make an offer»; the four answers are sheets with the same fields and actions', () => {
+    const src = read(`${P}/demandes/[id]/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).toContain('<SheetOpen target={OFFER} id="rfq-offer-open"')
+    for (const [sheet, form] of [
+      ['OFFER', '<form id="rfq-offer-form" action={submitQuoteAction}'],
+      ['DETAILS', '<form id="rfq-details-form" action={requestRfqDetailsAction}'],
+      ['DECLINE', '<form id="rfq-decline-form" action={declineRfqAction}'],
+    ]) {
+      const at = src.indexOf(`<Sheet id={${sheet}}`)
+      expect(at, sheet).toBeGreaterThan(0)
+      expect(src.slice(at, src.indexOf('</Sheet>', at)), sheet).toContain(form)
+    }
+    for (const field of ['name={`price_${i.id}`}', 'name={`alt_${i.id}`}', 'name="supply_mode"', 'name="delivery_days"', 'name="valid_until"', 'name="payment_terms"', 'name="note"', 'name="body" required', 'name="reason" required'])
+      expect(src, field).toContain(field)
+    expect(src).toContain('name="response_kind" value="quote"')
+    expect(src).toContain('name="response_kind" value="alternative"')
+    // the lines are rows, «12 Heure × 45,500 DT», never a table that scrolled sideways on a phone
+    expect(src).not.toContain('<table')
+    expect(src).toContain('<ul id="rfq-items" className="cs-lines">')
+    // «your answer» and the messages in one fold, open right after a question (the action lands on #rfq-details)
+    expect(src).toContain(`<details id="rfq-actions" className="cs-fold is-wide-open scroll-mt-4" open={sp.ok === 'rfq_details_sent'}>`)
+    expect(src).toContain('<ul id="rfq-details" className="cs-mission-msgs cs-rfq-msgs scroll-mt-4">')
+  })
+
+  it('an order (supplier): the state and the dates on the head\'s line; the lines, the total and the terms on one card, as rows', () => {
+    const src = read(`${P}/commandes/[id]/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).not.toContain('<table')
+    expect(src).toContain('<ul id="order-lines" className="cs-lines">')
+    expect(src).toContain('<p id="order-total" className="cs-lines-total">')
+    expect(css).toContain('.es-company .cs-lines > li {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) minmax(0, 44%);')
+  })
 })
