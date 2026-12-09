@@ -9,7 +9,7 @@ import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { FILE_STAGES, withContractPriced, type FileStage, type FileStep } from '@/lib/project-file'
-import { getFileSteps } from '@/lib/project-file-queries'
+import { getFileStepsOf } from '@/lib/project-file-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).v4admin.nav.files }
@@ -29,7 +29,8 @@ type Card = { at: string; p?: ProjectCardRow; r?: RequestCardRow }
  * - Photo cards, 2 per row on a phone and 4 on a wide screen: the photo with the stage on it, the name, the client and
  *   city, the 7 bars. No next step on the cards («توّا» says it), no numbers.
  * - A new project stays one tap away (a quiet button next to the search), in the sheet.
- * Speed: the session, then one wait (projects with counts + requests), then one (steps + photos). 48 cards per page.
+ * Speed: the session, then one wait (projects with counts and their files' facts + requests), then one (steps + photos):
+ * the steps only ask the quote-step files' unconfirmed lines (09/12/2026, report #4: was 7 reads + one per worksite). 48 cards per page.
  */
 export default async function FilesPage({
   params,
@@ -68,7 +69,7 @@ export default async function FilesPage({
   ])
   const ids = all.map((p) => p.id)
   const seesPhotos = session.permissions.has('sites.all') || session.permissions.has('media.publish')
-  const [steps, covers] = await Promise.all([all.length ? getFileSteps(all.map(withContractPriced)) : Promise.resolve(new Map<string, FileStep>()), seesPhotos ? getProjectCovers(ids) : Promise.resolve(new Map<string, string>())])
+  const [steps, covers] = await Promise.all([all.length ? getFileStepsOf(all.map(withContractPriced)) : Promise.resolve(new Map<string, FileStep>()), seesPhotos ? getProjectCovers(ids) : Promise.resolve(new Map<string, string>())])
 
   // «مشاريعي»: the projects I lead and the requests given to me (out of the rows already read, no extra query)
   const myProjects = all.filter((p) => p.technical_lead_id === me)

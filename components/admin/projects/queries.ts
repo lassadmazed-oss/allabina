@@ -2,6 +2,7 @@ import 'server-only'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { OPEN_PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { getActiveStaff, getFinishingLevels, getProjectTypes } from '@/lib/project-queries'
+import { FILE_EMBED, fileEmbedFilters, type FileEmbed } from '@/lib/project-file-queries'
 import { getGovernorates, safeSearch } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 import { requestMatches } from './files'
@@ -38,8 +39,14 @@ const STATUSES_OF: Record<ProjectTab, readonly string[]> = { open: OPEN_PROJECT_
 /** the list reads up to this many projects of a tab, to know each one's step (the stage chips count them) */
 export const LIST_CAP = 200
 
-const COLUMNS =
-  'id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, contract_amount, project_type_code, project_types(name_ar, name_fr), governorates(name_ar, name_fr), technical_lead_id, lead:users!projects_technical_lead_id_fkey(full_name)'
+/**
+ * Speed (09/12/2026, report #4): each file's facts come with the list (FILE_EMBED, with fileEmbedFilters), like «توّا»,
+ * so getFileStepsOf needs no 7 more reads by `in project_id` and no last-report read per worksite (it was N+1).
+ */
+const COLUMNS = `id, ref, name, client_name, built_area_m2, status, created_at, contract_signed_on, contract_amount, project_type_code, project_types(name_ar, name_fr), governorates(name_ar, name_fr), technical_lead_id, lead:users!projects_technical_lead_id_fkey(full_name), ${FILE_EMBED}`
+
+/** a row of the list: the card's columns and its file's facts */
+export type ProjectListRow = ProjectCardRow & FileEmbed
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- PostgREST filter builder without generated types
 type Filter = any
@@ -49,7 +56,7 @@ const searched = (query: Filter, q: string): Filter => (q ? query.or(`name.ilike
  * One tab of the list (or one exact status, for old `?status=` links) and the size of each tab, in one wait:
  * the rows and their total come from the same query; the other two tabs are head counts.
  */
-export async function getProjectList(input: { q: string; tab: ProjectTab; status: string | null }): Promise<{ rows: ProjectCardRow[]; total: number; tabs: Record<ProjectTab, number> }> {
+export async function getProjectList(input: { q: string; tab: ProjectTab; status: string | null }): Promise<{ rows: ProjectListRow[]; total: number; tabs: Record<ProjectTab, number> }> {
   const q = safeSearch(input.q)
   const base = () => sb().from('projects').select('id', { count: 'exact', head: true }).is('deleted_at', null)
   const tabCount = (tab: ProjectTab) => Promise.resolve(searched(base(), q).in('status', [...STATUSES_OF[tab]])).then(({ count }: { count: number | null }) => count ?? 0)
@@ -57,12 +64,12 @@ export async function getProjectList(input: { q: string; tab: ProjectTab; status
   list = searched(list, q)
   list = input.status ? list.eq('status', input.status) : list.in('status', [...STATUSES_OF[input.tab]])
   const [{ data, count }, ...counts] = await Promise.all([
-    list.order('created_at', { ascending: false }).range(0, LIST_CAP - 1),
+    fileEmbedFilters(list).order('created_at', { ascending: false }).range(0, LIST_CAP - 1),
     ...PROJECT_TABS.map((tab) => (tab === input.tab && !input.status ? Promise.resolve(-1) : tabCount(tab))),
   ])
   const total = (count as number | null) ?? 0
   const tabs = Object.fromEntries(PROJECT_TABS.map((tab, i) => [tab, counts[i] === -1 ? total : (counts[i] as number)])) as Record<ProjectTab, number>
-  return { rows: (data ?? []) as unknown as ProjectCardRow[], total, tabs }
+  return { rows: (data ?? []) as unknown as ProjectListRow[], total, tabs }
 }
 
 /** a request that has no project yet: a file at the first stage («المطلب») in «الملفّات» */

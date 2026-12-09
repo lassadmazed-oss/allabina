@@ -300,7 +300,8 @@ describe('القائمة، الحريف والرجوع', () => {
   it('قائمة المشاريع: المرحلة على الصورة، والمطلوب الجاي في «توّا»', () => {
     // V4 F6 (owner's order F, 07/12): «الملفّات» = one search + 4 chips; the stage is a badge on the photo and the 7 bars;
     // the next step is a line of «توّا», not a sentence on the card. Old `?etape=` links still filter.
-    expect(LIST).toContain('getFileSteps(all.map(withContractPriced))')
+    // speed 09/12/2026 (tests/speed-projects-list.test.ts): the facts come with the list (FILE_EMBED)
+    expect(LIST).toContain('getFileStepsOf(all.map(withContractPriced))')
     expect(LIST).toContain("{step ? <span className={`ak-pc-stage${step.next ? ' ak-pc-stage--now' : ''}`}>{f.stages[step.stage]}</span> : null}")
     expect(LIST).toContain('(mine ? myProjects : all).filter((p) => !stage || steps.get(p.id)?.stage === stage)')
   })
