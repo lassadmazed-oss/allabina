@@ -788,6 +788,7 @@ export function AdvancesCard({
   today,
   locale,
   t,
+  fold = false,
 }: {
   projectId: string
   advances: Advance[]
@@ -800,14 +801,28 @@ export function AdvancesCard({
   today: string
   locale: Locale
   t: Dict
+  /** the budget page (admin compact, 08/12): the same content folded behind one line with its count, open when a request waits */
+  fold?: boolean
 }) {
   const f = t.chantier.float
   const nameOfUser = (id: string) => members.find((m) => m.user_id === id)?.full_name ?? advances.find((a) => a.user_id === id)?.holder ?? '—'
   const holders = [...floats.entries()].filter(([, s]) => s.given > 0 || s.spent > 0 || s.pending > 0)
   const waiting = requests.filter((r) => r.status === 'pending')
+  const frame = (body: React.ReactNode) =>
+    fold ? (
+      <details id="avances-fold" className="ak-fold" open={waiting.length > 0}>
+        <summary>
+          {f.title} (<span className="num">{advances.length}</span>)
+        </summary>
+        {body}
+      </details>
+    ) : (
+      <Card title={f.title} hint={f.hint} className="mt-5">
+        {body}
+      </Card>
+    )
 
-  return (
-    <Card title={f.title} hint={f.hint} className="mt-5">
+  return frame(
       <div id="avances" className="scroll-mt-4 grid gap-4">
         {waiting.length > 0 && (
           <div id="ahda-requests" className="grid gap-2 rounded-lg border border-[#f2d77e] bg-gold-soft p-3">
@@ -926,7 +941,6 @@ export function AdvancesCard({
               </div>
             </form>
           ))}
-      </div>
-    </Card>
+      </div>,
   )
 }

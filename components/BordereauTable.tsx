@@ -2,6 +2,7 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import SubmitOnChange from '@/components/SubmitOnChange'
 import { Pill, btnGhost, btnPrimary } from '@/components/ui'
+import Fit from '@/components/admin/kit/Fit'
 import { approveBordereauAction, fillBaremeAction, saveBordereauAction, sendBordereauAction, setBordereauScopeAction } from '@/lib/actions/metres'
 import { type BordereauRow, type BordereauTotals, type PickRow, QUANTITY_ORIGINS, SCOPE_CHOICES, type ScopeChoice, firstMissing, originCounts } from '@/lib/bordereau'
 import { formatNumber, formatPercent, formatQuantity, ltr } from '@/lib/format'
@@ -172,189 +173,192 @@ export default function BordereauTable({
           <>
             <form action={saveBordereauAction} id="bordereau-form" className="overflow-x-auto">
               {hidden}
-              <table className="bordereau-grid w-full border-collapse @3xl:min-w-[44rem]">
-                <thead className="bg-canvas">
-                  <tr>
-                    <th className={th}>{b.item}</th>
-                    <th className={th}>{b.unit}</th>
-                    <th className={th}>{b.quantity}</th>
-                    <th className={th}>{b.unitPrice}</th>
-                    <th className={th}>{b.amount}</th>
-                    <th className={th}>{b.state}</th>
-                    <th className={th}>
-                      <span className="sr-only">{b.more}</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => {
-                    const w = r.item
-                    const excludes = locale === 'fr' ? w.excludes_fr : w.excludes_ar
-                    return (
-                      <tr key={w.id} id={`b-${w.code}`} className={`scroll-mt-24 border-t border-line ${r.state === 'not_needed' ? 'text-ink-soft' : ''}`}>
-                        <td className={`${td} min-w-56`} data-cell="item">
-                          <input type="hidden" name="item" value={w.id} />
-                          <span className="block font-bold text-ink">{nameOf(locale, w)}</span>
-                          <span className="flex flex-wrap items-center gap-2">
-                            <span className="num text-xs text-muted">{ltr(w.code)}</span>
-                            {r.origin && (
-                              <span data-origin={r.origin} title={b.originHint}>
-                                <Pill tone={ORIGIN_TONE[r.origin]}>{b.origins[r.origin]}</Pill>
-                              </span>
-                            )}
-                          </span>
-                        </td>
-                        <td data-label={b.unit} className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[w.unit] ?? w.unit}</td>
-                        <td data-label={b.quantity} className={td}>
-                          {editQty ? (
-                            <input
-                              id={`q-${w.code}`}
-                              name={`q_${w.id}`}
-                              inputMode="decimal"
-                              dir="ltr"
-                              defaultValue={decimal(r.quantity)}
-                              placeholder="—"
-                              aria-label={`${b.quantity} — ${w.code}`}
-                              className={`${cellInput} w-24 ${r.state === 'qty_missing' ? missingCls : ''}`}
-                            />
-                          ) : (
-                            <span className="num whitespace-nowrap font-semibold">{r.quantity !== null ? formatQuantity(r.quantity) : '—'}</span>
-                          )}
-                        </td>
-                        <td data-label={b.unitPrice} className={td}>
-                          {editPrice && r.state !== 'not_needed' ? (
-                            <input
-                              id={`p-${w.code}`}
-                              name={`p_${w.id}`}
-                              inputMode="decimal"
-                              dir="ltr"
-                              defaultValue={decimal(r.sale_rate)}
-                              placeholder="—"
-                              aria-label={`${b.unitPrice} — ${w.code}`}
-                              className={`${cellInput} w-28 ${r.sale_rate === null ? missingCls : ''}`}
-                            />
-                          ) : (
-                            <span className="num whitespace-nowrap font-semibold">{r.sale_rate !== null ? amount(r.sale_rate) : '—'}</span>
-                          )}
-                        </td>
-                        <td data-label={b.amount} className={`${td} num whitespace-nowrap text-lg font-extrabold text-ink`}>{r.state === 'ready' ? amount(r.amount) : '—'}</td>
-                        <td data-label={b.state} className={td}>
-                          <Pill tone={STATE_TONE[r.state]}>{b.states[r.state]}</Pill>
-                        </td>
-                        <td className={`${td} w-12`} data-cell="more">
-                          <details className="relative">
-                            <summary
-                              aria-label={b.more}
-                              className="grid h-8 w-10 cursor-pointer list-none place-items-center rounded-lg border border-line bg-surface font-bold text-muted hover:bg-canvas"
-                            >
-                              …
-                            </summary>
-                            <div className="absolute end-0 z-20 mt-1 grid w-64 gap-1 rounded-lg border border-line bg-surface p-3 text-xs leading-5 text-ink-soft shadow-lg">
-                              {excludes && (
-                                <span>
-                                  {b.excludes} {excludes}
-                                </span>
-                              )}
-                              {r.bareme !== null && (
-                                <span>
-                                  {b.bareme} <span className="num">{amount(r.bareme)}</span>
-                                </span>
-                              )}
-                              {r.detail && (
-                                <span>
-                                  {b.detail} {r.detail}
-                                </span>
-                              )}
-                              <span className="text-muted">{b.notNeededHint}</span>
-                            </div>
-                          </details>
-                        </td>
-                      </tr>
-                    )
-                  })}
-
-                  {/* ── التشطيبات: اللي اختارو الحريف، في نفس الجدول، والسوم يتبدّل ── */}
-                  {picks.length > 0 && (
-                    <tr id="bordereau-finishes" className="border-t-2 border-line-strong bg-gold-soft/40">
-                      <td colSpan={7} className="px-4 py-2 text-sm font-extrabold text-ink">
-                        {b.finishes} <span className="ms-2 text-xs font-semibold text-muted">{b.finishesHint}</span>
-                      </td>
+              {/* compact (owner 08/12): the lines scroll in their own box, the header row stays on top */}
+              <Fit min={240} label={b.title}>
+                <table className="bordereau-grid w-full border-collapse @3xl:min-w-[44rem]">
+                  <thead className="bg-canvas">
+                    <tr>
+                      <th className={th}>{b.item}</th>
+                      <th className={th}>{b.unit}</th>
+                      <th className={th}>{b.quantity}</th>
+                      <th className={th}>{b.unitPrice}</th>
+                      <th className={th}>{b.amount}</th>
+                      <th className={th}>{b.state}</th>
+                      <th className={th}>
+                        <span className="sr-only">{b.more}</span>
+                      </th>
                     </tr>
-                  )}
-                  {picks.map((x) => {
-                    const id = x.pick.article_id
-                    return (
-                      <tr key={id} id={`c-${x.pick.ref}`} className={`scroll-mt-24 border-t border-line ${x.state === 'not_needed' ? 'text-ink-soft' : ''}`}>
-                        <td className={`${td} min-w-56`} data-cell="item">
-                          <input type="hidden" name="pick" value={id} />
-                          <span className="block font-bold text-ink">{x.pick.name}</span>
-                          <span className="block text-xs text-muted">
-                            {x.pick.company_name} · <span className="num">{ltr(x.pick.ref)}</span>
-                          </span>
-                        </td>
-                        <td data-label={b.unit} className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[x.unit] ?? x.unit}</td>
-                        <td data-label={b.quantity} className={td}>
-                          {editQty ? (
-                            <input
-                              id={`cq-${x.pick.ref}`}
-                              name={`cq_${id}`}
-                              inputMode="decimal"
-                              dir="ltr"
-                              defaultValue={decimal(x.quantity)}
-                              placeholder={decimal(x.defaults.quantity)}
-                              aria-label={`${b.quantity} — ${x.pick.ref}`}
-                              className={`${cellInput} w-24 ${x.edited.quantity ? editedCls : ''}`}
-                            />
-                          ) : (
-                            <span className="num whitespace-nowrap font-semibold">{formatQuantity(x.quantity)}</span>
-                          )}
-                        </td>
-                        <td data-label={b.unitPrice} className={td}>
-                          {editPrice && x.state !== 'not_needed' ? (
-                            <input
-                              id={`cp-${x.pick.ref}`}
-                              name={`cp_${id}`}
-                              inputMode="decimal"
-                              dir="ltr"
-                              defaultValue={decimal(x.sale_rate)}
-                              placeholder={decimal(x.defaults.sale_rate)}
-                              aria-label={`${b.unitPrice} — ${x.pick.ref}`}
-                              className={`${cellInput} w-28 ${x.edited.sale_rate ? editedCls : ''}`}
-                            />
-                          ) : (
-                            <span className="num whitespace-nowrap font-semibold">{amount(x.sale_rate)}</span>
-                          )}
-                        </td>
-                        <td data-label={b.amount} className={`${td} num whitespace-nowrap text-lg font-extrabold text-ink`}>{x.state === 'ready' ? amount(x.amount) : '—'}</td>
-                        <td data-label={b.state} className={td}>
-                          <Pill tone={STATE_TONE[x.state]}>{b.states[x.state]}</Pill>
-                        </td>
-                        <td className={`${td} w-12`} data-cell="more">
-                          <details className="relative">
-                            <summary
-                              aria-label={b.more}
-                              className="grid h-8 w-10 cursor-pointer list-none place-items-center rounded-lg border border-line bg-surface font-bold text-muted hover:bg-canvas"
-                            >
-                              …
-                            </summary>
-                            <div className="absolute end-0 z-20 mt-1 grid w-64 gap-1 rounded-lg border border-line bg-surface p-3 text-xs leading-5 text-ink-soft shadow-lg">
-                              <span>
-                                {b.chosen} <span className="num">{formatQuantity(x.defaults.quantity)}</span> {units[x.unit] ?? x.unit} ·{' '}
-                                <span className="num">{amount(x.defaults.sale_rate)}</span>
-                              </span>
-                              <span>
-                                {b.catalogue} <span className="num">{amount(x.pick.price)}</span>
-                              </span>
-                              {(x.edited.quantity || x.edited.sale_rate) && <span className="font-semibold text-brand">{b.edited}</span>}
-                              <span className="text-muted">{b.notNeededHint}</span>
-                            </div>
-                          </details>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => {
+                      const w = r.item
+                      const excludes = locale === 'fr' ? w.excludes_fr : w.excludes_ar
+                      return (
+                        <tr key={w.id} id={`b-${w.code}`} className={`scroll-mt-24 border-t border-line ${r.state === 'not_needed' ? 'text-ink-soft' : ''}`}>
+                          <td className={`${td} min-w-56`} data-cell="item">
+                            <input type="hidden" name="item" value={w.id} />
+                            <span className="block font-bold text-ink">{nameOf(locale, w)}</span>
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="num text-xs text-muted">{ltr(w.code)}</span>
+                              {r.origin && (
+                                <span data-origin={r.origin} title={b.originHint}>
+                                  <Pill tone={ORIGIN_TONE[r.origin]}>{b.origins[r.origin]}</Pill>
+                                </span>
+                              )}
+                            </span>
+                          </td>
+                          <td data-label={b.unit} className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[w.unit] ?? w.unit}</td>
+                          <td data-label={b.quantity} className={td}>
+                            {editQty ? (
+                              <input
+                                id={`q-${w.code}`}
+                                name={`q_${w.id}`}
+                                inputMode="decimal"
+                                dir="ltr"
+                                defaultValue={decimal(r.quantity)}
+                                placeholder="—"
+                                aria-label={`${b.quantity} — ${w.code}`}
+                                className={`${cellInput} w-24 ${r.state === 'qty_missing' ? missingCls : ''}`}
+                              />
+                            ) : (
+                              <span className="num whitespace-nowrap font-semibold">{r.quantity !== null ? formatQuantity(r.quantity) : '—'}</span>
+                            )}
+                          </td>
+                          <td data-label={b.unitPrice} className={td}>
+                            {editPrice && r.state !== 'not_needed' ? (
+                              <input
+                                id={`p-${w.code}`}
+                                name={`p_${w.id}`}
+                                inputMode="decimal"
+                                dir="ltr"
+                                defaultValue={decimal(r.sale_rate)}
+                                placeholder="—"
+                                aria-label={`${b.unitPrice} — ${w.code}`}
+                                className={`${cellInput} w-28 ${r.sale_rate === null ? missingCls : ''}`}
+                              />
+                            ) : (
+                              <span className="num whitespace-nowrap font-semibold">{r.sale_rate !== null ? amount(r.sale_rate) : '—'}</span>
+                            )}
+                          </td>
+                          <td data-label={b.amount} className={`${td} num whitespace-nowrap text-lg font-extrabold text-ink`}>{r.state === 'ready' ? amount(r.amount) : '—'}</td>
+                          <td data-label={b.state} className={td}>
+                            <Pill tone={STATE_TONE[r.state]}>{b.states[r.state]}</Pill>
+                          </td>
+                          <td className={`${td} w-12`} data-cell="more">
+                            <details className="relative">
+                              <summary
+                                aria-label={b.more}
+                                className="grid h-8 w-10 cursor-pointer list-none place-items-center rounded-lg border border-line bg-surface font-bold text-muted hover:bg-canvas"
+                              >
+                                …
+                              </summary>
+                              <div className="absolute end-0 z-20 mt-1 grid w-64 gap-1 rounded-lg border border-line bg-surface p-3 text-xs leading-5 text-ink-soft shadow-lg">
+                                {excludes && (
+                                  <span>
+                                    {b.excludes} {excludes}
+                                  </span>
+                                )}
+                                {r.bareme !== null && (
+                                  <span>
+                                    {b.bareme} <span className="num">{amount(r.bareme)}</span>
+                                  </span>
+                                )}
+                                {r.detail && (
+                                  <span>
+                                    {b.detail} {r.detail}
+                                  </span>
+                                )}
+                                <span className="text-muted">{b.notNeededHint}</span>
+                              </div>
+                            </details>
+                          </td>
+                        </tr>
+                      )
+                    })}
+
+                    {/* ── التشطيبات: اللي اختارو الحريف، في نفس الجدول، والسوم يتبدّل ── */}
+                    {picks.length > 0 && (
+                      <tr id="bordereau-finishes" className="border-t-2 border-line-strong bg-gold-soft/40">
+                        <td colSpan={7} className="px-4 py-2 text-sm font-extrabold text-ink">
+                          {b.finishes} <span className="ms-2 text-xs font-semibold text-muted">{b.finishesHint}</span>
                         </td>
                       </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+                    )}
+                    {picks.map((x) => {
+                      const id = x.pick.article_id
+                      return (
+                        <tr key={id} id={`c-${x.pick.ref}`} className={`scroll-mt-24 border-t border-line ${x.state === 'not_needed' ? 'text-ink-soft' : ''}`}>
+                          <td className={`${td} min-w-56`} data-cell="item">
+                            <input type="hidden" name="pick" value={id} />
+                            <span className="block font-bold text-ink">{x.pick.name}</span>
+                            <span className="block text-xs text-muted">
+                              {x.pick.company_name} · <span className="num">{ltr(x.pick.ref)}</span>
+                            </span>
+                          </td>
+                          <td data-label={b.unit} className={`${td} whitespace-nowrap text-sm text-ink-soft`}>{units[x.unit] ?? x.unit}</td>
+                          <td data-label={b.quantity} className={td}>
+                            {editQty ? (
+                              <input
+                                id={`cq-${x.pick.ref}`}
+                                name={`cq_${id}`}
+                                inputMode="decimal"
+                                dir="ltr"
+                                defaultValue={decimal(x.quantity)}
+                                placeholder={decimal(x.defaults.quantity)}
+                                aria-label={`${b.quantity} — ${x.pick.ref}`}
+                                className={`${cellInput} w-24 ${x.edited.quantity ? editedCls : ''}`}
+                              />
+                            ) : (
+                              <span className="num whitespace-nowrap font-semibold">{formatQuantity(x.quantity)}</span>
+                            )}
+                          </td>
+                          <td data-label={b.unitPrice} className={td}>
+                            {editPrice && x.state !== 'not_needed' ? (
+                              <input
+                                id={`cp-${x.pick.ref}`}
+                                name={`cp_${id}`}
+                                inputMode="decimal"
+                                dir="ltr"
+                                defaultValue={decimal(x.sale_rate)}
+                                placeholder={decimal(x.defaults.sale_rate)}
+                                aria-label={`${b.unitPrice} — ${x.pick.ref}`}
+                                className={`${cellInput} w-28 ${x.edited.sale_rate ? editedCls : ''}`}
+                              />
+                            ) : (
+                              <span className="num whitespace-nowrap font-semibold">{amount(x.sale_rate)}</span>
+                            )}
+                          </td>
+                          <td data-label={b.amount} className={`${td} num whitespace-nowrap text-lg font-extrabold text-ink`}>{x.state === 'ready' ? amount(x.amount) : '—'}</td>
+                          <td data-label={b.state} className={td}>
+                            <Pill tone={STATE_TONE[x.state]}>{b.states[x.state]}</Pill>
+                          </td>
+                          <td className={`${td} w-12`} data-cell="more">
+                            <details className="relative">
+                              <summary
+                                aria-label={b.more}
+                                className="grid h-8 w-10 cursor-pointer list-none place-items-center rounded-lg border border-line bg-surface font-bold text-muted hover:bg-canvas"
+                              >
+                                …
+                              </summary>
+                              <div className="absolute end-0 z-20 mt-1 grid w-64 gap-1 rounded-lg border border-line bg-surface p-3 text-xs leading-5 text-ink-soft shadow-lg">
+                                <span>
+                                  {b.chosen} <span className="num">{formatQuantity(x.defaults.quantity)}</span> {units[x.unit] ?? x.unit} ·{' '}
+                                  <span className="num">{amount(x.defaults.sale_rate)}</span>
+                                </span>
+                                <span>
+                                  {b.catalogue} <span className="num">{amount(x.pick.price)}</span>
+                                </span>
+                                {(x.edited.quantity || x.edited.sale_rate) && <span className="font-semibold text-brand">{b.edited}</span>}
+                                <span className="text-muted">{b.notNeededHint}</span>
+                              </div>
+                            </details>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </Fit>
             </form>
 
             {/* ── الناقص، والعملة ── */}
@@ -427,27 +431,27 @@ export default function BordereauTable({
           على التليفون تجي تحت الجدول. «جزئي» والأداء فارغ حتّى يكمل الجدول ── */}
       {scope && (
         <aside id="bordereau-check" className="rounded-2xl border border-line bg-surface p-4 shadow-sm @5xl:sticky @5xl:top-4">
-          <h2 className="text-lg font-extrabold text-ink">{t.admin3.devis.check}</h2>
-          <dl id="bordereau-totals" className="mt-3 grid text-sm">
-            <div className="flex items-center justify-between gap-3 border-b border-line py-2.5">
+          <h2 className="text-base font-extrabold text-ink">{t.admin3.devis.check}</h2>
+          <dl id="bordereau-totals" className="mt-1 grid text-sm">
+            <div className="flex items-center justify-between gap-3 border-b border-line py-1.5">
               <dt className="text-muted">{t.admin3.devis.missingPrices}</dt>
               <dd id="bordereau-missing-prices" className={`num text-base font-extrabold ${totals.priceMissing > 0 ? 'text-bad' : 'text-ok'}`}>
                 {formatQuantity(totals.priceMissing)}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-3 border-b border-line py-2.5">
+            <div className="flex items-center justify-between gap-3 border-b border-line py-1.5">
               <dt className="text-muted">{t.admin3.devis.missingQty}</dt>
               <dd id="bordereau-missing-qty" className={`num text-base font-extrabold ${totals.qtyMissing > 0 ? 'text-bad' : 'text-ok'}`}>
                 {formatQuantity(totals.qtyMissing)}
               </dd>
             </div>
-            <div className="grid gap-1 border-b border-line py-2.5">
+            <div className="grid gap-0.5 border-b border-line py-1.5">
               <dt className="text-muted">{totals.complete ? b.total : b.subtotal}</dt>
-              <dd id="bordereau-ht" className="num display text-2xl font-extrabold text-ink">
+              <dd id="bordereau-ht" className="num display text-xl font-extrabold text-ink">
                 {amount(totals.ht)}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-3 border-b border-line py-2.5">
+            <div className="flex items-center justify-between gap-3 border-b border-line py-1.5">
               <dt className="text-muted">
                 {b.vat} <span className="num">{formatPercent(vatRate)}</span>
               </dt>
@@ -455,13 +459,13 @@ export default function BordereauTable({
                 {totals.vat !== null ? amount(totals.vat) : '—'}
               </dd>
             </div>
-            <div className="grid gap-1 border-b border-line py-2.5">
+            <div className="grid gap-0.5 border-b border-line py-1.5">
               <dt className="text-muted">{b.ttc}</dt>
-              <dd id="bordereau-ttc" className="num display text-2xl font-extrabold text-gold">
+              <dd id="bordereau-ttc" className="num display text-xl font-extrabold text-gold">
                 {totals.ttc !== null ? amount(totals.ttc) : '—'}
               </dd>
             </div>
-            <div className="flex items-center justify-between gap-3 py-2.5">
+            <div className="flex items-center justify-between gap-3 py-1.5">
               <dt className="text-muted">{t.admin3.devis.devis}</dt>
               <dd className="font-bold text-ink">
                 {t.admin3.devis.version} <span className="num">{formatQuantity(versionNo ?? 1)}</span>
@@ -477,7 +481,7 @@ export default function BordereauTable({
               </span>
             )}
           </div>
-          <p className="mt-3 rounded-lg bg-gold-soft px-3 py-2.5 text-xs leading-5 text-warn">{t.admin3.devis.note}</p>
+          <p className="mt-2 rounded-lg bg-gold-soft px-3 py-2 text-xs leading-5 text-warn">{t.admin3.devis.note}</p>
         </aside>
       )}
     </section>

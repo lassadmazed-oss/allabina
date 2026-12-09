@@ -2739,7 +2739,7 @@ a.ak-more-item:hover {
 }
 @media (min-width: 1024px) {
   .ak-hero {
-    height: 180px;
+    height: 170px;
     margin: 0;
     border-radius: 22px;
   }
@@ -2867,7 +2867,7 @@ a.ak-more-item:hover {
   grid-template-columns: 5.5rem 1fr;
   gap: 10px;
   align-items: baseline;
-  padding: 6px 14px;
+  padding: 5px 14px;
   border-top: 1px solid var(--ak-line);
   font-size: 0.9rem;
 }

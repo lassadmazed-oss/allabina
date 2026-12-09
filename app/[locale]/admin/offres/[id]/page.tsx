@@ -61,7 +61,17 @@ export default async function OfferAdminPage({
   return (
     <>
       {/* compact (owner 08/12/2026): the state and its buttons first, the photo small beside the requests, the edit form folded */}
-      <PageHead title={locale === 'fr' ? offer.title_fr : offer.title_ar} sub={<span className="num">{ltr(offer.ref)}</span>} />
+      {/* the list this offer belongs to, named and one tap away (manager 09/12: the frame's line only names «الحرفاء»,
+          the offers list has no menu entry); a kicker link, not a second back arrow */}
+      <PageHead
+        kicker={
+          <Link id="offer-list" href={`/${locale}/admin/offres`} className="underline-offset-4 hover:underline">
+            {t.offers.adminTitle}
+          </Link>
+        }
+        title={locale === 'fr' ? offer.title_fr : offer.title_ar}
+        sub={<span className="num">{ltr(offer.ref)}</span>}
+      />
       <Notice ok={sp.ok} err={sp.err} t={t} />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">

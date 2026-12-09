@@ -136,9 +136,9 @@ export default async function MetrePage({
       </nav>
 
       {/* ── العنوان، المشروع، الحالة والنسخة ── */}
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <header className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="display text-3xl font-extrabold text-ink">{b.heading}</h1>
+          <h1 className="display text-2xl font-extrabold text-ink">{b.heading}</h1>
           <p id="metre-project" className="mt-1 text-sm">
             <span className="font-bold text-ink-soft">
               {facts.length > 0
@@ -176,12 +176,12 @@ export default async function MetrePage({
         // button on a sheet still being filled took the manager to a new empty «نهائي» sheet (manager's walk, 08/12)
         canFinal={has('estimates.prepare') && stepOf('approximatif')?.status === 'validated'}
       />
-      {metre.version_id && metre.kind === 'approximatif' && <p className="-mt-2 mb-4 text-xs text-muted">{m.estimative.estimativeNote}</p>}
+      {metre.version_id && metre.kind === 'approximatif' && <p className="-mt-1 mb-3 text-xs text-muted">{m.estimative.estimativeNote}</p>}
 
       {/* the next step at the top (manager's walk, 08/12): on a phone the sheet is ~15 000 px and its one button sits under
           the last line. Here: what's missing + «0 = not needed» (was hidden in each line's «…»), or the jump to «صادق» */}
       {draft && choice && (missingRow || (data.totals.complete && has('estimates.prepare'))) && (
-        <div id="metre-next" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gold-light/60 bg-gold-soft px-4 py-3 text-sm">
+        <div id="metre-next" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gold-light/60 bg-gold-soft px-4 py-3 text-sm">
           {missingRow ? (
             <>
               <p className="min-w-0 flex-1">
@@ -216,7 +216,7 @@ export default async function MetrePage({
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {/* نتيجة «استورد الكمّيات» فوق الجدول */}
       {sp.ok === 'metre_imported' && (sp.unknown || sp.noqty) && (
-        <div className="mb-4 grid gap-2">
+        <div className="mb-3 grid gap-2">
           {sp.n && (
             <Banner tone="ok">
               {m.imported} <span className="num">{ltr(sp.n)}</span>
@@ -264,7 +264,7 @@ export default async function MetrePage({
 
       {/* ميتري تصادق عليه قبل «حضّر الديفي» وما خرجش منو ديفي: الطريق القديم */}
       {metre.status === 'validated' && !version && has('estimates.prepare') && (
-        <div className="mt-5">
+        <div className="mt-3">
           <Card title={m.devis} hint={m.devisHint}>
             <form action={generateDevisAction}>
               <input type="hidden" name="locale" value={locale} />

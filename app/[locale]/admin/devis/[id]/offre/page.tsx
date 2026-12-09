@@ -2,7 +2,8 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ClientOfferPill } from '@/components/status'
-import { Banner, Card, Field, Flash, PageHeader, btnGhost, btnGold } from '@/components/ui'
+import { Banner, Card, Field, btnGold } from '@/components/ui'
+import { Notice, PageHead, btn } from '@/components/admin/kit'
 import { sendClientOfferAction } from '@/lib/actions/client-offers'
 import { requireStaff } from '@/lib/auth'
 import { versionTotals } from '@/lib/calc'
@@ -23,6 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /**
  * «ابعث العرض للحريف» — شاشة الملخّص قبل الإرسال («قبل ما تبعث حاجة، ملخّص بكلّ التفاصيل»):
  * من هو الحريف، أيّ مطلب، أيّ ديفي، المجموع، وماذا سيرى. لا شيء يُبعث قبل الزرّ.
+ * Compact (owner 08/12, admin part A): no lede, the amounts and the summary tight, the send form beside it on a wide screen.
  */
 export default async function SendOfferPage({
   params,
@@ -60,25 +62,24 @@ export default async function SendOfferPage({
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={o.sendTitle}
-        lede={o.sendLede}
         action={
-          <Link href={devis} className={btnGhost}>
+          <Link href={devis} className={btn('line', 'sm')}>
             {o.back}
           </Link>
         }
       />
-      <Flash err={sp.err} t={t} />
+      <Notice err={sp.err} t={t} />
 
       {!validated && (
-        <div className="mb-4">
+        <div className="mb-3">
           <Banner tone="bad">{t.err.offer_not_validated}</Banner>
         </div>
       )}
       {/* قبل ما يتبعث للحريف: سوم مؤقّت ولّا ناقص يمنع الإرسال (26/11/2026) */}
       {!pricesOk && (
-        <div id="offer-provisional" className="mb-4">
+        <div id="offer-provisional" className="mb-3">
           <Banner tone="bad">
             <span className="block font-semibold">{t.priceStatus.sendBlocked}</span>
             <span className="mt-1 block">
@@ -97,23 +98,27 @@ export default async function SendOfferPage({
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <Card title={o.title} className="border-gold-light/60">
           {/* النتيجة فوق: المبلغ الذي سيراه الحريف */}
-          <div className="mb-4 rounded-lg bg-gold-soft px-4 py-3">
-            <p className="text-xs font-semibold text-muted">{o.amount}</p>
-            <p id="offer-amount" className="num display text-2xl font-extrabold text-gold">
-              {formatMoney(totals.ht, locale)}
-              <AmountWords amount={totals.ht} locale={locale} />
-            </p>
-            {/* زوز أسوام (سيف، 28/11/2026): المجموع بالأداء تحت المجموع دون أداء */}
-            <p className="mt-2 text-xs font-semibold text-muted">{o.amountTTC}</p>
-            <p id="offer-amount-ttc" className="num display text-lg font-extrabold text-brand">
-              {formatMoney(totals.ttc, locale)}
-              <AmountWords amount={totals.ttc} locale={locale} />
-            </p>
+          <div className="mb-3 grid grid-cols-2 gap-x-4 rounded-lg bg-gold-soft px-4 py-2">
+            <div>
+              <p className="text-xs font-semibold text-muted">{o.amount}</p>
+              <p id="offer-amount" className="num display text-xl font-extrabold text-gold">
+                {formatMoney(totals.ht, locale)}
+                <AmountWords amount={totals.ht} locale={locale} />
+              </p>
+            </div>
+            {/* زوز أسوام (سيف، 28/11/2026): المجموع بالأداء جنب المجموع دون أداء (كان تحتو؛ compact 08/12) */}
+            <div>
+              <p className="text-xs font-semibold text-muted">{o.amountTTC}</p>
+              <p id="offer-amount-ttc" className="num display text-xl font-extrabold text-brand">
+                {formatMoney(totals.ttc, locale)}
+                <AmountWords amount={totals.ttc} locale={locale} />
+              </p>
+            </div>
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
             <div>
               <dt className="text-xs text-muted">{o.client}</dt>
               <dd className="font-semibold">
@@ -145,27 +150,27 @@ export default async function SendOfferPage({
             </div>
           </dl>
 
-          <p className="mt-4 text-xs leading-6 text-muted">{o.whatClientSees}</p>
-          <p className="mt-1">
+          <p className="mt-3 text-xs leading-5 text-muted">
+            {o.whatClientSees}{' '}
             <Link href={`${devis}/imprimer`} className="text-sm font-semibold text-brand underline underline-offset-4">
               {o.preview}
             </Link>
           </p>
 
           {open && (
-            <div className="mt-4">
+            <div className="mt-3">
               <Banner tone="warn">
                 {o.replaces} <span className="num font-bold">{ltr(open.ref)}</span> <ClientOfferPill status={open.status} t={t} />
               </Banner>
             </div>
           )}
           {!citizen.user_id && (
-            <div className="mt-4">
+            <div className="mt-3">
               <Banner tone="warn">{o.noAccount}</Banner>
             </div>
           )}
           {!citizen.email && (
-            <div id="offer-no-email" className="mt-4">
+            <div id="offer-no-email" className="mt-3">
               <Banner tone="warn">
                 {o.noEmail}{' '}
                 <Link href={`/${locale}/admin/citoyens/${request.citizen_id}`} className="font-semibold underline underline-offset-4">
@@ -203,7 +208,7 @@ export default async function SendOfferPage({
               <input id="offer-valid" name="valid_until" type="date" dir="ltr" min={todayIso()} className="ui-input" />
             </Field>
             <Field label={o.message} optional={t.common.optional} hint={o.messageHint}>
-              <textarea id="offer-message" name="message" rows={3} maxLength={OFFER_TEXT_MAX} className="ui-input" />
+              <textarea id="offer-message" name="message" rows={2} maxLength={OFFER_TEXT_MAX} className="ui-input" />
             </Field>
             <div>
               <button id="offer-send" type="submit" disabled={!validated || !pricesOk} className={btnGold}>

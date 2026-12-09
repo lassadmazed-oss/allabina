@@ -113,3 +113,59 @@
   flex: 999 1 18rem;
   min-width: 0;
 }
+
+/* the quantity sheet (components/BordereauTable.tsx) in its box: its header row stays on top */
+.ak-fit .bordereau-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-canvas);
+}
+
+/* …and on a phone each line is a short card (compact 09/12): the item on top with its «…», then unit · quantity · price ·
+   amount · state side by side, each under its small label (app/globals.css stacks them two by two, a card ~250 px tall) */
+@container (max-width: 47.99rem) {
+  .ak-fit .bordereau-grid tbody tr {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    gap: 0.3rem 0.5rem;
+    padding: 0.6rem 0.75rem;
+  }
+  .ak-fit .bordereau-grid td[data-cell='item'] {
+    grid-column: 1 / 5;
+    grid-row: 1;
+  }
+  .ak-fit .bordereau-grid td[data-cell='more'] {
+    grid-column: 5;
+    grid-row: 1;
+    align-self: start;
+  }
+  .ak-fit .bordereau-grid td[data-label] {
+    font-size: 0.85rem;
+  }
+  .ak-fit .bordereau-grid td[data-label]::before {
+    margin-bottom: 0.1rem;
+    font-size: 0.62rem;
+    line-height: 1.2;
+  }
+  .ak-fit .bordereau-grid td[data-label].text-lg {
+    font-size: 0.95rem;
+  }
+}
+
+/* an older table (.table-wrap, app/globals.css) in the box: its frame stops being a scroller so the header row sticks to
+   the box; a total row (tr[data-total], components/gestion.tsx BudgetTable) stays at the bottom while the lines scroll */
+.ak-fit .table-wrap {
+  overflow: visible;
+}
+.ak-fit .table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #faf9f5;
+}
+.ak-fit tr[data-total] > td {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--color-canvas);
+}

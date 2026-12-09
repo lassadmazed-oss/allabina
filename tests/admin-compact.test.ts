@@ -74,8 +74,10 @@ describe('batch 1: notifications, follow-up, requests', () => {
   it('one file: a lower photo and denser «شنوّة صار» lines', () => {
     const css = read('styles/v4/admin.css')
     expect(css).toMatch(/\.ak-hero \{[^}]*height: 170px;/)
-    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.ak-hero \{\s*height: 180px;/)
-    expect(css).toMatch(/\.ak-story li \{[^}]*padding: 6px 14px;/)
+    // 170px since batch 4 (a file with 5 story lines was 776 px on a laptop)
+    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.ak-hero \{\s*height: 170px;/)
+    // 5px since batch 4 (a file with 5 story lines was 819 px on a phone)
+    expect(css).toMatch(/\.ak-story li \{[^}]*padding: 5px 14px;/)
   })
 })
 
@@ -138,5 +140,74 @@ describe('batch 3: offer answers, offers, missions', () => {
     expect(src).toContain('defaultOpen={!!architect || !!project}')
     expect(src).toContain('<section id="new-mission">')
     expect(read('components/admin/areas/partners/PartnerFile.tsx')).toContain('missions?architecte=${partner.id}#new-mission')
+  })
+})
+
+describe('batch 4: a project’s budget', () => {
+  it('no lede; the kit head', () => {
+    for (const p of ['projets/[id]/budget']) {
+      const src = page(p)
+      expect(src, p).not.toContain('lede=')
+      expect(src, p).toContain('<PageHead')
+    }
+  })
+
+  it('budget: the state first (over line, adopt, the budget by lot), then everything else folded with its count', () => {
+    const src = page('projets/[id]/budget')
+    expect(src.indexOf('{t.budget.overBanner}')).toBeLessThan(src.indexOf('<div className="ak-folds mt-3">'))
+    expect(src.indexOf('<BudgetTable ')).toBeLessThan(src.indexOf('<div className="ak-folds mt-3">'))
+    expect(src).toContain('{t.expenses.title} (<span className="num">{expenses.length}</span>)')
+    expect(src).toContain('{t.budget.revisions} (<span className="num">{revisions.length}</span>)')
+    expect(src).toContain('<Fit min={240} label={t.expenses.title}>')
+    expect(src).toContain('<AdvancesCard fold ')
+  })
+
+  it('the floats fold opens by itself when a request waits; elsewhere the card is as it was', () => {
+    const card = read('components/SiteDay.tsx').slice(read('components/SiteDay.tsx').indexOf('export function AdvancesCard('))
+    expect(card).toContain('<details id="avances-fold" className="ak-fold" open={waiting.length > 0}>')
+    expect(card).toContain('<Card title={f.title} hint={f.hint} className="mt-5">')
+  })
+})
+
+describe('batch 4: one quote, the offer to the client, the quantity sheet', () => {
+  it('quote: kit head, no lede; the totals on one line (HT · TTC) with the table folded; the lines in their own box', () => {
+    const src = page('devis/[id]')
+    expect(src).not.toContain('lede=')
+    expect(src).toContain('<PageHead')
+    expect(src).toContain('<details id="devis-totals" className="ak-fold">')
+    expect(src).toContain('<Fit label={estimate.title}>')
+    // the next step stays on top, and the gold button may point at the folded offers: it opens by itself then
+    expect(src.indexOf('id="devis-next-offer"')).toBeLessThan(src.indexOf('<details id="devis-totals"'))
+    expect(src).toContain('<details id="offre" className="ak-fold scroll-mt-4" open={offerTargets.length > 1}>')
+  })
+
+  it('offer to the client: no lede, HT and TTC side by side', () => {
+    const src = page('devis/[id]/offre')
+    expect(src).not.toContain('lede=')
+    expect(src).toContain('<PageHead')
+    expect(src).toContain('grid grid-cols-2 gap-x-4 rounded-lg bg-gold-soft')
+  })
+
+  it('quantity sheet: its lines scroll in their own box with the header row on top', () => {
+    expect(read('components/BordereauTable.tsx')).toContain('<Fit min={240} label={b.title}>')
+    expect(read('styles/v4/admin-fit.css')).toMatch(/\.ak-fit \.bordereau-grid thead th \{[^}]*position: sticky;/)
+  })
+})
+
+describe('one offer names and links its list (manager 09/12: the frame line only says «الحرفاء»)', () => {
+  it('a kicker link to the offers list, not a second back arrow', () => {
+    const src = page('offres/[id]')
+    expect(src).toContain('<Link id="offer-list" href={`/${locale}/admin/offres`}')
+    expect(src).not.toContain('back={')
+  })
+})
+
+describe('batch 4: the budget’s lots in their own box', () => {
+  it('the header row on top and the total row at the bottom stay in view while the lots scroll', () => {
+    expect(page('projets/[id]/budget')).toContain('<Fit min={240} label={t.budget.title}>')
+    expect(read('components/gestion.tsx')).toContain("data-total={strong ? '' : undefined}")
+    const css = read('styles/v4/admin-fit.css')
+    expect(css).toMatch(/\.ak-fit \.table-wrap \{\s*overflow: visible;/)
+    expect(css).toMatch(/\.ak-fit tr\[data-total\] > td \{[^}]*position: sticky;[^}]*bottom: 0;/)
   })
 })

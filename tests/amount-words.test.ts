@@ -198,7 +198,9 @@ describe('وفي الإدارة، فضاء الشريك، الباكات وال�
   // مبالغ بلا حروف، وسببها: داخل جملة أو تسمية قائمة اختيار (لا سطر تحتها)، أو ثمن مشطوب
   const WITHOUT: Record<string, number> = {
     'app/[locale]/admin/achats/[id]/page.tsx': 1, // «كلفة النقل: …» داخل جملة
-    'app/[locale]/admin/projets/[id]/budget/page.tsx': 1, // تلميح البطاقة «المجموع: …»
+    'app/[locale]/admin/projets/[id]/budget/page.tsx': 1, // سطر الطيّة «المصاريف (n) · المجموع» (كان تلميح البطاقة)
+    // compact (08/12): the fold's one line «المجاميع · HT · TTC»; the table right under it says both in words
+    'app/[locale]/admin/devis/[id]/page.tsx': 2,
     'app/[locale]/admin/abonnements/page.tsx': 2, // تسمية الباك في قائمة اختيار: ثمن الشهر وثمن العام
     'app/[locale]/admin/factures/page.tsx': 6, // سبع بلاطات مبالغ يرسمها سطر واحد
     'components/PartnerPackCard.tsx': 2, // تسمية الباك في قائمة اختيار

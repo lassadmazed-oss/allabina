@@ -93,7 +93,7 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(page).toContain("const canAdopt = has('budgets.adopt')")
     expect(page).toContain("const canRevise = has('budgets.revise')")
     expect(page).toContain(') : canAdopt ? (\n            <form action={adoptBudgetAction}')
-    expect(page).toContain('{canRevise && adopted && (\n        <Card title={t.budget.reviseTitle}')
+    expect(page).toContain('{canRevise && adopted && (\n          <details id="budget-revise" className="ak-fold">\n            <summary>{t.budget.reviseTitle}</summary>')
     // من يرى الميزانية بلا اعتمادها يجد السطر الذي يقول إنّها لم تُعتمد بعد
     expect(page).toContain(') : (\n            <Empty>{t.budget.notAdopted}</Empty>')
   })

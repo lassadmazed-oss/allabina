@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation'
 import ExpenseForm from '@/components/ExpenseForm'
 import { BudgetTable, type BudgetTableRow } from '@/components/gestion'
 import { AdvancesCard } from '@/components/SiteDay'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { Banner, Card, Empty, Field, Pill, btnDanger, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { adoptBudgetAction, cancelExpenseAction, reviseBudgetAction } from '@/lib/actions/expenses'
 import { requireStaff } from '@/lib/auth'
 import { budgetTotals, taxTotals } from '@/lib/budget'
@@ -16,6 +18,7 @@ import { getAdvanceRequests, getAdvances, getFloats } from '@/lib/site-day-queri
 import { getMembers } from '@/lib/site-queries'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
+import '@/styles/v4/admin-fit.css'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).budget.title }
@@ -48,6 +51,9 @@ type Expense = {
 /**
  * ميزانية المشروع ومصاريفه (§7.3 · السيناريوهات 11 و12).
  * الأرقام من نظرة واحدة في القاعدة (project_budget_overview) وتعريفاتها في lib/budget.ts.
+ * Compact (owner 08/12, admin part A): the state first (over-budget line, adopt, the budget by lot); the rest folds behind
+ * one line with its count: expenses (with their total, the list scrolls in its own box), the tax table, revise, the
+ * revisions, the floats (open when a request waits).
  */
 export default async function ProjectBudgetPage({
   params,
@@ -122,20 +128,17 @@ export default async function ProjectBudgetPage({
 
   return (
     <>
-      <PageHeader
-        title={t.budget.title}
-        lede={`${project.ref} · ${project.name}`}
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={t.budget.title} sub={`${project.ref} · ${project.name}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {total.overLines > 0 && (
-        <div className="mb-4">
+        <div className="mb-3">
           <Banner tone="bad">{t.budget.overBanner}</Banner>
         </div>
       )}
 
       {!adopted && (
-        <Card title={t.budget.adoptTitle} hint={t.budget.adoptHint} className="mb-5 border-gold-light/60">
+        <Card title={t.budget.adoptTitle} hint={t.budget.adoptHint} className="mb-3 border-gold-light/60">
           {versions.length === 0 ? (
             <Empty>{t.budget.noValidated}</Empty>
           ) : canAdopt ? (
@@ -161,187 +164,212 @@ export default async function ProjectBudgetPage({
         </Card>
       )}
 
-      <Card hint={t.budget.definitions}>
-        {rows.length === 0 ? <Empty>{t.budget.notAdopted}</Empty> : <BudgetTable rows={tableRows} total={total} locale={locale} t={t} />}
-      </Card>
-
-      {rows.length > 0 && (
-        <Card title={t.expenses.taxTitle} hint={t.expenses.taxHint} className="mt-5">
-          <div className="table-wrap">
-            <table id="budget-tax">
-              <thead>
-                <tr>
-                  <th className="ui-th"></th>
-                  <th className="ui-th">{t.expenses.colHt}</th>
-                  <th className="ui-th">{t.expenses.colVat}</th>
-                  <th className="ui-th">{t.expenses.colTtc}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  [
-                    [t.budget.current, tax.current],
-                    [t.budget.committed, tax.committed],
-                    [t.budget.paid, tax.paid],
-                  ] as const
-                ).map(([label, x]) => (
-                  <tr key={label}>
-                    <td className={`${tdCls} font-semibold`}>{label}</td>
-                    <td className={`${tdCls} num`}>{formatMoney(x.ht, locale)}
-                    <AmountWords amount={x.ht} locale={locale} /></td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(x.vat, locale)}
-                    <AmountWords amount={x.vat} locale={locale} /></td>
-                    <td className={`${tdCls} num font-bold text-brand`}>{formatMoney(x.ttc, locale)}
-                    <AmountWords amount={x.ttc} locale={locale} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      {/* nothing adopted and no line yet: the adopt card above already says so */}
+      {rows.length > 0 ? (
+        <Card hint={t.budget.definitions}>
+          {/* compact: the lots scroll in their own box, the header row on top and the total row at the bottom stay in view */}
+          <Fit min={240} label={t.budget.title}>
+            <BudgetTable rows={tableRows} total={total} locale={locale} t={t} />
+          </Fit>
         </Card>
-      )}
+      ) : null}
 
-      {canRevise && adopted && (
-        <Card title={t.budget.reviseTitle} hint={t.budget.reviseHint} className="mt-5">
-          <form action={reviseBudgetAction} className="grid gap-3 sm:grid-cols-2 @2xl:grid-cols-[16rem_10rem_1fr_auto] lg:items-end">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="project_id" value={id} />
-            <Field label={t.estimates.lot}>
-              <select id="rev-lot" name="work_category_id" defaultValue="" className="ui-input">
-                <option value="">{t.budget.general}</option>
-                {lots
-                  .filter((l) => l.is_active || rows.some((r) => r.work_category_id === l.id))
-                  .map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {nameOf(locale, l)}
-                    </option>
-                  ))}
-              </select>
-            </Field>
-            <Field label={t.budget.newAmount}>
-              <input id="rev-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
-            </Field>
-            <Field label={t.budget.reason}>
-              <input id="rev-reason" name="reason" required minLength={3} maxLength={300} className="ui-input" />
-            </Field>
-            <button type="submit" className={btnPrimary}>
-              {t.budget.revise}
-            </button>
-          </form>
-        </Card>
-      )}
+      <div className="ak-folds mt-3">
+        <details id="budget-expenses" className="ak-fold">
+          <summary>
+            {t.expenses.title} (<span className="num">{expenses.length}</span>) · <span className="num">{formatMoney(spent, locale)}</span>
+          </summary>
+          <div>
+            {expenses.length === 0 ? (
+              <Empty>{t.expenses.empty}</Empty>
+            ) : (
+              <Fit min={240} label={t.expenses.title}>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th className="ui-th">{t.common.date}</th>
+                        <th className="ui-th">{t.expenses.label}</th>
+                        <th className="ui-th">{t.estimates.lot}</th>
+                        <th className="ui-th">{t.expenses.colHt}</th>
+                        <th className="ui-th">{t.expenses.colVat}</th>
+                        <th className="ui-th">{t.expenses.colTtc}</th>
+                        <th className="ui-th">{t.common.status}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {expenses.map((e) => (
+                        <tr key={e.id} className={e.cancelled_at ? 'text-muted line-through decoration-bad/40' : ''}>
+                          <td className={`${tdCls} text-xs`}>{formatDate(e.expense_date)}</td>
+                          <td className="ui-td">
+                            <span className="font-semibold">{e.label}</span>
+                            <span className="block text-xs text-muted">
+                              {ltr(e.ref)} · {(t.expenses.kinds as Record<string, string>)[e.kind] ?? e.kind}
+                              {e.payee ? ` · ${e.payee}` : ''}
+                            </span>
+                          </td>
+                          <td className={`${tdCls} text-muted`}>{lotName(e.work_category_id)}</td>
+                          <td className={`${tdCls} num`}>{formatMoney(amounts.get(e.id)?.ht ?? 0, locale)}
+                          <AmountWords amount={amounts.get(e.id)?.ht ?? 0} locale={locale} /></td>
+                          <td className={`${tdCls} num text-muted`}>{formatMoney(amounts.get(e.id)?.vat ?? 0, locale)}
+                          <AmountWords amount={amounts.get(e.id)?.vat ?? 0} locale={locale} /></td>
+                          <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}
+                          <AmountWords amount={Number(e.amount)} locale={locale} /></td>
+                          <td className={`${tdCls} no-underline`}>
+                            {e.cancelled_at ? (
+                              <span title={e.cancel_reason ?? ''}>
+                                <Pill tone="red">{t.expenses.cancelled}</Pill>
+                              </span>
+                            ) : e.payment_id ? (
+                              <Pill tone="blue">{t.expenses.fromPayment}</Pill>
+                            ) : canCancelMoney ? (
+                              <form action={cancelExpenseAction} className="flex items-center gap-1.5">
+                                <input type="hidden" name="locale" value={locale} />
+                                <input type="hidden" name="back" value={here} />
+                                <input type="hidden" name="expense_id" value={e.id} />
+                                <input name="reason" required minLength={3} aria-label={t.expenses.cancelReason} placeholder={t.expenses.cancelReason} className={`${inputCls} w-40`} />
+                                <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                                  {t.expenses.cancel}
+                                </button>
+                              </form>
+                            ) : (
+                              <Pill tone="gray">{t.expenses.direct}</Pill>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Fit>
+            )}
 
-      {revisions.length > 0 && (
-        <Card title={t.budget.revisions} className="mt-5">
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.common.date}</th>
-                  <th className="ui-th">{t.estimates.lot}</th>
-                  <th className="ui-th">{t.budget.current}</th>
-                  <th className="ui-th">{t.budget.reason}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {revisions.map((r) => (
-                  <tr key={r.id}>
-                    <td className={`${tdCls} text-xs`}>{formatDate(r.created_at)}</td>
-                    <td className="ui-td">{lotName(r.project_budgets?.work_category_id ?? null)}</td>
-                    <td className={`${tdCls} num`}>
-                      <span className="text-muted">{formatMoney(Number(r.previous_amount), locale)}
-                      <AmountWords amount={Number(r.previous_amount)} locale={locale} /></span> {locale === 'ar' ? '←' : '→'}{' '}
-                      <span className="font-semibold">{formatMoney(Number(r.new_amount), locale)}
-                      <AmountWords amount={Number(r.new_amount)} locale={locale} /></span>
-                    </td>
-                    <td className={`${tdCls} text-sm`}>
-                      {r.reason}
-                      {r.author && (
-                        <span className="block text-xs text-faint">
-                          {t.common.by} {r.author.full_name}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {canExpense && (
+              <details className="mt-4 border-t border-line pt-4" open={expenses.length === 0}>
+                <summary className="cursor-pointer text-sm font-semibold text-brand">{t.expenses.new}</summary>
+                <p className="mt-1 mb-3 text-xs leading-6 text-muted">{t.expenses.newHint}</p>
+                <ExpenseForm locale={locale} t={t} lots={lots} back={here} projectId={id} />
+              </details>
+            )}
           </div>
-        </Card>
-      )}
-
-      <Card title={t.expenses.title} hint={`${t.expenses.total}: ${formatMoney(spent, locale)}`} className="mt-5">
-        {expenses.length === 0 ? (
-          <Empty>{t.expenses.empty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.common.date}</th>
-                  <th className="ui-th">{t.expenses.label}</th>
-                  <th className="ui-th">{t.estimates.lot}</th>
-                  <th className="ui-th">{t.expenses.colHt}</th>
-                  <th className="ui-th">{t.expenses.colVat}</th>
-                  <th className="ui-th">{t.expenses.colTtc}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {expenses.map((e) => (
-                  <tr key={e.id} className={e.cancelled_at ? 'text-muted line-through decoration-bad/40' : ''}>
-                    <td className={`${tdCls} text-xs`}>{formatDate(e.expense_date)}</td>
-                    <td className="ui-td">
-                      <span className="font-semibold">{e.label}</span>
-                      <span className="block text-xs text-muted">
-                        {ltr(e.ref)} · {(t.expenses.kinds as Record<string, string>)[e.kind] ?? e.kind}
-                        {e.payee ? ` · ${e.payee}` : ''}
-                      </span>
-                    </td>
-                    <td className={`${tdCls} text-muted`}>{lotName(e.work_category_id)}</td>
-                    <td className={`${tdCls} num`}>{formatMoney(amounts.get(e.id)?.ht ?? 0, locale)}
-                    <AmountWords amount={amounts.get(e.id)?.ht ?? 0} locale={locale} /></td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(amounts.get(e.id)?.vat ?? 0, locale)}
-                    <AmountWords amount={amounts.get(e.id)?.vat ?? 0} locale={locale} /></td>
-                    <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(e.amount), locale)}
-                    <AmountWords amount={Number(e.amount)} locale={locale} /></td>
-                    <td className={`${tdCls} no-underline`}>
-                      {e.cancelled_at ? (
-                        <span title={e.cancel_reason ?? ''}>
-                          <Pill tone="red">{t.expenses.cancelled}</Pill>
-                        </span>
-                      ) : e.payment_id ? (
-                        <Pill tone="blue">{t.expenses.fromPayment}</Pill>
-                      ) : canCancelMoney ? (
-                        <form action={cancelExpenseAction} className="flex items-center gap-1.5">
-                          <input type="hidden" name="locale" value={locale} />
-                          <input type="hidden" name="back" value={here} />
-                          <input type="hidden" name="expense_id" value={e.id} />
-                          <input name="reason" required minLength={3} aria-label={t.expenses.cancelReason} placeholder={t.expenses.cancelReason} className={`${inputCls} w-40`} />
-                          <button type="submit" className={`${btnDanger} ${btnSmall}`}>
-                            {t.expenses.cancel}
-                          </button>
-                        </form>
-                      ) : (
-                        <Pill tone="gray">{t.expenses.direct}</Pill>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {canExpense && (
-          <details className="mt-4 border-t border-line pt-4" open={expenses.length === 0}>
-            <summary className="cursor-pointer text-sm font-semibold text-brand">{t.expenses.new}</summary>
-            <p className="mt-1 mb-3 text-xs leading-6 text-muted">{t.expenses.newHint}</p>
-            <ExpenseForm locale={locale} t={t} lots={lots} back={here} projectId={id} />
+        </details>
+        {rows.length > 0 && (
+          <details id="budget-tax-fold" className="ak-fold">
+            <summary>{t.expenses.taxTitle}</summary>
+            <div>
+              <p className="mb-2 text-xs leading-5 text-muted">{t.expenses.taxHint}</p>
+              <div className="table-wrap">
+                <table id="budget-tax">
+                  <thead>
+                    <tr>
+                      <th className="ui-th"></th>
+                      <th className="ui-th">{t.expenses.colHt}</th>
+                      <th className="ui-th">{t.expenses.colVat}</th>
+                      <th className="ui-th">{t.expenses.colTtc}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(
+                      [
+                        [t.budget.current, tax.current],
+                        [t.budget.committed, tax.committed],
+                        [t.budget.paid, tax.paid],
+                      ] as const
+                    ).map(([label, x]) => (
+                      <tr key={label}>
+                        <td className={`${tdCls} font-semibold`}>{label}</td>
+                        <td className={`${tdCls} num`}>{formatMoney(x.ht, locale)}
+                        <AmountWords amount={x.ht} locale={locale} /></td>
+                        <td className={`${tdCls} num text-muted`}>{formatMoney(x.vat, locale)}
+                        <AmountWords amount={x.vat} locale={locale} /></td>
+                        <td className={`${tdCls} num font-bold text-brand`}>{formatMoney(x.ttc, locale)}
+                        <AmountWords amount={x.ttc} locale={locale} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </details>
         )}
-      </Card>
-      <AdvancesCard projectId={id} advances={advances} floats={floats} members={team.filter((m) => m.status === 'active')} requests={advanceRequests} canGive={has('expenses.advance')} canCancel={canCancelMoney} today={tunisToday()} locale={locale} t={t} />
+        {canRevise && adopted && (
+          <details id="budget-revise" className="ak-fold">
+            <summary>{t.budget.reviseTitle}</summary>
+            <div>
+              <p className="mb-2 text-xs leading-5 text-muted">{t.budget.reviseHint}</p>
+              <form action={reviseBudgetAction} className="grid gap-3 sm:grid-cols-2 @2xl:grid-cols-[16rem_10rem_1fr_auto] lg:items-end">
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="project_id" value={id} />
+                <Field label={t.estimates.lot}>
+                  <select id="rev-lot" name="work_category_id" defaultValue="" className="ui-input">
+                    <option value="">{t.budget.general}</option>
+                    {lots
+                      .filter((l) => l.is_active || rows.some((r) => r.work_category_id === l.id))
+                      .map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {nameOf(locale, l)}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+                <Field label={t.budget.newAmount}>
+                  <input id="rev-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
+                </Field>
+                <Field label={t.budget.reason}>
+                  <input id="rev-reason" name="reason" required minLength={3} maxLength={300} className="ui-input" />
+                </Field>
+                <button type="submit" className={btnPrimary}>
+                  {t.budget.revise}
+                </button>
+              </form>
+            </div>
+          </details>
+        )}
+        {revisions.length > 0 && (
+          <details id="budget-revisions" className="ak-fold">
+            <summary>
+              {t.budget.revisions} (<span className="num">{revisions.length}</span>)
+            </summary>
+            <div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th className="ui-th">{t.common.date}</th>
+                      <th className="ui-th">{t.estimates.lot}</th>
+                      <th className="ui-th">{t.budget.current}</th>
+                      <th className="ui-th">{t.budget.reason}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {revisions.map((r) => (
+                      <tr key={r.id}>
+                        <td className={`${tdCls} text-xs`}>{formatDate(r.created_at)}</td>
+                        <td className="ui-td">{lotName(r.project_budgets?.work_category_id ?? null)}</td>
+                        <td className={`${tdCls} num`}>
+                          <span className="text-muted">{formatMoney(Number(r.previous_amount), locale)}
+                          <AmountWords amount={Number(r.previous_amount)} locale={locale} /></span> {locale === 'ar' ? '←' : '→'}{' '}
+                          <span className="font-semibold">{formatMoney(Number(r.new_amount), locale)}
+                          <AmountWords amount={Number(r.new_amount)} locale={locale} /></span>
+                        </td>
+                        <td className={`${tdCls} text-sm`}>
+                          {r.reason}
+                          {r.author && (
+                            <span className="block text-xs text-faint">
+                              {t.common.by} {r.author.full_name}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        )}
+        <AdvancesCard fold projectId={id} advances={advances} floats={floats} members={team.filter((m) => m.status === 'active')} requests={advanceRequests} canGive={has('expenses.advance')} canCancel={canCancelMoney} today={tunisToday()} locale={locale} t={t} />
+      </div>
     </>
   )
 }

@@ -88,7 +88,7 @@ describe('كلّ زرّ يظهر لمن يحمل عمليّته', () => {
   it('ميزانية المشروع: مصروف مباشر، إلغاء، وعهدة — ثلاث علامات', () => {
     expect(BUDGET_PAGE).toContain("const canExpense = has('expenses.direct')")
     expect(BUDGET_PAGE).toContain("const canCancelMoney = has('expenses.cancel')")
-    expect(BUDGET_PAGE).toContain(') : canCancelMoney ? (\n                        <form action={cancelExpenseAction}')
+    expect(BUDGET_PAGE).toContain(') : canCancelMoney ? (\n                              <form action={cancelExpenseAction}')
     expect(BUDGET_PAGE).toContain("canGive={has('expenses.advance')} canCancel={canCancelMoney}")
     const card = read('components/SiteDay.tsx')
     expect(card).toContain('{canCancel && !a.cancelled_at && (\n                  <form action={cancelSiteAdvanceAction}')

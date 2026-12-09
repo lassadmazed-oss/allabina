@@ -46,7 +46,7 @@ export function BudgetTable({ rows, total, locale, t }: { rows: BudgetTableRow[]
   const money = (n: number, cls = '') => <td className={`${tdCls} num ${cls}`}>{formatMoney(n, locale)}
   <AmountWords amount={n} locale={locale} /></td>
   const line = (label: React.ReactNode, s: BudgetStatus, key: string, strong = false, action?: React.ReactNode) => (
-    <tr key={key} className={strong ? 'bg-canvas font-bold' : ''}>
+    <tr key={key} className={strong ? 'bg-canvas font-bold' : ''} data-total={strong ? '' : undefined}>
       <td className="ui-td">
         <span className="flex flex-wrap items-center gap-2">
           {label}

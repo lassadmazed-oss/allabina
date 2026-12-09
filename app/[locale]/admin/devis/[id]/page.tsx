@@ -4,7 +4,9 @@ import { notFound, redirect } from 'next/navigation'
 import ClientOffersList from '@/components/ClientOffersList'
 import { ItemEditor, ItemView, TotalsTable } from '@/components/EstimateParts'
 import { EstimateStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import { Banner, Card, Empty, Field, btnDanger, btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import { Notice, PageHead, btn } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { addItemAction, decideEstimateAction, moveEstimateAction, newVersionAction, refreshItemPricesAction, saveEstimateParamsAction } from '@/lib/actions/estimates'
 import { requireStaff } from '@/lib/auth'
 import { versionTotals } from '@/lib/calc'
@@ -21,6 +23,7 @@ import { getCurrentEquipment, getLaborCategories } from '@/lib/project-queries'
 import { getAllUnits } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 import { suggestedRate } from '@/lib/work-items'
+import '@/styles/v4/admin-fit.css'
 
 // عنوان القسم، لا مرجع الديفي: العنوان يُحسب قبل فحص الصلاحية
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -43,6 +46,9 @@ type LibraryItem = {
 /**
  * إصدار ديفي: كمّياته المكتوبة باليد (§5.1)، بنوده حسب اللوط (§5.3–5.4)،
  * ومجاميعه (§5.5). المفتوح يُحضَّر هنا؛ المجمَّد يُقرأ فقط (§5.6).
+ * Compact (owner 08/12, admin part A; nothing removed): the status and its next step first, the totals as one line
+ * (HT · TTC) with their detail folded, the project, the offer to the client, the versions and «add a line» folded with
+ * their count, and the lines by lot in their own box that scrolls (the page is one screen, the box takes the rest).
  */
 export default async function EstimatePage({
   params,
@@ -143,25 +149,25 @@ export default async function EstimatePage({
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={estimate.title}
         // المرجع والإصدار مقطع واحد يُقرأ من اليسار، فلا ينقلب ترتيبهما وسط العربية
-        lede={`${ltr(`${estimate.ref} · v${version.version_no}`)} · ${project.name}`}
+        sub={`${ltr(`${estimate.ref} · v${version.version_no}`)} · ${project.name}`}
         action={
-          <div className="flex flex-wrap gap-2">
-            <Link href={`${here}/imprimer`} className={btnGold}>
-              {t.estimates.print}
-            </Link>
-            <Link href={`/${locale}/admin/projets/${project.id}?tab=etude`} className={btnGhost}>
+          <>
+            <Link href={`/${locale}/admin/projets/${project.id}?tab=etude`} className={btn('line', 'sm')}>
               {t.estimates.project}
             </Link>
-          </div>
+            <Link href={`${here}/imprimer`} className={btn('gold', 'sm')}>
+              {t.estimates.print}
+            </Link>
+          </>
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {/* ── الحالة وما يُفعل بها ── */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <EstimateStatusPill status={status} t={t} />
         <span className="text-xs text-muted">
           {t.estimates.preparedBy}: {version.creator?.full_name ?? '—'} · {formatDate(version.created_at)}
@@ -197,7 +203,7 @@ export default async function EstimatePage({
 
       {/* الاختيارات في نفس الديفي (26/11/2026): كم قطعة من «مشروعي» دخلت */}
       {choicesAdded > 0 && (
-        <div id="devis-choices-added" className="mb-4">
+        <div id="devis-choices-added" className="mb-3">
           <Banner tone="ok">
             <span className="num font-bold">{choicesAdded}</span> {t.choiceDevis.added}
           </Banner>
@@ -206,7 +212,7 @@ export default async function EstimatePage({
 
       {/* بنود الميتري برّا الأشغال المطلوبة (26/11/2026): ما دخلوش، ويتقال عددهم */}
       {outside > 0 && (
-        <div id="devis-outside-scope" className="mb-4">
+        <div id="devis-outside-scope" className="mb-3">
           <Banner tone="info">
             <span className="num font-bold">{outside}</span> {t.priceStatus.outsideScope}
           </Banner>
@@ -215,7 +221,7 @@ export default async function EstimatePage({
 
       {/* حالة الأسوام (26/11/2026): «إذا بند داخل في العرض مازال ناقص أو مؤقت، يتمنع الإرسال» */}
       {blocked > 0 && (
-        <div id="devis-provisional" className="mb-4">
+        <div id="devis-provisional" className="mb-3">
           <Banner tone="warn">
             <span className="block font-semibold">{t.priceStatus.bannerTitle}</span>
             <span className="mt-1 block">
@@ -235,7 +241,7 @@ export default async function EstimatePage({
         </div>
       )}
       {blocked === 0 && items.length > 0 && (
-        <p id="devis-prices-ok" className="mb-4 text-sm text-muted">
+        <p id="devis-prices-ok" className="mb-2 text-xs text-muted">
           {t.priceStatus.allConfirmed}
         </p>
       )}
@@ -337,10 +343,41 @@ export default async function EstimatePage({
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      {status === 'validated' && version.total !== null && Math.round(version.total * 1000) !== Math.round(totals.total * 1000) && (
+        <div className="mb-3">
+          <Banner tone="bad">{t.estimates.mismatch}</Banner>
+        </div>
+      )}
+
+      <div className="ak-folds mb-3">
+        {/* ── المجاميع: HT · TTC on the fold's line, the whole table inside ── */}
+        <details id="devis-totals" className="ak-fold">
+          <summary>
+            {t.estimates.totals} · {t.estimates.totalHT} <b className="num">{formatMoney(totals.ht, locale)}</b> · {t.estimates.totalTTC}{' '}
+            <b className="num">{formatMoney(totals.ttc, locale)}</b>
+          </summary>
+          <div>
+            <TotalsTable
+              totals={totals}
+              taxMode={version.tax_mode}
+              vatRate={version.vat_rate}
+              indirectRate={version.indirect_rate}
+              reserveRate={version.reserve_rate}
+              marginRate={version.margin_rate}
+              choiceMarginRate={version.choice_margin_rate}
+              areaM2={project.built_area_m2 ?? 0}
+              locale={locale}
+              t={t}
+            />
+          </div>
+        </details>
+
         {/* ── المشروع والإعدادات ── */}
-        <div className="grid content-start gap-4">
-          <Card>
+        <details id="devis-project" className="ak-fold">
+          <summary>
+            {t.estimates.project} · {project.name}
+          </summary>
+          <div>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
               {(
                 [
@@ -359,102 +396,175 @@ export default async function EstimatePage({
                 </div>
               ))}
             </dl>
-          </Card>
+            {editable && (
+              <details className="mt-3 border-t border-line pt-3">
+                <summary className="cursor-pointer text-sm font-semibold text-brand">{t.estimates.params}</summary>
+                <p className="mt-1 mb-3 text-xs leading-6 text-muted">{t.estimates.paramsHint}</p>
+                <form action={saveEstimateParamsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="version_id" value={id} />
+                  {/* «ديما أورتاكس في الدوفيات» (18/11/2026): لا اختيار — أسعار الديفي دون أداءات */}
+                  <input type="hidden" name="tax_mode" value="HT" />
+                  <Field label={t.estimates.vatRate} hint={t.estimates.vatRateHint}>
+                    <input id="p-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={String(version.vat_rate).replace('.', ',')} className="ui-input" />
+                  </Field>
+                  <Field label={t.estimates.indirectRate}>
+                    <input id="p-indirect" name="indirect_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.indirect_rate).replace('.', ',')} className="ui-input" />
+                  </Field>
+                  <Field label={t.estimates.reserveRate}>
+                    <input id="p-reserve" name="reserve_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.reserve_rate).replace('.', ',')} className="ui-input" />
+                  </Field>
+                  {/* ربح الشركة: نسبة الديفي كلّه، ونسبة على ما اختاره الحريف بنفسه */}
+                  <Field label={t.estimates.marginRate}>
+                    <input id="p-margin" name="margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.margin_rate).replace('.', ',')} className="ui-input" />
+                  </Field>
+                  <Field label={t.estimates.choiceMarginRate}>
+                    <input id="p-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.choice_margin_rate).replace('.', ',')} className="ui-input" />
+                  </Field>
+                  <div className="sm:col-span-2 lg:col-span-4">
+                    <Field label={t.projects.notes} optional={t.common.optional}>
+                      <input id="p-notes" name="notes" maxLength={500} defaultValue={version.notes ?? ''} className="ui-input" />
+                    </Field>
+                  </div>
+                  <div>
+                    <button type="submit" className={btnGhost}>
+                      {t.common.save}
+                    </button>
+                  </div>
+                </form>
+              </details>
+            )}
+          </div>
+        </details>
 
-          {editable && (
-            <details className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-              <summary className="display cursor-pointer text-base font-bold text-brand">{t.estimates.params}</summary>
-              <p className="mt-1 mb-4 text-xs leading-6 text-muted">{t.estimates.paramsHint}</p>
-              <form action={saveEstimateParamsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {/* ── عرض الأشغال للحريف: من إصدار مصادَق عليه، بعد شاشة ملخّص ── */}
+        {seeOffers && (version.status === 'validated' || offers.length > 0) && (
+          <details id="offre" className="ak-fold scroll-mt-4" open={offerTargets.length > 1}>
+            <summary>
+              {t.clientOffer.title} (<span className="num">{offers.length}</span>)
+            </summary>
+            <div>
+              {offers.length > 0 && (
+                <div className="mb-4">
+                  <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={canSendOffer} show="request" />
+                </div>
+              )}
+              {version.status === 'validated' &&
+                (linked.length === 0 ? (
+                  <p className="text-sm text-muted">{t.clientOffer.noRequest}</p>
+                ) : (
+                  <ul className="grid gap-2">
+                    {openRequests.map((r) => (
+                      <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span>
+                          <span className="num font-semibold">{ltr(r.ref)}</span>
+                          {r.citizens ? <span className="ms-2 text-ink-soft">{r.citizens.full_name}</span> : null}
+                        </span>
+                        {canSendOffer && (
+                          <Link href={`${here}/offre?demande=${r.id}`} className={btnGold}>
+                            {t.clientOffer.prepare}
+                          </Link>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+            </div>
+          </details>
+        )}
+        {/* ── الإصدارات ── */}
+        {siblings.length > 1 && (
+          <details id="devis-versions" className="ak-fold">
+            <summary>
+              {t.estimates.versions} (<span className="num">{siblings.length}</span>)
+            </summary>
+            <div>
+              <ul className="grid gap-1.5">
+                {siblings.map((s) => (
+                  <li key={s.id} className="flex flex-wrap items-center gap-3 text-sm">
+                    {s.id === id ? (
+                      <span className="num font-bold">{ltr(`v${s.version_no}`)}</span>
+                    ) : (
+                      <Link href={`/${locale}/admin/devis/${s.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
+                        {ltr(`v${s.version_no}`)}
+                      </Link>
+                    )}
+                    <EstimateStatusPill status={s.status} t={t} />
+                    <span className="text-xs text-muted">{formatDate(s.created_at)}</span>
+                    {s.total !== null && <span className="num text-xs text-muted">{formatMoney(s.total, locale)}
+                    <AmountWords amount={s.total} locale={locale} /></span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        )}
+        {editable && (
+          <details id="devis-add" className="ak-fold">
+            <summary>{t.estimates.addItem}</summary>
+            <div>
+              <p className="mb-3 text-xs leading-6 text-muted">{t.estimates.addItemHint}</p>
+              {library.length > 0 && (
+                <form action={addItemAction} className="mb-4 grid gap-3 border-b border-line pb-4 sm:grid-cols-[1fr_auto] sm:items-end">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="version_id" value={id} />
+                  <Field label={t.estimates.fromLibrary} hint={t.estimates.libraryHint}>
+                    <select id="ai-library" name="work_item_id" required defaultValue="" className="ui-input">
+                      <option value="" disabled>
+                        {t.estimates.pickItem}
+                      </option>
+                      {lots
+                        .filter((l) => l.is_active && library.some((w) => w.work_category_id === l.id))
+                        .map((l) => (
+                          <optgroup key={l.id} label={nameOf(locale, l)}>
+                            {library
+                              .filter((w) => w.work_category_id === l.id)
+                              .map((w) => {
+                                const price = suggestedRate(w)
+                                const unit = (t.rates.units as Record<string, string>)[w.unit] ?? w.unit
+                                return (
+                                  <option key={w.id} value={w.id}>
+                                    {`${nameOf(locale, w)} — ${unit}${price ? ` · ${String(price.rate).replace('.', ',')}` : ''}`}
+                                  </option>
+                                )
+                              })}
+                          </optgroup>
+                        ))}
+                    </select>
+                  </Field>
+                  <button type="submit" className={btnGold}>
+                    {t.estimates.addFromLibrary}
+                  </button>
+                </form>
+              )}
+              <form action={addItemAction} className="grid gap-3 @lg:grid-cols-[16rem_1fr_auto] sm:items-end">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="version_id" value={id} />
-                {/* «ديما أورتاكس في الدوفيات» (18/11/2026): لا اختيار — أسعار الديفي دون أداءات */}
-                <input type="hidden" name="tax_mode" value="HT" />
-                <Field label={t.estimates.vatRate} hint={t.estimates.vatRateHint}>
-                  <input id="p-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={String(version.vat_rate).replace('.', ',')} className="ui-input" />
+                <Field label={t.estimates.lot}>
+                  <select id="ai-lot" name="work_category_id" required defaultValue="" className="ui-input">
+                    <option value="" disabled>
+                      —
+                    </option>
+                    {lots
+                      .filter((l) => l.is_active)
+                      .map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {nameOf(locale, l)}
+                        </option>
+                      ))}
+                  </select>
                 </Field>
-                <Field label={t.estimates.indirectRate}>
-                  <input id="p-indirect" name="indirect_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.indirect_rate).replace('.', ',')} className="ui-input" />
+                <Field label={t.estimates.designation}>
+                  <input id="ai-designation" name="designation" required minLength={2} maxLength={200} className="ui-input" />
                 </Field>
-                <Field label={t.estimates.reserveRate}>
-                  <input id="p-reserve" name="reserve_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.reserve_rate).replace('.', ',')} className="ui-input" />
-                </Field>
-                {/* ربح الشركة: نسبة الديفي كلّه، ونسبة على ما اختاره الحريف بنفسه */}
-                <Field label={t.estimates.marginRate}>
-                  <input id="p-margin" name="margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.margin_rate).replace('.', ',')} className="ui-input" />
-                </Field>
-                <Field label={t.estimates.choiceMarginRate}>
-                  <input id="p-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" defaultValue={String(version.choice_margin_rate).replace('.', ',')} className="ui-input" />
-                </Field>
-                <div className="sm:col-span-2 lg:col-span-4">
-                  <Field label={t.projects.notes} optional={t.common.optional}>
-                    <input id="p-notes" name="notes" maxLength={500} defaultValue={version.notes ?? ''} className="ui-input" />
-                  </Field>
-                </div>
-                <div>
-                  <button type="submit" className={btnGhost}>
-                    {t.common.save}
-                  </button>
-                </div>
+                <button type="submit" className={btnPrimary}>
+                  {t.estimates.addItem}
+                </button>
               </form>
-            </details>
-          )}
-        </div>
-
-        {/* ── المجاميع ── */}
-        <Card title={t.estimates.totals} className="border-gold-light/60">
-          <TotalsTable
-            totals={totals}
-            taxMode={version.tax_mode}
-            vatRate={version.vat_rate}
-            indirectRate={version.indirect_rate}
-            reserveRate={version.reserve_rate}
-            marginRate={version.margin_rate}
-            choiceMarginRate={version.choice_margin_rate}
-            areaM2={project.built_area_m2 ?? 0}
-            locale={locale}
-            t={t}
-          />
-          {status === 'validated' && version.total !== null && Math.round(version.total * 1000) !== Math.round(totals.total * 1000) && (
-            <div className="mt-3">
-              <Banner tone="bad">{t.estimates.mismatch}</Banner>
             </div>
-          )}
-        </Card>
+          </details>
+        )}
       </div>
-
-      {/* ── عرض الأشغال للحريف: من إصدار مصادَق عليه، بعد شاشة ملخّص ── */}
-      {seeOffers && (version.status === 'validated' || offers.length > 0) && (
-        <div id="offre" className="mt-4 scroll-mt-4">
-          <Card title={t.clientOffer.title} hint={t.clientOffer.cardHint} className="border-gold-light/60">
-            {offers.length > 0 && (
-              <div className="mb-4">
-                <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={canSendOffer} show="request" />
-              </div>
-            )}
-            {version.status === 'validated' &&
-              (linked.length === 0 ? (
-                <p className="text-sm text-muted">{t.clientOffer.noRequest}</p>
-              ) : (
-                <ul className="grid gap-2">
-                  {openRequests.map((r) => (
-                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                      <span>
-                        <span className="num font-semibold">{ltr(r.ref)}</span>
-                        {r.citizens ? <span className="ms-2 text-ink-soft">{r.citizens.full_name}</span> : null}
-                      </span>
-                      {canSendOffer && (
-                        <Link href={`${here}/offre?demande=${r.id}`} className={btnGold}>
-                          {t.clientOffer.prepare}
-                        </Link>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ))}
-          </Card>
-        </div>
-      )}
 
       {/* ── البنود حسب اللوط ── */}
       {editable && (
@@ -465,121 +575,38 @@ export default async function EstimatePage({
         </datalist>
       )}
 
-      {items.length === 0 && (
-        <div className="mt-5">
-          <Empty>{t.estimates.emptyVersion}</Empty>
-        </div>
-      )}
+      <Fit label={estimate.title}>
+        {items.length === 0 && (
+          <div>
+            <Empty>{t.estimates.emptyVersion}</Empty>
+          </div>
+        )}
 
-      {usedLots.map((lot) => {
-        const lotItems = items.filter((i) => i.work_category_id === lot.id)
-        return (
-          <section key={lot.id} className="mt-6">
-            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-brand/15 pb-1">
-              <h3 className="display text-lg font-bold text-brand">{nameOf(locale, lot)}</h3>
-              <span className="num text-sm">
-                <span className="text-muted">{t.estimates.lotTotal}: </span>
-                <span className="font-bold">{formatMoney(totals.byLot[lot.id]?.total ?? 0, locale)}
-                <AmountWords amount={totals.byLot[lot.id]?.total ?? 0} locale={locale} /></span>
-              </span>
-            </div>
-            <ul className="grid min-w-0 gap-3">
-              {lotItems.map((item) =>
-                editable ? (
-                  <ItemEditor key={item.id} item={item} ctx={ctx} lots={lots} laborCategories={laborCategories} equipment={equipment} />
-                ) : (
-                  <ItemView key={item.id} item={item} ctx={ctx} />
-                )
-              )}
-            </ul>
-          </section>
-        )
-      })}
-
-      {editable && (
-        <Card title={t.estimates.addItem} hint={t.estimates.addItemHint} className="mt-6">
-          {library.length > 0 && (
-            <form action={addItemAction} className="mb-4 grid gap-3 border-b border-line pb-4 sm:grid-cols-[1fr_auto] sm:items-end">
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="version_id" value={id} />
-              <Field label={t.estimates.fromLibrary} hint={t.estimates.libraryHint}>
-                <select id="ai-library" name="work_item_id" required defaultValue="" className="ui-input">
-                  <option value="" disabled>
-                    {t.estimates.pickItem}
-                  </option>
-                  {lots
-                    .filter((l) => l.is_active && library.some((w) => w.work_category_id === l.id))
-                    .map((l) => (
-                      <optgroup key={l.id} label={nameOf(locale, l)}>
-                        {library
-                          .filter((w) => w.work_category_id === l.id)
-                          .map((w) => {
-                            const price = suggestedRate(w)
-                            const unit = (t.rates.units as Record<string, string>)[w.unit] ?? w.unit
-                            return (
-                              <option key={w.id} value={w.id}>
-                                {`${nameOf(locale, w)} — ${unit}${price ? ` · ${String(price.rate).replace('.', ',')}` : ''}`}
-                              </option>
-                            )
-                          })}
-                      </optgroup>
-                    ))}
-                </select>
-              </Field>
-              <button type="submit" className={btnGold}>
-                {t.estimates.addFromLibrary}
-              </button>
-            </form>
-          )}
-          <form action={addItemAction} className="grid gap-3 @lg:grid-cols-[16rem_1fr_auto] sm:items-end">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="version_id" value={id} />
-            <Field label={t.estimates.lot}>
-              <select id="ai-lot" name="work_category_id" required defaultValue="" className="ui-input">
-                <option value="" disabled>
-                  —
-                </option>
-                {lots
-                  .filter((l) => l.is_active)
-                  .map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {nameOf(locale, l)}
-                    </option>
-                  ))}
-              </select>
-            </Field>
-            <Field label={t.estimates.designation}>
-              <input id="ai-designation" name="designation" required minLength={2} maxLength={200} className="ui-input" />
-            </Field>
-            <button type="submit" className={btnPrimary}>
-              {t.estimates.addItem}
-            </button>
-          </form>
-        </Card>
-      )}
-
-      {/* ── الإصدارات ── */}
-      {siblings.length > 1 && (
-        <Card title={t.estimates.versions} className="mt-6">
-          <ul className="grid gap-1.5">
-            {siblings.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-3 text-sm">
-                {s.id === id ? (
-                  <span className="num font-bold">{ltr(`v${s.version_no}`)}</span>
-                ) : (
-                  <Link href={`/${locale}/admin/devis/${s.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                    {ltr(`v${s.version_no}`)}
-                  </Link>
+        {usedLots.map((lot) => {
+          const lotItems = items.filter((i) => i.work_category_id === lot.id)
+          return (
+            <section key={lot.id} className="mt-5 first:mt-0">
+              <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-brand/15 pb-1">
+                <h3 className="display text-lg font-bold text-brand">{nameOf(locale, lot)}</h3>
+                <span className="num text-sm">
+                  <span className="text-muted">{t.estimates.lotTotal}: </span>
+                  <span className="font-bold">{formatMoney(totals.byLot[lot.id]?.total ?? 0, locale)}
+                  <AmountWords amount={totals.byLot[lot.id]?.total ?? 0} locale={locale} /></span>
+                </span>
+              </div>
+              <ul className="grid min-w-0 gap-3">
+                {lotItems.map((item) =>
+                  editable ? (
+                    <ItemEditor key={item.id} item={item} ctx={ctx} lots={lots} laborCategories={laborCategories} equipment={equipment} />
+                  ) : (
+                    <ItemView key={item.id} item={item} ctx={ctx} />
+                  )
                 )}
-                <EstimateStatusPill status={s.status} t={t} />
-                <span className="text-xs text-muted">{formatDate(s.created_at)}</span>
-                {s.total !== null && <span className="num text-xs text-muted">{formatMoney(s.total, locale)}
-                <AmountWords amount={s.total} locale={locale} /></span>}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+              </ul>
+            </section>
+          )
+        })}
+      </Fit>
     </>
   )
 }
