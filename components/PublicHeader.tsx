@@ -164,6 +164,10 @@ export default async function PublicHeader({
                 </div>
                 {/* السلّة في التليفون (تحت 1100px الكبسولة تتخبّى): بعددها حذا «ابدأ مشروعك» — قطعة ناقصة في رأس التصميم */}
                 <DsBasket locale={locale} initial={initial} label={t.nav.basket} className="ds-basket-phone" />
+                {/* اللغة في التليفون (صاحب المشروع 09/12/2026: «زرّ اللغة لازم يبان في رأس التليفون»): تحت 1100px الكبسولة تتخبّى واللغة معاها */}
+                <LangLink href={`/${other}${path}`} other={other} className="ds-lang-phone">
+                  {other === 'fr' ? 'FR' : 'عربي'}
+                </LangLink>
                 <Link className="nav-cta magnetic" href={to('/commencer/maison')}>
                   <span>{L('ابدأ مشروعك', t.journey.title)}</span>
                   <span className="arrow-swap" aria-hidden="true">

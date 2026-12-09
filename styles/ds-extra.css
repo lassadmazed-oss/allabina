@@ -99,6 +99,23 @@ body:has(.ds-chrome) { background: #F7F5EF; }
   :where(.ds) .ds-basket-phone .i { width: 18px; height: 18px; color: var(--yellow); }
 }
 
+/* اللغة في التليفون (صاحب المشروع 09/12/2026): نفس دائرة الزجاج متاع القائمة، حذا «ابدأ مشروعك» */
+:where(.ds) .ds-lang-phone { display: none; }
+@media (max-width: 1100px) {
+  :where(.ds) .ds-lang-phone {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px;
+    border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: #fff;
+    text-decoration: none; font-family: var(--font-head); font-weight: 600; font-size: 12.5px; letter-spacing: .08em;
+  }
+}
+@media (min-width: 1101px) and (max-width: 1300px) {
+  [dir='ltr'] :where(.ds) .ds-lang-phone {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px;
+    border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: #fff;
+    text-decoration: none; font-family: var(--font-head); font-weight: 600; font-size: 12.5px; letter-spacing: .08em;
+  }
+}
+
 /* 44 px للصبع (قاعدة 04/12/2026) — في الشاشات باللمس برك، باش الحاسوب يقعد كيما التصميم بالضبط:
    روابط أعمدة الأسفل والقانونية، اسم اللَّبنة في الرأس، وكبسولة الرأس (التليفون، السلّة، اللغة، الدخول) في التابلات بالعرض */
 @media (pointer: coarse) {
