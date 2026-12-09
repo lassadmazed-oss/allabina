@@ -93,4 +93,8 @@
   :where(.ds-c-auth) .ax--one .ax-h { font-size: 23px; }
   :where(.ds-c-auth) .ax--one .ax-foot { flex-direction: column; gap: 2px; }
   :where(.ds-c-auth) .ax--one .ax-foot .ax-tile--s { width: 24px; height: 24px; }
+  /* «Ajouter un e-mail» on one line («Ajouter un e- / mail» before), its grey hint under it (manager 09/12/2026) */
+  :where(.ds-c-auth) .ax--one .ax-more { flex-wrap: wrap; row-gap: 0; white-space: nowrap; }
+  :where(.ds-c-auth) .ax--one .ax-more > span { margin-block: -3px; }
+  :where(.ds-c-auth) .ax--one .ax-more small { flex-basis: 100%; margin-inline-start: 32px; white-space: normal; }
 }

@@ -22,6 +22,12 @@ describe('the auth card: same look, less air', () => {
     expect(CSS).toContain('min-height: 100vh; min-height: 100dvh; padding: 12px 16px;')
     expect(CSS).toContain(':where(.ds-c-auth) .ax.ax--one { justify-content: flex-start; padding: 6px 10px 8px; }')
   })
+  it('on a phone, «Ajouter un e-mail» stays on one line and its hint goes under it', () => {
+    expect(CSS).toContain(':where(.ds-c-auth) .ax--one .ax-more { flex-wrap: wrap; row-gap: 0; white-space: nowrap; }')
+    // the «+» disc (24px) hangs over the label's line instead of making it taller
+    expect(CSS).toContain(':where(.ds-c-auth) .ax--one .ax-more > span { margin-block: -3px; }')
+    expect(CSS).toContain(':where(.ds-c-auth) .ax--one .ax-more small { flex-basis: 100%; margin-inline-start: 32px; white-space: normal; }')
+  })
   it('on a computer, help and the pros’ link share one line under the card', () => {
     expect(CSS).toMatch(/\.ax--one \.ax-foot \{\n\s+width: 100%; max-width: 600px;/)
   })
