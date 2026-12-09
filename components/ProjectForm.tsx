@@ -1,4 +1,5 @@
 import { Field, btnPrimary } from '@/components/ui'
+import '@/styles/v4/admin-fit.css'
 import { saveProjectAction } from '@/lib/actions/projects'
 import { displayPhone } from '@/lib/citizens'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -40,7 +41,7 @@ export type ProjectValues = {
 const inField = (value: number | null | undefined): string => (value === null || value === undefined ? '' : String(value).replace('.', ','))
 
 const group = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'
-const legend = 'display mb-3 text-sm font-bold text-brand'
+const legend = 'display mb-2 text-sm font-bold text-brand'
 
 /**
  * بطاقة المشروع (24/11/2026) — نفس النموذج للإنشاء والتعديل، بترتيب السؤال: شنوّا الخدمة ووين، لشكون،
@@ -73,11 +74,15 @@ export default function ProjectForm({
   defaultVat?: number
 }) {
   const p = t.projects
-  // مشروعٌ كُتبت تفاصيل بنائه تُفتح له مطويّتها
-  const hasBuilding = [values.built_area_m2, values.floors, values.dwellings, values.finishing_level_code, values.land_reference].some((v) => v !== null && v !== undefined && v !== '')
+  // كلّ مطويّة تقول كم خانة مكتوبة فيها (admin compact، 09/12/2026: «سطر واحد بعدده»، حتّى في التعديل)
+  const filled = (...list: unknown[]) => list.filter((v) => v !== null && v !== undefined && v !== '').length
+  const building = filled(values.built_area_m2, values.floors, values.dwellings, values.finishing_level_code, values.land_reference)
+  const contracted = filled(values.contract_amount, values.contract_signed_on, values.contract_ref)
+  const planned = filled(values.planned_start, values.planned_end)
+  const count = (n: number) => (n > 0 ? <span className="num ms-1 text-muted">({n})</span> : null)
 
   return (
-    <form action={saveProjectAction} className="grid gap-6">
+    <form action={saveProjectAction} className="grid gap-3">
       <input type="hidden" name="locale" value={locale} />
       {values.id && <input type="hidden" name="id" value={values.id} />}
 
@@ -132,100 +137,112 @@ export default function ProjectForm({
         </div>
       </section>
 
-      {contract && (
-      <section id="prj-contract">
-        <h2 className={legend}>{p.cardContract}</h2>
-        <div className={group}>
-          <Field label={p.contractAmount} optional={t.common.optional} hint={p.contractAmountHint}>
-            <input id="prj-amount" name="contract_amount" inputMode="decimal" dir="ltr" maxLength={20} defaultValue={inField(values.contract_amount)} className="ui-input" />
-          </Field>
-          <Field label={t.expenses.basis}>
-            <select id="prj-tax" name="contract_tax_mode" defaultValue={values.contract_tax_mode ?? 'HT'} className="ui-input">
-              {CONTRACT_MODES.map((mode) => (
-                <option key={mode} value={mode}>
-                  {p.contractModes[mode]}
+      {/* the contract, the calendar and the building details: one row each, side by side, with how many fields are written
+          (admin compact, 09/12/2026); the calendar opens by itself when its lead is missing (a required field never hides) */}
+      <div className="ak-folds grid-flow-dense grid-cols-2 items-start sm:grid-cols-3">
+        {contract && (
+          <details id="prj-contract" className="ak-fold open:col-span-full">
+            <summary>
+              {p.cardContract}
+              {count(contracted)}
+            </summary>
+            <div className={group}>
+              <Field label={p.contractAmount} optional={t.common.optional} hint={p.contractAmountHint}>
+                <input id="prj-amount" name="contract_amount" inputMode="decimal" dir="ltr" maxLength={20} defaultValue={inField(values.contract_amount)} className="ui-input" />
+              </Field>
+              <Field label={t.expenses.basis}>
+                <select id="prj-tax" name="contract_tax_mode" defaultValue={values.contract_tax_mode ?? 'HT'} className="ui-input">
+                  {CONTRACT_MODES.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {p.contractModes[mode]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t.expenses.vatRate}>
+                <input id="prj-vat" name="contract_vat_rate" inputMode="decimal" dir="ltr" maxLength={6} defaultValue={inField(values.contract_vat_rate ?? defaultVat)} className="ui-input" />
+              </Field>
+              <Field label={p.contractSignedOn} optional={t.common.optional}>
+                <input id="prj-signed" name="contract_signed_on" type="date" dir="ltr" defaultValue={values.contract_signed_on ?? ''} className="ui-input" />
+              </Field>
+              <Field label={p.contractRef} optional={t.common.optional}>
+                <input id="prj-contract-ref" name="contract_ref" dir="ltr" maxLength={60} defaultValue={values.contract_ref ?? ''} className="ui-input" />
+              </Field>
+            </div>
+          </details>
+        )}
+        <details id="prj-calendar" className="ak-fold open:col-span-full" open={!values.technical_lead_id}>
+          <summary>
+            {p.cardCalendar}
+            {count(planned)}
+          </summary>
+          <div className={group}>
+            {/* §7.1: الرزنامة */}
+            <Field label={p.plannedStart} optional={t.common.optional}>
+              <input id="prj-start" name="planned_start" type="date" dir="ltr" defaultValue={values.planned_start ?? ''} className="ui-input" />
+            </Field>
+            <Field label={p.plannedEnd} optional={t.common.optional}>
+              <input id="prj-end" name="planned_end" type="date" dir="ltr" defaultValue={values.planned_end ?? ''} className="ui-input" />
+            </Field>
+            <Field label={p.lead}>
+              <select id="prj-lead" name="technical_lead_id" required defaultValue={values.technical_lead_id ?? ''} className="ui-input">
+                <option value="" disabled>
+                  —
                 </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t.expenses.vatRate}>
-            <input id="prj-vat" name="contract_vat_rate" inputMode="decimal" dir="ltr" maxLength={6} defaultValue={inField(values.contract_vat_rate ?? defaultVat)} className="ui-input" />
-          </Field>
-          <Field label={p.contractSignedOn} optional={t.common.optional}>
-            <input id="prj-signed" name="contract_signed_on" type="date" dir="ltr" defaultValue={values.contract_signed_on ?? ''} className="ui-input" />
-          </Field>
-          <Field label={p.contractRef} optional={t.common.optional}>
-            <input id="prj-contract-ref" name="contract_ref" dir="ltr" maxLength={60} defaultValue={values.contract_ref ?? ''} className="ui-input" />
-          </Field>
-        </div>
-      </section>
-      )}
-
-      <section>
-        <h2 className={legend}>{p.cardCalendar}</h2>
-        <div className={group}>
-          {/* §7.1: الرزنامة */}
-          <Field label={p.plannedStart} optional={t.common.optional}>
-            <input id="prj-start" name="planned_start" type="date" dir="ltr" defaultValue={values.planned_start ?? ''} className="ui-input" />
-          </Field>
-          <Field label={p.plannedEnd} optional={t.common.optional}>
-            <input id="prj-end" name="planned_end" type="date" dir="ltr" defaultValue={values.planned_end ?? ''} className="ui-input" />
-          </Field>
-          <Field label={p.lead}>
-            <select id="prj-lead" name="technical_lead_id" required defaultValue={values.technical_lead_id ?? ''} className="ui-input">
-              <option value="" disabled>
-                —
-              </option>
-              {staff.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.full_name}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-      </section>
-
-      <details id="prj-building" open={hasBuilding} className="rounded-lg border border-line bg-canvas p-3">
-        <summary className="cursor-pointer text-sm font-bold text-brand">
-          {p.cardBuilding} <span className="ms-1 text-xs font-normal text-muted">{p.cardBuildingHint}</span>
-        </summary>
-        <div className={`${group} mt-3`}>
-          <Field label={p.area} optional={t.common.optional} hint={p.areaHint}>
-            <input id="prj-area" name="built_area_m2" inputMode="decimal" dir="ltr" maxLength={12} defaultValue={inField(values.built_area_m2)} className="ui-input" />
-          </Field>
-          <Field label={p.floors} optional={t.common.optional} hint={p.floorsHint}>
-            <input id="prj-floors" name="floors" type="number" min={1} max={60} dir="ltr" defaultValue={values.floors ?? ''} className="ui-input" />
-          </Field>
-          <Field label={p.dwellings} optional={t.common.optional}>
-            <input id="prj-dwellings" name="dwellings" type="number" min={1} max={5000} dir="ltr" defaultValue={values.dwellings ?? ''} className="ui-input" />
-          </Field>
-          <Field label={p.level} optional={t.common.optional}>
-            <select id="prj-level" name="finishing_level_code" defaultValue={values.finishing_level_code ?? ''} className="ui-input">
-              <option value="">—</option>
-              {levels.map((x) => (
-                <option key={x.code} value={x.code}>
-                  {nameOf(locale, x)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {methods && methods.length > 0 && (
-            <Field label={t.build.label}>
-              <select id="prj-method" name="construction_method" defaultValue={values.construction_method ?? 'traditionnel'} className="ui-input">
-                {methods.map((x) => (
-                  <option key={x.code} value={x.code}>
-                    {nameOf(locale, x)}
+                {staff.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.full_name}
                   </option>
                 ))}
               </select>
             </Field>
-          )}
-          <Field label={p.land} optional={t.common.optional} hint={p.landHint}>
-            <input id="prj-land" name="land_reference" maxLength={160} defaultValue={values.land_reference ?? ''} className="ui-input" />
-          </Field>
-        </div>
-      </details>
+          </div>
+        </details>
+        <details id="prj-building" className="ak-fold open:col-span-full">
+          <summary>
+            {p.cardBuilding}
+            {count(building)}
+          </summary>
+          <div>
+            <p className="mb-3 text-xs text-muted">{p.cardBuildingHint}</p>
+            <div className={group}>
+              <Field label={p.area} optional={t.common.optional} hint={p.areaHint}>
+                <input id="prj-area" name="built_area_m2" inputMode="decimal" dir="ltr" maxLength={12} defaultValue={inField(values.built_area_m2)} className="ui-input" />
+              </Field>
+              <Field label={p.floors} optional={t.common.optional} hint={p.floorsHint}>
+                <input id="prj-floors" name="floors" type="number" min={1} max={60} dir="ltr" defaultValue={values.floors ?? ''} className="ui-input" />
+              </Field>
+              <Field label={p.dwellings} optional={t.common.optional}>
+                <input id="prj-dwellings" name="dwellings" type="number" min={1} max={5000} dir="ltr" defaultValue={values.dwellings ?? ''} className="ui-input" />
+              </Field>
+              <Field label={p.level} optional={t.common.optional}>
+                <select id="prj-level" name="finishing_level_code" defaultValue={values.finishing_level_code ?? ''} className="ui-input">
+                  <option value="">—</option>
+                  {levels.map((x) => (
+                    <option key={x.code} value={x.code}>
+                      {nameOf(locale, x)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {methods && methods.length > 0 && (
+                <Field label={t.build.label}>
+                  <select id="prj-method" name="construction_method" defaultValue={values.construction_method ?? 'traditionnel'} className="ui-input">
+                    {methods.map((x) => (
+                      <option key={x.code} value={x.code}>
+                        {nameOf(locale, x)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <Field label={p.land} optional={t.common.optional} hint={p.landHint}>
+                <input id="prj-land" name="land_reference" maxLength={160} defaultValue={values.land_reference ?? ''} className="ui-input" />
+              </Field>
+            </div>
+          </div>
+        </details>
+      </div>
 
       {/* الأشغال المطلوبة (26/11/2026): «مطلب الأشغال الكبرى ما يخرجش فيه تشطيب» — الديفي ياخو كان لوطاتها */}
       <fieldset id="prj-scope" className="grid gap-2">

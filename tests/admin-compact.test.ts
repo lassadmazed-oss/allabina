@@ -305,3 +305,27 @@ describe('batch 7: the worker and the task', () => {
   })
 })
 
+
+describe('admin compact, batch 9 (09/12/2026): the project form, the bin, the cash given', () => {
+  it('the project form: contract, calendar and building are one row of folds with a count; a missing lead opens the calendar', () => {
+    const form = read('components/ProjectForm.tsx')
+    expect(form).toContain('<div className="ak-folds grid-flow-dense grid-cols-2 items-start sm:grid-cols-3">')
+    expect(form).toContain('<details id="prj-calendar" className="ak-fold open:col-span-full" open={!values.technical_lead_id}>')
+    for (const n of ['{count(contracted)}', '{count(planned)}', '{count(building)}']) expect(form, n).toContain(n)
+    // the only required field inside a fold is the lead, and its fold opens when it is empty
+    const folds = form.slice(form.indexOf('<div className="ak-folds'), form.indexOf('{/* الأشغال المطلوبة'))
+    expect(folds.match(/ required/g)).toHaveLength(1)
+    expect(folds).toContain('name="technical_lead_id" required')
+  })
+  it('the bin: each part one line with its count, open when it holds something, its list in its own box', () => {
+    const bin = read('app/[locale]/admin/corbeille/page.tsx')
+    expect(bin).toContain('<PageHead title={x.title} />')
+    expect(bin).toContain('<details id={id} className="ak-fold open:col-span-full" open={n > 0}>')
+    expect(bin.match(/<Fit min=\{200\}/g)).toHaveLength(3)
+  })
+  it('the cash given: the form on one row on a computer, the holders in their own box', () => {
+    const give = read('app/[locale]/admin/projets/[id]/ahda/page.tsx')
+    expect(give).toContain('className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">')
+    expect(give).toContain('<Fit min={200} label={f.holdersNow}>')
+  })
+})

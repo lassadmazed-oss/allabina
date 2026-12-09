@@ -1,7 +1,10 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { Banner, Card, Empty, Field, Flash, btnPrimary, inputCls } from '@/components/ui'
+import '@/styles/v4/admin-fit.css'
 import { addSiteAdvanceAction } from '@/lib/actions/site-money'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, ltr, parseDecimal } from '@/lib/format'
@@ -69,7 +72,7 @@ export default async function GiveFloatPage({
 
   return (
     <>
-      <PageHeader title={f.giveTitle} lede={`${project.ref as string} · ${project.name as string}`} />
+      <PageHead title={f.giveTitle} sub={`${project.ref as string} · ${project.name as string}`} />
       <Flash ok={sp.ok} err={sp.err} t={t} />
 
       {!open ? (
@@ -83,22 +86,26 @@ export default async function GiveFloatPage({
         </Card>
       ) : (
         <Card hint={f.giveLede}>
-          <form id="aati-form" action={addSiteAdvanceAction} className="grid gap-4 sm:grid-cols-2">
+          <form id="aati-form" action={addSiteAdvanceAction} className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="project_id" value={id} />
             <input type="hidden" name="from" value="ahda" />
-            <Field label={f.who}>
-              <select id="aati-user" name="user_id" required defaultValue={chosen} className="ui-input min-h-11">
-                {team.map((m) => (
-                  <option key={m.user_id} value={m.user_id}>
-                    {m.full_name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={f.amount}>
-              <input id="aati-amount" name="amount" required inputMode="decimal" dir="ltr" autoComplete="off" defaultValue={prefill} className={`${inputCls} num min-h-12 text-lg`} />
-            </Field>
+            <div className="col-span-2 sm:col-span-1">
+              <Field label={f.who}>
+                <select id="aati-user" name="user_id" required defaultValue={chosen} className="ui-input min-h-11">
+                  {team.map((m) => (
+                    <option key={m.user_id} value={m.user_id}>
+                      {m.full_name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <Field label={f.amount}>
+                <input id="aati-amount" name="amount" required inputMode="decimal" dir="ltr" autoComplete="off" defaultValue={prefill} className={`${inputCls} num min-h-12 text-lg`} />
+              </Field>
+            </div>
             <Field label={f.date}>
               <input id="aati-date" name="given_on" type="date" dir="ltr" required max={today} defaultValue={today} className="ui-input min-h-11" />
             </Field>
@@ -111,12 +118,12 @@ export default async function GiveFloatPage({
                 ))}
               </select>
             </Field>
-            <div className="sm:col-span-2">
+            <div className="col-span-2 @4xl:col-span-3">
               <Field label={f.note} optional={t.common.optional}>
                 <input id="aati-note" name="note" maxLength={300} className="ui-input" />
               </Field>
             </div>
-            <div>
+            <div className="col-span-2 sm:col-span-1 @4xl:self-end">
               <button type="submit" className={`${btnPrimary} min-h-12 w-full text-base sm:w-auto sm:px-8`}>
                 {f.give}
               </button>
@@ -126,7 +133,7 @@ export default async function GiveFloatPage({
       )}
 
       {waiting.length > 0 && (
-        <Card title={f.requestsTitle} hint={f.requestsHint} className="mt-5">
+        <Card title={f.requestsTitle} hint={f.requestsHint} className="mt-3">
           <ul id="aati-requests" className="grid gap-2">
             {waiting.map((r) => (
               <li key={r.id}>
@@ -144,40 +151,44 @@ export default async function GiveFloatPage({
         </Card>
       )}
 
-      <Card title={f.holdersNow} className="mt-5">
+      <Card title={f.holdersNow} className="mt-3">
         {holders.length === 0 ? (
           <Empty>{f.none}</Empty>
         ) : (
-          <ul id="aati-holders" className="grid gap-3">
-            {holders.map(([userId, s]) => (
-              <li key={userId} className={`rounded-lg border p-3 ${s.left < 0 ? 'border-warn/40 bg-warn-soft' : 'border-line'}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link href={`/${locale}/admin/kashf?chantier=${id}&personne=u:${userId}`} className="text-base font-bold text-brand underline-offset-4 hover:underline">
-                    {nameOf(userId)}
-                  </Link>
-                  <span className="text-end">
-                    <span className="block text-xs text-muted">{s.left < 0 ? f.over : f.left}</span>
-                    <span className={`num display text-xl font-extrabold ${s.left < 0 ? 'text-warn' : 'text-brand'}`}>{money(Math.abs(s.left))}</span>
-                  </span>
-                </div>
-                <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                  <div>
-                    <dt className="text-xs text-muted">{f.given}</dt>
-                    <dd className="num font-semibold text-ink">{money(s.given)}</dd>
+          <Fit min={200} label={f.holdersNow}>
+            <ul id="aati-holders" className="grid gap-3 @4xl:grid-cols-2">
+              {holders.map(([userId, s]) => (
+                <li key={userId} className={`rounded-lg border p-3 ${s.left < 0 ? 'border-warn/40 bg-warn-soft' : 'border-line'}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link href={`/${locale}/admin/kashf?chantier=${id}&personne=u:${userId}`} className="text-base font-bold text-brand underline-offset-4 hover:underline">
+                      {nameOf(userId)}
+                    </Link>
+                    <span className="text-end">
+                      <span className="block text-xs text-muted">{s.left < 0 ? f.over : f.left}</span>
+                      <span className={`num display text-xl font-extrabold ${s.left < 0 ? 'text-warn' : 'text-brand'}`}>{money(Math.abs(s.left))}</span>
+                    </span>
                   </div>
-                  <div>
-                    <dt className="text-xs text-muted">{f.spent}</dt>
-                    <dd className="num font-semibold text-ink">{money(s.spent + s.pending)}</dd>
-                  </div>
-                </dl>
-              </li>
-            ))}
-          </ul>
+                  <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                    <div>
+                      <dt className="text-xs text-muted">{f.given}</dt>
+                      <dd className="num font-semibold text-ink">{money(s.given)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted">{f.spent}</dt>
+                      <dd className="num font-semibold text-ink">{money(s.spent + s.pending)}</dd>
+                    </div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          </Fit>
         )}
         {advances.length > 0 && (
-          <>
-            <h3 className="mt-5 text-sm font-bold text-brand">{f.lastGiven}</h3>
-            <ul className="mt-2 grid gap-1 text-sm">
+          <details className="ak-fold mt-3 mb-0">
+            <summary>
+              {f.lastGiven} (<span className="num">{advances.filter((a) => !a.cancelled_at).slice(0, 8).length}</span>)
+            </summary>
+            <ul className="grid gap-1 text-sm">
               {advances
                 .filter((a) => !a.cancelled_at)
                 .slice(0, 8)
@@ -190,7 +201,7 @@ export default async function GiveFloatPage({
                   </li>
                 ))}
             </ul>
-          </>
+          </details>
         )}
       </Card>
     </>
