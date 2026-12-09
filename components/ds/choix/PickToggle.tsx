@@ -39,13 +39,16 @@ export const pickNote = (tone: 'ok' | 'err', text: string) => say({ tone, text, 
 
 type SheetApi = { open: (view: { url: string }) => void } | null | undefined
 
-/** one pick or unpick, saved without a page change; `done(false)` puts the card back as it was */
-function usePick(locale: Locale, articleId: string, back: string, texts: PickTexts) {
+/**
+ * one pick or unpick, saved without a page change; `done(false)` puts the card back as it was. `project`: the request
+ * whose cart it is (the in-space catalogue, one open cart per request); none = the cart he works on
+ */
+function usePick(locale: Locale, articleId: string, back: string, texts: PickTexts, project?: string) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const run = (on: boolean, done: (ok: boolean) => void) =>
     start(async () => {
-      const result = await togglePickAction({ locale, articleId, on, back }).catch(() => null)
+      const result = await togglePickAction({ locale, articleId, on, back, requestId: project }).catch(() => null)
       if (!result || !result.ok) {
         done(false)
         say({ tone: 'err', text: (result && texts.errors[result.err]) || texts.generic, cart: false })
@@ -86,6 +89,7 @@ export function PickToggle({
   big = false,
   id,
   className = '',
+  project,
 }: {
   locale: Locale
   articleId: string
@@ -98,10 +102,12 @@ export function PickToggle({
   big?: boolean
   id?: string
   className?: string
+  /** the request whose cart it is (the in-space catalogue); none = the cart he works on */
+  project?: string
 }) {
   const stored = usePicks()?.articles.includes(articleId) ?? false
   const [mine, setMine] = useState<boolean | null>(null)
-  const { pending, run } = usePick(locale, articleId, back, texts)
+  const { pending, run } = usePick(locale, articleId, back, texts, project)
   const on = mine ?? (initialOn || stored)
   return (
     <form
@@ -130,8 +136,24 @@ export function PickToggle({
 }
 
 /** the tray's ✕: takes one piece out, the tray stays open */
-export function PickRemove({ locale, articleId, back, label, texts, children }: { locale: Locale; articleId: string; back: string; label: string; texts: PickTexts; children: ReactNode }) {
-  const { pending, run } = usePick(locale, articleId, back, texts)
+export function PickRemove({
+  locale,
+  articleId,
+  back,
+  label,
+  texts,
+  children,
+  project,
+}: {
+  locale: Locale
+  articleId: string
+  back: string
+  label: string
+  texts: PickTexts
+  children: ReactNode
+  project?: string
+}) {
+  const { pending, run } = usePick(locale, articleId, back, texts, project)
   return (
     <form
       action={unpickArticleAction}
@@ -174,7 +196,8 @@ export function PickToast({ seeCart }: { seeCart: string }) {
       } ${msg?.tone === 'err' ? 'bg-bad text-white' : 'bg-ink text-white'}`}
     >
       <span>{msg?.text}</span>
-      {msg?.cart && (
+      {/* a page with no tray (the article's page) passes no «شوف السلّة» */}
+      {msg?.cart && seeCart && (
         <button
           type="button"
           className="shrink-0 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold text-white"

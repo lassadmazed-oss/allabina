@@ -76,14 +76,14 @@ export function ShopOpen({ category, className, id, children }: { category?: str
 }
 
 /** a piece's quantity in the cart: − / + by one, or typed (m² of paint); saved at once, the amount comes back from the server */
-function Quantity({ locale, line, texts }: { locale: Locale; line: ShopLine; texts: ShopTexts }) {
+function Quantity({ locale, project, line, texts }: { locale: Locale; project: string; line: ShopLine; texts: ShopTexts }) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const shown = String(line.quantity).replace('.', ',')
   const [value, setValue] = useState(shown)
   const save = (quantity: string) =>
     start(async () => {
-      const result = await setPickQuantityAction({ locale, articleId: line.id, quantity }).catch(() => null)
+      const result = await setPickQuantityAction({ locale, articleId: line.id, quantity, requestId: project }).catch(() => null)
       if (!result || !result.ok) {
         setValue(shown)
         pickNote('err', (result && texts.errors[result.err]) || texts.generic)
@@ -128,6 +128,7 @@ function Quantity({ locale, line, texts }: { locale: Locale; line: ShopLine; tex
 
 export function ShopBody({
   locale,
+  project,
   back,
   categories,
   articles,
@@ -137,6 +138,8 @@ export function ShopBody({
   texts,
 }: {
   locale: Locale
+  /** the request whose cart this is (one open cart per request, 09/12/2026): every pick here goes to that cart */
+  project: string
   /** his board: where a no-JS form comes back to */
   back: string
   categories: ShopCategory[]
@@ -198,7 +201,7 @@ export function ShopBody({
                 {thumb(l.cover)}
                 <span className="cx-shop-name">
                   <b>{l.name}</b>
-                  {l.available && l.mode !== 'fixed' ? <Quantity key={`${l.id}:${l.quantity}`} locale={locale} line={l} texts={texts} /> : <small>{l.available ? texts.units.fixed : texts.errors.article_gone}</small>}
+                  {l.available && l.mode !== 'fixed' ? <Quantity key={`${l.id}:${l.quantity}`} locale={locale} project={project} line={l} texts={texts} /> : <small>{l.available ? texts.units.fixed : texts.errors.article_gone}</small>}
                 </span>
                 <span className="cx-shop-side">
                   {l.available && (
@@ -207,7 +210,7 @@ export function ShopBody({
                       <AmountWords amount={l.amount} locale={locale} />
                     </span>
                   )}
-                  <PickRemove locale={locale} articleId={l.id} back={back} label={`${texts.remove} — ${l.name}`} texts={texts}>
+                  <PickRemove locale={locale} project={project} articleId={l.id} back={back} label={`${texts.remove} — ${l.name}`} texts={texts}>
                     {texts.remove}
                   </PickRemove>
                 </span>
@@ -232,7 +235,7 @@ export function ShopBody({
                 </span>
                 <AmountWords amount={a.price} locale={locale} />
               </span>
-              <PickToggle locale={locale} articleId={a.id} back={back} initialOn={mine.has(a.id)} needAccount={false} texts={texts} className="cx-shop-add" />
+              <PickToggle locale={locale} project={project} articleId={a.id} back={back} initialOn={mine.has(a.id)} needAccount={false} texts={texts} className="cx-shop-add" />
             </li>
           ))}
         </ul>

@@ -6,13 +6,13 @@ import { isSpaceKind } from '@/lib/work-kinds'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { getSession, requireCitizen } from '@/lib/auth'
-import { boardSnapshot, ensureDraft } from '@/lib/board-draft'
-import { getMyBoard, getMyDraft } from '@/lib/board-queries'
+import { boardSnapshot, copySentSet, ensureDraft, piecesIn, startRequestCart, touchCart } from '@/lib/board-draft'
+import { getLooseDraft, getMyBoard, getMyCartFor, getMyDraft } from '@/lib/board-queries'
 import { getCatalogueByIds } from '@/lib/choice-queries'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { defaultQuantity } from '@/lib/choices'
-import { cartHouseOf, finishesOpen } from '@/lib/finishes'
+import { finishesOpen } from '@/lib/finishes'
 import { isHousingType } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
@@ -47,6 +47,12 @@ function backTo(form: FormData, locale: string): string {
     new RegExp(`^/${locale}/(citoyen/projet|choix|partenaires|architectes|modeles)(/[a-z0-9-]+)?([?][a-z0-9=&_-]*)?$`).test(back) ||
     new RegExp(`^/${locale}/citoyen/demandes/nouvelle([?][A-Za-z0-9=&_.,%+-]*)?$`).test(back)
   return inside ? back : `/${locale}/citoyen/projet`
+}
+
+/** the request whose cart a form changes (one open cart per request, 09/12/2026); none = the cart he works on */
+function cartOf(form: FormData): string | undefined {
+  const id = str(form, 'request_id')
+  return isUuid(id) ? id : undefined
 }
 
 /**
@@ -121,7 +127,11 @@ export async function saveBoardAction(form: FormData): Promise<void> {
     ...(stage ? { completion_stage: stage, estimate_choices: choices } : {}),
     ...(modelId ? { model_id: model } : {}),
   }
-  const draft = await getMyDraft(session.citizenId)
+  // a project's cart (its page sends its request): that one, never a new cart with no request. Without it (the board
+  // with no request, the simulator's «اختر تشطيباتك»): the cart with no request — a request's house is the request's
+  const project = cartOf(form)
+  const draft = project ? await getMyDraft(session.citizenId, project) : await getLooseDraft(session.citizenId)
+  if (project && !draft) redirect(withFlash(page, 'err', 'project_missing'))
   // سلّة فُتحت بمساحة مقترحة: كمّيات اختياراته تُعاد على مساحة داره، مرّة واحدة
   if (draft && !draft.details_confirmed) {
     const { data: rows } = await sb().from('client_project_choices').select('article_id').eq('project_id', draft.id)
@@ -137,7 +147,7 @@ export async function saveBoardAction(form: FormData): Promise<void> {
 
   revalidatePath(page)
   // من المحاكي («اختر تشطيباتك»): داره كُتبت، فيُفتح الكاتالوج مباشرةً — لا عنوان آخر يُقبل
-  redirect(withFlash(str(form, 'then') === 'choix' ? `/${locale}/choix` : page, 'ok', 'project_saved'))
+  redirect(withFlash(str(form, 'then') === 'choix' ? `/${locale}/choix` : project ? `${page}?demande=${project}` : page, 'ok', 'project_saved'))
 }
 
 /** يضيف قطعة من الكاتالوج المنشور إلى لوحته، أو يبدّل كمّيتها */
@@ -150,7 +160,7 @@ export async function chooseArticleAction(form: FormData): Promise<void> {
   const articleId = str(form, 'article_id')
   if (!isUuid(articleId)) redirect(withFlash(back, 'err', 'not_found'))
   // الثمن والوحدة من الكاتالوج المنشور، لا من النموذج (lib/pick.ts: the same pick as the catalogue's button that stays put)
-  const err = await pickForCitizen(session.citizenId, articleId, form.get('quantity'))
+  const err = await pickForCitizen(session.citizenId, articleId, form.get('quantity'), cartOf(form))
   if (err === 'no_draft') redirect(withFlash(board, 'err', 'generic'))
   if (err) redirect(withFlash(back, 'err', err))
 
@@ -163,12 +173,14 @@ export async function chooseArticleAction(form: FormData): Promise<void> {
  * components/espaces/client/ShopSheet.tsx): the same pick as the board's form (lib/pick.ts: price and unit from the
  * published catalogue, the quantity cleaned there), answered without a page change so the sheet stays open.
  */
-export async function setPickQuantityAction(input: { locale: string; articleId: string; quantity: string }): Promise<{ ok: true } | { ok: false; err: string }> {
+export async function setPickQuantityAction(input: { locale: string; articleId: string; quantity: string; requestId?: string }): Promise<{ ok: true } | { ok: false; err: string }> {
   const locale = toLocale(input.locale)
   const session = await requireCitizen(locale)
   const articleId = String(input.articleId ?? '')
   if (!isUuid(articleId)) return { ok: false, err: 'not_found' }
-  const err = await pickForCitizen(session.citizenId, articleId, String(input.quantity ?? ''))
+  // the sheet is the catalogue of ONE project's cart: its request, never another cart
+  const project = isUuid(String(input.requestId ?? '')) ? String(input.requestId) : undefined
+  const err = await pickForCitizen(session.citizenId, articleId, String(input.quantity ?? ''), project)
   if (err) return { ok: false, err: err === 'no_draft' ? 'generic' : err }
   revalidatePath(`/${locale}/citoyen/projet`)
   return { ok: true }
@@ -180,7 +192,7 @@ export async function removeChoiceAction(form: FormData): Promise<void> {
   const page = `/${locale}/citoyen/projet`
   const articleId = str(form, 'article_id')
   if (!isUuid(articleId)) redirect(withFlash(page, 'err', 'not_found'))
-  const err = await unpickForCitizen(session.citizenId, articleId)
+  const err = await unpickForCitizen(session.citizenId, articleId, cartOf(form))
   if (err) redirect(withFlash(page, 'err', err))
   revalidatePath(page)
   // من «مشروعي» في الكاتالوج: يرجع لنفس الصفحة (`back`)؛ بلاش ← لوحته كيف قبل
@@ -213,9 +225,15 @@ export async function chooseArchitectAction(form: FormData): Promise<void> {
 }
 
 /**
- * «لأيّا مشروع؟» (owner, 08/12/2026, finishes per project): his cart becomes the cart of one of HIS requests.
- * The request is read by its id AND the session's file id. A request with sent finishes opens them, read-only (one set
- * per request). A cart that already holds pieces moves only once he says yes (`confirm`): the page asks first.
+ * «لأيّا مشروع؟» (owner, 08/12/2026, finishes per project; one open cart per request since 09/12/2026, his yes through
+ * the manager): opens the cart of one of HIS requests (read by its id AND the session's file id) and makes it the one
+ * he works on.
+ * - its cart is open: that one;
+ * - its finishes were sent: shown read-only; «بدّل اختياراتك» (`change`) opens a new cart copied from the newest set
+ *   he sent, the set itself stays as history (lib/board-draft.ts copySentSet);
+ * - nothing yet: the cart with no request (what he picked in the catalogue first) becomes its cart — once he says yes
+ *   (`confirm`) when it holds pieces, the page asks first — else a new cart on the request's house.
+ * No cart moves from one request to another any more.
  */
 export async function pickProjectAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -232,37 +250,33 @@ export async function pickProjectAction(form: FormData): Promise<void> {
     .maybeSingle()
   if (!req || !finishesOpen(req)) redirect(withFlash(page, 'err', 'not_found'))
   const here = `${page}?demande=${requestId}`
+  // «اختار حاجاتك»: that project's cart, with the catalogue open over it — on the cart when it holds pieces (point 4)
+  const cartPage = (pieces: number) => `${here}&catalogue=${pieces > 0 ? 'panier' : '1'}`
 
-  const { data: sent } = await sb().from('client_projects').select('id').eq('citizen_id', session.citizenId).eq('request_id', requestId).eq('status', 'sent').limit(1).maybeSingle()
-  if (sent) redirect(here)
-  const draft = await getMyDraft(session.citizenId)
-  if (draft?.request_id === requestId) redirect(`${page}?catalogue=1`)
-  if (draft && str(form, 'confirm') !== '1') {
-    const { count } = await sb().from('client_project_choices').select('article_id', { count: 'exact', head: true }).eq('project_id', draft.id)
-    if ((count ?? 0) > 0) redirect(here)
+  const open = await getMyDraft(session.citizenId, requestId)
+  if (open) {
+    await touchCart(session.citizenId, open.id)
+    revalidatePath(page)
+    redirect(cartPage(await piecesIn(open.id)))
   }
 
-  const cart = draft ?? (await ensureDraft(session.citizenId))
+  const { count: sent } = await sb().from('client_projects').select('id', { count: 'exact', head: true }).eq('citizen_id', session.citizenId).eq('request_id', requestId).eq('status', 'sent')
+  if (sent) {
+    if (str(form, 'change') !== '1') redirect(here)
+    const copy = await copySentSet(session.citizenId, requestId)
+    if (!copy) redirect(withFlash(here, 'err', 'generic'))
+    await audit(session, 'board.change', 'client_project', copy.id, { after: { request: requestId } })
+    revalidatePath(page)
+    redirect(cartPage(await piecesIn(copy.id)))
+  }
+
+  const loose = await getLooseDraft(session.citizenId)
+  const pieces = loose ? await piecesIn(loose.id) : 0
+  if (pieces > 0 && str(form, 'confirm') !== '1') redirect(here)
+  const cart = await startRequestCart(session.citizenId, req)
   if (!cart) redirect(withFlash(page, 'err', 'generic'))
-  const house = cartHouseOf(req, cart)
-  const { error } = await sb()
-    .from('client_projects')
-    .update({ ...house, request_id: requestId })
-    .eq('id', cart.id)
-    .eq('citizen_id', session.citizenId)
-    .eq('status', 'draft')
-  if (error) redirect(withFlash(page, 'err', 'generic'))
-  // the pieces were counted on the other house: worked out again on this one (a quantity he typed included)
-  if (house.area_m2 !== undefined && house.area_m2 !== cart.area_m2) {
-    const { data: rows } = await sb().from('client_project_choices').select('article_id').eq('project_id', cart.id)
-    const ids = ((rows ?? []) as { article_id: string }[]).map((r) => r.article_id)
-    for (const article of await getCatalogueByIds(ids)) {
-      await sb().from('client_project_choices').update({ quantity: defaultQuantity(article, house.area_m2) }).eq('project_id', cart.id).eq('article_id', article.article_id)
-    }
-  }
   revalidatePath(page)
-  // «اختار حاجاتك»: his cart, with the catalogue open over it (owner 09/12/2026, point 4: picking stays in the space)
-  redirect(`${page}?catalogue=1`)
+  redirect(cartPage(pieces))
 }
 
 /** الحريف يطلب لقاء مع المعماري المختار مباشرة من ملفّ مطلبه */
@@ -325,8 +339,10 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   const session = await requireCitizen(locale)
   const page = `/${locale}/citoyen/projet`
 
-  const board = await getMyBoard(session.citizenId)
-  if (!board || board.project.status !== 'draft') redirect(withFlash(page, 'err', board ? 'project_sent_already' : 'project_missing'))
+  // a project's cart sends its request (one open cart per request, 09/12/2026); else the board he works on
+  const project = cartOf(form)
+  const board = project ? await getMyCartFor(session.citizenId, project) : await getMyBoard(session.citizenId)
+  if (!board || board.project.status !== 'draft') redirect(withFlash(page, 'err', board || project ? 'project_sent_already' : 'project_missing'))
   const house = board.project.work_kind !== 'amenagement'
   // التهيئة كلفتها اختياراته: بلا قطعة لا شيء يُبعث. الدار تُبعث ولو بلا تشطيبات
   if (!house) {
@@ -340,10 +356,9 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   if (tied) {
     const { data: req } = await sb().from('housing_requests').select('id, ref, status, work_kind').eq('id', tied).eq('citizen_id', session.citizenId).is('deleted_at', null).maybeSingle()
     if (!req || !finishesOpen(req)) redirect(withFlash(page, 'err', 'not_found'))
-    if (!board.lines.some((l) => l.available)) redirect(withFlash(page, 'err', 'project_empty'))
-    // one set per request: what was sent stays as it was sent
-    const { count } = await sb().from('client_projects').select('id', { count: 'exact', head: true }).eq('request_id', tied).eq('status', 'sent')
-    if (count) redirect(withFlash(page, 'err', 'project_sent_already'))
+    if (!board.lines.some((l) => l.available)) redirect(withFlash(`${page}?demande=${tied}`, 'err', 'project_empty'))
+    // sent again after «بدّل اختياراتك» (09/12/2026): a new set; the one sent before stays as it was sent, as history,
+    // and the team reads the newest (getBoardByRequest)
     const snapshot = boardSnapshot(board)
     const { data: sentRows, error: tiedError } = await sb()
       .from('client_projects')
@@ -354,7 +369,7 @@ export async function sendBoardAction(form: FormData): Promise<void> {
       .eq('request_id', tied)
       .select('id')
     if (tiedError) redirect(withFlash(page, 'err', 'generic'))
-    // two sends at once both pass the count above: only the one that changed the row goes on
+    // two sends at once: only the one that changed the row goes on
     if (sentRows?.length !== 1) redirect(withFlash(page, 'err', 'project_sent_already'))
     await audit(session, 'board.send', 'client_project', board.project.id, { after: { request: tied, total: board.totals.choices, choices: snapshot.lines.length } })
     // the team sees it in the bell (bell only, no email), routed like the other request notices

@@ -87,7 +87,8 @@ export default async function MyRequestPage({
     // «وصلنا مطلبك» (23/11/2026): ملخّصه الكامل — الطريقة، المعماري اللي اختارو، واختياراته إن بعث من «مشروعي»
     getConstructionMethods(false),
     request.architect_id ? sb().from('suppliers').select('ref, company_name').eq('id', request.architect_id).maybeSingle() : Promise.resolve({ data: null }),
-    sb().from('client_projects').select('sent_snapshot').eq('request_id', id).eq('citizen_id', session.citizenId).eq('status', 'sent').maybeSingle(),
+    // the newest set he sent (he may send them again after «بدّل اختياراتك», 09/12/2026; the older ones are history)
+    sb().from('client_projects').select('sent_snapshot').eq('request_id', id).eq('citizen_id', session.citizenId).eq('status', 'sent').order('sent_at', { ascending: false }).limit(1).maybeSingle(),
     // عرض الأشغال (21/11/2026): المطلب مطلبُه، فعروضه عروضُه — الأحدث أوّلاً
     getOffersByRequest(id),
     // «حضيرتك» (29/11/2026): المطلب مربوط بمشروع → كم تقرير صادقت عليه الإدارة

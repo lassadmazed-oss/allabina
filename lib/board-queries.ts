@@ -127,16 +127,45 @@ async function build(project: BoardProject): Promise<Board> {
   }
 }
 
-/** اللوحة التي يشتغل عليها الحريف الآن: التي قيد التحضير، وإلّا آخر ما بعث */
+/**
+ * اللوحة التي يشتغل عليها الحريف الآن: السلّة اللي مسّها آخر مرّة، وإلّا آخر ما بعث.
+ * One open cart per request since 09/12/2026 (supabase/migrations/20270415090000_one_cart_per_request.sql, the owner's
+ * yes): the one he works on is the one he touched last (updated_at — «اختار حاجاتك» on a request touches its cart).
+ */
 export async function getMyBoard(citizenId: string): Promise<Board | null> {
-  const { data } = await sb().from('client_projects').select(PROJECT).eq('citizen_id', citizenId).order('status').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  const { data } = await sb().from('client_projects').select(PROJECT).eq('citizen_id', citizenId).order('status').order('updated_at', { ascending: false }).limit(1).maybeSingle()
   return data ? build(toProject(data as unknown as BoardProject)) : null
 }
 
-/** لوحته قيد التحضير وحدها — للعمليات: المعرّف من الجلسة، لا من النموذج */
-export async function getMyDraft(citizenId: string): Promise<BoardProject | null> {
-  const { data } = await sb().from('client_projects').select(PROJECT).eq('citizen_id', citizenId).eq('status', 'draft').maybeSingle()
+/**
+ * سلّته قيد التحضير — للعمليات: المعرّف من الجلسة، لا من النموذج. بلا `requestId`: السلّة اللي يشتغل عليها (اللي
+ * مسّها آخر مرّة)؛ بـ`requestId`: سلّة ذاك المطلب متاعو، وإلّا null.
+ */
+export async function getMyDraft(citizenId: string, requestId?: string): Promise<BoardProject | null> {
+  let query = sb().from('client_projects').select(PROJECT).eq('citizen_id', citizenId).eq('status', 'draft')
+  if (requestId) query = query.eq('request_id', requestId)
+  const { data } = await query.order('updated_at', { ascending: false }).limit(1).maybeSingle()
   return data ? toProject(data as unknown as BoardProject) : null
+}
+
+/** the open cart of one of HIS requests, with its lines and totals (the «اختياراتي» page of that project), or null */
+export async function getMyCartFor(citizenId: string, requestId: string): Promise<Board | null> {
+  const draft = await getMyDraft(citizenId, requestId)
+  return draft ? build(draft) : null
+}
+
+/** his open cart with no request yet (the catalogue's, before he picks a project): one per client at most */
+export async function getLooseDraft(citizenId: string): Promise<BoardProject | null> {
+  const { data } = await sb().from('client_projects').select(PROJECT).eq('citizen_id', citizenId).eq('status', 'draft').is('request_id', null).limit(1).maybeSingle()
+  return data ? toProject(data as unknown as BoardProject) : null
+}
+
+/** how many pieces his cart with no request holds (the question before it becomes a project's cart) */
+export async function looseCartPieces(citizenId: string): Promise<number> {
+  const loose = await getLooseDraft(citizenId)
+  if (!loose) return 0
+  const { count } = await sb().from('client_project_choices').select('article_id', { count: 'exact', head: true }).eq('project_id', loose.id)
+  return count ?? 0
 }
 
 /** رابط المشاركة: من عنده الرمز يقرأ */
@@ -150,16 +179,25 @@ export async function getBoardByToken(token: string): Promise<(Board & { owner: 
 
 /**
  * اللوحة التي جاء منها مطلب — للإدارة. المبعوثة وحدها: سلّة يعمّر فيها الحريف لمطلب (التشطيبات لكلّ مشروع، 08/12/2026)
- * تبقى عندو حتّى يبعثها.
+ * تبقى عندو حتّى يبعثها. He may send a request's finishes again (09/12/2026: «بدّل اختياراتك» copies the set into a
+ * new cart): the team reads the NEWEST set he sent; the older ones stay as history.
  */
 export async function getBoardByRequest(requestId: string): Promise<Board | null> {
-  const { data } = await sb().from('client_projects').select(PROJECT).eq('request_id', requestId).eq('status', 'sent').maybeSingle()
+  const { data } = await sb().from('client_projects').select(PROJECT).eq('request_id', requestId).eq('status', 'sent').order('sent_at', { ascending: false }).limit(1).maybeSingle()
   return data ? build(toProject(data as unknown as BoardProject)) : null
 }
 
-/** the finishes he sent for one of HIS requests (read-only), or null — by the session's file id and the request's */
+/** the finishes he sent for one of HIS requests (read-only, the newest set), or null — by the session's file id and the request's */
 export async function getMySentBoardFor(citizenId: string, requestId: string): Promise<Board | null> {
-  const { data } = await sb().from('client_projects').select(PROJECT).eq('citizen_id', citizenId).eq('request_id', requestId).eq('status', 'sent').limit(1).maybeSingle()
+  const { data } = await sb()
+    .from('client_projects')
+    .select(PROJECT)
+    .eq('citizen_id', citizenId)
+    .eq('request_id', requestId)
+    .eq('status', 'sent')
+    .order('sent_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
   return data ? build(toProject(data as unknown as BoardProject)) : null
 }
 
@@ -174,22 +212,30 @@ async function cartOf(projectId: string): Promise<{ pieces: number; amount: numb
 }
 
 /**
- * Finishes per project (owner, 08/12/2026): each of his requests and its finishes — the set he sent (frozen) or the cart
- * he fills for it now. Keyed by request id; by the session's file id only.
+ * Finishes per project (owner, 08/12/2026): each of his requests and its finishes — the cart he fills for it now (one
+ * per request since 09/12/2026, a change in progress included), else the newest set he sent (frozen). Keyed by request
+ * id; by the session's file id only.
  */
 export async function myRequestChoices(citizenId: string): Promise<Map<string, RequestChoices>> {
-  const { data } = await sb().from('client_projects').select('id, request_id, status, sent_snapshot').eq('citizen_id', citizenId).not('request_id', 'is', null)
+  const { data } = await sb()
+    .from('client_projects')
+    .select('id, request_id, status, sent_snapshot')
+    .eq('citizen_id', citizenId)
+    .not('request_id', 'is', null)
+    .order('sent_at', { ascending: false, nullsFirst: false })
   const rows = (data ?? []) as { id: string; request_id: string; status: 'draft' | 'sent'; sent_snapshot: BoardSnapshot | null }[]
   const out = new Map<string, RequestChoices>()
-  for (const r of rows) if (r.status === 'sent') out.set(r.request_id, sentChoicesOf(r.sent_snapshot))
-  const cart = rows.find((r) => r.status === 'draft' && !out.has(r.request_id))
-  if (cart) out.set(cart.request_id, { status: 'draft', ...(await cartOf(cart.id)) })
+  const carts = rows.filter((r) => r.status === 'draft')
+  const lines = await Promise.all(carts.map((r) => cartOf(r.id)))
+  carts.forEach((r, i) => out.set(r.request_id, { status: 'draft', ...lines[i] }))
+  // the newest set first: the first one met for a request is the one the team reads
+  for (const r of rows) if (r.status === 'sent' && !out.has(r.request_id)) out.set(r.request_id, sentChoicesOf(r.sent_snapshot))
   return out
 }
 
-/** the «اختياراتي» tab in one line: the cart he fills, else the last set he sent; null before any piece */
+/** the «اختياراتي» tab in one line: the cart he works on, else the last set he sent; null before any piece */
 export async function myCartLine(citizenId: string): Promise<{ pieces: number; amount: number } | null> {
-  const { data } = await sb().from('client_projects').select('id, status, sent_snapshot').eq('citizen_id', citizenId).order('status').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  const { data } = await sb().from('client_projects').select('id, status, sent_snapshot').eq('citizen_id', citizenId).order('status').order('updated_at', { ascending: false }).limit(1).maybeSingle()
   if (!data) return null
   const line = data.status === 'sent' ? sentChoicesOf(data.sent_snapshot as BoardSnapshot | null) : await cartOf(data.id as string)
   return line.pieces > 0 ? { pieces: line.pieces, amount: line.amount } : null

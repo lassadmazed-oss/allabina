@@ -135,12 +135,16 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
     expect(picks).toContain('needAccount: !user && gate')
     expect(picks).toContain('{needAccount ? labels.needAccountNote : labels.noAccountNote}')
     // وما ضغط عليه ثمّ رجع بلا ما يكتب اسمه: يستنّى، ولا يُسمّى «في مشروعك» — في صفحة القطعة وفي القائمة
-    expect(picks).toContain('(needAccount ? labels.pendingPick : labels.inProject)')
+    // the button is the catalogue's own since 09/12/2026 (PickToggle, no reload): it gets needAccount and says it there
+    expect(picks).toContain('needAccount={needAccount} texts={texts} big id="article-add"')
+    expect(read('components/ds/choix/PickToggle.tsx')).toContain('(needAccount ? texts.pendingPick : texts.inProject)')
     expect(article).toContain('pendingPick: t.basket.pendingPick')
     const list = read('app/[locale]/choix/choix-view.tsx')
     expect(list).toContain('const needAccount = !session && sms.gate_estimate')
     expect(list).toContain('needAccount={needAccount} texts={pickTexts}')
-    expect(list).toContain('pendingPick: t.basket.pendingPick,')
+    // the words in one place for the list and the article's page (components/ds/choix/pick-texts.ts, 09/12/2026)
+    expect(list).toContain('pickTextsOf(t, locale)')
+    expect(read('components/ds/choix/pick-texts.ts')).toContain('pendingPick: t.basket.pendingPick,')
     expect(read('components/ds/choix/PickToggle.tsx')).toContain('(needAccount ? texts.pendingPick : texts.inProject)')
   })
 })

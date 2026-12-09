@@ -19,10 +19,14 @@ import { readBasket, writeBasket } from '@/lib/visitor-basket'
 /** `no_draft`: his board could not be opened (the form path sends him to his board, not back to the catalogue) */
 export type PickError = 'no_draft' | 'article_gone' | 'generic' | 'basket_full' | 'project_missing'
 
-/** a client's pick on his draft board; `quantity` from a form, else the catalogue's default for his area */
-export async function pickForCitizen(citizenId: string, articleId: string, quantity: unknown): Promise<PickError | null> {
-  const draft = await ensureDraft(citizenId)
-  if (!draft) return 'no_draft'
+/**
+ * a client's pick on his cart; `quantity` from a form, else the catalogue's default for his area. `requestId`: the cart
+ * of THAT request (the in-space catalogue, one cart per request since 09/12/2026), which must already be open; without
+ * it, the cart he works on (opened if he has none).
+ */
+export async function pickForCitizen(citizenId: string, articleId: string, quantity: unknown, requestId?: string): Promise<PickError | null> {
+  const draft = requestId ? await getMyDraft(citizenId, requestId) : await ensureDraft(citizenId)
+  if (!draft) return requestId ? 'project_missing' : 'no_draft'
   const [article] = await getCatalogueByIds([articleId])
   if (!article) return 'article_gone'
   const amount = cleanQuantity(article.quantity_mode, quantity, defaultQuantity(article, draft.area_m2))
@@ -30,8 +34,8 @@ export async function pickForCitizen(citizenId: string, articleId: string, quant
   return error ? 'generic' : null
 }
 
-export async function unpickForCitizen(citizenId: string, articleId: string): Promise<PickError | null> {
-  const draft = await getMyDraft(citizenId)
+export async function unpickForCitizen(citizenId: string, articleId: string, requestId?: string): Promise<PickError | null> {
+  const draft = await getMyDraft(citizenId, requestId)
   if (!draft) return 'project_missing'
   const { error } = await sb().from('client_project_choices').delete().eq('project_id', draft.id).eq('article_id', articleId)
   return error ? 'generic' : null

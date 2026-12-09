@@ -8,7 +8,7 @@ import SubmitOnce from '@/components/SubmitOnce'
 import { Flash } from '@/components/ui'
 import { chooseArchitectAction, pickProjectAction, saveBoardAction, sendBoardAction } from '@/lib/actions/board'
 import { requireCitizen } from '@/lib/auth'
-import { getMyBoard, getMySentBoardFor, myRequestChoices } from '@/lib/board-queries'
+import { getMyBoard, getMyCartFor, getMySentBoardFor, looseCartPieces, myRequestChoices } from '@/lib/board-queries'
 import { getCatalogue } from '@/lib/choice-queries'
 import { articleIn } from '@/lib/french-text'
 import { HOUSING_TYPES } from '@/lib/citizens'
@@ -46,8 +46,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  *
  * Finishes per project (owner 08/12/2026): with requests, the page is the finishes of ONE of them — «لأيّا مشروع؟»
  * first (ProjectPicker), then that project's cart, its line («DEM-00002 · فيلا · المنستير») in place of the five
- * steps, and «ابعث اختياراتي» (sendBoardAction freezes it on that request). `?demande=` opens one: its sent set,
- * read-only, or the question before the cart moves to it. A client with no request keeps the board as it was.
+ * steps, and «ابعث اختياراتي» (sendBoardAction freezes it on that request). `?demande=` opens one: its cart, else its
+ * newest sent set, read-only, with «بدّل اختياراتك» (a new cart copied from it), else the question before the cart with
+ * no request becomes its cart. One open cart per request (09/12/2026): every form of a project's cart sends its request.
+ * A client with no request keeps the board as it was.
  */
 export default async function MyProjectPage({
   params,
@@ -82,23 +84,30 @@ export default async function MyProjectPage({
   // the chooser «لأيّا مشروع؟» says each project's state in the words of «مشروعي» (journey.ts): read only when it shows
   const states = finishReqs.length > 1 ? journeyStates(await getProjectCards(session.citizenId), t) : undefined
   const fin = x.fin
-  // finishes per project: the request the cart is for, the one asked by the address (his own, open), and what to show
+  // finishes per project, one open cart per request (09/12/2026): the project asked by the address (his own, open) —
+  // its cart, else the newest set he sent — else the cart he works on (the one he touched last), and what to show
   const tiedId = board?.project.status === 'draft' ? board.project.request_id : null
-  const tied = tiedId ? (finishReqs.find((r) => r.id === tiedId) ?? null) : null
   const asked = sp.demande && isUuid(sp.demande) ? (finishReqs.find((r) => r.id === sp.demande) ?? null) : null
-  const sentFor = asked && choicesBy.get(asked.id)?.status === 'sent' ? await getMySentBoardFor(session.citizenId, asked.id) : null
+  const askedSet = asked ? (choicesBy.get(asked.id) ?? null) : null
+  const [sentFor, askedCart, loosePieces] = await Promise.all([
+    asked && askedSet?.status === 'sent' ? getMySentBoardFor(session.citizenId, asked.id) : null,
+    asked && askedSet?.status === 'draft' ? (asked.id === tiedId ? board : getMyCartFor(session.citizenId, asked.id)) : null,
+    asked && !askedSet ? looseCartPieces(session.citizenId) : 0,
+  ])
+  const cartFor = askedCart ?? (!asked && tiedId ? board : null)
+  const cartReq = askedCart ? asked : !asked && tiedId ? (finishReqs.find((r) => r.id === tiedId) ?? null) : null
   const mode: 'sent' | 'confirm' | 'cart' | 'pick' | 'board' = sentFor
     ? 'sent'
-    : asked && asked.id !== tiedId
-      ? 'confirm'
-      : tied
-        ? 'cart'
+    : cartFor && cartReq
+      ? 'cart'
+      : asked
+        ? 'confirm'
         : finishReqs.length > 0 && !sp.modele
           ? 'pick'
           : 'board'
-  const project = mode === 'sent' ? asked : mode === 'cart' ? tied : null
+  const project = mode === 'sent' ? asked : mode === 'cart' ? cartReq : null
   // picking stays in the space (owner 09/12/2026, point 4): a request's cart has the catalogue as a sheet over it
-  const catalogue = mode === 'cart' && board?.project.status === 'draft' ? await getCatalogue() : []
+  const catalogue = mode === 'cart' ? await getCatalogue() : []
   const placeLine = (r: FinishRequest) => <ProjectLine r={r} place={placeOf(r, governorates, locale)} t={t} />
 
   const draft = board?.project.status === 'draft'
@@ -122,9 +131,10 @@ export default async function MyProjectPage({
   const shop = nature === 'amenagement'
   const spaceFrom = board?.project.space_kind ?? carried?.space_kind ?? ''
   const space = isSpaceKind(spaceFrom) ? spaceFrom : SPACE_KINDS[0]
-  const settingsForm = (submit: string) => (
+  const settingsForm = (submit: string, requestId?: string) => (
     <form action={saveBoardAction} className="es-form cx-ch-form">
       <input type="hidden" name="locale" value={locale} />
+      {requestId && <input type="hidden" name="request_id" value={requestId} />}
       {model && <input type="hidden" name="model_id" value={model.id} />}
       <div id="b-nature" className="cx-ch-chips">
         {(['construction', 'amenagement'] as const).map((k) => (
@@ -241,7 +251,8 @@ export default async function MyProjectPage({
     <Sheet id={SHOP_ID} title={fin.pickMine} kicker={r.ref} closeLabel={t.v4espaces.frame.close} wide tall keepOnMove param={sp.catalogue ? 'catalogue' : undefined}>
       <ShopBody
         locale={locale}
-        back={`/${locale}/citoyen/projet`}
+        project={r.id}
+        back={`/${locale}/citoyen/projet?demande=${r.id}`}
         categories={view.categories
           .filter((cat) => cat.is_active || view.lines.some((l) => l.category_code === cat.code))
           .map((cat) => ({ code: cat.code, name: nameOf(locale, cat), icon: categoryIcon(cat.code) }))}
@@ -288,19 +299,29 @@ export default async function MyProjectPage({
               </SheetOpen>
             ) : null
           }
-          form={editable && !view.project.details_confirmed ? settingsForm(c.update) : undefined}
+          form={editable && !view.project.details_confirmed ? settingsForm(c.update, r.id) : undefined}
           formOpen
         >
           {!editable ? (
-            <p className="cx-rq-do cx-ch-sent" id="cx-sent">
+            <div className="cx-rq-do cx-ch-sent" id="cx-sent">
               <span>{fill(fin.sentOn, { date: formatDate((view.project.sent_at ?? '').slice(0, 10)) })}</span>
+              {/* «بدّل اختياراتك» (owner 09/12/2026): a new cart copied from this set; this one stays as it was sent */}
+              <form action={pickProjectAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="request_id" value={r.id} />
+                <input type="hidden" name="change" value="1" />
+                <button type="submit" id="cx-sent-change" className="es-btn es-btn-sm es-btn-yellow">
+                  {fin.changeMine}
+                </button>
+              </form>
               <Link href={`/${locale}/citoyen/demandes/${r.id}`} className="es-btn es-btn-sm es-btn-ink">
                 {c.seeRequest}
               </Link>
-            </p>
+            </div>
           ) : view.project.details_confirmed ? (
             <form action={sendBoardAction} className="cx-ch-sendform">
               <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="request_id" value={r.id} />
               <SubmitOnce id="board-send" disabled={!has} className="es-btn es-btn-yellow cx-ch-send" pendingLabel={t.common.sending}>
                 {fin.send}
               </SubmitOnce>
@@ -314,7 +335,7 @@ export default async function MyProjectPage({
             <p className="cx-ch-hint">{t.err.details_required}</p>
           )}
         </BoardSummary>
-        <BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} shop={editable} />
+        <BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} shop={editable} project={r.id} />
         {editable && shopSheet(view, r)}
         <div className="cx-rq-side cx-ch-side">
           <details id="board-share" className="cx-fold">
@@ -342,14 +363,13 @@ export default async function MyProjectPage({
       </div>
     )
   }
-  const pieces = draft && board ? board.lines.length : 0
 
   return (
     <div className="cx-rq cx-ch">
       {/* on a phone with a board, «اختر» in each tile already opens the catalogue */}
       <header className={`cx-head cx-head--row cx-rq-head cx-ch-head${mode === 'cart' || (mode === 'board' && board && draft) ? ' is-board' : ''}`}>
         <h1>{x.pages.choices}</h1>
-        {mode === 'cart' && draft ? (
+        {mode === 'cart' ? (
           <ShopOpen className="es-btn es-btn-sm es-btn-yellow cx-new" id="cx-shop-open">
             {fin.pickMine}
           </ShopOpen>
@@ -360,7 +380,7 @@ export default async function MyProjectPage({
         )}
       </header>
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      {(mode === 'board' || mode === 'cart') && board && draft && !board.project.details_confirmed && (
+      {((mode === 'cart' && cartFor && !cartFor.project.details_confirmed) || (mode === 'board' && board && draft && !board.project.details_confirmed)) && (
         <p id="area-suggested" className="cx-dnote">
           {t.choices.areaSuggested}
         </p>
@@ -369,7 +389,7 @@ export default async function MyProjectPage({
       {finishReqs.length > 1 && (mode === 'cart' || mode === 'sent') && (
         <Sheet id="cx-pick" title={fin.which} closeLabel={t.v4espaces.frame.close}>
           <p className="cx-pp-note">{fin.whichBody}</p>
-          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={tiedId} states={states} />
+          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={project?.id ?? null} states={states} />
         </Sheet>
       )}
 
@@ -382,7 +402,7 @@ export default async function MyProjectPage({
               <small>{fin.whichBody}</small>
             </p>
           </div>
-          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={tiedId} states={states} />
+          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={null} states={states} />
         </section>
       ) : mode === 'confirm' && asked ? (
         <section id="cx-move" className="cx-box cx-ch-move">
@@ -393,10 +413,10 @@ export default async function MyProjectPage({
               <small>{placeLine(asked)}</small>
             </p>
           </div>
-          {pieces > 0 && (
+          {/* the cart with no request (what he picked in the catalogue first) becomes this project's: asked once */}
+          {loosePieces > 0 && (
             <p className="cx-dnote" id="cx-move-note">
-              {fill(fin.move, { n: formatNumber(pieces) })}
-              {tied ? ` ${fill(fin.moveFrom, { ref: tied.ref })}` : ''}
+              {fill(fin.move, { n: formatNumber(loosePieces) })}
             </p>
           )}
           <div className="cx-ch-acts">
@@ -415,8 +435,8 @@ export default async function MyProjectPage({
         </section>
       ) : mode === 'sent' && sentFor && project ? (
         projectView(sentFor, project, false)
-      ) : mode === 'cart' && board && project ? (
-        projectView(board, project, true)
+      ) : mode === 'cart' && cartFor && project ? (
+        projectView(cartFor, project, true)
       ) : !board || (sent && model) ? (
         <section id="board-start" className="cx-box cx-ch-start">
           <div className="cx-ch-house">

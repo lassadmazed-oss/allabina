@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { ArticleAdd, ArticleAddNote } from '@/components/ds/choix/ArticleAdd'
+import { pickTextsOf } from '@/components/ds/choix/pick-texts'
 import { catIc } from '@/components/ds/choix/cat-icons'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import { Words, fmt } from '@/components/ds/wizard/money'
@@ -234,7 +235,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
                   </div>
                   {/* الزرّين: «زيد لمشروعي» (الحريف: لوحته، الزائر: بانيه في متصفّحه) و«اطلب ديفي» */}
                   <div className="ch-qv-acts" id="article-actions">
-                    <ArticleAdd locale={locale} articleId={article.article_id} back={here} gate={sms.gate_estimate} labels={labels} />
+                    <ArticleAdd locale={locale} articleId={article.article_id} back={here} gate={sms.gate_estimate} labels={labels} texts={pickTextsOf(t, locale)} />
                     <Link className="ch-sbtn ch-sbtn--w" id="article-quote" href={`${here}/devis`}>
                       {k.quote}
                     </Link>

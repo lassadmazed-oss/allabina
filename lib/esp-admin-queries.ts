@@ -108,8 +108,12 @@ export async function fileSummary(projectId: string, can: { clients: boolean; es
           .then(async ({ data }) => {
             const ids = (data ?? []).map((r) => r.id as string)
             if (ids.length === 0) return 0
-            const { data: boards } = await sb().from('client_projects').select('id').in('request_id', ids)
-            const boardIds = (boards ?? []).map((b) => b.id as string)
+            // the newest set sent per request (09/12/2026: a set sent again keeps the older ones as history; a cart he
+            // still fills is not the team's)
+            const { data: boards } = await sb().from('client_projects').select('id, request_id').in('request_id', ids).eq('status', 'sent').order('sent_at', { ascending: false })
+            const newest = new Map<string, string>()
+            for (const b of (boards ?? []) as { id: string; request_id: string }[]) if (!newest.has(b.request_id)) newest.set(b.request_id, b.id)
+            const boardIds = [...newest.values()]
             if (boardIds.length === 0) return 0
             const { count } = await sb().from('client_project_choices').select('article_id', { count: 'exact', head: true }).in('project_id', boardIds)
             return count ?? 0

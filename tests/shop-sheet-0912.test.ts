@@ -16,7 +16,9 @@ describe('the catalogue is a sheet over the request’s cart', () => {
   it('the page puts it on the cart of one request, titled «اختار حاجاتك» with the request’s number', () => {
     expect(PAGE).toContain('{editable && shopSheet(view, r)}')
     expect(PAGE).toContain("<Sheet id={SHOP_ID} title={fin.pickMine} kicker={r.ref} closeLabel={t.v4espaces.frame.close} wide tall keepOnMove param={sp.catalogue ? 'catalogue' : undefined}>")
-    expect(PAGE).toContain("const catalogue = mode === 'cart' && board?.project.status === 'draft' ? await getCatalogue() : []")
+    expect(PAGE).toContain("const catalogue = mode === 'cart' ? await getCatalogue() : []")
+    // the sheet is that request's cart (one open cart per request, 09/12/2026): every pick in it names the request
+    expect(PAGE).toContain('project={r.id}')
     // the amounts are the server's: the board's lines and its total
     expect(PAGE).toContain('total={view.totals.choices}')
   })
@@ -28,7 +30,8 @@ describe('the catalogue is a sheet over the request’s cart', () => {
   })
 
   it('«اختار حاجاتك» on a request lands on its cart with the sheet open, and it stays open while the page redraws', () => {
-    expect(ACTIONS).toContain('redirect(`${page}?catalogue=1`)')
+    // that project's cart, on the cart when it holds pieces (one open cart per request: the address names it)
+    expect(ACTIONS).toContain("const cartPage = (pieces: number) => `${here}&catalogue=${pieces > 0 ? 'panier' : '1'}`")
     expect(PAGE).toContain("start={sp.catalogue === 'panier' ? 'cart' : null}")
     const sheet = read('components/espaces/Sheet.tsx')
     expect(sheet).toContain('useCloseOnMove(ref, !keepOnMove)')
@@ -37,9 +40,9 @@ describe('the catalogue is a sheet over the request’s cart', () => {
   })
 
   it('add and remove are the catalogue’s own buttons (nothing changes page); the quantity is saved the same way', () => {
-    expect(SHOP).toContain('<PickToggle locale={locale} articleId={a.id} back={back} initialOn={mine.has(a.id)} needAccount={false} texts={texts} className="cx-shop-add" />')
-    expect(SHOP).toContain('<PickRemove locale={locale} articleId={l.id} back={back}')
-    expect(SHOP).toContain('await setPickQuantityAction({ locale, articleId: line.id, quantity })')
+    expect(SHOP).toContain('<PickToggle locale={locale} project={project} articleId={a.id} back={back} initialOn={mine.has(a.id)} needAccount={false} texts={texts} className="cx-shop-add" />')
+    expect(SHOP).toContain('<PickRemove locale={locale} project={project} articleId={l.id} back={back}')
+    expect(SHOP).toContain('await setPickQuantityAction({ locale, articleId: line.id, quantity, requestId: project })')
     expect(SHOP).toContain('router.refresh()')
     expect(SHOP).not.toMatch(/href=|router\.push|location\.assign/)
   })
@@ -47,7 +50,8 @@ describe('the catalogue is a sheet over the request’s cart', () => {
   it('the quantity action: his own draft, the catalogue’s price, an answer and no redirect', () => {
     expect(QTY).toContain('const session = await requireCitizen(locale)')
     expect(QTY).toContain("if (!isUuid(articleId)) return { ok: false, err: 'not_found' }")
-    expect(QTY).toContain('await pickForCitizen(session.citizenId, articleId, String(input.quantity ?? \'\'))')
+    expect(QTY).toContain("const project = isUuid(String(input.requestId ?? '')) ? String(input.requestId) : undefined")
+    expect(QTY).toContain('await pickForCitizen(session.citizenId, articleId, String(input.quantity ?? \'\'), project)')
     expect(QTY).not.toContain('redirect(')
   })
 

@@ -104,10 +104,12 @@ export function BoardSummary({ lines, categories, totals, taxMode, locale, t, am
 }
 
 /** the chosen categories as small tiles (what, by whom, the amount, the quantity); the others as one row of chips */
-export function BoardTiles({ lines, categories, locale, t, editable, shop = false }: Common & {
+export function BoardTiles({ lines, categories, locale, t, editable, shop = false, project }: Common & {
   editable: boolean
   /** the catalogue is the sheet over the page (owner 09/12/2026, point 4: a request's cart): «بدّل» and the chips open it, no /choix */
   shop?: boolean
+  /** the request whose cart this is (one open cart per request, 09/12/2026): the forms change that cart */
+  project?: string
 }) {
   const c = t.choices
   const shown = shownOf(categories, lines)
@@ -163,6 +165,8 @@ export function BoardTiles({ lines, categories, locale, t, editable, shop = fals
                   <form action={chooseArticleAction} className="cx-ch-qty">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="article_id" value={l.article_id} />
+                    {project && <input type="hidden" name="request_id" value={project} />}
+                    {project && <input type="hidden" name="back" value={`/${locale}/citoyen/projet?demande=${project}`} />}
                     <input
                       name="quantity"
                       inputMode="decimal"
@@ -180,6 +184,8 @@ export function BoardTiles({ lines, categories, locale, t, editable, shop = fals
                 <form action={removeChoiceAction}>
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="article_id" value={l.article_id} />
+                  {project && <input type="hidden" name="request_id" value={project} />}
+                  {project && <input type="hidden" name="back" value={`/${locale}/citoyen/projet?demande=${project}`} />}
                   <button type="submit" className="es-btn es-btn-sm es-btn-line cx-ch-remove">
                     {c.remove}
                   </button>

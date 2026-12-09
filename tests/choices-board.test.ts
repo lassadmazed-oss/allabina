@@ -160,7 +160,10 @@ describe('«مشروعي»: ما لا اختيار فيه + اختياراته',
     const choose = bodyOf(actions, 'chooseArticleAction')
     // السلّة تُفتح بأوّل اختيار (19/11/2026): تُقرأ من الجلسة أو تُنشأ لصاحب الجلسة — لا لغيره
     // the pick itself in lib/pick.ts (09/12/2026, the catalogue's button that stays on the page uses it too)
-    expect(choose).toContain("pickForCitizen(session.citizenId, articleId, form.get('quantity'))")
+    // a project's cart (one open cart per request, 09/12/2026): its request from the form, read as a uuid — the cart is
+    // still found by the session's file id (lib/pick.ts)
+    expect(choose).toContain("pickForCitizen(session.citizenId, articleId, form.get('quantity'), cartOf(form))")
+    expect(actions).toMatch(/function cartOf\(form: FormData\): string \| undefined \{\s*const id = str\(form, 'request_id'\)\s*return isUuid\(id\) \? id : undefined/)
     const core = readFileSync('lib/pick.ts', 'utf8')
     expect(core).toContain('ensureDraft(citizenId)')
     // بمعطيات مقترحة غير مؤكَّدة — أو بداره هو إن حملها من التقدير (مسار واحد، 21/11/2026)
@@ -172,8 +175,13 @@ describe('«مشروعي»: ما لا اختيار فيه + اختياراته',
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('getMyBoard(session.citizenId)')
   })
 
-  it('لوحة واحدة قيد التحضير، وما بُعث يتجمّد — في القاعدة', () => {
+  it('سلّة واحدة قيد التحضير لكلّ مطلب (وواحدة بلا مطلب)، وما بُعث يتجمّد — في القاعدة', () => {
     expect(BOARD).toContain("create unique index client_projects_one_draft on client_projects (citizen_id) where status = 'draft';")
+    // 09/12/2026 (the owner's yes): one open cart per request, the cart with no request still one per client
+    const perRequest = read('supabase/migrations/20270415090000_one_cart_per_request.sql')
+    expect(perRequest).toContain('drop index if exists client_projects_one_draft;')
+    expect(perRequest).toMatch(/create unique index if not exists client_projects_one_draft_per_request\s+on client_projects \(citizen_id, request_id\)\s+where status = 'draft' and request_id is not null;/)
+    expect(perRequest).toMatch(/create unique index if not exists client_projects_one_loose_draft\s+on client_projects \(citizen_id\)\s+where status = 'draft' and request_id is null;/)
     expect(BOARD).toContain("raise exception 'client_projects: a sent project is frozen'")
     expect(BOARD).toContain("raise exception 'client_project_choices: a sent project is frozen'")
     expect(BOARD).toContain('before insert or update or delete on client_project_choices')

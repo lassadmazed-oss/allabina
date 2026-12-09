@@ -315,6 +315,8 @@ const AR = {
     'tache.metre_line': 'سطر زاد للميتري',
     'tache.metre_paste': 'سطور تلصقت في الميتري',
     'tache.metre_send': 'الميتري تبعث للمدير',
+    // «بدّل اختياراتك» on a sent set (09/12/2026): a new cart copied from it, the sent set kept (lib/actions/board.ts)
+    'board.change': 'حريف فتح سلّة جديدة باش يبدّل اختياراته المبعوثة',
   },
 
   matrix: {
@@ -629,6 +631,7 @@ const FR: EspAdminDict = {
     'tache.metre_line': 'Ligne ajoutée au métré',
     'tache.metre_paste': 'Lignes collées dans le métré',
     'tache.metre_send': 'Métré envoyé au directeur',
+    'board.change': 'Client : nouveau panier pour modifier ses choix envoyés',
   },
 
   matrix: {

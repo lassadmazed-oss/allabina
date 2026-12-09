@@ -541,6 +541,12 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-ch-sendform { display: grid; gap: 6px; }
 .cx-ch-hint { display: block; margin: 0; font-size: .78rem; line-height: 1.5; color: var(--muted); }
 .cx-ch-sent > span { font-size: .875rem; }
+/* the set he sent: the words on their own line, «بدّل اختياراتك» and «شوف المطلب» side by side under them (09/12/2026) */
+.cx-ch-sent { flex-wrap: wrap; }
+.cx-ch-sent > span { flex: 1 0 100%; }
+.cx-ch-sent > form, .cx-ch-sent > .es-btn { flex: 1 1 0; min-width: max-content; }
+.cx-ch-sent > form .es-btn { width: 100%; }
+.cx-ch-sent .es-btn { justify-content: center; }
 
 /* the house's form: two kinds as chips, the fields three a row (the type alone on top on a phone), the methods as chips */
 .cx-ch-form { gap: 8px; container-type: inline-size; }

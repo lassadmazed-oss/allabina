@@ -27,9 +27,11 @@ describe('one button, its words from the request’s finishes', () => {
     expect(home).toContain('<FinishesButton locale={locale} t={t} requestId={c.id} set={choices.get(c.id) ?? null}')
   })
 
-  it('«اختار حاجاتك» ties his cart to this request (pickProjectAction); the others open it, or the set he sent', () => {
+  it('«اختار حاجاتك» / «بدّل اختياراتك» open this request’s own cart (pickProjectAction); «شوف اختياراتك» the set he sent', () => {
     const button = read('components/espaces/client/FinishesButton.tsx')
     expect(button).toContain('<form action={pickProjectAction} className="cx-rq-pick">')
-    expect(button).toContain("set.status === 'sent' ? `${base}/projet?demande=${requestId}` : `${base}/projet?catalogue=${set.pieces > 0 ? 'panier' : '1'}`")
+    // one open cart per request (09/12/2026): a cart is opened through the action, which makes it the one he works on
+    expect(button).toMatch(/if \(set\?\.status === 'sent'\) \{\s*return \(\s*<Link href=\{`\/\$\{locale\}\/citoyen\/projet\?demande=\$\{requestId\}`\}/)
+    expect(button.match(/<Link /g)?.length).toBe(1)
   })
 })

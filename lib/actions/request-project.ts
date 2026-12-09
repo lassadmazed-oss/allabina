@@ -85,7 +85,15 @@ async function makeProject(
     options: Record<string, unknown> | null
   } | null
   // جاء من «مشروعي» (اللوحة): المرحلة والطريقة متاعو
-  const { data: board } = await sb().from('client_projects').select('completion_stage, construction_method').eq('request_id', request.id).maybeSingle()
+  // the newest set sent with it (a request may have several since 09/12/2026, and an open cart besides)
+  const { data: board } = await sb()
+    .from('client_projects')
+    .select('completion_stage, construction_method')
+    .eq('request_id', request.id)
+    .eq('status', 'sent')
+    .order('sent_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
   const stage = sim?.completion_stage ?? (board?.completion_stage as string | null | undefined) ?? null
   const method = sim?.construction_method ?? (board?.construction_method as string | null | undefined) ?? 'traditionnel'
   const count = (v: unknown): number | null => {

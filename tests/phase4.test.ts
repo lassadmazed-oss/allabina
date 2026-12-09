@@ -244,7 +244,7 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
     expect(page).toContain("? { key, label: j.steps.choices, state: 'todo' }")
     // العودة بعد الحفظ: الكاتالوج أو اللوحة — لا عنوان من النموذج
     const boardActions = readFileSync('lib/actions/board.ts', 'utf8')
-    expect(boardActions).toContain("str(form, 'then') === 'choix' ? `/${locale}/choix` : page")
+    expect(boardActions).toContain("str(form, 'then') === 'choix' ? `/${locale}/choix` : project ? `${page}?demande=${project}` : page")
     expect(boardActions).toContain("if (session?.citizenId) return saveBoardAction(form)")
     for (const dict of [ar, fr]) {
       expect(dict.journey.nextLabel && dict.journey.nextChoices).toBeTruthy()

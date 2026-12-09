@@ -41,8 +41,8 @@ export function ProjectLine({ r, place, t }: { r: FinishRequest; place: string |
 /**
  * «لأيّا مشروع؟» (owner, 08/12/2026, finishes per project): his requests that take finishes, one row each — its photo,
  * DEM · type · m² · city · date, the state chip, and its finishes («N قطعة · X د.ت», sent or in the cart) or «اختار
- * التشطيبات». A row with finishes opens them; another one ties the cart to that request (pickProjectAction, which asks
- * first when the cart already holds pieces).
+ * التشطيبات». A row with sent finishes shows them; another one opens that request's own cart (one open cart per
+ * request, 09/12/2026: pickProjectAction, which asks first when the cart with no request holds pieces).
  */
 export default function ProjectPicker({
   locale,
@@ -104,10 +104,6 @@ export default function ProjectPicker({
           <li key={r.id}>
             {set?.status === 'sent' ? (
               <Link href={`${base}?demande=${r.id}`} className={`cx-pp-row${on}`} id={`cx-pick-${r.ref}`}>
-                {body}
-              </Link>
-            ) : set ? (
-              <Link href={base} className={`cx-pp-row${on}`} id={`cx-pick-${r.ref}`}>
                 {body}
               </Link>
             ) : (

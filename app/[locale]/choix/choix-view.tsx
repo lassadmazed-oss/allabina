@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ProjectLine } from '@/components/client/ProjectPicker'
 import { SortBar, Tray } from '@/components/ds/choix/ChoixClient'
 import { PickRemove, PickToast, PickToggle, type PickTexts } from '@/components/ds/choix/PickToggle'
+import { pickTextsOf } from '@/components/ds/choix/pick-texts'
 import { catIc } from '@/components/ds/choix/cat-icons'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import { Dt, Words, fmt } from '@/components/ds/wizard/money'
@@ -156,17 +157,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
 
   // ── «زيد لمشروعي» / «في مشروعي» — نفس الزرّ، والثاني ينحّيها (choix.js: toggle). Without a page change (owner
   // 09/12/2026: «every time I add something I get a refresh and go back to the top»): components/ds/choix/PickToggle.tsx
-  const err = t.err as Record<string, string>
-  const pickTexts: PickTexts = {
-    add: k.add,
-    inProject: k.inProject,
-    pendingPick: t.basket.pendingPick,
-    added: L('زِدناها لمشروعك', 'Ajouté à votre projet'),
-    removed: L('نحّيناها من مشروعك', 'Retiré de votre projet'),
-    seeCart: L('شوف السلّة', 'Voir le panier'),
-    generic: err.generic,
-    errors: Object.fromEntries(['choice_client_only', 'not_found', 'article_gone', 'basket_full', 'project_missing'].map((code) => [code, err[code] ?? err.generic])),
-  }
+  const pickTexts: PickTexts = pickTextsOf(t, locale)
   const addButton = (a: CatalogueArticle) => (
     <PickToggle locale={locale} articleId={a.article_id} back={here} initialOn={mine.has(a.article_id)} needAccount={needAccount} texts={pickTexts} />
   )

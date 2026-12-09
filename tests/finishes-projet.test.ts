@@ -7,7 +7,8 @@ import { fr } from '@/lib/i18n/fr'
 /**
  * Finishes per project (owner, 08/12/2026): the simulator no longer offers finishes. Right after a request is sent:
  * «تحب تختار التشطيبات متاع دارك؟»; «إيه» → «لأيّا مشروع؟» → that project's cart → «ابعث اختياراتي», tied to it.
- * No new table: the client's one draft board is tied to the request (`request_id`), sent = frozen on it.
+ * No new table: a cart is tied to the request (`request_id`), sent = frozen on it. One open cart PER REQUEST since
+ * 09/12/2026 (the owner's yes; pinned in tests/one-cart-per-request-0912.test.ts).
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
@@ -67,7 +68,7 @@ describe('which requests take finishes, and the cart’s house', () => {
   })
 })
 
-describe('«لأيّا مشروع؟»: the cart becomes the cart of one of HIS requests', () => {
+describe('«لأيّا مشروع؟»: the cart of one of HIS requests', () => {
   it('the request is read by its id AND the session’s file id, open, not deleted', () => {
     expect(PICK).toContain('const session = await requireCitizen(locale)')
     expect(PICK).toContain("if (!isUuid(requestId)) redirect(withFlash(page, 'err', 'not_found'))")
@@ -77,21 +78,29 @@ describe('«لأيّا مشروع؟»: the cart becomes the cart of one of HIS r
     expect(PICK).not.toMatch(/str\(form, '(project_id|citizen_id|price|amount|total)'\)/)
   })
 
-  it('one set per request: a sent one opens read-only; a cart with pieces moves only once he says yes', () => {
-    expect(PICK).toMatch(/\.eq\('citizen_id', session\.citizenId\)\.eq\('request_id', requestId\)\.eq\('status', 'sent'\)[\s\S]*?if \(sent\) redirect\(here\)/)
-    expect(PICK).toMatch(/if \(draft && str\(form, 'confirm'\) !== '1'\) \{[\s\S]*?if \(\(count \?\? 0\) > 0\) redirect\(here\)/)
-    // only his own draft is touched
-    expect(PICK).toMatch(/update\(\{ \.\.\.house, request_id: requestId \}\)\s*\.eq\('id', cart\.id\)\s*\.eq\('citizen_id', session\.citizenId\)\s*\.eq\('status', 'draft'\)/)
-    // the quantities follow the new house
-    expect(PICK).toContain('defaultQuantity(article, house.area_m2)')
+  it('its own cart opens; a sent set opens read-only; the cart with no request becomes its cart once he says yes', () => {
+    // its cart, open: that one, made the cart he works on
+    expect(PICK).toMatch(/const open = await getMyDraft\(session\.citizenId, requestId\)\s*if \(open\) \{\s*await touchCart\(session\.citizenId, open\.id\)/)
+    // a sent set: read-only, unless «بدّل اختياراتك» (`change`) — a copy, never the set itself
+    expect(PICK).toMatch(/\.eq\('citizen_id', session\.citizenId\)\.eq\('request_id', requestId\)\.eq\('status', 'sent'\)\s*if \(sent\) \{\s*if \(str\(form, 'change'\) !== '1'\) redirect\(here\)/)
+    // nothing yet: the cart with no request, asked first when it holds pieces
+    expect(PICK).toMatch(/const loose = await getLooseDraft\(session\.citizenId\)[\s\S]*?if \(pieces > 0 && str\(form, 'confirm'\) !== '1'\) redirect\(here\)\s*const cart = await startRequestCart\(session\.citizenId, req\)/)
+    // no cart moves from one request to another: the action changes no row itself
+    expect(PICK).not.toContain('.update(')
+    // only his own cart with no request is taken, and its quantities follow the new house
+    const start = bodyOf(read('lib/board-draft.ts'), 'startRequestCart')
+    expect(start).toMatch(/update\(\{ \.\.\.house, request_id: req\.id \}\)\s*\.eq\('id', loose\.id\)\s*\.eq\('citizen_id', citizenId\)\s*\.eq\('status', 'draft'\)\s*\.is\('request_id', null\)/)
+    expect(start).toContain('await recount(loose.id, house.area_m2)')
+    expect(read('lib/board-draft.ts')).toContain('defaultQuantity(article, area)')
   })
 
   it('«ابعث اختياراتي» freezes the cart on THAT request: checked again, never a new request', () => {
     const tied = SEND.slice(SEND.indexOf('const tied = board.project.request_id'), SEND.indexOf("rpc('create_housing_request'"))
     expect(tied).toContain("if (tied) {")
     expect(tied).toMatch(/\.from\('housing_requests'\)\.select\('id, ref, status, work_kind'\)\.eq\('id', tied\)\.eq\('citizen_id', session\.citizenId\)\.is\('deleted_at', null\)/)
-    expect(tied).toContain("if (!board.lines.some((l) => l.available)) redirect(withFlash(page, 'err', 'project_empty'))")
-    expect(tied).toMatch(/\.eq\('request_id', tied\)\.eq\('status', 'sent'\)[\s\S]*?if \(count\) redirect\(withFlash\(page, 'err', 'project_sent_already'\)\)/)
+    expect(tied).toContain("if (!board.lines.some((l) => l.available)) redirect(withFlash(`${page}?demande=${tied}`, 'err', 'project_empty'))")
+    // the cart of the project whose page sent it (one open cart per request)
+    expect(SEND).toContain('const board = project ? await getMyCartFor(session.citizenId, project) : await getMyBoard(session.citizenId)')
     expect(tied).toMatch(/update\(\{ status: 'sent', sent_at: new Date\(\)\.toISOString\(\), sent_snapshot: snapshot \}\)\s*\.eq\('id', board\.project\.id\)\s*\.eq\('citizen_id', session\.citizenId\)\s*\.eq\('status', 'draft'\)\s*\.eq\('request_id', tied\)\s*\.select\('id'\)/)
     // two sends at once (manager, 09/12/2026): the one whose update matched no row stops there
     expect(tied).toContain("if (sentRows?.length !== 1) redirect(withFlash(page, 'err', 'project_sent_already'))")
@@ -106,8 +115,8 @@ describe('«لأيّا مشروع؟»: the cart becomes the cart of one of HIS r
     expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')).toContain("board.project.work_kind === 'construction' && !board.project.request_id ? board : null")
   })
 
-  it('the team’s file shows the set he SENT, not a cart he is still filling', () => {
-    expect(bodyOf(read('lib/board-queries.ts'), 'getBoardByRequest')).toContain(".eq('request_id', requestId).eq('status', 'sent')")
+  it('the team’s file shows the set he SENT, not a cart he is still filling — the newest one', () => {
+    expect(bodyOf(read('lib/board-queries.ts'), 'getBoardByRequest')).toContain(".eq('request_id', requestId).eq('status', 'sent').order('sent_at', { ascending: false }).limit(1)")
     expect(read('app/[locale]/admin/demandes/[id]/page.tsx')).toContain('getBoardByRequest(')
   })
 })
@@ -125,15 +134,17 @@ describe('«اختياراتي» is the cart of one project', () => {
   })
 
   it('«حدّث»: in the cart each piece’s quantity is updated on HIS draft, by the session', () => {
-    expect(PAGE).toContain('projectView(board, project, true)')
-    expect(PAGE).toContain('<BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} shop={editable} />')
+    expect(PAGE).toContain('projectView(cartFor, project, true)')
+    expect(PAGE).toContain('<BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} shop={editable} project={r.id} />')
     const qty = BOARD.slice(BOARD.indexOf('<form action={chooseArticleAction} className="cx-ch-qty">'), BOARD.indexOf('<form action={removeChoiceAction}>'))
     expect(qty).toContain('name="quantity"')
     expect(qty).toContain('{c.update}')
     const choose = bodyOf(ACTIONS, 'chooseArticleAction')
-    expect(choose).toContain("pickForCitizen(session.citizenId, articleId, form.get('quantity'))")
+    expect(choose).toContain("pickForCitizen(session.citizenId, articleId, form.get('quantity'), cartOf(form))")
+    // the project's form names its request: that cart, by the session's file id
+    expect(qty).toContain('{project && <input type="hidden" name="request_id" value={project} />}')
     const core = read('lib/pick.ts')
-    expect(core).toContain('const draft = await ensureDraft(citizenId)')
+    expect(core).toContain('const draft = requestId ? await getMyDraft(citizenId, requestId) : await ensureDraft(citizenId)')
     expect(core).toContain("upsert({ project_id: draft.id, article_id: articleId, quantity: amount }, { onConflict: 'project_id,article_id' })")
     // a sent set is read-only
     expect(PAGE).toContain('projectView(sentFor, project, false)')
@@ -143,7 +154,7 @@ describe('«اختياراتي» is the cart of one project', () => {
     expect(PAGE).toContain("sp.demande && isUuid(sp.demande) ? (finishReqs.find((r) => r.id === sp.demande) ?? null) : null")
     expect(PAGE).toContain('getMySentBoardFor(session.citizenId, asked.id)')
     expect(read('lib/client-space.ts')).toMatch(/getFinishRequests = cache\(async \(citizenId: string\)[\s\S]*?\.eq\('citizen_id', citizenId\)[\s\S]*?\.filter\(finishesOpen\)/)
-    expect(read('lib/board-queries.ts')).toMatch(/getMySentBoardFor\(citizenId: string, requestId: string\)[\s\S]*?\.eq\('citizen_id', citizenId\)\.eq\('request_id', requestId\)\.eq\('status', 'sent'\)/)
+    expect(read('lib/board-queries.ts')).toMatch(/getMySentBoardFor\(citizenId: string, requestId: string\)[\s\S]*?\.eq\('citizen_id', citizenId\)\s*\.eq\('request_id', requestId\)\s*\.eq\('status', 'sent'\)\s*\.order\('sent_at', \{ ascending: false \}\)/)
   })
 })
 

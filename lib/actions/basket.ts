@@ -76,7 +76,7 @@ export type PickResult = { ok: true; on: boolean; count: number; door: string | 
  * basket, any other account told why — but it answers instead of redirecting, so the scroll and the loaded cards stay
  * where they are (components/ds/choix/PickToggle.tsx). The forms above stay for a browser without JS.
  */
-export async function togglePickAction(input: { locale: string; articleId: string; on: boolean; back: string }): Promise<PickResult> {
+export async function togglePickAction(input: { locale: string; articleId: string; on: boolean; back: string; requestId?: string }): Promise<PickResult> {
   const locale = toLocale(input.locale)
   const session = await getSession()
   if (session && !session.citizenId) return { ok: false, err: 'choice_client_only' }
@@ -84,10 +84,12 @@ export async function togglePickAction(input: { locale: string; articleId: strin
   if (!isUuid(articleId)) return { ok: false, err: 'not_found' }
   const on = input.on === true
   const citizenId = session?.citizenId ?? null
+  // the in-space catalogue is ONE project's cart (one open cart per request, 09/12/2026): that one, never another
+  const project = isUuid(String(input.requestId ?? '')) ? String(input.requestId) : undefined
   const err = citizenId
     ? on
-      ? await pickForCitizen(citizenId, articleId, null)
-      : await unpickForCitizen(citizenId, articleId)
+      ? await pickForCitizen(citizenId, articleId, null, project)
+      : await unpickForCitizen(citizenId, articleId, project)
     : on
       ? await pickForVisitor(articleId)
       : (await unpickForVisitor(articleId), null)

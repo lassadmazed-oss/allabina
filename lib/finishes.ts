@@ -5,9 +5,10 @@ import { isSpaceKind } from '@/lib/work-kinds'
 
 /**
  * Finishes per project (owner, 08/12/2026): the simulator no longer offers finishes; once a request is sent the client
- * picks them FOR THAT request. The cart is the client's one draft board (client_projects, one draft per client), tied
- * to the request by `request_id`; «ابعث اختياراتي» freezes it on that request. No new table: a request holds ONE sent
- * set, read-only once sent (the team handles any change).
+ * picks them FOR THAT request. Each request has its own cart (one open draft per request since 09/12/2026, the owner's
+ * yes: supabase/migrations/20270415090000_one_cart_per_request.sql; the cart with no request stays one per client),
+ * tied by `request_id`; «ابعث اختياراتي» freezes it on that request. «بدّل اختياراتك» on a sent set opens a new cart
+ * copied from it; the sent sets stay as history and the team reads the newest. No new table.
  */
 
 /** A request takes finishes unless it is a fence, or refused, or finished */

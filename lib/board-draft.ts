@@ -1,8 +1,9 @@
 import 'server-only'
 import { BASKET_DEFAULTS, type BoardSnapshot } from '@/lib/board'
-import { getMyBoard, getMyDraft, type Board, type BoardProject } from '@/lib/board-queries'
+import { getLooseDraft, getMyBoard, getMyDraft, type Board, type BoardProject } from '@/lib/board-queries'
 import { getCatalogueByIds } from '@/lib/choice-queries'
 import { defaultQuantity } from '@/lib/choices'
+import { cartHouseOf, type RequestHouse } from '@/lib/finishes'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { clearCarried, readCarried } from '@/lib/journey-carry'
@@ -41,6 +42,97 @@ export async function ensureDraft(citizenId: string): Promise<BoardProject | nul
   if (error && error.code !== '23505') return null
   if (carried) await clearCarried()
   return getMyDraft(citizenId)
+}
+
+/** how many pieces a cart holds */
+export async function piecesIn(projectId: string): Promise<number> {
+  const { count } = await sb().from('client_project_choices').select('article_id', { count: 'exact', head: true }).eq('project_id', projectId)
+  return count ?? 0
+}
+
+/**
+ * «اختار حاجاتك» / «بدّل اختياراتك» on a cart that is open: it becomes the one he works on (the catalogue's «زيد لمشروعي»
+ * and the header's count follow it, getMyDraft). updated_at is set by the table's trigger.
+ */
+export async function touchCart(citizenId: string, projectId: string): Promise<void> {
+  await sb().from('client_projects').update({ updated_at: new Date().toISOString() }).eq('id', projectId).eq('citizen_id', citizenId).eq('status', 'draft')
+}
+
+/** the pieces were counted on another house: worked out again on this one (a quantity he typed included) */
+async function recount(projectId: string, area: number): Promise<void> {
+  const { data: rows } = await sb().from('client_project_choices').select('article_id').eq('project_id', projectId)
+  const ids = ((rows ?? []) as { article_id: string }[]).map((r) => r.article_id)
+  for (const article of await getCatalogueByIds(ids)) {
+    await sb().from('client_project_choices').update({ quantity: defaultQuantity(article, area) }).eq('project_id', projectId).eq('article_id', article.article_id)
+  }
+}
+
+/**
+ * The cart of one of his requests that has none yet (one open cart per request, owner 09/12/2026): the cart with no
+ * request — what he picked in the catalogue before choosing a project — becomes it, its pieces with it (the page asks
+ * him first when it holds some); with none, a new cart on the request's house. Two clicks at once: the index keeps one
+ * cart per request, the second reads the first.
+ */
+export async function startRequestCart(citizenId: string, req: RequestHouse & { id: string }): Promise<BoardProject | null> {
+  const loose = await getLooseDraft(citizenId)
+  if (loose) {
+    const house = cartHouseOf(req, loose)
+    const { data, error } = await sb()
+      .from('client_projects')
+      .update({ ...house, request_id: req.id })
+      .eq('id', loose.id)
+      .eq('citizen_id', citizenId)
+      .eq('status', 'draft')
+      .is('request_id', null)
+      .select('id')
+    if (error) return error.code === '23505' ? getMyDraft(citizenId, req.id) : null
+    if (data?.length === 1) {
+      if (house.area_m2 !== undefined && house.area_m2 !== loose.area_m2) await recount(loose.id, house.area_m2)
+      return getMyDraft(citizenId, req.id)
+    }
+  }
+  const start = { ...BASKET_DEFAULTS, details_confirmed: false }
+  const { error } = await sb()
+    .from('client_projects')
+    .insert({ ...start, ...cartHouseOf(req, start), citizen_id: citizenId, request_id: req.id })
+  if (error && error.code !== '23505') return null
+  return getMyDraft(citizenId, req.id)
+}
+
+/**
+ * «بدّل اختياراتك» on a request whose finishes were sent (owner 09/12/2026, his yes through the manager): a new cart for
+ * it, copied from the NEWEST set he sent — its house and the pieces he saw that day, at their quantities. The sent set
+ * stays as it is (frozen, client_project_frozen), as history; the team reads the newest set he sends.
+ */
+export async function copySentSet(citizenId: string, requestId: string): Promise<BoardProject | null> {
+  const { data } = await sb()
+    .from('client_projects')
+    .select('housing_type, area_m2, floors, construction_method, work_kind, space_kind, completion_stage, estimate_choices, model_id, architect_id, sent_snapshot')
+    .eq('citizen_id', citizenId)
+    .eq('request_id', requestId)
+    .eq('status', 'sent')
+    .order('sent_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (!data) return null
+  const { sent_snapshot: snapshot, ...house } = data as Record<string, unknown> & { sent_snapshot: BoardSnapshot | null }
+  const { error } = await sb()
+    .from('client_projects')
+    .insert({ ...house, details_confirmed: true, citizen_id: citizenId, request_id: requestId })
+  if (error && error.code !== '23505') return null
+  const cart = await getMyDraft(citizenId, requestId)
+  // a second click found the cart the first one made: the pieces came with it
+  if (!cart || error) return cart
+  const lines = (snapshot?.lines ?? []).filter((l) => Number(l.quantity) > 0)
+  if (lines.length > 0) {
+    await sb()
+      .from('client_project_choices')
+      .upsert(
+        lines.map((l) => ({ project_id: cart.id, article_id: l.article_id, quantity: Number(l.quantity) })),
+        { onConflict: 'project_id,article_id', ignoreDuplicates: true }
+      )
+  }
+  return cart
 }
 
 /**
@@ -102,8 +194,8 @@ export type EstimateHouse = {
  * يرجع اللوحة وعدد القطع اللي مشات، وإلّا null.
  */
 export async function sendDraftWithRequest(citizenId: string, requestId: string, house: EstimateHouse): Promise<{ projectId: string; lines: number } | null> {
-  const draft = await getMyDraft(citizenId)
-  // a cart he fills for one of his requests (finishes per project, 08/12/2026) stays with that request
+  // the cart with no request only: a cart he fills for one of his requests (finishes per project) stays with that request
+  const draft = await getLooseDraft(citizenId)
   if (!draft || draft.work_kind === 'amenagement' || draft.request_id) return null
   const { data: rows } = await sb().from('client_project_choices').select('article_id').eq('project_id', draft.id)
   const ids = ((rows ?? []) as { article_id: string }[]).map((r) => r.article_id)

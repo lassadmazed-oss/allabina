@@ -114,9 +114,12 @@ describe('الواجهة', () => {
     expect(article.includes('<ArticleAdd ')).toBe(true)
     expect(article.includes('staffNote: t.basket.staffNote')).toBe(true)
     const picks = read('components/ds/choix/ArticleAdd.tsx')
-    expect(picks.includes('<form action={on ? unpickArticleAction : pickArticleAction} className="ds-art-add">')).toBe(true)
+    // the catalogue's own button since 09/12/2026 (manager: «no add anywhere reloads»): a form without JS, in place with it
+    expect(picks.includes('<PickToggle locale={locale} articleId={articleId} back={back} initialOn={on} needAccount={needAccount} texts={texts} big id="article-add" className="ds-art-add" />')).toBe(true)
+    expect(read('components/ds/choix/PickToggle.tsx').includes('action={on ? unpickArticleAction : pickArticleAction}')).toBe(true)
+    expect(article.includes('texts={pickTextsOf(t, locale)}')).toBe(true)
     // نفس usePicks متاع البطاقات (components/PublicPicks.tsx)
-    expect(picks.includes("import { loadPicks, usePicks } from '@/components/PublicPicks'")).toBe(true)
+    expect(picks.includes("import { usePicks } from '@/components/PublicPicks'")).toBe(true)
     // الحساب اللي موش حريف: كلمة، والباقي (الحريف والزائر) يختار
     expect(picks.includes('if (user && !user.citizen) {')).toBe(true)
     expect(picks.includes('{labels.staffNote}')).toBe(true)

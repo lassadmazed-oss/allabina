@@ -30,7 +30,8 @@ describe('the button', () => {
   it('still a form without JS; with JS the submit stays on the page', () => {
     expect(BUTTON).toContain('action={on ? unpickArticleAction : pickArticleAction}')
     expect(BUTTON).toContain('e.preventDefault()')
-    expect(BUTTON).toContain('await togglePickAction({ locale, articleId, on, back })')
+    // `project`: the in-space catalogue is one project's cart (one open cart per request, 09/12/2026)
+    expect(BUTTON).toContain('await togglePickAction({ locale, articleId, on, back, requestId: project })')
   })
 
   it('toggle state: at once, and back as it was when the save fails', () => {

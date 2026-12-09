@@ -89,7 +89,8 @@ describe('المطلب ← المشروع: «المعطيات تتكتب مرّ�
   it('الحريف، المرحلة، الطريقة، الميزانية، طول السياج، نوع المحلّ، الغرف والحمّامات', () => {
     expect(action).toContain("citizens(full_name, phone)")
     expect(action).toContain('housing_simulations(area_m2, floors, construction_method, completion_stage, options)')
-    expect(action).toContain("from('client_projects').select('completion_stage, construction_method').eq('request_id', request.id)")
+    // the newest set sent with it (a request may have several since 09/12/2026, and an open cart besides)
+    expect(action).toMatch(/from\('client_projects'\)\s*\.select\('completion_stage, construction_method'\)\s*\.eq\('request_id', request\.id\)\s*\.eq\('status', 'sent'\)\s*\.order\('sent_at', \{ ascending: false \}\)\s*\.limit\(1\)/)
     expect(action).toContain('work_scope: scopeFromRequest(request.work_kind as string | null, stage)')
     for (const field of ['client_name:', 'client_phone:', 'budget_amount:', 'linear_meters:', 'space_kind:', 'rooms:', 'bathrooms:']) expect(action).toContain(field)
   })
