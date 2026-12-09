@@ -197,11 +197,11 @@ export const getFinishRequests = cache(async (citizenId: string): Promise<Finish
 
 /** عدد القطع في آخر لوحة اختيارات (المسودّة ولّا المبعوثة) — عدّاد باب «اختياراتي وحسابي» */
 export const clientChoicesCount = cache(async (citizenId: string): Promise<number> => {
-  // the cart he works on (the one he touched last: one open cart per request, 09/12/2026), else the newest he sent
-  const { data: board } = await sb().from('client_projects').select('id').eq('citizen_id', citizenId).order('status').order('updated_at', { ascending: false }).limit(1).maybeSingle()
+  // the cart he works on (the one he touched last: one open cart per request, 09/12/2026), else the newest he sent —
+  // with its pieces counted in the same read (speed 09/12/2026, report #1 C4: the count waited for the cart)
+  const { data: board } = await sb().from('client_projects').select('id, client_project_choices(count)').eq('citizen_id', citizenId).order('status').order('updated_at', { ascending: false }).limit(1).maybeSingle()
   if (!board) return 0
-  const { count } = await sb().from('client_project_choices').select('article_id', { count: 'exact', head: true }).eq('project_id', board.id)
-  return count ?? 0
+  return (board as unknown as { client_project_choices: { count: number }[] | null }).client_project_choices?.[0]?.count ?? 0
 })
 
 /** آخر تقييم بالنجوم (1..5) — علامة باب «اقتراحي وتجربتي» */
