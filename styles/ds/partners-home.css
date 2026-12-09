@@ -84,15 +84,13 @@
 :where(.ds) .pn-card--join { background: #FFF8DE; border-style: dashed; border-color: #E9C65A; }
 :where(.ds) .pn-join-ic { display: grid; place-items: center; aspect-ratio: 4 / 3; background: #FCEFC0; }
 :where(.ds) .pn-join-ic img { display: block; width: 72px; height: 72px; }
-/* شريك يخلّص بلا تصويرة: أيقونة مهنتو في بلاصتها */
-:where(.ds) .pn-ph--icon { display: grid; place-items: center; }
-:where(.ds) .pn-ph--icon img { width: 72px; height: 72px; object-fit: contain; }
-:where(.ds) .pn-card:hover .pn-ph--icon img { transform: none; }
 :where(.ds) .pn-name--wrap { white-space: normal; }
-/* بلا شعار: الاسم ما يلصقش في التصويرة */
-:where(.ds) .pn-body--nologo { padding-top: 12px; }
 @media (max-width: 640px) {
-  :where(.ds) .pn-join-ic img, :where(.ds) .pn-ph--icon img { width: 56px; height: 56px; }
-  :where(.ds) .pn-body--nologo { padding-top: 10px; }
+  :where(.ds) .pn-join-ic img { width: 56px; height: 56px; }
 }
+/* بلا تصويرة: تصويرة العائلة (lib/shuraka.ts FAMILY_ART، موش خدمة الشريك)، شويّة أخفّ؛ بلا شعار: أيقونة صنعتو في بلاصتو،
+   موش حرف (10/12/2026، الصفحة الأولى و/partenaires) */
+:where(.ds) .pn-ph--art img { filter: saturate(.8); opacity: .9; }
+:where(.ds) .pn-logo--trade { background: #FFF8DE; }
+:where(.ds) .pn-logo.pn-logo--trade img { width: 66%; height: 66%; object-fit: contain; }
 /* جدار الشعارات (08/12) تنحّى 10/12/2026: كان يعاود الشركاء الكلّ بالحروف — القسم ولّى بالعائلات (v4/home-families.css) */

@@ -86,6 +86,15 @@ describe('«شركاؤنا» بالعائلات (صاحب المشروع 09/12)'
     expect(read('lib/public-cache.ts')).toContain("const galleryRows = kept('gallery-heads'")
   })
 
+  it('بلا تصويرة ← تصويرة عائلتو (موش رمادي فارغ)، بلا شعار ← أيقونة صنعتو (المنسّق 10/12: «the financing card shows an empty grey photo»)', () => {
+    expect(VIEW).toContain('<img src={FAMILY_ART[c.family]} width={480} height={320} alt="" loading="lazy" decoding="async" />')
+    expect(VIEW).toContain("<span className={`pn-logo${c.logo ? '' : ' pn-logo--trade'}`}>")
+    expect(VIEW).not.toContain('pn-ph--icon')
+    const css = read('styles/ds/partners-home.css')
+    expect(css).toContain(':where(.ds) .pn-ph--art img { filter: saturate(.8); opacity: .9; }')
+    expect(css).toContain(':where(.ds) .pn-logo.pn-logo--trade img { width: 66%; height: 66%; object-fit: contain; }')
+  })
+
   it('الـCSS: كلّ قاعدة تحت :where(.ds)', () => {
     const selectors = CSS.replace(/\/\*[\s\S]*?\*\//g, '')
       .split('}')

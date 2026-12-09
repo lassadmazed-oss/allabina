@@ -9,7 +9,7 @@ import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { isExampleName } from '@/lib/opening'
 import { partnerSlug } from '@/lib/partners'
 import { publicCatalogue, publicDesignCounts, publicDirectory, publicGalleryHeads, publicGovernorates } from '@/lib/public-cache'
-import { PARTNER_FAMILIES, familyOf, type PartnerFamily } from '@/lib/shuraka'
+import { FAMILY_ART, PARTNER_FAMILIES, familyOf, type PartnerFamily } from '@/lib/shuraka'
 import '@/styles/ds/partenaires.css'
 import '@/styles/ds/partners-home.css'
 import '@/styles/ds-v4.css'
@@ -269,28 +269,36 @@ export default async function FamiliesView({ locale }: { locale: Locale }) {
   )
 }
 
-/** بطاقة الشريك: نفس بطاقة «شركاؤنا» في الصفحة الأولى (pn-card)، و«مثال» على الشركات المصنوعة للتجربة */
+/**
+ * بطاقة الشريك: نفس بطاقة «شركاؤنا» في الصفحة الأولى (pn-card)، و«مثال» على الشركات المصنوعة للتجربة. بلا تصويرة ← تصويرة
+ * عائلتو، وبلا شعار ← أيقونة صنعتو (المنسّق 10/12/2026: «the financing card shows an empty grey photo… any partner without
+ * a photo should get its family's picture, not a blank»).
+ */
 function FamilyCard({ card: c, href, featured, exampleLabel }: { card: Card; href: string; featured: string; exampleLabel: string }) {
   return (
     <li>
       <Link className={`pn-card${c.featured ? ' pn-card--star' : ''}`} href={href}>
-        <span className={`pn-ph${c.photo ? '' : ' pn-ph--icon'}`}>
+        <span className={`pn-ph${c.photo ? '' : ' pn-ph--art'}`}>
           {c.photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- تتقرا من /api/files بعد فحص الظهور
             <img {...fileImage(c.photo, 'card', CARD_SIZES)} width={640} height={480} alt="" loading="lazy" decoding="async" />
           ) : (
-            <Ic3d name={metierIcon(c.trade)} size={72} />
+            // تصويرة العائلة (من تصاور الموقع، موش خدمة الشريك)
+            // eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة من public/ds
+            <img src={FAMILY_ART[c.family]} width={480} height={320} alt="" loading="lazy" decoding="async" />
           )}
           {c.featured && <span className="pn-flag">{featured}</span>}
           {c.example && <span className="pf-ex">{exampleLabel}</span>}
         </span>
-        {c.logo && (
-          <span className="pn-logo">
-            {/* eslint-disable-next-line @next/next/no-img-element -- الشعار من /api/files */}
+        <span className={`pn-logo${c.logo ? '' : ' pn-logo--trade'}`}>
+          {c.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- الشعار من /api/files
             <img src={sizedFile(c.logo, 160)} srcSet={`${sizedFile(c.logo, 320)} 2x`} width={160} height={160} alt="" loading="lazy" decoding="async" />
-          </span>
-        )}
-        <span className={`pn-body${c.logo ? '' : ' pn-body--nologo'}`}>
+          ) : (
+            <Ic3d name={metierIcon(c.trade)} size={40} />
+          )}
+        </span>
+        <span className="pn-body">
           <b className="pn-name" dir="auto">
             {c.name}
           </b>

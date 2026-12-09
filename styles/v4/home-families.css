@@ -18,10 +18,7 @@
 :where(.ds) .pnf-tab[aria-selected='true'] .pnf-n { background: var(--yellow); }
 :where(.ds) .pnf-panel[hidden] { display: none; }
 
-/* بلا تصويرة: تصويرة العائلة (موش خدمة الشريك)، شويّة أخفّ؛ بلا شعار: أيقونة صنعتو في بلاصتو، موش حرف */
-:where(.ds) .pn-ph--art img { filter: saturate(.8); opacity: .9; }
-:where(.ds) .pn-logo--trade { background: #FFF8DE; }
-:where(.ds) .pn-logo.pn-logo--trade img { width: 66%; height: 66%; object-fit: contain; }
+/* بلا تصويرة ← تصويرة العائلة، بلا شعار ← أيقونة الصنعة: في partners-home.css (نفس البطاقة في /partenaires) */
 
 /* «شوف الكلّ (N)» ← قسم العائلة في /partenaires */
 /* في الكمبيوتر في آخر صفّ الأزرار؛ في التليفون تحت البطاقات */
