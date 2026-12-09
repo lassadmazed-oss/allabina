@@ -92,7 +92,8 @@ export default function SettingsRuntime({ mismatch }: { mismatch: string }) {
 
     // the code (owner 08/12/2026): Arabic digits («٤٨٢٩١٥») count, any speed, and never rewritten mid-composition (lib/typing.ts)
     root.querySelectorAll<HTMLInputElement>('[data-code]').forEach((inp) => {
-      const n = inp.maxLength > 0 ? inp.maxLength : 6
+      // the length comes from data-code, not maxLength: a pasted «482 915» (7 characters) must reach codeDigits whole
+      const n = Number(inp.dataset.code) || 6
       let sent = ''
       paintAfterTyping(
         inp,

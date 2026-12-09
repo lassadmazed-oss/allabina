@@ -201,12 +201,10 @@ export default async function SettingsPage({
                       type="text"
                       dir="ltr"
                       inputMode="numeric"
-                      pattern="[0-9]*"
                       minLength={CODE_DIGITS}
-                      maxLength={CODE_DIGITS}
                       autoComplete="one-time-code"
                       required
-                      data-code
+                      data-code={CODE_DIGITS}
                       placeholder={'•'.repeat(CODE_DIGITS)}
                     />
                   </div>
