@@ -42,6 +42,7 @@ import ApproveSheet from './ApproveSheet'
 import { attemptsOf, boardHref, isOpenSection, mainActionOf, sectionsFor, stepStates, type OpenSection } from './file'
 import { countProducts, getPartnerFile } from './file-data'
 import FileSection from './FileSection'
+import '@/styles/v4/admin-compact-partners.css'
 
 /**
  * V4 (agent 4), screen 2: the partner file. ONE screen for /admin/fournisseurs/[id] (an account) and
@@ -133,6 +134,25 @@ export default async function PartnerFile({
   const late = prospect ? isOverdue(prospect, today) : false
   const fileHas = { card: !!prospect, account: !!account }
   const pitchHref = `${base}/prospection/presentation${prospect ? `?ref=${encodeURIComponent(prospect.ref)}` : ''}`
+  // admin compact (manager 09/12/2026): on a phone the 2nd and 3rd blocks fold under one line each, its state
+  const packState = account
+    ? running
+      ? w.packRunning.replace('{name}', packName(running.pack_code)).replace('{date}', formatDate(running.ends_on))
+      : w.noPack
+    : flow?.offered_pack && flow.offered_at
+      ? w.packShown.replace('{name}', packName(flow.offered_pack)).replace('{date}', formatDate(flow.offered_at))
+      : w.packNotShown
+  const sellsState =
+    account && partner ? (
+      <>
+        {products ? w.products.replace('{n}', formatNumber(products)) : w.sellsNone} ·{' '}
+        <span className="num" dir="ltr">
+          {formatNumber(items.filter((i) => i.ok).length)}/{formatNumber(items.length)}
+        </span>
+      </>
+    ) : (
+      p.activation.noPartner
+    )
 
   // ── the main action of its step ──
   const action = mainActionOf(
@@ -427,6 +447,7 @@ export default async function PartnerFile({
         </Card>
 
         {/* ── 2. its pack and invoices ── */}
+        <PhoneFold id="pack-fold" title={w.blocks.pack} state={packState} ai="handshake">
         <Card id="pack-block" title={w.blocks.pack} ai="handshake">
           {account ? (
             <>
@@ -495,7 +516,10 @@ export default async function PartnerFile({
           )}
         </Card>
 
+        </PhoneFold>
+
         {/* ── 3. what it sells, and whether its space is ready ── */}
+        <PhoneFold id="sells-fold" title={w.blocks.sells} state={sellsState} ai="shop">
         <Card id="activation" title={w.blocks.sells} ai="shop">
           {account && partner ? (
             <>
@@ -559,6 +583,7 @@ export default async function PartnerFile({
             </>
           )}
         </Card>
+        </PhoneFold>
       </Grid>
 
       {/* ── the daily sheets ── */}
@@ -725,5 +750,23 @@ export default async function PartnerFile({
         />
       ) : null}
     </>
+  )
+}
+
+/**
+ * Admin compact (manager 09/12/2026): a block folded on a phone under one line (its title and its state), and the plain
+ * card as before once the cards sit side by side (styles/v4/admin-compact-partners.css, `.akp-pfold`). A link to an id
+ * inside it opens it (the browser opens a closed <details> for its target).
+ */
+function PhoneFold({ id, title, state, ai, children }: { id: string; title: string; state: React.ReactNode; ai: string; children: React.ReactNode }) {
+  return (
+    <details id={id} className="akp-pfold">
+      <summary>
+        <Ic3d name={ai} size={22} />
+        <b>{title}</b>
+        <span>{state}</span>
+      </summary>
+      {children}
+    </details>
   )
 }

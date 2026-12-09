@@ -53,3 +53,85 @@
     list-style: none;
   }
 }
+
+/* the partner file (manager 09/12/2026): its 2nd and 3rd blocks fold on a phone under one line (title + state);
+   from 44rem, where the cards sit side by side, the plain card as before (no line, always open) */
+.akp-pfold {
+  min-width: 0;
+}
+.akp-pfold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--ak-line);
+  border-radius: 20px;
+  background: #fff;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  list-style: none;
+  cursor: pointer;
+}
+.akp-pfold > summary::-webkit-details-marker {
+  display: none;
+}
+.akp-pfold > summary > b {
+  flex: none;
+}
+.akp-pfold > summary > span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: var(--ak-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.akp-pfold > summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid var(--ak-muted);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.akp-pfold[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+/* open on a phone: the card hangs under its line, without its own head (the line already says it) */
+.akp-pfold[open] > summary {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.akp-pfold > .ak-card {
+  border-top: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+.akp-pfold > .ak-card > .ak-card-head {
+  display: none;
+}
+@container (min-width: 44rem) {
+  .akp-pfold > summary {
+    display: none;
+  }
+  .akp-pfold::details-content {
+    display: block;
+    content-visibility: visible;
+    height: 100%;
+  }
+  .akp-pfold > .ak-card {
+    height: 100%;
+    border-top: 1px solid var(--ak-line);
+    border-radius: 20px;
+  }
+  .akp-pfold > .ak-card > .ak-card-head {
+    display: flex;
+  }
+  /* three cards side by side are narrow: their facts one under the other («0 · في آخر شهر» was cut at the edge) */
+  .ak-grid--three:has(> .akp-pfold) .ak-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

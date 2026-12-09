@@ -166,3 +166,35 @@ describe('admin compact, partners — batch 2: the partners sub-pages', () => {
     expect(montage).toContain('<details id="montage-discarded" className="ak-fold">')
   })
 })
+
+describe('admin compact B — the partner file and the email page (manager 09/12/2026)', () => {
+  const file = read('components/admin/areas/partners/PartnerFile.tsx')
+  const css = read('styles/v4/admin-compact-partners.css')
+
+  it('partner file: on a phone the 2nd and 3rd blocks fold under one line with their state; side by side, plain cards', () => {
+    expect(file).toContain("import '@/styles/v4/admin-compact-partners.css'")
+    expect(file).toContain('<PhoneFold id="pack-fold" title={w.blocks.pack} state={packState} ai="handshake">\n        <Card id="pack-block"')
+    expect(file).toContain('<PhoneFold id="sells-fold" title={w.blocks.sells} state={sellsState} ai="shop">\n        <Card id="activation"')
+    // the first block stays a plain card, open
+    expect(file).toContain('        <Card id="contacts" title={w.blocks.log} ai="phone">')
+    expect(file).toContain('<details id={id} className="akp-pfold">')
+    // where the cards sit side by side (the grid's own 44rem): no line, the card always open, as before
+    const wide = css.slice(css.indexOf('@container (min-width: 44rem) {\n  .akp-pfold > summary'))
+    expect(wide).toContain('.akp-pfold::details-content {\n    display: block;\n    content-visibility: visible;')
+    expect(wide).toContain('.ak-grid--three:has(> .akp-pfold) .ak-facts {\n    grid-template-columns: minmax(0, 1fr);')
+  })
+
+  it('email page (partner and client): the kit head with the way back to the file, no lede; the preview folded on a phone', () => {
+    const page = read('components/DirectEmailPage.tsx')
+    const form = read('components/DirectEmailForm.tsx')
+    expect(page).not.toContain('PageHeader')
+    expect(page).not.toContain('composeLede')
+    expect(page).toContain('<PageHead title={m.composeButton} back={{ href: fileHref, label: target.name }} />')
+    expect(page).toContain("const fileHref = audience === 'client' ? `/${locale}/admin/citoyens/${id}` : `/${locale}/admin/fournisseurs/${id}`")
+    expect(page).toContain('<Notice ok={sp.ok} err={sp.err} t={t} />')
+    expect(form).toContain('<details\n        id="mail-preview-fold"')
+    expect(form).toContain('lg:[&::details-content]:block lg:[&::details-content]:[content-visibility:visible]')
+    expect(form).toContain('id="mail-preview"')
+    expect(form).toContain('rows={5}')
+  })
+})

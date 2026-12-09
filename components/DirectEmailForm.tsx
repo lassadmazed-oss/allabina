@@ -75,7 +75,7 @@ export default function DirectEmailForm({
         </label>
         <label className="grid gap-1.5 text-sm font-medium text-ink">
           {w.message}
-          <textarea id="mail-message" name="message" required minLength={2} maxLength={6000} rows={9} value={message} onChange={(e) => setMessage(e.target.value)} className={`${inputCls} min-h-48 py-2 leading-7`} dir="auto" />
+          <textarea id="mail-message" name="message" required minLength={2} maxLength={6000} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} className={`${inputCls} min-h-36 py-2 leading-7`} dir="auto" />
           <span className="text-xs font-normal text-muted">{w.messageHint}</span>
         </label>
         <div>
@@ -84,14 +84,22 @@ export default function DirectEmailForm({
           </button>
         </div>
       </form>
-      <section aria-label={w.preview} className="grid content-start gap-2">
-        <h2 className="text-sm font-semibold text-ink">{w.preview}</h2>
-        <p className="text-xs text-muted">
-          {w.fromRole}: <bdi>{sender ? `${sender.name} <${sender.email}>` : mainAddress ?? '—'}</bdi>
-        </p>
-        {/* بلا سكريبت (sandbox بلا allow-scripts): النصّ مهرَّب في القالب، والمعاينة تُقرأ وتُصوَّر */}
-        <iframe id="mail-preview" title={w.preview} srcDoc={html} sandbox="allow-same-origin" className="h-[34rem] w-full rounded-xl border border-line bg-white" />
-      </section>
+      {/* admin compact (manager 09/12/2026): on a phone the preview folds under its title, under the form; from 1024px it
+          stands beside the form, always open, as tall as the screen allows */}
+      <details
+        id="mail-preview-fold"
+        aria-label={w.preview}
+        className="rounded-xl border border-line px-3 py-2 lg:border-0 lg:p-0 lg:[&::details-content]:block lg:[&::details-content]:[content-visibility:visible]"
+      >
+        <summary className="min-h-9 cursor-pointer content-center text-sm font-semibold text-ink lg:pointer-events-none lg:list-none lg:[&::-webkit-details-marker]:hidden">{w.preview}</summary>
+        <div className="mt-2 grid content-start gap-2">
+          <p className="text-xs text-muted">
+            {w.fromRole}: <bdi>{sender ? `${sender.name} <${sender.email}>` : mainAddress ?? '—'}</bdi>
+          </p>
+          {/* بلا سكريبت (sandbox بلا allow-scripts): النصّ مهرَّب في القالب، والمعاينة تُقرأ وتُصوَّر */}
+          <iframe id="mail-preview" title={w.preview} srcDoc={html} sandbox="allow-same-origin" className="h-[30rem] w-full rounded-xl border border-line bg-white lg:h-[calc(100dvh-17rem)] lg:min-h-[20rem]" />
+        </div>
+      </details>
     </div>
   )
 }
