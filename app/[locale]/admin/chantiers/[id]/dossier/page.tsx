@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PrintButton from '@/components/PrintButton'
 import { MediaTile, ProgressBar, ReportStatusPill, costLabel, dayLabel } from '@/components/site'
-import { Card, Empty, PageHeader, btnGhost, btnPrimary } from '@/components/ui'
+import { Card, Empty, btnGhost, btnPrimary } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -50,9 +51,9 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={t.chantier.dossierTitle}
-        lede={`${project.name} · ${project.ref}`}
+        sub={`${project.name} · ${project.ref}`}
         action={
           <span className="flex flex-wrap gap-2 print:hidden">
             <PrintButton label={t.chantier.print} className={btnPrimary} />
@@ -82,11 +83,11 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
             <dd className="font-semibold">{formatDate(last)}</dd>
           </div>
         </dl>
-        <div className="mt-4">
+        <div className="mt-3">
           <ProgressBar value={overallProgress(phases, phaseRows)} label={t.chantier.progress} />
         </div>
         {seesMoney && costs.length > 0 && (
-          <p className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-3 text-sm">
+          <p className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-canvas px-4 py-2.5 text-sm">
             <span className="font-semibold">{t.chantier.totalSite}</span>
             <span className="num display text-lg font-extrabold text-brand">{formatMoney(costTotals(costs).total, locale)}
             <AmountWords amount={costTotals(costs).total} locale={locale} /></span>
@@ -94,6 +95,8 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
         )}
       </Card>
 
+      {/* compact: phases two by two on a wide screen; one with days of work takes the full width */}
+      <div id="dossier-phases" className="mt-3 grid gap-2 @4xl:grid-cols-2">
       {sections.map((section) => {
         const phaseReports = reportsOf.get(section.code) ?? []
         const phaseMedia = mediaOf.get(section.code) ?? []
@@ -107,9 +110,9 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
         const quiet = phaseReports.length === 0 && phaseMedia.length === 0
         if (quiet && phaseTasks.length === 0) {
           return (
-            <section key={section.code} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+            <section key={section.code} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-line bg-surface px-4 py-1.5">
               <h2 className="text-sm font-bold text-muted">{section.name}</h2>
-              <div className="w-full max-w-56">
+              <div className="w-full max-w-40">
                 <ProgressBar value={row?.progress ?? 0} label={section.name} />
               </div>
             </section>
@@ -117,7 +120,7 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
         }
 
         return (
-          <section key={section.code || 'none'} className="mt-5 rounded-xl border border-line bg-surface p-4 sm:p-5 print:break-inside-avoid-page">
+          <section key={section.code || 'none'} className="rounded-xl border border-line bg-surface p-4 @4xl:col-span-2 print:break-inside-avoid-page">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="display text-lg font-bold text-brand">{section.name}</h2>
               {section.code !== '' && (
@@ -213,6 +216,7 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
           </section>
         )
       })}
+      </div>
     </>
   )
 }

@@ -6,7 +6,8 @@ import SitePhotoInput from '@/components/SitePhotoInput'
 import StepTop from '@/components/StepTop'
 import { MediaTile, ReportStatusPill, costLabel, dayLabel } from '@/components/site'
 import { TransportCostsBox, WorkersStep } from '@/components/SiteDay'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import {
   addReportCostAction,
   addSiteVideoAction,
@@ -125,16 +126,16 @@ export default async function SiteReportPage({
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={t.chantier.reportTitle}
-        lede={`${dayLabel(date, locale)} · ${project.name}`}
+        sub={`${dayLabel(date, locale)} · ${project.name}`}
         action={
           <Link href={site} className={btnGhost}>
             {t.chantier.backToSite}
           </Link>
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
       <StepTop step={step} />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">

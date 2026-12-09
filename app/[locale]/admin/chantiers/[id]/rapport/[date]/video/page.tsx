@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import SiteVideoInput from '@/components/SiteVideoInput'
-import { Card, PageHeader } from '@/components/ui'
+import { Card } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { formatDate } from '@/lib/format'
 import { isUuid, withFlash } from '@/lib/form'
@@ -36,7 +37,7 @@ export default async function ReportVideoPage({ params }: { params: Promise<{ lo
 
   return (
     <>
-      <PageHeader title={c.reportVideoTitle} lede={`${project.name} · ${formatDate(date)}`} />
+      <PageHead title={c.reportVideoTitle} sub={`${project.name} · ${formatDate(date)}`} />
       <Card>
         <p className="mb-4 text-sm leading-7 text-muted">{c.reportVideoHint}</p>
         <SiteVideoInput

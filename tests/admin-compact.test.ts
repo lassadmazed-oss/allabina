@@ -211,3 +211,48 @@ describe('batch 4: the budget’s lots in their own box', () => {
     expect(css).toMatch(/\.ak-fit tr\[data-total\] > td \{[^}]*position: sticky;[^}]*bottom: 0;/)
   })
 })
+
+describe('batch 5: the worksite pages (chantiers)', () => {
+  const SITE_PAGES = [
+    'chantiers', 'chantiers/[id]', 'chantiers/[id]/ahda', 'chantiers/[id]/besoin', 'chantiers/[id]/besoin/[need]', 'chantiers/[id]/dossier',
+    'chantiers/[id]/equipe', 'chantiers/[id]/etapes', 'chantiers/[id]/histoire', 'chantiers/[id]/histoire/photos', 'chantiers/[id]/histoire/video',
+    'chantiers/[id]/kashf', 'chantiers/[id]/khlas', 'chantiers/[id]/khlas/[wid]', 'chantiers/[id]/rapport/[date]', 'chantiers/[id]/rapport/[date]/video',
+    'chantiers/[id]/reception/[order]', 'chantiers/[id]/taches/[task]', 'chantiers/[id]/taches/nouvelle', 'chantiers/[id]/tasleem',
+    'chantiers/[id]/transport', 'chantiers/[id]/transport/[transport]',
+  ]
+  it('every worksite page: the kit head, «ref · name» as its sub line, no lede, the kit notice', () => {
+    for (const p of SITE_PAGES) {
+      const src = page(p)
+      expect(src, p).toContain('<PageHead')
+      expect(src, p).not.toContain('<PageHeader')
+      expect(src, p).not.toContain('lede=')
+      expect(src, p).not.toContain('<Flash ')
+    }
+  })
+
+  it('the worksite page: state and next actions on top, every list one line with its count', () => {
+    const src = page('chantiers/[id]')
+    expect(src).not.toContain('<NextBanner')
+    expect(src).toContain('<details id="site-tasks" className="ak-fold" open={mine.length > 0}>')
+    for (const id of ['site-phases', 'site-team', 'site-reports']) expect(src).toContain(`<details id="${id}" className="ak-fold">`)
+    expect(src.indexOf('id="site-stages"')).toBeLessThan(src.indexOf('<div className="ak-folds mt-2 items-start @4xl:grid-cols-2">'))
+    // the stage strip lives in today's card: the current phase is said once
+    expect(src.indexOf('id="site-stage-of"')).toBeLessThan(src.indexOf('id="site-stages"'))
+    expect(src).not.toContain('t.chantier.phaseNow')
+    expect(src).toContain("import '@/styles/v4/admin-fit.css'")
+    expect(src).toContain('<details id="site-handover" className="ak-fold" open={!handover && canHandover}>')
+    for (const card of ['<SiteNeedsCard fold ', '<SiteTransportsCard fold ', '<IncomingGoodsCard fold ']) expect(src).toContain(card)
+    // the other pages keep the cards as they were
+    const day = read('components/SiteDay.tsx')
+    expect(day).toContain('export function FoldOrCard(')
+    expect(day).toContain('fold = false }: { needs: SiteNeed[]')
+    expect(read('components/SiteReception.tsx')).toContain('  fold = false,\n')
+  })
+
+  it('phases, team and dossier: long lists two by two on a wide screen, in their own box', () => {
+    expect(page('chantiers/[id]/etapes')).toContain('<Fit min={240} label={c.phasesTitle}>')
+    expect(page('chantiers/[id]/etapes')).toContain('<ul id="phases-form" className="grid gap-1.5 @4xl:grid-cols-2">')
+    expect(page('chantiers/[id]/equipe')).toContain('<Fit min={200} label={c.teamAdd}>')
+    expect(page('chantiers/[id]/dossier')).toContain('<div id="dossier-phases" className="mt-3 grid gap-2 @4xl:grid-cols-2">')
+  })
+})

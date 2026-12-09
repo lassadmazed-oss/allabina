@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { Card, Field, Flash, PageHeader, btnPrimary, inputCls } from '@/components/ui'
+import { Card, Field, btnPrimary, inputCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { sendSiteNeedAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
@@ -50,8 +51,8 @@ export default async function SiteNeedPage({
 
   return (
     <>
-      <PageHeader title={n.screenTitle} lede={`${project.ref} · ${project.name}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={n.screenTitle} sub={`${project.ref} · ${project.name}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
       <Card hint={n.screenHint}>
         <form action={sendSiteNeedAction} className="grid gap-4">
           <input type="hidden" name="locale" value={locale} />

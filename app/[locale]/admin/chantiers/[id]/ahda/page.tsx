@@ -1,7 +1,8 @@
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import { ChefTabs } from '@/components/EspAdminParts'
-import { Banner, Card, Field, Flash, PageHeader, Pill, btnDanger, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
+import { Banner, Card, Field, Pill, btnDanger, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { cancelSiteAdvanceRequestAction, requestSiteAdvanceAction } from '@/lib/actions/site-money'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, ltr, parseDecimal } from '@/lib/format'
@@ -56,8 +57,8 @@ export default async function SiteAdvanceRequestPage({
 
   return (
     <>
-      <PageHeader title={f.requestTitle} lede={`${project.ref} · ${project.name}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={f.requestTitle} sub={`${project.ref} · ${project.name}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {/* A5: نفس المبدّل فوق الشاشات الثلاث (خلاص الفرقة · كشف الشاف · العهدة) */}
       {(access.pay || access.validator || access.all) && <ChefTabs locale={locale} siteId={id} on="ahda" ahdaHref={`${siteBase}/ahda`} />}

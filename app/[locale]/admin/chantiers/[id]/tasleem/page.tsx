@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import PrintButton from '@/components/PrintButton'
-import { Card, Field, PageHeader, btnGhost, btnGold } from '@/components/ui'
+import { Card, Field, btnGhost, btnGold } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
 import { saveHandoverAction } from '@/lib/actions/esp-admin'
 import { requireStaff } from '@/lib/auth'
 import { handoverOpen, reserveLines, stageOf } from '@/lib/esp-admin'
@@ -43,7 +44,7 @@ export default async function HandoverPage({ params, searchParams }: { params: P
 
   return (
     <>
-      <PageHeader title={h.title} lede={lede} />
+      <PageHead title={h.title} sub={lede} />
       {sp.ok && (
         <p role="status" className="no-print mb-4 rounded-[14px] border border-ok/30 bg-ok-soft px-4 py-2.5 text-sm font-semibold text-ok">
           {h.saved}

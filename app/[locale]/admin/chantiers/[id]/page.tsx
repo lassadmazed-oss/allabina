@@ -7,7 +7,8 @@ import { StoryMissionLanding } from '@/components/StoryTeam'
 import { MyFloatCard, SiteNeedsCard, SiteTransportsCard } from '@/components/SiteDay'
 import { IncomingGoodsCard } from '@/components/SiteReception'
 import { ProjectStatusPill } from '@/components/status'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { Empty, Field, Pill, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -16,11 +17,12 @@ import { getAllUnits } from '@/lib/queries'
 import { getAdvanceRequests, getFloats, getSiteArrivals, getSiteNeeds, getSiteOrders, getSiteTransports } from '@/lib/site-day-queries'
 import { getCosts, getMembers, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getStoryMission, getTasks, type Task } from '@/lib/site-queries'
 import { costTotals, currentPhase, isIsoDate, isLate, overallProgress, seesGoods, seesTransports, tunisToday } from '@/lib/sites'
-import { NextBanner, Tag } from '@/components/EspAdminParts'
+import { Tag } from '@/components/EspAdminParts'
 import { handoverOpen, stageOf } from '@/lib/esp-admin'
 import { getHandover, lastApprovedReport } from '@/lib/esp-admin-queries'
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { fill } from '@/lib/lbina-text'
+import '@/styles/v4/admin-fit.css'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.title }
@@ -147,9 +149,9 @@ export default async function SitePage({
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={project.name}
-        lede={`${project.ref} · ${nameOf(locale, project.project_types)} · ${nameOf(locale, project.governorates)}${project.construction_methods ? ` · ${nameOf(locale, project.construction_methods)}` : ''}`}
+        sub={`${project.ref} · ${nameOf(locale, project.project_types)} · ${nameOf(locale, project.governorates)}${project.construction_methods ? ` · ${nameOf(locale, project.construction_methods)}` : ''}`}
         action={
           // «اعطي عهدة» (30/11/2026): لمن يعطي العهدة، شاشة وحدها
           session.permissions.has('expenses.advance') && project.status !== 'archived' ? (
@@ -159,7 +161,7 @@ export default async function SitePage({
           ) : undefined
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {showFloat && (
         <MyFloatCard
@@ -172,7 +174,7 @@ export default async function SitePage({
         />
       )}
 
-      <nav className="mb-4 flex gap-2 overflow-x-auto pb-1 text-sm">
+      <nav className="mb-3 flex gap-2 overflow-x-auto pb-1 text-sm">
         {(
           [
             ['#taches', t.chantier.sections.tasks],
@@ -221,30 +223,33 @@ export default async function SitePage({
       </nav>
 
       {/* ── «استوديو التصميم» (A4، 07/12/2026): العمل اليومي للورشة — ثلاث بطاقات بلاصة قائمة طويلة ── */}
-      <NextBanner id="site-banner" title={es.bannerTitle} lead={es.bannerHint}>
-        <ProjectStatusPill status={project.status} t={t} />
-      </NextBanner>
-      <div id="site-cards" className="mb-4 grid gap-3 @3xl:grid-cols-3">
-        <section id="site-card-pay" className="flex flex-col rounded-[22px] border-[1.5px] border-gold-light bg-surface p-4 shadow-xs">
-          <Tag tone="gold">{es.card1Badge}</Tag>
-          <h2 className="display mt-2.5 text-base font-semibold text-ink">{es.card1Title}</h2>
-          <p className="mt-1 mb-3 text-sm leading-6 text-muted">{es.card1Body}</p>
-          <Link href={canPayCard ? `${page}/khlas` : `${page}/rapport/${today}`} className={`${btnGold} mt-auto min-h-11 w-full text-sm`}>
+      <div id="site-cards" className="mb-2 grid gap-2 @3xl:grid-cols-3">
+        <section id="site-card-pay" className="flex flex-col rounded-[22px] border-[1.5px] border-gold-light bg-surface p-3 shadow-xs">
+          <div className="mb-2 flex items-center justify-between gap-2 @3xl:mb-0">
+            <h2 className="display text-base font-semibold text-ink">{es.card1Title}</h2>
+            <Tag tone="gold">{es.card1Badge}</Tag>
+          </div>
+          <p className="mt-0.5 mb-2 hidden text-xs leading-5 text-muted @3xl:block">{es.card1Body}</p>
+          <Link href={canPayCard ? `${page}/khlas` : `${page}/rapport/${today}`} className={`${btnGold} mt-auto min-h-10 w-full text-sm`}>
             {canPayCard ? es.card1Go : es.card1Report}
           </Link>
         </section>
-        <section id="site-card-story" className="flex flex-col rounded-[22px] border border-line bg-surface p-4 shadow-xs">
-          <Tag tone="gray">{es.card2Badge}</Tag>
-          <h2 className="display mt-2.5 text-base font-semibold text-ink">{es.card2Title}</h2>
-          <p className="mt-1 mb-3 text-sm leading-6 text-muted">{es.card2Body}</p>
-          <Link href={canStory ? `${page}/histoire` : fridayHref} className={`${btnPrimary} mt-auto min-h-11 w-full text-sm`}>
+        <section id="site-card-story" className="flex flex-col rounded-[22px] border border-line bg-surface p-3 shadow-xs">
+          <div className="mb-2 flex items-center justify-between gap-2 @3xl:mb-0">
+            <h2 className="display text-base font-semibold text-ink">{es.card2Title}</h2>
+            <Tag tone="gray">{es.card2Badge}</Tag>
+          </div>
+          <p className="mt-0.5 mb-2 hidden text-xs leading-5 text-muted @3xl:block">{es.card2Body}</p>
+          <Link href={canStory ? `${page}/histoire` : fridayHref} className={`${btnPrimary} mt-auto min-h-10 w-full text-sm`}>
             {canStory ? es.card2Go : es.fridayGo}
           </Link>
         </section>
-        <section id="site-card-needs" className="flex flex-col rounded-[22px] border border-line bg-surface p-4 shadow-xs">
-          <Tag tone="ok">{es.card3Badge}</Tag>
-          <h2 className="display mt-2.5 text-base font-semibold text-ink">{es.card3Title}</h2>
-          <p className="mt-1 mb-3 text-sm leading-6 text-muted">
+        <section id="site-card-needs" className="flex flex-col rounded-[22px] border border-line bg-surface p-3 shadow-xs">
+          <div className="mb-2 flex items-center justify-between gap-2 @3xl:mb-0">
+            <h2 className="display text-base font-semibold text-ink">{es.card3Title}</h2>
+            <Tag tone="ok">{es.card3Badge}</Tag>
+          </div>
+          <p className="mt-0.5 mb-2 hidden text-xs leading-5 text-muted @3xl:block">
             {es.card3Body}{' '}
             <span className="num font-semibold text-ink">{formatNumber(open.length)}</span> {t.admin3.sites.hubOpenTasks}
             {showGoods && orders.length > 0 && (
@@ -254,15 +259,15 @@ export default async function SitePage({
               </>
             )}
           </p>
-          <a href={seesNeeds ? '#besoins' : '#taches'} className={`${btnGhost} mt-auto min-h-11 w-full text-sm`}>
+          <a href={seesNeeds ? '#besoins' : '#taches'} className={`${btnGhost} mt-auto min-h-10 w-full text-sm`}>
             {seesNeeds ? es.card3Go : es.card3Tasks}
           </a>
         </section>
       </div>
 
       {/* ── تقرير اليوم: حاجة تعدّي لحاجة ── */}
-      <div id="site-hub" className="grid gap-4">
-        <section className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <div id="site-hub" className="grid gap-3">
+        <section className="rounded-2xl border border-line bg-surface p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="v2-eyebrow text-xs font-semibold text-muted">{dayLabel(today, locale)}</p>
@@ -271,86 +276,46 @@ export default async function SitePage({
                 <ReportStatusPill status={todayReport?.status ?? null} t={t} />
                 <ProjectStatusPill status={project.status} t={t} />
               </p>
-              <p className="mt-1 text-sm text-muted">
-                {t.chantier.phaseNow}: <strong className="text-ink">{nameOf(locale, phase)}</strong>
+              {/* شريط المراحل (من project_phases، عددها من القاعدة): سطر «المرحلة X من N» والخطوط تحت، في نفس الكارطة */}
+              <p id="site-stage-of" data-at={stage.at} data-total={stage.total} className="mt-0.5 text-sm text-muted">
+                {stage.done ? es.stagesDone : fill(es.stageOf, { x: stage.at, n: stage.total })}
+                {!stage.done && phase && <> · <strong className="text-ink">{nameOf(locale, phase)}</strong></>}
               </p>
             </div>
-            <Link href={`${page}/rapport/${today}`} className={`${todayReport ? btnPrimary : btnGold} min-h-12 w-full px-6 text-base sm:w-auto`}>
-              {!todayReport ? t.chantier.writeToday : todayReport.status === 'draft' ? t.chantier.continueToday : t.chantier.seeToday}
-            </Link>
-          </div>
-          <form className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
-            <Field label={t.chantier.otherDay}>
-              <input id="other-day" name="jour" type="date" dir="ltr" max={today} required className={`${inputCls} w-44`} />
-            </Field>
-            <button type="submit" className={btnGhost}>
-              {t.chantier.go}
-            </button>
-          </form>
-        </section>
-
-      </div>
-
-      {/* ── شريط المراحل (من project_phases، عددها من القاعدة)، تقرير الجمعة، ومحضر التسليم ── */}
-      <section id="site-stages" className="mt-4 rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="display text-base font-semibold text-ink">{es.stagesTitle}</h2>
-          <span id="site-stage-of" data-at={stage.at} data-total={stage.total} className="font-display text-sm font-medium text-ink-soft">
-            {stage.done ? es.stagesDone : fill(es.stageOf, { x: stage.at, n: stage.total })}
-            {!stage.done && phase && <> · <strong className="text-ink">{nameOf(locale, phase)}</strong></>}
-          </span>
-        </div>
-        <ol aria-label={es.stagesTitle} className="mt-3 grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(1, phases.length)}, minmax(0, 1fr))` }}>
-          {phases.map((ph, i) => {
-            const state = stage.done || i + 1 < stage.at ? 'done' : i + 1 === stage.at ? 'now' : 'later'
-            return (
-              <li
-                key={ph.code}
-                data-phase={ph.code}
-                data-state={state}
-                title={`${i + 1} · ${nameOf(locale, ph)}`}
-                className={`h-2.5 rounded-full ${state === 'done' ? 'bg-ok' : state === 'now' ? 'bg-gold-light ring-2 ring-ink/15' : 'bg-line'}`}
-              >
-                <span className="sr-only">
-                  {i + 1} · {nameOf(locale, ph)}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
-
-      <div className="mt-4 grid gap-3 @3xl:grid-cols-2">
-        <section id="site-friday" className="flex flex-col rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
-          <h2 className="display text-base font-semibold text-ink">{es.friday}</h2>
-          <p className="mt-1 text-sm leading-6 text-muted">{es.fridayHint}</p>
-          <p className="mt-2 mb-3 text-sm text-ink-soft">
-            {approved ? (
-              <>
-                {fill(es.fridayLast, { date: formatDate(approved.report_date) })} · <span className="num">{ltr(approved.ref)}</span> · {fill(es.fridayPhotos, { n: approved.photos })}
-              </>
-            ) : (
-              es.fridayNone
-            )}
-          </p>
-          <Link id="site-friday-go" href={fridayHref} className={`${btnPrimary} mt-auto min-h-11 text-sm`}>
-            {es.fridayGo}
-          </Link>
-        </section>
-        <section id="site-handover" className="flex flex-col rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
-          <h2 className="display text-base font-semibold text-ink">{es.handover}</h2>
-          <p className="mt-1 mb-3 text-sm leading-6 text-muted">{handover ? fill(es.handoverDone, { date: formatDate(handover.handed_on) }) : canHandover ? es.handoverHint : es.handoverLater}</p>
-          {handover ? (
-            <Link id="site-handover-go" href={`${page}/tasleem`} className={`${btnGhost} mt-auto min-h-11 text-sm`}>
-              {es.handoverSee}
-            </Link>
-          ) : (
-            canHandover && (
-              <Link id="site-handover-go" href={`${page}/tasleem`} className={`${btnGold} mt-auto min-h-11 text-sm`}>
-                {es.handoverWrite}
+            <div className="flex w-full flex-wrap items-end gap-2 sm:w-auto">
+              <form className="flex items-end gap-2">
+                <Field label={t.chantier.otherDay}>
+                  <input id="other-day" name="jour" type="date" dir="ltr" max={today} required className={`${inputCls} w-44`} />
+                </Field>
+                <button type="submit" className={btnGhost}>
+                  {t.chantier.go}
+                </button>
+              </form>
+              <Link href={`${page}/rapport/${today}`} className={`${todayReport ? btnPrimary : btnGold} min-h-12 w-full px-6 text-base sm:w-auto`}>
+                {!todayReport ? t.chantier.writeToday : todayReport.status === 'draft' ? t.chantier.continueToday : t.chantier.seeToday}
               </Link>
-            )
-          )}
+            </div>
+          </div>
+          <div id="site-stages" className="mt-2">
+            <ol aria-label={es.stagesTitle} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(1, phases.length)}, minmax(0, 1fr))` }}>
+              {phases.map((ph, i) => {
+                const state = stage.done || i + 1 < stage.at ? 'done' : i + 1 === stage.at ? 'now' : 'later'
+                return (
+                  <li
+                    key={ph.code}
+                    data-phase={ph.code}
+                    data-state={state}
+                    title={`${i + 1} · ${nameOf(locale, ph)}`}
+                    className={`h-2.5 rounded-full ${state === 'done' ? 'bg-ok' : state === 'now' ? 'bg-gold-light ring-2 ring-ink/15' : 'bg-line'}`}
+                  >
+                    <span className="sr-only">
+                      {i + 1} · {nameOf(locale, ph)}
+                    </span>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
         </section>
       </div>
 
@@ -359,7 +324,7 @@ export default async function SitePage({
         <Link
           id="goods-banner"
           href={orders.length === 1 ? `${page}/reception/${orders[0].id}` : '#livraisons'}
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f2d77e] bg-gold-soft px-4 py-3 transition hover:border-gold-light"
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#f2d77e] bg-gold-soft px-4 py-2.5 transition hover:border-gold-light"
         >
           <span className="text-sm font-bold text-gold">
             {t.chantier.goods.banner}: <span className="num">{formatNumber(orders.length)}</span>
@@ -368,148 +333,209 @@ export default async function SitePage({
         </Link>
       )}
 
-      {/* ── المهامّ ── */}
-      <Card title={t.chantier.tasksTitle} hint={t.chantier.tasksHint} className="mt-5">
-        <div id="taches" className="scroll-mt-4">
-          {tasks.length === 0 ? (
-            <Empty>{t.chantier.noTasks}</Empty>
-          ) : (
-            <div className="grid gap-4">
-              {mine.length > 0 && (
-                <div>
-                  <h3 className="mb-2 text-sm font-bold text-brand">
-                    {t.chantier.tasksMine} <span className="num text-gold">{formatNumber(mine.length)}</span>
-                  </h3>
-                  <ul className="grid gap-2">{mine.map(taskRow)}</ul>
-                </div>
+      {/* ── compact (owner 08/12): every list behind one line with its count; the chips above jump into them (the browser
+          opens a fold when the link points inside it). The tasks open by themselves when one is the reader's. ── */}
+      <div className="ak-folds mt-2 items-start @4xl:grid-cols-2">
+        {/* ── تقرير الجمعة ومحضر التسليم ── */}
+        <details id="site-friday" className="ak-fold">
+          <summary>{es.friday}</summary>
+          <div>
+            <p className="text-xs leading-5 text-muted">{es.fridayHint}</p>
+            <p className="mt-1 mb-2 text-sm text-ink-soft">
+              {approved ? (
+                <>
+                  {fill(es.fridayLast, { date: formatDate(approved.report_date) })} · <span className="num">{ltr(approved.ref)}</span> · {fill(es.fridayPhotos, { n: approved.photos })}
+                </>
+              ) : (
+                es.fridayNone
               )}
-              {others.length > 0 && (
-                <div>
-                  <h3 className="mb-2 text-sm font-bold text-brand">
-                    {t.chantier.tasksOthers} <span className="num text-gold">{formatNumber(others.length)}</span>
-                  </h3>
-                  <ul className="grid gap-2">{others.map(taskRow)}</ul>
+            </p>
+            <Link id="site-friday-go" href={fridayHref} className={`${btnPrimary} min-h-11 text-sm`}>
+              {es.fridayGo}
+            </Link>
+          </div>
+        </details>
+        <details id="site-handover" className="ak-fold" open={!handover && canHandover}>
+          <summary>{es.handover}</summary>
+          <div>
+            <p className="mb-2 text-xs leading-5 text-muted">{handover ? fill(es.handoverDone, { date: formatDate(handover.handed_on) }) : canHandover ? es.handoverHint : es.handoverLater}</p>
+            {handover ? (
+              <Link id="site-handover-go" href={`${page}/tasleem`} className={`${btnGhost} min-h-11 text-sm`}>
+                {es.handoverSee}
+              </Link>
+            ) : (
+              canHandover && (
+                <Link id="site-handover-go" href={`${page}/tasleem`} className={`${btnGold} min-h-11 text-sm`}>
+                  {es.handoverWrite}
+                </Link>
+              )
+            )}
+          </div>
+        </details>
+
+        {/* ── المهامّ ── */}
+        <details id="site-tasks" className="ak-fold" open={mine.length > 0}>
+          <summary>
+            {t.chantier.tasksTitle} (<span className="num">{formatNumber(open.length)}</span>)
+          </summary>
+          <div>
+            <div id="taches" className="scroll-mt-4">
+              {tasks.length === 0 ? (
+                <Empty>{t.chantier.noTasks}</Empty>
+              ) : (
+                <div className="grid gap-4">
+                  {mine.length > 0 && (
+                    <div>
+                      <h3 className="mb-2 text-sm font-bold text-brand">
+                        {t.chantier.tasksMine} <span className="num text-gold">{formatNumber(mine.length)}</span>
+                      </h3>
+                      <ul className="grid gap-2">{mine.map(taskRow)}</ul>
+                    </div>
+                  )}
+                  {others.length > 0 && (
+                    <div>
+                      <h3 className="mb-2 text-sm font-bold text-brand">
+                        {t.chantier.tasksOthers} <span className="num text-gold">{formatNumber(others.length)}</span>
+                      </h3>
+                      <ul className="grid gap-2">{others.map(taskRow)}</ul>
+                    </div>
+                  )}
+                  {done.length > 0 && (
+                    <details>
+                      <summary className="cursor-pointer text-sm font-bold text-ok">
+                        {t.chantier.taskStatus.done} <span className="num">{formatNumber(done.length)}</span>
+                      </summary>
+                      <ul className="mt-2 grid gap-2">{done.map(taskRow)}</ul>
+                    </details>
+                  )}
                 </div>
-              )}
-              {done.length > 0 && (
-                <details>
-                  <summary className="cursor-pointer text-sm font-bold text-ok">
-                    {t.chantier.taskStatus.done} <span className="num">{formatNumber(done.length)}</span>
-                  </summary>
-                  <ul className="mt-2 grid gap-2">{done.map(taskRow)}</ul>
-                </details>
               )}
             </div>
-          )}
-        </div>
 
-        {access.tasks && (
-          <div className="mt-4 border-t border-line pt-4">
-            <Link id="task-new" href={`${page}/taches/nouvelle`} className={`${btnPrimary} min-h-11`}>
-              {t.chantier.newTask}
-            </Link>
+            {access.tasks && (
+              <div className="mt-4 border-t border-line pt-4">
+                <Link id="task-new" href={`${page}/taches/nouvelle`} className={`${btnPrimary} min-h-11`}>
+                  {t.chantier.newTask}
+                </Link>
+              </div>
+            )}
           </div>
-        )}
-      </Card>
+        </details>
 
-      {/* ── المراحل ── */}
-      <Card title={t.chantier.phasesTitle} hint={t.chantier.phasesHint} className="mt-5">
-        <div id="etapes" className="mb-4 scroll-mt-4">
-          <ProgressBar value={overallProgress(phases, phaseRows)} label={t.chantier.progress} />
-        </div>
-        <ul className="grid gap-2">
-          {phases.map((p) => {
-            const row = phaseRows.find((r) => r.phase_code === p.code)
-            const value = row?.progress ?? 0
-            return (
-              <li key={p.code} className={`grid items-center gap-2 rounded-lg p-2.5 sm:grid-cols-[12rem_minmax(0,1fr)] ${p.code === phase?.code ? 'bg-gold-soft' : 'bg-canvas'}`}>
-                <span className="text-sm font-bold text-brand">{nameOf(locale, p)}</span>
-                <ProgressBar value={value} label={nameOf(locale, p)} />
-              </li>
-            )
-          })}
-        </ul>
-        {access.tasks && (
-          <div className="mt-4 border-t border-line pt-4">
-            <Link id="phases-edit" href={`${page}/etapes`} className={`${btnGhost} min-h-11`}>
-              {t.chantier.phasesEdit}
-            </Link>
-          </div>
-        )}
-      </Card>
-
-      {/* ── الفريق ── */}
-      <Card title={t.chantier.teamTitle} hint={t.chantier.teamHint} className="mt-5">
-        <div id="equipe" className="scroll-mt-4">
-          {members.length === 0 ? (
-            <Empty>{t.chantier.noTeam}</Empty>
-          ) : (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {members.map((m) => (
-                <li key={m.user_id} className="rounded-lg border border-line px-3 py-2.5">
-                  <span className="block text-sm font-semibold break-words">{m.full_name}</span>
-                  <span className="text-xs text-muted">{(t.chantier.siteRoles as Record<string, string>)[m.site_role] ?? m.site_role}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {access.team && (
-          <div className="mt-4 border-t border-line pt-4">
-            <Link id="team-edit" href={`${page}/equipe`} className={`${btnGhost} min-h-11`}>
-              {t.chantier.teamEdit}
-            </Link>
-          </div>
-        )}
-      </Card>
-
-      {/* ── طلبات السلعة (العهدة في أوّل الصفحة) ── */}
-      {seesNeeds && <SiteNeedsCard needs={needs} canAsk={access.supply && project.status !== 'archived'} askHref={`${page}/besoin`} locale={locale} t={t} />}
-      {showTransports && <SiteTransportsCard transports={transports} canAsk={access.transport && project.status !== 'archived'} askHref={`${page}/transport`} locale={locale} t={t} />}
-      {showGoods && <IncomingGoodsCard orders={orders} arrivals={arrivals} canReceive={canReceive} site={page} today={today} unitName={unitName} locale={locale} t={t} />}
-
-      {/* ── التقارير ── */}
-      <Card title={t.chantier.reportsTitle} className="mt-5">
-        <div id="rapports" className="scroll-mt-4">
-          {reports.length === 0 ? (
-            <Empty>{t.chantier.noReports}</Empty>
-          ) : (
+        {/* ── المراحل ── */}
+        <details id="site-phases" className="ak-fold">
+          <summary>
+            {t.chantier.phasesTitle} · <span className="num">{formatNumber(Math.round(overallProgress(phases, phaseRows)))} %</span>
+          </summary>
+          <div>
+            <div id="etapes" className="mb-3 scroll-mt-4">
+              <ProgressBar value={overallProgress(phases, phaseRows)} label={t.chantier.progress} />
+            </div>
             <ul className="grid gap-2">
-              {reports.map((r) => {
-                const total = access.costs ? costTotals(costs.filter((c) => c.report_id === r.id)).total : 0
+              {phases.map((p) => {
+                const row = phaseRows.find((r) => r.phase_code === p.code)
+                const value = row?.progress ?? 0
                 return (
-                  <li key={r.id}>
-                    <Link href={`${page}/rapport/${r.report_date}${r.status === 'draft' ? '' : '?step=envoi'}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-line px-3 py-2.5 transition hover:border-brand">
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-brand">{dayLabel(r.report_date, locale)}</span>
-                        <span className="text-xs text-muted">
-                          {ltr(r.ref)} · {phaseName(r.phase_code)}
-                          {r.submitter ? ` · ${t.chantier.sentBy} ${r.submitter}` : ''}
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-3">
-                        {access.costs && total > 0 && <span className="num text-sm font-bold">{formatMoney(total, locale)}
-                        <AmountWords amount={total} locale={locale} /></span>}
-                        <ReportStatusPill status={r.status} t={t} />
-                      </span>
-                    </Link>
+                  <li key={p.code} className={`grid items-center gap-2 rounded-lg p-2.5 sm:grid-cols-[12rem_minmax(0,1fr)] ${p.code === phase?.code ? 'bg-gold-soft' : 'bg-canvas'}`}>
+                    <span className="text-sm font-bold text-brand">{nameOf(locale, p)}</span>
+                    <ProgressBar value={value} label={nameOf(locale, p)} />
                   </li>
                 )
               })}
             </ul>
-          )}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-          <Link href={`${page}/dossier`} className={btnGhost}>
-            {t.chantier.dossier}
-          </Link>
-          {canStory && (
-            <Link href={`${page}/histoire`} className={btnGold}>
-              {t.chantier.story}
-            </Link>
-          )}
-        </div>
-      </Card>
+            {access.tasks && (
+              <div className="mt-4 border-t border-line pt-4">
+                <Link id="phases-edit" href={`${page}/etapes`} className={`${btnGhost} min-h-11`}>
+                  {t.chantier.phasesEdit}
+                </Link>
+              </div>
+            )}
+          </div>
+        </details>
+
+        {/* ── الفريق ── */}
+        <details id="site-team" className="ak-fold">
+          <summary>
+            {t.chantier.teamTitle} (<span className="num">{formatNumber(members.length)}</span>)
+          </summary>
+          <div>
+            <div id="equipe" className="scroll-mt-4">
+              {members.length === 0 ? (
+                <Empty>{t.chantier.noTeam}</Empty>
+              ) : (
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {members.map((m) => (
+                    <li key={m.user_id} className="rounded-lg border border-line px-3 py-2.5">
+                      <span className="block text-sm font-semibold break-words">{m.full_name}</span>
+                      <span className="text-xs text-muted">{(t.chantier.siteRoles as Record<string, string>)[m.site_role] ?? m.site_role}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            {access.team && (
+              <div className="mt-4 border-t border-line pt-4">
+                <Link id="team-edit" href={`${page}/equipe`} className={`${btnGhost} min-h-11`}>
+                  {t.chantier.teamEdit}
+                </Link>
+              </div>
+            )}
+          </div>
+        </details>
+
+        {/* ── طلبات السلعة (العهدة في أوّل الصفحة) ── */}
+        {seesNeeds && <SiteNeedsCard fold needs={needs} canAsk={access.supply && project.status !== 'archived'} askHref={`${page}/besoin`} locale={locale} t={t} />}
+        {showTransports && <SiteTransportsCard fold transports={transports} canAsk={access.transport && project.status !== 'archived'} askHref={`${page}/transport`} locale={locale} t={t} />}
+        {showGoods && <IncomingGoodsCard fold orders={orders} arrivals={arrivals} canReceive={canReceive} site={page} today={today} unitName={unitName} locale={locale} t={t} />}
+
+        {/* ── التقارير ── */}
+        <details id="site-reports" className="ak-fold">
+          <summary>
+            {t.chantier.reportsTitle} (<span className="num">{formatNumber(reports.length)}</span>)
+          </summary>
+          <div>
+            <div id="rapports" className="scroll-mt-4">
+              {reports.length === 0 ? (
+                <Empty>{t.chantier.noReports}</Empty>
+              ) : (
+                <ul className="grid gap-2">
+                  {reports.map((r) => {
+                    const total = access.costs ? costTotals(costs.filter((c) => c.report_id === r.id)).total : 0
+                    return (
+                      <li key={r.id}>
+                        <Link href={`${page}/rapport/${r.report_date}${r.status === 'draft' ? '' : '?step=envoi'}`} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border border-line px-3 py-2.5 transition hover:border-brand">
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-brand">{dayLabel(r.report_date, locale)}</span>
+                            <span className="text-xs text-muted">
+                              {ltr(r.ref)} · {phaseName(r.phase_code)}
+                              {r.submitter ? ` · ${t.chantier.sentBy} ${r.submitter}` : ''}
+                            </span>
+                          </span>
+                          <span className="flex items-center gap-3">
+                            {access.costs && total > 0 && <span className="num text-sm font-bold">{formatMoney(total, locale)}
+                            <AmountWords amount={total} locale={locale} /></span>}
+                            <ReportStatusPill status={r.status} t={t} />
+                          </span>
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+              <Link href={`${page}/dossier`} className={btnGhost}>
+                {t.chantier.dossier}
+              </Link>
+              {canStory && (
+                <Link href={`${page}/histoire`} className={btnGold}>
+                  {t.chantier.story}
+                </Link>
+              )}
+            </div>
+          </div>
+        </details>
+      </div>
     </>
   )
 }

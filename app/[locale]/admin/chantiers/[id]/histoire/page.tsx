@@ -5,7 +5,8 @@ import { StepBar, Tag } from '@/components/EspAdminParts'
 import Icon from '@/components/Icon'
 import { MediaTile, dayLabel } from '@/components/site'
 import { StoryTeamCard } from '@/components/StoryTeam'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { publishStoryAction, removeSiteMediaAction, saveStoryAction, setStoryMediaAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { storyQuality, storySteps } from '@/lib/esp-admin'
@@ -114,9 +115,9 @@ export default async function SiteStoryPage({
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={t.chantier.storyTitle}
-        lede={`${project.name} · ${project.ref}`}
+        sub={`${project.name} · ${project.ref}`}
         action={
           access.publisher ? (
             <Link id="story-montage" href={`/${locale}/admin/montage/${id}`} className={btnGhost}>
@@ -125,7 +126,7 @@ export default async function SiteStoryPage({
           ) : undefined
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {/* ── A6: ثلاث خطوات — التصاور والفيديو ← المعطيات والعنوان ← النشر ── */}
       <StepBar

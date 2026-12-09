@@ -2,7 +2,8 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ReportStatusPill } from '@/components/site'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { advanceWorkerAction, cancelWorkerPaymentAction, editSiteWorkerAction, setWorkerRateAction } from '@/lib/actions/site-workers'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -61,9 +62,9 @@ export default async function SiteWorkerPage({ params, searchParams }: { params:
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={worker.name}
-        lede={`${project.ref} · ${project.name} · ${nameOf(locale, labor.find((x) => x.id === worker.labor_category_id))}`}
+        sub={`${project.ref} · ${project.name} · ${nameOf(locale, labor.find((x) => x.id === worker.labor_category_id))}`}
         action={
           // «كشف الحساب» للمالية (30/11/2026)
           session.permissions.has('budgets.read') ? (
@@ -73,7 +74,7 @@ export default async function SiteWorkerPage({ params, searchParams }: { params:
           ) : undefined
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       <section id="worker-now" className={`mb-4 rounded-xl border p-4 ${week.due < 0 ? 'border-warn/40 bg-warn-soft' : 'border-brand/20 bg-surface'}`}>
         <p className="text-xs font-semibold text-muted">

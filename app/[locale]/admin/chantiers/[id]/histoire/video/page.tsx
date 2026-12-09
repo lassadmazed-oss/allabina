@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import StoryVideoInput from '@/components/StoryVideoInput'
-import { Card, PageHeader } from '@/components/ui'
+import { Card } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -32,7 +33,7 @@ export default async function StoryVideoPage({ params }: { params: Promise<{ loc
 
   return (
     <>
-      <PageHeader title={c.storyVideoTitle} lede={`${project.name} · ${project.ref}`} />
+      <PageHead title={c.storyVideoTitle} sub={`${project.name} · ${project.ref}`} />
       <Card>
         <p className="mb-4 text-sm leading-7 text-muted">{c.storyVideoHint}</p>
         <StoryVideoInput

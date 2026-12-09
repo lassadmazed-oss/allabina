@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
 import DeliveryNoteInput from '@/components/DeliveryNoteInput'
 import { ORDER_TONE } from '@/components/SiteReception'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnPrimary, inputCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Pill, btnPrimary, inputCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { recordSiteDeliveryAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatNumber, formatQuantity, ltr } from '@/lib/format'
@@ -60,8 +61,8 @@ export default async function SiteReceptionPage({
 
   return (
     <>
-      <PageHeader title={g.screenTitle} lede={`${order.supplier} · ${project.name}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={g.screenTitle} sub={`${order.supplier} · ${project.name}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       <div id="reception-status" className="mb-4 flex flex-wrap items-center gap-3">
         <Pill tone={ORDER_TONE[order.status] ?? 'gray'}>{(g.status as Record<string, string>)[order.status] ?? order.status}</Pill>

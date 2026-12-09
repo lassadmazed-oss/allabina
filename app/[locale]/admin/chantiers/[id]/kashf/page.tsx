@@ -4,7 +4,8 @@ import { notFound } from 'next/navigation'
 import { ChefTabs } from '@/components/EspAdminParts'
 import PrintButton from '@/components/PrintButton'
 import { ReportStatusPill } from '@/components/site'
-import { Card, Empty, PageHeader, Pill, btnGhost, btnSmall } from '@/components/ui'
+import { Card, Empty, Pill, btnGhost, btnSmall } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -98,7 +99,7 @@ export default async function MySiteStatementPage({ params }: { params: Promise<
   return (
     <>
       <div className="no-print">
-        <PageHeader title={m.title} lede={`${ltr(project.ref)} · ${project.name}`} action={<PrintButton label={m.print} className={`${btnGhost} ${btnSmall} min-h-11`} />} />
+        <PageHead title={m.title} sub={`${ltr(project.ref)} · ${project.name}`} action={<PrintButton label={m.print} className={`${btnGhost} ${btnSmall} min-h-11`} />} />
         {/* A5: نفس المبدّل فوق الشاشات الثلاث */}
         <ChefTabs locale={locale} siteId={id} on="kashf" ahdaHref={ahdaHref} />
       </div>

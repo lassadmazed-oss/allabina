@@ -36,8 +36,9 @@ describe('العهدة تنقص من أوّل ما يكتب المصروف', () 
   })
 
   it('الكارطة في أوّل صفحة الحضيرة (قبل القائمة متاع الأقسام)، لمن يسيّر الحضيرة', () => {
-    expect(SITE_PAGE.indexOf('<MyFloatCard')).toBeGreaterThan(SITE_PAGE.indexOf('<Flash ok={sp.ok}'))
-    expect(SITE_PAGE.indexOf('<MyFloatCard')).toBeLessThan(SITE_PAGE.indexOf('<nav className="mb-4'))
+    // admin compact (09/12): the kit's Notice and a tighter chips row
+    expect(SITE_PAGE.indexOf('<MyFloatCard')).toBeGreaterThan(SITE_PAGE.indexOf('<Notice ok={sp.ok}'))
+    expect(SITE_PAGE.indexOf('<MyFloatCard')).toBeLessThan(SITE_PAGE.indexOf('<nav className="mb-3'))
     expect(SITE_PAGE.match(/<MyFloatCard/g)?.length).toBe(1)
     expect(SITE_PAGE).toContain('const holdsFloat = access.costs && access.member')
     expect(SITE_PAGE).toContain("requestHref={holdsFloat && project.status !== 'archived' ? `${page}/ahda` : null}")

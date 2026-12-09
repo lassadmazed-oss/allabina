@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Card, Empty, Pill, btnPrimary, type Tone } from '@/components/ui'
+import { FoldOrCard } from '@/components/SiteDay'
+import { Empty, Pill, btnPrimary, type Tone } from '@/components/ui'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { SiteArrival, SiteOrder } from '@/lib/site-day-queries'
@@ -22,6 +23,7 @@ export function IncomingGoodsCard({
   unitName,
   locale,
   t,
+  fold = false,
 }: {
   orders: SiteOrder[]
   arrivals: SiteArrival[]
@@ -32,10 +34,12 @@ export function IncomingGoodsCard({
   unitName: (code: string) => string
   locale: Locale
   t: Dict
+  /** the worksite page: one line with the count (admin compact, 09/12) */
+  fold?: boolean
 }) {
   const g = t.chantier.goods
   return (
-    <Card title={g.title} hint={g.hint} className="mt-5">
+    <FoldOrCard fold={fold} id="site-goods" title={g.title} hint={g.hint} count={orders.length}>
       <div id="livraisons" className="scroll-mt-4">
         {orders.length === 0 ? (
           <Empty>{g.none}</Empty>
@@ -121,6 +125,6 @@ export function IncomingGoodsCard({
           </div>
         )}
       </div>
-    </Card>
+    </FoldOrCard>
   )
 }

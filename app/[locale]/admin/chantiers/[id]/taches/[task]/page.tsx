@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { TaskStatusPill } from '@/components/site'
-import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
+import { Card, Field, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { assignSiteTaskAction, deleteSiteTaskAction, setSiteTaskStatusAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { formatDate } from '@/lib/format'
@@ -55,8 +56,8 @@ export default async function SiteTaskPage({
 
   return (
     <>
-      <PageHeader title={title} lede={`${project.ref} · ${project.name}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={title} sub={`${project.ref} · ${project.name}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       <Card>
         <div id="task-head" className="flex flex-wrap items-center gap-2">

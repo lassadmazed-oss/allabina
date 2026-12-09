@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChefTabs, Tag } from '@/components/EspAdminParts'
 import QuickWorkerMove from '@/components/QuickWorkerMove'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Card, Empty, Field, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { addSiteWorkerAction, recordWorkerMoveAction } from '@/lib/actions/site-workers'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -131,8 +132,8 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
 
   return (
     <>
-      <PageHeader title={p.title} lede={`${project.ref} · ${project.name}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={p.title} sub={`${project.ref} · ${project.name}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {/* ── A5: مبدّل واحد — خلاص الفرقة · كشف الشاف · العهدة ── */}
       <ChefTabs locale={locale} siteId={id} on="khlas" ahdaHref={ahdaHref} />

@@ -301,11 +301,31 @@ function NeedItem({ need, locale, t, withSite = false, open = false, children }:
   )
 }
 
+
+/**
+ * compact (admin, 09/12/2026): a worksite card, or the same body folded behind one line with its count — on the worksite
+ * page (app/[locale]/admin/chantiers/[id]) every list is a fold. Elsewhere the card is as it was.
+ */
+export function FoldOrCard({ fold, id, title, count, hint, children }: { fold: boolean; id: string; title: string; count: number; hint?: string; children: React.ReactNode }) {
+  return fold ? (
+    <details id={id} className="ak-fold">
+      <summary>
+        {title} (<span className="num">{count}</span>)
+      </summary>
+      <div>{children}</div>
+    </details>
+  ) : (
+    <Card title={title} hint={hint} className="mt-5">
+      {children}
+    </Card>
+  )
+}
+
 /** في صفحة الحضيرة: طلباتها، وزرّ «اطلب سلعة» لمن أُعطي ذلك (يفتح شاشته) */
-export function SiteNeedsCard({ needs, canAsk, askHref, locale, t }: { needs: SiteNeed[]; canAsk: boolean; askHref: string; locale: Locale; t: Dict }) {
+export function SiteNeedsCard({ needs, canAsk, askHref, locale, t, fold = false }: { needs: SiteNeed[]; canAsk: boolean; askHref: string; locale: Locale; t: Dict; fold?: boolean }) {
   const n = t.chantier.needs
   return (
-    <Card title={n.title} className="mt-5">
+    <FoldOrCard fold={fold} id="site-needs" title={n.title} count={needs.length}>
       <div id="besoins" className="scroll-mt-4">
         {canAsk && (
           <div className="mb-4">
@@ -332,7 +352,7 @@ export function SiteNeedsCard({ needs, canAsk, askHref, locale, t }: { needs: Si
           </ul>
         )}
       </div>
-    </Card>
+    </FoldOrCard>
   )
 }
 
@@ -499,10 +519,10 @@ function TransportItem({ transport: x, locale, t, withSite = false, open = false
 }
 
 /** في صفحة الحضيرة: طلبات النقلة، وزرّ «اطلب نقلة» لمن أُعطي ذلك (يفتح شاشته) */
-export function SiteTransportsCard({ transports, canAsk, askHref, locale, t }: { transports: SiteTransport[]; canAsk: boolean; askHref: string; locale: Locale; t: Dict }) {
+export function SiteTransportsCard({ transports, canAsk, askHref, locale, t, fold = false }: { transports: SiteTransport[]; canAsk: boolean; askHref: string; locale: Locale; t: Dict; fold?: boolean }) {
   const n = t.chantier.transports
   return (
-    <Card title={n.title} className="mt-5">
+    <FoldOrCard fold={fold} id="site-transports" title={n.title} count={transports.length}>
       <div id="transports" className="scroll-mt-4">
         {canAsk && (
           <div className="mb-4">
@@ -529,7 +549,7 @@ export function SiteTransportsCard({ transports, canAsk, askHref, locale, t }: {
           </ul>
         )}
       </div>
-    </Card>
+    </FoldOrCard>
   )
 }
 

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import StoryPhotoInput from '@/components/StoryPhotoInput'
-import { Card, PageHeader } from '@/components/ui'
+import { Card } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -32,7 +33,7 @@ export default async function StoryPhotosPage({ params }: { params: Promise<{ lo
 
   return (
     <>
-      <PageHeader title={c.storyPhotosTitle} lede={`${project.name} · ${project.ref}`} />
+      <PageHead title={c.storyPhotosTitle} sub={`${project.name} · ${project.ref}`} />
       <Card>
         <p className="mb-4 text-sm leading-7 text-muted">{c.storyPhotosHint}</p>
         <StoryPhotoInput

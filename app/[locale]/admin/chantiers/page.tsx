@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { ProgressBar, ReportStatusPill } from '@/components/site'
 import { ProjectStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import { Card, Empty, btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -46,8 +47,8 @@ export default async function SitesPage({
 
   return (
     <>
-      <PageHeader title={manager ? t.chantier.title : t.chantier.myTitle} lede={t.chantier.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={manager ? t.chantier.title : t.chantier.myTitle} sub={t.chantier.lede} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {waiting.length > 0 && (
         <Card title={t.chantier.toValidate} className="mb-5">

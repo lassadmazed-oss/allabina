@@ -1,6 +1,9 @@
 import { notFound } from 'next/navigation'
 import { ProgressBar } from '@/components/site'
-import { Card, Flash, PageHeader, btnGhost } from '@/components/ui'
+import { Card, btnGhost } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import '@/styles/v4/admin-fit.css'
 import { setPhaseProgressAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
@@ -40,43 +43,48 @@ export default async function SitePhasesPage({
 
   return (
     <>
-      <PageHeader title={c.phasesScreen} lede={`${project.ref} · ${project.name}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-      <Card title={c.phasesTitle} hint={c.phasesHint}>
-        <div className="mb-4">
+      <PageHead title={c.phasesScreen} sub={`${project.ref} · ${project.name}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
+      <Card>
+        <div className="mb-3">
           <ProgressBar value={overallProgress(phases, phaseRows)} label={c.progress} />
         </div>
-        <ul id="phases-form" className="grid gap-2">
-          {phases.map((p) => {
-            const value = phaseRows.find((r) => r.phase_code === p.code)?.progress ?? 0
-            return (
-              <li key={p.code} className={`grid items-center gap-2 rounded-lg p-2.5 sm:grid-cols-[12rem_minmax(0,1fr)_auto] ${p.code === now?.code ? 'bg-gold-soft' : 'bg-canvas'}`}>
-                <span className="text-sm font-bold text-brand">{nameOf(locale, p)}</span>
-                <ProgressBar value={value} label={nameOf(locale, p)} />
-                <form action={setPhaseProgressAction} className="flex items-center gap-2">
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="project_id" value={id} />
-                  <input type="hidden" name="phase_code" value={p.code} />
-                  <input
-                    id={`progress-${p.code}`}
-                    name="progress"
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={5}
-                    defaultValue={value}
-                    dir="ltr"
-                    aria-label={`${c.progress} — ${nameOf(locale, p)}`}
-                    className="ui-input num w-20"
-                  />
-                  <button type="submit" className={`${btnGhost} min-h-11`}>
-                    {c.record}
-                  </button>
-                </form>
-              </li>
-            )
-          })}
-        </ul>
+        {/* compact: the 20 rows scroll in their own box, two by two on a wide screen */}
+        <Fit min={240} label={c.phasesTitle}>
+          <ul id="phases-form" className="grid gap-1.5 @4xl:grid-cols-2">
+            {phases.map((p) => {
+              const value = phaseRows.find((r) => r.phase_code === p.code)?.progress ?? 0
+              return (
+                <li key={p.code} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-lg px-2.5 py-1.5 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] ${p.code === now?.code ? 'bg-gold-soft' : 'bg-canvas'}`}>
+                  <span className="text-sm font-bold text-brand">{nameOf(locale, p)}</span>
+                  <div className="order-last col-span-2 sm:order-none sm:col-span-1">
+                    <ProgressBar value={value} label={nameOf(locale, p)} />
+                  </div>
+                  <form action={setPhaseProgressAction} className="flex items-center gap-2">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="project_id" value={id} />
+                    <input type="hidden" name="phase_code" value={p.code} />
+                    <input
+                      id={`progress-${p.code}`}
+                      name="progress"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={5}
+                      defaultValue={value}
+                      dir="ltr"
+                      aria-label={`${c.progress} — ${nameOf(locale, p)}`}
+                      className="ui-input num w-20"
+                    />
+                    <button type="submit" className={`${btnGhost} min-h-11`}>
+                      {c.record}
+                    </button>
+                  </form>
+                </li>
+              )
+            })}
+          </ul>
+        </Fit>
       </Card>
     </>
   )

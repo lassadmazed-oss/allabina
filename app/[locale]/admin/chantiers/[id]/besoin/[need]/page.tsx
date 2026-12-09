@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { NeedDetailCard } from '@/components/SiteDay'
-import { Flash, PageHeader } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -49,8 +49,8 @@ export default async function SiteNeedDetailPage({
 
   return (
     <>
-      <PageHeader title={`${n.detailTitle} ${need.ref}`} lede={`${project.ref} · ${project.name}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={`${n.detailTitle} ${need.ref}`} sub={`${project.ref} · ${project.name}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
       <NeedDetailCard need={need} canDecide={has('purchases.needs')} againHref={againHref} purchaseHref={purchaseHref} locale={locale} t={t} />
       {purchaseHref && <p className="mt-2 text-sm text-muted">{n.toPurchaseHint}</p>}
       <nav id="need-links" aria-label={n.title} className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
-import { Card, Field, Flash, PageHeader, btnGold, btnPrimary } from '@/components/ui'
+import { Card, Field, btnGold, btnPrimary } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { loadPhaseTasksAction, saveSiteTaskAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
@@ -55,8 +56,8 @@ export default async function NewSiteTaskPage({
 
   return (
     <>
-      <PageHeader title={c.newTask} lede={`${project.ref} · ${project.name}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={c.newTask} sub={`${project.ref} · ${project.name}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       <Card title={c.loadTitle} hint={c.loadHint}>
         <form action={loadPhaseTasksAction} className="grid gap-3 sm:grid-cols-2 sm:items-end">
