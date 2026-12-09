@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { OrderStatusPill, ProjectDocuments } from '@/components/gestion'
 import { Btn, MoreItem, Notice, PageHead, Sheet, Table, btn, type Col } from '@/components/admin/kit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import Fit from '@/components/admin/kit/Fit'
 import { Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { cancelPaymentAction, recordInvoiceAction, recordPaymentAction } from '@/lib/actions/expenses'
@@ -429,10 +430,11 @@ export default async function PurchaseOrderPage({
                                     </span>
                                   ) : (
                                     canCancelMoney && (
-                                      <form action={cancelPaymentAction} className="flex items-center gap-1.5">
+                                      <form id={`pay-cancel-${p.id}`} action={cancelPaymentAction} className="flex flex-wrap items-center gap-1.5 [&>.ak-field-msg]:basis-full">
                                         <input type="hidden" name="locale" value={locale} />
                                         <input type="hidden" name="back" value={here} />
                                         <input type="hidden" name="payment_id" value={p.id} />
+                                        <FieldMessages messages={{ reason: t.err.reason_required }} fallback={t.err.generic} />
                                         <input name="reason" required minLength={3} aria-label={t.expenses.cancelReason} placeholder={t.expenses.cancelReason} className={`${inputCls} w-36`} />
                                         <button type="submit" className={`${btnDanger} ${btnSmall}`}>
                                           {t.expenses.cancel}

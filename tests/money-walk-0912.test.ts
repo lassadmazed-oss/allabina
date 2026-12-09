@@ -104,3 +104,20 @@ describe('F8 · a renewal is proposed after the last pack still to run', () => {
     expect(proposedStart('2026-12-09', '2027-01-20', true)).toBe('2026-12-09')
   })
 })
+
+describe('F5 · a cancel with no reason says so in the page, in our words (not the browser’s English bubble)', () => {
+  it('the four money cancel boxes carry FieldMessages, each form with an id of its own', () => {
+    const cases = [
+      ['app/[locale]/admin/commandes/[id]/page.tsx', 'pay-cancel-${p.id}'],
+      ['components/PartnerPackCard.tsx', 'sub-cancel-${s.id}'],
+      ['app/[locale]/admin/kashf/page.tsx', 'return-cancel-${r.id}'],
+      ['components/SiteDay.tsx', 'advance-cancel-${a.id}'],
+    ]
+    for (const [file, id] of cases) {
+      const src = read(file)
+      const at = src.indexOf(`id={\`${id}\`}`)
+      expect(at, file).toBeGreaterThan(-1)
+      expect(src.slice(at, at + 700), file).toContain('<FieldMessages messages={{ reason: t.err.reason_required }} fallback={t.err.generic} />')
+    }
+  })
+})

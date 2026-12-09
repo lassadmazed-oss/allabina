@@ -1,5 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { addPartnerFollowupAction, cancelSubscriptionAction, setPartnerTradeAction, startSubscriptionNowAction, subscribePartnerAction } from '@/lib/actions/partners'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
@@ -260,9 +261,10 @@ export default async function PartnerPackCard({
                                 </button>
                               </form>
                             )}
-                          <form action={cancelSubscriptionAction} className="flex items-center gap-1.5">
+                          <form id={`sub-cancel-${s.id}`} action={cancelSubscriptionAction} className="flex flex-wrap items-center gap-1.5 [&>.ak-field-msg]:basis-full">
                             <input type="hidden" name="locale" value={locale} />
                             <input type="hidden" name="subscription_id" value={s.id} />
+                            <FieldMessages messages={{ reason: t.err.reason_required }} fallback={t.err.generic} />
                             <input name="reason" required minLength={3} aria-label={t.expenses.cancelReason} placeholder={t.expenses.cancelReason} className={`${inputCls} w-40`} />
                             <button type="submit" className={`${btnDanger} ${btnSmall}`}>
                               {p.cancelSubscription}

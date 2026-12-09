@@ -4,6 +4,7 @@ import PartnerStatementDoc from '@/components/PartnerStatement'
 import PrintButton from '@/components/PrintButton'
 import { ReportStatusPill } from '@/components/site'
 import { Btn, Empty, Notice, PageHead, Sheet, btn } from '@/components/admin/kit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import Fit from '@/components/admin/kit/Fit'
 import { Field, Pill, btnDanger, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { cancelFloatReturnAction, recordFloatReturnAction, recordOfficePaymentAction } from '@/lib/actions/kashf'
@@ -413,10 +414,11 @@ export default async function StatementPage({
                         </span>
                         <span className={`num text-sm font-bold ${r.cancelled_at ? 'text-muted line-through' : 'text-ink'}`}>{money(r.amount)}</span>
                         {canCancel && !r.cancelled_at && (
-                          <form action={cancelFloatReturnAction} className="no-print flex w-full flex-wrap items-end gap-2">
+                          <form id={`return-cancel-${r.id}`} action={cancelFloatReturnAction} className="no-print flex w-full flex-wrap items-end gap-2 [&>.ak-field-msg]:basis-full">
                             {hidden}
                             <input type="hidden" name="user_id" value={holder.id} />
                             <input type="hidden" name="return_id" value={r.id} />
+                            <FieldMessages messages={{ reason: t.err.reason_required }} fallback={t.err.generic} />
                             <input name="reason" required minLength={3} maxLength={300} placeholder={t.chantier.float.cancelReason} aria-label={`${t.chantier.float.cancelReason} — ${r.ref}`} className={`${inputCls} min-w-0 flex-1`} />
                             <button type="submit" className={`${btnDanger} ${btnSmall}`}>
                               {t.chantier.float.cancel}

@@ -74,7 +74,8 @@ describe('كلّ زرّ يظهر لمن يحمل عمليّته', () => {
     expect(ORDER_PAGE).toContain("const draft = canOrder && status === 'draft'")
     // compact (09/12/2026): «record a delivery» and «record an invoice» open in a sheet; payments stay on their invoice
     expect(ORDER_PAGE).toMatch(/\{canReceive && awaiting && \(\s*<Sheet id=\{DELIVERY_SHEET\}[^>]*>\s*<form action=\{recordDeliveryAction\}/)
-    expect(ORDER_PAGE).toMatch(/canCancelMoney && \(\s*<form action=\{cancelPaymentAction\}/)
+    // 09/12 (money walk): the form carries an id of its own, for its in-page reason note
+    expect(ORDER_PAGE).toMatch(/canCancelMoney && \(\s*<form [^>]*?action=\{cancelPaymentAction\}/)
     expect(ORDER_PAGE).toMatch(/\{canPay && remaining > 0 && \(\s*<form action=\{recordPaymentAction\}/)
     expect(ORDER_PAGE).toMatch(/\{canInvoice && invoiceable && \(\s*<Sheet id=\{INVOICE_SHEET\}[^>]*>\s*<form action=\{recordInvoiceAction\}/)
   })
@@ -92,7 +93,7 @@ describe('كلّ زرّ يظهر لمن يحمل عمليّته', () => {
     expect(BUDGET_PAGE).toContain(') : canCancelMoney ? (\n                              <form action={cancelExpenseAction}')
     expect(BUDGET_PAGE).toContain("canGive={has('expenses.advance')} canCancel={canCancelMoney}")
     const card = read('components/SiteDay.tsx')
-    expect(card).toContain('{canCancel && !a.cancelled_at && (\n                  <form action={cancelSiteAdvanceAction}')
+    expect(card).toContain('{canCancel && !a.cancelled_at && (\n                  <form id={`advance-cancel-${a.id}`} action={cancelSiteAdvanceAction}')
     expect(card).toContain('{canGive &&\n          (members.length === 0 ? (')
     expect(read('app/[locale]/admin/depenses/page.tsx')).toContain("const canExpense = session.permissions.has('expenses.direct')")
   })

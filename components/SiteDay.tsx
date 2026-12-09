@@ -1,6 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import WorkerAdd from '@/components/WorkerAdd'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, type Tone } from '@/components/ui'
 import { addReportWorkerAction, copyLastCrewAction, recordTransportCostAction, removeReportCostAction, saveCrewAction } from '@/lib/actions/sites'
 import { addSiteAdvanceAction, cancelSiteAdvanceAction, decideSiteNeedAction, decideSiteTransportAction } from '@/lib/actions/site-money'
@@ -915,10 +916,11 @@ export function AdvancesCard({
                   {!a.cancelled_at && <AmountWords amount={a.amount} locale={locale} />}
                 </div>
                 {canCancel && !a.cancelled_at && (
-                  <form action={cancelSiteAdvanceAction} className="grid gap-2 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                  <form id={`advance-cancel-${a.id}`} action={cancelSiteAdvanceAction} className="grid gap-2 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="project_id" value={projectId} />
                     <input type="hidden" name="advance_id" value={a.id} />
+                    <FieldMessages messages={{ reason: t.err.reason_required }} fallback={t.err.generic} />
                     <Field label={f.cancelReason}>
                       <input name="reason" required minLength={3} maxLength={300} aria-label={`${f.cancelReason} — ${a.ref}`} className="ui-input" />
                     </Field>
