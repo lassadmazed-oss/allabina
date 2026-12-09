@@ -130,3 +130,27 @@ describe('F5 · a cancel with no reason says so in the page, in our words (not t
     }
   })
 })
+
+describe('F7 · the new supplier invoice starts at the amounts of what its lines propose', () => {
+  it('HT and TTC = the received, not yet invoiced quantities × their prices, in the order’s tax mode; still editable', async () => {
+    const { orderTotals } = await import('@/lib/calc')
+    const { threeWay } = await import('@/lib/budget')
+    // the walk's order: all received, nothing invoiced → its own totals (1 225 HT / 1 457,750 TTC at 19 %)
+    const lines = [
+      { quantity: 10, received: 10, invoiced: 0, unit_price: 100 },
+      { quantity: 5, received: 5, invoiced: 0, unit_price: 45 },
+    ]
+    const rest = (l: typeof lines) => orderTotals(l.map((i) => ({ quantity: threeWay(i.quantity, i.received, i.invoiced).toInvoice, unit_price: i.unit_price })), { tax_mode: 'HT', vat_rate: 19 })
+    expect(rest(lines)).toMatchObject({ ht: 1225, ttc: 1457.75 })
+    // half invoiced already: only the rest; nothing received: nothing proposed (the field stays empty)
+    expect(rest([{ ...lines[0], invoiced: 5 }, { ...lines[1], invoiced: 5 }])).toMatchObject({ ht: 500, ttc: 595 })
+    expect(rest(lines.map((l) => ({ ...l, received: 0 }))).ttc).toBe(0)
+
+    const page = read('app/[locale]/admin/commandes/[id]/page.tsx')
+    expect(page).toMatch(/const toInvoice = orderTotals\(\s*items\.map\(\(i\) => \(\{ quantity: threeWay\(i\.quantity, i\.received, i\.invoiced\)\.toInvoice, unit_price: i\.unit_price \}\)\),\s*\{ tax_mode: order\.tax_mode, vat_rate: Number\(order\.vat_rate\) \},/)
+    expect(page).toContain('name="amount_ht" inputMode="decimal" dir="ltr" defaultValue={toInvoice.ttc > 0 ? decimal(toInvoice.ht) : undefined}')
+    expect(page).toContain('name="amount_ttc" inputMode="decimal" dir="ltr" required defaultValue={toInvoice.ttc > 0 ? decimal(toInvoice.ttc) : undefined}')
+    // the lines keep proposing the same quantities the amounts were made from
+    expect(page).toContain('defaultValue={decimal(threeWay(i.quantity, i.received, i.invoiced).toInvoice)}')
+  })
+})

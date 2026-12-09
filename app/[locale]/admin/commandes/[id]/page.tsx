@@ -10,7 +10,7 @@ import { cancelPaymentAction, recordInvoiceAction, recordPaymentAction } from '@
 import { moveOrderAction, recordDeliveryAction, saveOrderAction, saveOrderItemAction } from '@/lib/actions/purchases'
 import { requireStaff } from '@/lib/auth'
 import { PAYMENT_METHODS, threeWay } from '@/lib/budget'
-import { orderLineAmount } from '@/lib/calc'
+import { orderLineAmount, orderTotals } from '@/lib/calc'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
 import { getProjectDocuments } from '@/lib/gestion'
@@ -59,6 +59,12 @@ export default async function PurchaseOrderPage({
   const draft = canOrder && status === 'draft'
   const awaiting = status === 'sent' || status === 'partially_received'
   const invoiceable = status !== 'draft' && status !== 'cancelled'
+  // the new invoice's amounts start at what its lines below propose (received, not yet invoiced), in the order's own
+  // tax mode: all received and nothing invoiced = the order's totals (money walk 09/12, manager 10/12). Still editable.
+  const toInvoice = orderTotals(
+    items.map((i) => ({ quantity: threeWay(i.quantity, i.received, i.invoiced).toInvoice, unit_price: i.unit_price })),
+    { tax_mode: order.tax_mode, vat_rate: Number(order.vat_rate) },
+  )
 
   const unitName = (code: string) => {
     const u = units.find((x) => x.code === code)
@@ -562,10 +568,10 @@ export default async function PurchaseOrderPage({
                 <input id="inv-due" name="due_date" type="date" dir="ltr" className="ui-input" />
               </Field>
               <Field label={t.purchases.amountHT} optional={t.common.optional}>
-                <input id="inv-ht" name="amount_ht" inputMode="decimal" dir="ltr" className="ui-input" />
+                <input id="inv-ht" name="amount_ht" inputMode="decimal" dir="ltr" defaultValue={toInvoice.ttc > 0 ? decimal(toInvoice.ht) : undefined} className="ui-input" />
               </Field>
               <Field label={t.purchases.amountTTC}>
-                <input id="inv-ttc" name="amount_ttc" inputMode="decimal" dir="ltr" required className="ui-input" />
+                <input id="inv-ttc" name="amount_ttc" inputMode="decimal" dir="ltr" required defaultValue={toInvoice.ttc > 0 ? decimal(toInvoice.ttc) : undefined} className="ui-input" />
               </Field>
             </div>
             <p className="text-xs font-semibold text-ink-soft">{t.purchases.invoiced}</p>
