@@ -1,4 +1,12 @@
-# V4: who works where (written by the manager; this file wins over everything else)
+# V4: who works where. OUT OF DATE since 08/12/2026: kept for history only
+
+> **Stop: don't follow this file.** The rules today are in `CLAUDE.local.md` at the root of this folder:
+> - one folder for everyone (`Desktopllabina-app`, branch `v1`), with no worktrees, no `v4/*` branches and no ports 3310–3314;
+> - one test site on :3300, run by the manager;
+> - commits by path, never a push.
+>
+> The manager (the «صفحة اللبنة» chat) gives each agent its pages. Ask it with SendMessage. The table "Folders, branches, ports" and the "Your files" lists below are history.
+
 
 The manager is the Claude chat open in the `allabina desing` folder (the one that wrote `v4-agents/*.md`). It builds this base, merges every track into `v4/base`, runs the checks, and publishes only when the owner says "سجل وانشر".
 
