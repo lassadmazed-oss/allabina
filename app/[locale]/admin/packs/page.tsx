@@ -2,7 +2,9 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import PackPrice from '@/components/PackPrice'
 import { COMPANY } from '@/lib/company'
-import { Banner, Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
+import { Banner, Card, Empty, Field, Flash, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
+import { MoreItem, PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendTestEmailAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { emailReady, getOutbox } from '@/lib/emails'
@@ -61,7 +63,7 @@ export default async function PacksAdminPage({
   const selected = packs.find((x) => x.code === chosen) ?? null
   const panel: 'pack' | 'settings' | 'new' | 'none' = selected ? 'pack' : chosen === 'settings' ? 'settings' : chosen === 'new' && canManage ? 'new' : 'none'
   const panelHref = (x: string) => `/${locale}/admin/packs?p=${encodeURIComponent(x)}#pack-panel`
-  const rowCls = (on: boolean) => `block rounded-lg px-3 py-2.5 transition-colors ${on ? 'bg-brand-soft ring-1 ring-brand/25' : 'hover:bg-surface-2'}`
+  const rowCls = (on: boolean) => `block rounded-lg px-3 py-1.5 transition-colors ${on ? 'bg-brand-soft ring-1 ring-brand/25' : 'hover:bg-surface-2'}`
   const flash = <Flash ok={sp.ok} err={sp.err} t={t} />
   const packForm = (pack: Pack) => (
     <form id="pack-editor" key={pack.code} action={savePackAction} className={`grid content-start gap-3 rounded-xl border bg-surface p-4 ${pack.is_free ? 'border-ok' : 'border-line'}`}>
@@ -189,29 +191,26 @@ export default async function PacksAdminPage({
 
   return (
     <>
-      <PageHeader
+      {/* compact (owner 08/12/2026, «admin compact»): no lede; the pitch, the requests, the invoices and the public page behind
+          «⋯»; the list beside the open panel (on a phone: the list, or the panel with a way back); the panel scrolls in its
+          own box; the e-mails folded behind one line with their count */}
+      <PageHead
         title={p.adminTitle}
-        lede={p.adminLede}
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/${locale}/admin/prospection/presentation`} className={btnGold}>
-              {t.admin3.commercial.openPitch}
-            </Link>
-            <Link href={`/${locale}/admin/abonnements`} className={btnGhost}>
-              {s.title}
-            </Link>
-            <Link href={`/${locale}/admin/factures`} className={btnGhost}>
-              {s.invTitle}
-            </Link>
-            <Link href={`/${locale}/packs`} className={btnGhost}>
-              {p.packsTitle}
-            </Link>
-          </div>
+        more={
+          <>
+            <MoreItem href={`/${locale}/admin/prospection/presentation`} ai="megaphone" label={t.admin3.commercial.openPitch} />
+            <MoreItem href={`/${locale}/admin/abonnements`} ai="handshake" label={s.title} />
+            <MoreItem href={`/${locale}/admin/factures`} ai="wallet" label={s.invTitle} />
+            <MoreItem href={`/${locale}/packs`} ai="globe" label={p.packsTitle} />
+          </>
         }
+        moreLabel={t.v4admin.more}
+        closeLabel={t.v4admin.close}
+        moreId="packs-more"
       />
       {panel === 'none' && flash}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {/* جمل البانيير الإشهاري: لا تظهر في الشريط قبل مصادقة الفريق. والشريط مخبّى (24/11/2026): لا شيء يُصادَق عليه */}
         {BANNER_STRIP_VISIBLE && slogans.length > 0 && (
           <div id="bannieres" className="scroll-mt-4">
@@ -255,7 +254,9 @@ export default async function PacksAdminPage({
         )}
 
         {/* «Offres & prix» متاع مزاد (03/12/2026): القائمة على جنب، واللوحة على الجنب الآخر */}
-        <div id="offres" className="grid grid-cols-[minmax(0,1fr)] gap-5 @4xl:grid-cols-[19rem_minmax(0,1fr)] @4xl:items-start">
+        {/* admin compact (09/12): the list and the open panel share one screen-tall box, each scrolling on its own */}
+        <Fit className="aa-packs-fit">
+        <div id="offres" data-panel={panel} className="aa-packs grid grid-cols-[minmax(0,1fr)] gap-3 @4xl:grid-cols-[19rem_minmax(0,1fr)] @4xl:items-start">
           <nav id="pack-list" aria-label={pp.list} className="rounded-xl border border-line bg-surface p-2 @4xl:sticky @4xl:top-4">
             <p className="flex items-center justify-between px-3 pb-1.5 pt-1 text-xs font-bold text-muted">
               {pp.list} <span className="num font-normal text-faint">{packs.length}</span>
@@ -267,7 +268,7 @@ export default async function PacksAdminPage({
                   <li key={pack.code}>
                     <Link id={`pick-${pack.code}`} href={panelHref(pack.code)} aria-current={on ? 'page' : undefined} className={rowCls(on)}>
                       <span className="flex items-baseline justify-between gap-3">
-                        <span className={`min-w-0 truncate text-sm font-bold ${pack.is_active ? 'text-ink' : 'text-muted line-through'}`}>{nameOf(locale, pack)}</span>
+                        <span className={`min-w-0 break-words text-sm font-bold ${pack.is_active ? 'text-ink' : 'text-muted line-through'}`}>{nameOf(locale, pack)}</span>
                         {pack.is_free ? (
                           <Pill tone="green">{p.freeTag}</Pill>
                         ) : (
@@ -304,6 +305,12 @@ export default async function PacksAdminPage({
           {/* على البورتابل: اللوحة المحلولة قبل القائمة (الرجوع من الحفظ ما يحملش #pack-panel) */}
           <section id="pack-panel" aria-live="polite" className={`grid min-w-0 scroll-mt-4 content-start gap-3 ${panel === 'none' ? '' : 'order-first @4xl:order-none'}`}>
             {panel !== 'none' && flash}
+            {panel !== 'none' && (
+              <Link href={`/${locale}/admin/packs`} className="aa-panel-back">
+                <span aria-hidden="true">{locale === 'ar' ? '→' : '←'}</span> {pp.list}
+              </Link>
+            )}
+            <div className="aa-panel">
             {panel === 'pack' && selected && packForm(selected)}
             {panel === 'settings' && (
               <div id="reglages">
@@ -452,11 +459,17 @@ export default async function PacksAdminPage({
                 <p className="max-w-sm text-sm leading-7 text-muted">{pp.pick}</p>
               </div>
             )}
+            </div>
           </section>
         </div>
+        </Fit>
 
-        <div id="emails" className="scroll-mt-4">
-          <Card title={p.emTitle} hint={p.emHint}>
+        <details id="emails" className="ak-fold scroll-mt-4">
+          <summary>
+            {p.emTitle} (<span className="num">{outbox.length}</span>)
+          </summary>
+          <div>
+            <p className="mb-2 text-xs leading-5 text-muted">{p.emHint}</p>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <Banner tone={mailState === 'ready' ? 'ok' : 'warn'}>{mailState === 'ready' ? p.emReady : mailState === 'off' ? p.emOff : p.emNotConfigured}</Banner>
@@ -518,8 +531,8 @@ export default async function PacksAdminPage({
                 </table>
               </div>
             )}
-          </Card>
-        </div>
+          </div>
+        </details>
 
       </div>
     </>

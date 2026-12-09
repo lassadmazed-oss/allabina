@@ -75,7 +75,9 @@ describe('كشف حساب الشريك: الشاشة', () => {
   it('الكشف يتطبع: نفس الورقة (PartnerStatementDoc) بجملة الإدارة', () => {
     expect(page).toContain('<PartnerStatementDoc id="kashf-partner-doc" st={st} partner={partner} until={until} today={today} note={k.partnerNote} locale={locale} t={t} />')
     // الأزرار والاختيار ما يتطبعوش
-    expect(page).toContain('<div className="no-print">\n          <PageHeader title={k.title} lede={k.partnerLede} />')
+    // compact (08/12/2026): the head and the pickers stay off paper; on screen the statement scrolls in its own box
+    expect(page).toMatch(/<div className="no-print">\s*<PageHead\s+title=\{k\.title\}/)
+    expect(page).toContain('<Fit className="aa-doc" label={k.title}>\n            <PartnerStatementDoc')
   })
 
   it('الورقة: الجدول بالأداء ثمّ الخصم ثمّ الصافي، كلّ مبلغ بحروفه، والجملة تحت', () => {

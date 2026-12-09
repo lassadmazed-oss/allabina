@@ -365,3 +365,231 @@
     padding-block-start: 8px;
   }
 }
+
+/* ═══════════════ admin compact, batch B (agent 4, 09/12/2026; owner 08/12: «every page fits one screen») ═══════════════
+   Money, catalogue and settings pages. The kit's Fit box (styles/v4/admin-fit.css) holds the long lists; these are the
+   few pieces the kit doesn't have. */
+
+/* the numbers of a page in ONE strip: all in one row on a wide screen, sliding sideways on a phone (two in view).
+   Its groups (`.aa-group`: `#finance-kpis`, `#finance-metrics`) keep their ids for links and tests; their tiles join the
+   one row. */
+.aa-strip {
+  /* positioned: what a tile hides for screen readers (absolute) stays inside the strip's scroll box, never widens the page */
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(8.5rem, 46%);
+  gap: 6px;
+  margin: 0 0 10px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.aa-strip::-webkit-scrollbar {
+  display: none;
+}
+.aa-strip > .aa-group {
+  display: contents;
+}
+.aa-strip > .aa-group > *,
+.aa-strip--sums > div {
+  scroll-snap-align: start;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--ak-line);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: none;
+}
+.aa-strip strong,
+.aa-strip--sums dd.num {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 4.6cqi, 1.2rem);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.aa-strip small,
+.aa-strip--sums dt {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--ak-muted);
+}
+.aa-strip [data-words] {
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+.aa-strip .mt-2 {
+  margin-top: 4px;
+}
+@container (min-width: 44rem) {
+  .aa-strip {
+    grid-auto-columns: minmax(0, 1fr);
+    overflow-x: visible;
+  }
+  .aa-strip strong,
+  .aa-strip--sums dd.num {
+    font-size: clamp(0.95rem, 1.55cqi, 1.25rem);
+  }
+}
+
+/* a short heading above a list box */
+.aa-h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ak-ink);
+}
+
+/* the folds under a list: one line each, tight */
+.aa-folds {
+  margin-top: 8px;
+}
+.aa-folds > .ak-fold > summary {
+  padding: 9px 14px;
+}
+
+/* a list's own filters on the chips' row: a month or a project, a search, the button (GET: same params as before) */
+.aa-filter {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.aa-filter-sel,
+.aa-filter-in {
+  height: 36px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--ak-ink);
+}
+.aa-filter-sel {
+  flex: 0 1 11rem;
+}
+.aa-filter-in {
+  flex: 1 1 10rem;
+}
+.aa-filter-sel:focus,
+.aa-filter-in:focus {
+  outline: none;
+  border-color: var(--ak-ink);
+  box-shadow: 0 0 0 3px rgb(246 195 36 / 0.35);
+}
+@container (max-width: 43.99rem) {
+  .aa-filter-sel,
+  .aa-filter-in {
+    height: 34px;
+  }
+}
+
+/* a printable document (an invoice) on screen: it scrolls in its own box; on paper, whole */
+@media print {
+  .aa-doc.ak-fit {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* a page filter that names a project: a little wider */
+.aa-filter-sel--wide {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+/* a shared form (ExpenseForm…) inside a sheet: two columns at most, whatever the screen says */
+.aa-sheet-form > form {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.aa-sheet-form > form > :is(.sm\:col-span-2, .lg\:col-span-4) {
+  grid-column: 1 / -1;
+}
+@container (max-width: 26rem) {
+  .aa-sheet-form > form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* folds that come before the main list (requests to handle) */
+.aa-folds--top {
+  margin: 0 0 8px;
+}
+
+/* photo cards in a list box: 2 per row on a phone, 3 then 4 on wider screens */
+.aa-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+@container (min-width: 44rem) {
+  .aa-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+@container (min-width: 64rem) {
+  .aa-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* a list with its open panel (packs & prices): side by side on a wide screen; on a phone the list, or the panel alone with
+   a way back to the list */
+.aa-panel-back {
+  display: none;
+}
+@container (max-width: 55.99rem) {
+  .aa-packs:not([data-panel='none']) > #pack-list {
+    display: none;
+  }
+  .aa-packs:not([data-panel='none']) .aa-panel-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ak-ink);
+  }
+  .aa-packs[data-panel='none'] .aa-panel {
+    display: none;
+  }
+}
+
+/* packs & prices: the list and the open panel share one box as tall as the screen left (two boxes side by side would
+   each count the other column as "under" them and shrink); the list of levels and the panel scroll on their own, the
+   list's title, its settings and «new» links and the panel's flash stay put */
+.ak-fit.aa-packs-fit {
+  height: max(var(--fit-min, 220px), calc(100dvh - var(--fit-off, 0px)));
+  overflow: hidden;
+}
+.aa-packs-fit > .aa-packs {
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr);
+}
+.aa-packs-fit #pack-list,
+.aa-packs-fit #pack-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+}
+.aa-packs-fit #pack-levels,
+.aa-packs-fit .aa-panel {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}

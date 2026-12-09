@@ -247,11 +247,13 @@ describe('الخصم من المورد في جدول شاشة الفواتير (
   it('عمودين بعد «المجموع بالأداء»: الخصم ثمّ الصافي، بنفس حساب الفاتورة والإعدادات', () => {
     expect(page).toContain("import { withholdingOf } from '@/lib/retenue'")
     expect(page).toContain("const rs = i.status === 'cancelled' ? null : withholdingOf(i.amount_ttc, settings.withholding_rate, settings.withholding_threshold)")
-    const ttc = page.indexOf('<th className="ui-th">{p.totalTTC}</th>')
-    const rs = page.indexOf('<th className="ui-th">{p.withholding}</th>')
+    // compact (08/12/2026): the columns are the kit table's `cols`, in the same order
+    const ttc = page.indexOf("{ key: 'ttc', label: p.totalTTC")
+    const rs = page.indexOf("{ key: 'withholding', label: p.withholding")
+    expect(ttc).toBeGreaterThan(-1)
     expect(rs).toBeGreaterThan(ttc)
-    expect(page.indexOf('<th className="ui-th">{p.netToPay}</th>')).toBeGreaterThan(rs)
-    expect(page.indexOf('<th className="ui-th">{p.netToPay}</th>')).toBeLessThan(page.indexOf('<th className="ui-th">{t.common.status}</th>'))
+    expect(page.indexOf("{ key: 'net', label: p.netToPay")).toBeGreaterThan(rs)
+    expect(page.indexOf("{ key: 'net', label: p.netToPay")).toBeLessThan(page.indexOf("{ key: 'status', label: t.common.status"))
   })
 
   it('الجدول يقعد في الشاشة: زرّ «سجّل الخلاص» تحت الحالة في نفس الخانة، بلا عمود فارغ', () => {

@@ -144,8 +144,11 @@ describe('الشاشة', () => {
     expect(PAGE).toContain("await requireStaff(locale, 'budgets.read')")
     expect(PAGE).toContain('<PrintButton')
     expect(PAGE).toContain('className="print-doc')
-    expect(PAGE).toContain('<Card title={k.payTitle} hint={k.payHint} className="no-print mt-5">')
-    expect(PAGE).toContain('<Card title={k.returnTitle} hint={k.returnHint} className="no-print mt-5">')
+    // compact (08/12/2026): the two forms open in a sheet (a <dialog>: never printed); their hint is the sheet's first line
+    expect(PAGE).toContain('<Sheet id={PAY_SHEET} title={k.payTitle}')
+    expect(PAGE).toContain('<Sheet id={RETURN_SHEET} title={k.returnTitle}')
+    expect(PAGE).toContain('{k.payHint}</p>')
+    expect(PAGE).toContain('{k.returnHint}</p>')
     expect(PAGE.match(/formatMoney\(/g)?.length).toBe(PAGE.match(/<AmountWords /g)?.length)
   })
 

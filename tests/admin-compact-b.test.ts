@@ -1,0 +1,146 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * Admin compact, part B (owner 08/12/2026, «admin compact»; agent 4: money, catalogue, settings). Each page fits 1366×768
+ * and 375×812: no lede, the numbers in one strip, long lists scroll in their own box (components/admin/kit/Fit.tsx),
+ * «new …» forms and rare actions in a sheet, secondary parts folded behind one line with their count.
+ * Look only: the queries, the actions, the ids and the fields stay as they were.
+ */
+
+const read = (p: string) => readFileSync(p, 'utf8')
+const page = (p: string) => read(`app/[locale]/admin/${p}/page.tsx`)
+const css = read('styles/v4/admin-areas.css')
+
+describe('the pieces of part B (styles/v4/admin-areas.css)', () => {
+  it('a strip of numbers: one row on a wide screen, sliding sideways on a phone', () => {
+    expect(css).toMatch(/\.aa-strip \{[^}]*grid-auto-flow: column;[^}]*overflow-x: auto;/)
+    expect(css).toMatch(/@container \(min-width: 44rem\) \{\s*\.aa-strip \{\s*grid-auto-columns: minmax\(0, 1fr\);/)
+    // a group keeps its id, its tiles join the one row
+    expect(css).toMatch(/\.aa-strip > \.aa-group \{\s*display: contents;/)
+  })
+
+  it('a list’s own filters sit on the chips’ row; a shared form in a sheet keeps two columns at most', () => {
+    expect(css).toMatch(/\.aa-filter \{[^}]*flex-wrap: wrap;/)
+    expect(css).toMatch(/\.aa-sheet-form > form \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
+  })
+
+  it('no cut text: a long name wraps, it is never cut with «…» (tests/display.test.ts)', () => {
+    for (const p of ['finances', 'factures', 'factures/[id]', 'depenses', 'kashf', 'packs', 'publicite']) expect(page(p), p).not.toContain('truncate')
+  })
+
+  it('a printable document scrolls in its box on screen, and prints whole', () => {
+    expect(css).toMatch(/@media print \{\s*\.aa-doc\.ak-fit \{\s*max-height: none;\s*overflow: visible;/)
+  })
+})
+
+describe('batch B1: money (finances, invoices, one invoice, expenses)', () => {
+  it('no lede; the kit head', () => {
+    for (const p of ['finances', 'factures', 'factures/[id]', 'depenses']) {
+      const src = page(p)
+      expect(src, p).not.toContain('lede=')
+      expect(src, p).not.toContain('{f.lede}')
+      expect(src, p).toContain('<PageHead')
+      expect(src, p).toContain("import Fit from '@/components/admin/kit/Fit'")
+    }
+  })
+
+  it('finances: the KPIs and the budget sums in ONE strip; the projects’ budget in its own box; the rest folded with counts', () => {
+    const src = page('finances')
+    expect(src).toContain('<div className="aa-strip" role="group" aria-label={f.title}>')
+    expect(src).toContain('<div id="finance-kpis" className="aa-group">')
+    expect(src).toContain('<div id="finance-metrics" className="aa-group">')
+    expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={t.dashboard.budgetTitle}>')
+    // the row opens the project's budget, as the old link did
+    expect(src).toContain('href: `${base}/projets/${p.id}/budget`')
+    // the packs & banners table and the links: one line each, with their count
+    expect(src).toContain('{f.tableTitle} (<span className="num">{formatNumber(rows.length)}</span>)')
+    expect(src).toContain('{f.moves} (<span className="num">{formatNumber(moves.length)}</span>)')
+    expect(src.indexOf('id="finance-budget"')).toBeLessThan(src.indexOf('id="finance-table"'))
+    // the hints under the tiles are read by screen readers only (F2: no help text on screen)
+    expect(src).toContain('<span className="sr-only">{f.kpiExpensesHint}</span>')
+  })
+
+  it('invoices: export on the title row, the requests page behind «⋯»; statuses, month and search on ONE row; the list in its own box', () => {
+    const src = page('factures')
+    expect(src).toContain('<a id="invoice-export" href={`${base}/export')
+    expect(src).toContain('more={<MoreItem href={`/${locale}/admin/abonnements`}')
+    expect(src).toMatch(/<div className="ak-filterbar">\s*<Chips/)
+    for (const id of ['invoice-filter', 'inv-month', 'inv-q', 'invoice-sums']) expect(src, id).toContain(`id="${id}"`)
+    expect(src).toContain('<dl id="invoice-sums" className="aa-strip aa-strip--sums">')
+    expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={s.invTitle}>')
+    // the note on cancelled invoices only when one shows
+    expect(src).toContain('{cancelled && <p className="mt-1.5 text-xs text-muted">{s.cancelledNote}</p>}')
+  })
+
+  it('one invoice: state and «mark paid» on the title row; the sheet of paper in its own box; «cancel» behind «⋯»', () => {
+    const src = page('factures/[id]')
+    expect(src).toContain('<Fit className="aa-doc" label={p.invoice}>')
+    expect(src).toContain('<Sheet id={PAY_SHEET} title={p.markPaid}')
+    expect(src).toContain('{payable ? <MoreItem label={p.cancelInvoice}>{cancelForm}</MoreItem> : null}')
+    // the sheet comes back open when the payment form returned an error
+    expect(src).toContain('defaultOpen={!!sp.err}')
+    // the right to act is unchanged
+    expect(src).toContain("const canManage = session.permissions.has('suppliers.invoices')")
+    expect(src).toContain("const payable = canManage && invoice.status === 'issued'")
+  })
+
+  it('expenses: «new expense» in a sheet (open again on an error); the project filter on the title row; the ledger in its own box', () => {
+    const src = page('depenses')
+    expect(src).toContain('<Btn sheet={NEW_SHEET} kind="gold" size="sm">')
+    expect(src).toContain('<Sheet id={NEW_SHEET} title={t.expenses.new}')
+    expect(src).toContain('<ExpenseForm locale={locale} t={t} lots={lots} back={here} projects={projects} />')
+    expect(src).toContain('<select id="f-project" name="project"')
+    expect(src).toContain('<dl id="expenses-tax" className="aa-strip aa-strip--sums">')
+    expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={t.expenses.title}>')
+  })
+})
+
+describe('batch B1: money, the statement (kashf)', () => {
+  const src = page('kashf')
+
+  it('no lede; the kind, the site, the person and the date on the title’s row (same GET params)', () => {
+    expect(src).not.toContain('lede=')
+    expect(src.split('<PageHead').length - 1).toBe(2)
+    expect(src).toMatch(/<div className="ak-filterbar">\s*\{modes\}\s*<form id="kashf-pick" className="aa-filter">/)
+    expect(src).toMatch(/<div className="ak-filterbar">\s*\{modes\}\s*<form id="kashf-partner-pick" className="aa-filter">/)
+    for (const name of ['chantier', 'personne', 'jusqua', 'partenaire']) expect(src, name).toContain(`name="${name}"`)
+  })
+
+  it('the statement scrolls in its own box and still prints whole; «pay» and «returned» open a sheet', () => {
+    expect(src).toContain('<Fit className="aa-doc" label={k.title}>')
+    expect(src).toContain('<article id="kashf-doc" className="print-doc')
+    expect(src).toContain('<Btn sheet={PAY_SHEET} kind="gold" size="sm">')
+    expect(src).toContain('<Btn sheet={RETURN_SHEET} kind="gold" size="sm">')
+    // the rights are unchanged
+    for (const right of ["const canPay = session.permissions.has('expenses.pay')", "const canReturn = session.permissions.has('expenses.advance')"]) expect(src).toContain(right)
+  })
+})
+
+describe('batch B2: ads and packs', () => {
+  it('ads: no lede; «new ad» in a sheet that opens again on its own errors; the anchors the actions return to stay', () => {
+    const src = page('publicite')
+    expect(src).not.toContain('lede=')
+    expect(src).toContain('<Btn sheet={NEW_SHEET} kind="gold" size="sm">')
+    expect(src).toContain('defaultOpen={!!sp.err && !NOT_NEW_AD.has(sp.err)}')
+    for (const id of ['demandes', 'annonces', 'espaces', 'nouvelle', 'ads-list']) expect(src, id).toContain(`id="${id}"`)
+    // the requests stay open while one waits; the prices open again on their own error or save
+    expect(src).toContain('<details id="demandes" className="ak-fold scroll-mt-4" open={waiting > 0}>')
+    expect(src).toContain("open={sp.err === 'amount_invalid' || sp.ok === 'saved'}")
+    // the ads, photo-led, in their own box
+    expect(src).toMatch(/<Fit label=\{a\.adsTitle\}>\s*<ul id="ads-list" className="aa-tiles">/)
+  })
+
+  it('packs: no lede, the links behind «⋯»; the list and the open panel share one screen-tall box; on a phone the list or the panel', () => {
+    const src = page('packs')
+    expect(src).not.toContain('lede=')
+    expect(src).toMatch(/<Fit className="aa-packs-fit">\s*<div id="offres" data-panel=\{panel\} className="aa-packs/)
+    expect(src).toContain('<div className="aa-panel">')
+    // one box, not two side by side: each would count the other column as what sits under it and shrink
+    expect(src.match(/<Fit[\s>]/g)).toHaveLength(1)
+    expect(css).toMatch(/\.ak-fit\.aa-packs-fit \{\s*height: max\(var\(--fit-min, 220px\), calc\(100dvh - var\(--fit-off, 0px\)\)\);\s*overflow: hidden;/)
+    expect(css).toMatch(/\.aa-packs-fit #pack-levels,\s*\.aa-packs-fit \.aa-panel \{\s*min-height: 0;\s*overflow-y: auto;/)
+    expect(src).toContain('<details id="emails" className="ak-fold scroll-mt-4">')
+    expect(css).toMatch(/\.aa-packs:not\(\[data-panel='none'\]\) > #pack-list \{\s*display: none;/)
+  })
+})

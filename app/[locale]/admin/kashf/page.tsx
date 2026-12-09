@@ -3,7 +3,9 @@ import Link from 'next/link'
 import PartnerStatementDoc from '@/components/PartnerStatement'
 import PrintButton from '@/components/PrintButton'
 import { ReportStatusPill } from '@/components/site'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Btn, Empty, Notice, PageHead, Sheet, btn } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { Field, Pill, btnDanger, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { cancelFloatReturnAction, recordFloatReturnAction, recordOfficePaymentAction } from '@/lib/actions/kashf'
 import { requireStaff } from '@/lib/auth'
 import { COMPANY } from '@/lib/company'
@@ -51,14 +53,21 @@ export default async function StatementPage({
   // «كشف حساب الشريك» (04/12/2026، «زيد الخصم والصافي في كشف الحساب زادة»): فواتير الباكات، لمن يشوف الشركاء برك
   const canPartners = session.permissions.has('suppliers.read')
   const partnerMode = canPartners && sp.type === 'partenaire'
+  // compact (owner 08/12/2026): the two kinds of statement as one row of chips, on the title's row
   const modes = canPartners ? (
-    <nav id="kashf-modes" aria-label={k.modes} className="mb-4 flex flex-wrap gap-2">
-      <Link href={`/${locale}/admin/kashf`} aria-current={partnerMode ? undefined : 'page'} className={`${partnerMode ? btnGhost : btnPrimary} ${btnSmall}`}>
-        {k.modeSite}
-      </Link>
-      <Link href={`/${locale}/admin/kashf?type=partenaire`} aria-current={partnerMode ? 'page' : undefined} className={`${partnerMode ? btnPrimary : btnGhost} ${btnSmall}`}>
-        {k.modePartner}
-      </Link>
+    <nav id="kashf-modes" aria-label={k.modes} className="ak-chips">
+      <ul>
+        <li>
+          <Link href={`/${locale}/admin/kashf`} aria-current={partnerMode ? undefined : 'page'} className="ak-chip">
+            <span>{k.modeSite}</span>
+          </Link>
+        </li>
+        <li>
+          <Link href={`/${locale}/admin/kashf?type=partenaire`} aria-current={partnerMode ? 'page' : undefined} className="ak-chip">
+            <span>{k.modePartner}</span>
+          </Link>
+        </li>
+      </ul>
     </nav>
   ) : null
 
@@ -71,16 +80,27 @@ export default async function StatementPage({
     const st = partner ? partnerStatement(invoices, { rate: settings.withholding_rate, threshold: settings.withholding_threshold }, until) : null
     return (
       <>
+        {/* compact (owner 08/12/2026, «admin compact»): no lede; the kind, the partner and the date on the title's row; the
+            statement (the sheet that prints) scrolls in its own box */}
         <div className="no-print">
-          <PageHeader title={k.title} lede={k.partnerLede} />
-          <Flash ok={sp.ok} err={sp.err} t={t} />
-          {modes}
-
-          <Card>
-            <form id="kashf-partner-pick" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
-              <input type="hidden" name="type" value="partenaire" />
-              <Field label={k.partner}>
-                <select id="kashf-partner" name="partenaire" defaultValue={partner?.id ?? ''} className="ui-input min-h-11">
+          <PageHead
+            title={k.title}
+            action={
+              partner && st ? (
+                <>
+                  <Link href={`/${locale}/admin/fournisseurs/${partner.id}#pack`} className={btn('line', 'sm')}>
+                    {k.openPartner}
+                  </Link>
+                  <PrintButton label={k.print} className={btn('gold', 'sm')} />
+                </>
+              ) : undefined
+            }
+          >
+            <div className="ak-filterbar">
+              {modes}
+              <form id="kashf-partner-pick" className="aa-filter">
+                <input type="hidden" name="type" value="partenaire" />
+                <select id="kashf-partner" name="partenaire" defaultValue={partner?.id ?? ''} aria-label={k.partner} className="aa-filter-sel aa-filter-sel--wide">
                   <option value="">{k.pickPartner}</option>
                   {partners.map((x) => (
                     <option key={x.id} value={x.id}>
@@ -88,32 +108,24 @@ export default async function StatementPage({
                     </option>
                   ))}
                 </select>
-              </Field>
-              <Field label={k.until}>
-                <input id="kashf-partner-until" name="jusqua" type="date" dir="ltr" max={today} defaultValue={until} className="ui-input min-h-11" />
-              </Field>
-              <button type="submit" className={`${btnPrimary} min-h-11`}>
-                {k.show}
-              </button>
-            </form>
-          </Card>
+                <input id="kashf-partner-until" name="jusqua" type="date" dir="ltr" max={today} defaultValue={until} aria-label={k.until} title={k.until} className="aa-filter-sel num" />
+                <button type="submit" className={btn('line', 'sm')}>
+                  {k.show}
+                </button>
+              </form>
+            </div>
+          </PageHead>
+          <Notice ok={sp.ok} err={sp.err} t={t} />
         </div>
 
         {!partner || !st ? (
-          <div className="no-print mt-5">
-            <Empty>{partners.length === 0 ? k.noPartners : k.pickPartnerHint}</Empty>
+          <div className="no-print">
+            <Empty ai="wallet" title={partners.length === 0 ? k.noPartners : k.pickPartnerHint} />
           </div>
         ) : (
-          <>
-            <div className="no-print mt-5 flex flex-wrap items-center justify-end gap-2">
-              <Link href={`/${locale}/admin/fournisseurs/${partner.id}#pack`} className={`${btnGhost} ${btnSmall}`}>
-                {k.openPartner}
-              </Link>
-              <PrintButton label={k.print} className={`${btnGhost} ${btnSmall}`} />
-            </div>
-
+          <Fit className="aa-doc" label={k.title}>
             <PartnerStatementDoc id="kashf-partner-doc" st={st} partner={partner} until={until} today={today} note={k.partnerNote} locale={locale} t={t} />
-          </>
+          </Fit>
         )}
       </>
     )
@@ -174,17 +186,44 @@ export default async function StatementPage({
 
   const row = 'flex flex-wrap items-start justify-between gap-2 border-b border-line py-2 last:border-0'
 
+  const here = site ? `/${locale}/admin/kashf?chantier=${site.id}${worker ? `&personne=w:${worker.id}` : holder ? `&personne=u:${holder.id}` : ''}&jusqua=${until}` : `/${locale}/admin/kashf`
+  const PAY_SHEET = 'kashf-pay-sheet'
+  const RETURN_SHEET = 'kashf-return-sheet'
+  const shown = !!site && (!!worker || !!holder)
+
   return (
     <>
+      {/* compact (owner 08/12/2026, «admin compact»): no lede; the kind, the site, the person and the date on the title's row;
+          the statement (the sheet that prints) scrolls in its own box; «pay» and «returned» open a sheet */}
       <div className="no-print">
-        <PageHeader title={k.title} lede={k.lede} />
-        <Flash ok={sp.ok} err={sp.err} t={t} />
-        {modes}
-
-        <Card>
-          <form id="kashf-pick" className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_11rem_auto] sm:items-end">
-            <Field label={k.site}>
-              <select id="kashf-site" name="chantier" defaultValue={site?.id ?? ''} className="ui-input min-h-11">
+        <PageHead
+          title={k.title}
+          action={
+            shown ? (
+              <>
+                {worker && site && (
+                  <Link href={`/${locale}/admin/chantiers/${site.id}/khlas/${worker.id}`} className={btn('line', 'sm')}>
+                    {k.openWorker}
+                  </Link>
+                )}
+                <PrintButton label={k.print} className={btn('line', 'sm')} />
+                {worker && canPay && wTotals ? (
+                  <Btn sheet={PAY_SHEET} kind="gold" size="sm">
+                    {k.payTitle}
+                  </Btn>
+                ) : holder && canReturn ? (
+                  <Btn sheet={RETURN_SHEET} kind="gold" size="sm">
+                    {k.returnTitle}
+                  </Btn>
+                ) : null}
+              </>
+            ) : undefined
+          }
+        >
+          <div className="ak-filterbar">
+            {modes}
+            <form id="kashf-pick" className="aa-filter">
+              <select id="kashf-site" name="chantier" defaultValue={site?.id ?? ''} aria-label={k.site} className="aa-filter-sel aa-filter-sel--wide">
                 <option value="">{k.pickSite}</option>
                 {sites.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -192,9 +231,7 @@ export default async function StatementPage({
                   </option>
                 ))}
               </select>
-            </Field>
-            <Field label={k.person}>
-              <select id="kashf-person" name="personne" defaultValue={worker ? `w:${worker.id}` : holder ? `u:${holder.id}` : ''} disabled={!site} className="ui-input min-h-11">
+              <select id="kashf-person" name="personne" defaultValue={worker ? `w:${worker.id}` : holder ? `u:${holder.id}` : ''} disabled={!site} aria-label={k.person} className="aa-filter-sel aa-filter-sel--wide">
                 <option value="">{site ? k.pickPerson : k.pickSiteFirst}</option>
                 {holders.length > 0 && (
                   <optgroup label={k.holders}>
@@ -215,33 +252,24 @@ export default async function StatementPage({
                   </optgroup>
                 )}
               </select>
-            </Field>
-            <Field label={k.until}>
-              <input id="kashf-until" name="jusqua" type="date" dir="ltr" max={today} defaultValue={until} className="ui-input min-h-11" />
-            </Field>
-            <button type="submit" className={`${btnPrimary} min-h-11`}>
-              {k.show}
-            </button>
-          </form>
-        </Card>
+              <input id="kashf-until" name="jusqua" type="date" dir="ltr" max={today} defaultValue={until} aria-label={k.until} title={k.until} className="aa-filter-sel num" />
+              <button type="submit" className={btn('line', 'sm')}>
+                {k.show}
+              </button>
+            </form>
+          </div>
+        </PageHead>
+        <Notice ok={sp.ok} err={sp.err} t={t} />
       </div>
 
       {!site || (!worker && !holder) ? (
-        <div className="no-print mt-5">
-          <Empty>{sites.length === 0 ? k.noSites : k.pickHint}</Empty>
+        <div className="no-print">
+          <Empty ai="wallet" title={sites.length === 0 ? k.noSites : k.pickHint} />
         </div>
       ) : (
         <>
-          <div className="no-print mt-5 flex flex-wrap items-center justify-end gap-2">
-            {worker && (
-              <Link href={`/${locale}/admin/chantiers/${site.id}/khlas/${worker.id}`} className={`${btnGhost} ${btnSmall}`}>
-                {k.openWorker}
-              </Link>
-            )}
-            <PrintButton label={k.print} className={`${btnGhost} ${btnSmall}`} />
-          </div>
-
-          <article id="kashf-doc" className="print-doc mt-3 rounded-xl border border-line bg-white p-4 sm:p-8">
+          <Fit className="aa-doc" label={k.title}>
+          <article id="kashf-doc" className="print-doc rounded-xl border border-line bg-white p-4 sm:p-8">
             <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
               <div>
                 <p className="display text-lg font-bold text-brand">{COMPANY.legalName[locale]}</p>
@@ -432,9 +460,12 @@ export default async function StatementPage({
               </>
             )}
           </article>
+          </Fit>
 
           {worker && canPay && wTotals && (
-            <Card title={k.payTitle} hint={k.payHint} className="no-print mt-5">
+            <Sheet id={PAY_SHEET} title={k.payTitle} kicker={worker.name} size="wide" defaultOpen={!!sp.err} closeHref={sp.err ? here : undefined} closeLabel={t.v4admin.close}>
+              {sp.err ? <Notice err={sp.err} t={t} /> : null}
+              <p className="mb-3 text-xs leading-5 text-muted">{k.payHint}</p>
               <form id="kashf-pay" action={recordOfficePaymentAction} className="grid scroll-mt-4 gap-3 sm:grid-cols-2">
                 {hidden}
                 <input type="hidden" name="worker_id" value={worker.id} />
@@ -475,11 +506,13 @@ export default async function StatementPage({
                   </button>
                 </div>
               </form>
-            </Card>
+            </Sheet>
           )}
 
           {holder && canReturn && (
-            <Card title={k.returnTitle} hint={k.returnHint} className="no-print mt-5">
+            <Sheet id={RETURN_SHEET} title={k.returnTitle} kicker={holder.full_name} size="wide" defaultOpen={!!sp.err} closeHref={sp.err ? here : undefined} closeLabel={t.v4admin.close}>
+              {sp.err ? <Notice err={sp.err} t={t} /> : null}
+              <p className="mb-3 text-xs leading-5 text-muted">{k.returnHint}</p>
               <form id="kashf-return" action={recordFloatReturnAction} className="grid scroll-mt-4 gap-3 sm:grid-cols-2">
                 {hidden}
                 <input type="hidden" name="user_id" value={holder.id} />
@@ -510,7 +543,7 @@ export default async function StatementPage({
                   </Link>
                 </div>
               </form>
-            </Card>
+            </Sheet>
           )}
         </>
       )}

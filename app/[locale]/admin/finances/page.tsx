@@ -4,7 +4,9 @@ import { redirect } from 'next/navigation'
 import { Kpi, Tag } from '@/components/EspAdminParts'
 import { BudgetAlert, BudgetBar } from '@/components/gestion'
 import Icon from '@/components/Icon'
-import { Card, Empty, Stat, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
+import { Empty, PageHead, Table, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { getAdSpaces } from '@/lib/ad-queries'
 import { adminNavItems } from '@/lib/admin-nav'
 import { doorOf } from '@/lib/admin-doors'
@@ -174,198 +176,230 @@ export default async function FinancesPage({ params }: { params: Promise<{ local
 
   const showKpis = invoicesDue !== null || kpis.monthExpenses !== null || kpis.monthRevenue !== null || kpis.ads !== null
 
+  // compact (owner 08/12/2026): the budget table, one row per project; the row opens the project's budget
+  const budgetCols: Col[] = [
+    { key: 'project', label: t.estimates.project, phone: 'title' },
+    { key: 'current', label: t.budget.current, num: true, phone: 'meta' },
+    { key: 'committed', label: t.budget.committed, num: true, phone: 'hide' },
+    { key: 'paid', label: t.budget.paid, num: true, phone: 'hide' },
+    { key: 'gap', label: t.dashboard.gap, num: true, phone: 'meta' },
+  ]
+
   return (
     <>
-      <header className="mb-5">
-        <h1 className="display text-3xl font-extrabold text-ink sm:text-4xl">{f.title}</h1>
-        <p className="mt-2 max-w-[72ch] text-muted">{f.lede}</p>
-      </header>
+      {/* compact (owner 08/12/2026, «admin compact»): no lede; the numbers in ONE strip; the projects' budget in its own box;
+          the packs & banners table and the links each folded behind one line with their count */}
+      <PageHead title={f.title} />
 
-      {/* ── A7: بطاقات المؤشّرات — كلّ وحدة بصلاحيتها ── */}
-      {showKpis && (
-        <div id="finance-kpis" className="mb-5 grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-4">
-          {invoicesDue !== null && (
-            <Kpi
-              id="kpi-invoices"
-              label={f.kpiInvoices}
-              value={formatMoney(invoicesDue, locale)}
-              sub={<AmountWords amount={invoicesDue} locale={locale} />}
-              href={`${base}/factures?statut=issued`}
-              badge={{ tone: (dueRows ?? []).length > 0 ? 'warn' : 'gray', text: fill(f.kpiInvoicesCount, { n: formatNumber((dueRows ?? []).length) }) }}
-            />
-          )}
-          {kpis.monthExpenses !== null && (
-            <Kpi
-              id="kpi-expenses"
-              label={f.kpiExpenses}
-              value={formatMoney(kpis.monthExpenses, locale)}
-              sub={
-                <>
-                  <AmountWords amount={kpis.monthExpenses} locale={locale} />
-                  <span className="mt-1 block text-xs text-muted">{f.kpiExpensesHint}</span>
-                </>
-              }
-            />
-          )}
-          {kpis.monthRevenue !== null && (
-            <Kpi
-              id="kpi-revenue"
-              label={f.kpiRevenue}
-              value={formatMoney(kpis.monthRevenue, locale)}
-              sub={
-                <>
-                  <AmountWords amount={kpis.monthRevenue} locale={locale} />
-                  <span className="mt-1 block text-xs text-muted">{f.kpiRevenueHint}</span>
-                </>
-              }
-              href={`${base}/factures?statut=paid`}
-            />
-          )}
-          {kpis.ads !== null && (
-            <Kpi
-              id="kpi-ads"
-              label={f.kpiAds}
-              value={ltr(`${formatNumber(kpis.ads.active)} / ${formatNumber(kpis.ads.total)}`)}
-              sub={<span className="mt-1 block text-xs text-muted">{f.kpiAdsHint}</span>}
-              href={`${base}/publicite`}
-              badge={kpis.ads.test > 0 ? { tone: 'gold', text: fill(f.kpiAdsTest, { n: formatNumber(kpis.ads.test) }) } : undefined}
-            />
-          )}
-        </div>
-      )}
-
-      {/* ── A7: الباكات ومساحات البانيير والفريق — جدول واحد (بطاقات على الهاتف) ── */}
-      {rows.length > 0 && (
-        <Card title={f.tableTitle} hint={f.tableHint} className="mb-5">
-          <ul id="finance-table-cards" className="grid gap-3 @3xl:hidden">
-            {rows.map((r) => (
-              <li key={r.key} data-row={r.key} className="grid gap-2 rounded-[18px] border border-line bg-white p-3.5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  {r.item}
-                  {r.state}
-                </div>
-                {r.price}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-muted">
-                    {f.colDeck}: {r.deck}
-                  </span>
-                  {r.action}
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="hidden @3xl:block">
-            <table id="finance-table" className="w-full">
-              <thead>
-                <tr>
-                  <th className="ui-th">{f.colItem}</th>
-                  <th className="ui-th">{f.colPrice}</th>
-                  <th className="ui-th">{f.colState}</th>
-                  <th className="ui-th">{f.colDeck}</th>
-                  <th className="ui-th">{f.colAction}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.key} data-row={r.key}>
-                    <td className="ui-td">{r.item}</td>
-                    <td className="ui-td">{r.price}</td>
-                    <td className="ui-td">{r.state}</td>
-                    <td className="ui-td">{r.deck}</td>
-                    <td className="ui-td">{r.action}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
-
-      {moves.length > 0 && (
-        <Card title={f.moves} className="mb-5">
-          <ul id="finance-moves" className="grid gap-2 @lg:grid-cols-2">
-            {moves.map((m) => (
-              <li key={m.href}>
-                <Link href={m.href} className="flex min-h-12 items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-line bg-white px-3.5 py-2 font-display font-medium text-ink transition hover:border-ink hover:bg-[#fbf5e4]">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    {m.icon && <Icon name={m.icon} className="size-5 shrink-0" />}
-                    <span className="min-w-0">{m.label}</span>
-                  </span>
-                  {m.badge ? <span className="num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{m.badge}</span> : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      {/* ── الميزانية: المجاميع ثمّ مشروع بمشروع (كانت في لوحة القيادة) ── */}
-      {has('budgets.read') && (
-        <div id="finance-metrics" className="mb-5 grid gap-3 @2xl:grid-cols-3">
-          <Stat value={formatMoney(budgetTotal, locale)} sub={<AmountWords amount={budgetTotal} locale={locale} />} label={t.dashboard.budgetTotal} />
-          <Stat value={formatMoney(committedTotal, locale)} sub={<AmountWords amount={committedTotal} locale={locale} />} label={t.dashboard.committedTotal} tone="gold" />
-          <Stat value={formatMoney(paidTotal, locale)} sub={<AmountWords amount={paidTotal} locale={locale} />} label={t.dashboard.paidTotal} />
-        </div>
-      )}
-      {has('budgets.read') && (
-        <Card title={t.dashboard.budgetTitle} hint={t.dashboard.budgetLede}>
-          {budgeted.length === 0 ? (
-            <Empty>{t.dashboard.noBudget}</Empty>
-          ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th className="ui-th">{t.estimates.project}</th>
-                    <th className="ui-th">{t.budget.current}</th>
-                    <th className="ui-th">{t.budget.committed}</th>
-                    <th className="ui-th">{t.budget.paid}</th>
-                    <th className="ui-th">{t.dashboard.gap}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {budgeted.map((p) => {
-                    // الفارق: الكلفة النهائية المقدَّرة ناقص الميزانية — موجب = تجاوز
-                    const gap = Math.round((p.totals.finalEstimate - p.totals.current) * 1000) / 1000
-                    return (
-                      <tr key={p.id}>
-                        <td className="ui-td">
-                          <span className="flex flex-wrap items-center gap-2">
-                            <Link href={`${base}/projets/${p.id}/budget`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                              {p.name}
-                            </Link>
-                            <span className="text-xs text-faint">{ltr(p.ref)}</span>
-                            <BudgetAlert status={p.totals} t={t} />
-                          </span>
-                          <span className="mt-1.5 block min-w-40">
-                            <BudgetBar status={p.totals} />
-                          </span>
-                        </td>
-                        <td className={`${tdCls} num`}>
-                          {formatMoney(p.totals.current, locale)}
-                          <AmountWords amount={p.totals.current} locale={locale} />
-                        </td>
-                        <td className={`${tdCls} num`}>
-                          {formatMoney(p.totals.committed, locale)}
-                          <AmountWords amount={p.totals.committed} locale={locale} />
-                        </td>
-                        <td className={`${tdCls} num`}>
-                          {formatMoney(p.totals.paid, locale)}
-                          <AmountWords amount={p.totals.paid} locale={locale} />
-                        </td>
-                        <td className={`${tdCls} num ${gap > 0 ? 'font-bold text-bad' : 'text-muted'}`}>
-                          {formatMoney(gap, locale)}
-                          <AmountWords amount={gap} locale={locale} />
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+      {/* ── A7: بطاقات المؤشّرات — كلّ وحدة بصلاحيتها؛ ومجاميع الميزانية في نفس الشريط ── */}
+      {(showKpis || has('budgets.read')) && (
+        <div className="aa-strip" role="group" aria-label={f.title}>
+          {showKpis && (
+            <div id="finance-kpis" className="aa-group">
+              {invoicesDue !== null && (
+                <Kpi
+                  id="kpi-invoices"
+                  label={f.kpiInvoices}
+                  value={formatMoney(invoicesDue, locale)}
+                  sub={<AmountWords amount={invoicesDue} locale={locale} />}
+                  href={`${base}/factures?statut=issued`}
+                  badge={{ tone: (dueRows ?? []).length > 0 ? 'warn' : 'gray', text: fill(f.kpiInvoicesCount, { n: formatNumber((dueRows ?? []).length) }) }}
+                />
+              )}
+              {kpis.monthExpenses !== null && (
+                <Kpi
+                  id="kpi-expenses"
+                  label={f.kpiExpenses}
+                  value={formatMoney(kpis.monthExpenses, locale)}
+                  sub={
+                    <>
+                      <AmountWords amount={kpis.monthExpenses} locale={locale} />
+                      <span className="sr-only">{f.kpiExpensesHint}</span>
+                    </>
+                  }
+                />
+              )}
+              {kpis.monthRevenue !== null && (
+                <Kpi
+                  id="kpi-revenue"
+                  label={f.kpiRevenue}
+                  value={formatMoney(kpis.monthRevenue, locale)}
+                  sub={
+                    <>
+                      <AmountWords amount={kpis.monthRevenue} locale={locale} />
+                      <span className="sr-only">{f.kpiRevenueHint}</span>
+                    </>
+                  }
+                  href={`${base}/factures?statut=paid`}
+                />
+              )}
+              {kpis.ads !== null && (
+                <Kpi
+                  id="kpi-ads"
+                  label={f.kpiAds}
+                  value={ltr(`${formatNumber(kpis.ads.active)} / ${formatNumber(kpis.ads.total)}`)}
+                  sub={<span className="sr-only">{f.kpiAdsHint}</span>}
+                  href={`${base}/publicite`}
+                  badge={kpis.ads.test > 0 ? { tone: 'gold', text: fill(f.kpiAdsTest, { n: formatNumber(kpis.ads.test) }) } : undefined}
+                />
+              )}
             </div>
           )}
-        </Card>
+          {/* ── الميزانية: المجاميع (كانت في لوحة القيادة) ── */}
+          {has('budgets.read') && (
+            <div id="finance-metrics" className="aa-group">
+              <Kpi id="kpi-budget" value={formatMoney(budgetTotal, locale)} sub={<AmountWords amount={budgetTotal} locale={locale} />} label={t.dashboard.budgetTotal} />
+              <Kpi id="kpi-committed" value={formatMoney(committedTotal, locale)} sub={<AmountWords amount={committedTotal} locale={locale} />} label={t.dashboard.committedTotal} />
+              <Kpi id="kpi-paid" value={formatMoney(paidTotal, locale)} sub={<AmountWords amount={paidTotal} locale={locale} />} label={t.dashboard.paidTotal} />
+            </div>
+          )}
+        </div>
       )}
+
+      {/* ── الميزانية مشروع بمشروع: القائمة تتسحب في صندوقها ── */}
+      {has('budgets.read') && (
+        <section id="finance-budget" aria-label={t.dashboard.budgetTitle}>
+          <h2 className="aa-h2">
+            {t.dashboard.budgetTitle} <span className="num text-muted">({formatNumber(budgeted.length)})</span>
+          </h2>
+          {budgeted.length === 0 ? (
+            <Empty ai="calculator" title={t.dashboard.noBudget} />
+          ) : (
+            <Fit className="ak-fit--card ak-fit--duo" label={t.dashboard.budgetTitle}>
+              <Table
+                dense
+                caption={t.dashboard.budgetTitle}
+                cols={budgetCols}
+                rows={budgeted.map((p) => {
+                  // الفارق: الكلفة النهائية المقدَّرة ناقص الميزانية — موجب = تجاوز
+                  const gap = Math.round((p.totals.finalEstimate - p.totals.current) * 1000) / 1000
+                  return {
+                    key: p.id,
+                    href: `${base}/projets/${p.id}/budget`,
+                    tone: p.totals.alert === 'over' ? ('bad' as const) : undefined,
+                    cells: {
+                      project: (
+                        <span className="grid gap-1">
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <b className="font-semibold">{p.name}</b>
+                            <span className="num text-xs font-normal text-faint">{ltr(p.ref)}</span>
+                            <BudgetAlert status={p.totals} t={t} />
+                          </span>
+                          <span className="block min-w-28">
+                            <BudgetBar status={p.totals} />
+                          </span>
+                        </span>
+                      ),
+                      current: (
+                        <>
+                          {formatMoney(p.totals.current, locale)}
+                          <AmountWords amount={p.totals.current} locale={locale} />
+                        </>
+                      ),
+                      committed: (
+                        <>
+                          {formatMoney(p.totals.committed, locale)}
+                          <AmountWords amount={p.totals.committed} locale={locale} />
+                        </>
+                      ),
+                      paid: (
+                        <>
+                          {formatMoney(p.totals.paid, locale)}
+                          <AmountWords amount={p.totals.paid} locale={locale} />
+                        </>
+                      ),
+                      gap: (
+                        <span className={gap > 0 ? 'font-bold text-bad' : 'text-muted'}>
+                          {formatMoney(gap, locale)}
+                          <AmountWords amount={gap} locale={locale} />
+                        </span>
+                      ),
+                    },
+                  }
+                })}
+              />
+            </Fit>
+          )}
+        </section>
+      )}
+
+      <div className="ak-folds aa-folds">
+        {/* ── A7: الباكات ومساحات البانيير والفريق — جدول واحد (بطاقات على الهاتف)، مطويّ بعدده ── */}
+        {rows.length > 0 && (
+          <details className="ak-fold">
+            <summary>
+              {f.tableTitle} (<span className="num">{formatNumber(rows.length)}</span>)
+            </summary>
+            <div>
+              <p className="mb-2 text-xs leading-5 text-muted">{f.tableHint}</p>
+              <ul id="finance-table-cards" className="grid gap-2 @3xl:hidden">
+                {rows.map((r) => (
+                  <li key={r.key} data-row={r.key} className="grid gap-1.5 rounded-[14px] border border-line bg-white p-2.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      {r.item}
+                      {r.state}
+                    </div>
+                    {r.price}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs text-muted">
+                        {f.colDeck}: {r.deck}
+                      </span>
+                      {r.action}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden @3xl:block">
+                <table id="finance-table" className="w-full">
+                  <thead>
+                    <tr>
+                      <th className="ui-th">{f.colItem}</th>
+                      <th className="ui-th">{f.colPrice}</th>
+                      <th className="ui-th">{f.colState}</th>
+                      <th className="ui-th">{f.colDeck}</th>
+                      <th className="ui-th">{f.colAction}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.key} data-row={r.key}>
+                        <td className="ui-td">{r.item}</td>
+                        <td className="ui-td">{r.price}</td>
+                        <td className="ui-td">{r.state}</td>
+                        <td className="ui-td">{r.deck}</td>
+                        <td className="ui-td">{r.action}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </details>
+        )}
+
+        {moves.length > 0 && (
+          <details className="ak-fold">
+            <summary>
+              {f.moves} (<span className="num">{formatNumber(moves.length)}</span>)
+            </summary>
+            <div>
+              <ul id="finance-moves" className="grid gap-1.5 @lg:grid-cols-2 @4xl:grid-cols-3">
+                {moves.map((m) => (
+                  <li key={m.href}>
+                    <Link href={m.href} className="flex min-h-10 items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-line bg-white px-3 py-1.5 font-display text-sm font-medium text-ink transition hover:border-ink hover:bg-[#fbf5e4]">
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        {m.icon && <Icon name={m.icon} className="size-5 shrink-0" />}
+                        <span className="min-w-0">{m.label}</span>
+                      </span>
+                      {m.badge ? <span className="num shrink-0 rounded-full bg-gold-light px-2 text-xs font-bold text-brand-deep">{m.badge}</span> : null}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        )}
+      </div>
     </>
   )
 }
