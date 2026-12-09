@@ -16,6 +16,7 @@ import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { loadOrder } from '@/lib/orders'
 import { getAllUnits } from '@/lib/queries'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).purchases.title }
@@ -259,6 +260,7 @@ export default async function PurchaseOrderPage({
         </p>
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {/* ── المجاميع ── */}
       <dl id="order-totals" className="aa-strip aa-strip--sums" aria-label={t.estimates.totalTTC}>

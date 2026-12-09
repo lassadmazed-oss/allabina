@@ -25,6 +25,7 @@ import { getGovernorates } from '@/lib/queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 // عنوان القسم، لا اسم المواطن: العنوان يُحسب قبل فحص الصلاحية
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -108,6 +109,7 @@ export default async function CitizenPage({
       />
       <SheetMailResult mail={sp.mail} t={t} />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
       {/* السلّة (29/11/2026): «احذف الحريف…» ولّا «في السلّة» و«رجّع» */}
       <TrashBar kind="citizen" id={id} deletedAt={(citizen.deleted_at as string | null) ?? null} canDelete={has('citizens.delete')} locale={locale} t={t} />
 

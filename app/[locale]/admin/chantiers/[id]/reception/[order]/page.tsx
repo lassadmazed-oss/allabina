@@ -14,6 +14,7 @@ import { getSiteOrder } from '@/lib/site-day-queries'
 import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { BACKFILL_DAYS, DELIVERY_NOTES_PER_ORDER, DELIVERY_NOTES_PER_UPLOAD, isAwaiting, tunisToday } from '@/lib/sites'
 import '@/styles/v4/admin-fit.css'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.goods.screenTitle }
@@ -65,6 +66,7 @@ export default async function SiteReceptionPage({
     <>
       <PageHead title={g.screenTitle} sub={`${order.supplier} · ${project.name}`} />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <div id="reception-status" className="mb-3 flex flex-wrap items-center gap-3">
         <Pill tone={ORDER_TONE[order.status] ?? 'gray'}>{(g.status as Record<string, string>)[order.status] ?? order.status}</Pill>

@@ -16,6 +16,7 @@ import { getMetaConnection, metaReady } from '@/lib/meta'
 import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
 import { BODY_MAX, CHANNELS, MAX_PHOTOS, TAB_STATUSES, TABS, generateBody, isTab, pageCount, sourcePath, toPage, toTunisLocal, type Channel, type Tab } from '@/lib/social'
 import { countSocialTabs, getSocialPosts, type SocialPost } from '@/lib/social-queries'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 // «صادق وانشر» ما عادش يستنّى Meta (ينشر ورا الجواب، السرعة 6): المدّة العادية (300 ثانية)، والصفحة في نفس
 // الخادم متاع بقيّة الإدارة — اللي يقعد سخون — موش في خادم وحدها يبرد
@@ -79,6 +80,7 @@ export default async function PublicationsPage({ params, searchParams }: { param
         <Tabs label={s.title} items={TABS.map((key) => ({ href: `${base}?tab=${key}`, label: s.tabs[key], count: key !== 'accounts' ? formatNumber(counts[key]) : undefined, on: tab === key, id: `social-tab-${key}` }))} />
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {tab === 'accounts' ? (
         <div className="grid gap-3">

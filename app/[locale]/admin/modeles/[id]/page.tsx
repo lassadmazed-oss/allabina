@@ -13,6 +13,7 @@ import { getModelById } from '@/lib/model-queries'
 import { MODEL_IMAGE_KINDS, designState } from '@/lib/models'
 import { sb } from '@/lib/supabase'
 import { fileImage } from '@/lib/file-image'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).models.adminTitle }
@@ -64,6 +65,7 @@ export default async function ModelAdminPage({
     <>
       <PageHead title={locale === 'fr' ? model.title_fr : model.title_ar} sub={ltr(model.ref)} back={{ href: `/${locale}/admin/modeles`, label: t.models.adminTitle }} />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <div className="mb-2.5 flex flex-wrap items-center gap-2">
         <OfferStatusPill status={model.status} t={t} />

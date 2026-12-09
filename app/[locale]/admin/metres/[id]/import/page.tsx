@@ -11,6 +11,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { loadMetre } from '@/lib/metre-queries'
 import { METRE_FILE_ACCEPT, METRE_KINDS, METRE_LIMITS } from '@/lib/metres'
 import '@/styles/v4/admin-fit.css'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).metres.table.importQty }
@@ -51,6 +52,7 @@ export default async function MetreImportPage({
       {/* admin compact (09/12/2026): the kit head, back to the metre table; the file first, pasting behind one line */}
       <PageHead title={b.importQty} sub={ltr(`${project.ref} · ${metre.ref}`)} back={{ href: table, label: b.crumbDevis }} />
       <Notice err={sp.err} t={t} />
+      <KeepFold />
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="grid gap-3">

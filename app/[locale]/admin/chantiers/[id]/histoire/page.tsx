@@ -21,6 +21,7 @@ import { byPhase, storyReady } from '@/lib/sites'
 import { fileImage } from '@/lib/file-image'
 import Fit from '@/components/admin/kit/Fit'
 import '@/styles/v4/admin-fit.css'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.storyTitle }
@@ -182,6 +183,7 @@ export default async function SiteStoryPage({
         }
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {/* ── A6: ثلاث خطوات — التصاور والفيديو ← المعطيات والعنوان ← النشر ── */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">

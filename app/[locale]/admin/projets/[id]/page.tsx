@@ -48,6 +48,7 @@ import { sb } from '@/lib/supabase'
 import { fileSummary } from '@/lib/esp-admin-queries'
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { fill } from '@/lib/lbina-text'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 // the section's title, not the project's name: the title is computed before the permission check
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -242,6 +243,7 @@ export default async function ProjectPage({
       {form ? (
         <Sheet id={EDIT_SHEET} title={t.projects.editCard} kicker={ltr(project.ref as string)} size="wide" defaultOpen closeHref={page} closeLabel={v.close}>
           <Notice err={sp.err} t={t} />
+          <KeepFold />
           <ProjectForm
             locale={locale}
             t={t}

@@ -448,12 +448,24 @@ describe('a saved fold opens again (sweep 09/12/2026: a server action’s redire
 
   it('on submit, keeps which fold (and which fold with an id inside it) in the tab; the ?ok= / ?err= page opens them, once', () => {
     expect(keep).toContain("document.addEventListener('submit', onSubmit, true)")
-    expect(keep).toContain("const fold = from?.closest('details.ak-fold')")
+    expect(keep).toContain('const open = all.filter((d) => d.contains(from)).map((d) => all.indexOf(d))')
+    expect(keep).toContain('if (Date.now() - kept.at < FRESH_MS) {')
     expect(keep).toContain('window.sessionStorage.removeItem(key)')
     expect(keep).toContain("if (raw && (q.has('ok') || q.has('err'))) {")
   })
 
   it('the three calculators’ settings use it, under their message', () => {
     for (const p of ['lbina', 'hasiba', 'simulateur']) expect(page(p), p).toContain('      <Notice ok={sp.ok} err={sp.err} t={t} />\n      <KeepFold />\n')
+  })
+})
+
+describe('KeepFold everywhere a form sits in a fold (manager 09/12/2026: «roll it out»)', () => {
+  it('the admin pages with a form inside a fold put it under their message', () => {
+    const pages = ['abonnements', 'achats/[id]', 'chantiers/[id]/histoire', 'chantiers/[id]/khlas', 'choix', 'citoyens/[id]', 'commandes/[id]', 'devis/[id]', 'materiaux/[id]', 'metres/[id]/import', 'missions/[ref]', 'modeles', 'montage/[id]', 'packs', 'prestataires', 'projets/[id]/budget/ahda/[rid]', 'projets/[id]/budget', 'prospection/ouverture', 'publications', 'publicite', 'tarifs', 'chantiers/[id]/reception/[order]', 'modeles/[id]', 'offres/[id]', 'projets/[id]', 'lbina', 'hasiba', 'simulateur']
+    for (const p of pages) {
+      const src = page(p)
+      expect(src, p).toContain("import KeepFold from '@/components/admin/kit/KeepFold'")
+      expect(src.match(/<KeepFold \/>/g)?.length, p).toBe(1)
+    }
   })
 })

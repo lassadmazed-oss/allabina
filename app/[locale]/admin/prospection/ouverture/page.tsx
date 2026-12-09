@@ -9,6 +9,7 @@ import { getOpeningPartners, getOpeningSettings, getTrials, getVisibleExamples }
 import { SUPPLIER_CATEGORIES, isTrade } from '@/lib/partners'
 import { PLAN_GOALS } from '@/lib/prospect-report'
 import { getGovernorates } from '@/lib/queries'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).opening.title }
@@ -76,6 +77,7 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
         </form>
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <p id="opening-verdict" data-ready={ready ? '1' : '0'} className={`mb-2.5 rounded-xl px-3 py-2 text-sm font-semibold ${ready ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn'}`}>
         {ready ? o.ready : o.notReady}

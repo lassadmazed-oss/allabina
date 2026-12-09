@@ -4,6 +4,7 @@ import PackPrice from '@/components/PackPrice'
 import { COMPANY } from '@/lib/company'
 import { Banner, Card, Empty, Field, Flash, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { MoreItem, PageHead } from '@/components/admin/kit'
+import KeepFold from '@/components/admin/kit/KeepFold'
 import Fit from '@/components/admin/kit/Fit'
 import { createPackAction, decideBannerSloganAction, savePackAction, savePackSettingsAction, sendTestEmailAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
@@ -209,6 +210,7 @@ export default async function PacksAdminPage({
         moreId="packs-more"
       />
       {panel === 'none' && flash}
+      <KeepFold />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
         {/* جمل البانيير الإشهاري: لا تظهر في الشريط قبل مصادقة الفريق. والشريط مخبّى (24/11/2026): لا شيء يُصادَق عليه */}

@@ -11,6 +11,7 @@ import { getAdvanceRequest, getFloats } from '@/lib/site-day-queries'
 import { ADVANCE_METHODS, ADVANCE_REQUEST_REASON_MAX, tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 import '@/styles/v4/admin-fit.css'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.float.decideTitle }
@@ -60,6 +61,7 @@ export default async function AdvanceRequestDecisionPage({
     <>
       <PageHead title={f.decideTitle} sub={`${project.ref as string} · ${project.name as string}`} />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <Card>
         <dl id="ahda-request" className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">

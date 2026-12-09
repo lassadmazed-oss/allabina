@@ -18,6 +18,7 @@ import { getMediaPosts } from '@/lib/montage-queries'
 import { getMedia, getSiteProject, getStory, isVideoFile, type Media } from '@/lib/site-queries'
 import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
 import { VIDEO_MAX_BYTES } from '@/lib/story-media'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 // «انشر مباشرة» على إنستغرام يستنّى الفيديو يتحضّر (حتّى نصف دقيقة) داخل نفس العملية: المدّة العادية (300 ثانية)
 // تكفي (السرعة 6، 03/12/2026) — والصفحة في نفس الخادم متاع بقيّة الإدارة، اللي يقعد سخون
@@ -138,6 +139,7 @@ export default async function MontageProjectPage({
         </Link>
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {/* ── قصّة النجاح على موقعنا: سطر واحد ── */}
       <p className="mb-2.5 flex flex-wrap items-center gap-2 text-sm">

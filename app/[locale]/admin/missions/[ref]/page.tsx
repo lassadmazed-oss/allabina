@@ -12,6 +12,7 @@ import { getMissionByRef, getMissionDocuments, getMissionMessages, getMissionPar
 import { MISSION_TONE, isMissionStatus, teamCan } from '@/lib/missions'
 import { isTrade, phoneLabel } from '@/lib/partners'
 import '@/styles/v4/admin-fit.css'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; ref: string }> }) {
   const { locale, ref } = await params
@@ -72,6 +73,7 @@ export default async function MissionPage({
         back={{ href: `/${locale}/admin/missions`, label: m.title }}
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <div id="mission-summary" className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <Pill tone={MISSION_TONE[status]}>{m.statuses[status]}</Pill>

@@ -17,6 +17,7 @@ import { espAdmin } from '@/lib/i18n/esp-admin'
 import { getFloatHolders, getFloats, getPaySites, getWorkerLedgers, getWorkerList } from '@/lib/site-day-queries'
 import { getLaborChoices, getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { OFFICE_METHODS, addDays, isSaturday, payableOf, recentSaturdays, tunisToday, weekEndOf, weekStartOf, workerWeek } from '@/lib/sites'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.pay.title }
@@ -136,6 +137,7 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
     <>
       <PageHead title={p.title} sub={`${project.ref} · ${project.name}`} />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {/* ── A5: مبدّل واحد — خلاص الفرقة · كشف الشاف · العهدة ── */}
       <ChefTabs locale={locale} siteId={id} on="khlas" ahdaHref={ahdaHref} />

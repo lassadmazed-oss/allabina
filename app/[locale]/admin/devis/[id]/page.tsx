@@ -24,6 +24,7 @@ import { getAllUnits } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 import { suggestedRate } from '@/lib/work-items'
 import '@/styles/v4/admin-fit.css'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 // عنوان القسم، لا مرجع الديفي: العنوان يُحسب قبل فحص الصلاحية
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -165,6 +166,7 @@ export default async function EstimatePage({
         }
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {/* ── الحالة وما يُفعل بها ── */}
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">

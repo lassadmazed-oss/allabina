@@ -11,6 +11,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { getAllModels, getModelSettings } from '@/lib/model-queries'
 import { coverOf } from '@/lib/models'
 import { fileImage } from '@/lib/file-image'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).models.adminTitle }
@@ -54,6 +55,7 @@ export default async function ModelsAdminPage({
         closeLabel={v.close}
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {/* «خلّي عدد النماذج في الصفحة الأولى يتبدّل من الإدارة» (30/11/2026) — مطويّة: سطر واحد بعددها */}
       <details id="model-settings" className="ak-fold scroll-mt-4" style={{ marginBottom: 10 }}>

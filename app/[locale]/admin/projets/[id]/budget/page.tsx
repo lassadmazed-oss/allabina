@@ -19,6 +19,7 @@ import { getMembers } from '@/lib/site-queries'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 import '@/styles/v4/admin-fit.css'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).budget.title }
@@ -130,6 +131,7 @@ export default async function ProjectBudgetPage({
     <>
       <PageHead title={t.budget.title} sub={`${project.ref} · ${project.name}`} />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {total.overLines > 0 && (
         <div className="mb-3">

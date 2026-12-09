@@ -26,6 +26,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { gapToReference, isDecidable, priceRowState } from '@/lib/prices'
 import { getAllUnits, getCategories, getConversions, getGovernorates, getPriceSources, getUnits, unitsFor } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 // عنوان القسم، لا اسم المادّة: العنوان يُحسب قبل فحص الصلاحية
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -283,6 +284,7 @@ export default async function MaterialPage({
         {parent && <ReferenceOf locale={locale} t={t} parent={parent} />}
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {canPrices && (
         <dl id="price-state" className="aa-strip aa-strip--sums">

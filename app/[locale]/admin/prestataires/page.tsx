@@ -9,6 +9,7 @@ import { phoneLabel } from '@/lib/partners'
 import { contactSegments } from '@/lib/prospects'
 import { countServiceProvidersByKind, getServiceProviders } from '@/lib/provider-queries'
 import { PROVIDER_KINDS, PROVIDER_LIMITS, PROVIDER_STATUSES, isProviderKind, isProviderStatus } from '@/lib/providers'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).providers.title }
@@ -57,6 +58,7 @@ export default async function ServiceProvidersPage({ params, searchParams }: { p
         />
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {providers.length === 0 ? (
         <Empty ai="magnifier" title={p.empty} />

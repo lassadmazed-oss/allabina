@@ -14,6 +14,7 @@ import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 import { fileImage } from '@/lib/file-image'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).offers.adminTitle }
@@ -73,6 +74,7 @@ export default async function OfferAdminPage({
         sub={<span className="num">{ltr(offer.ref)}</span>}
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <OfferStatusPill status={offer.status} t={t} />

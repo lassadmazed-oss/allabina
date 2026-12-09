@@ -12,6 +12,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getCurrentEquipment, getLaborCategories } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).rates.title }
@@ -324,6 +325,7 @@ export default async function RatesPage({
         </nav>
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <Fit className="ak-fit--card aa-panes" label={t.rates.title}>
         <section id="labor" aria-label={t.rates.laborTitle}>

@@ -10,6 +10,7 @@ import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { fileImage } from '@/lib/file-image'
 import { sb } from '@/lib/supabase'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).choices.adminTitle }
@@ -60,6 +61,7 @@ export default async function ChoicesAdminPage({
         closeLabel={v.close}
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {pending.length === 0 ? (
         <Empty ai="shop" title={c.nothingToDecide} />

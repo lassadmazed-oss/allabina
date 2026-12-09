@@ -11,6 +11,7 @@ import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { phoneLabel } from '@/lib/partners'
 import { fileImage } from '@/lib/file-image'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).ads.adminTitle }
@@ -71,6 +72,7 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
         moreId="ads-more"
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <div className="ak-folds aa-folds aa-folds--top">
         <details id="demandes" className="ak-fold scroll-mt-4" open={waiting > 0}>

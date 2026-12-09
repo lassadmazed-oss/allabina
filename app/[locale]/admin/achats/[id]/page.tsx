@@ -27,6 +27,7 @@ import { getAllUnits, getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 import { getRfqResponsesForAdmin } from '@/lib/admin-rfq-queries'
 import { quoteTotal, type RfqResponseKind } from '@/lib/supplier-rfq'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).purchases.title }
@@ -335,6 +336,7 @@ export default async function PurchaseRequestPage({
         </p>
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {request.decision_note && (
         <div className="mb-2">

@@ -12,6 +12,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getBranchCounts, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getRequestedPayments, getRunningSubscriptions, type FollowupRow } from '@/lib/partner-queries'
 import { isPaymentPref } from '@/lib/partner-page'
 import { FOLLOWUP_KINDS, annualPriceFor, daysBetween, extraBranches, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel, proposedStart, tradeHasBranches, upgradesNow } from '@/lib/partners'
+import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).subs.title }
@@ -139,6 +140,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
         closeLabel={t.v4admin.close}
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <div className="grid grid-cols-[minmax(0,1fr)]">
         {/* ── 1. الطلبات: «اوكي هذايا» ── */}
