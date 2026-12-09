@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { WAY_WALLS, methodOfWalls, paired, wallsOf } from '@/lib/ds/build-way'
+import { WAY_WALLS, methodOfWalls, paired, wallsFor, wallsOf } from '@/lib/ds/build-way'
 import { simHasibaQuery, simLive, type SimHasibaState } from '@/lib/ds/sim-query'
 import { HASIBA_DEFAULTS } from '@/lib/hasiba'
 import { v4simStepsAr, v4simStepsFr } from '@/lib/i18n/v4/sim-steps'
@@ -128,5 +128,23 @@ describe('«كيفاش تتبنى؟»: الطريقة وحيوطها سؤال و
       expect(d.way.perM2).toContain('{m}')
       expect(d.way.extra).toContain('{n}')
     }
+  })
+})
+
+describe('an address without walls: they follow its method, not the stored «first walls» (manager 09/12/2026)', () => {
+  it('missing or wrong walls → the method’s walls; walls written → kept; a method without walls → the stored ones', () => {
+    expect(wallsFor(undefined, 'traditionnel', 'blocs')).toBe('briques')
+    expect(wallsFor(undefined, 'bloc', 'briques')).toBe('blocs')
+    expect(wallsFor('', 'traditionnel', 'blocs')).toBe('briques')
+    expect(wallsFor('pierre', 'bloc', 'briques')).toBe('blocs')
+    expect(wallsFor('blocs', 'traditionnel', 'briques')).toBe('blocs')
+    expect(wallsFor(undefined, 'inconnue', 'blocs')).toBe('blocs')
+    expect(wallsFor(undefined, null, 'blocs')).toBe('blocs')
+  })
+
+  it('the simulation reads it (every page that computes goes through runSimulation → hasibaRun)', () => {
+    const data = readFileSync('lib/simulator-data.ts', 'utf8')
+    expect(data).toContain('const choices = { ...picked, walls: wallsFor(raw.choices[HASIBA_KEYS.walls], method?.code, picked.walls) }')
+    expect(data).toContain('const picked = choicesFromRecord(raw.choices, params)')
   })
 })

@@ -1,4 +1,4 @@
-import type { Walls } from '@/lib/hasiba'
+import { WALLS, type Walls } from '@/lib/hasiba'
 
 /**
  * «كيفاش تتبنى؟» سؤال واحد (owner 09/12/2026: «try to mix them and make sure to put all the details, don't strip the
@@ -13,6 +13,13 @@ export const wallsOf = (method: string): Walls | null => WAY_WALLS[method] ?? nu
 
 /** طريقة الحيوط من بين الطرق المفعّلة (نموذج جاهز يعطي الحيوط)؛ null كي طريقتها مسكّرة من الإدارة */
 export const methodOfWalls = (walls: Walls, active: readonly string[]): string | null => active.find((m) => WAY_WALLS[m] === walls) ?? null
+
+/**
+ * الحيوط كي الرابط ما فيهومش (رابط قديم، مطلب ولّا تقدير تسجّل قبل السؤال الواحد): حيوط الطريقة، موش «الحيوط الأولى»
+ * المسجّلة في الإدارة (manager 09/12/2026). حيوط مكتوبة وصحيحة تقعد كيما هي؛ طريقة ما عندهاش حيوط ← المسجّلة.
+ */
+export const wallsFor = (given: unknown, method: string | null | undefined, stored: Walls): Walls =>
+  (WALLS as readonly unknown[]).includes(given) ? (given as Walls) : ((method ? wallsOf(method) : null) ?? stored)
 
 /** الأجوبة بزوج متّفق: الحيوط تتبع الطريقة (حتّى قبل ما يجاوب: الطريقة العادية وحيوطها) */
 export const paired = <S extends { method: string; walls: Walls }>(s: S): S => {

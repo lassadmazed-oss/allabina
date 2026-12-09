@@ -4,7 +4,8 @@ import { pickMethod, type ConstructionMethod } from '@/lib/construction'
 import { DEVIS_VAT_RATE, baremePrice } from '@/lib/bordereau'
 import { convertTax } from '@/lib/calc'
 import { getLots } from '@/lib/estimates'
-import { choicesFromRecord, choicesToQuery, computeHasiba, snapshotOf, type HasibaChoices, type HasibaParams, type HasibaResult } from '@/lib/hasiba'
+import { HASIBA_KEYS, choicesFromRecord, choicesToQuery, computeHasiba, snapshotOf, type HasibaChoices, type HasibaParams, type HasibaResult } from '@/lib/hasiba'
+import { wallsFor } from '@/lib/ds/build-way'
 import type { HasibaConfig } from '@/lib/hasiba-data'
 import { publicHasiba, publicMethods, publicSimulatorConfig } from '@/lib/public-cache'
 import { getBordereauLibrary } from '@/lib/metre-queries'
@@ -217,7 +218,9 @@ function hasibaRun(
   const input: SimInput = { ...cleaned, floors: type === 'duplex' ? Math.max(2, cleaned.floors) : cleaned.floors, stage }
 
   const { params } = hasiba
-  const choices = choicesFromRecord(raw.choices, params)
+  const picked = choicesFromRecord(raw.choices, params)
+  // «كيفاش تتبنى؟» سؤال واحد: رابط ما فيهوش الحيوط ← حيوط طريقته (تقليدي ← آجور، بلوك ← بلوك)، موش المسجّلة
+  const choices = { ...picked, walls: wallsFor(raw.choices[HASIBA_KEYS.walls], method?.code, picked.walls) }
   const hInput = { ...choices, area: input.area, floors: input.floors }
   const rate = method?.discount_rate ?? 0
   const computed = computeHasiba(hInput, params, config.settings.vat_rate, rate)
