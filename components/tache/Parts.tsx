@@ -36,7 +36,7 @@ export function TacheFlash({ ok, err, w, t }: { ok?: string; err?: string; w: Eq
 /** «1 اختار الورشة · 2 … · 3 …»: الخطوة اللي وصلتلها صفراء، اللي فاتت بعلامة */
 export function Steps({ steps, at }: { steps: readonly string[]; at: number }) {
   return (
-    <ol className="mb-4 flex flex-wrap gap-2" aria-label="steps">
+    <ol className="mb-3 flex gap-1.5 sm:mb-4 sm:flex-wrap sm:gap-2" aria-label="steps">
       {steps.map((s, i) => {
         const done = i < at
         const now = i === at
@@ -44,14 +44,15 @@ export function Steps({ steps, at }: { steps: readonly string[]; at: number }) {
           <li
             key={s}
             data-step={i + 1}
-            className={`inline-flex min-h-9 items-center gap-2 rounded-full border-[1.5px] px-3 font-display text-xs font-medium ${
+            className={`inline-flex min-h-8 min-w-0 items-center gap-2 rounded-full border-[1.5px] px-3 font-display text-xs font-medium sm:min-h-9 ${
               now ? 'border-gold-light bg-gold-soft text-ink' : done ? 'border-ok/30 bg-ok-soft text-ok' : 'border-line bg-white text-muted'
             }`}
           >
-            <span className={`num grid size-5 place-items-center rounded-full text-[11px] ${now ? 'bg-ink text-gold-light' : done ? 'bg-ok text-white' : 'bg-ground text-ink'}`}>
+            <span className={`num grid size-5 shrink-0 place-items-center rounded-full text-[11px] ${now ? 'bg-ink text-gold-light' : done ? 'bg-ok text-white' : 'bg-ground text-ink'}`}>
               {done ? '✓' : i + 1}
             </span>
-            {s}
+            {/* on a phone only the step he is on keeps its words: one line (compact, 09/12/2026) */}
+            <span className={now ? 'max-sm:truncate' : 'max-sm:sr-only'}>{s}</span>
           </li>
         )
       })}
@@ -63,16 +64,17 @@ export function Steps({ steps, at }: { steps: readonly string[]; at: number }) {
 export function SitePicker({ sites, current, href, w }: { sites: readonly TaskSite[]; current: string | null; href: (id: string) => string; w: EquipeDict }) {
   if (sites.length <= 1) return null
   return (
-    <nav aria-label={w.site.pick} className="mb-4">
-      <p className="mb-2 font-display text-xs font-medium text-muted">{w.site.pick}</p>
-      <ul className="flex flex-wrap gap-2">
+    // compact (09/12/2026): its name beside the sites; on a phone they are one line that scrolls sideways
+    <nav aria-label={w.site.pick} className="mb-3 flex items-center gap-2 sm:mb-4 sm:gap-3">
+      <p className="shrink-0 font-display text-xs font-medium text-muted">{w.site.pick}</p>
+      <ul className="flex min-w-0 gap-2 max-sm:overflow-x-auto max-sm:pb-1 sm:flex-wrap">
         {sites.map((s) => (
           <li key={s.id}>
             <Link
               href={href(s.id)}
               aria-current={s.id === current ? 'true' : undefined}
               data-site={s.id}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 font-display text-xs font-medium transition ${
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 font-display text-xs font-medium whitespace-nowrap transition ${
                 s.id === current ? 'bg-ink text-white' : 'border-[1.5px] border-line bg-white text-ink hover:border-ink'
               }`}
             >
@@ -86,16 +88,55 @@ export function SitePicker({ sites, current, href, w }: { sites: readonly TaskSi
   )
 }
 
+/**
+ * a box folded on a phone under its name and how many, always open from 1024px (styles/v4/tache.css): the page stays
+ * one screen whatever it holds (compact, 09/12/2026). `keep`: folded on a computer as well (a side tool)
+ */
+export function Fold({
+  id,
+  title,
+  count,
+  hint,
+  keep,
+  className = '',
+  children,
+}: {
+  id?: string
+  title: string
+  count?: number
+  hint?: string
+  keep?: boolean
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <details id={id} data-keep={keep ? '' : undefined} className={`tc-fold card scroll-mt-4 rounded-[22px] border border-line bg-surface shadow-xs ${className}`}>
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 py-2 sm:px-5 lg:pt-4">
+        <h2 className="display min-w-0 flex-1 text-[1.05rem] font-semibold text-ink max-sm:truncate">{title}</h2>
+        {count !== undefined && <span className="num rounded-full bg-ground px-2 py-0.5 font-display text-xs font-medium text-ink">{count}</span>}
+      </summary>
+      <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+        {hint && <p className="mb-3 text-xs text-muted">{hint}</p>}
+        {children}
+      </div>
+    </details>
+  )
+}
+
 /** رأس الشاشة: رمز المهمّة واسمها، وسطر صغير تحتو */
 export function TaskHead({ code, title, lede, children }: { code: string; title: string; lede?: string; children?: React.ReactNode }) {
   return (
-    <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+    // compact (09/12/2026): the task's code beside its name, one size smaller on a phone
+    <header className="mb-3 flex flex-wrap items-start justify-between gap-2 sm:mb-4 sm:gap-3">
       <div className="min-w-0">
-        <span className="num mb-1 inline-block rounded-full bg-ink px-2 py-0.5 font-display text-[11px] font-medium text-white" dir="ltr">
-          {code}
-        </span>
-        <h1 className="display text-2xl font-extrabold text-ink sm:text-3xl">{title}</h1>
-        {lede && <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-soft">{lede}</p>}
+        <div className="flex items-center gap-2">
+          <span className="num shrink-0 rounded-full bg-ink px-2 py-0.5 font-display text-[11px] font-medium text-white" dir="ltr">
+            {code}
+          </span>
+          <h1 className="display text-lg leading-snug font-extrabold text-ink sm:text-2xl">{title}</h1>
+        </div>
+        {/* the task's line: from 640px (on a phone its name says it) */}
+        {lede && <p className="mt-0.5 max-w-3xl text-sm leading-6 text-ink-soft max-sm:hidden">{lede}</p>}
       </div>
       {children}
     </header>

@@ -1,4 +1,5 @@
 import '@/styles/v4/espaces.css'
+import '@/styles/v4/tache.css'
 import Link from 'next/link'
 import BackArrow from '@/components/BackArrow'
 import { BrandMark } from '@/components/Brand'
@@ -34,7 +35,8 @@ export default async function TacheLayout({ children, params }: { children: Reac
         {t.common.skip}
       </a>
       <header className="sticky top-0 z-30 bg-ink text-white shadow-[0_1px_0_rgb(255_255_255/0.06)]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        {/* compact (09/12/2026): on a phone two lines, the actions by their icon (their words stay their names) */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6 sm:py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <BackArrow label={t.common.back} signedIn className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-white/15 bg-white/5 text-white hover:bg-white/10" />
             <Link href={`/${locale}/tache`} className="sp-brand flex min-w-0 items-center gap-2.5">
@@ -54,28 +56,28 @@ export default async function TacheLayout({ children, params }: { children: Reac
                 <span id="tache-person" className="block font-display text-sm leading-5 font-medium break-words text-white">
                   {session.fullName}
                 </span>
-                <span className="block font-display text-[11px] font-medium text-gold-light">{w.spaceBadge}</span>
+                <span className="block font-display text-[11px] font-medium text-gold-light max-sm:truncate">{w.spaceBadge}</span>
               </span>
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {mine.length > 1 && (
-              <Link href={`/${locale}/tache`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-gold-light px-4 font-display text-xs font-medium text-ink hover:bg-[#ffd54a]">
+              <Link href={`/${locale}/tache`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-gold-light px-4 font-display text-xs font-medium text-ink hover:bg-[#ffd54a] max-sm:px-3">
                 <Icon name="grid" className="size-4" />
-                {w.allMyTasks}
+                <span className="max-sm:sr-only">{w.allMyTasks}</span>
               </Link>
             )}
             {admin && (
-              <Link id="tache-to-admin" href={`/${locale}/admin`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 px-4 font-display text-xs font-medium text-white/90 hover:bg-white/10 hover:text-white">
+              <Link id="tache-to-admin" href={`/${locale}/admin`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 px-4 font-display text-xs font-medium text-white/90 hover:bg-white/10 hover:text-white max-sm:px-3">
                 <Icon name="layers" className="size-4" />
-                {w.admin}
+                <span className="max-sm:sr-only">{w.admin}</span>
               </Link>
             )}
             {session.citizenId && (
-              <Link href={`/${locale}/citoyen`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 px-4 font-display text-xs font-medium text-white/90 hover:bg-white/10 hover:text-white">
+              <Link href={`/${locale}/citoyen`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 px-4 font-display text-xs font-medium text-white/90 hover:bg-white/10 hover:text-white max-sm:px-3">
                 <Icon name="home" className="size-4" />
-                {w.client}
+                <span className="max-sm:sr-only">{w.client}</span>
               </Link>
             )}
             <span className="grid min-h-10 place-items-center px-1.5">
@@ -83,16 +85,16 @@ export default async function TacheLayout({ children, params }: { children: Reac
             </span>
             <form action={logoutAction}>
               <input type="hidden" name="locale" value={locale} />
-              <button type="submit" className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-4 font-display text-xs font-medium text-white/90 hover:bg-white/10 hover:text-white">
+              <button type="submit" className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-4 font-display text-xs font-medium text-white/90 hover:bg-white/10 hover:text-white max-sm:px-3">
                 <Icon name="logout" className="size-3.5" />
-                {t.common.logout}
+                <span className="max-sm:sr-only">{t.common.logout}</span>
               </button>
             </form>
           </div>
         </div>
       </header>
 
-      <main id="contenu" className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+      <main id="contenu" className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6">
         {children}
       </main>
     </div>

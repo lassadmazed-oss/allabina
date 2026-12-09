@@ -110,19 +110,20 @@ export default async function TacheCrewPage({
       {!site || !board ? (
         <Empty>{w.site.none}</Empty>
       ) : (
-        <div className="grid gap-4">
-          <section id="t4-float" className={`grid gap-3 rounded-[22px] border-[1.5px] p-4 sm:grid-cols-[1fr_1fr_1.4fr] sm:p-5 ${board.missing > 0 ? 'border-bad/40 bg-bad-soft' : 'border-ok/30 bg-ok-soft'}`}>
+        // compact (09/12/2026): the two sums side by side on a phone, the site named once (in the picker)
+        <div className="grid gap-3 sm:gap-4">
+          <section id="t4-float" className={`grid grid-cols-2 gap-x-3 gap-y-2 rounded-[22px] border-[1.5px] p-3.5 sm:grid-cols-[1fr_1fr_1.4fr] sm:gap-3 sm:p-5 ${board.missing > 0 ? 'border-bad/40 bg-bad-soft' : 'border-ok/30 bg-ok-soft'}`}>
             <div>
               <p className="font-display text-xs font-medium text-muted">{x.floatTitle}</p>
-              <Amount id="t4-float-left" n={board.float.left} locale={locale} className="text-xl text-ink" />
+              <Amount id="t4-float-left" n={board.float.left} locale={locale} className="text-lg text-ink sm:text-xl" />
             </div>
             <div>
               <p className="font-display text-xs font-medium text-muted">
                 {x.dueTitle} {formatDate(board.saturday)}
               </p>
-              <Amount id="t4-due" n={board.due} locale={locale} className="text-xl text-ink" />
+              <Amount id="t4-due" n={board.due} locale={locale} className="text-lg text-ink sm:text-xl" />
             </div>
-            <div className="grid content-center gap-2">
+            <div className="col-span-2 grid content-center gap-2 sm:col-span-1">
               {board.missing > 0 ? (
                 <>
                   <p id="t4-short" className="font-display text-sm font-medium text-bad">
@@ -155,7 +156,7 @@ export default async function TacheCrewPage({
             </div>
           </section>
 
-          <Card title={`${site.name} · ${formatDate(tunisToday())}`} hint={ltr(site.ref)}>
+          <Card title={sites.length > 1 ? `${x.workers} · ${formatDate(tunisToday())}` : `${site.name} · ${formatDate(tunisToday())}`} hint={sites.length > 1 ? undefined : ltr(site.ref)}>
             {board.rows.length === 0 ? (
               <p className="text-sm text-muted">{x.noWorkers}</p>
             ) : (
@@ -242,7 +243,7 @@ export default async function TacheCrewPage({
               </div>
             )}
 
-            <div className="mt-4 border-t border-line pt-4">
+            <div className="mt-3 border-t border-line pt-3">
               {board.report && board.report.status !== 'draft' ? (
                 <Banner tone={board.report.status === 'validated' ? 'ok' : 'info'}>{board.report.status === 'validated' ? x.reportValidated : x.reportSent}</Banner>
               ) : present > 0 ? (

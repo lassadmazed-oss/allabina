@@ -30,11 +30,12 @@ export default async function TacheHubPage({ params, searchParams }: { params: P
   return (
     <>
       <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
-      <header className="mb-6">
+      {/* compact (09/12/2026): the eight tasks on one screen — a smaller head, its line from 640px */}
+      <header className="mb-3 sm:mb-5">
         <p className="font-display text-sm font-medium text-muted">
           {w.greet} <span id="tache-greet">{first}</span>
         </p>
-        <h1 id="tache-hub-title" className="display mt-1 text-2xl font-extrabold text-ink sm:text-3xl">
+        <h1 id="tache-hub-title" className="display mt-0.5 text-xl font-extrabold text-ink sm:text-2xl">
           {mine.length === 1 ? (
             w.oneTask
           ) : (
@@ -43,11 +44,11 @@ export default async function TacheHubPage({ params, searchParams }: { params: P
             </>
           )}
         </h1>
-        <p className="mt-1.5 max-w-2xl text-sm text-ink-soft">{w.hubLede}</p>
+        <p className="mt-1 max-w-2xl text-sm text-ink-soft max-sm:hidden">{w.hubLede}</p>
       </header>
 
       {isDirector(session) && (
-        <div className="mb-4">
+        <div className="mb-3 sm:mb-4">
           <Banner tone="info">{w.director}</Banner>
         </div>
       )}

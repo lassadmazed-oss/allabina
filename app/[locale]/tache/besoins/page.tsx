@@ -1,4 +1,4 @@
-import { SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Fold, SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
 import { Card, Empty, Pill, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tacheNeedAction, tacheNeedArrivedAction } from '@/lib/actions/taches'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
@@ -46,33 +46,35 @@ export default async function TacheNeedsPage({ params, searchParams }: { params:
       {!site ? (
         <Empty>{w.site.none}</Empty>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
-          <Card title={x.newTitle} hint={`${site.name} · ${ltr(site.ref)}`}>
-            <form id="t5-form" action={tacheNeedAction} className="grid gap-3">
+        // compact (09/12/2026): the form on one screen, the requests folded on a phone under their count
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1fr_1.3fr]">
+          <Card title={x.newTitle} hint={sites.length > 1 ? undefined : `${site.name} · ${ltr(site.ref)}`}>
+            <form id="t5-form" action={tacheNeedAction} className="grid gap-2.5 sm:gap-3">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="project_id" value={site.id} />
               <fieldset>
-                <legend className="mb-2 font-display text-[0.8125rem] font-medium text-ink">{x.material}</legend>
+                <legend className="mb-1.5 font-display text-[0.8125rem] font-medium text-ink">{x.material}</legend>
                 <div className="grid grid-cols-3 gap-2">
                   {QUICK_MATERIALS.map((m, i) => (
                     <label key={m.key} className="cursor-pointer">
                       <input type="radio" name="material_key" value={m.key} required defaultChecked={i === 0} className="peer sr-only" />
                       <span
                         data-material={m.key}
-                        className="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-[16px] border-[1.5px] border-line bg-white px-2 text-center font-display text-sm font-medium text-ink transition peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-gold-light"
+                        className="flex min-h-11 flex-col sm:min-h-14 items-center justify-center gap-0.5 rounded-[16px] border-[1.5px] border-line bg-white px-2 text-center font-display text-sm font-medium text-ink transition peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-gold-light"
                       >
                         {x.materials[m.key]}
-                        <span className="text-[10px] font-normal opacity-70">{m.units.slice(0, 3).map(unitLabel).join(' · ')}</span>
+                        <span className="text-[10px] font-normal opacity-70 max-sm:hidden">{m.units.slice(0, 3).map(unitLabel).join(' · ')}</span>
                       </span>
                     </label>
                   ))}
                 </div>
               </fieldset>
-              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                {x.other}
-                <input name="other" maxLength={120} className="ui-input" />
-              </label>
-              <div className="grid grid-cols-2 gap-3">
+              {/* what, how much and in what: one row from 640px */}
+              <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+                <label className="col-span-2 grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink sm:col-span-1">
+                  {x.other}
+                  <input name="other" maxLength={120} className="ui-input" />
+                </label>
                 <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
                   {x.quantity}
                   <input id="t5-qty" name="quantity" required inputMode="decimal" dir="ltr" className="ui-input num" />
@@ -88,25 +90,27 @@ export default async function TacheNeedsPage({ params, searchParams }: { params:
                   </select>
                 </label>
               </div>
-              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                {x.neededOn}
-                <input id="t5-date" type="date" name="needed_on" min={tunisToday()} className="ui-input" />
-              </label>
-              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                {x.note}
-                <input name="note" maxLength={400} className="ui-input" />
-              </label>
+              <div className="grid grid-cols-2 items-end gap-3">
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.neededOn}
+                  <input id="t5-date" type="date" name="needed_on" min={tunisToday()} className="ui-input" />
+                </label>
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.note}
+                  <input name="note" maxLength={400} className="ui-input" />
+                </label>
+              </div>
               <button id="t5-send" type="submit" className={`${btnGold} w-full`}>
                 {x.send}
               </button>
             </form>
           </Card>
 
-          <Card title={x.list}>
+          <Fold id="t5-needs-fold" title={x.list} count={needs.length}>
             {needs.length === 0 ? (
               <p className="text-sm text-muted">{x.none}</p>
             ) : (
-              <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+              <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 lg:max-h-[30rem] lg:overflow-y-auto">
                 <table id="t5-needs" className="w-full min-w-[34rem] border-collapse">
                   <thead>
                     <tr>
@@ -169,7 +173,7 @@ export default async function TacheNeedsPage({ params, searchParams }: { params:
                 </table>
               </div>
             )}
-          </Card>
+          </Fold>
         </div>
       )}
     </>

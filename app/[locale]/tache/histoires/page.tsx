@@ -1,6 +1,6 @@
 import CopyText from '@/components/tache/CopyText'
-import { SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
-import { Card, Empty, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { Fold, SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Empty, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tacheFeedbackAction, tacheStoryMediaAction, tacheStoryPublishAction, tacheStorySaveAction, tacheStorySendAction } from '@/lib/actions/taches'
 import { fileImage } from '@/lib/file-image'
 import { formatDate, ltr } from '@/lib/format'
@@ -51,7 +51,11 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
       <TaskHead code="T2" title={w.tasks.histoires.label} lede={w.tasks.histoires.desc} />
       <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
 
-      <p id="tache-arrived" className="mb-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-gold-light bg-gold-soft px-4 py-2 font-display text-sm font-medium text-ink">
+      {/* on a phone only when something arrived (the folds below count what the site holds) */}
+      <p
+        id="tache-arrived"
+        className={`mb-3 inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full border border-gold-light bg-gold-soft px-3 py-1 font-display text-[11px] font-medium text-ink sm:mb-4 sm:gap-x-2 sm:px-4 sm:py-2 sm:text-sm ${fresh === 0 && newFeedback === 0 ? 'max-sm:hidden' : ''}`}
+      >
         {x.arrived}:
         <span>
           <span className="num font-bold">{fresh}</span> {x.arrivedSite}
@@ -64,16 +68,17 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
 
       <SitePicker sites={sites} current={site?.id ?? null} href={here} w={w} />
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-        <div className="grid content-start gap-4">
+      {/* compact (09/12/2026): what arrived and the testimonials folded on a phone under their count, open on a computer */}
+      <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid content-start gap-3 sm:gap-4">
           {!site ? (
             <Empty>{w.site.none}</Empty>
           ) : (
-            <Card title={`${x.siteMedia} — ${site.name}`} hint={ltr(site.ref)}>
+            <Fold id="tache-story-media-fold" title={sites.length > 1 ? x.siteMedia : `${x.siteMedia} — ${site.name}`} count={media.length} hint={sites.length > 1 ? undefined : ltr(site.ref)}>
               {media.length === 0 ? (
                 <p className="text-sm text-muted">{x.siteMediaNone}</p>
               ) : (
-                <ul id="tache-story-media" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <ul id="tache-story-media" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:max-h-[24rem] lg:overflow-y-auto">
                   {media.map((m) => (
                     <li key={m.id} id={`m-${m.id}`} className={`overflow-hidden rounded-[16px] border-[1.5px] bg-surface ${m.in_story ? 'border-gold-light' : 'border-line'}`}>
                       {m.kind === 'photo' ? (
@@ -103,14 +108,14 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
                   ))}
                 </ul>
               )}
-            </Card>
+            </Fold>
           )}
 
-          <Card title={x.clients}>
+          <Fold id="tache-feedback-fold" title={x.clients} count={feedback.length}>
             {feedback.length === 0 ? (
               <p className="text-sm text-muted">{x.clientsNone}</p>
             ) : (
-              <ul id="tache-feedback" className="grid gap-3">
+              <ul id="tache-feedback" className="grid gap-3 lg:max-h-[18rem] lg:overflow-y-auto">
                 {feedback.map((f) => (
                   <li key={f.id} id={`f-${f.id}`} className="grid gap-2 rounded-[16px] border border-line bg-surface p-3 sm:grid-cols-[10rem_1fr]">
                     {f.play ? <video src={f.play} controls preload="none" playsInline className="aspect-video w-full rounded-[12px] bg-black object-contain" /> : <span className="hidden sm:block" />}
@@ -147,41 +152,52 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
                 ))}
               </ul>
             )}
-          </Card>
+          </Fold>
         </div>
 
         {site && (
-          <div className="grid content-start gap-4">
+          <div className="grid content-start gap-3 sm:gap-4">
             <section id="qissa" className="card rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-3">
                 <h2 className="display text-[1.05rem] font-semibold text-ink">{x.story}</h2>
                 <Pill tone={story?.status === 'published' ? 'green' : story?.submitted_at ? 'blue' : 'gray'}>
                   {story?.status === 'published' ? x.published : story?.submitted_at ? x.submitted : x.draft}
                 </Pill>
               </div>
-              <form action={tacheStorySaveAction} className="grid gap-3">
+              <form id="story-form" action={tacheStorySaveAction} className="grid gap-3">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="project_id" value={site.id} />
-                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                  {x.titleAr}
-                  <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} className="ui-input" />
-                </label>
-                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                  {x.titleFr}
-                  <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} className="ui-input" />
-                </label>
-                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                  {x.summaryAr}
-                  <textarea name="summary_ar" dir="rtl" rows={3} maxLength={1500} defaultValue={story?.summary_ar ?? ''} className="ui-input" />
-                </label>
-                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                  {x.summaryFr}
-                  <textarea name="summary_fr" dir="ltr" rows={3} maxLength={1500} defaultValue={story?.summary_fr ?? ''} className="ui-input" />
-                </label>
+                {/* the two languages side by side: one screen (compact, 09/12/2026) */}
+                <div className="grid grid-cols-2 items-end gap-3">
+                  <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                    {x.titleAr}
+                    <input id="story-title-ar" name="title_ar" dir="rtl" required minLength={2} maxLength={120} defaultValue={story?.title_ar ?? ''} className="ui-input" />
+                  </label>
+                  <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                    {x.titleFr}
+                    <input id="story-title-fr" name="title_fr" dir="ltr" required minLength={2} maxLength={120} defaultValue={story?.title_fr ?? ''} className="ui-input" />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 items-end gap-3">
+                  <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                    {x.summaryAr}
+                    <textarea name="summary_ar" dir="rtl" rows={2} maxLength={1500} defaultValue={story?.summary_ar ?? ''} className="ui-input" />
+                  </label>
+                  <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                    {x.summaryFr}
+                    <textarea name="summary_fr" dir="ltr" rows={2} maxLength={1500} defaultValue={story?.summary_fr ?? ''} className="ui-input" />
+                  </label>
+                </div>
                 <fieldset className="grid gap-1.5">
-                  <legend className="mb-1.5 font-display text-[0.8125rem] font-medium text-ink">{x.cover}</legend>
+                  {/* no photo yet: the cover's name and what to do on one line */}
+                  <legend className={storyPhotos.length === 0 ? 'sr-only' : 'mb-1.5 font-display text-[0.8125rem] font-medium text-ink'}>{x.cover}</legend>
                   {storyPhotos.length === 0 ? (
-                    <p className="text-xs text-muted">{x.coverNone}</p>
+                    <p className="text-xs text-muted">
+                      <span aria-hidden="true" className="font-display text-[0.8125rem] font-medium text-ink">
+                        {x.cover}:
+                      </span>{' '}
+                      {x.coverNone}
+                    </p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {storyPhotos.map((m) => (
@@ -193,18 +209,20 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
                     </div>
                   )}
                 </fieldset>
-                <button id="story-save" type="submit" className={btnPrimary}>
-                  {x.saveStory}
-                </button>
               </form>
 
-              {story && story.status !== 'published' && (
-                <div className="mt-3 grid gap-2">
-                  {canPublish ? (
+              {/* save and publish (or send) side by side: the save button belongs to the form above */}
+              <div className={`mt-3 grid gap-2 ${story && story.status !== 'published' ? 'grid-cols-[auto_1fr]' : ''}`}>
+                <button id="story-save" type="submit" form="story-form" className={`${btnPrimary} max-sm:px-4 max-sm:text-[13px]`}>
+                  {x.saveStory}
+                </button>
+                {story &&
+                  story.status !== 'published' &&
+                  (canPublish ? (
                     <form action={tacheStoryPublishAction}>
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="project_id" value={site.id} />
-                      <button id="story-publish" type="submit" disabled={!ready} className={`${btnGold} w-full disabled:cursor-not-allowed disabled:opacity-50`}>
+                      <button id="story-publish" type="submit" disabled={!ready} className={`${btnGold} h-full w-full py-1.5 leading-tight text-balance max-sm:px-3 max-sm:text-[13px] disabled:cursor-not-allowed disabled:opacity-50`}>
                         {x.publish}
                       </button>
                     </form>
@@ -212,13 +230,12 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
                     <form action={tacheStorySendAction}>
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="project_id" value={site.id} />
-                      <button id="story-send" type="submit" disabled={!ready} className={`${btnGold} w-full disabled:cursor-not-allowed disabled:opacity-50`}>
+                      <button id="story-send" type="submit" disabled={!ready} className={`${btnGold} h-full w-full py-1.5 leading-tight text-balance max-sm:px-3 max-sm:text-[13px] disabled:cursor-not-allowed disabled:opacity-50`}>
                         {x.sendBoss}
                       </button>
                     </form>
-                  )}
-                </div>
-              )}
+                  ))}
+              </div>
               {story?.status === 'published' && (
                 <a id="story-public" href={`/${locale}/realisations/${story.slug}`} target="_blank" rel="opener" className="mt-3 block text-sm font-semibold text-brand underline underline-offset-4">
                   {x.openPublic}
@@ -227,9 +244,9 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
             </section>
 
             {story && (
-              <Card title={x.social} hint={x.socialHint}>
+              <Fold id="tache-social-fold" title={x.social} hint={x.socialHint} keep>
                 <CopyText id="story-social" text={social} label={x.copy} done={x.copied} />
-              </Card>
+              </Fold>
             )}
           </div>
         )}
