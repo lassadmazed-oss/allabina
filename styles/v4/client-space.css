@@ -221,7 +221,13 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-empty > div { display: grid; align-content: center; gap: 10px; padding: 14px; }
 .cx-empty h2 { margin: 0; font-family: var(--head); font-size: 1.1rem; line-height: 1.4; }
 .cx-empty-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (min-width: 760px) { .cx-empty { grid-template-columns: 1fr 1fr; } .cx-empty img { height: 100%; aspect-ratio: auto; } .cx-empty > div { padding: 20px; } }
+/* computer: a low band, photo on one side (owner 09/12/2026, the live page: the photo had «height: 100%» of a card with no
+   height of its own, so it took its natural ~1000 px and the text floated in a half-empty white box) */
+@media (min-width: 760px) {
+  .cx-empty { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .cx-empty img { height: 220px; aspect-ratio: auto; }
+  .cx-empty > div { padding: 20px 24px; }
+}
 
 .cx-quiet { margin: 12px 2px 0; font-size: .875rem; }
 .cx-quiet a { color: var(--ink); font-weight: 600; text-decoration: underline 2px var(--yellow); text-underline-offset: 4px; }

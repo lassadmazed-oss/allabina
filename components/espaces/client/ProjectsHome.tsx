@@ -129,7 +129,12 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
       {cards.length === 0 ? (
         <section className="cx-empty" id="cx-empty">
           {/* eslint-disable-next-line @next/next/no-img-element -- a real photo of a house, decorative */}
-          <img src={houseImage('villa').replace('-800.webp', '-480.webp')} alt="" />
+          <img
+            src={houseImage('villa').replace('-800.webp', '-480.webp')}
+            srcSet={`${houseImage('villa').replace('-800.webp', '-480.webp')} 480w, ${houseImage('villa')} 800w`}
+            sizes="(min-width: 760px) 40vw, 100vw"
+            alt=""
+          />
           <div>
             <h2>{x.empty}</h2>
             <div className="cx-empty-acts">
