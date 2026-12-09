@@ -90,7 +90,7 @@ export default async function SiteTaskPage({
         {isDone && task.done_note && <p className="mt-3 rounded-md bg-canvas px-3 py-2 text-sm leading-6 text-ink-soft">{task.done_note}</p>}
 
         {canAct && !isDone && (
-          <div className="mt-4 grid gap-3 border-t border-line pt-4">
+          <div className="mt-3 grid gap-3 border-t border-line pt-3 @4xl:grid-cols-[auto_minmax(0,1fr)] @4xl:items-end">
             {task.status === 'todo' && (
               <form action={setSiteTaskStatusAction}>
                 {hidden}
@@ -114,7 +114,7 @@ export default async function SiteTaskPage({
         )}
 
         {access.costs && isDone && (
-          <form action={setSiteTaskStatusAction} className="mt-4 border-t border-line pt-4">
+          <form action={setSiteTaskStatusAction} className="mt-3 border-t border-line pt-3">
             {hidden}
             <input type="hidden" name="to" value="todo" />
             <button id="task-reopen" type="submit" className={`${btnGhost} min-h-11`}>
@@ -125,7 +125,7 @@ export default async function SiteTaskPage({
       </Card>
 
       {access.tasks && !isDone && (
-        <Card title={`${c.assignee} · ${c.due}`} className="mt-4">
+        <Card title={`${c.assignee} · ${c.due}`} className="mt-3">
           <form action={assignSiteTaskAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end">
             {hidden}
             <Field label={c.assignee}>
@@ -149,7 +149,7 @@ export default async function SiteTaskPage({
       )}
 
       {access.tasks && (
-        <details id="task-remove" className="mt-4 rounded-xl border border-line bg-surface p-4">
+        <details id="task-remove" className="mt-3 rounded-xl border border-line bg-surface px-4 py-3">
           <summary className="cursor-pointer text-sm font-semibold text-bad">{c.removeTask}</summary>
           <form action={deleteSiteTaskAction} className="mt-3 grid gap-3">
             {hidden}

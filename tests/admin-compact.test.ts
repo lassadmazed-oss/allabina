@@ -281,3 +281,19 @@ describe('batch 6: story, pay and new task', () => {
     expect(src).toContain('<div className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-3">')
   })
 })
+
+describe('batch 7: the worker and the task', () => {
+  it('a worker: the three forms behind one line each (the advance open), money and days side by side in their own boxes', () => {
+    const src = page('chantiers/[id]/khlas/[wid]')
+    expect(src).toContain('<FoldCard id="worker-advance-fold" title={p.advanceTitle} hint={p.advanceHint} open>')
+    expect(src).toContain('<FoldCard id="worker-rate-fold"')
+    expect(src).toContain('<FoldCard id="worker-edit-fold"')
+    expect(src).toContain('<Fit min={200} label={p.moneyTitle}>')
+    expect(src).toContain('<Fit min={200} label={p.daysTitle}>')
+  })
+
+  it('a task: «start» beside the finish form on a wide screen', () => {
+    expect(page('chantiers/[id]/taches/[task]')).toContain('@4xl:grid-cols-[auto_minmax(0,1fr)] @4xl:items-end')
+  })
+})
+
