@@ -1,4 +1,5 @@
 import '@/styles/v4/espaces.css'
+import '@/styles/v4/company-space.css'
 import { NOINDEX } from '@/lib/seo'
 
 /**

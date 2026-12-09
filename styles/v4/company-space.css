@@ -1,0 +1,105 @@
+/*
+ * The company space (/fournisseur), compact (manager 09/12/2026): every page fits one screen, 375×812 and 1366×768.
+ * Loaded by app/[locale]/fournisseur/layout.tsx after espaces.css; every rule here is scoped to the company frame
+ * (.es-company), so the client's and the worker's spaces stay as they are.
+ */
+
+/* The door bar already has its room inside the frame (.es-main pads var(--tabs-h) + 16px under the page), so the
+   body's own tab-bar padding (globals.css, body:has([data-tabbar])) only added 56px of empty page under the frame:
+   every company page was at least 868px tall on a phone. */
+@media (max-width: 1023.98px) {
+  body:has(.es-company [data-tabbar]) {
+    padding-bottom: 0;
+  }
+}
+
+/* My page: «no photos yet» is one band, the icon beside the words (it was the tallest block of the page, and kept
+   the supplier's page 24px over the phone's screen) */
+.es-company #photos > .es-empty {
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 14px;
+  text-align: start;
+}
+.es-company #photos > .es-empty > .es-ai {
+  width: 44px !important;
+  height: 44px !important;
+}
+.es-company #photos > .es-empty > b {
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+/* A part that folds under one line: its name and its state (a count), a chevron at the end. `.is-wide-open`: from
+   1024px it is always open and the line is its plain title (the subscription's invoices); without it, it folds at
+   every size (the referral box). The summary is the card's head, the body its content. */
+.es-company .cs-fold {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.es-company .cs-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--head);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.es-company .cs-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.es-company .cs-fold > summary > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+}
+.es-company .cs-fold > summary small {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.es-company .cs-fold > summary::after {
+  content: '';
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-inline-start: auto;
+  /* physical sides: the chevron points down in Arabic and in French */
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.es-company .cs-fold[open] > summary::after {
+  transform: rotate(-135deg);
+}
+.es-company .cs-fold > .cs-fold-body {
+  padding: 0 14px 14px;
+}
+@media (min-width: 1024px) {
+  .es-company .cs-fold.is-wide-open > summary {
+    min-height: 0;
+    padding: 16px 16px 8px;
+    cursor: default;
+    pointer-events: none;
+  }
+  .es-company .cs-fold.is-wide-open > summary::after {
+    display: none;
+  }
+  .es-company .cs-fold.is-wide-open::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+  .es-company .cs-fold.is-wide-open > .cs-fold-body {
+    padding: 0 16px 16px;
+  }
+}

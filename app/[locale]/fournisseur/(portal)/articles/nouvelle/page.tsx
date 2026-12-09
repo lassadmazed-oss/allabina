@@ -1,6 +1,7 @@
 import FrenchFields from '@/components/FrenchFields'
 import { StayForm, StayToast } from '@/components/PartnerPageLive'
-import { Banner, Card, Field, PageHeader, btnPrimary } from '@/components/ui'
+import { DoorHead } from '@/components/espaces/kit'
+import { Banner, Card, Field, btnPrimary } from '@/components/ui'
 import { saveArticleAction } from '@/lib/actions/articles'
 import { stayEspaceAction } from '@/lib/actions/esp-partenaire'
 import { requireSupplier } from '@/lib/auth'
@@ -31,10 +32,13 @@ export default async function NewDetailedArticlePage({ params }: { params: Promi
   const [st, categories, catalogs] = await Promise.all([getPartnerState(session.supplierId, portal), getChoiceCategories(false), getSupplierCatalogs(session.supplierId)])
   if (partnerSpaceOf(st.trade) !== 'supplier') redirect(portal)
   const full = st.itemsMax !== null && st.items >= st.itemsMax
+  // the optional fields, named on the one line that folds them
+  const extra = [n.catalogSelect, n.stageLabel, n.deliveryNoteLabel, c.family, c.description].join(locale === 'fr' ? ', ' : '، ')
 
   return (
     <>
-      <PageHeader title={e.detailedTitle} lede={e.detailedLede} />
+      {/* compact (manager 09/12/2026): one head row; what an item needs stays open, the optional fields fold under one line */}
+      <DoorHead title={e.detailedTitle} />
       <Card>
         {full ? (
           <Banner tone="info">{t.err.article_limit}</Banner>
@@ -61,16 +65,6 @@ export default async function NewDetailedArticlePage({ params }: { params: Promi
             <Field label={c.price} hint={c.priceHint}>
               <input id="a-price" name="price" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
             </Field>
-            <Field label={n.catalogSelect} optional={t.common.optional}>
-              <select id="a-catalog" name="catalog_id" defaultValue="" className="ui-input">
-                <option value="">{n.catalogNone}</option>
-                {catalogs.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {locale === 'fr' && cat.name_fr ? cat.name_fr : cat.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
             <Field label={n.supplyModeLabel}>
               <select id="a-supply-mode" name="supply_mode" defaultValue="supply_only" className="ui-input">
                 {SUPPLY_MODES.map((m) => (
@@ -89,37 +83,54 @@ export default async function NewDetailedArticlePage({ params }: { params: Promi
                 ))}
               </select>
             </Field>
-            <Field label={n.stageLabel} optional={t.common.optional}>
-              <select id="a-stage" name="stage_code" defaultValue="" className="ui-input">
-                <option value="">—</option>
-                {BUILD_STAGES.map((s) => (
-                  <option key={s} value={s}>
-                    {n.stages[s]}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={n.deliveryNoteLabel} optional={t.common.optional}>
-              <input id="a-delivery" name="delivery_note" maxLength={160} className="ui-input" />
-            </Field>
-            <div className="sm:col-span-2">
-              <Field label={c.family} optional={t.common.optional} hint={c.familyHint}>
-                <input id="a-family" name="family" maxLength={60} className="ui-input" />
-              </Field>
-            </div>
-            <div className="sm:col-span-2">
-              <Field label={c.description} optional={t.common.optional} hint={c.descriptionHint}>
-                <textarea id="a-description" name="description" rows={3} maxLength={1200} className="ui-input" />
-              </Field>
-            </div>
-            <FrenchFields t={t} className="sm:col-span-2">
-              <Field label={t.common.frenchVersion.name}>
-                <input id="a-name-fr" name="name_fr" minLength={2} maxLength={120} dir="ltr" lang="fr" className="ui-input" />
-              </Field>
-              <Field label={t.common.frenchVersion.description}>
-                <textarea id="a-description-fr" name="description_fr" rows={3} maxLength={1200} dir="ltr" lang="fr" className="ui-input" />
-              </Field>
-            </FrenchFields>
+            <details id="a-more" className="rounded-xl border border-line bg-canvas px-3 sm:col-span-2">
+              <summary className="min-h-11 cursor-pointer truncate py-2.5 text-sm font-semibold text-ink">
+                {extra} <span className="text-xs font-normal text-muted">({t.common.optional})</span>
+              </summary>
+              <div className="grid gap-3 pb-3 sm:grid-cols-2">
+                <Field label={n.catalogSelect} optional={t.common.optional}>
+                  <select id="a-catalog" name="catalog_id" defaultValue="" className="ui-input">
+                    <option value="">{n.catalogNone}</option>
+                    {catalogs.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {locale === 'fr' && cat.name_fr ? cat.name_fr : cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={n.stageLabel} optional={t.common.optional}>
+                  <select id="a-stage" name="stage_code" defaultValue="" className="ui-input">
+                    <option value="">—</option>
+                    {BUILD_STAGES.map((s) => (
+                      <option key={s} value={s}>
+                        {n.stages[s]}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={n.deliveryNoteLabel} optional={t.common.optional}>
+                  <input id="a-delivery" name="delivery_note" maxLength={160} className="ui-input" />
+                </Field>
+                <div className="sm:col-span-2">
+                  <Field label={c.family} optional={t.common.optional} hint={c.familyHint}>
+                    <input id="a-family" name="family" maxLength={60} className="ui-input" />
+                  </Field>
+                </div>
+                <div className="sm:col-span-2">
+                  <Field label={c.description} optional={t.common.optional} hint={c.descriptionHint}>
+                    <textarea id="a-description" name="description" rows={3} maxLength={1200} className="ui-input" />
+                  </Field>
+                </div>
+                <FrenchFields t={t} className="bg-white sm:col-span-2">
+                  <Field label={t.common.frenchVersion.name}>
+                    <input id="a-name-fr" name="name_fr" minLength={2} maxLength={120} dir="ltr" lang="fr" className="ui-input" />
+                  </Field>
+                  <Field label={t.common.frenchVersion.description}>
+                    <textarea id="a-description-fr" name="description_fr" rows={3} maxLength={1200} dir="ltr" lang="fr" className="ui-input" />
+                  </Field>
+                </FrenchFields>
+              </div>
+            </details>
             <div className="sm:col-span-2">
               <button type="submit" className={btnPrimary}>
                 {c.add}

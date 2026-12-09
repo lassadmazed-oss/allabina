@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
+import { DoorHead, Empty, Flash, Pill } from '@/components/espaces/kit'
+import { btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import {
   createCollectionAction,
   createPartnerProjectAction,
@@ -10,7 +12,7 @@ import {
 } from '@/lib/actions/portfolio'
 import { requireSupplier } from '@/lib/auth'
 import { fileImage, gridSizes } from '@/lib/file-image'
-import { formatQuantity } from '@/lib/format'
+import { formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getRunningPack } from '@/lib/partner-queries'
 import {
@@ -24,6 +26,9 @@ import {
 import { getArchitectCollections, getPartnerProjects } from '@/lib/portfolio-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+
+const ADD = 'portfolio-add-sheet'
+const COLLECTIONS = 'portfolio-collections-sheet'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).nav.portfolioTitle }
@@ -59,86 +64,141 @@ export default async function ArchitectPortfolioPage({
   const maxProjects = portfolioProjectAllowance(pack)
   const maxPhotos = projectPhotoAllowance(pack)
   const govName = (code: string | null) => (code ? nameOf(locale, governorates.find((g) => g.code === code)) : null)
+  const v = t.v4espaces
+  const opt = <small> · {t.common.optional}</small>
+  const quota = `${n.projectsTitle}: ${ltr(`${formatQuantity(projects.length)}/${formatQuantity(maxProjects)}`)}`
 
   return (
     <>
-      <PageHeader title={n.portfolioTitle} lede={n.portfolioLede} />
+      {/* compact (manager 09/12/2026): one head row with the one action; the projects first; the add form and the
+          collections are side trips (sheets), as on the items page */}
+      <DoorHead title={n.portfolioTitle} lead={quota}>
+        {projects.length < maxProjects && (
+          <SheetOpen target={ADD} id="portfolio-add-open" className="es-btn es-btn-yellow es-btn-sm">
+            {n.projectAdd}
+          </SheetOpen>
+        )}
+      </DoorHead>
       <Flash ok={sp.ok} err={sp.err} t={t} />
-
-      <div className="mb-5 flex flex-wrap gap-2">
-        <Pill tone="blue">
-          {n.collectionsTitle}: <span className="num font-bold">{formatQuantity(collections.length)}</span> / <span className="num">{formatQuantity(maxCollections)}</span>
-        </Pill>
-        <Pill tone="gold">
-          {n.projectsTitle}: <span className="num font-bold">{formatQuantity(projects.length)}</span> / <span className="num">{formatQuantity(maxProjects)}</span>
-        </Pill>
-        <Pill tone="gray">
-          {n.projectPhotos}: <span className="num font-bold">{formatQuantity(maxPhotos)}</span>
-        </Pill>
-      </div>
-
-      <div className="grid gap-5">
-        {/* ── المجموعات ── */}
-        <Card title={n.collectionsTitle}>
-          {collections.length > 0 && (
-            <ul id="portfolio-collections" className="mb-4 flex flex-wrap gap-2">
-              {collections.map((c) => (
-                <li key={c.id} className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-line bg-white px-3.5 py-1.5 font-display text-sm">
-                  <span className="font-medium text-ink">{locale === 'fr' && c.name_fr ? c.name_fr : c.name}</span>
-                  <span className="text-xs text-muted">· {n.collectionCategories[c.category]}</span>
-                  <form action={deleteCollectionAction}>
+      {/* ── قائمة المشاريع وصورها ── */}
+      {projects.length === 0 ? (
+        <Empty icon="blueprint" title={n.projectEmpty} text={n.portfolioLede} id="portfolio-empty" />
+      ) : (
+        <div className="grid gap-5">
+          {projects.map((proj) => {
+            const col = collections.find((c) => c.id === proj.collection_id)
+            return (
+              <article key={proj.id} id={`project-${proj.id}`} className="scroll-mt-4 rounded-[18px] border-[1.5px] border-line bg-surface p-4 shadow-xs">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h3 className="display text-base font-semibold text-ink">{locale === 'fr' && proj.title_fr ? proj.title_fr : proj.title}</h3>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {[
+                        col ? (locale === 'fr' && col.name_fr ? col.name_fr : col.name) : null,
+                        govName(proj.governorate_code),
+                        proj.year ? String(proj.year) : null,
+                        proj.area_m2 ? ltr(`${formatQuantity(proj.area_m2)} m²`) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  </div>
+                  <form action={deletePartnerProjectAction}>
                     <input type="hidden" name="locale" value={locale} />
-                    <input type="hidden" name="id" value={c.id} />
-                    <button type="submit" className="text-xs font-semibold text-bad hover:underline">
-                      ×
+                    <input type="hidden" name="kind" value="portfolio" />
+                    <input type="hidden" name="id" value={proj.id} />
+                    <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                      {t.partners.remove}
                     </button>
                   </form>
-                </li>
-              ))}
-            </ul>
-          )}
+                </div>
+                {proj.roles.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {proj.roles.map((r) => (
+                      <Pill key={r}>
+                        {n.projectRoles[r]}
+                      </Pill>
+                    ))}
+                  </div>
+                )}
+                {proj.summary && <p className="mt-2 text-sm leading-6 text-ink-soft">{proj.summary}</p>}
 
-          {collections.length < maxCollections && (
-            <form action={createCollectionAction} className="grid gap-3 sm:grid-cols-3">
-              <input type="hidden" name="locale" value={locale} />
-              <Field label={n.collectionName}>
-                <input name="name" required minLength={2} maxLength={80} className="ui-input" />
-              </Field>
-              <Field label={n.collectionNameFr} optional={t.common.optional}>
-                <input name="name_fr" dir="ltr" lang="fr" maxLength={80} className="ui-input" />
-              </Field>
-              <Field label={n.collectionCategory}>
-                <select name="category" defaultValue="maisons" className="ui-input">
-                  {PORTFOLIO_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {n.collectionCategories[cat]}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <div className="sm:col-span-3">
-                <button type="submit" className={btnGhost}>
-                  {n.collectionAdd}
-                </button>
-              </div>
-            </form>
-          )}
-        </Card>
+                {proj.photos.length > 0 && (
+                  <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    {proj.photos.map((ph) => (
+                      <li key={ph.id} className="overflow-hidden rounded-[14px] border border-line bg-surface-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img {...fileImage(`/api/files/partner/${ph.id}`, 'card', gridSizes({ base: 2, sm: 4 }))} alt={ph.caption ?? proj.title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                        <div className="flex items-center justify-between gap-1 px-2 py-1 text-xs">
+                          <span className="truncate text-muted">{ph.caption ?? ''}</span>
+                          <form action={removeProjectPhotoAction}>
+                            <input type="hidden" name="locale" value={locale} />
+                            <input type="hidden" name="kind" value="portfolio" />
+                            <input type="hidden" name="media_id" value={ph.id} />
+                            <button type="submit" className="font-semibold text-bad hover:underline">
+                              {t.partners.remove}
+                            </button>
+                          </form>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-        {/* ── إضافة مشروع ── */}
-        {projects.length < maxProjects && (
-          <Card title={n.projectAdd}>
-            <form action={createPartnerProjectAction} className="grid gap-3 sm:grid-cols-2">
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="kind" value="portfolio" />
-              <Field label={n.projectTitle}>
-                <input name="title" required minLength={2} maxLength={120} className="ui-input" />
-              </Field>
-              <Field label={n.projectTitleFr} optional={t.common.optional}>
-                <input name="title_fr" dir="ltr" lang="fr" maxLength={120} className="ui-input" />
-              </Field>
-              <Field label={n.collectionsTitle} optional={t.common.optional}>
-                <select name="collection_id" defaultValue="" className="ui-input">
+                {proj.photos.length < maxPhotos && (
+                  <form action={uploadProjectPhotoAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="kind" value="portfolio" />
+                    <input type="hidden" name="project_id" value={proj.id} />
+                    <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required className="text-xs text-muted" />
+                    <input name="caption" maxLength={120} placeholder={t.partners.caption} className="ui-input max-w-xs" />
+                    <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                      {t.partners.addPhoto}{' '}
+                      <span className="num" dir="ltr">
+                        ({formatQuantity(proj.photos.length)}/{formatQuantity(maxPhotos)})
+                      </span>
+                    </button>
+                  </form>
+                )}
+              </article>
+            )
+          })}
+        </div>
+      )}
+
+      {/* the work groups: a side trip, with their count */}
+      <div className="mt-3 flex justify-center">
+        <SheetOpen target={COLLECTIONS} id="portfolio-collections-open" className="es-btn es-btn-ghost es-btn-sm">
+          {n.collectionsTitle}{' '}
+          <span className="num" dir="ltr">
+            ({formatQuantity(collections.length)}/{formatQuantity(maxCollections)})
+          </span>
+        </SheetOpen>
+      </div>
+
+      {projects.length < maxProjects && (
+        <Sheet id={ADD} title={n.projectAdd} kicker={quota} closeLabel={v.frame.close} tall>
+          <form action={createPartnerProjectAction} className="es-form" id="portfolio-add">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="kind" value="portfolio" />
+            <label className="es-field">
+              <span>{n.projectTitle}</span>
+              <input name="title" required minLength={2} maxLength={120} className="es-input" />
+            </label>
+            <label className="es-field">
+              <span>
+                {n.projectTitleFr}
+                {opt}
+              </span>
+              <input name="title_fr" dir="ltr" lang="fr" maxLength={120} className="es-input" />
+            </label>
+            <div className="es-form-row">
+              <label className="es-field">
+                <span>
+                  {n.collectionsTitle}
+                  {opt}
+                </span>
+                <select name="collection_id" defaultValue="" className="es-input">
                   <option value="">{n.collectionNone}</option>
                   {collections.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -146,9 +206,13 @@ export default async function ArchitectPortfolioPage({
                     </option>
                   ))}
                 </select>
-              </Field>
-              <Field label={t.suppliers.governorate} optional={t.common.optional}>
-                <select name="governorate_code" defaultValue="" className="ui-input">
+              </label>
+              <label className="es-field">
+                <span>
+                  {t.suppliers.governorate}
+                  {opt}
+                </span>
+                <select name="governorate_code" defaultValue="" className="es-input">
                   <option value="">—</option>
                   {governorates.map((g) => (
                     <option key={g.code} value={g.code}>
@@ -156,118 +220,102 @@ export default async function ArchitectPortfolioPage({
                     </option>
                   ))}
                 </select>
-              </Field>
-              <Field label={n.projectYear} optional={t.common.optional}>
-                <input name="year" type="number" min={1980} max={2035} dir="ltr" className="ui-input" />
-              </Field>
-              <Field label={n.projectArea} optional={t.common.optional}>
-                <input name="area_m2" type="number" min={10} max={100000} dir="ltr" className="ui-input" />
-              </Field>
-              <div className="sm:col-span-2">
-                <p className="mb-1.5 font-display text-[0.8125rem] font-medium text-ink">{n.projectRolesLabel}</p>
-                <div className="flex flex-wrap gap-3">
-                  {ARCHITECT_ROLES.map((r) => (
-                    <label key={r} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line bg-white px-3.5 py-1.5 font-display text-sm text-ink transition hover:border-[#cfc8b6] has-[:checked]:border-ink has-[:checked]:bg-gold-soft">
-                      <input type="checkbox" name="roles" value={r} className="accent-brand" />
-                      {n.projectRoles[r]}
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <div className="sm:col-span-2">
-                <Field label={n.projectSummary} optional={t.common.optional}>
-                  <textarea name="summary" rows={3} maxLength={1200} className="ui-input" />
-                </Field>
-              </div>
-              <div className="sm:col-span-2">
-                <button type="submit" className={btnPrimary}>
-                  {n.projectAdd}
-                </button>
-              </div>
-            </form>
-          </Card>
-        )}
-
-        {/* ── قائمة المشاريع وصورها ── */}
-        <Card title={n.projectsTitle}>
-          {projects.length === 0 ? (
-            <Empty>{n.projectEmpty}</Empty>
-          ) : (
-            <div className="grid gap-5">
-              {projects.map((proj) => {
-                const col = collections.find((c) => c.id === proj.collection_id)
-                return (
-                  <article key={proj.id} id={`project-${proj.id}`} className="scroll-mt-4 rounded-[18px] border-[1.5px] border-line bg-surface p-4 shadow-xs">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <h3 className="display text-base font-semibold text-ink">{locale === 'fr' && proj.title_fr ? proj.title_fr : proj.title}</h3>
-                        <p className="mt-0.5 text-xs text-muted">
-                          {[col ? (locale === 'fr' && col.name_fr ? col.name_fr : col.name) : null, govName(proj.governorate_code), proj.year ? String(proj.year) : null, proj.area_m2 ? `${formatQuantity(proj.area_m2)} m²` : null]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </p>
-                      </div>
-                      <form action={deletePartnerProjectAction}>
-                        <input type="hidden" name="locale" value={locale} />
-                        <input type="hidden" name="kind" value="portfolio" />
-                        <input type="hidden" name="id" value={proj.id} />
-                        <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                          {t.partners.remove}
-                        </button>
-                      </form>
-                    </div>
-                    {proj.roles.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {proj.roles.map((r) => (
-                          <Pill key={r} tone="gold">
-                            {n.projectRoles[r]}
-                          </Pill>
-                        ))}
-                      </div>
-                    )}
-                    {proj.summary && <p className="mt-2 text-sm leading-6 text-ink-soft">{proj.summary}</p>}
-
-                    {proj.photos.length > 0 && (
-                      <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                        {proj.photos.map((ph) => (
-                          <li key={ph.id} className="overflow-hidden rounded-[14px] border border-line bg-surface-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img {...fileImage(`/api/files/partner/${ph.id}`, 'card', gridSizes({ base: 2, sm: 4 }))} alt={ph.caption ?? proj.title} loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                            <div className="flex items-center justify-between gap-1 px-2 py-1 text-xs">
-                              <span className="truncate text-muted">{ph.caption ?? ''}</span>
-                              <form action={removeProjectPhotoAction}>
-                                <input type="hidden" name="locale" value={locale} />
-                                <input type="hidden" name="kind" value="portfolio" />
-                                <input type="hidden" name="media_id" value={ph.id} />
-                                <button type="submit" className="font-semibold text-bad hover:underline">
-                                  {t.partners.remove}
-                                </button>
-                              </form>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    {proj.photos.length < maxPhotos && (
-                      <form action={uploadProjectPhotoAction} className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-3">
-                        <input type="hidden" name="locale" value={locale} />
-                        <input type="hidden" name="kind" value="portfolio" />
-                        <input type="hidden" name="project_id" value={proj.id} />
-                        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required className="text-xs text-muted" />
-                        <input name="caption" maxLength={120} placeholder={t.partners.caption} className="ui-input max-w-xs" />
-                        <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
-                          {t.partners.addPhoto} ({formatQuantity(proj.photos.length)}/{formatQuantity(maxPhotos)})
-                        </button>
-                      </form>
-                    )}
-                  </article>
-                )
-              })}
+              </label>
             </div>
-          )}
-        </Card>
-      </div>
+            <div className="es-form-row">
+              <label className="es-field">
+                <span>
+                  {n.projectYear}
+                  {opt}
+                </span>
+                <input name="year" type="number" min={1980} max={2035} dir="ltr" className="es-input" />
+              </label>
+              <label className="es-field">
+                <span>
+                  {n.projectArea}
+                  {opt}
+                </span>
+                <input name="area_m2" type="number" min={10} max={100000} dir="ltr" className="es-input" />
+              </label>
+            </div>
+            <div className="es-field">
+              <span>{n.projectRolesLabel}</span>
+              <div className="flex flex-wrap gap-2">
+                {ARCHITECT_ROLES.map((r) => (
+                  <label
+                    key={r}
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line bg-white px-3.5 py-1.5 font-display text-sm text-ink transition hover:border-[#cfc8b6] has-[:checked]:border-ink has-[:checked]:bg-gold-soft"
+                  >
+                    <input type="checkbox" name="roles" value={r} className="accent-brand" />
+                    {n.projectRoles[r]}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <label className="es-field">
+              <span>
+                {n.projectSummary}
+                {opt}
+              </span>
+              <textarea name="summary" rows={3} maxLength={1200} className="es-input" />
+            </label>
+            <button type="submit" className="es-btn es-btn-yellow es-btn-block">
+              {n.projectAdd}
+            </button>
+          </form>
+        </Sheet>
+      )}
+
+      {/* ── المجموعات ── */}
+      <Sheet id={COLLECTIONS} title={n.collectionsTitle} kicker={ltr(`${formatQuantity(collections.length)}/${formatQuantity(maxCollections)}`)} closeLabel={v.frame.close}>
+        {collections.length > 0 && (
+          <ul id="portfolio-collections" className="es-rows mb-4">
+            {collections.map((c) => (
+              <li key={c.id} className="es-row" style={{ gridTemplateColumns: '1fr auto' }}>
+                <span className="text-sm">
+                  <b>{locale === 'fr' && c.name_fr ? c.name_fr : c.name}</b> <span className="text-xs text-muted">· {n.collectionCategories[c.category]}</span>
+                </span>
+                <form action={deleteCollectionAction}>
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="id" value={c.id} />
+                  <button type="submit" className="es-btn es-btn-ghost es-btn-sm">
+                    {t.common.remove}
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        {collections.length < maxCollections && (
+          <form action={createCollectionAction} className="es-form" id="portfolio-collection-add">
+            <input type="hidden" name="locale" value={locale} />
+            <label className="es-field">
+              <span>{n.collectionName}</span>
+              <input name="name" required minLength={2} maxLength={80} className="es-input" />
+            </label>
+            <label className="es-field">
+              <span>
+                {n.collectionNameFr}
+                {opt}
+              </span>
+              <input name="name_fr" dir="ltr" lang="fr" maxLength={80} className="es-input" />
+            </label>
+            <label className="es-field">
+              <span>{n.collectionCategory}</span>
+              <select name="category" defaultValue="maisons" className="es-input">
+                {PORTFOLIO_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {n.collectionCategories[cat]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="submit" className="es-btn es-btn-ink">
+              {n.collectionAdd}
+            </button>
+          </form>
+        )}
+      </Sheet>
     </>
   )
 }
