@@ -64,9 +64,12 @@ describe('العرض: «نفس الكلفة · أسرع»', () => {
   it('الصفحات: «نفس الكلفة» في كلّ بطاقة، المرجع بالرمز موش بالنسبة، وجملة النسبة كي فمّا نسبة برك', () => {
     // الصفحة الأولى ما عادش فيها بطاقات الطرق (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): البطاقات في /methodes
     expect(read('app/[locale]/page.tsx')).not.toContain('publicMethods(')
-    for (const page of ['app/[locale]/simulateur/simulateur-view.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/methodes/[code]/page.tsx']) {
+    for (const page of ['app/[locale]/methodes/page.tsx', 'app/[locale]/methodes/[code]/page.tsx']) {
       expect(read(page), page).toContain('isSameCost(')
     }
+    // the simulator takes the shared badge (manager 09/12/2026): «نفس الكلفة» lives in wayBadge
+    expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('badge: wayBadge(x, t.build),')
+    expect(read('lib/ds/build-way.ts')).toContain('isSameCost(m)')
     const methods = read('app/[locale]/methodes/page.tsx')
     expect(methods).toContain('{x.code === DEFAULT_METHOD && <p')
     expect(methods).not.toContain('x.discount_rate === 0')

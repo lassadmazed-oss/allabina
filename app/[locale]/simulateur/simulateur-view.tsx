@@ -13,7 +13,8 @@ import { Flash } from '@/components/ui'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import type { Session } from '@/lib/auth'
 import { companyWhatsappHref } from '@/lib/company'
-import { isFaster, isSameCost, pickMethod } from '@/lib/construction'
+import { pickMethod } from '@/lib/construction'
+import { wayBadge } from '@/lib/ds/build-way'
 import { formatNumber, formatPercent, formatQuantity, parseDecimal } from '@/lib/format'
 import { hasibaWaText } from '@/lib/hasiba-text'
 import { choicesFromRecord, regionOf, wilayaChoices, wilayaPlace } from '@/lib/hasiba'
@@ -1003,14 +1004,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     // «أسرع»: جملة الوقت متاع الطريقة، في بطاقتها (owner 09/12/2026: «don't strip the details»)
     time: (locale === 'fr' ? x.time_note_fr : x.time_note_ar) || null,
     // «أقلّ بنسبة 7 % · أسرع» (08/12/2026)، ولّا «نفس الكلفة · أسرع» كي النسبة صفر — ما نخترعوش ربح وقت
-    badge:
-      x.discount_rate > 0
-        ? `${t.build.cheaper} ${formatPercent(x.discount_rate)}${isFaster(x) ? ` · ${t.build.faster}` : ''}`
-        : isSameCost(x)
-          ? isFaster(x)
-            ? `${t.build.sameCost} · ${t.build.faster}`
-            : t.build.sameCost
-          : null,
+    // the shared rule (lib/ds/build-way.ts, agent 2), so the simulator and the build page can't drift (manager 09/12)
+    badge: wayBadge(x, t.build),
     rate: x.discount_rate,
   }))
   const houseOpen = kind === 'construction' && stages.length > 0

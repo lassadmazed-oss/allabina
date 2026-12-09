@@ -148,3 +148,11 @@ describe('an address without walls: they follow its method, not the stored «fir
     expect(data).toContain('const picked = choicesFromRecord(raw.choices, params)')
   })
 })
+
+describe('the simulator’s method badge is the shared wayBadge (manager 09/12/2026)', () => {
+  it('one rule for the simulator and the build page, so they cannot drift', () => {
+    expect(VIEW).toContain("import { wayBadge } from '@/lib/ds/build-way'")
+    expect(VIEW).toContain('badge: wayBadge(x, t.build),')
+    expect(VIEW).not.toContain('isSameCost(x)')
+  })
+})
