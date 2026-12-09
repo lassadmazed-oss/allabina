@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { PERMISSIONS, ROLE_MATRIX } from '@/lib/rbac'
 
@@ -136,5 +136,44 @@ describe('العمليات والشاشات', () => {
 
   it('«كشف الحساب» ما يقترحش مشروع في السلّة', () => {
     expect(read('lib/site-day-queries.ts')).toContain(".in('id', ids).is('deleted_at', null)")
+  })
+})
+
+describe('المسح النهائي ما يطيحش على جدول جديد (09/12/2026، تجربة كلّ البوطونات)', () => {
+  // «امسح نهائيًا» كان يرجّع «تعذّرت العملية» لمشروع فيه دفعة حريف: client_payments وsite_handovers جاو بعد الدالّة
+  const DIR = 'supabase/migrations'
+  const FILES = readdirSync(DIR).filter((f) => f.endsWith('.sql')).sort()
+  const newest = FILES.filter((f) => read(`${DIR}/${f}`).includes('create or replace function purge_project(')).pop() ?? ''
+  const sql = read(`${DIR}/${newest}`)
+  const purge = sql.slice(sql.indexOf('create or replace function purge_project('), sql.indexOf('end $$;', sql.indexOf('create or replace function purge_project(')))
+  const KEY = 'references projects (id) on delete restrict'
+  const blocking = new Set<string>()
+  for (const f of FILES) {
+    const text = read(`${DIR}/${f}`)
+    for (let i = text.indexOf(KEY); i >= 0; i = text.indexOf(KEY, i + 1)) {
+      const table = [...text.slice(0, i).matchAll(/(?:create table(?: if not exists)?|alter table(?: if exists)?)\s+(?:public\.)?(\w+)/g)].pop()?.[1]
+      if (table) blocking.add(table)
+    }
+  }
+
+  it('آخر نسخة من الدالّة هي اللي فيها دفعات الحريف والتسليم', () => {
+    expect(newest).toBe('20270414150000_purge_project_payments.sql')
+    expect(blocking.has('client_payments')).toBe(true)
+    expect(blocking.has('site_handovers')).toBe(true)
+  })
+
+  it('كلّ جدول يشدّ في المشروع بلا مسح يتمسح قبل المشروع', () => {
+    const end = purge.indexOf('delete from projects where id = p_project;')
+    expect(end).toBeGreaterThan(0)
+    for (const table of blocking) {
+      const at = purge.indexOf(`delete from ${table} `)
+      expect(at, table).toBeGreaterThan(0)
+      expect(at, table).toBeLessThan(end)
+    }
+  })
+
+  it('دفعات الحريف قبل الأقساط، والتسليم مع الحضيرة', () => {
+    expect(purge.indexOf('delete from client_payments')).toBeLessThan(purge.indexOf('delete from project_installments'))
+    expect(purge.indexOf('delete from site_handovers')).toBeLessThan(purge.indexOf('delete from site_media'))
   })
 })
