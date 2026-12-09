@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ConversionItem, type ConversionRow } from '@/components/MaterialSections'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
+import { Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { Btn, Notice, PageHead, Sheet, Table, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { saveConversionAction, saveUnitAction, toggleUnitAction } from '@/lib/actions/units'
 import { requireStaff } from '@/lib/auth'
 import { formatNumber, ltr } from '@/lib/format'
@@ -60,104 +62,171 @@ export default async function UnitsPage({
   // السهم في اتّجاه القراءة: «طنّ ← كيلوغرام» بالعربية، «Tonne → Kilogramme» بالفرنسية
   const arrow = locale === 'ar' ? '←' : '→'
 
+  // compact (owner 08/12/2026, «admin compact»): no lede; the units and the two kinds of conversion in ONE box that scrolls,
+  // a line of links under the title to each with its count; «new unit» and «new conversion» open in a sheet. A conversion's
+  // forms come back to its own list (`back` with #general / #material: the box scrolls to it)
+  const UNIT_SHEET = 'unit-new'
+  const CONVERSION_SHEET = 'conversion-new'
+  const unitCols: Col[] = [
+    { key: 'name', label: t.materials.unit, phone: 'title' },
+    { key: 'code', label: t.units.code, phone: 'meta', width: '8rem' },
+    { key: 'symbol', label: t.units.symbol, phone: 'meta', width: '8rem' },
+    { key: 'dimension', label: t.units.dimension, phone: 'sub' },
+    { key: 'status', label: t.common.status, phone: 'meta', width: '8rem' },
+  ]
+  const unitRows = units.map((u) => ({
+    key: u.code,
+    tone: u.is_active ? undefined : ('dim' as const),
+    cells: {
+      name: (
+        <>
+          {nameOf(locale, u)}
+          <span className="ms-2 text-xs font-normal text-faint">{locale === 'fr' ? u.name_ar : u.name_fr}</span>
+        </>
+      ),
+      code: <span className="num text-xs">{ltr(u.code)}</span>,
+      symbol: ltr(u.symbol),
+      dimension: <span className="text-muted">{dimensionName(u.dimension)}</span>,
+      status: <Pill tone={u.is_active ? 'green' : 'gray'}>{u.is_active ? t.common.active : t.common.inactive}</Pill>,
+    },
+    actions: canManage ? (
+      <form action={toggleUnitAction}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="code" value={u.code} />
+        <button type="submit" className={`${u.is_active ? btnDanger : btnGhost} ${btnSmall}`}>
+          {u.is_active ? t.common.disable : t.common.enable}
+        </button>
+      </form>
+    ) : undefined,
+  }))
+  const jumps = [
+    { href: '#unit-list', label: t.units.listTitle, count: units.length },
+    { href: '#general', label: t.units.generalTitle, count: general.length },
+    { href: '#material', label: t.units.materialTitle, count: specific.length },
+  ]
+
   return (
     <>
-      <PageHeader title={t.units.title} lede={t.units.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-
-      <Card title={t.units.listTitle}>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th className="ui-th">{t.units.code}</th>
-                <th className="ui-th">{t.materials.unit}</th>
-                <th className="ui-th">{t.units.symbol}</th>
-                <th className="ui-th">{t.units.dimension}</th>
-                <th className="ui-th">{t.common.status}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {units.map((u) => (
-                <tr key={u.code} className={u.is_active ? '' : 'text-muted'}>
-                  <td className={`${tdCls} text-xs`}>{ltr(u.code)}</td>
-                  <td className={`${tdCls} font-semibold`}>
-                    {nameOf(locale, u)}
-                    <span className="ms-2 text-xs font-normal text-faint">{locale === 'fr' ? u.name_ar : u.name_fr}</span>
-                  </td>
-                  <td className="ui-td">{ltr(u.symbol)}</td>
-                  <td className={`${tdCls} text-muted`}>{dimensionName(u.dimension)}</td>
-                  <td className="ui-td">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Pill tone={u.is_active ? 'green' : 'gray'}>{u.is_active ? t.common.active : t.common.inactive}</Pill>
-                      {canManage && (
-                        <form action={toggleUnitAction}>
-                          <input type="hidden" name="locale" value={locale} />
-                          <input type="hidden" name="code" value={u.code} />
-                          <button type="submit" className={`${u.is_active ? btnDanger : btnGhost} ${btnSmall}`}>
-                            {u.is_active ? t.common.disable : t.common.enable}
-                          </button>
-                        </form>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {canManage && (
-          <details className="mt-4 border-t border-line pt-4">
-            <summary className="cursor-pointer text-sm font-semibold text-brand">{t.units.newUnit}</summary>
-            <form action={saveUnitAction} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-              <input type="hidden" name="locale" value={locale} />
-              <Field label={t.units.code} hint={t.units.codeHint}>
-                <input id="unit-code" name="code" dir="ltr" required maxLength={10} pattern="[A-Za-z][A-Za-z0-9]{0,9}" className="ui-input" />
-              </Field>
-              <Field label={t.categories.nameAr}>
-                <input id="unit-name-ar" name="name_ar" dir="rtl" required className="ui-input" />
-              </Field>
-              <Field label={t.categories.nameFr}>
-                <input id="unit-name-fr" name="name_fr" dir="ltr" required className="ui-input" />
-              </Field>
-              <Field label={t.units.symbol}>
-                <input id="unit-symbol" name="symbol" dir="ltr" required maxLength={12} className="ui-input" />
-              </Field>
-              <Field label={t.units.dimension}>
-                <select id="unit-dimension" name="dimension" required defaultValue="package" className="ui-input">
-                  {DIMENSIONS.map((d) => (
-                    <option key={d} value={d}>
-                      {dimensionName(d)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <div>
-                <button type="submit" className={btnPrimary}>
-                  {t.common.add}
-                </button>
-              </div>
-            </form>
-          </details>
-        )}
-      </Card>
-
-      <Card title={t.units.generalTitle} hint={t.units.generalHint} className="mt-5">
-        {general.length === 0 ? (
-          <Empty>{t.units.noGeneral}</Empty>
-        ) : (
-          <ul className="grid gap-2">
-            {general.map((c) => (
-              <ConversionItem key={c.id} c={c} locale={locale} t={t} units={units} canManage={canManage} back={here} />
+      <PageHead
+        title={t.units.title}
+        action={
+          canManage ? (
+            <>
+              {pairs.length > 0 && (
+                <Btn sheet={CONVERSION_SHEET} kind="line" size="sm">
+                  {t.units.newConversion}
+                </Btn>
+              )}
+              <Btn sheet={UNIT_SHEET} kind="gold" size="sm">
+                {t.units.newUnit}
+              </Btn>
+            </>
+          ) : undefined
+        }
+      >
+        <nav className="ak-chips" aria-label={t.units.title}>
+          <ul>
+            {jumps.map((j) => (
+              <li key={j.href}>
+                <a href={j.href} className="ak-chip">
+                  {j.label} <span className="num">({formatNumber(j.count)})</span>
+                </a>
+              </li>
             ))}
           </ul>
-        )}
+        </nav>
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-        {canManage && pairs.length > 0 && (
-          <form action={saveConversionAction} className="mt-4 grid gap-3 border-t border-line pt-4 @xl:grid-cols-[auto_1fr_auto_8rem_auto] sm:items-end">
+      <Fit className="ak-fit--card aa-panes" label={t.units.title}>
+        <section id="unit-list" aria-label={t.units.listTitle}>
+          <h2 className="aa-pane-h">{t.units.listTitle}</h2>
+          <Table cols={unitCols} rows={unitRows} caption={t.units.listTitle} actionsLabel={t.common.actions} />
+        </section>
+
+        <section id="general" aria-label={t.units.generalTitle}>
+          <h2 className="aa-pane-h">{t.units.generalTitle}</h2>
+          <p className="aa-pane-hint">{t.units.generalHint}</p>
+          {general.length === 0 ? (
+            <Empty>{t.units.noGeneral}</Empty>
+          ) : (
+            <ul className="grid gap-2">
+              {general.map((c) => (
+                <ConversionItem key={c.id} c={c} locale={locale} t={t} units={units} canManage={canManage} back={`${here}#general`} />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section id="material" aria-label={t.units.materialTitle}>
+          <h2 className="aa-pane-h">{t.units.materialTitle}</h2>
+          <p className="aa-pane-hint">{t.units.materialHint}</p>
+          {specific.length === 0 ? (
+            <Empty>{t.units.noMaterial}</Empty>
+          ) : (
+            <ul className="grid gap-2">
+              {specific.map((c) => (
+                <ConversionItem
+                  key={c.id}
+                  c={c}
+                  locale={locale}
+                  t={t}
+                  units={units}
+                  canManage={canManage}
+                  back={`${here}#material`}
+                  extra={
+                    c.material_id && (
+                      <Link href={`/${locale}/admin/materiaux/${c.material_id}`} className="me-2 text-brand underline-offset-4 hover:underline">
+                        {nameOf(locale, c.materials)}
+                      </Link>
+                    )
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      </Fit>
+
+      {canManage && (
+        <Sheet id={UNIT_SHEET} title={t.units.newUnit} closeLabel={t.v4admin.close}>
+          <form action={saveUnitAction} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="back" value={here} />
+            <Field label={t.units.code} hint={t.units.codeHint}>
+              <input id="unit-code" name="code" dir="ltr" required maxLength={10} pattern="[A-Za-z][A-Za-z0-9]{0,9}" className="ui-input" />
+            </Field>
+            <Field label={t.units.symbol}>
+              <input id="unit-symbol" name="symbol" dir="ltr" required maxLength={12} className="ui-input" />
+            </Field>
+            <Field label={t.categories.nameAr}>
+              <input id="unit-name-ar" name="name_ar" dir="rtl" required className="ui-input" />
+            </Field>
+            <Field label={t.categories.nameFr}>
+              <input id="unit-name-fr" name="name_fr" dir="ltr" required className="ui-input" />
+            </Field>
+            <Field label={t.units.dimension}>
+              <select id="unit-dimension" name="dimension" required defaultValue="package" className="ui-input">
+                {DIMENSIONS.map((d) => (
+                  <option key={d} value={d}>
+                    {dimensionName(d)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <div className="sm:col-span-2">
+              <button type="submit" className={btnPrimary}>
+                {t.common.add}
+              </button>
+            </div>
+          </form>
+        </Sheet>
+      )}
+      {canManage && pairs.length > 0 && (
+        <Sheet id={CONVERSION_SHEET} title={t.units.newConversion} kicker={t.units.generalTitle} closeLabel={t.v4admin.close}>
+          <p className="mb-3 text-xs leading-6 text-muted">{t.units.generalHint}</p>
+          <form action={saveConversionAction} className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_8rem] sm:items-end">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="back" value={`${here}#general`} />
             <span className="num pb-2 text-sm font-semibold">{formatNumber(1)}</span>
             <Field label={t.units.newConversion}>
               <PairSelect pairs={pairs.map((p) => ({ value: `${p.from.code}>${p.to.code}`, label: `${nameOf(locale, p.from)} ${arrow} ${nameOf(locale, p.to)}` }))} />
@@ -166,39 +235,14 @@ export default async function UnitsPage({
             <Field label={t.units.factor}>
               <input id="gconv-factor" name="factor" inputMode="decimal" dir="ltr" required placeholder="1000" className="ui-input" />
             </Field>
-            <button type="submit" className={btnPrimary}>
-              {t.common.add}
-            </button>
+            <div className="sm:col-span-4">
+              <button type="submit" className={btnPrimary}>
+                {t.common.add}
+              </button>
+            </div>
           </form>
-        )}
-      </Card>
-
-      <Card title={t.units.materialTitle} hint={t.units.materialHint} className="mt-5">
-        {specific.length === 0 ? (
-          <Empty>{t.units.noMaterial}</Empty>
-        ) : (
-          <ul className="grid gap-2">
-            {specific.map((c) => (
-              <ConversionItem
-                key={c.id}
-                c={c}
-                locale={locale}
-                t={t}
-                units={units}
-                canManage={canManage}
-                back={here}
-                extra={
-                  c.material_id && (
-                    <Link href={`/${locale}/admin/materiaux/${c.material_id}`} className="me-2 text-brand underline-offset-4 hover:underline">
-                      {nameOf(locale, c.materials)}
-                    </Link>
-                  )
-                }
-              />
-            ))}
-          </ul>
-        )}
-      </Card>
+        </Sheet>
+      )}
     </>
   )
 }

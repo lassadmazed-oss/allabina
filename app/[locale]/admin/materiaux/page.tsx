@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { PriceStatePill, PriceTag } from '@/components/price'
 import { PRICE_STATES, isPriceState } from '@/lib/prices'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, tdCls, type Tone } from '@/components/ui'
+import { Pill, type Tone } from '@/components/ui'
+import { Empty, Notice, PageHead, Pager, Table, btn, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -125,171 +127,140 @@ export default async function MaterialsPage({
     return s ? `${base}?${s}` : base
   }
 
+  const kit = t.v4admin.kit
+  const cols: Col[] = [
+    { key: 'name', label: t.materials.title, phone: 'title' },
+    { key: 'ref', label: t.materials.ref, phone: 'meta', width: '9rem' },
+    { key: 'category', label: t.materials.category, phone: 'sub' },
+    ...(canSeePrices
+      ? ([
+          { key: 'reference', label: t.materials.referencePrice, phone: 'meta' },
+          { key: 'indicative', label: t.materials.indicativePrice, phone: 'hide' },
+          { key: 'state', label: t.prices.stateLabel, phone: 'meta' },
+        ] satisfies Col[])
+      : []),
+    { key: 'status', label: t.common.status, phone: 'meta' },
+  ]
+  const tableRows = rows.map((m) => ({
+    key: m.id,
+    href: `${base}/${m.id}`,
+    tone: m.status === 'archived' ? ('dim' as const) : undefined,
+    cells: {
+      name: (
+        <span className="aa-thumb-name">
+          {photoOf.has(m.id) ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img {...fileImage(`/api/files/photo/${photoOf.get(m.id)}`, 'thumb')} alt="" loading="lazy" className="aa-thumb" />
+          ) : (
+            <span className="aa-thumb aa-thumb--none" aria-hidden="true" />
+          )}
+          <span>{nameOf(locale, m)}</span>
+        </span>
+      ),
+      // the last update under the reference (one column less on a laptop)
+      ref: (
+        <>
+          <span className="num text-xs text-muted">{ltr(m.ref)}</span>
+          {kin.get(m.id)?.is_family && (
+            <span className="mt-1 block">
+              <Pill tone="gray">
+                {t.materials.family}
+                {childCount.get(m.id) ? ` · ${childCount.get(m.id)} ${t.materials.references}` : ''}
+              </Pill>
+            </span>
+          )}
+          {kin.get(m.id)?.parent && <span className="mt-1 block text-xs text-faint">{t.materials.ofFamily} {ltr(kin.get(m.id)?.parent?.ref ?? '')}</span>}
+          <span className="num block text-xs text-faint" title={t.materials.updated}>
+            {formatDate(m.updated_at)}
+          </span>
+        </>
+      ),
+      category: <span className="text-muted">{nameOf(locale, byId.get(m.category_id))}</span>,
+      reference:
+        m.reference_amount !== null && m.reference_unit && m.reference_tax ? (
+          <PriceTag amount={m.reference_amount} unit={m.reference_unit} tax={m.reference_tax} locale={locale} units={units} strong />
+        ) : (
+          <Pill tone="amber">{t.materials.noReference}</Pill>
+        ),
+      indicative:
+        m.indicative_amount !== null && m.indicative_unit && m.indicative_tax ? (
+          <>
+            <PriceTag amount={m.indicative_amount} unit={m.indicative_unit} tax={m.indicative_tax} locale={locale} units={units} />
+            {/* سوم يجمع برشا منتوجات: ما يدخلش الديفي وحدو */}
+            {kin.get(m.id)?.is_family && <span className="mt-1 block text-xs text-muted">{t.materials.familyPrice}</span>}
+          </>
+        ) : (
+          <span className="text-faint">—</span>
+        ),
+      state: <PriceStatePill state={m.price_state} t={t} />,
+      status: <Pill tone={STATUS_TONE[m.status] ?? 'gray'}>{(t.materials.status as Record<string, string>)[m.status] ?? m.status}</Pill>,
+    },
+  }))
+
   return (
     <>
-      <PageHeader
+      {/* compact (owner 08/12/2026, «admin compact»): no lede; the search and the three filters on ONE row under the title;
+          the list scrolls in its own box (two small cards a row on a phone), the pager under it */}
+      <PageHead
         title={t.materials.title}
-        lede={t.materials.lede}
         action={
           canManage ? (
-            <Link href={`${base}/nouveau`} className={btnPrimary}>
+            <Link href={`${base}/nouveau`} className={btn('gold', 'sm')}>
               {t.materials.new}
             </Link>
           ) : undefined
         }
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-
-      <Card className="mb-4">
-        <form className="grid gap-3 @2xl:grid-cols-[1fr_14rem_12rem_12rem_auto]">
-          <input id="f-q" name="q" defaultValue={q} placeholder={t.materials.searchPlaceholder} className="ui-input" />
-          <select id="f-cat" name="cat" defaultValue={cat} className="ui-input">
-            <option value="">{t.materials.anyCategory}</option>
-            {tree.map(({ parent, children }) => (
-              <optgroup key={parent.id} label={nameOf(locale, parent)}>
-                <option value={parent.id}>{nameOf(locale, parent)}</option>
-                {children.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {nameOf(locale, c)}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <select id="f-status" name="status" defaultValue={status} className="ui-input">
-            <option value="">{t.materials.anyStatus}</option>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {(t.materials.status as Record<string, string>)[s]}
-              </option>
-            ))}
-          </select>
-          {canSeePrices && (
-            <select id="f-etat" name="etat" defaultValue={priceState} aria-label={t.prices.stateLabel} className="ui-input">
-              <option value="">{t.materials.anyPriceState}</option>
-              {PRICE_STATES.map((s) => (
+      >
+        <div className="ak-filterbar">
+          <form id="materials-filter" className="aa-filter" role="search">
+            <input id="f-q" type="search" name="q" defaultValue={q} placeholder={t.materials.searchPlaceholder} aria-label={t.common.search} className="aa-filter-in" enterKeyHint="search" />
+            <select id="f-cat" name="cat" defaultValue={cat} aria-label={t.materials.category} className="ui-input aa-filter-sel">
+              <option value="">{t.materials.anyCategory}</option>
+              {tree.map(({ parent, children }) => (
+                <optgroup key={parent.id} label={nameOf(locale, parent)}>
+                  <option value={parent.id}>{nameOf(locale, parent)}</option>
+                  {children.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {nameOf(locale, c)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input aa-filter-sel">
+              <option value="">{t.materials.anyStatus}</option>
+              {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {t.prices.state[s]}
+                  {(t.materials.status as Record<string, string>)[s]}
                 </option>
               ))}
             </select>
-          )}
-          <button type="submit" className={btnGhost}>
-            {t.common.filter}
-          </button>
-        </form>
-      </Card>
-
-      <Card>
-        {rows.length === 0 ? (
-          <Empty>{t.materials.empty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.materials.ref}</th>
-                  <th className="ui-th">{t.materials.title}</th>
-                  <th className="ui-th">{t.materials.category}</th>
-                  {canSeePrices && <th className="ui-th">{t.materials.referencePrice}</th>}
-                  {canSeePrices && <th className="ui-th">{t.materials.indicativePrice}</th>}
-                  {canSeePrices && <th className="ui-th">{t.prices.stateLabel}</th>}
-                  <th className="ui-th">{t.common.status}</th>
-                  <th className="ui-th">{t.materials.updated}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((m) => (
-                  <tr key={m.id}>
-                    <td className={`${tdCls} text-xs text-muted`}>
-                      {ltr(m.ref)}
-                      {kin.get(m.id)?.is_family && (
-                        <span className="mt-1 block">
-                          <Pill tone="gray">
-                            {t.materials.family}
-                            {childCount.get(m.id) ? ` · ${childCount.get(m.id)} ${t.materials.references}` : ''}
-                          </Pill>
-                        </span>
-                      )}
-                      {kin.get(m.id)?.parent && <span className="mt-1 block text-faint">{t.materials.ofFamily} {ltr(kin.get(m.id)?.parent?.ref ?? '')}</span>}
-                    </td>
-                    <td className="ui-td">
-                      <span className="flex items-center gap-2.5">
-                        {photoOf.has(m.id) ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            {...fileImage(`/api/files/photo/${photoOf.get(m.id)}`, 'thumb')}
-                            alt=""
-                            loading="lazy"
-                            className="size-9 shrink-0 rounded-md border border-line object-cover"
-                          />
-                        ) : (
-                          <span className="size-9 shrink-0 rounded-md border border-dashed border-line bg-canvas" aria-hidden="true" />
-                        )}
-                        <Link href={`${base}/${m.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                          {nameOf(locale, m)}
-                        </Link>
-                      </span>
-                    </td>
-                    <td className={`${tdCls} text-muted`}>{nameOf(locale, byId.get(m.category_id))}</td>
-                    {canSeePrices && (
-                      <td className="ui-td">
-                        {m.reference_amount !== null && m.reference_unit && m.reference_tax ? (
-                          <PriceTag amount={m.reference_amount} unit={m.reference_unit} tax={m.reference_tax} locale={locale} units={units} strong />
-                        ) : (
-                          <Pill tone="amber">{t.materials.noReference}</Pill>
-                        )}
-                      </td>
-                    )}
-                    {canSeePrices && (
-                      <td className="ui-td">
-                        {m.indicative_amount !== null && m.indicative_unit && m.indicative_tax ? (
-                          <>
-                            <PriceTag amount={m.indicative_amount} unit={m.indicative_unit} tax={m.indicative_tax} locale={locale} units={units} />
-                            {/* سوم يجمع برشا منتوجات: ما يدخلش الديفي وحدو */}
-                            {kin.get(m.id)?.is_family && <span className="mt-1 block text-xs text-muted">{t.materials.familyPrice}</span>}
-                          </>
-                        ) : (
-                          <span className="text-faint">—</span>
-                        )}
-                      </td>
-                    )}
-                    {canSeePrices && (
-                      <td className="ui-td">
-                        <PriceStatePill state={m.price_state} t={t} />
-                      </td>
-                    )}
-                    <td className="ui-td">
-                      <Pill tone={STATUS_TONE[m.status] ?? 'gray'}>{(t.materials.status as Record<string, string>)[m.status] ?? m.status}</Pill>
-                    </td>
-                    <td className={`${tdCls} text-xs text-muted`}>{formatDate(m.updated_at)}</td>
-                  </tr>
+            {canSeePrices && (
+              <select id="f-etat" name="etat" defaultValue={priceState} aria-label={t.prices.stateLabel} className="ui-input aa-filter-sel">
+                <option value="">{t.materials.anyPriceState}</option>
+                {PRICE_STATES.map((s) => (
+                  <option key={s} value={s}>
+                    {t.prices.state[s]}
+                  </option>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+              </select>
+            )}
+            <button type="submit" className={btn('line', 'sm')}>
+              {t.common.filter}
+            </button>
+          </form>
+        </div>
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-        {pages > 1 && (
-          <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-            {page > 1 ? (
-              <Link href={pageHref(page - 1)} className={btnGhost}>
-                ‹
-              </Link>
-            ) : (
-              <span />
-            )}
-            <span className="num text-muted">{ltr(`${page} / ${pages}`)}</span>
-            {page < pages ? (
-              <Link href={pageHref(page + 1)} className={btnGhost}>
-                ›
-              </Link>
-            ) : (
-              <span />
-            )}
-          </div>
-        )}
-      </Card>
+      {rows.length === 0 ? (
+        <Empty ai="bricks" title={t.materials.empty} />
+      ) : (
+        <Fit className="ak-fit--card ak-fit--duo" label={t.materials.title}>
+          <Table cols={cols} rows={tableRows} caption={t.materials.title} />
+        </Fit>
+      )}
+      <Pager page={page} hasNext={page < pages} hrefOf={pageHref} words={kit} />
     </>
   )
 }

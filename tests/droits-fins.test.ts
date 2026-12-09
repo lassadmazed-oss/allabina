@@ -247,9 +247,11 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     const page = read(`${A}/materiaux/[id]/page.tsx`)
     expect(page).toContain("const canManage = has('catalog.materials')")
     expect(page).toContain("const canValidate = has('catalog.validate')")
-    expect(page).toContain('{canValidate && (\n          <div className="ms-auto flex flex-wrap gap-2">')
+    // compact (09/12/2026): the decision on the title row, «refuse» and «set the reference» in a sheet
+    expect(page).toMatch(/\{canValidate && \(\s*<>\s*\{status === 'pending' && \(/)
     expect(page).toContain("canManage={has('catalog.structure')}")
-    expect(page).toContain("{has('prices.reference') && (\n                <details")
+    expect(page).toContain("const canSetReference = canPrices && status === 'validated' && has('prices.reference')")
+    expect(page).toMatch(/\{canSetReference && \(\s*<Sheet id=\{REFERENCE_SHEET\}/)
     expect(page).toContain("{isDecidable(p) ? (has('prices.validate') && (")
     expect(page).toContain("status === 'validated' && has('prices.reference') && (")
     expect(read(`${A}/materiaux/nouveau/page.tsx`)).toContain("requireStaff(locale, 'catalog.materials')")

@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
-import { Card, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, tdCls, thCls } from '@/components/ui'
+import { Pill, btnGhost, btnSmall } from '@/components/ui'
+import { MoreItem, Notice, PageHead, Table, btn, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { togglePriceWatchAction } from '@/lib/actions/hasiba'
 import { requireStaff } from '@/lib/auth'
-import { formatMoney, isolateNumbers } from '@/lib/format'
+import { formatMoney, formatNumber, isolateNumbers } from '@/lib/format'
 import { PRICE_WATCH_CATS, getPriceWatchAll, getReferential } from '@/lib/hasiba-data'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getUnits } from '@/lib/queries'
@@ -37,137 +39,152 @@ export default async function PriceWatchAdminPage({
   const fr = locale === 'fr'
   const priced = referential.filter((r) => r.price).length
 
+  // compact (owner 08/12/2026, «admin compact»): no lede; the four public sections and the reference list in ONE box that
+  // scrolls, a line of links under the title to each with its count; the public page behind «⋯». The saves come back to
+  // #prix-<section> (lib/actions/hasiba.ts): the box scrolls to it
+  const cols: Col[] = [
+    { key: 'name', label: t.prix.cols.name, phone: 'title' },
+    { key: 'sort', label: w.sort, phone: 'hide', num: true, width: '5rem' },
+    { key: 'unit', label: t.prix.cols.unit, phone: 'meta' },
+    { key: 'price', label: t.prix.cols.price, phone: 'meta' },
+    { key: 'note', label: t.prix.cols.note, phone: 'sub' },
+  ]
+  const refCols: Col[] = [
+    { key: 'material', label: w.material, phone: 'title' },
+    { key: 'n', label: 'N°', phone: 'hide', num: true, width: '4rem' },
+    { key: 'price', label: w.refPrice, phone: 'meta' },
+  ]
+  const jumps = [
+    ...PRICE_WATCH_CATS.map((cat) => ({ href: `#prix-${cat}`, label: t.prix.cats[cat], count: rows.filter((r) => r.cat === cat).length })),
+    { href: '#prix-referentiel', label: w.refTitle, count: referential.length },
+  ]
+
   return (
     <>
-      <PageHeader
+      <PageHead
         title={w.title}
-        lede={w.lede}
         action={
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/${locale}/admin/prix-marche/nouveau`} className={btnPrimary}>
-              {w.add}
-            </Link>
-            <Link href={`/${locale}/prix`} className={btnGhost}>
-              {t.prix.title}
-            </Link>
-          </div>
+          <Link href={`/${locale}/admin/prix-marche/nouveau`} className={btn('gold', 'sm')}>
+            {w.add}
+          </Link>
         }
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+        more={<MoreItem href={`/${locale}/prix`} ai="wallet" label={t.prix.title} />}
+        moreLabel={t.v4admin.more}
+        closeLabel={t.v4admin.close}
+        moreId="price-watch-more"
+      >
+        <nav className="ak-chips" aria-label={w.title}>
+          <ul>
+            {jumps.map((j) => (
+              <li key={j.href}>
+                <a href={j.href} className="ak-chip">
+                  {j.label} <span className="num">({formatNumber(j.count)})</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <div className="grid gap-5">
+      <Fit className="ak-fit--card aa-panes" label={w.title}>
         {PRICE_WATCH_CATS.map((cat) => {
           const list = rows.filter((r) => r.cat === cat)
           return (
-            <Card key={cat} title={t.prix.cats[cat]}>
-              <div id={`prix-${cat}`} className="table-wrap scroll-mt-24">
-                <table className="w-full">
-                  <thead>
-                    <tr>
-                      <th className="ui-th">{w.sort}</th>
-                      <th className="ui-th">{t.prix.cols.name}</th>
-                      <th className="ui-th">{t.prix.cols.unit}</th>
-                      <th className="ui-th">{t.prix.cols.price}</th>
-                      <th className="ui-th">{t.prix.cols.note}</th>
-                      <th className="ui-th" />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((r) => (
-                      <tr key={r.id} className={r.is_active ? '' : 'opacity-60'}>
-                        <td className={`${tdCls} num`}>{r.sort}</td>
-                        <td className="ui-td">
-                          <p className="font-semibold">{isolateNumbers(fr ? (r.name_fr ?? r.name_ar) : r.name_ar)}</p>
-                          {!r.is_active && <Pill tone="gray">{w.hidden}</Pill>}
-                        </td>
-                        <td className="ui-td">{isolateNumbers((fr ? r.unit_fr : r.unit_ar) ?? '')}</td>
-                        <td className={`${tdCls} font-bold`}>{isolateNumbers(fr ? (r.price_fr ?? r.price_ar) : r.price_ar)}</td>
-                        <td className={`${tdCls} text-xs`}>{isolateNumbers((fr ? r.note_fr : r.note_ar) ?? '')}</td>
-                        <td className={`${tdCls} whitespace-nowrap`}>
-                          <div className="flex flex-wrap gap-2">
-                            <Link href={`/${locale}/admin/prix-marche/${r.id}`} className={`${btnGhost} ${btnSmall}`}>
-                              {w.edit}
-                            </Link>
-                            <form action={togglePriceWatchAction}>
-                              <input type="hidden" name="locale" value={locale} />
-                              <input type="hidden" name="id" value={r.id} />
-                              <input type="hidden" name="active" value={r.is_active ? '0' : '1'} />
-                              <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                                {r.is_active ? w.hide : w.show}
-                              </button>
-                            </form>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                    {list.length === 0 && (
-                      <tr>
-                        <td className={`${tdCls} text-muted`} colSpan={6}>
-                          {t.prix.empty}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
+            <section key={cat} id={`prix-${cat}`} aria-label={t.prix.cats[cat]}>
+              <h2 className="aa-pane-h">{t.prix.cats[cat]}</h2>
+              <Table
+                cols={cols}
+                caption={t.prix.cats[cat]}
+                actionsLabel={t.common.actions}
+                empty={<p className="aa-pane-hint">{t.prix.empty}</p>}
+                rows={list.map((r) => ({
+                  key: r.id,
+                  tone: r.is_active ? undefined : ('dim' as const),
+                  cells: {
+                    sort: r.sort,
+                    name: (
+                      <>
+                        <span className="font-semibold">{isolateNumbers(fr ? (r.name_fr ?? r.name_ar) : r.name_ar)}</span>
+                        {!r.is_active && (
+                          <span className="ms-2">
+                            <Pill tone="gray">{w.hidden}</Pill>
+                          </span>
+                        )}
+                      </>
+                    ),
+                    unit: isolateNumbers((fr ? r.unit_fr : r.unit_ar) ?? ''),
+                    price: <span className="font-bold">{isolateNumbers(fr ? (r.price_fr ?? r.price_ar) : r.price_ar)}</span>,
+                    note: <span className="text-xs">{isolateNumbers((fr ? r.note_fr : r.note_ar) ?? '')}</span>,
+                  },
+                  actions: (
+                    <span className="flex flex-wrap gap-2">
+                      <Link href={`/${locale}/admin/prix-marche/${r.id}`} className={`${btnGhost} ${btnSmall}`}>
+                        {w.edit}
+                      </Link>
+                      <form action={togglePriceWatchAction}>
+                        <input type="hidden" name="locale" value={locale} />
+                        <input type="hidden" name="id" value={r.id} />
+                        <input type="hidden" name="active" value={r.is_active ? '0' : '1'} />
+                        <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                          {r.is_active ? w.hide : w.show}
+                        </button>
+                      </form>
+                    </span>
+                  ),
+                }))}
+              />
+            </section>
           )
         })}
 
-        <Card title={w.refTitle} hint={w.refLede}>
-          <p className="mb-3 text-sm text-ink-soft">
-            <span className="num font-bold">{referential.length}</span> · {w.refPrice}: <span className="num font-bold">{priced}</span>
+        <section id="prix-referentiel" aria-label={w.refTitle}>
+          <h2 className="aa-pane-h">{w.refTitle}</h2>
+          <p className="aa-pane-hint">
+            {w.refLede}{' '}
+            <span className="text-ink-soft">
+              <span className="num font-bold">{referential.length}</span> · {w.refPrice}: <span className="num font-bold">{priced}</span> ·{' '}
+              <Link href={`/${locale}/admin/materiaux`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                {w.refOpen}
+              </Link>
+            </span>
           </p>
-          <div id="prix-referentiel" className="table-wrap">
-            <table className="w-full">
-              <thead>
-                <tr>
-                  <th className="ui-th">N°</th>
-                  <th className="ui-th">{w.material}</th>
-                  <th className="ui-th">{w.refPrice}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {referential.map((m) => (
-                  <tr key={m.material_id}>
-                    <td className={`${tdCls} num`}>{m.n}</td>
-                    <td className="ui-td">
-                      <Link href={`/${locale}/admin/materiaux/${m.material_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                        {fr ? m.name_fr : m.name_ar}
-                      </Link>
-                      <span className="ms-2 text-xs text-muted" dir="ltr">
-                        {m.ref}
-                      </span>
-                    </td>
-                    <td className="ui-td">
-                      {m.price ? (
-                        <>
-                          <span dir="ltr" className="num inline-block font-semibold">
-                            {formatMoney(m.price.min ?? m.price.amount, locale)}
-                            {m.price.max !== null && m.price.max !== m.price.min && <> – {formatMoney(m.price.max, locale)}</>}
-                          </span>{' '}
-                          <span className="text-xs text-muted">
-                            / {unitName(m.price.unit_code)} · {m.price.tax_mode}
-                          </span>
-                          <AmountWords amount={m.price.min ?? m.price.amount} locale={locale} />
-                          {m.price.max !== null && m.price.max !== m.price.min && <AmountWords amount={m.price.max} locale={locale} />}
-                        </>
-                      ) : (
-                        <span className="text-muted">{w.refNone}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-3">
-            <Link href={`/${locale}/admin/materiaux`} className={btnGhost}>
-              {w.refOpen}
-            </Link>
-          </div>
-        </Card>
-      </div>
+          <Table
+            cols={refCols}
+            caption={w.refTitle}
+            rows={referential.map((m) => ({
+              key: m.material_id,
+              href: `/${locale}/admin/materiaux/${m.material_id}`,
+              cells: {
+                n: m.n,
+                material: (
+                  <>
+                    {fr ? m.name_fr : m.name_ar}
+                    <span className="ms-2 text-xs font-normal text-muted" dir="ltr">
+                      {m.ref}
+                    </span>
+                  </>
+                ),
+                price: m.price ? (
+                  <>
+                    <span dir="ltr" className="num inline-block font-semibold">
+                      {formatMoney(m.price.min ?? m.price.amount, locale)}
+                      {m.price.max !== null && m.price.max !== m.price.min && <> – {formatMoney(m.price.max, locale)}</>}
+                    </span>{' '}
+                    <span className="text-xs text-muted">
+                      / {unitName(m.price.unit_code)} · {m.price.tax_mode}
+                    </span>
+                    <AmountWords amount={m.price.min ?? m.price.amount} locale={locale} />
+                    {m.price.max !== null && m.price.max !== m.price.min && <AmountWords amount={m.price.max} locale={locale} />}
+                  </>
+                ) : (
+                  <span className="text-muted">{w.refNone}</span>
+                ),
+              },
+            }))}
+          />
+        </section>
+      </Fit>
     </>
   )
 }

@@ -196,3 +196,72 @@ describe('batch B3: purchases (requests, orders, the printable order)', () => {
     for (const p of ['achats', 'achats/[id]', 'commandes/[id]', 'commandes/[id]/imprimer']) expect(page(p), p).not.toContain('truncate')
   })
 })
+
+describe('batch C1: catalogue (materials, categories, units, market prices)', () => {
+  it('the materials list: the search and three filters on one row, the list in its own box, the pager under it', () => {
+    const src = page('materiaux')
+    expect(src).not.toContain('lede=')
+    expect(src).toMatch(/<div className="ak-filterbar">\s*<form id="materials-filter" className="aa-filter" role="search">/)
+    for (const id of ['f-q', 'f-cat', 'f-status', 'f-etat']) expect(src, id).toContain(`id="${id}"`)
+    expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={t.materials.title}>')
+    expect(src).toContain('<Pager page={page} hasNext={page < pages} hrefOf={pageHref} words={kit} />')
+  })
+
+  it('the material form: the four needed fields two a row, the optional ones behind one line (open once one is filled)', () => {
+    const form = read('components/MaterialForm.tsx')
+    expect(form).toContain('<div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">')
+    expect(form).toContain('<details id="mat-more" className="ak-fold mb-0" open={filled > 0 || undefined}>')
+    for (const id of ['mat-name-ar', 'mat-name-fr', 'mat-category', 'mat-unit', 'mat-brand', 'mat-manufacturer', 'mat-desc-ar', 'mat-desc-fr']) expect(form, id).toContain(`id="${id}"`)
+    expect(page('materiaux/nouveau')).toContain('<PageHead back={{ href: `/${locale}/admin/materiaux`, label: t.materials.title }} title={t.materials.newTitle} />')
+  })
+
+  it('a material: the decision on the title row, the prices in one strip, every part folded behind one line with its count', () => {
+    const src = page('materiaux/[id]')
+    expect(src).not.toContain('lede=')
+    expect(src).toContain('<dl id="price-state" className="aa-strip aa-strip--sums">')
+    expect(src).toContain('<div className="ak-folds aa-folds aa-folds--grid aa-in-folds">')
+    for (const id of ['material-references', 'material-card', 'material-photos', 'material-specs', 'material-documents', 'material-units', 'material-suppliers', 'material-prices', 'material-offers', 'material-history'])
+      expect(src, id).toContain(`<details id="${id}" className="ak-fold">`)
+    for (const sheet of ['INDICATIVE_SHEET', 'REFERENCE_SHEET', 'REFUSE_SHEET']) expect(src, sheet).toContain(`<Sheet id={${sheet}}`)
+    expect(src).toContain('id="refuse-note"')
+    // a fold's own card gives its title to the fold's line
+    expect(css).toMatch(/\.aa-folds--grid > \.ak-fold\[open\] \{\s*grid-column: 1 \/ -1;/)
+    expect(css).toMatch(/\.aa-in-folds \.ak-fold > div > section\.card > div:first-child > h2,[^{]*\{\s*display: none;/)
+  })
+
+  it('categories: the tree in its own box, the form in a sheet (`?edit=` opens it filled)', () => {
+    const src = page('categories')
+    expect(src).not.toContain('lede=')
+    expect(src).toContain('<Fit className="ak-fit--card" label={t.categories.title}>')
+    expect(src).toContain('defaultOpen={!!editing || !!sp.err}')
+    for (const id of ['cat-name-ar', 'cat-name-fr', 'cat-code', 'cat-parent', 'cat-sort']) expect(src, id).toContain(`id="${id}"`)
+  })
+
+  it('units and market prices: their lists in ONE box, links to each under the title; a save comes back to its own list', () => {
+    const units = page('unites')
+    expect(units).toContain('<Fit className="ak-fit--card aa-panes" label={t.units.title}>')
+    for (const id of ['unit-list', 'general', 'material']) expect(units, id).toContain(`<section id="${id}"`)
+    expect(units).toContain('<input type="hidden" name="back" value={`${here}#general`} />')
+    for (const id of ['unit-code', 'unit-symbol', 'unit-name-ar', 'unit-name-fr', 'unit-dimension', 'gconv-pair', 'gconv-factor']) expect(units, id).toContain(`id="${id}"`)
+    const prices = page('prix-marche')
+    expect(prices).toContain('<Fit className="ak-fit--card aa-panes" label={w.title}>')
+    // the saves come back to #prix-<section> (lib/actions/hasiba.ts)
+    expect(prices).toContain('<section key={cat} id={`prix-${cat}`}')
+    expect(prices).toContain('<section id="prix-referentiel"')
+    const form = read('components/PriceWatchForm.tsx')
+    expect(form).toContain('<div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">')
+    // the notes and the long descriptions fold behind one line with their count (a phone: the form fits one screen)
+    expect(form).toMatch(/<details id="pw-more" className="ak-fold[^"]*">[\s\S]*text\('note_ar'\)[\s\S]*text\('spec_fr', true\)[\s\S]*<\/details>/)
+    // the box holds its tables' hidden captions, or the lower ones lengthen the page
+    expect(css).toMatch(/\.aa-panes \{\s*position: relative;\s*\}/)
+    // editing a line on a phone: the title on one line, the name is in the form under it
+    expect(page('prix-marche/[id]')).toMatch(/\{t\.priceWatch\.edit\}[\s\S]*<span className="aa-wide-only"> · \{locale === 'fr'/)
+  })
+
+  it('no lede left on the catalogue pages of this batch', () => {
+    for (const p of ['materiaux', 'materiaux/nouveau', 'materiaux/[id]', 'categories', 'unites', 'prix-marche', 'prix-marche/nouveau', 'prix-marche/[id]']) {
+      expect(page(p), p).not.toContain('lede=')
+      expect(page(p), p).not.toContain('<PageHeader')
+    }
+  })
+})

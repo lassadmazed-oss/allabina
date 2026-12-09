@@ -1,5 +1,5 @@
 import PriceWatchForm from '@/components/PriceWatchForm'
-import { Flash, PageHeader } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { getReferential } from '@/lib/hasiba-data'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -23,8 +23,9 @@ export default async function NewPriceWatchPage({
   const materials = await getReferential()
   return (
     <>
-      <PageHeader title={t.priceWatch.add} lede={t.priceWatch.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* compact (owner 08/12/2026, «admin compact»): the way back on the title, no lede */}
+      <PageHead back={{ href: `/${locale}/admin/prix-marche`, label: t.priceWatch.title }} title={t.priceWatch.add} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
       <PriceWatchForm locale={locale} t={t} row={null} materials={materials} />
     </>
   )

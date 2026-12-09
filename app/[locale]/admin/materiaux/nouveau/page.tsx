@@ -1,5 +1,6 @@
 import MaterialForm from '@/components/MaterialForm'
-import { Card, Flash, PageHeader } from '@/components/ui'
+import { Card } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getCategories, getUnits } from '@/lib/queries'
@@ -23,11 +24,11 @@ export default async function NewMaterialPage({
 
   return (
     <>
-      <PageHeader
-        title={t.materials.newTitle}
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-      <Card title={t.materials.identity}>
+      {/* compact (owner 08/12/2026, «admin compact»): the way back to the list on the title; the card's own title said
+          the same as the page's */}
+      <PageHead back={{ href: `/${locale}/admin/materiaux`, label: t.materials.title }} title={t.materials.newTitle} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
+      <Card>
         <MaterialForm locale={locale} t={t} categories={categories} units={units} />
       </Card>
     </>

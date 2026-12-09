@@ -625,3 +625,113 @@
   flex: 999 1 18rem;
   min-width: 0;
 }
+
+/* a catalogue row: the material's photo beside its name (the materials list) */
+.aa-thumb-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.aa-thumb {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border: 1px solid var(--ak-line);
+  border-radius: 8px;
+  object-fit: cover;
+}
+.aa-thumb--none {
+  border-style: dashed;
+  background: #faf9f5;
+}
+
+/* the parts of a card page folded (a material): two a row on a phone, three on a wide screen; an opened part takes the
+   whole row */
+.aa-folds--grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+.aa-folds--grid > .ak-fold {
+  margin-bottom: 0;
+}
+@container (min-width: 60rem) {
+  .aa-folds--grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.aa-folds--grid > .ak-fold[open] {
+  grid-column: 1 / -1;
+}
+/* a part that draws its own card, inside its fold: the fold is the card, its line is the title (the hint stays) */
+.aa-in-folds .ak-fold > div > section.card,
+.aa-in-folds .ak-fold > div > #references,
+.aa-in-folds .ak-fold > div > #references > section.card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.aa-in-folds .ak-fold > div > section.card > div:first-child:has(> h2),
+.aa-in-folds .ak-fold > div > #references > section.card > div:first-child:has(> h2) {
+  margin-bottom: 10px;
+}
+.aa-in-folds .ak-fold > div > section.card > div:first-child > h2,
+.aa-in-folds .ak-fold > div > #references > section.card > div:first-child > h2 {
+  display: none;
+}
+.ak-head-under #reference-of {
+  margin: 0;
+}
+@container (max-width: 47.99rem) {
+  .aa-folds--grid > .ak-fold > summary {
+    padding: 9px 11px;
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+}
+/* what a phone leaves out of a one-line subtitle */
+@container (max-width: 40rem) {
+  .aa-wide-only {
+    display: none;
+  }
+}
+/* a sub-category under its parent, set in (the categories' tree) */
+.aa-tree-child {
+  display: block;
+  padding-inline-start: 1.5rem;
+}
+/* several lists in one box (the units and their conversions): a small heading over each, room between them. The box
+   holds its tables' hidden captions too (position: relative), or the lower ones hang below the page and lengthen it */
+.aa-panes {
+  position: relative;
+}
+.aa-panes > section {
+  scroll-margin-top: 4px;
+}
+.aa-panes > section + section {
+  border-top: 1px solid var(--ak-line);
+}
+.aa-panes > section:not(:first-child) {
+  padding: 12px 14px 14px;
+}
+.aa-pane-h {
+  padding: 12px 14px 4px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ak-ink);
+}
+.aa-panes > section:not(:first-child) > .aa-pane-h {
+  padding: 0 0 4px;
+}
+.aa-pane-hint {
+  margin-bottom: 10px;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--ak-muted);
+}

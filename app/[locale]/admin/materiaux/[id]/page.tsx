@@ -15,7 +15,8 @@ import {
   type Spec,
 } from '@/components/MaterialSections'
 import { PriceCardLine, PriceFields, PriceStatePill, PriceStatusPill, PriceTag, PriceTypePill } from '@/components/price'
-import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls, type Tone } from '@/components/ui'
+import { Card, Empty, Field, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, tdCls, type Tone } from '@/components/ui'
+import { Btn, MoreItem, Notice, PageHead, Sheet, btn } from '@/components/admin/kit'
 import { setMaterialStatusAction } from '@/lib/actions/catalog'
 import { decidePriceAction, recordIndicativeAction, setReferenceAction } from '@/lib/actions/prices'
 import { requireStaff } from '@/lib/auth'
@@ -208,355 +209,482 @@ export default async function MaterialPage({
   const status = material.status as string
   const proposer = material.proposer as { company_name: string; ref: string } | null
 
+  // compact (owner 08/12/2026, «admin compact»): the decision (or «set the reference») on the title row, archiving behind
+  // «⋯»; the price state, the reference and the indicative price in one strip; every part of the card folded behind one
+  // line with its count, two a row on a phone; «record an indicative price», «set the reference» and «refuse» in a sheet
+  const name = nameOf(locale, material)
+  const INDICATIVE_SHEET = 'material-indicative'
+  const REFERENCE_SHEET = 'material-reference'
+  const REFUSE_SHEET = 'material-refuse'
+  const closeHref = sp.err ? here : undefined
+  const canRecordIndicative = canPrices && status === 'validated' && has('prices.manage')
+  const canSetReference = canPrices && status === 'validated' && has('prices.reference')
+  const shownReference = nationalRef ?? references[0] ?? null
+  const shownIndicative = indicatives[0] ?? null
+  const count = (n: number) => <span className="num text-muted"> ({formatNumber(n)})</span>
+
   return (
     <>
-      <PageHeader
-        title={nameOf(locale, material)}
-        lede={`${material.ref} · ${locale === 'fr' ? material.name_ar : material.name_fr}`}
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Pill tone={STATUS_TONE[status] ?? 'gray'}>{(t.materials.status as Record<string, string>)[status] ?? status}</Pill>
-        {proposer && (
-          <span className="text-sm text-muted">
-            {t.materials.proposedBy}: <b className="text-ink">{proposer.company_name}</b>
-          </span>
-        )}
-        {canValidate && (
-          <div className="ms-auto flex flex-wrap gap-2">
-            {status === 'pending' && (
+      <PageHead
+        back={{ href: base, label: t.materials.title }}
+        title={name}
+        sub={
+          <>
+            <Pill tone={STATUS_TONE[status] ?? 'gray'}>{(t.materials.status as Record<string, string>)[status] ?? status}</Pill>{' '}
+            <span className="num">{ltr(material.ref)}</span>
+            {/* the name in the other language: wide screens (a phone keeps one line here; the card has both names) */}
+            <span className="aa-wide-only"> · {locale === 'fr' ? material.name_ar : material.name_fr}</span>
+            {proposer && (
               <>
-                <StatusButton locale={locale} id={id} to="validated" label={t.materials.validate} cls={btnPrimary} />
-                <form action={setMaterialStatusAction} className="flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="locale" value={locale} />
-                  <input type="hidden" name="id" value={id} />
-                  <input type="hidden" name="to" value="refused" />
-                  <input
-                    id="refuse-note"
-                    name="note"
-                    required={!!proposer}
-                    maxLength={300}
-                    aria-label={t.materials.refuseReason}
-                    placeholder={t.materials.refuseReason}
-                    title={t.materials.refuseReasonHint}
-                    className={`${inputCls} w-56`}
-                  />
-                  <button type="submit" className={btnDanger}>
-                    {t.materials.refuse}
-                  </button>
-                </form>
+                {' · '}
+                {t.materials.proposedBy}: <b className="text-ink">{proposer.company_name}</b>
               </>
             )}
-            {status === 'validated' && (
+          </>
+        }
+        action={
+          <>
+            {canSetReference && (
+              <Btn sheet={REFERENCE_SHEET} kind="gold" size="sm">
+                {t.prices.setReference}
+              </Btn>
+            )}
+            {canValidate && (
+              <>
+                {status === 'pending' && (
+                  <>
+                    <StatusButton locale={locale} id={id} to="validated" label={t.materials.validate} cls={btn('gold', 'sm')} />
+                    <Btn sheet={REFUSE_SHEET} kind="danger" size="sm">
+                      {t.materials.refuse}
+                    </Btn>
+                  </>
+                )}
+                {status === 'archived' && <StatusButton locale={locale} id={id} to="validated" label={t.materials.restore} cls={btn('line', 'sm')} />}
+              </>
+            )}
+          </>
+        }
+        more={
+          canValidate && status === 'validated' ? (
+            <MoreItem label={t.materials.archive}>
               <StatusButton locale={locale} id={id} to="archived" label={t.materials.archive} cls={btnGhost} />
-            )}
-            {status === 'archived' && (
-              <StatusButton locale={locale} id={id} to="validated" label={t.materials.restore} cls={btnGhost} />
-            )}
-          </div>
+            </MoreItem>
+          ) : undefined
+        }
+        moreLabel={t.v4admin.more}
+        closeLabel={t.v4admin.close}
+        moreId="material-more"
+      >
+        {material.status_note && (status === 'refused' || status === 'pending') && (
+          <p className="text-sm text-muted">
+            {t.materials.decisionNote}: <span className="text-ink">{material.status_note}</span>
+          </p>
         )}
-      </div>
-      {material.status_note && (status === 'refused' || status === 'pending') && (
-        <p className="mb-4 text-sm text-muted">
-          {t.materials.decisionNote}: <span className="text-ink">{material.status_note}</span>
-        </p>
-      )}
-
-      {parent && <ReferenceOf locale={locale} t={t} parent={parent} />}
-      {isFamily && (
-        <div className="mb-5">
-          <FamilyReferences
-            locale={locale}
-            t={t}
-            familyId={id}
-            familyRef={material.ref as string}
-            familyUnit={material.unit_code as string}
-            rows={familyReferences}
-            units={units}
-            canManage={canManage}
-            canSeePrices={has('prices.read')}
-          />
-        </div>
-      )}
-
-      <Card title={t.materials.identity}>
-        <MaterialForm
-          locale={locale}
-          t={t}
-          categories={categories}
-          units={units}
-          values={material}
-          readOnly={!canManage}
-        />
-      </Card>
-
-      <MaterialPhotos locale={locale} t={t} materialId={id} canManage={canManage} photos={photos} />
-      <MaterialSpecs locale={locale} t={t} materialId={id} canManage={canManage} specs={specs} />
-      <MaterialDocuments locale={locale} t={t} materialId={id} canManage={canManage} documents={documents} />
-      <MaterialConversions
-        locale={locale}
-        t={t}
-        materialId={id}
-        canManage={has('catalog.structure')}
-        conversions={ownConversions}
-        units={allUnits}
-        materialUnit={material.unit_code}
-        back={here}
-      />
-      {has('suppliers.read') && <MaterialSuppliers locale={locale} t={t} sellers={sellers} governorateName={govName} />}
+        {parent && <ReferenceOf locale={locale} t={t} parent={parent} />}
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {canPrices && (
-        <>
-          {/* ── حالة السوم (المرحلة 2) ── */}
-          <div id="price-state" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
-            <span className="text-sm font-semibold text-ink">{t.prices.stateLabel}</span>
-            <PriceStatePill state={priceState} t={t} />
-            {isFamily && <span className="text-xs text-muted">{t.materials.familyPrice}</span>}
-            <span className="basis-full text-xs leading-6 text-muted">{t.prices.stateHint}</span>
+        <dl id="price-state" className="aa-strip aa-strip--sums">
+          <div title={t.prices.stateHint}>
+            <dt>{t.prices.stateLabel}</dt>
+            <dd>
+              <PriceStatePill state={priceState} t={t} />
+            </dd>
+            {isFamily && <dd className="aa-strip-say">{t.materials.familyPrice}</dd>}
           </div>
-
-          {/* ── الأسعار الجارية ── */}
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <Card title={t.prices.currentReference} className="border-gold-light/60">
-              {references.length === 0 ? (
+          <div data-tone={shownReference ? undefined : 'warn'}>
+            <dt>{t.prices.currentReference}</dt>
+            <dd>
+              {shownReference ? (
+                <PriceTag amount={shownReference.amount} unit={shownReference.unit_code} tax={shownReference.tax_mode} locale={locale} units={units} strong />
+              ) : (
                 <Pill tone="amber">{t.materials.noReference}</Pill>
-              ) : (
-                <ul className="grid gap-2">
-                  {references.map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span>
-                        <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} strong />
-                        <PriceCardLine p={p} units={allUnits} locale={locale} t={t} />
-                      </span>
-                      <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                        <PriceStatePill state={priceRowState(p, today)} t={t} />
-                        {govName(p.governorate_code)} · {formatDate(p.decided_at)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               )}
-            </Card>
-            <Card title={t.materials.indicativePrice}>
-              {indicatives.length === 0 ? (
-                <span className="text-sm text-faint">—</span>
-              ) : (
-                <ul className="grid gap-2">
-                  {indicatives.map((p) => (
-                    <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span>
-                        <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
-                        {(p.amount_min !== null || p.amount_max !== null) && (
-                          <span className="num ms-2 text-xs text-muted">
-                            {ltr(`${p.amount_min !== null ? formatNumber(p.amount_min, 3) : '…'} – ${p.amount_max !== null ? formatNumber(p.amount_max, 3) : '…'}`)}
-                          </span>
-                        )}
-                        <PriceCardLine p={p} units={allUnits} locale={locale} t={t} />
-                      </span>
-                      <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                        <PriceStatePill state={priceRowState(p, today)} t={t} />
-                        {govName(p.governorate_code)} · {nameOf(locale, p.price_sources)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
+            </dd>
+            {shownReference && <dd className="aa-strip-say">{govName(shownReference.governorate_code)}</dd>}
           </div>
+          <div>
+            <dt>{t.materials.indicativePrice}</dt>
+            <dd>
+              {shownIndicative ? (
+                <PriceTag amount={shownIndicative.amount} unit={shownIndicative.unit_code} tax={shownIndicative.tax_mode} locale={locale} units={units} />
+              ) : (
+                <span className="text-faint">—</span>
+              )}
+            </dd>
+            {canRecordIndicative && (
+              <dd className="mt-1">
+                <Btn sheet={INDICATIVE_SHEET} kind="line" size="sm">
+                  {t.prices.recordIndicative}
+                </Btn>
+              </dd>
+            )}
+          </div>
+        </dl>
+      )}
 
-          {/* ── تسجيل سعر ── */}
-          {status === 'validated' && (has('prices.manage') || has('prices.reference')) && (
-            <div className="mt-4 grid gap-4">
-              {has('prices.manage') && (
-                <details className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-                  <summary className="display cursor-pointer text-base font-bold text-brand">{t.prices.recordIndicative}</summary>
-                  <p className="mt-1 mb-4 text-xs leading-6 text-muted">{t.prices.recordIndicativeHint}</p>
-                  <form action={recordIndicativeAction} className="grid gap-3">
-                    <input type="hidden" name="locale" value={locale} />
-                    <input type="hidden" name="material_id" value={id} />
-                    <PriceFields locale={locale} t={t} units={priceUnits} governorates={governorates} sources={sources} defaultUnit={material.unit_code} idPrefix="ind" withRange withTransport withValidTo withCard allUnits={allUnits} />
-                    <div>
-                      <button type="submit" className={btnPrimary}>
-                        {t.common.save}
-                      </button>
-                    </div>
-                  </form>
-                </details>
-              )}
-              {has('prices.reference') && (
-                <details className="rounded-xl border border-gold-light/60 bg-surface p-4 sm:p-5">
-                  <summary className="display cursor-pointer text-base font-bold text-brand">{t.prices.setReference}</summary>
-                  <p className="mt-1 mb-4 text-xs leading-6 text-muted">{t.prices.setReferenceHint}</p>
-                  <form action={setReferenceAction} className="grid gap-3">
-                    <input type="hidden" name="locale" value={locale} />
-                    <input type="hidden" name="material_id" value={id} />
-                    <PriceFields locale={locale} t={t} units={priceUnits} governorates={governorates} sources={sources} defaultUnit={material.unit_code} idPrefix="ref" withTransport withValidTo withCard allUnits={allUnits} />
-                    <div>
-                      <button type="submit" className={btnGold}>
-                        {t.prices.setReference}
-                      </button>
-                    </div>
-                  </form>
-                </details>
-              )}
+      <div className="ak-folds aa-folds aa-folds--grid aa-in-folds">
+        {isFamily && (
+          <details id="material-references" className="ak-fold">
+            <summary>
+              {t.materials.referencesTitle}
+              {count(familyReferences.length)}
+            </summary>
+            <div>
+              <FamilyReferences
+                locale={locale}
+                t={t}
+                familyId={id}
+                familyRef={material.ref as string}
+                familyUnit={material.unit_code as string}
+                rows={familyReferences}
+                units={units}
+                canManage={canManage}
+                canSeePrices={has('prices.read')}
+              />
             </div>
-          )}
+          </details>
+        )}
+        <details id="material-card" className="ak-fold">
+          <summary>{t.materials.identity}</summary>
+          <div>
+            <MaterialForm locale={locale} t={t} categories={categories} units={units} values={material} readOnly={!canManage} />
+          </div>
+        </details>
+        <details id="material-photos" className="ak-fold">
+          <summary>
+            {t.materials.photos}
+            {count(photos.length)}
+          </summary>
+          <div>
+            <MaterialPhotos locale={locale} t={t} materialId={id} canManage={canManage} photos={photos} />
+          </div>
+        </details>
+        <details id="material-specs" className="ak-fold">
+          <summary>
+            {t.materials.specs}
+            {count(specs.length)}
+          </summary>
+          <div>
+            <MaterialSpecs locale={locale} t={t} materialId={id} canManage={canManage} specs={specs} />
+          </div>
+        </details>
+        <details id="material-documents" className="ak-fold">
+          <summary>
+            {t.materials.documents}
+            {count(documents.length)}
+          </summary>
+          <div>
+            <MaterialDocuments locale={locale} t={t} materialId={id} canManage={canManage} documents={documents} />
+          </div>
+        </details>
+        <details id="material-units" className="ak-fold">
+          <summary>
+            {t.materials.conversions}
+            {count(ownConversions.length)}
+          </summary>
+          <div>
+            <MaterialConversions
+              locale={locale}
+              t={t}
+              materialId={id}
+              canManage={has('catalog.structure')}
+              conversions={ownConversions}
+              units={allUnits}
+              materialUnit={material.unit_code}
+              back={here}
+            />
+          </div>
+        </details>
+        {has('suppliers.read') && (
+          <details id="material-suppliers" className="ak-fold">
+            <summary>
+              {t.materials.associatedSuppliers}
+              {count(sellers.length)}
+            </summary>
+            <div>
+              <MaterialSuppliers locale={locale} t={t} sellers={sellers} governorateName={govName} />
+            </div>
+          </details>
+        )}
 
-          {/* ── عروض المزوّدين: مقارنة لا ترتيب ── */}
-          <Card title={t.prices.offersTitle} hint={t.prices.offersNote} className="mt-5">
-            {offers.length === 0 ? (
-              <Empty>{t.prices.offersEmpty}</Empty>
-            ) : (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th className="ui-th">{t.prices.supplier}</th>
-                      <th className="ui-th">{t.prices.amount}</th>
-                      <th className="ui-th">{t.prices.vsReference}</th>
-                      <th className="ui-th">{t.prices.zone}</th>
-                      <th className="ui-th">{t.prices.transport}</th>
-                      <th className="ui-th">{t.portal.availability}</th>
-                      <th className="ui-th">{t.suppliers.paymentTerms}</th>
-                      <th className="ui-th">{t.common.status}</th>
-                      {(has('prices.validate') || has('prices.reference')) && <th className="ui-th">{t.common.actions}</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {offers.map((p) => {
-                      const product = p.supplier_id ? products.get(p.supplier_id) : undefined
-                      const gap = gapToReference(p, refFor(p.governorate_code))
-                      return (
-                        <tr key={p.id}>
-                          <td className="ui-td">
-                            {p.supplier_id ? (
-                              <Link href={`/${locale}/admin/fournisseurs/${p.supplier_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                                {p.suppliers?.company_name ?? '—'}
-                              </Link>
-                            ) : (
-                              '—'
-                            )}
-                          </td>
-                          <td className="ui-td">
-                            <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
-                          </td>
-                          <td className={`${tdCls} num`}>
-                            {gap === null ? <span className="text-faint">—</span> : ltr(`${gap > 0 ? '+' : ''}${String(gap).replace('.', ',')} %`)}
-                          </td>
-                          <td className={`${tdCls} text-muted`}>{govName(p.governorate_code)}</td>
-                          <td className={`${tdCls} min-w-48 text-muted`}>
+        {canPrices && (
+          <>
+            {/* ── الأسعار الجارية: كلّ مرجع وكلّ سعر استرشادي، بولايتو ── */}
+            <details id="material-prices" className="ak-fold">
+              <summary>
+                {t.prices.currentReference} · {t.materials.indicativePrice}
+                {count(references.length + indicatives.length)}
+              </summary>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Card title={t.prices.currentReference}>
+                  {references.length === 0 ? (
+                    <Pill tone="amber">{t.materials.noReference}</Pill>
+                  ) : (
+                    <ul className="grid gap-2">
+                      {references.map((p) => (
+                        <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span>
+                            <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} strong />
                             <PriceCardLine p={p} units={allUnits} locale={locale} t={t} />
-                          </td>
-                          <td className={`${tdCls} text-muted`}>
-                            {product ? (
-                              <>
-                                {(t.prices.availability as Record<string, string>)[product.availability] ?? product.availability}
-                                {product.lead_time_days !== null && (
-                                  <span className="num block text-xs">
-                                    {formatNumber(product.lead_time_days)} {t.prices.days}
+                          </span>
+                          <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                            <PriceStatePill state={priceRowState(p, today)} t={t} />
+                            {govName(p.governorate_code)} · {formatDate(p.decided_at)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+                <Card title={t.materials.indicativePrice}>
+                  {indicatives.length === 0 ? (
+                    <span className="text-sm text-faint">—</span>
+                  ) : (
+                    <ul className="grid gap-2">
+                      {indicatives.map((p) => (
+                        <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-2">
+                          <span>
+                            <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
+                            {(p.amount_min !== null || p.amount_max !== null) && (
+                              <span className="num ms-2 text-xs text-muted">
+                                {ltr(`${p.amount_min !== null ? formatNumber(p.amount_min, 3) : '…'} – ${p.amount_max !== null ? formatNumber(p.amount_max, 3) : '…'}`)}
+                              </span>
+                            )}
+                            <PriceCardLine p={p} units={allUnits} locale={locale} t={t} />
+                          </span>
+                          <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                            <PriceStatePill state={priceRowState(p, today)} t={t} />
+                            {govName(p.governorate_code)} · {nameOf(locale, p.price_sources)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
+              </div>
+            </details>
+            <details id="material-offers" className="ak-fold">
+              <summary>
+                {t.prices.offersTitle}
+                {count(offers.length)}
+              </summary>
+              <div>
+                {/* ── عروض المزوّدين: مقارنة لا ترتيب ── */}
+                <Card title={t.prices.offersTitle} hint={t.prices.offersNote} className="aa-fold-card">
+                  {offers.length === 0 ? (
+                    <Empty>{t.prices.offersEmpty}</Empty>
+                  ) : (
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th className="ui-th">{t.prices.supplier}</th>
+                            <th className="ui-th">{t.prices.amount}</th>
+                            <th className="ui-th">{t.prices.vsReference}</th>
+                            <th className="ui-th">{t.prices.zone}</th>
+                            <th className="ui-th">{t.prices.transport}</th>
+                            <th className="ui-th">{t.portal.availability}</th>
+                            <th className="ui-th">{t.suppliers.paymentTerms}</th>
+                            <th className="ui-th">{t.common.status}</th>
+                            {(has('prices.validate') || has('prices.reference')) && <th className="ui-th">{t.common.actions}</th>}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {offers.map((p) => {
+                            const product = p.supplier_id ? products.get(p.supplier_id) : undefined
+                            const gap = gapToReference(p, refFor(p.governorate_code))
+                            return (
+                              <tr key={p.id}>
+                                <td className="ui-td">
+                                  {p.supplier_id ? (
+                                    <Link href={`/${locale}/admin/fournisseurs/${p.supplier_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                                      {p.suppliers?.company_name ?? '—'}
+                                    </Link>
+                                  ) : (
+                                    '—'
+                                  )}
+                                </td>
+                                <td className="ui-td">
+                                  <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
+                                </td>
+                                <td className={`${tdCls} num`}>
+                                  {gap === null ? <span className="text-faint">—</span> : ltr(`${gap > 0 ? '+' : ''}${String(gap).replace('.', ',')} %`)}
+                                </td>
+                                <td className={`${tdCls} text-muted`}>{govName(p.governorate_code)}</td>
+                                <td className={`${tdCls} min-w-48 text-muted`}>
+                                  <PriceCardLine p={p} units={allUnits} locale={locale} t={t} />
+                                </td>
+                                <td className={`${tdCls} text-muted`}>
+                                  {product ? (
+                                    <>
+                                      {(t.prices.availability as Record<string, string>)[product.availability] ?? product.availability}
+                                      {product.lead_time_days !== null && (
+                                        <span className="num block text-xs">
+                                          {formatNumber(product.lead_time_days)} {t.prices.days}
+                                        </span>
+                                      )}
+                                    </>
+                                  ) : (
+                                    '—'
+                                  )}
+                                </td>
+                                <td className={`${tdCls} text-muted`}>{p.suppliers?.payment_terms ?? '—'}</td>
+                                <td className="ui-td">
+                                  <PriceStatePill state={priceRowState(p, today)} t={t} />
+                                </td>
+                                {(has('prices.validate') || has('prices.reference')) && (
+                                  <td className="ui-td">
+                                    {isDecidable(p) ? (has('prices.validate') && (
+                                      <form action={decidePriceAction} className="grid min-w-52 gap-2">
+                                        <input type="hidden" name="locale" value={locale} />
+                                        <input type="hidden" name="price_id" value={p.id} />
+                                        <input type="hidden" name="back" value={here} />
+                                        <input name="note" aria-label={t.prices.decisionNote} placeholder={t.prices.decisionNote} className="ui-input" />
+                                        <div className="flex gap-2">
+                                          <button type="submit" name="decision" value="validate" className={`${btnPrimary} ${btnSmall}`}>
+                                            {t.prices.validate}
+                                          </button>
+                                          <button type="submit" name="decision" value="refuse" className={`${btnDanger} ${btnSmall}`}>
+                                            {t.prices.refuse}
+                                          </button>
+                                        </div>
+                                      </form>
+                                    )) : (
+                                      status === 'validated' && has('prices.reference') && (
+                                        <form action={setReferenceAction}>
+                                          <input type="hidden" name="locale" value={locale} />
+                                          <input type="hidden" name="material_id" value={id} />
+                                          <input type="hidden" name="derived_from" value={p.id} />
+                                          <button type="submit" className={`${btnGold} ${btnSmall}`}>
+                                            {t.prices.adoptAsReference}
+                                          </button>
+                                        </form>
+                                      )
+                                    )}
+                                  </td>
+                                )}
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Card>
+
+              </div>
+            </details>
+            <details id="material-history" className="ak-fold">
+              <summary>
+                {t.prices.historyTitle}
+                {count(prices.length)}
+              </summary>
+              <div>
+                {/* ── التاريخ: لا يُمحى منه شيء ── */}
+                <Card title={t.prices.historyTitle} hint={t.prices.historyNote} className="aa-fold-card">
+                  {prices.length === 0 ? (
+                    <Empty>{t.prices.historyEmpty}</Empty>
+                  ) : (
+                    <div className="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th className="ui-th">{t.common.date}</th>
+                            <th className="ui-th">{t.prices.amount}</th>
+                            <th className="ui-th">{t.prices.source}</th>
+                            <th className="ui-th">{t.prices.zone}</th>
+                            <th className="ui-th">{t.common.status}</th>
+                            <th className="ui-th">{t.common.note}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {prices.map((p) => (
+                            <tr key={p.id} className={p.status === 'superseded' || p.status === 'refused' ? 'text-muted' : ''}>
+                              <td className={`${tdCls} text-xs`}>{formatDate(p.proposed_at)}</td>
+                              <td className="ui-td">
+                                <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
+                              </td>
+                              <td className="ui-td">
+                                <span className="flex flex-wrap items-center gap-1.5">
+                                  <PriceTypePill type={p.price_type} t={t} />
+                                  <span className="text-xs text-muted">{p.suppliers?.company_name ?? nameOf(locale, p.price_sources)}</span>
+                                </span>
+                              </td>
+                              <td className={`${tdCls} text-muted`}>{govName(p.governorate_code)}</td>
+                              <td className="ui-td">
+                                <span className="flex flex-wrap items-center gap-1.5">
+                                  <PriceStatusPill status={p.status} t={t} />
+                                  {p.is_reference && <Pill tone="gold">{t.prices.reference}</Pill>}
+                                </span>
+                                {p.decider && (
+                                  <span className="mt-0.5 block text-xs text-faint">
+                                    {t.common.by} {p.decider.full_name}
                                   </span>
                                 )}
-                              </>
-                            ) : (
-                              '—'
-                            )}
-                          </td>
-                          <td className={`${tdCls} text-muted`}>{p.suppliers?.payment_terms ?? '—'}</td>
-                          <td className="ui-td">
-                            <PriceStatePill state={priceRowState(p, today)} t={t} />
-                          </td>
-                          {(has('prices.validate') || has('prices.reference')) && (
-                            <td className="ui-td">
-                              {isDecidable(p) ? (has('prices.validate') && (
-                                <form action={decidePriceAction} className="grid min-w-52 gap-2">
-                                  <input type="hidden" name="locale" value={locale} />
-                                  <input type="hidden" name="price_id" value={p.id} />
-                                  <input type="hidden" name="back" value={here} />
-                                  <input name="note" aria-label={t.prices.decisionNote} placeholder={t.prices.decisionNote} className="ui-input" />
-                                  <div className="flex gap-2">
-                                    <button type="submit" name="decision" value="validate" className={`${btnPrimary} ${btnSmall}`}>
-                                      {t.prices.validate}
-                                    </button>
-                                    <button type="submit" name="decision" value="refuse" className={`${btnDanger} ${btnSmall}`}>
-                                      {t.prices.refuse}
-                                    </button>
-                                  </div>
-                                </form>
-                              )) : (
-                                status === 'validated' && has('prices.reference') && (
-                                  <form action={setReferenceAction}>
-                                    <input type="hidden" name="locale" value={locale} />
-                                    <input type="hidden" name="material_id" value={id} />
-                                    <input type="hidden" name="derived_from" value={p.id} />
-                                    <button type="submit" className={`${btnGold} ${btnSmall}`}>
-                                      {t.prices.adoptAsReference}
-                                    </button>
-                                  </form>
-                                )
-                              )}
-                            </td>
-                          )}
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+                              </td>
+                              <td className={`${tdCls} text-xs text-muted`}>{p.decision_note ?? p.note ?? ''}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Card>
               </div>
-            )}
-          </Card>
+            </details>
+          </>
+        )}
+      </div>
 
-          {/* ── التاريخ: لا يُمحى منه شيء ── */}
-          <Card title={t.prices.historyTitle} hint={t.prices.historyNote} className="mt-5">
-            {prices.length === 0 ? (
-              <Empty>{t.prices.historyEmpty}</Empty>
-            ) : (
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th className="ui-th">{t.common.date}</th>
-                      <th className="ui-th">{t.prices.amount}</th>
-                      <th className="ui-th">{t.prices.source}</th>
-                      <th className="ui-th">{t.prices.zone}</th>
-                      <th className="ui-th">{t.common.status}</th>
-                      <th className="ui-th">{t.common.note}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {prices.map((p) => (
-                      <tr key={p.id} className={p.status === 'superseded' || p.status === 'refused' ? 'text-muted' : ''}>
-                        <td className={`${tdCls} text-xs`}>{formatDate(p.proposed_at)}</td>
-                        <td className="ui-td">
-                          <PriceTag amount={p.amount} unit={p.unit_code} tax={p.tax_mode} locale={locale} units={units} />
-                        </td>
-                        <td className="ui-td">
-                          <span className="flex flex-wrap items-center gap-1.5">
-                            <PriceTypePill type={p.price_type} t={t} />
-                            <span className="text-xs text-muted">{p.suppliers?.company_name ?? nameOf(locale, p.price_sources)}</span>
-                          </span>
-                        </td>
-                        <td className={`${tdCls} text-muted`}>{govName(p.governorate_code)}</td>
-                        <td className="ui-td">
-                          <span className="flex flex-wrap items-center gap-1.5">
-                            <PriceStatusPill status={p.status} t={t} />
-                            {p.is_reference && <Pill tone="gold">{t.prices.reference}</Pill>}
-                          </span>
-                          {p.decider && (
-                            <span className="mt-0.5 block text-xs text-faint">
-                              {t.common.by} {p.decider.full_name}
-                            </span>
-                          )}
-                        </td>
-                        <td className={`${tdCls} text-xs text-muted`}>{p.decision_note ?? p.note ?? ''}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </Card>
-        </>
+      {/* ── تسجيل سعر: في ورقة ── */}
+      {canRecordIndicative && (
+        <Sheet id={INDICATIVE_SHEET} title={t.prices.recordIndicative} kicker={name} size="wide" defaultOpen={!!sp.err} closeHref={closeHref} closeLabel={t.v4admin.close}>
+          <p className="mb-4 text-xs leading-6 text-muted">{t.prices.recordIndicativeHint}</p>
+          <form action={recordIndicativeAction} className="grid gap-3">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="material_id" value={id} />
+            <PriceFields locale={locale} t={t} units={priceUnits} governorates={governorates} sources={sources} defaultUnit={material.unit_code} idPrefix="ind" withRange withTransport withValidTo withCard allUnits={allUnits} />
+            <div>
+              <button type="submit" className={btnPrimary}>
+                {t.common.save}
+              </button>
+            </div>
+          </form>
+        </Sheet>
+      )}
+      {canSetReference && (
+        <Sheet id={REFERENCE_SHEET} title={t.prices.setReference} kicker={name} size="wide" closeHref={closeHref} closeLabel={t.v4admin.close}>
+          <p className="mb-4 text-xs leading-6 text-muted">{t.prices.setReferenceHint}</p>
+          <form action={setReferenceAction} className="grid gap-3">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="material_id" value={id} />
+            <PriceFields locale={locale} t={t} units={priceUnits} governorates={governorates} sources={sources} defaultUnit={material.unit_code} idPrefix="ref" withTransport withValidTo withCard allUnits={allUnits} />
+            <div>
+              <button type="submit" className={btnGold}>
+                {t.prices.setReference}
+              </button>
+            </div>
+          </form>
+        </Sheet>
+      )}
+      {canValidate && status === 'pending' && (
+        <Sheet id={REFUSE_SHEET} title={t.materials.refuse} kicker={name} closeHref={closeHref} closeLabel={t.v4admin.close}>
+          <form action={setMaterialStatusAction} className="grid gap-3">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={id} />
+            <input type="hidden" name="to" value="refused" />
+            <Field label={t.materials.refuseReason} hint={t.materials.refuseReasonHint} optional={proposer ? undefined : t.common.optional}>
+              <input id="refuse-note" name="note" required={!!proposer} maxLength={300} className="ui-input" />
+            </Field>
+            <div>
+              <button type="submit" className={btnDanger}>
+                {t.materials.refuse}
+              </button>
+            </div>
+          </form>
+        </Sheet>
       )}
     </>
   )
