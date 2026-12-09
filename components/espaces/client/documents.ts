@@ -1,5 +1,6 @@
 import 'server-only'
 import { citizenCanUpload } from '@/lib/citizens'
+import { getClientRequests } from '@/lib/client-space'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -112,12 +113,9 @@ export async function getDocumentBoard(citizenId: string): Promise<DocGroup[]> {
 
 /** the hub's red count, and the badge on «مشروعي»'s cards: per request id */
 export async function missingDocuments(citizenId: string): Promise<Map<string, number>> {
-  const { data: requestData } = await sb()
-    .from('housing_requests')
-    .select('id, status')
-    .eq('citizen_id', citizenId)
-    .is('deleted_at', null)
-  const open = ((requestData ?? []) as { id: string; status: string }[]).filter((r) => citizenCanUpload(r.status))
+  // speed (09/12/2026, report #1 C3): his requests from getClientRequests — the same rows (his own, not deleted), and a
+  // React cache the client layout reads on every page; this read them again
+  const open = (await getClientRequests(citizenId)).filter((r) => citizenCanUpload(r.status))
   const counts = new Map<string, number>()
   if (open.length === 0) return counts
   const { data: askData } = await sb().from('document_asks').select('request_id').in('request_id', open.map((r) => r.id)).in('status', ['open', 'refused'])
