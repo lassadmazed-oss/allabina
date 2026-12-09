@@ -99,8 +99,9 @@ describe('الصلاحية والأقفال', () => {
     // +1 (26/11/2026): «يعتمد أسوام الديفي» (estimates.prices)
     // + citizens.delete (السلّة، 29/11/2026)
     // + projects.delete (سلّة المشاريع، 30/11/2026)
+    // + suppliers.delete (سلّة الشركاء، 09/12/2026)
     // + expenses.analytics («تحليل المصاريف»، 09/12/2026)
-    expect(PERMISSIONS.length).toBe(80)
+    expect(PERMISSIONS.length).toBe(81)
     expect(read('lib/rbac.ts')).toContain("'projects.missions': 'projects.read',")
     for (const role of Object.keys(ROLE_MATRIX) as (keyof typeof ROLE_MATRIX)[]) {
       expect(ROLE_MATRIX[role].includes('projects.missions'), role).toBe(ROLE_MATRIX[role].includes('projects.file'))

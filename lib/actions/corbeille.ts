@@ -1,6 +1,6 @@
 'use server'
 
-import { revalidatePath } from '@/lib/revalidate'
+import { revalidatePath, revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -237,4 +237,134 @@ export async function purgeProjectAction(form: FormData): Promise<void> {
   revalidatePath(trash)
   revalidatePath(`/${locale}/admin/projets`)
   redirect(`${trash}?${new URLSearchParams({ ok: 'project_purged', ref: done.ref }).toString()}`)
+}
+
+// ───────────────────────────────────────────────── الشركاء (09/12/2026)
+
+/**
+ * سلّة الشركاء (Saif، 09/12/2026: «نحب accès باش نفسخ الشركاء … فما حوايج دي تيست … عطينا … باش نفسخو لي كونت»). لمن عندو
+ * suppliers.delete برك. نفس الطريقة متاع الحرفاء والمشاريع: «حطّ في السلّة» (يتخبّى، يرجع بـ«رجّع») ثمّ «امسح نهائيًا».
+ * يخدمو على برشا شركاء في مرّة (الخانات المعلّمة)، ولّا على واحد (من ملفّو).
+ */
+const PARTNER_PICK = (locale: string) => `/${locale}/admin/fournisseurs/supprimer`
+
+function partnerIds(form: FormData): string[] {
+  const raw = form.getAll('ids').flatMap((v) => String(v).split(','))
+  return [...new Set(raw.map((x) => x.trim()).filter(isUuid))].slice(0, 200)
+}
+
+function revalidatePartners(locale: string): void {
+  revalidatePath(`/${locale}/admin/fournisseurs`)
+  revalidatePath(TRASH(locale))
+  // الموقع العمومي (الشركاء، الكاتالوج، صفحة الشركة) يتبدّل
+  revalidatePublic()
+}
+
+export async function trashPartnersAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.delete')
+  const ids = partnerIds(form)
+  if (ids.length === 0) redirect(withFlash(PARTNER_PICK(locale), 'err', 'partners_none'))
+  const refs: string[] = []
+  for (const id of ids) {
+    const { data, error } = await sb().rpc('trash_supplier', { p_supplier: id, p_actor: actor.userId })
+    if (error) continue
+    refs.push(data as string)
+    await audit(actor, 'supplier.trash', 'supplier', id, { after: { ref: data as string } })
+  }
+  if (refs.length === 0) redirect(withFlash(PARTNER_PICK(locale), 'err', 'generic'))
+  revalidatePartners(locale)
+  redirect(withFlash(TRASH(locale), 'ok', 'partners_trashed'))
+}
+
+export async function restorePartnersAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.delete')
+  const ids = partnerIds(form)
+  if (ids.length === 0) redirect(withFlash(TRASH(locale), 'err', 'partners_none'))
+  let done = 0
+  for (const id of ids) {
+    const { data, error } = await sb().rpc('restore_supplier', { p_supplier: id })
+    if (error) continue
+    done++
+    await audit(actor, 'supplier.restore', 'supplier', id, { after: { ref: data as string } })
+  }
+  revalidatePartners(locale)
+  // واحد من ملفّو ← يرجع لملفّو؛ برشا ← «المحذوفات»
+  if (done === 1 && ids.length === 1) redirect(withFlash(`/${locale}/admin/fournisseurs/${ids[0]}`, 'ok', 'restored'))
+  redirect(withFlash(TRASH(locale), done ? 'ok' : 'err', done ? 'partners_restored' : 'generic'))
+}
+
+type PartnerPurgeResult = {
+  ref: string
+  name: string
+  user_id: string | null
+  counts: Record<string, number>
+  photos: string[]
+  documents: string[]
+}
+
+/**
+ * حساب الدخول بعد المسح: حساب شريك برك (kind = supplier، ما عندو حتّى دور غير «fournisseur»، وما عندوش شركة أخرى) ←
+ * يتسكّر ويتبدّل إيميلو (نفس الإيميل ينجم يتسجّل من جديد). حساب عادي ولّا حساب فريق ← يقعد، ويتنحّى منو دور الشريك.
+ */
+async function closePartnerAccount(userId: string): Promise<'closed' | 'kept'> {
+  const [{ data: user }, { data: roles }, { data: other }] = await Promise.all([
+    sb().from('users').select('id, kind').eq('id', userId).maybeSingle(),
+    sb().from('user_roles').select('role_id, roles!inner(code)').eq('user_id', userId),
+    sb().from('suppliers').select('id').eq('user_id', userId).limit(1),
+  ])
+  if ((other ?? []).length > 0) return 'kept'
+  const codes = ((roles ?? []) as unknown as { role_id: string; roles: { code: string } }[]).map((r) => r.roles.code)
+  if (user?.kind === 'supplier' && codes.every((c) => c === 'fournisseur')) {
+    const free = `deleted-${userId}@partenaire.labina.invalid`
+    await sb().auth.admin.updateUserById(userId, { email: free, ban_duration: '876000h' }).catch(() => undefined)
+    await sb().from('users').update({ status: 'suspended', full_name: 'حساب محذوف', email: free, phone: null }).eq('id', userId)
+    return 'closed'
+  }
+  const partnerRole = ((roles ?? []) as unknown as { role_id: string; roles: { code: string } }[]).find((r) => r.roles.code === 'fournisseur')
+  if (partnerRole) await sb().from('user_roles').delete().eq('user_id', userId).eq('role_id', partnerRole.role_id)
+  return 'kept'
+}
+
+/** «امسح نهائيًا» — من السلّة برك، بعد الشاشة اللي فيها كلّ اللي باش يتمسح. المربوطين بديفي ولّا مشروع يقعدو. */
+export async function purgePartnersAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.delete')
+  const ids = partnerIds(form)
+  const trash = TRASH(locale)
+  if (ids.length === 0) redirect(withFlash(trash, 'err', 'partners_none'))
+  if (str(form, 'confirm') !== 'yes') redirect(withFlash(`${trash}/partenaires?ids=${ids.join(',')}`, 'err', 'purge_confirm'))
+
+  const purged: string[] = []
+  const blocked: string[] = []
+  let closed = 0
+  for (const id of ids) {
+    const { data, error } = await sb().rpc('purge_supplier', { p_supplier: id, p_actor: actor.userId })
+    if (error || !data) {
+      if (error?.message.includes('tied')) {
+        const { data: s } = await sb().from('suppliers').select('ref').eq('id', id).maybeSingle()
+        if (s) blocked.push(s.ref as string)
+      }
+      continue
+    }
+    const done = data as PartnerPurgeResult
+    purged.push(done.ref)
+    // الملفّات من التخزين (موش حاجة تمنع: الملفّ اللي ما تمسحش يقعد بلا رابط)
+    await Promise.all([
+      ...done.photos.map((p) => removeStored('partner', p).catch(() => undefined)),
+      ...done.documents.map((p) => removeStored('document', p).catch(() => undefined)),
+    ])
+    const account = done.user_id ? await closePartnerAccount(done.user_id) : 'none'
+    if (account === 'closed') closed++
+    await audit(actor, 'supplier.purge', 'supplier', id, {
+      after: { ref: done.ref, name: done.name, ...done.counts, files: done.photos.length + done.documents.length, account },
+    })
+  }
+  revalidatePartners(locale)
+  const report = new URLSearchParams({ ok: 'partners_purged' })
+  if (purged.length) report.set('del', purged.join(' '))
+  if (blocked.length) report.set('kept', blocked.join(' '))
+  if (closed) report.set('closed', String(closed))
+  redirect(`${trash}?${report.toString()}`)
 }
