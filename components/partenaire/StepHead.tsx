@@ -1,6 +1,7 @@
 import Link from 'next/link'
+import { DoorHead } from '@/components/espaces/kit'
 import { PageSteps } from '@/components/partenaire/PartnerParts'
-import { Pill, btnGhost, btnSmall } from '@/components/ui'
+import { Pill } from '@/components/ui'
 import type { PageStepNo } from '@/lib/esp-partenaire'
 import type { EspPartenaire } from '@/lib/i18n/esp-partenaire'
 import { fill } from '@/lib/lbina-text'
@@ -28,22 +29,23 @@ export default function StepHead({
 }) {
   return (
     <>
-      <header className="page-head mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <span className="page-brick mb-3 block h-[9px] w-4 rounded-[2px] bg-gold-light" aria-hidden="true" />
-          <p className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
-            <span id="step-of">{fill(d.stepOf, { n: String(current) })}</span>
+      {/* compact (manager 09/12/2026): the space's one-row head; the step, the page's state and the lede on one line */}
+      <DoorHead
+        title={d.title}
+        lead={
+          <>
+            <span id="step-of">{fill(d.stepOf, { n: String(current) })}</span>{' '}
             <span id="page-state">
               <Pill tone={state.tone}>{state.label}</Pill>
-            </span>
-          </p>
-          <h1 className="display mt-1 text-2xl font-bold text-ink">{d.title}</h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-muted">{lede}</p>
-        </div>
-        <Link id="view-public" href={publicHref} target="_blank" rel="opener" className={`${btnGhost} ${btnSmall}`}>
-          {d.viewPublic} <span aria-hidden="true">↗</span>
+            </span>{' '}
+            {lede}
+          </>
+        }
+      >
+        <Link id="view-public" href={publicHref} target="_blank" rel="opener" title={d.viewPublic} className="es-btn es-btn-line es-btn-sm">
+          <span className="cs-label">{d.viewPublic}</span> <span aria-hidden="true">↗</span>
         </Link>
-      </header>
+      </DoorHead>
       <PageSteps base={base} current={current} done={done} d={d} />
     </>
   )

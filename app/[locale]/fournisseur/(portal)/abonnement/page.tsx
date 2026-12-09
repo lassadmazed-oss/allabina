@@ -14,8 +14,9 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { fill } from '@/lib/lbina-text'
 import { isPaymentPref } from '@/lib/partner-page'
-import { getInvoices, getPackSettings, getPacks, getRenewalState, getRequestedPayments, type PackInvoice } from '@/lib/partner-queries'
+import { getInvoices, getPackSettings, getPacks, getRenewalState, getRequestedPayments, getSubscriptions, type PackInvoice } from '@/lib/partner-queries'
 import { isPeriod, packFits, periodPrice } from '@/lib/partners'
+import { todayIso } from '@/lib/form'
 import { withholdingOf } from '@/lib/retenue'
 import { SITE_URL } from '@/lib/seo'
 import { sb } from '@/lib/supabase'
@@ -43,7 +44,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
   const session = await requireSupplier(locale)
   const portal = `/${locale}/fournisseur`
 
-  const [st, allPacks, invoices, settings, renewal, payments, { data: supplier }, { data: joined }] = await Promise.all([
+  const [st, allPacks, invoices, settings, renewal, payments, { data: supplier }, { data: joined }, subscriptions] = await Promise.all([
     getPartnerState(session.supplierId, portal),
     getPacks(),
     getInvoices({ supplierId: session.supplierId }),
@@ -52,6 +53,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
     getRequestedPayments(session.supplierId),
     sb().from('suppliers').select('requested_pack, requested_period, pack_requested_at').eq('id', session.supplierId).maybeSingle(),
     sb().from('suppliers').select('ref, company_name, status, created_at').eq('referred_by', session.supplierId).order('created_at', { ascending: false }).limit(50),
+    getSubscriptions(session.supplierId),
   ])
   // الخصم من المورد والصافي (04/12/2026، «زيد الخصم والصافي في فضاء الشريك زادة»): بنفس حساب الفاتورة
   const rsOf = (i: PackInvoice) => (i.status === 'cancelled' ? null : withholdingOf(i.amount_ttc, settings.withholding_rate, settings.withholding_threshold))
@@ -60,14 +62,20 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
   const packName = (code: string) => nameOf(locale, allPacks.find((x) => x.code === code)) || code
 
   const running = st.pack
+  // a pack paid for that starts later (a renewal, or one approved before 09/12/2026): «Premium à partir du 09/01/2027»
+  const today = todayIso()
+  const next = subscriptions.filter((x) => x.status === 'active' && x.starts_on > today).sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0] ?? null
   const runningRow = st.packRow
   const paid = !!running && !running.is_free
   // «ترقية للباك المميّز» برك كي يكون فما باك أغلى يناسب مهنتو؛ اللي عندو الأعلى يقرا «بدّل الباك»
+  // a dearer pack already paid for and waiting (09/12/2026) counts: on the top pack, «change» instead of «upgrade»
+  const nextRow = next ? (allPacks.find((x) => x.code === next.pack_code) ?? null) : null
+  const highest = nextRow && runningRow && (nextRow.price_on_request || nextRow.monthly_price > runningRow.monthly_price) ? nextRow : runningRow
   const canUpgrade =
     paid &&
-    !!runningRow &&
-    !runningRow.price_on_request &&
-    allPacks.some((x) => x.code !== runningRow.code && !x.is_free && packFits(x, st.trade) && (x.price_on_request || x.monthly_price > runningRow.monthly_price))
+    !!highest &&
+    !highest.price_on_request &&
+    allPacks.some((x) => x.code !== highest.code && !x.is_free && packFits(x, st.trade) && (x.price_on_request || x.monthly_price > highest.monthly_price))
   const requested = allPacks.find((x) => x.code === supplier?.requested_pack && !x.is_free) ?? null
   const requestedPeriod = isPeriod(supplier?.requested_period as string | null) ? (supplier?.requested_period as 'month' | 'year') : null
   const requestedPayment = payments.get(session.supplierId)
@@ -78,7 +86,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
   const used =
     st.space === 'supplier'
       ? st.itemsMax === null
-        ? fill(e.usedItemsFree, { x: formatNumber(st.items) })
+        ? fill(e.usedItems, { x: formatNumber(st.items), y: '∞' })
         : fill(e.usedItems, { x: formatNumber(st.items), y: formatNumber(st.itemsMax) })
       : st.space === 'architect'
         ? st.trade === 'architecte'
@@ -171,19 +179,30 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
                 )}
                 <span id="pack-photos">{photos}</span>
               </p>
+              {next && (
+                <p id="pack-next" className="mt-1 text-sm font-semibold text-gold-light">
+                  {fill(e.next, { pack: packName(next.pack_code), date: formatDate(next.starts_on) })}
+                </p>
+              )}
             </>
           ) : (
             <>
               <h2 id="my-pack" className="display mt-2 text-xl font-bold">
                 {e.none}
               </h2>
-              <p className="mt-1 text-xs leading-6 text-white/75">{e.noneHint}</p>
+              {next ? (
+                <p id="pack-next" className="mt-1 text-sm font-semibold text-gold-light">
+                  {fill(e.next, { pack: packName(next.pack_code), date: formatDate(next.starts_on) })}
+                </p>
+              ) : (
+                <p className="mt-1 text-xs leading-6 text-white/75">{e.noneHint}</p>
+              )}
             </>
           )}
         </div>
         <div className="flex flex-wrap gap-2">
           <Link id="pack-upgrade" href={`${portal}/abonnement/packs`} className={btnGold}>
-            {paid ? (canUpgrade ? e.upgrade : e.change) : e.choose} <span aria-hidden="true">←</span>
+            {paid ? (canUpgrade ? e.upgrade : e.change) : e.choose} <span aria-hidden="true">{locale === 'ar' ? '←' : '→'}</span>
           </Link>
           {requested && (
             <Link id="proforma-link" href={`${portal}/abonnement/proforma`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-4 font-display text-sm font-medium text-white transition hover:bg-white/10">
@@ -251,6 +270,35 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
           {invoices.length === 0 ? (
             <Empty>{p.noInvoices}</Empty>
           ) : (
+            <>
+            {/* a phone or a tablet (manager 09/12/2026, the owner: «the table scrolls sideways, the amount in words 5 lines
+                tall»): one row per invoice, ref + pack + amount + state + «Imprimer»; the words are on the invoice itself.
+                The full table (HT, VAT, withholding, net, in words) from 1280px (company-space.css, #my-invoice-rows) */}
+            <ul id="my-invoice-rows" className="cs-inv-rows">
+              {invoices.map((i) => {
+                const rs = rsOf(i)
+                const due = i.status === 'cancelled' || !rs ? i.amount_ttc : rs.net
+                return (
+                  <li key={i.id} className={i.status === 'cancelled' ? 'is-off' : undefined}>
+                    <span className="cs-inv-what">
+                      <b className="num">{ltr(i.ref)}</b>
+                      <small>
+                        {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr} · <span className="num">{formatQuantity(i.months)}</span> {p.monthsUnit} ·{' '}
+                        <span className="num">{formatDate(i.issued_on)}</span>
+                      </small>
+                    </span>
+                    <span className="cs-inv-due">
+                      <b className="num">{formatMoney(due, locale)}</b>
+                      {rs && i.status !== 'cancelled' && <small>{p.netToPay}</small>}
+                    </span>
+                    <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
+                    <Link href={`/${locale}/fournisseur/abonnement/facture/${i.id}`} className={`${btnGhost} ${btnSmall}`}>
+                      {p.print}
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
             <div className="table-wrap">
               <table id="my-invoices">
                 <thead>
@@ -326,6 +374,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
                 </tbody>
               </table>
             </div>
+            </>
           )}
           {anyWithholding && <p id="my-invoices-withholding" className="mt-3 text-xs leading-6 text-muted">{p.withholdingPartnerNote}</p>}
           {/* «كشف حسابي» (04/12/2026): فواتيرو إلى غاية نهار، بالأداء والخصم والصافي، ويتطبع */}

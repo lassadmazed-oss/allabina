@@ -3,7 +3,7 @@
 import AmountWords from '@/components/AmountWords'
 import { useState } from 'react'
 import { btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
 import { quoteSubscription } from '@/lib/partners'
 
@@ -24,6 +24,8 @@ type Words = {
   approve: string
   dismiss: string
   dismissReason: string
+  /** «{old} stops on {date}; the new pack starts the same day» (09/12/2026) */
+  replaces?: string
 }
 
 /** المدد المعروضة: باكٌ يتباع بالعام فقط = سنين كاملة */
@@ -45,6 +47,7 @@ export default function ApproveRequestForm({
   launch,
   annualRate,
   branches,
+  running = null,
   w,
 }: {
   approve: (form: FormData) => Promise<void>
@@ -52,7 +55,10 @@ export default function ApproveRequestForm({
   locale: Locale
   supplierId: string
   packs: ApprovePack[]
-  defaults: { pack: string; start: string; months: number }
+  /** `startFor`: the start proposed for each pack (09/12/2026): today for an upgrade, else the running pack's end */
+  defaults: { pack: string; start: string; months: number; startFor?: Record<string, string> }
+  /** the pack running today: another pack starting before its end replaces it that day (lib/actions/partners.ts, makeRoom) */
+  running?: { code: string; name: string; endsOn: string } | null
   vatRate: number
   /** عرض الانطلاق إذا يخصّو (أوّل اشتراك، والأماكن ما وفاتش) */
   launch: { rate: number; months: number } | null
@@ -62,6 +68,9 @@ export default function ApproveRequestForm({
   w: Words
 }) {
   const [code, setCode] = useState(packs.some((x) => x.code === defaults.pack) ? defaults.pack : (packs[0]?.code ?? ''))
+  const startOf = (c: string) => defaults.startFor?.[c] ?? defaults.start
+  const [start, setStart] = useState(() => startOf(code))
+  const replaces = !!running && !!start && code !== running.code && start < running.endsOn
   const [months, setMonths] = useState(defaults.months)
   const pack = packs.find((x) => x.code === code)
   const options: readonly number[] = pack && !pack.sellsMonthly ? YEARS : MONTHS
@@ -79,7 +88,15 @@ export default function ApproveRequestForm({
         <div className="grid gap-3 @md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)]">
           <label className="grid gap-1.5 text-sm font-medium text-ink">
             {w.pack}
-            <select name="pack_code" value={code} onChange={(e) => setCode(e.target.value)} className="ui-input">
+            <select
+              name="pack_code"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value)
+                setStart(startOf(e.target.value))
+              }}
+              className="ui-input"
+            >
               {packs.map((x) => (
                 <option key={x.code} value={x.code}>
                   {x.name}
@@ -89,7 +106,7 @@ export default function ApproveRequestForm({
           </label>
           <label className="grid gap-1.5 text-sm font-medium text-ink">
             {w.startsOn}
-            <input name="starts_on" type="date" dir="ltr" required defaultValue={defaults.start} className="ui-input" />
+            <input name="starts_on" type="date" dir="ltr" required value={start} onChange={(e) => setStart(e.target.value)} className="ui-input" />
           </label>
           <label className="grid gap-1.5 text-sm font-medium text-ink">
             {w.months}
@@ -102,6 +119,12 @@ export default function ApproveRequestForm({
             </select>
           </label>
         </div>
+
+        {replaces && running && w.replaces && (
+          <p id="approve-replaces" className="text-xs font-semibold leading-5 text-ink-soft" aria-live="polite">
+            {w.replaces.replace('{old}', running.name).replace('{date}', formatDate(start))}
+          </p>
+        )}
 
         {pack && quote && (
           <div className="rounded-lg bg-canvas px-3 py-2.5 text-sm" aria-live="polite">

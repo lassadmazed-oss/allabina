@@ -1,12 +1,12 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
-import { addPartnerFollowupAction, cancelSubscriptionAction, setPartnerTradeAction, subscribePartnerAction } from '@/lib/actions/partners'
+import { addPartnerFollowupAction, cancelSubscriptionAction, setPartnerTradeAction, startSubscriptionNowAction, subscribePartnerAction } from '@/lib/actions/partners'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { getBranchCounts, getFollowups, getInvoices, getLaunchOffer, getPackSettings, getPacks, getSubscriptions } from '@/lib/partner-queries'
-import { SUBSCRIPTION_MONTHS, TRADES, extraBranches, isPeriod, isRunning, launchLeft, launchOpen, packFits, partnerSlug, periodMonths, tradeHasBranches } from '@/lib/partners'
+import { SUBSCRIPTION_MONTHS, TRADES, extraBranches, isPeriod, isRunning, launchLeft, launchOpen, packFits, partnerSlug, periodMonths, proposedStart, replacedOf, tradeHasBranches, upgradesNow } from '@/lib/partners'
 
 /**
  * بطاقة «الباك والاشتراك» في صفحة الشريك عند الإدارة.
@@ -46,7 +46,16 @@ export default async function PartnerPackCard({
   const active = packs.filter((x) => x.is_active && !x.is_free && packFits(x, supplier.trade))
   const firstTime = subscriptions.length === 0
   const invoiceOf = (subscriptionId: string) => invoices.find((i) => i.subscription_id === subscriptionId)
+  // a pack an upgrade replaced (09/12/2026): «Remplacé par le pack Premium le 09/12/2026» under its pill
+  const replaced = (reason: string | null) => {
+    const r = replacedOf(reason)
+    return r ? <span className="mt-1 block text-xs text-ink-soft">{p.replacedBy.replace('{pack}', packName(r.pack)).replace('{date}', formatDate(r.date))}</span> : null
+  }
   const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
+  // a paid upgrade starts today and replaces the running pack (09/12/2026); a renewal waits for its end
+  const runningPack = running ? (packs.find((x) => x.code === running.pack_code) ?? null) : null
+  const proposedPack = active.find((x) => x.code === supplier.requested_pack) ?? active[0]
+  const start = proposedStart(today, running?.ends_on, !!proposedPack && upgradesNow(proposedPack, runningPack))
 
   return (
     <div id="pack" className="mt-5 scroll-mt-4">
@@ -119,7 +128,7 @@ export default async function PartnerPackCard({
                 </div>
                 <div className="sm:col-span-2">
                   <Field label={p.startsOn}>
-                    <input id="sub-start" name="starts_on" type="date" dir="ltr" required defaultValue={running ? running.ends_on : today} className="ui-input" />
+                    <input id="sub-start" name="starts_on" type="date" dir="ltr" required defaultValue={start} className="ui-input" />
                   </Field>
                 </div>
                 <Field label={p.months}>
@@ -131,6 +140,11 @@ export default async function PartnerPackCard({
                     ))}
                   </select>
                 </Field>
+                {running && start < running.ends_on && (
+                  <p id="sub-replaces" className="text-xs font-semibold text-ink-soft sm:col-span-3">
+                    {p.replacesHint.replace('{old}', packName(running.pack_code)).replace('{date}', formatDate(start))}
+                  </p>
+                )}
                 {branchMonthly > 0 && (
                   <p id="sub-branches" className="text-xs font-semibold text-ink-soft sm:col-span-3">
                     {p.branchesLine}: <span className="num">{formatQuantity(extra)}</span> · <span className="num">{formatMoney(branchMonthly, locale)}</span> {p.perMonth}
@@ -227,8 +241,20 @@ export default async function PartnerPackCard({
                         {s.status === 'cancelled' ? (
                           <span title={s.cancel_reason ?? ''}>
                             <Pill tone="red">{p.statuses.cancelled}</Pill>
+                            {replaced(s.cancel_reason)}
                           </span>
                         ) : rights.subscribe && s.ends_on > today ? (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {/* a pack approved before 09/12/2026 waits for the running one: «start it today» (not a renewal) */}
+                            {s.starts_on > today && running?.pack_code !== s.pack_code && (
+                              <form action={startSubscriptionNowAction}>
+                                <input type="hidden" name="locale" value={locale} />
+                                <input type="hidden" name="subscription_id" value={s.id} />
+                                <button type="submit" id={`start-now-${s.id}`} className={`${btnPrimary} ${btnSmall}`}>
+                                  {p.startNow}
+                                </button>
+                              </form>
+                            )}
                           <form action={cancelSubscriptionAction} className="flex items-center gap-1.5">
                             <input type="hidden" name="locale" value={locale} />
                             <input type="hidden" name="subscription_id" value={s.id} />
@@ -237,6 +263,7 @@ export default async function PartnerPackCard({
                               {p.cancelSubscription}
                             </button>
                           </form>
+                          </div>
                         ) : (
                           <Pill tone={isRunning(s, today) ? 'green' : 'gray'}>{isRunning(s, today) ? t.common.active : '—'}</Pill>
                         )}

@@ -7,6 +7,7 @@ import { PartnerFrenchInputs } from '@/components/SupplierFields'
 import { Ai } from '@/components/espaces/Ai'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { DoorHead, Empty, Flash, Money, Pill, Row } from '@/components/espaces/kit'
+import MediaPick from '@/components/espaces/partner/MediaPick'
 import PageTabs from '@/components/espaces/partner/PageTabs'
 import { publishPartnerPageAction, savePartnerPageAction } from '@/lib/actions/partner-page'
 import { addPartnerBranchAction, removePartnerBranchAction, removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, uploadPartnerLogoAction } from '@/lib/actions/partners'
@@ -25,7 +26,7 @@ import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isPeriod, isSupplierCat
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
-import { addWorkPhotosAction } from '../../_lib/actions'
+import { addCoverPhotoAction, addWorkPhotosAction, setCoverPhotoAction } from '../../_lib/actions'
 import { PHOTOS_AT_ONCE } from '../../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -133,6 +134,8 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
   const cycleLabel = (period: 'month' | 'year' | null) => (period === 'year' ? k.packs.byYear : k.packs.byMonth)
   const names = { company: company || w.title }
   const quota = `${formatNumber(media.length)} / ${formatNumber(allowed)}`
+  // the banner on the public page: the first work photo
+  const cover = media[0] ?? null
   const hidden = <input type="hidden" name="locale" value={locale} />
 
   return (
@@ -182,16 +185,42 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
         </section>
       )}
 
-      {/* my card as clients see it in the directory (partenaire.html's head, compact): logo, name, kind and place */}
-      <section className="es-prow" aria-labelledby="page-card-name" id="page-card">
-        <span className="es-pcard-logo">
-          {logo ? (
-            // eslint-disable-next-line @next/next/no-img-element -- the owner's logo
-            <img {...fileImage(`/api/files/partner/${logo}`, 'thumb')} alt={p.logo} loading="eager" decoding="async" />
-          ) : (
-            <Ai name="shop" size={34} />
-          )}
-        </span>
+      {/* my card as clients see it (partenaire.html's head, compact): the banner, the logo on it, name, kind and place.
+          The owner's one way (09/12/2026) for every partner: tap the banner or the logo → pick a photo → see it → save
+          (MediaPick). The banner is the first work photo, as on the public page */}
+      <section className="es-prow cs-face" aria-labelledby="page-card-name" id="page-card">
+        {allowed > 0 && (
+          <MediaPick
+            id="cover-pick"
+            className="cs-face-cover"
+            action={addCoverPhotoAction}
+            field="cover"
+            hidden={{ locale, back: here }}
+            label={cover ? w.coverChange : w.coverAdd}
+            words={w.pick}
+            note={atPhotoLimit ? w.coverReplaces : undefined}
+          >
+            {cover ? (
+              // eslint-disable-next-line @next/next/no-img-element -- the owner's photo
+              <img {...fileImage(`/api/files/partner/${cover.id}`, 'card', '(min-width: 900px) 60vw, 100vw')} alt={cover.caption ?? ''} loading="eager" decoding="async" />
+            ) : (
+              <span className="cs-face-empty">
+                <Ai name="upload" size={34} />
+                <b>{w.coverAdd}</b>
+              </span>
+            )}
+          </MediaPick>
+        )}
+        <MediaPick id="logo-pick" className="cs-face-logo" action={uploadPartnerLogoAction} field="logo" hidden={{ locale }} label={logo ? w.logoChange : w.logoAdd} words={w.pick}>
+          <span className="es-pcard-logo">
+            {logo ? (
+              // eslint-disable-next-line @next/next/no-img-element -- the owner's logo
+              <img {...fileImage(`/api/files/partner/${logo}`, 'thumb')} alt={p.logo} loading="eager" decoding="async" />
+            ) : (
+              <Ai name="shop" size={34} />
+            )}
+          </span>
+        </MediaPick>
         <span className="es-row-txt">
           <b id="page-card-name">{company || w.title}</b>
           <small>{[kindLabel, where].filter(Boolean).join(' · ')}</small>
@@ -230,6 +259,15 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
                   <img {...fileImage(`/api/files/partner/${m.id}`, 'card', '(min-width: 900px) 22vw, 46vw')} alt={m.caption ?? ''} loading={index < 4 ? 'eager' : 'lazy'} decoding="async" />
                   {index === 0 ? <Pill tone="ink">{k.photos.cover}</Pill> : index >= allowed ? <Pill tone="bad">{k.photos.over}</Pill> : null}
                 </span>
+                {/* any photo can be the banner: one tap puts it first (09/12/2026) */}
+                {index > 0 && index < allowed && (
+                  <form action={setCoverPhotoAction} className="cs-make-cover">
+                    {hidden}
+                    <input type="hidden" name="back" value={here} />
+                    <input type="hidden" name="media_id" value={m.id} />
+                    <button type="submit">{w.makeCover}</button>
+                  </form>
+                )}
                 <form action={removePartnerPhotoAction} className="es-photo-x">
                   {hidden}
                   <input type="hidden" name="media_id" value={m.id} />
@@ -315,35 +353,21 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
       </Sheet>
 
       <Sheet id={CARD} title={w.card} kicker={k.who.lede} closeLabel={v.frame.close} wide>
-        {/* the logo: outside the pack's photo count */}
-        <div className="es-logo-row" id="logo">
-          <span className="es-pcard-logo">
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- the owner's logo
+        {/* the logo changes on the card itself (tap it, 09/12/2026); here only its removal, a rare thing */}
+        {logo && (
+          <div className="es-logo-row" id="logo">
+            <span className="es-pcard-logo">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the owner's logo */}
               <img {...fileImage(`/api/files/partner/${logo}`, 'thumb')} alt={p.logo} loading="lazy" decoding="async" />
-            ) : (
-              <Ai name="shop" size={40} />
-            )}
-          </span>
-          <form action={uploadPartnerLogoAction} className="es-inline" style={{ ['--cols' as string]: 1 }}>
-            {hidden}
-            <label className="es-field">
-              <span>{logo ? k.who.logoChange : k.who.logoAdd}</span>
-              <input id="v-logo" name="logo" type="file" required accept="image/jpeg,image/png,image/webp" className="es-input" />
-            </label>
-            <button type="submit" className="es-btn es-btn-line es-btn-sm">
-              {logo ? k.who.logoChange : k.who.logoAdd}
-            </button>
-          </form>
-          {logo && (
+            </span>
             <form action={removePartnerLogoAction}>
               {hidden}
               <button type="submit" className="es-btn es-btn-ghost es-btn-sm">
                 {p.removeLogo}
               </button>
             </form>
-          )}
-        </div>
+          </div>
+        )}
 
         <form id={FORM} action={savePartnerPageAction} className="es-form mt-4">
           {hidden}

@@ -448,7 +448,9 @@ describe('القواعد المشتركة', () => {
       expect(files, file).toContain(file)
       const src = read(file)
       expect(src, file).not.toMatch(/common\.back\b|>\s*رجوع\s*</)
-      expect(src.split('formatMoney(').length, file).toBeLessThanOrEqual(src.split('<AmountWords ').length)
+      // the invoice rows on a phone (manager 09/12/2026, the owner): the figure only, its words are on the invoice itself
+      const bare = file.endsWith('/abonnement/page.tsx') ? 1 : 0
+      expect(src.split('formatMoney(').length - bare, file).toBeLessThanOrEqual(src.split('<AmountWords ').length)
       expect(src, file).not.toMatch(/<img src=/)
       expect(src, file).not.toMatch(/تشطيب كامل/)
     }

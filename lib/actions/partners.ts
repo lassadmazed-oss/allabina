@@ -16,7 +16,7 @@ import { takeFormSlot } from '@/lib/form-limits'
 import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { LOAN_YEARS, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked } from '@/lib/partners'
+import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -295,10 +295,38 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
 
 // ───────────────────────────────────────────────── الإدارة: الاشتراك والفاتورة
 
+/**
+ * A paid upgrade applies at once (owner, 09/12/2026): another pack that starts before the running one ends takes its
+ * place that day. The running one stops: cancelled with the reason when the new one starts today or earlier (its paid
+ * invoice keeps the period it billed), cut to the new start when that is later. The database refuses two packs at once,
+ * so this comes first; it is put back if the new subscription fails. The same pack still waits (a renewal: overlap).
+ */
+async function makeRoom(supplierId: string, pack: string, start: string, actorId: string): Promise<{ undo: () => Promise<void> } | { error: string }> {
+  const today = todayIso()
+  const { data } = await sb().from('partner_subscriptions').select('id, pack_code, starts_on, ends_on, status').eq('supplier_id', supplierId).eq('status', 'active')
+  const running = ((data ?? []) as { id: string; pack_code: string; starts_on: string; ends_on: string; status: string }[]).find((x) => isRunning(x, today))
+  if (!running || running.pack_code === pack || start >= running.ends_on) return { undo: async () => {} }
+  const rows = sb().from('partner_subscriptions')
+  if (start <= today) {
+    const { error } = await rows
+      .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancelled_by: actorId, cancel_reason: replacedReason(pack, start) })
+      .eq('id', running.id)
+      .eq('status', 'active')
+    if (error) return { error: 'generic' }
+    return { undo: async () => void (await sb().from('partner_subscriptions').update({ status: 'active', cancelled_at: null, cancelled_by: null, cancel_reason: null }).eq('id', running.id)) }
+  }
+  const { error } = await rows.update({ ends_on: start }).eq('id', running.id).eq('status', 'active')
+  if (error) return { error: 'generic' }
+  return { undo: async () => void (await sb().from('partner_subscriptions').update({ ends_on: running.ends_on }).eq('id', running.id)) }
+}
+
 /** الاشتراك وفاتورته (القاعدة: subscribe_partner): معرّف الفاتورة، أو رمز الخطأ اللي يتقال للفريق. الطلب المكتوب يتجاوب. */
 async function subscribe(supplierId: string, pack: string, start: string, months: number, actorId: string): Promise<{ invoice: string } | { error: string }> {
+  const room = await makeRoom(supplierId, pack, start, actorId)
+  if ('error' in room) return room
   const { data, error } = await sb().rpc('subscribe_partner', { p_supplier: supplierId, p_pack: pack, p_start: start, p_months: months, p_actor: actorId })
   if (error || !data) {
+    await room.undo()
     const message = error?.message ?? ''
     return {
       error: /overlaps/.test(message)
@@ -444,6 +472,46 @@ export async function cancelSubscriptionAction(form: FormData): Promise<void> {
   revalidatePublic(page)
   revalidatePublic(`/${locale}/partenaires`)
   redirect(withFlash(page, 'ok', 'cancelled'))
+}
+
+/**
+ * «Démarrer aujourd'hui» (owner, 09/12/2026): a pack approved before the upgrade rule waits for the running one to end.
+ * One click starts it today, for the same number of months; the running one stops today (makeRoom). Not for a renewal
+ * of the same pack: that one waits by design.
+ */
+export async function startSubscriptionNowAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.subscribe')
+  const id = str(form, 'subscription_id')
+  if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
+
+  const { data: sub } = await sb().from('partner_subscriptions').select('id, supplier_id, pack_code, status, starts_on, ends_on, months').eq('id', id).maybeSingle()
+  if (!sub) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
+  const page = `/${locale}/admin/fournisseurs/${sub.supplier_id}`
+  if (ownCompany(actor, sub.supplier_id)) redirect(withFlash(page, 'err', 'own_company'))
+  const today = todayIso()
+  if (sub.status !== 'active' || sub.starts_on <= today) redirect(withFlash(page, 'err', 'generic'))
+
+  const ends = addMonthsIso(today, Number(sub.months))
+  const { data: others } = await sb().from('partner_subscriptions').select('id, pack_code, starts_on, ends_on, status').eq('supplier_id', sub.supplier_id).eq('status', 'active').neq('id', id)
+  const rows = (others ?? []) as { id: string; pack_code: string; starts_on: string; ends_on: string; status: string }[]
+  const running = rows.find((x) => isRunning(x, today))
+  // the same pack running = a renewal; another waiting pack in the way = the team decides by hand
+  if (running?.pack_code === sub.pack_code || rows.some((x) => x !== running && x.starts_on < ends && today < x.ends_on)) redirect(withFlash(page, 'err', 'pack_overlap'))
+
+  const room = await makeRoom(sub.supplier_id, sub.pack_code, today, actor.userId)
+  if ('error' in room) redirect(withFlash(page, 'err', room.error))
+  const { error } = await sb().from('partner_subscriptions').update({ starts_on: today, ends_on: ends }).eq('id', id).eq('status', 'active')
+  if (error) {
+    await room.undo()
+    redirect(withFlash(page, 'err', 'generic'))
+  }
+
+  await audit(actor, 'pack.start_now', 'supplier', sub.supplier_id, { before: { pack: sub.pack_code, starts_on: sub.starts_on, ends_on: sub.ends_on, replaced: running?.pack_code ?? null }, after: { starts_on: today, ends_on: ends } })
+  revalidatePublic(page)
+  revalidatePublic(`/${locale}/admin/abonnements`)
+  revalidatePublic(`/${locale}/partenaires`)
+  redirect(withFlash(page, 'ok', 'pack_started'))
 }
 
 /** الخلاص يُسجَّل باليد: التاريخ والطريقة. لا مال يمرّ بالمنصّة. */
@@ -736,7 +804,8 @@ export async function uploadPartnerPhotoAction(form: FormData): Promise<void> {
 
   const [pack, { count }, settings] = await Promise.all([
     getRunningPack(session.supplierId),
-    sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).is('article_id', null).eq('is_logo', false),
+    // the work photos only: a portfolio project's photos have their own count (09/12/2026: they refused an upload early)
+    sb().from('partner_media').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId).is('article_id', null).is('project_id', null).eq('is_logo', false),
     getPackSettings(),
   ])
   if ((count ?? 0) >= photoAllowance(pack, settings.free_photos)) redirect(at(withFlash(page, 'err', 'photo_limit')))
@@ -786,20 +855,20 @@ export async function uploadPartnerLogoAction(form: FormData): Promise<void> {
   const page = `/${locale}/fournisseur/vitrine`
 
   const stored = await storeUpload('partner', fileOf(form, 'logo'))
-  if (!stored.ok) redirect(`${withFlash(page, 'err', stored.error)}#logo`)
+  if (!stored.ok) redirect(`${withFlash(page, 'err', stored.error)}#page-card`)
   const { data: old } = await sb().from('partner_media').select('id, storage_path').eq('supplier_id', session.supplierId).eq('is_logo', true).maybeSingle()
   if (old) await sb().from('partner_media').delete().eq('id', old.id).eq('supplier_id', session.supplierId)
 
   const { error } = await sb().from('partner_media').insert({ supplier_id: session.supplierId, storage_path: stored.file.path, mime: stored.file.mime, size_bytes: stored.file.size, is_logo: true, sort: 0 })
   if (error) {
     await removeStored('partner', stored.file.path)
-    redirect(`${withFlash(page, 'err', 'generic')}#logo`)
+    redirect(`${withFlash(page, 'err', 'generic')}#page-card`)
   }
   if (old) await removeStored('partner', old.storage_path as string)
 
   await audit(session, 'partner.logo', 'supplier', session.supplierId)
   revalidatePublic(page)
-  redirect(`${withFlash(page, 'ok', 'logo_saved')}#logo`)
+  redirect(`${withFlash(page, 'ok', 'logo_saved')}#page-card`)
 }
 
 export async function removePartnerLogoAction(form: FormData): Promise<void> {
@@ -808,12 +877,12 @@ export async function removePartnerLogoAction(form: FormData): Promise<void> {
   const page = `/${locale}/fournisseur/vitrine`
 
   const { data: logo } = await sb().from('partner_media').select('id, storage_path').eq('supplier_id', session.supplierId).eq('is_logo', true).maybeSingle()
-  if (!logo) redirect(`${page}#logo`)
+  if (!logo) redirect(`${page}#page-card`)
   const { error } = await sb().from('partner_media').delete().eq('id', logo.id).eq('supplier_id', session.supplierId)
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#logo`)
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}#page-card`)
   await removeStored('partner', logo.storage_path as string)
   revalidatePublic(page)
-  redirect(`${withFlash(page, 'ok', 'deleted')}#logo`)
+  redirect(`${withFlash(page, 'ok', 'deleted')}#page-card`)
 }
 
 /**

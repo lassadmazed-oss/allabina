@@ -342,6 +342,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       approvePackRequestAction: "requireStaff(locale, 'suppliers.subscribe')",
       dismissPackRequestAction: "requireStaff(locale, 'suppliers.subscribe')",
       cancelSubscriptionAction: "requireStaff(locale, 'suppliers.subscribe')",
+      startSubscriptionNowAction: "requireStaff(locale, 'suppliers.subscribe')",
       markPackInvoicePaidAction: "requireStaff(locale, 'suppliers.invoices')",
       cancelPackInvoiceAction: "requireStaff(locale, 'suppliers.invoices')",
       setPartnerTradeAction: "requireStaff(locale, 'suppliers.approve')",

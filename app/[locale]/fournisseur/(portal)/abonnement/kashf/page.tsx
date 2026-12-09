@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import PartnerStatementDoc from '@/components/PartnerStatement'
 import PrintButton from '@/components/PrintButton'
-import { Card, Empty, Field, PageHeader, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { DoorHead } from '@/components/espaces/kit'
+import { Empty } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 import { partnerStatement } from '@/lib/invoices'
@@ -44,34 +45,34 @@ export default async function MyStatementPage({
 
   return (
     <>
+      {/* compact (manager 09/12/2026): the one-row head with «print»; the date on one line with «show» and the way back;
+          on screen the statement scrolls in its own box, on paper it prints whole (styles/v4/company-space.css, .cs-doc) */}
       <div className="no-print">
-        <PageHeader title={k.myTitle} lede={k.myLede} />
-        <Card>
-          <form id="my-statement-pick" className="grid gap-3 sm:grid-cols-[11rem_auto] sm:items-end">
-            <Field label={k.until}>
-              <input id="my-statement-until" name="jusqua" type="date" dir="ltr" max={today} defaultValue={until} className="ui-input min-h-11" />
-            </Field>
-            <button type="submit" className={`${btnPrimary} min-h-11`}>
-              {k.show}
-            </button>
-          </form>
-        </Card>
+        <DoorHead title={k.myTitle} lead={k.myLede}>
+          {invoices.length > 0 && <PrintButton label={k.print} className="es-btn es-btn-yellow es-btn-sm" />}
+        </DoorHead>
+        <form id="my-statement-pick" className="mb-3 flex flex-wrap items-center gap-2">
+          <label htmlFor="my-statement-until" className="text-sm font-semibold text-ink">
+            {k.until}
+          </label>
+          <input id="my-statement-until" name="jusqua" type="date" dir="ltr" max={today} defaultValue={until} className="es-input" />
+          <button type="submit" className="es-btn es-btn-ink es-btn-sm">
+            {k.show}
+          </button>
+          <Link href={`/${locale}/fournisseur/abonnement`} className="ms-auto text-sm font-semibold text-ink underline underline-offset-4">
+            {t.partners.subscriptionTitle}
+          </Link>
+        </form>
       </div>
 
       {invoices.length === 0 ? (
-        <div className="no-print mt-5">
+        <div className="no-print">
           <Empty>{t.partners.noInvoices}</Empty>
         </div>
       ) : (
-        <>
-          <div className="no-print mt-5 flex flex-wrap items-center justify-end gap-2">
-            <Link href={`/${locale}/fournisseur/abonnement`} className={`${btnGhost} ${btnSmall}`}>
-              {t.partners.subscriptionTitle}
-            </Link>
-            <PrintButton label={k.print} className={`${btnGhost} ${btnSmall}`} />
-          </div>
+        <div className="cs-doc">
           <PartnerStatementDoc id="my-statement" st={st} partner={partner} until={until} today={today} note={k.partnerNoteSelf} locale={locale} t={t} />
-        </>
+        </div>
       )}
     </>
   )

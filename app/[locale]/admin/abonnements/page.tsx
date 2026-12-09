@@ -11,7 +11,7 @@ import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getBranchCounts, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getRequestedPayments, getRunningSubscriptions, type FollowupRow } from '@/lib/partner-queries'
 import { isPaymentPref } from '@/lib/partner-page'
-import { FOLLOWUP_KINDS, annualPriceFor, daysBetween, extraBranches, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel, tradeHasBranches } from '@/lib/partners'
+import { FOLLOWUP_KINDS, annualPriceFor, daysBetween, extraBranches, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel, proposedStart, tradeHasBranches, upgradesNow } from '@/lib/partners'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).subs.title }
@@ -162,6 +162,10 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                 const period = isPeriod(r.requested_period) ? r.requested_period : null
                 const pending = r.status === 'pending'
                 const payment = payments.get(r.id)
+                // a paid upgrade starts today and replaces the running pack (09/12/2026); a renewal waits for its end
+                const runningPack = r.pack_code ? (packs.find((x) => x.code === r.pack_code) ?? null) : null
+                const startFor = Object.fromEntries(offered.map((x) => [x.code, proposedStart(today, r.date, upgradesNow(x, runningPack))]))
+                const asked = r.requested_pack ?? choices[0]?.code ?? ''
                 return (
                   <li key={r.id} id={`demande-${r.id}`} className="@container scroll-mt-4 rounded-xl border border-[#f2d77e] bg-surface p-3">
                     <div className="grid gap-3 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] @3xl:items-start">
@@ -200,7 +204,8 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                             locale={locale}
                             supplierId={r.id}
                             packs={choices}
-                            defaults={{ pack: r.requested_pack ?? choices[0].code, start: r.date && r.date > today ? r.date : today, months: periodMonths(period) }}
+                            defaults={{ pack: asked, start: startFor[asked] ?? today, months: periodMonths(period), startFor }}
+                            running={runningPack && r.date ? { code: runningPack.code, name: nameOf(locale, runningPack) || runningPack.code, endsOn: r.date } : null}
                             vatRate={settings.vat_rate}
                             launch={r.firstTime && launchOpen(offer) ? { rate: offer.rate, months: offer.months } : null}
                             annualRate={settings.annual_discount_rate}
@@ -220,6 +225,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                               approve: pending ? s.approveActivate : s.approve,
                               dismiss: s.dismiss,
                               dismissReason: s.dismissReason,
+                              replaces: p.replacesHint,
                             }}
                           />
                         ))}

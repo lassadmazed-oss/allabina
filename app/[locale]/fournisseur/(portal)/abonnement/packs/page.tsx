@@ -1,16 +1,18 @@
-import AmountWords from '@/components/AmountWords'
 import PackBenefits from '@/components/PackBenefits'
 import PackPrice from '@/components/PackPrice'
 import { StayForm, StayToast } from '@/components/PartnerPageLive'
-import { Banner, Flash, PageHeader, btnPrimary, btnSmall } from '@/components/ui'
+import { DoorHead } from '@/components/espaces/kit'
+import { Banner, Flash, btnPrimary, btnSmall } from '@/components/ui'
 import { stayEspaceAction } from '@/lib/actions/esp-partenaire'
 import { requestPackAction } from '@/lib/actions/partners'
 import { requireSupplier } from '@/lib/auth'
-import { formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatPercent, formatQuantity, ltr } from '@/lib/format'
+import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { getLaunchOffer, getPackSettings, getPacks, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { launchLeft, launchOpen, packAudience, packFits, packPeriods, periodPrice } from '@/lib/partners'
+import { launchLeft, launchOpen, packAudience, packFits, packPeriods } from '@/lib/partners'
+import { fill } from '@/lib/lbina-text'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -45,14 +47,21 @@ export default async function PackChoicePage({ params, searchParams }: { params:
   const audience = packAudience(trade)
   const packs = allPacks.filter((x) => packFits(x, trade))
   const firstTime = subscriptions.length === 0
+  // the running pack says so; a pack paid for that starts later says when (09/12/2026), instead of «ask for it»
+  const today = todayIso()
+  const next = subscriptions.filter((x) => x.status === 'active' && x.starts_on > today).sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0] ?? null
 
   return (
     <>
-      <PageHeader title={e.choiceTitle} lede={e.choiceLede} />
+      {/* compact (manager 09/12/2026): the one-row head; on a phone the packs sit side by side and swipe (one card at a
+          time), what a pack gives folds under one line (open from 1024px); the period is two chips: its two prices, with
+          their words, are just above in the card. On a short desktop screen a pack shows its first 6 lines and «all it
+          gives» under them (styles/v4/company-space.css, #pack-choices) */}
+      <DoorHead title={e.choiceTitle} lead={e.choiceLede} />
       <Flash ok={sp.ok} err={sp.err} t={withEspMessages(t, locale)} />
 
       {firstTime && launchOpen(offer) && (
-        <div className="mb-5">
+        <div className="mb-3">
           <Banner tone="ok">
             {p.launchTitle}: {p.launchRate} <span className="num font-bold">{ltr(`${formatQuantity(offer.rate)} %`)}</span> {p.launchMonths} <span className="num font-bold">{formatQuantity(offer.months)}</span> · {p.launchLeft}:{' '}
             <span className="num font-bold">{formatQuantity(launchLeft(offer))}</span>
@@ -60,17 +69,24 @@ export default async function PackChoicePage({ params, searchParams }: { params:
         </div>
       )}
       {settings.annual_discount_rate > 0 && (
-        <p id="annual-offer" className="mb-5 rounded-[18px] border border-line bg-surface px-4 py-3 text-sm text-ink">
+        <p id="annual-offer" className="mb-3 rounded-[18px] border border-line bg-surface px-4 py-3 text-sm text-ink">
           {p.annualOffer} <span className="num font-bold text-gold">{formatPercent(settings.annual_discount_rate)}</span>
         </p>
       )}
 
       {/* id="packs": غلطة طلب الباك (pack_required، pack_trade) تركّز هنا (lib/partner-page.ts STAY_FIELDS) */}
       <section id="packs" className="scroll-mt-28">
-      <ul id="pack-choices" className={`grid gap-4 scroll-mt-28 ${COLUMNS[packs.length] ?? 'md:grid-cols-3'}`}>
+      <ul id="pack-choices" className={`grid gap-3 scroll-mt-28 ${COLUMNS[packs.length] ?? 'md:grid-cols-3'}`}>
         {packs.map((pack) => (
-          <li key={pack.code} className={`flex flex-col rounded-[22px] border-[1.5px] bg-surface p-5 shadow-xs ${running?.pack_code === pack.code ? 'border-ink' : pack.featured ? 'border-gold-light' : 'border-line'}`}>
-            <h2 className="display text-lg font-semibold text-ink">{nameOf(locale, pack)}</h2>
+          <li key={pack.code} className={`flex flex-col rounded-[22px] border-[1.5px] bg-surface p-4 shadow-xs ${running?.pack_code === pack.code ? 'border-ink' : pack.featured ? 'border-gold-light' : 'border-line'}`}>
+            <h2 className="display text-lg font-semibold text-ink">
+              {nameOf(locale, pack)}
+              {running?.pack_code === pack.code && (
+                <span id="pack-current" className="ms-2 align-middle text-xs font-semibold text-ok">
+                  · {e.active}
+                </span>
+              )}
+            </h2>
             {pack.is_free ? (
               <>
                 <p className="mt-1">
@@ -81,11 +97,19 @@ export default async function PackChoicePage({ params, searchParams }: { params:
             ) : (
               <PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} />
             )}
-            <div className="mt-3">
+            <details className="cs-perks is-wide-open mt-2">
+              <summary>
+                <span className="cs-perks-head">{e.choicePerks}</span>
+                <span className="cs-perks-all">{e.choicePerksAll}</span>
+              </summary>
               <PackBenefits pack={pack} audience={audience} t={t} dense />
-            </div>
-            <div className="mt-auto pt-4">
-              {pack.is_free ? null : supplier?.requested_pack === pack.code ? (
+            </details>
+            <div className="mt-auto pt-3">
+              {pack.is_free ? null : next?.pack_code === pack.code ? (
+                <p id="pack-next" className="text-sm font-semibold text-ok">
+                  {fill(e.next, { pack: nameOf(locale, pack), date: formatDate(next.starts_on) })}
+                </p>
+              ) : supplier?.requested_pack === pack.code ? (
                 <p className="text-sm font-semibold text-ok">{supplier.requested_period === 'year' ? s.askedYear : supplier.requested_period === 'month' ? s.askedMonth : p.requested}</p>
               ) : (
                 <StayForm name="pack_request" stay={stayEspaceAction} action={requestPackAction} className="grid gap-2.5">
@@ -93,16 +117,12 @@ export default async function PackChoicePage({ params, searchParams }: { params:
                   <input type="hidden" name="pack_code" value={pack.code} />
                   {/* «هو يختار»: بالشهر ولّا بالعام — كان الباك يتباع بالاثنين */}
                   {packPeriods(pack).length > 1 ? (
-                    <fieldset className="grid gap-1.5">
-                      <legend className="mb-1 font-display text-[0.8125rem] font-medium text-ink">{s.choose}</legend>
+                    <fieldset className="cs-periods">
+                      <legend>{s.choose}</legend>
                       {packPeriods(pack).map((period, index) => (
-                        <label key={period} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[14px] border-[1.5px] border-line bg-white px-3 py-2 text-sm transition hover:border-[#cfc8b6] has-[:checked]:border-ink has-[:checked]:bg-gold-soft">
+                        <label key={period}>
                           <input id={`period-${pack.code}-${period}`} type="radio" name="period" value={period} defaultChecked={index === 0} className="accent-brand" />
-                          <span className="min-w-0 flex-1 font-semibold text-ink">{period === 'year' ? s.byYear : s.byMonth}</span>
-                          <span className="num shrink-0 text-ink-soft">
-                            {formatMoney(periodPrice(pack, period, settings.annual_discount_rate), locale)}
-                            <AmountWords amount={periodPrice(pack, period, settings.annual_discount_rate)} locale={locale} />
-                          </span>
+                          {period === 'year' ? s.byYear : s.byMonth}
                         </label>
                       ))}
                     </fieldset>
@@ -121,7 +141,7 @@ export default async function PackChoicePage({ params, searchParams }: { params:
         ))}
       </ul>
       </section>
-      <p className="mt-3 text-xs leading-6 text-muted">{p.howBody}</p>
+      <p className="mt-2 text-xs leading-5 text-muted">{p.howBody}</p>
       <StayToast close={t.safhati.packs.close} />
     </>
   )

@@ -78,7 +78,7 @@ export function progressOf(checks: Record<Check, boolean>, kind: PartnerKind): {
 export const getPartnerState = cache(async (supplierId: string, status: string | null): Promise<PartnerState> => {
   const db = sb()
   const count = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then((r) => r.count ?? 0)
-  const [{ data: s }, pack, settings, logo, photos, items, designs, works, leadsNew, clients] = await Promise.all([
+  const [{ data: s }, pack, settings, logo, photos, items, designs, works, leadsNew, clients, { data: cover }] = await Promise.all([
     // every column: `whatsapp` comes with this track's migration, and an older database still answers
     db.from('suppliers').select('*').eq('id', supplierId).maybeSingle(),
     getRunningPack(supplierId),
@@ -91,6 +91,8 @@ export const getPartnerState = cache(async (supplierId: string, status: string |
     count(db.from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', supplierId).eq('status', 'new')),
     // a bank's «my clients»: the requests it answered (the live statuses have no «went ahead»)
     count(db.from('partner_leads').select('id', { count: 'exact', head: true }).eq('supplier_id', supplierId).eq('status', 'answered')),
+    // the last day paid for: a pack waiting after the running one counts (09/12/2026), so «renew soon» waits too
+    db.from('partner_subscriptions').select('ends_on').eq('supplier_id', supplierId).eq('status', 'active').gt('ends_on', today()).order('ends_on', { ascending: false }).limit(1),
   ])
   const row = (s ?? {}) as Record<string, unknown>
   const trade = (row.trade as string | null) ?? 'fournisseur'
@@ -114,7 +116,8 @@ export const getPartnerState = cache(async (supplierId: string, status: string |
     active: status === 'active',
   }
   const { applies, percent, next } = progressOf(checks, kind)
-  const daysLeft = pack?.ends_on ? daysBetween(today(), pack.ends_on) : null
+  const coveredUntil = ((cover ?? []) as { ends_on: string }[])[0]?.ends_on ?? pack?.ends_on ?? null
+  const daysLeft = pack?.ends_on && coveredUntil ? daysBetween(today(), coveredUntil) : null
 
   return {
     supplierId,

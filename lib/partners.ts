@@ -402,6 +402,34 @@ export const refFromSlug = (slug: string): string | null => (/^frn-\d{4,}$/i.tes
 export const isRunning = (sub: { status: string; starts_on: string; ends_on: string }, today: string): boolean =>
   sub.status === 'active' && sub.starts_on <= today && today < sub.ends_on
 
+/** `date + n months` as the database counts it (subscribe_partner): the same day, or the month's last (31/01 + 1 → 28/02) */
+export function addMonthsIso(iso: string, months: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const day = new Date(Date.UTC(y, m - 1 + months, 1))
+  const last = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 0)).getUTCDate()
+  day.setUTCDate(Math.min(d, last))
+  return day.toISOString().slice(0, 10)
+}
+
+/**
+ * A paid upgrade applies at once (owner, 09/12/2026: «paid Premium, the space still shows Essentiel»): a pack dearer
+ * than the running one starts today and the running one stops that day. The same pack, or a cheaper one, waits for
+ * the running one to end (a renewal). No running pack: anything starts today.
+ */
+export const upgradesNow = (next: Pick<Pack, 'code' | 'monthly_price' | 'price_on_request'>, running: Pick<Pack, 'code' | 'monthly_price' | 'price_on_request' | 'is_free'> | null | undefined): boolean =>
+  !!running && next.code !== running.code && (running.is_free || (!running.price_on_request && (next.price_on_request || next.monthly_price > running.monthly_price)))
+
+/** the reason kept on a pack an upgrade replaced, «upgrade → premium · 2026-12-09», and read back for the admin's list */
+export const replacedReason = (pack: string, date: string): string => `upgrade → ${pack} · ${date}`
+export const replacedOf = (reason: string | null | undefined): { pack: string; date: string } | null => {
+  const m = /^upgrade → (\S+) · (\d{4}-\d{2}-\d{2})$/.exec(reason ?? '')
+  return m ? { pack: m[1], date: m[2] } : null
+}
+
+/** the start the admin's forms propose: today for an upgrade (or nothing running), else the day the running pack ends */
+export const proposedStart = (today: string, coveredUntil: string | null | undefined, upgrade: boolean): string =>
+  !upgrade && coveredUntil && coveredUntil > today ? coveredUntil : today
+
 /** رقم تونسي بثمانية أرقام ← «29 000 001». هنا لا في ملفّ المواطنين: فضاء الشريك لا يستورد منه شيئاً */
 export const phoneLabel = (phone: string): string => (/^\d{8}$/.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}` : phone)
 

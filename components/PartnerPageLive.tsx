@@ -41,6 +41,9 @@ function announce(result: StayResult) {
       if (++tries < 20) window.setTimeout(show, 100)
       return
     }
+    // a field inside a closed fold (the company space, 09/12/2026: the pin and the maps link): open it first
+    const fold = el.closest('details')
+    if (fold && !fold.open) fold.open = true
     el.scrollIntoView({ block: result.tone === 'bad' ? 'center' : 'start', behavior: calm ? 'auto' : 'smooth' })
     if (result.tone === 'bad' && (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement)) el.focus({ preventScroll: true })
   }

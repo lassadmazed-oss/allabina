@@ -2,8 +2,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import PackInvoiceDoc from '@/components/PackInvoice'
 import PrintButton from '@/components/PrintButton'
-import { btnGhost, btnGold } from '@/components/ui'
+import { DoorHead } from '@/components/espaces/kit'
 import { requireSupplier } from '@/lib/auth'
+import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getInvoice, getPackSettings } from '@/lib/partner-queries'
@@ -26,13 +27,19 @@ export default async function MyPackInvoicePage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <div className="no-print mb-4 flex flex-wrap items-center gap-3">
-        <PrintButton label={t.partners.print} className={btnGold} />
-        <Link href={`/${locale}/fournisseur/abonnement`} className={btnGhost}>
-          {t.partners.subscriptionTitle}
-        </Link>
+      {/* compact (manager 09/12/2026): the one-row head off paper; on screen the A4 sheet scrolls in its own box under
+          it, on paper it prints whole (styles/v4/company-space.css, .cs-doc) */}
+      <div className="no-print">
+        <DoorHead title={t.partners.invoice} lead={ltr(invoice.ref)}>
+          <PrintButton label={t.partners.print} className="es-btn es-btn-yellow es-btn-sm" />
+          <Link href={`/${locale}/fournisseur/abonnement`} className="es-btn es-btn-line es-btn-sm">
+            {t.partners.subscriptionTitle}
+          </Link>
+        </DoorHead>
       </div>
-      <PackInvoiceDoc invoice={invoice} settings={settings} locale={locale} t={t} />
+      <div className="cs-doc">
+        <PackInvoiceDoc invoice={invoice} settings={settings} locale={locale} t={t} />
+      </div>
     </>
   )
 }

@@ -5,7 +5,7 @@ import { formatMoney } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { isPaymentPref } from '@/lib/partner-page'
 import { getBranchCounts, getLaunchOffer, getPackSettings, getRequestedPayments, type Subscription } from '@/lib/partner-queries'
-import { annualPriceFor, extraBranches, isPeriod, isRunning, launchOpen, packFits, periodMonths, tradeHasBranches, type Pack } from '@/lib/partners'
+import { annualPriceFor, extraBranches, isPeriod, isRunning, launchOpen, packFits, periodMonths, proposedStart, tradeHasBranches, upgradesNow, type Pack } from '@/lib/partners'
 import { tunisToday } from '@/lib/sites'
 import type { Account } from './file-data'
 
@@ -32,6 +32,10 @@ export default async function ApproveSheet({ locale, t, account, subs, packs }: 
   const period = isPeriod(account.requested_period) ? account.requested_period : null
   const pending = account.status === 'pending'
   const running = subs.find((x) => isRunning(x, today)) ?? null
+  // a paid upgrade starts today and replaces the running pack (09/12/2026); a renewal waits for its end
+  const runningPack = running ? (packs.find((x) => x.code === running.pack_code) ?? null) : null
+  const startFor = Object.fromEntries(offered.map((x) => [x.code, proposedStart(today, running?.ends_on, upgradesNow(x, runningPack))]))
+  const asked = account.requested_pack ?? choices[0]?.code ?? ''
   const extra = tradeHasBranches(trade) ? extraBranches(branchCounts.get(account.id) ?? 0, settings.branches_included, settings.branch_monthly_price) : 0
   const payment = payments.get(account.id)
 
@@ -52,7 +56,8 @@ export default async function ApproveSheet({ locale, t, account, subs, packs }: 
           locale={locale}
           supplierId={account.id}
           packs={choices}
-          defaults={{ pack: account.requested_pack ?? choices[0].code, start: running && running.ends_on > today ? running.ends_on : today, months: periodMonths(period) }}
+          defaults={{ pack: asked, start: startFor[asked] ?? today, months: periodMonths(period), startFor }}
+          running={running ? { code: running.pack_code, name: nameOf(locale, runningPack) || running.pack_code, endsOn: running.ends_on } : null}
           vatRate={settings.vat_rate}
           launch={subs.length === 0 && launchOpen(offer) ? { rate: offer.rate, months: offer.months } : null}
           annualRate={settings.annual_discount_rate}
@@ -72,6 +77,7 @@ export default async function ApproveSheet({ locale, t, account, subs, packs }: 
             approve: pending ? s.approveActivate : s.approve,
             dismiss: s.dismiss,
             dismissReason: s.dismissReason,
+            replaces: p.replacesHint,
           }}
         />
       )}
