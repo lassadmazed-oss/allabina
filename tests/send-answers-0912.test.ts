@@ -43,13 +43,14 @@ function runOf(stage: Stage, record: Record<string, string> = {}): Extract<Simul
     hasiba: { choices, query: choicesToQuery(choices), result: computed, params },
   } as Extract<SimulationRun, { ok: true }>
 }
+const ARGS: Parameters<typeof sendAnswers>[0] = { run: runOf('fini'), t: ar, locale: 'ar', keep: [['travaux', 'construction']], governorates: GOVS, gov: '61', methods: METHODS, tax: { mode: 'ht', vat: 19 }, quantities: [['a', '1', 'u'], ['b', '2', 'u'], ['c', '3', 'u'], ['d', '4', 'u'], ['e', '5', 'u'], ['f', '6', 'u']] }
 const answersOf = (stage: Stage, record?: Record<string, string>, t = ar) =>
   sendAnswers({ run: runOf(stage, record), t, locale: t === ar ? 'ar' : 'fr', keep: [['travaux', 'construction']], governorates: GOVS, gov: '61', methods: METHODS, tax: { mode: 'ht', vat: 19 }, quantities: [['a', '1', 'u'], ['b', '2', 'u'], ['c', '3', 'u'], ['d', '4', 'u'], ['e', '5', 'u'], ['f', '6', 'u']] })
 
 describe('every answer on its own line, each with its own «بدّل»', () => {
-  it('kind, place, area, floors, stage, method, walls, foundations, sanitary, finishing level, floors, windows, doors, extras', () => {
+  it('kind, place, area, floors, stage, the way (method + walls), foundations, sanitary, finishing level, floors, windows, doors, extras', () => {
     const a = answersOf('fini')
-    expect(a.lines.map((l) => l.id)).toEqual(['type', 'place', 'area', 'floors', 'stage', 'method', 'walls', 'foundation', 'sanitary', 'standing', 'flooring', 'alu', 'door', 'extras'])
+    expect(a.lines.map((l) => l.id)).toEqual(['type', 'place', 'area', 'floors', 'stage', 'way', 'foundation', 'sanitary', 'standing', 'flooring', 'alu', 'door', 'extras'])
     for (const line of a.lines) expect(line.edit, line.id).not.toBeNull()
     expect(a.lines.find((l) => l.id === 'place')?.value).toBe('صفاقس')
     expect(a.lines.find((l) => l.id === 'area')?.value).toBe(`${formatQuantity(160)} ${ar.projects.squareMeters}`)
@@ -59,9 +60,34 @@ describe('every answer on its own line, each with its own «بدّل»', () => {
     const lines = answersOf('fini').lines
     const edit = (id: string) => lines.find((l) => l.id === id)!.edit!
     expect(editNames(edit('floors'))).toEqual(['floors'])
-    expect(editNames(edit('walls'))).toEqual(['h_walls'])
+    expect(editNames(edit('way'))).toEqual(['method', 'h_walls'])
     expect(editNames(edit('place'))).toEqual(['h_wil', 'gov'])
     expect(editNames(edit('extras'))).toEqual(['h_bpe', 'h_etan', 'h_somfy', 'h_clim', 'h_solar', 'h_set'])
+  })
+
+  it('the way is ONE line since the simulator asks one question (lib/ds/build-way.ts): its «بدّل» sets the method and its walls together', () => {
+    // what was worked out, said as it is: the simulator now always sends a matching pair
+    const way = answersOf('fini', { h_walls: 'briques' }).lines.find((l) => l.id === 'way')!
+    expect(way.label).toBe('الطريقة والحيوط')
+    expect(way.value).toBe(`traditionnel · ${ar.hasiba.wallsOpts.briques.name}`)
+    const edit = way.edit as Extract<NonNullable<typeof way.edit>, { kind: 'pairs' }>
+    expect(edit.kind).toBe('pairs')
+    expect(edit.current).toBe('traditionnel')
+    expect(edit.options.map((o) => o.set)).toEqual([
+      [['method', 'traditionnel'], ['h_walls', 'briques']],
+      [['method', 'bloc'], ['h_walls', 'blocs']],
+    ])
+    expect(edit.options[1].label).toBe(`bloc · ${ar.hasiba.wallsOpts.blocs.name}`)
+    // bloc switched off in the admin: one way, said, nothing to change; no method at all: the walls on their own
+    const one = sendAnswers({ ...ARGS, methods: [METHODS[0]] }).lines
+    expect(one.find((l) => l.id === 'way')?.edit).toBeNull()
+    const none = sendAnswers({ ...ARGS, run: { ...runOf('fini'), method: null }, methods: [] }).lines.map((l) => l.id)
+    expect(none).toContain('walls')
+    expect(none).not.toContain('way')
+    // each card its own form: the pair is never split
+    const sheet = read('components/espaces/client/SendAnswers.tsx')
+    expect(sheet).toContain("if (edit.kind === 'pairs') {")
+    expect(sheet).toContain('{o.set.map(([name, value]) => (')
   })
 
   it('the extras he took are named; none taken says so', () => {

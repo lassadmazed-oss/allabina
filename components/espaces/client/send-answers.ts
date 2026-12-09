@@ -1,8 +1,10 @@
 import { convertTax } from '@/lib/calc'
 import type { ConstructionMethod } from '@/lib/construction'
+import { wallsOf } from '@/lib/ds/build-way'
 import { formatQuantity } from '@/lib/format'
 import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, TOGGLES, WALLS, wilayaChoices, wilayaPlace } from '@/lib/hasiba'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
+import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, PUBLIC_STAGES, STAGES, STAGE_PARTS, type Part } from '@/lib/simulator'
 import type { SimulationRun } from '@/lib/simulator-data'
 
@@ -21,6 +23,8 @@ export type AnswerEdit =
   /** one of a list; `drop`: other fields of the address this answer replaces (the place replaces `gov`) */
   | { kind: 'choice'; name: string; options: AnswerOption[]; current: string; drop?: string[] }
   | { kind: 'number'; name: string; current: string; min: number; max: number; unit: string }
+  /** one card sets several fields together (the way: a method and its walls, lib/ds/build-way.ts) */
+  | { kind: 'pairs'; current: string; options: (AnswerOption & { set: [string, string][] })[] }
   /** the extras: each one on or off */
   | { kind: 'toggles'; options: { name: string; label: string; hint?: string; on: boolean }[] }
   /** a field of the send form itself (the governorate when the calculator did not ask for a place) */
@@ -45,6 +49,7 @@ export function editNames(edit: AnswerEdit): string[] {
   if (edit.kind === 'choice') return [edit.name, ...(edit.drop ?? [])]
   if (edit.kind === 'number') return [edit.name]
   if (edit.kind === 'toggles') return [...edit.options.map((o) => o.name), HASIBA_KEYS.set]
+  if (edit.kind === 'pairs') return [...new Set(edit.options.flatMap((o) => o.set.map(([name]) => name)))]
   return []
 }
 
@@ -112,7 +117,28 @@ export function sendAnswers({
   lines.push(choice('floors', h.floors, 'floors', String(run.input.floors), Array.from({ length: FLOORS_MAX }, (_, i) => ({ value: String(i + 1), label: floorLabel(i + 1) }))))
   const stages = run.hasiba ? STAGES : PUBLIC_STAGES
   lines.push(choice('stage', t.sim.stage, 'stage', run.stage, stages.map((x) => ({ value: x, label: t.sim.stages[x].name, hint: t.sim.stages[x].hint }))))
-  if (methods.length > 1 || run.method) {
+  // «الطريقة والحيوط», one question in the simulator since 09/12/2026 (lib/ds/build-way.ts): one line, and its «بدّل»
+  // sets the method and its walls together (each card its own form: the pair never splits)
+  const way = c ? methods.filter((m) => wallsOf(m.code) !== null) : []
+  if (c && way.length > 0) {
+    const wallsName = (code: string) => h.wallsOpts[wallsOf(code) ?? c.walls].name
+    const options = way.map((m) => ({
+      value: m.code,
+      label: `${nameOf(locale, m)} · ${wallsName(m.code)}`,
+      hint: (locale === 'fr' ? m.summary_fr : m.summary_ar) || undefined,
+      set: [
+        ['method', m.code],
+        [HASIBA_KEYS.walls, wallsOf(m.code) ?? c.walls],
+      ] as [string, string][],
+    }))
+    const shown = run.method ?? way[0]
+    lines.push({
+      id: 'way',
+      label: simStepsText(locale).q.way,
+      value: `${nameOf(locale, shown)} · ${h.wallsOpts[c.walls].name}`,
+      edit: options.length > 1 ? { kind: 'pairs', current: run.method?.code ?? '', options } : null,
+    })
+  } else if (methods.length > 1 || run.method) {
     const current = run.method?.code ?? methods[0]?.code ?? ''
     const options = methods.map((m) => ({ value: m.code, label: nameOf(locale, m), hint: locale === 'fr' ? m.summary_fr : m.summary_ar }))
     if (options.length > 1) lines.push(choice('method', t.build.label, 'method', current, options))
@@ -122,7 +148,8 @@ export function sendAnswers({
   if (c) {
     const named = <K extends string>(list: readonly K[], opts: Record<K, { name: string; hint: string }>) => list.map((x) => ({ value: x, label: opts[x].name, hint: opts[x].hint }))
     const plain = <K extends string>(list: readonly K[], opts: Record<K, string>) => list.map((x) => ({ value: x, label: opts[x] }))
-    lines.push(choice('walls', h.walls, HASIBA_KEYS.walls, c.walls, named(WALLS, h.wallsOpts)))
+    // no method that gives its walls (none set up in the admin): the walls on their own, as the simulator asks them
+    if (way.length === 0) lines.push(choice('walls', h.walls, HASIBA_KEYS.walls, c.walls, named(WALLS, h.wallsOpts)))
     lines.push(choice('foundation', h.foundation, HASIBA_KEYS.foundation, c.foundation, named(FOUNDATIONS, h.foundationOpts)))
     lines.push(choice('sanitary', h.sanitary, HASIBA_KEYS.sanitary, c.sanitary, named(SANITARY, h.sanitaryOpts)))
     lines.push(choice('standing', h.standing, HASIBA_KEYS.standing, c.standing, named(STANDINGS, h.standingOpts)))

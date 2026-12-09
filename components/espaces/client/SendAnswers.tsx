@@ -127,15 +127,38 @@ export default function SendAnswers({ data, page, locale, t }: { data: Answers; 
         const edit = a.edit
         if (!edit || edit.kind === 'sheet') return null
         const mine = editNames(edit)
+        const carried = keep
+          .filter(([name]) => !mine.includes(name))
+          .map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)
+        // the way: each card is its own form, the method and its walls sent together (lib/ds/build-way.ts)
+        if (edit.kind === 'pairs') {
+          return (
+            <Sheet key={a.id} id={sheetOf(a)} title={a.label} closeLabel={f.close}>
+              <div className="grid gap-2" id={`${sheetOf(a)}-form`}>
+                {edit.options.map((o) => (
+                  <Form key={o.value} action={page} replace scroll={false} data-keep-scroll="true">
+                    {carried}
+                    {o.set.map(([name, value]) => (
+                      <input key={name} type="hidden" name={name} value={value} />
+                    ))}
+                    <button type="submit" className={`${OPTION} w-full text-start aria-pressed:border-brand aria-pressed:bg-brand-soft`} aria-pressed={o.value === edit.current} data-way={o.value}>
+                      <span className="grid">
+                        <b className="text-sm font-semibold">{o.label}</b>
+                        {o.hint && <small className="text-xs text-ink-soft">{o.hint}</small>}
+                      </span>
+                    </button>
+                  </Form>
+                ))}
+                <p className="es-quiet-line text-center">{s.applyNote}</p>
+              </div>
+            </Sheet>
+          )
+        }
         return (
           <Sheet key={a.id} id={sheetOf(a)} title={a.label} closeLabel={f.close}>
             {/* data-keep-scroll: the site's page change (components/NavProgress.tsx) leaves the page where it is */}
             <Form action={page} replace scroll={false} data-keep-scroll="true" className="grid gap-3" id={`${sheetOf(a)}-form`}>
-              {keep
-                .filter(([name]) => !mine.includes(name))
-                .map(([name, value]) => (
-                  <input key={name} type="hidden" name={name} value={value} />
-                ))}
+              {carried}
               {edit.kind === 'choice' &&
                 (edit.options.length > 12 ? (
                   <select name={edit.name} defaultValue={edit.current} aria-label={a.label} className="ui-input">
