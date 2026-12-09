@@ -6,7 +6,7 @@ import { audit } from '@/lib/audit'
 import { STAFF_PASSWORD_MIN, requireStaff } from '@/lib/auth'
 import { isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { EDITABLE_ROLES, ROLE_MATRIX, STAFF_ROLES, effectivePermissions, normalizeGrant, overridesFor } from '@/lib/rbac'
+import { EDITABLE_ROLES, RETIRED_PERMISSIONS, ROLE_MATRIX, STAFF_ROLES, effectivePermissions, normalizeGrant, overridesFor } from '@/lib/rbac'
 import { isTeamSection, pickedFromSections } from '@/lib/rights'
 import { sb } from '@/lib/supabase'
 import { notifyUser } from '@/lib/notify-user'
@@ -156,17 +156,25 @@ async function grantsOf(roleCode: string): Promise<string[]> {
   return rows.map((r) => r.permission_code).sort()
 }
 
-/** يكتب صلاحيات دور ويسجّل الفرق. يرجع false إن رفضت القاعدة. */
+/**
+ * يكتب صلاحيات دور ويسجّل الفرق. يرجع false إن رفضت القاعدة.
+ *
+ * Only a role whose shown rights changed is written and logged (manager 09/12, settings sweep A): the template form
+ * sends every role, and the retired rights (RETIRED_PERMISSIONS) are never shown in it, so comparing them made one tick
+ * rewrite and log every role still holding one. A role keeps its retired rights as they are.
+ */
 async function applyGrant(
   actor: { userId: string; fullName: string },
   role: string,
   wanted: readonly string[],
   action: string
 ): Promise<boolean> {
-  const before = await grantsOf(role)
-  const after = [...wanted].sort()
+  const held = await grantsOf(role)
+  const kept = held.filter((p) => RETIRED_PERMISSIONS.includes(p))
+  const before = held.filter((p) => !RETIRED_PERMISSIONS.includes(p))
+  const after = [...new Set(wanted)].filter((p) => !RETIRED_PERMISSIONS.includes(p)).sort()
   if (before.join('|') === after.join('|')) return true
-  const { error } = await sb().rpc('set_role_permissions', { p_role: role, p_permissions: after })
+  const { error } = await sb().rpc('set_role_permissions', { p_role: role, p_permissions: [...after, ...kept].sort() })
   if (error) return false
   await audit(actor, action, 'role', role, { before: { permissions: before }, after: { permissions: after } })
   return true
