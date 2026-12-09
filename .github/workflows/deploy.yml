@@ -1,0 +1,53 @@
+# النشر التلقائي (08/12/2026، Saif: «Set up auto-deploy»): كلّ push لـ v1 ← الاختبارات ← allabina.site.
+# المنطق الكلّ في scripts/release-ci.mjs (شنوّة يفحص، ووقتاش يوقف بلا ما يبدّل الموقع).
+# القاعدة ما يلمسهاش: الترحيلات تتطبّق باليد قبل الـpush (ولّا بعدو، ومن بعد «Re-run failed jobs»).
+# سرّ وحيد: VERCEL_TOKEN (GitHub ← Settings ← Secrets and variables ← Actions). بلاش، الاختبارات تخدم وما ينشرش.
+# معرّفات مشروع Vercel اللوطة موش سرّ: بلا التوكن ما يتعمل بيهم شي.
+name: نشر تلقائي
+
+on:
+  push:
+    branches: [v1]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: الاختبارات
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+
+  deploy:
+    name: النشر
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # نشرة وحدة في المرّة: push جديد يستنّى اللي قبلو يكمّل
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: write # التاق prod/… برك
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: team_rHVYh09RvuFbxkZ0WSpRXtEG
+      VERCEL_PROJECT_ID: prj_ElAnaddMxhq96Ql5Sgf9IHjqmKvZ
+      VERCEL_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/release-ci.mjs

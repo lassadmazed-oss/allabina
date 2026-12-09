@@ -38,8 +38,8 @@ export const METHOD_ORIGINAL: Record<'traditionnel' | 'bloc', MethodOriginal> = 
     summary_fr: 'Murs en blocs béton modulaires et plancher en éléments préfabriqués posés sur place.',
     time_note_ar: 'إنجاز أسرع: بلوك معياري للجدران، وسقف بعناصر جاهزة يربح الوقت.',
     time_note_fr: 'Exécution plus rapide : blocs modulaires pour les murs et plancher en éléments préfabriqués qui font gagner du temps.',
-    principle_ar: 'نظام يعتمد بلوكات خرسانية معيارية مجوّفة، مع بلوكات عادية وأخرى خاصّة بالربط والتقوية. تُملأ بعض التجاويف بخرسانة تُصبّ في الموقع. السقف عناصر مسبقة الصنع تُركَّب ثمّ يُستكمل التسليح والصبّة حسب الدراسة الفنّية. الإنجاز أسرع، بنفس كلفة البناء التقليدي.',
-    principle_fr: 'Un système de blocs béton modulaires creux, avec des blocs courants et des blocs spéciaux de chaînage et de renfort. Certaines alvéoles sont remplies de béton coulé sur place. Le plancher est fait d’éléments préfabriqués posés puis complétés par le ferraillage et la dalle de compression, selon l’étude technique. L’exécution est plus rapide, pour le même coût que la construction traditionnelle.',
+    principle_ar: 'نظام يعتمد بلوكات خرسانية معيارية مجوّفة، مع بلوكات عادية وأخرى خاصّة بالربط والتقوية. تُملأ بعض التجاويف بخرسانة تُصبّ في الموقع. السقف عناصر مسبقة الصنع تُركَّب ثمّ يُستكمل التسليح والصبّة حسب الدراسة الفنّية. الإنجاز أسرع، والأشغال الكبرى أقلّ كلفة من البناء التقليدي.',
+    principle_fr: 'Un système de blocs béton modulaires creux, avec des blocs courants et des blocs spéciaux de chaînage et de renfort. Certaines alvéoles sont remplies de béton coulé sur place. Le plancher est fait d’éléments préfabriqués posés puis complétés par le ferraillage et la dalle de compression, selon l’étude technique. L’exécution est plus rapide, et le gros œuvre coûte moins cher que la construction traditionnelle.',
     excluded_ar: 'مقاومة الحريق المطلوبة أعلى من ساعة واحدة — يلزم نظام آخر',
     excluded_fr: 'Résistance au feu exigée supérieure à une heure — il faut un autre système',
     history: {

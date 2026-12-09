@@ -199,7 +199,8 @@ export async function runSimulation(
  * في نفس شكل النتيجة (SimResult) — باش المطلب، «كيفاش نخلّص؟»، الإدارة والدوسي يقراوها كيف قبل:
  *   الهيكل ← الأشغال الكبرى · التجهيز والشبكات ← الأشغال الثانوية · التشطيب حسب المستوى ← التشطيبات.
  * المراحل تتراكم (الهيكل، + التجهيز، + التشطيب)، والمدى ناقص/زايد نسبة الإدارة. الأرقام بأساس المحاكي (بالأداء ولّا
- * بلاش) والآخر يبان تحتها. خيارات المحاكي القديم ونسبة الطريقة ما يدخلوش: الرقم هو رقم ملفّو.
+ * بلاش) والآخر يبان تحتها. خيارات المحاكي القديم ما يدخلوش: الرقم هو رقم ملفّو. نسبة الطريقة (البلوك أقلّ بـ7 % من
+ * 08/12/2026) تنقص من الهيكل برك، و«تربح» = نفس الدار بالتقليدي ناقص هذا.
  */
 function hasibaRun(
   raw: { stage: unknown; area: unknown; floors: unknown; choices: Record<string, unknown> },
@@ -218,8 +219,12 @@ function hasibaRun(
   const { params } = hasiba
   const choices = choicesFromRecord(raw.choices, params)
   const hInput = { ...choices, area: input.area, floors: input.floors }
-  const computed = computeHasiba(hInput, params, config.settings.vat_rate)
+  const rate = method?.discount_rate ?? 0
+  const computed = computeHasiba(hInput, params, config.settings.vat_rate, rate)
   const amounts = config.settings.tax_mode === 'ttc' ? computed.ttc : computed.ht
+  // «قدّاش نربح بالبلوك»: الهيكل بلا نسبة ناقص الهيكل بالنسبة (المراحل الكلّ فيها الهيكل)
+  const plain = rate > 0 ? computeHasiba(hInput, params, config.settings.vat_rate, 0) : null
+  const saving = plain ? Math.round(((config.settings.tax_mode === 'ttc' ? plain.ttc : plain.ht).p1 - amounts.p1) * 1000) / 1000 : 0
   const mil = (n: number): number => Math.round(n * 1000)
   const parts: Record<'gros_oeuvre' | 'second_oeuvre' | 'finitions', number> = { gros_oeuvre: mil(amounts.p1), second_oeuvre: mil(amounts.p2), finitions: mil(amounts.p3) }
   const areaC = Math.round(input.area * 100)
@@ -244,7 +249,7 @@ function hasibaRun(
     optionLines: [],
     hasiba: snapshotOf(hInput, computed, params),
   }
-  return { ok: true, type, stage, input, result, options: [], method, saving: 0, hasiba: { choices, query: choicesToQuery(choices), result: computed, params } }
+  return { ok: true, type, stage, input, result, options: [], method, saving, hasiba: { choices, query: choicesToQuery(choices), result: computed, params } }
 }
 
 /** الخانات اللي تمشي مع المحاكاة في كلّ رابط ونموذج: `opt_<رمز>` للخيارات، و`h_…` للحاسبة الذكية */

@@ -195,9 +195,11 @@ describe('«الطريقة» (methode-bloc.html، methode-traditionnel.html)', (
     }
   })
 
-  it('ولا ادّعاء ما تقولوش الأرقام: «نفس الكلفة · أسرع» من القاعدة', () => {
-    expect(page).toContain("(k === 'traditionnel' ? method.code === DEFAULT_METHOD : isSameCost(method) && faster)")
-    expect(page).toContain('{isSameCost(method) && faster && (')
+  it('ولا ادّعاء ما تقولوش الأرقام: الكلفة («نفس الكلفة» ولّا «أقلّ بـ7 %») من القاعدة، وجملة التصميم ما تقولش حاجة على الكلفة', () => {
+    expect(page).toContain("(k === 'traditionnel' ? method.code === DEFAULT_METHOD : faster)")
+    expect(page).toContain('{(isSameCost(method) || method.discount_rate > 0) && faster && (')
+    expect(page).toContain('{formatPercent(method.discount_rate)}')
+    expect(MX.bloc.lead.join(' ')).not.toMatch(/نفس|كيف التقليدي|même|exactement/)
     expect(page).not.toMatch(/fini['"]/)
   })
 })
