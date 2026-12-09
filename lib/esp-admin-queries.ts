@@ -197,7 +197,8 @@ const millimes = (v: unknown) => Math.round(Number(v ?? 0) * 1000)
 export async function financeKpis(can: { partners: boolean; budgets: boolean }, today: string): Promise<FinanceKpis> {
   const month = monthStartOf(today)
   const [expenses, revenue, ads] = await Promise.all([
-    can.budgets ? sb().from('actual_expenses').select('amount').is('cancelled_at', null).gte('expense_date', month).lte('expense_date', today).limit(10000) : Promise.resolve(null),
+    // «مصاريف الورشات»: سطور المشاريع وحدها — المصاريف العامّة (بلا مشروع) ما تتحسبش هنا (كيما «المصاريف الحقيقية»)
+    can.budgets ? sb().from('actual_expenses').select('amount').is('cancelled_at', null).not('project_id', 'is', null).gte('expense_date', month).lte('expense_date', today).limit(10000) : Promise.resolve(null),
     can.partners ? sb().from('pack_invoices').select('amount_ttc').eq('status', 'paid').gte('paid_on', month).lte('paid_on', today).limit(5000) : Promise.resolve(null),
     can.partners ? sb().from('ads').select('is_active, is_test, starts_on, ends_on').limit(2000) : Promise.resolve(null),
   ])
