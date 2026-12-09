@@ -33,6 +33,8 @@ export const PERMISSIONS = [
   'suppliers.content',
   'suppliers.choices',
   'suppliers.ads',
+  // سلّة الشركاء والمسح النهائي (09/12/2026، Saif: «فما حوايج دي تيست»): المدير العامّ، ولّا شكون تعطيهولو الإدارة
+  'suppliers.delete',
   // المشاريع والديفيات مفصّلة (25/11/2026): من يفتح المشروع ليس من يكتب عقده، ولا من يحرّكه، ولا من ينشر المحاكي
   'projects.read',
   'projects.file',
@@ -226,6 +228,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.offer',
     'citizens.delete',
     'projects.delete',
+    'suppliers.delete',
     ...SITES_FULL,
     'media.publish',
     'users.manage',
@@ -376,6 +379,7 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'suppliers.content': 'suppliers.read',
   'suppliers.choices': 'suppliers.read',
   'suppliers.ads': 'suppliers.read',
+  'suppliers.delete': 'suppliers.read',
   'projects.file': 'projects.read',
   // مبلغ العقد وأقساطه يُرى ممّن يرى الديفيات ومبالغها: من يكتبه يراه
   'projects.contract': 'estimates.read',

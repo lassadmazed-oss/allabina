@@ -125,8 +125,10 @@ export async function setSupplierStatusAction(form: FormData): Promise<void> {
   // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
   if (ownCompany(actor, id)) redirect(withFlash(`${base}/${id}`, 'err', 'own_company'))
 
-  const { data: before } = await sb().from('suppliers').select('id, status').eq('id', id).maybeSingle()
+  const { data: before } = await sb().from('suppliers').select('id, status, deleted_at').eq('id', id).maybeSingle()
   if (!before) redirect(withFlash(base, 'err', 'not_found'))
+  // في السلّة (09/12/2026): يرجع من «المحذوفات» برك، باش ما يتفعّلش وهو مخبّي
+  if (before.deleted_at) redirect(withFlash(`${base}/${id}`, 'err', 'partner_in_trash'))
 
   // «ما اتقبلش» ثمّ تفعّل: السبب يتمحى من فضاءو
   const { error } = await sb()
