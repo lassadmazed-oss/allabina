@@ -113,7 +113,9 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
     expect(SIM).toContain("? { key, label: j.steps.estimate, state: view === 'form' ? 'todo' : 'on', href: view === 'pay' ? resultHref : null }")
     // الكاتالوج (choix.html، 07/12/2026) بلا شريط: الخطوة مكتوبة في بطاقة المشروع من نفس journeySteps
     expect(CATALOGUE).toContain("{steps.indexOf('choices') + 1}/{steps.length} · {j.steps.choices}")
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('current="send"')
+    // «اختياراتي» بلا الشريط (التشطيبات لكلّ مشروع، 08/12/2026): سطر المشروع في بلاصتو («DEM-00002 · فيلا · المنستير»)
+    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).not.toContain('JourneySteps')
+    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('<b id="cx-project-line">{placeLine(r)}</b>')
     // المحاكي لم يعد يحمل قاموس خطواته
     expect('steps' in (ar.works as Record<string, unknown>)).toBe(false)
   })
