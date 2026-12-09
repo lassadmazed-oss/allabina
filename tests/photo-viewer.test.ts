@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { photoLink, photoMeta } from '@/lib/photo-view'
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const VIEWER = read('components/PhotoViewer.tsx')
+const CSS = read('styles/v4/photo-viewer.css')
+
+describe('the shared photo viewer (owner 10/12/2026: «a clean popup, and I can slide and see all images»)', () => {
+  it('a photo link keeps the file as its href, and hands the viewer the stored sizes only', () => {
+    const l = photoLink('abc', { caption: '  الحيط  ', meta: 'X · 09/12/2026' })
+    expect(l.href).toBe('/api/files/site/abc')
+    expect(l['data-pv']).toBe('/api/files/site/abc?w=1280')
+    expect(l['data-pv-set']).toBe('/api/files/site/abc?w=640 640w, /api/files/site/abc?w=960 960w, /api/files/site/abc?w=1280 1280w')
+    expect(l['data-pv-thumb']).toBe('/api/files/site/abc?w=160')
+    expect(l['data-pv-caption']).toBe('الحيط')
+    expect(photoLink('abc')['data-pv-caption']).toBeUndefined()
+    expect(photoMeta('علي', null, '', false, 'RAP-00007')).toBe('علي · RAP-00007')
+  })
+
+  it('over the page: a modal, the page locked behind it, one viewer however many are mounted', () => {
+    expect(VIEWER).toContain("'use client'")
+    expect(VIEWER).toContain('d.showModal()')
+    expect(VIEWER).toContain("html.style.overflow = 'hidden'")
+    expect(VIEWER).toContain('if (owner) return')
+    expect(VIEWER).toContain("const scope = a.closest('[data-pv-group]') ?? a.closest('main') ?? document.body")
+    // a ctrl/middle click still opens the file as before
+    expect(VIEWER).toContain('if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return')
+  })
+
+  it('slides: keys and swipes the right way in RTL, a counter, thumbnails, the neighbours preloaded', () => {
+    expect(VIEWER).toContain("const forward = (e.key === 'ArrowRight') !== rtl")
+    expect(VIEWER).toContain('go((dx < 0) !== rtl ? 1 : -1)')
+    expect(VIEWER).toContain('{index + 1} / {photos.length}')
+    expect(VIEWER).toContain('<ol ref={strip} className="pv-strip" aria-label={words.thumbs}>')
+    expect(VIEWER).toContain('preload(photos[(index + 1) % photos.length])')
+    expect(VIEWER).toContain('preload(photos[(index - 1 + photos.length) % photos.length])')
+    expect(CSS).toContain('.pv-prev { inset-inline-start: 12px; }')
+    expect(CSS).toContain('.pv[dir="rtl"] .pv-next .pv-ch { transform: scaleX(-1); }')
+  })
+
+  it('closes with ×, Esc (the native dialog), the backdrop, a swipe down; focus back on the tapped photo', () => {
+    expect(VIEWER).toContain('} else if (dy > CLOSE_DOWN && dy > Math.abs(dx)) {')
+    expect(VIEWER).toContain('if (e.target === e.currentTarget) close()')
+    expect(VIEWER).toContain('back?.focus({ preventScroll: true })')
+    expect(VIEWER).toContain('<button type="button" className="pv-btn pv-close" onClick={close} aria-label={words.close} autoFocus>')
+    // AR + FR words
+    expect(VIEWER).toContain("label: 'الصور', close: 'سكّر'")
+    expect(VIEWER).toContain("label: 'Photos', close: 'Fermer'")
+  })
+
+  it('wired where report photos show', () => {
+    // the shared tile: the admin report and file pages, the story and montage pages, the client's days
+    const site = read('components/site.tsx')
+    expect(site).toContain('<a {...photoLink(media.id, { caption: media.caption, meta: meta ?? photoMeta(media.uploader, media.taken_on && formatDate(media.taken_on)) })} target="_blank" rel="noopener" className="block">')
+    expect(site).toContain("{media.kind === 'photo' && <PhotoViewer />}")
+    for (const page of ['app/[locale]/admin/chantiers/[id]/dossier/page.tsx', 'app/[locale]/admin/montage/[id]/page.tsx', 'app/[locale]/admin/chantiers/[id]/histoire/page.tsx']) {
+      expect(read(page), page).toContain('<MediaTile ')
+    }
+    const client = read('components/client/ClientReports.tsx')
+    expect(client).toContain('data-client-report data-pv-group>')
+    expect(client).toContain('meta={photoMeta(dayLabel(r.date, locale), phase && nameOf(locale, phase))}')
+    // their own photo grids, and the viewer mounted with them
+    for (const file of [
+      'app/[locale]/admin/chantiers/[id]/rapport/[date]/page.tsx',
+      'components/tache/WeeklyClient.tsx',
+      'app/[locale]/tache/photo/page.tsx',
+      'app/[locale]/tache/rapport/page.tsx',
+      'app/[locale]/tache/histoires/page.tsx',
+    ]) {
+      const src = read(file)
+      expect(src, file).toContain('{...photoLink(')
+      expect(src, file).toContain('<PhotoViewer />')
+    }
+    expect(read('app/[locale]/admin/chantiers/[id]/histoire/page.tsx')).toContain('<a key={m.id} {...photoLink(m.id,')
+  })
+})

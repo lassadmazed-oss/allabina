@@ -2,7 +2,9 @@ import CopyText from '@/components/tache/CopyText'
 import { Fold, SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
 import { Empty, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tacheFeedbackAction, tacheStoryMediaAction, tacheStoryPublishAction, tacheStorySaveAction, tacheStorySendAction } from '@/lib/actions/taches'
+import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
+import { photoLink, photoMeta } from '@/lib/photo-view'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { equipeDict } from '@/lib/i18n/esp-equipe'
@@ -82,7 +84,9 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
                   {media.map((m) => (
                     <li key={m.id} id={`m-${m.id}`} className={`overflow-hidden rounded-[16px] border-[1.5px] bg-surface ${m.in_story ? 'border-gold-light' : 'border-line'}`}>
                       {m.kind === 'photo' ? (
-                        <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" decoding="async" className="aspect-square w-full bg-surface-2 object-cover" />
+                        <a {...photoLink(m.id, { caption: m.caption, meta: photoMeta(formatDate(m.taken_on)) })} className="block">
+                          <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" decoding="async" className="aspect-square w-full bg-surface-2 object-cover" />
+                        </a>
                       ) : m.play ? (
                         <video src={m.play} controls preload="none" playsInline className="aspect-square w-full bg-black object-contain" />
                       ) : (
@@ -251,6 +255,7 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
           </div>
         )}
       </div>
+      <PhotoViewer />
     </>
   )
 }

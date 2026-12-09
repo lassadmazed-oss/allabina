@@ -1,4 +1,6 @@
+import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
+import { photoLink, photoMeta } from '@/lib/photo-view'
 import { formatDate } from '@/lib/format'
 import { nameOf, type Locale } from '@/lib/i18n'
 import { equipeDict } from '@/lib/i18n/esp-equipe'
@@ -27,7 +29,7 @@ export default function WeeklyClient({
         {reports.map((r) => {
           const i = phases.findIndex((p) => p.code === r.phase_code)
           return (
-            <li key={r.id} id={`jma-${r.week_end}`} className="scroll-mt-24 rounded-[22px] border border-line bg-surface p-4 shadow-xs">
+            <li key={r.id} id={`jma-${r.week_end}`} className="scroll-mt-24 rounded-[22px] border border-line bg-surface p-4 shadow-xs" data-pv-group>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-display text-sm font-medium text-ink">
                   {w.week} — {formatDate(r.week_end)}
@@ -45,7 +47,7 @@ export default function WeeklyClient({
                 <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
                   {r.media_ids.map((id) => (
                     <li key={id}>
-                      <a href={`/api/files/site/${id}`} target="_blank" rel="opener">
+                      <a {...photoLink(id, { meta: photoMeta(`${w.week} — ${formatDate(r.week_end)}`, i >= 0 && nameOf(locale, phases[i])) })} target="_blank" rel="opener" className="block">
                         <img {...fileImage(`/api/files/site/${id}`, 'small')} alt="" loading="lazy" decoding="async" className="aspect-square w-full rounded-[12px] bg-surface-2 object-cover" />
                       </a>
                     </li>
@@ -56,6 +58,7 @@ export default function WeeklyClient({
           )
         })}
       </ul>
+      <PhotoViewer />
     </section>
   )
 }

@@ -19,6 +19,7 @@ import { getMedia, getPhases, getSiteProject, getSiteStaff, getStory, getStoryAc
 import { videoLinks } from '@/lib/site-video'
 import { byPhase, storyReady } from '@/lib/sites'
 import { fileImage } from '@/lib/file-image'
+import { photoLink, photoMeta } from '@/lib/photo-view'
 import Fit from '@/components/admin/kit/Fit'
 import '@/styles/v4/admin-fit.css'
 import KeepFold from '@/components/admin/kit/KeepFold'
@@ -123,8 +124,10 @@ export default async function SiteStoryPage({
       <div className="grid items-start gap-3 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="grid grid-cols-3 gap-2 @2xl:grid-cols-4">
           {thumbs.map((m) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={m.id} {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" className="h-20 w-full rounded-[14px] object-cover" />
+            <a key={m.id} {...photoLink(m.id, { caption: m.caption, meta: photoMeta(m.uploader, dayLabel(m.taken_on, locale)) })} className="block">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" className="h-20 w-full rounded-[14px] object-cover" />
+            </a>
           ))}
           {access.prepare && (
             <Link id="story-now-add" href={`${site}/histoire/photos`} className="grid h-20 place-items-center rounded-[14px] border-2 border-dashed border-line-strong px-2 text-center font-display text-xs font-semibold text-muted transition hover:border-ink hover:text-ink">

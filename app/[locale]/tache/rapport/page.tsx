@@ -1,7 +1,9 @@
 import { Fold, SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
 import { Banner, Card, Empty, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
 import { tacheWeeklyDecideAction, tacheWeeklySendAction } from '@/lib/actions/taches'
+import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
+import { photoLink, photoMeta } from '@/lib/photo-view'
 import { formatDate, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -45,7 +47,7 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
   const currentIndex = board?.current ? phases.findIndex((p) => p.code === board.current?.code) : -1
 
   const reportCard = (r: WeeklyRow, decide: boolean) => (
-    <li key={r.id} id={`jma-${r.id}`} className="grid gap-2 rounded-[18px] border border-line bg-surface p-4">
+    <li key={r.id} id={`jma-${r.id}`} className="grid gap-2 rounded-[18px] border border-line bg-surface p-4" data-pv-group>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-display text-sm font-medium text-ink">
           {r.site ? `${r.site.name} · ` : ''}
@@ -63,7 +65,9 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
         <ul className="flex flex-wrap gap-1.5">
           {r.media_ids.map((id) => (
             <li key={id}>
-              <img {...fileImage(`/api/files/site/${id}`, 'thumb')} alt="" loading="lazy" className="size-16 rounded-[10px] object-cover" />
+              <a {...photoLink(id, { meta: photoMeta(r.sender, `${x.week} ${formatDate(r.week_end)}`, ltr(r.ref)) })} className="block">
+                <img {...fileImage(`/api/files/site/${id}`, 'thumb')} alt="" loading="lazy" className="size-16 rounded-[10px] object-cover" />
+              </a>
             </li>
           ))}
         </ul>
@@ -201,6 +205,7 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
           {x.toValidate}: <span className="num">0</span>
         </Empty>
       )}
+      <PhotoViewer />
     </>
   )
 }

@@ -29,7 +29,9 @@ import { getApprovedTransports, getCostHints, getLastCrew, getMyPastEntries, get
 import { getCosts, getEntries, getLaborChoices, getMedia, getPhaseRows, getPhases, getReport, getSiteAccess, getSiteProject, getTaskTemplates, getTasks, isVideoFile } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { COST_KINDS, PHOTOS_PER_UPLOAD, VAT_CHOICES, WEATHERS, costTotals, currentPhase, isIsoDate, nextStep, reportDateOk, stepOf, stepsFor, tunisToday } from '@/lib/sites'
+import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
+import { photoLink, photoMeta } from '@/lib/photo-view'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.reportTitle }
@@ -381,7 +383,7 @@ export default async function SiteReportPage({
               <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                 {media.map((m) => (
                   <li key={m.id}>
-                    <MediaTile media={m} t={t} src={m.storage_path ? videoSrc.get(m.storage_path) : undefined}>
+                    <MediaTile media={m} t={t} src={m.storage_path ? videoSrc.get(m.storage_path) : undefined} meta={photoMeta(m.uploader, dayLabel(date, locale), report && ltr(report.ref))}>
                       {(access.story || (m.uploaded_by === session.userId && !m.in_story)) && (
                         <form action={removeSiteMediaAction}>
                           {hidden}
@@ -475,7 +477,7 @@ export default async function SiteReportPage({
             <ul className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
               {photos.map((m) => (
                 <li key={m.id}>
-                  <a href={`/api/files/site/${m.id}`} target="_blank" rel="noopener" className="block overflow-hidden rounded-lg border border-line">
+                  <a {...photoLink(m.id, { caption: m.caption, meta: photoMeta(m.uploader, dayLabel(date, locale), report && ltr(report.ref)) })} target="_blank" rel="noopener" className="block overflow-hidden rounded-lg border border-line">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" decoding="async" className="aspect-square w-full bg-surface-2 object-cover" />
                   </a>
@@ -483,6 +485,7 @@ export default async function SiteReportPage({
               ))}
             </ul>
           )}
+          <PhotoViewer />
 
           <div className="mt-5 border-t border-line pt-4">
             {status === 'validated' && <Banner tone="ok">{t.chantier.validatedNote}</Banner>}

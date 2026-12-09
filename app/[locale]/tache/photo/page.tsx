@@ -1,7 +1,9 @@
 import FieldUpload from '@/components/tache/FieldUpload'
 import { SitePicker, Steps, TacheFlash, TaskHead } from '@/components/tache/Parts'
 import { Card, Empty } from '@/components/ui'
+import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
+import { photoLink, photoMeta } from '@/lib/photo-view'
 import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { equipeDict } from '@/lib/i18n/esp-equipe'
@@ -93,7 +95,9 @@ export default async function TachePhotoPage({
                   {today.map((m) => (
                     <li key={m.id} className="overflow-hidden rounded-[14px] border border-line bg-surface-2">
                       {m.kind === 'photo' ? (
-                        <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+                        <a {...photoLink(m.id, { caption: m.caption, meta: photoMeta(x.today, site.name) })} className="block">
+                          <img {...fileImage(`/api/files/site/${m.id}`, 'small')} alt={m.caption ?? ''} loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+                        </a>
                       ) : (
                         <span className="grid aspect-square w-full place-items-center bg-ink font-display text-xs font-medium text-white">▶ {x.videos}</span>
                       )}
@@ -105,6 +109,7 @@ export default async function TachePhotoPage({
           </Card>
         </div>
       )}
+      <PhotoViewer />
     </>
   )
 }

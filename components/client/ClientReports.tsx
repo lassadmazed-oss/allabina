@@ -1,6 +1,7 @@
 import { MediaTile, dayLabel } from '@/components/site'
 import type { ClientReport } from '@/lib/client-site'
 import { COMPANY } from '@/lib/company'
+import { photoMeta } from '@/lib/photo-view'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Phase } from '@/lib/site-queries'
 
@@ -34,7 +35,7 @@ export default function ClientReports({
       {reports.map((r) => {
         const phase = r.phase_code ? phases.find((p) => p.code === r.phase_code) : undefined
         return (
-          <li key={r.id} id={`r-${r.date}`} className="cx-box cx-report" data-client-report>
+          <li key={r.id} id={`r-${r.date}`} className="cx-box cx-report" data-client-report data-pv-group>
             <header className="cx-report-head">
               <b>{dayLabel(r.date, locale)}</b>
               {phase && <span className="cx-ref">{nameOf(locale, phase)}</span>}
@@ -47,7 +48,7 @@ export default function ClientReports({
               <ul aria-label={x.media} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
                 {r.media.map((m) => (
                   <li key={m.id}>
-                    <MediaTile media={m} t={t} src={m.storage_path ? links.get(m.storage_path) : undefined} />
+                    <MediaTile media={m} t={t} src={m.storage_path ? links.get(m.storage_path) : undefined} meta={photoMeta(dayLabel(r.date, locale), phase && nameOf(locale, phase))} />
                   </li>
                 ))}
               </ul>

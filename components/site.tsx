@@ -4,7 +4,9 @@ import type { Dict, Locale } from '@/lib/i18n'
 import type { Media } from '@/lib/site-queries'
 import Stars from '@/components/Stars'
 import Icon from '@/components/Icon'
+import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
+import { photoLink, photoMeta } from '@/lib/photo-view'
 
 /** قطع متابعة الحضيرة — نفس اللون ونفس الكلمة في كلّ صفحة */
 
@@ -79,19 +81,23 @@ export function MediaTile({
   t,
   src,
   sizes = MEDIA_GRID_SIZES,
+  meta,
   children,
 }: {
-  media: Pick<Media, 'id' | 'kind' | 'video_url' | 'storage_path' | 'caption' | 'speaker' | 'rating'>
+  media: Pick<Media, 'id' | 'kind' | 'video_url' | 'storage_path' | 'caption' | 'speaker' | 'rating'> & Partial<Pick<Media, 'uploader' | 'taken_on'>>
   t: Dict
   src?: string
   /** عرض الصورة في الشاشة — الأصل: خانة في شبكة الصور */
   sizes?: string
+  /** under the photo in the viewer: who, when, which report (default: who took it and the day) */
+  meta?: string
   children?: React.ReactNode
 }) {
   return (
     <figure id={`m-${media.id}`} className="scroll-mt-4 overflow-hidden rounded-xl border border-line bg-surface">
       {media.kind === 'photo' ? (
-        <a href={`/api/files/site/${media.id}`} target="_blank" rel="noopener" className="block">
+        // owner 10/12/2026: the shared viewer over the page, not the file full page
+        <a {...photoLink(media.id, { caption: media.caption, meta: meta ?? photoMeta(media.uploader, media.taken_on && formatDate(media.taken_on)) })} target="_blank" rel="noopener" className="block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img {...fileImage(`/api/files/site/${media.id}`, 'card', sizes)} alt={media.caption ?? ''} loading="lazy" decoding="async" className="aspect-[4/3] w-full bg-surface-2 object-cover" />
         </a>
@@ -126,6 +132,8 @@ export function MediaTile({
           {children}
         </figcaption>
       )}
+      {/* one viewer owns the page, however many tiles mount it; outside the link, so its clicks stay its own */}
+      {media.kind === 'photo' && <PhotoViewer />}
     </figure>
   )
 }
