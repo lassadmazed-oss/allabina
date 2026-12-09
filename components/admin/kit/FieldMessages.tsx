@@ -62,10 +62,22 @@ export default function FieldMessages({ messages, fallback }: { messages: Record
     form.addEventListener('invalid', onInvalid, true)
     form.addEventListener('input', onFix)
     form.addEventListener('change', onFix)
+    // boxes that belong to the form from outside it (`form="roles-form"`, /admin/emails): their events never reach it
+    const outside = [...form.elements].filter((el) => !form.contains(el))
+    for (const el of outside) {
+      el.addEventListener('invalid', onInvalid)
+      el.addEventListener('input', onFix)
+      el.addEventListener('change', onFix)
+    }
     return () => {
       form.removeEventListener('invalid', onInvalid, true)
       form.removeEventListener('input', onFix)
       form.removeEventListener('change', onFix)
+      for (const el of outside) {
+        el.removeEventListener('invalid', onInvalid)
+        el.removeEventListener('input', onFix)
+        el.removeEventListener('change', onFix)
+      }
     }
   }, [messages, fallback])
 

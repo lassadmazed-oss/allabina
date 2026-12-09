@@ -2,6 +2,7 @@ import MailResult from '@/components/MailResult'
 import { Banner, Empty, btnPrimary } from '@/components/ui'
 import { Notice, PageHead, Table, btn, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { saveEmailSettingsAction, sendTestToAction } from '@/lib/actions/emails'
 import { requireStaff } from '@/lib/auth'
 import { sameDomain } from '@/lib/email-core'
@@ -11,6 +12,8 @@ import { emailReady, getOutbox, getOutboxLine } from '@/lib/emails'
 import { formatDate, formatNumber } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
+import { EMAIL_RULE } from '@/lib/input-rules'
+import { fill } from '@/lib/lbina-text'
 import { getPackSettings } from '@/lib/partner-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -26,7 +29,7 @@ export default async function EmailsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; mail?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; mail?: string; role?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -57,6 +60,10 @@ export default async function EmailsPage({
   // by its id (form=), so the test keeps its own form in the same box; «save» is the page's one action, always in sight.
   // The actions come back to #roles and #test: the box scrolls to them
   const SETTINGS_FORM = 'roles-form'
+  // a wrong address names its role, on the page and in the server's refusal (`?role=`) (manager 09/12, settings sweep C)
+  const roleName = (r: { name_ar: string; name_fr: string }) => (locale === 'fr' ? r.name_fr : r.name_ar)
+  const badAddress = (r: { name_ar: string; name_fr: string }) => fill(t.err.role_email_named, { role: roleName(r) })
+  const refused = sp.err === 'role_email_invalid' ? roles.find((r) => r.code === sp.role) : undefined
   const outCols: Col[] = [
     { key: 'when', label: m.colDate, phone: 'meta', width: '9rem' },
     { key: 'from', label: m.colFrom, phone: 'meta', width: '13rem' },
@@ -123,7 +130,13 @@ export default async function EmailsPage({
         </nav>
       </PageHead>
       {result && <MailResult line={result} t={t} mainAddress={main} />}
-      <Notice ok={sp.ok} err={sp.err} t={t} />
+      {refused ? (
+        <p className="ak-notice ak-notice--bad" role="alert">
+          {badAddress(refused)}
+        </p>
+      ) : (
+        <Notice ok={sp.ok} err={sp.err} t={t} />
+      )}
 
       <div id="email-state" className="mb-3">
         <Banner tone={state === 'ready' ? 'ok' : 'warn'}>
@@ -139,6 +152,7 @@ export default async function EmailsPage({
       {/* the settings' form: its fields are in the box below and join it by its id */}
       <form id={SETTINGS_FORM} action={saveEmailSettingsAction} hidden>
         <input type="hidden" name="locale" value={locale} />
+        <FieldMessages messages={Object.fromEntries(roles.map((r) => [`role_${r.code}`, badAddress(r)]))} fallback={t.err.generic} />
       </form>
 
       <Fit className="ak-fit--card aa-panes" label={m.title}>
@@ -198,7 +212,7 @@ export default async function EmailsPage({
                   className="grid gap-2 border-b border-line py-3 last:border-b-0 @3xl:grid-cols-[minmax(9rem,13rem)_minmax(0,1fr)_minmax(0,1.2fr)] @3xl:items-center @3xl:gap-4"
                 >
                   <label htmlFor={`role-${r.code}`} className="text-sm font-semibold text-ink">
-                    {locale === 'fr' ? r.name_fr : r.name_ar}
+                    {roleName(r)}
                   </label>
                   <div className="grid gap-1">
                     <input
@@ -208,6 +222,7 @@ export default async function EmailsPage({
                       type="email"
                       dir="ltr"
                       maxLength={254}
+                      pattern={EMAIL_RULE}
                       defaultValue={r.email ?? ''}
                       className="ui-input"
                     />

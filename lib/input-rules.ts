@@ -37,3 +37,9 @@ export const NAME_FR_RULE = '[\\s\\S]*[A-Za-z0-9À-ÅÇ-ÏÑ-ÖÙ-Ýà-åç-ïñ
 
 /** a work item number (WORK_ITEM_CODE, lib/work-items.ts): «7.1», «A-2» */
 export const WORK_ITEM_CODE_RULE = '[A-Za-z0-9]+(?:[.\\-][A-Za-z0-9]+)*'
+
+/**
+ * an e-mail address the server keeps (ADDRESS, lib/email-senders.ts cleanRoleEmail): a dot after the «@». The browser's
+ * own e-mail check lets «nom@allabina» through, and the server then refused the whole form (manager 09/12, settings C)
+ */
+export const EMAIL_RULE = '[^@\\s<>]+@[^@\\s<>]+\\.[^@\\s<>]+'

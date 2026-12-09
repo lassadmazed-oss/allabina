@@ -1,11 +1,13 @@
 import { Banner, Empty, Field, btnPrimary, inputCls } from '@/components/ui'
 import { Btn, Notice, PageHead, Sheet, Table, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { saveSmsSettingsAction } from '@/lib/actions/phone-code'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { fill } from '@/lib/lbina-text'
 import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
 import { smsEnvAllows } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
@@ -66,7 +68,7 @@ export default async function SmsPage({
     min: number,
     max: number,
   ) => (
-    <Field label={label} hint={hint}>
+    <Field key={name} label={label} hint={hint}>
       <input
         id={`sms-${name}`}
         name={name}
@@ -86,6 +88,14 @@ export default async function SmsPage({
   // the last messages in a box that scrolls; the settings in a sheet («الإعدادات», the page's one action), opened again
   // on an error
   const SETTINGS_SHEET = 'sms-settings'
+  // the server's bounds (saveSmsSettingsAction); a box out of them says its own range under it (manager 09/12, settings C)
+  const numbers = [
+    ['code_ttl_minutes', s.ttl, s.ttlHint, 2, 60],
+    ['per_phone_hour', s.perPhoneHour, s.perPhoneHint, 1, 20],
+    ['per_phone_day', s.perPhoneDay, s.perPhoneHint, 1, 50],
+    ['per_ip_hour', s.perIpHour, s.perIpHint, 1, 200],
+    ['daily_cap', s.dailyCap, s.dailyCapHint, 0, 100000],
+  ] as const
   const TICK = 'mt-1 accent-brand'
   const logCols: Col[] = [
     { key: 'when', label: s.logWhen, phone: 'meta', width: '8rem' },
@@ -162,8 +172,20 @@ export default async function SmsPage({
         closeLabel={t.v4admin.close}
         notice={<Notice err={sp.err} t={t} />}
       >
-        <form action={saveSmsSettingsAction} className="grid gap-4 sm:grid-cols-2">
+        <form id="sms-settings-form" action={saveSmsSettingsAction} className="grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="locale" value={locale} />
+          <FieldMessages
+            messages={{
+              sender: t.err.sms_sender,
+              ...Object.fromEntries(
+                numbers.map(([name, , , min, max]) => [
+                  name,
+                  fill(t.err.whole_number_between, { min: formatNumber(min), max: formatNumber(max) }),
+                ]),
+              ),
+            }}
+            fallback={t.err.generic}
+          />
           <label className="flex items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft sm:col-span-2">
             <input id="sms-enabled" type="checkbox" name="enabled" defaultChecked={settings.enabled} className={TICK} />
             <span>
@@ -191,11 +213,7 @@ export default async function SmsPage({
               className="ui-input"
             />
           </Field>
-          {numberField('code_ttl_minutes', s.ttl, s.ttlHint, 2, 60)}
-          {numberField('per_phone_hour', s.perPhoneHour, s.perPhoneHint, 1, 20)}
-          {numberField('per_phone_day', s.perPhoneDay, s.perPhoneHint, 1, 50)}
-          {numberField('per_ip_hour', s.perIpHour, s.perIpHint, 1, 200)}
-          {numberField('daily_cap', s.dailyCap, s.dailyCapHint, 0, 100000)}
+          {numbers.map(([name, label, hint, min, max]) => numberField(name, label, hint, min, max))}
           <div className="sm:col-span-2">
             <button id="sms-save" type="submit" className={btnPrimary}>
               {t.common.save}

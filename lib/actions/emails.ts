@@ -34,7 +34,10 @@ export async function saveEmailSettingsAction(form: FormData): Promise<void> {
   const emails: { code: string; email: string | null }[] = []
   for (const r of roles) {
     const clean = cleanRoleEmail(str(form, `role_${r.code}`))
-    if (!clean.ok) redirect(`${withFlash(page, 'err', 'role_email_invalid')}#roles`)
+    // the refusal names the role (manager 09/12, settings sweep C): the page reads `?role=` and says which box
+    if (!clean.ok) {
+      redirect(`${withFlash(`${page}?role=${encodeURIComponent(r.code)}`, 'err', 'role_email_invalid')}#roles`)
+    }
     emails.push({ code: r.code, email: clean.email })
   }
   const topics: { topic: string; role_code: string | null }[] = []
