@@ -157,7 +157,8 @@ describe('المسح النهائي ما يطيحش على جدول جديد (09
   }
 
   it('آخر نسخة من الدالّة هي اللي فيها دفعات الحريف والتسليم', () => {
-    expect(newest).toBe('20270414150000_purge_project_payments.sql')
+    // 20270415150000 (09/12/2026): the same function, the transports before the reports' costs
+    expect(newest).toBe('20270415150000_purge_project_transports.sql')
     expect(blocking.has('client_payments')).toBe(true)
     expect(blocking.has('site_handovers')).toBe(true)
   })
@@ -175,5 +176,22 @@ describe('المسح النهائي ما يطيحش على جدول جديد (09
   it('دفعات الحريف قبل الأقساط، والتسليم مع الحضيرة', () => {
     expect(purge.indexOf('delete from client_payments')).toBeLessThan(purge.indexOf('delete from project_installments'))
     expect(purge.indexOf('delete from site_handovers')).toBeLessThan(purge.indexOf('delete from site_media'))
+  })
+})
+
+describe('المسح النهائي، آخر نسخة من الدالّة (09/12/2026)', () => {
+  // the newest migration that writes purge_project is the one the database runs
+  const files = readdirSync('supabase/migrations').filter((f) => f.endsWith('.sql')).sort()
+  const latest = [...files].reverse().find((f) => read(`supabase/migrations/${f}`).includes('create or replace function purge_project('))
+  const body = latest ? read(`supabase/migrations/${latest}`) : ''
+
+  it('a «done» transport must keep its cost (site_transports_check2): the transports go before the reports’ costs', () => {
+    expect(latest).toBe('20270415150000_purge_project_transports.sql')
+    const transports = body.indexOf('delete from site_transports where project_id = p_project;')
+    expect(transports).toBeGreaterThan(-1)
+    expect(transports).toBeLessThan(body.indexOf('delete from site_report_costs where report_id = any (v_reports);'))
+    // the payments fix of 20270414150000 is still there
+    expect(body).toContain('delete from client_payments where project_id = p_project;')
+    expect(body).toContain('delete from site_handovers where project_id = p_project;')
   })
 })
