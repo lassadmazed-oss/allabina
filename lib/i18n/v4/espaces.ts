@@ -268,6 +268,8 @@ export const v4espacesAr = {
     lines: { one: 'سطر واحد', two: 'سطرين', few: '{n} أسطر', many: '{n} سطر' },
     detailHint: 'قبل ما تجاوب، تنجم تحلّ التفصيل',
     print: 'اطبع',
+    /** «الديفي والعقد»: the contract signed for the quote's own total (manager 10/12/2026: no second gold box) */
+    sameAmount: 'بنفس مبلغ الديفي',
   },
   /** order F (owner's go, 07/12): the homes in the shapes shared with the admin — labels of 3 words or fewer */
   home: {
@@ -831,6 +833,7 @@ export const v4espacesFr: typeof v4espacesAr = {
     lines: { one: '{n} ligne', two: '{n} lignes', few: '{n} lignes', many: '{n} lignes' },
     detailHint: 'Avant de répondre, vous pouvez ouvrir le détail',
     print: 'Imprimer',
+    sameAmount: 'même montant que le devis',
   },
   home: {
     next: 'Prochaine étape',

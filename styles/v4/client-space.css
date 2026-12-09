@@ -434,6 +434,9 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-od-t > span { white-space: nowrap; font-weight: 500; color: var(--muted); }
 .cx-od-print { position: absolute; inset-block-start: 7px; inset-inline-end: 10px; }
 .cx-od > .cx-fold > .print-doc { border: 0; }
+/* «الديفي والعقد» (manager 10/12/2026): the duration and the full quote's link on one row */
+.cx-dv-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.cx-dv-row > p { margin: 0; }
 /* a phone: the lines and the total on their own line, without the leading dot */
 @media (max-width: 520px) {
   .cx-od-t > span { display: block; }

@@ -48,6 +48,10 @@ export type DevisViewProps = {
  * a quiet «عندي ملاحظات», each opening the same sheet as on the offer page (2 taps, no page load), and a quiet link to
  * the full quote. Under it, the contract. «مطالبي» (requests, notifications, simulations) and «مطلب جديد» are in «⋯».
  * Used by `/citoyen/devis` and by the dev-only `/fournisseur/apercu/f?p=devis`.
+ *
+ * Compact (manager 10/12/2026, one screen at 375 and 1366): the duration and the full quote's link share one row; a
+ * part that is the whole quote (100 %) says its name and share only — its bar, amount and words would repeat the total
+ * above; a contract signed for the quote's own total says so in one quiet line instead of a second gold box.
  */
 export default function DevisView({ locale, t, quote, empty, contract, more, requests, picker }: DevisViewProps) {
   const d = t.clientSpace
@@ -55,6 +59,8 @@ export default function DevisView({ locale, t, quote, empty, contract, more, req
   const v = t.v4espaces
   const f = v.frame
   const offer = quote?.sheets.offer
+  // the contract's amount is the quote's own total (to the millime)
+  const sameAsQuote = quote != null && contract?.ttc != null && Math.round(contract.ttc * 1000) === Math.round(quote.ttc * 1000)
   return (
     <>
       <DoorHead
@@ -105,24 +111,24 @@ export default function DevisView({ locale, t, quote, empty, contract, more, req
                 </dd>
               </div>
             </dl>
-            {quote.months !== null && <p className="text-sm font-semibold">{fill(d.months, { n: quote.months })}</p>}
-            <div className="flex flex-wrap items-center gap-2">
-              {quote.answerable && (
-                <>
-                  <SheetOpen id="client-offer-accept" target={ACCEPT_SHEET} className="es-btn es-btn-yellow">
-                    {v.offer.accept}
-                  </SheetOpen>
-                  <SheetOpen id="client-offer-change" target={REMARKS_SHEET} className="es-btn es-btn-line">
-                    {o.remarks}
-                  </SheetOpen>
-                </>
-              )}
+            <div className="cx-dv-row">
+              {quote.months !== null && <p className="text-sm font-semibold">{fill(d.months, { n: quote.months })}</p>}
+              <p className="es-quiet-line">
+                <Link id="client-offer-full" href={quote.page}>
+                  {v.offer.full}
+                </Link>
+              </p>
             </div>
-            <p className="es-quiet-line">
-              <Link id="client-offer-full" href={quote.page}>
-                {v.offer.full}
-              </Link>
-            </p>
+            {quote.answerable && (
+              <div className="flex flex-wrap items-center gap-2">
+                <SheetOpen id="client-offer-accept" target={ACCEPT_SHEET} className="es-btn es-btn-yellow">
+                  {v.offer.accept}
+                </SheetOpen>
+                <SheetOpen id="client-offer-change" target={REMARKS_SHEET} className="es-btn es-btn-line">
+                  {o.remarks}
+                </SheetOpen>
+              </div>
+            )}
           </section>
 
           {/* ── the big parts: a bar for each one's share ── */}
@@ -138,11 +144,16 @@ export default function DevisView({ locale, t, quote, empty, contract, more, req
                       <b>{(d.parts as Record<string, string>)[s.part] ?? s.part}</b>
                       <span className="num es-words">{ltr(`${s.share}%`)}</span>
                     </span>
-                    <span className="es-bar" aria-hidden="true">
-                      <i style={{ width: `${s.share}%` }} />
-                    </span>
-                    <span className="es-price num">{formatMoney(s.amount, locale)}</span>
-                    <AmountWords amount={s.amount} locale={locale} className="es-words" />
+                    {/* the whole quote in one part: its bar, amount and words are the total above */}
+                    {quote.sections.length > 1 && (
+                      <>
+                        <span className="es-bar" aria-hidden="true">
+                          <i style={{ width: `${s.share}%` }} />
+                        </span>
+                        <span className="es-price num">{formatMoney(s.amount, locale)}</span>
+                        <AmountWords amount={s.amount} locale={locale} className="es-words" />
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -155,7 +166,13 @@ export default function DevisView({ locale, t, quote, empty, contract, more, req
 
       {contract && (
         <section className="es-card mt-[10px]">
-          {contract.ttc != null && (
+          {/* signed for the quote's own total: said in one line, not a second gold box */}
+          {sameAsQuote && (
+            <p id="client-contract-same" className="es-words mb-[6px]">
+              {t.v4espaces.cx.home.contract} · {v.offer.sameAmount}
+            </p>
+          )}
+          {contract.ttc != null && !sameAsQuote && (
             <div className="es-total mb-[10px]" id="client-contract-ttc">
               <small className="es-words">{t.v4espaces.cx.home.contract}</small>
               <p className="es-price num text-[1.3rem]">
