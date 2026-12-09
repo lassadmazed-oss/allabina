@@ -610,6 +610,15 @@ describe('the bell (manager\'s test 08/12, 64622aca): a tap closes it for good, 
     expect(bell).toContain('window.setTimeout(() => setToast(null), 6000)')
     expect(bell).toContain('role="status" aria-live="polite"')
   })
+  it('the line never takes a click aimed at the page (manager 09/12: «احفظ النسب» opened the toast that had just appeared over it)', () => {
+    // on a computer: the bottom corner on the start side, over the menu column, not centred over the page's buttons
+    expect(bell).toContain('fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 lg:inset-x-auto lg:start-3 lg:bottom-3 lg:w-[16.5rem]')
+    // no tap for its first 700 ms: until then the click goes through to what is under it
+    expect(bell).toContain('const TOAST_ARM_MS = 700')
+    expect(bell).toMatch(/setArmed\(false\)\s+const arm = window\.setTimeout\(\(\) => setArmed\(true\), TOAST_ARM_MS\)/)
+    expect(bell).toContain("className={`${armed ? 'pointer-events-auto' : 'pointer-events-none'} mx-auto flex w-full")
+    expect(bell).toContain('if (!armed) return')
+  })
 })
 
 describe('the money path (manager\'s walk 08/12, MET-00001 → DEV-00002 → OFT-00001): no traps between the sheet and the offer', () => {

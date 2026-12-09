@@ -57,6 +57,9 @@ export function BellButton({ unread: fromServer, label, className }: { unread: n
   )
 }
 
+/** the toast takes no tap this long after it appears: a click aimed at the button under it lands there */
+const TOAST_ARM_MS = 700
+
 /**
  * نافذة الإشعارات — «بوب اب … يحلّ هو البلاتفورم يلقاها» (صاحب المشروع، 21/11/2026).
  *
@@ -136,11 +139,18 @@ export function NotificationCenter({
     for (const id of freshKey.split(',').map(Number)) post(locale, id, 'seen')
   }, [freshKey, locale, toastText])
 
-  // the line goes by itself after 6 seconds
+  // the line goes by itself after 6 seconds. It takes no tap for its first 700 ms (manager 09/12/2026: a click aimed at
+  // «احفظ النسب» landed on a line that had just appeared over it): until then the tap goes to what is under it
+  const [armed, setArmed] = useState(false)
   useEffect(() => {
     if (!toast) return
+    setArmed(false)
+    const arm = window.setTimeout(() => setArmed(true), TOAST_ARM_MS)
     const timer = window.setTimeout(() => setToast(null), 6000)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.clearTimeout(arm)
+      window.clearTimeout(timer)
+    }
   }, [toast])
 
   const onOpen = (id: number) => {
@@ -235,23 +245,26 @@ export function NotificationCenter({
           )}
         </div>
       </dialog>
-      {/* a new one while working: one line above the tab bar, tap = the window; it goes after 6 seconds */}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 lg:bottom-6">
+      {/* a new one while working: one line above the tab bar on a phone; on a computer in the bottom corner on the
+          start side, over the menu column, never over the page's own buttons (manager 09/12/2026); tap = the window */}
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-50 lg:inset-x-auto lg:start-3 lg:bottom-3 lg:w-[16.5rem]">
         {toast ? (
           <button
             type="button"
             id="notification-toast"
+            aria-disabled={!armed}
             onClick={() => {
+              if (!armed) return
               setToast(null)
               ref.current?.showModal()
               for (const id of toast.ids.split(',').map(Number)) post(locale, id, 'seen')
             }}
-            className="pointer-events-auto mx-auto flex w-full max-w-md cursor-pointer items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-start text-sm text-white shadow-[0_18px_40px_-18px_rgb(0_0_0/0.6)]"
+            className={`${armed ? 'pointer-events-auto' : 'pointer-events-none'} mx-auto flex w-full max-w-md cursor-pointer items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-start text-sm text-white shadow-[0_18px_40px_-18px_rgb(0_0_0/0.6)] lg:mx-0`}
           >
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gold-light text-ink" aria-hidden="true">
               <Icon name="bell" className="size-4" />
             </span>
-            <span className="line-clamp-2 min-w-0 flex-1">{toast.text}</span>
+            <span className="line-clamp-2 min-w-0 flex-1 lg:line-clamp-3">{toast.text}</span>
           </button>
         ) : null}
       </div>
