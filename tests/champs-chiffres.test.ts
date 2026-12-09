@@ -100,3 +100,16 @@ describe('phone fields: never rewritten during a composition', () => {
     }
   })
 })
+
+describe('«الإعدادات»: the code that confirms a new phone number', () => {
+  it('Arabic digits count, any speed, no rewrite mid-composition, and a full code is sent once', () => {
+    const RUNTIME = read('components/espaces/client/SettingsRuntime.tsx')
+    expect(RUNTIME).toContain("import { codeDigits, paintAfterTyping } from '@/lib/typing'")
+    expect(RUNTIME).toContain('const digits = codeDigits(inp.value, n)')
+    expect(RUNTIME).toMatch(/paintAfterTyping\(\s*inp,/)
+    expect(RUNTIME).toContain('if (digits.length === n && digits !== sent) {')
+    // the old cleaning dropped «٤٨٢٩١٥» entirely
+    expect(RUNTIME).not.toContain(".replace(/\D/g, '').slice(0, inp.maxLength")
+    expect(codeDigits('٤٨٢٩١٥', 6)).toBe('482915')
+  })
+})

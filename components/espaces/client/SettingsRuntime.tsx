@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { codeDigits, paintAfterTyping } from '@/lib/typing'
 
 /**
  * The few moves of «الإعدادات» (page.tsx next door), on top of plain forms that work without it:
@@ -89,17 +90,24 @@ export default function SettingsRuntime({ mismatch }: { mismatch: string }) {
       first?.addEventListener('input', check, on)
     })
 
-    root.querySelectorAll<HTMLInputElement>('[data-code]').forEach((inp) =>
-      inp.addEventListener(
-        'input',
+    // the code (owner 08/12/2026): Arabic digits («٤٨٢٩١٥») count, any speed, and never rewritten mid-composition (lib/typing.ts)
+    root.querySelectorAll<HTMLInputElement>('[data-code]').forEach((inp) => {
+      const n = inp.maxLength > 0 ? inp.maxLength : 6
+      let sent = ''
+      paintAfterTyping(
+        inp,
         () => {
-          const digits = inp.value.replace(/\D/g, '').slice(0, inp.maxLength > 0 ? inp.maxLength : 6)
+          const digits = codeDigits(inp.value, n)
           if (digits !== inp.value) inp.value = digits
-          if (digits.length === inp.maxLength) inp.form?.requestSubmit()
+          // once per full code: leaving the field after it went must not send it twice
+          if (digits.length === n && digits !== sent) {
+            sent = digits
+            inp.form?.requestSubmit()
+          }
         },
         on
       )
-    )
+    })
 
     root.querySelectorAll<HTMLInputElement>('[data-arm]').forEach((box) => {
       const go = document.getElementById(box.dataset.arm ?? '') as HTMLButtonElement | null
