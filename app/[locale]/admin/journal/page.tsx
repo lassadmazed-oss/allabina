@@ -1,4 +1,5 @@
-import { Card, Empty, PageHeader, tdCls } from '@/components/ui'
+import { Empty, PageHead, Table, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -42,45 +43,42 @@ export default async function JournalPage({ params }: { params: Promise<{ locale
   const actions = { ...(t.journal.actions as Record<string, string>), ...espAdmin(locale).journal } as Record<string, string>
   const entities = t.journal.entities as Record<string, string>
 
+  // compact (manager 09/12/2026, «admin compact»): no lede; the entries in one box that scrolls; a phone: one card per entry,
+  // the action as its title
+  const cols: Col[] = [
+    { key: 'when', label: t.common.date, phone: 'meta', width: '9rem' },
+    { key: 'who', label: t.journal.who, phone: 'meta', width: '12rem' },
+    { key: 'action', label: t.journal.action, phone: 'title' },
+    { key: 'target', label: t.journal.target, phone: 'meta', width: '11rem' },
+    { key: 'note', label: t.common.note, phone: 'sub' },
+  ]
+  const rows = entries.map((e) => ({
+    key: String(e.id),
+    cells: {
+      when: <span className="num text-xs text-muted">{ltr(stamp(e.created_at))}</span>,
+      who: e.actor_label ?? '—',
+      action: <span className="text-sm font-semibold text-brand">{actions[e.action] ?? ltr(e.action)}</span>,
+      target: (
+        <span className="text-xs text-muted">
+          {entities[e.entity] ?? ltr(e.entity)}
+          {/* المعرّف الطويل (uuid) يُختصر؛ الرمز القصير (دور، وحدة) يُعرض كاملاً */}
+          {e.entity_id && <span className="block text-faint">{ltr(e.entity_id.length > 24 ? e.entity_id.slice(0, 8) : e.entity_id)}</span>}
+        </span>
+      ),
+      note: <span className="text-xs text-muted">{e.note ?? ''}</span>,
+    },
+  }))
+
   return (
     <>
-      <PageHeader title={t.journal.title} lede={t.journal.lede} />
-      <Card>
-        {entries.length === 0 ? (
-          <Empty>{t.journal.empty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.common.date}</th>
-                  <th className="ui-th">{t.journal.who}</th>
-                  <th className="ui-th">{t.journal.action}</th>
-                  <th className="ui-th">{t.journal.target}</th>
-                  <th className="ui-th">{t.common.note}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((e) => (
-                  <tr key={e.id}>
-                    <td className={`${tdCls} num text-xs text-muted`}>{ltr(stamp(e.created_at))}</td>
-                    <td className="ui-td">{e.actor_label ?? '—'}</td>
-                    <td className={`${tdCls} text-sm font-semibold text-brand`}>{actions[e.action] ?? ltr(e.action)}</td>
-                    <td className={`${tdCls} text-xs text-muted`}>
-                      {entities[e.entity] ?? ltr(e.entity)}
-                      {/* المعرّف الطويل (uuid) يُختصر؛ الرمز القصير (دور، وحدة) يُعرض كاملاً */}
-                      {e.entity_id && (
-                        <span className="block text-faint">{ltr(e.entity_id.length > 24 ? e.entity_id.slice(0, 8) : e.entity_id)}</span>
-                      )}
-                    </td>
-                    <td className={`${tdCls} text-xs text-muted`}>{e.note ?? ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      <PageHead title={t.journal.title} />
+      {entries.length === 0 ? (
+        <Empty ai="shield" title={t.journal.empty} />
+      ) : (
+        <Fit className="ak-fit--card" label={t.journal.title}>
+          <Table cols={cols} rows={rows} caption={t.journal.title} />
+        </Fit>
+      )}
     </>
   )
 }

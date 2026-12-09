@@ -1,12 +1,14 @@
 import TeamAccess from '@/components/TeamAccess'
 import TeamOpen, { type FoundAccount } from '@/components/TeamOpen'
 import RoleMatrix from '@/components/RoleMatrix'
-import { Card, Field, Flash, PageHeader, Pill, btnGhost, btnPrimary, thCls } from '@/components/ui'
+import { Field, Pill, btnGhost, btnPrimary, thCls } from '@/components/ui'
+import { Btn, Notice, PageHead, Sheet } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { createStaffAction, resetRolePermissionsAction, setRolePermissionsAction } from '@/lib/actions/users'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone, normalizePhone } from '@/lib/citizens'
 import { cellOf, matrixOrder, type CellState } from '@/lib/esp-admin'
-import { ltr } from '@/lib/format'
+import { formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { LOCKED_PERMISSIONS, RETIRED_PERMISSIONS, effectivePermissions, isEditableRole } from '@/lib/rbac'
@@ -61,7 +63,11 @@ export default async function UsersPage({
   const label = (p: Permission) => (locale === 'fr' ? p.label_fr : p.label_ar)
   const fileOf = (u: StaffUser) => (Array.isArray(u.citizens) ? (u.citizens[0] ?? null) : u.citizens)
   const ta = t.teamAccess
-  const roleOptions = staffRoles.map((r) => ({ code: r.code, name: nameOf(locale, r), codes: r.role_permissions.map((x) => x.permission_code) }))
+  const roleOptions = staffRoles.map((r) => ({
+    code: r.code,
+    name: nameOf(locale, r),
+    codes: r.role_permissions.map((x) => x.permission_code),
+  }))
   const sectionOptions = TEAM_SECTIONS.map((s) => ({ key: s.key, label: ta.sections[s.key], codes: [...s.codes] as string[] }))
   // A7 «استوديو التصميم» (07/12/2026): مصفوفة واضحة — كلّ دور (المدير · الكوميرسيال · الشاف · المصوّر قبل) قدّام كلّ خدمة
   const mx = espAdmin(locale).matrix
@@ -98,7 +104,11 @@ export default async function UsersPage({
   if (tel) {
     const { data: file } = await sb().from('citizens').select('user_id, phone, email, phone_verified_at').eq('phone', tel).maybeSingle()
     if (file?.user_id) {
-      const { data: account } = await sb().from('users').select('id, full_name, kind, status, created_at').eq('id', file.user_id).maybeSingle()
+      const { data: account } = await sb()
+        .from('users')
+        .select('id, full_name, kind, status, created_at')
+        .eq('id', file.user_id)
+        .maybeSingle()
       if (account && (account.kind === 'citizen' || account.kind === 'staff')) {
         found = {
           userId: account.id as string,
@@ -114,205 +124,269 @@ export default async function UsersPage({
     }
   }
 
+  // compact (manager 09/12/2026, «admin compact»): no lede; «add a member» is the page's one action, in a sheet (opened
+  // again on its search, `?tel=`); the team, the roles × sections matrix, the new account and the role templates in ONE
+  // box that scrolls, a link to each under the title
+  const OPEN_SHEET = 'team-open'
+  const jumps = [
+    { href: '#team', label: t.auth.kinds.staff, count: users.length },
+    { href: '#roles-matrix', label: mx.title },
+    { href: '#new-staff', label: t.users.newTitle },
+    { href: '#role-templates', label: t.users.matrixTitle },
+  ]
+
   return (
     <>
-      <PageHeader title={t.users.title} lede={t.users.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead
+        title={t.users.title}
+        action={
+          <Btn sheet={OPEN_SHEET} kind="gold" size="sm">
+            {t.team.addTitle}
+          </Btn>
+        }
+      >
+        <nav className="ak-chips" aria-label={t.users.title}>
+          <ul>
+            {jumps.map((j) => (
+              <li key={j.href}>
+                <a href={j.href} className="ak-chip">
+                  {j.label}
+                  {j.count !== undefined && <span className="num"> ({formatNumber(j.count)})</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      {/* «يعمل كونت نتاعو عادي … وأنا نلوّج على النمرو هذاك … وقت نحبّ نفتحو، وقت نحبّ نحّي» (24/11/2026) */}
-      <TeamOpen locale={locale} t={t} typed={typed} tel={tel} found={found} roles={staffRoles} />
+      <Sheet
+        id={OPEN_SHEET}
+        title={t.team.addTitle}
+        defaultOpen={!!sp.tel}
+        closeHref={sp.tel ? `/${locale}/admin/utilisateurs` : undefined}
+        closeLabel={t.v4admin.close}
+      >
+        {/* «يعمل كونت نتاعو عادي … وأنا نلوّج على النمرو هذاك … وقت نحبّ نفتحو، وقت نحبّ نحّي» (24/11/2026) */}
+        <TeamOpen locale={locale} t={t} typed={typed} tel={tel} found={found} roles={staffRoles} />
+      </Sheet>
 
-      {/* صفحة الفريق على طريقة مزاد (02/12/2026): بطاقة لكلّ عضو — دور بنقرة ولّا «على القياس» قسم بقسم */}
-      <p className="mb-3 text-sm leading-6 text-muted">{ta.lede}</p>
-      <div id="team-members" className="grid gap-3">
-        {users.map((u) => {
-          const mine = new Set(u.user_roles.map((r) => r.role_id))
-          const myRoles = staffRoles.filter((r) => mine.has(r.id))
-          const self = u.id === session.userId
-          const general = myRoles.some((r) => r.code === 'super_admin')
-          const fromRoles = myRoles.flatMap((r) => r.role_permissions.map((x) => x.permission_code))
-          const held = [...effectivePermissions(fromRoles, overrides.filter((o) => o.user_id === u.id))]
-          const phone = fileOf(u)?.phone
-          return (
-            <div key={u.id} id={`m-${u.id}`} className="scroll-mt-24">
-              <Card>
-                <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h2 className="text-base font-bold text-ink">{u.full_name}</h2>
-                  {phone && <span className="num text-sm text-muted">{ltr(displayPhone(phone))}</span>}
-                  {u.email && <span className="text-xs text-muted">{ltr(u.email)}</span>}
-                  {self && <Pill tone="gold">{t.users.you}</Pill>}
-                  {u.status !== 'active' && <Pill tone="red">{t.suppliers.status.suspended}</Pill>}
-                  {adjusted.has(u.id) && <Pill tone="gold">{t.rights.changed}</Pill>}
-                </div>
-                {self ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {myRoles.map((r) => (
-                      <Pill key={r.id} tone="blue">
-                        {nameOf(locale, r)}
-                      </Pill>
-                    ))}
-                    <span className="text-xs text-muted">{ta.selfHint}</span>
+      <Fit className="ak-fit--card aa-panes" label={t.users.title}>
+        {/* صفحة الفريق على طريقة مزاد (02/12/2026): بطاقة لكلّ عضو — دور بنقرة ولّا «على القياس» قسم بقسم */}
+        <section id="team" aria-label={t.users.title}>
+          <h2 className="aa-pane-h">{t.auth.kinds.staff}</h2>
+          <p className="aa-pane-hint aa-pane-hint--first">{ta.lede}</p>
+          <div id="team-members" className="grid gap-3 px-3.5 pb-3.5">
+            {users.map((u) => {
+              const mine = new Set(u.user_roles.map((r) => r.role_id))
+              const myRoles = staffRoles.filter((r) => mine.has(r.id))
+              const self = u.id === session.userId
+              const general = myRoles.some((r) => r.code === 'super_admin')
+              const fromRoles = myRoles.flatMap((r) => r.role_permissions.map((x) => x.permission_code))
+              const held = [
+                ...effectivePermissions(
+                  fromRoles,
+                  overrides.filter((o) => o.user_id === u.id),
+                ),
+              ]
+              const phone = fileOf(u)?.phone
+              return (
+                <div key={u.id} id={`m-${u.id}`} className="scroll-mt-4 rounded-[16px] border border-line bg-white p-3">
+                  <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h2 className="text-base font-bold text-ink">{u.full_name}</h2>
+                    {phone && <span className="num text-sm text-muted">{ltr(displayPhone(phone))}</span>}
+                    {u.email && <span className="text-xs text-muted">{ltr(u.email)}</span>}
+                    {self && <Pill tone="gold">{t.users.you}</Pill>}
+                    {u.status !== 'active' && <Pill tone="red">{t.suppliers.status.suspended}</Pill>}
+                    {adjusted.has(u.id) && <Pill tone="gold">{t.rights.changed}</Pill>}
                   </div>
-                ) : (
-                  <TeamAccess
-                    locale={locale}
-                    userId={u.id}
-                    initialChoice={presetOf(
-                      myRoles.map((r) => r.code),
-                      adjusted.has(u.id),
-                    )}
-                    held={held}
-                    roles={roleOptions}
-                    sections={sectionOptions}
-                    general={general}
-                    leave={u.status !== 'active' ? 'reactivate' : fileOf(u) ? 'close' : 'suspend'}
-                    detailsHref={`/${locale}/admin/utilisateurs/${u.id}`}
-                    labels={accessLabels}
-                  />
-                )}
-              </Card>
-            </div>
-          )
-        })}
-      </div>
+                  {self ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {myRoles.map((r) => (
+                        <Pill key={r.id} tone="blue">
+                          {nameOf(locale, r)}
+                        </Pill>
+                      ))}
+                      <span className="text-xs text-muted">{ta.selfHint}</span>
+                    </div>
+                  ) : (
+                    <TeamAccess
+                      locale={locale}
+                      userId={u.id}
+                      initialChoice={presetOf(
+                        myRoles.map((r) => r.code),
+                        adjusted.has(u.id),
+                      )}
+                      held={held}
+                      roles={roleOptions}
+                      sections={sectionOptions}
+                      general={general}
+                      leave={u.status !== 'active' ? 'reactivate' : fileOf(u) ? 'close' : 'suspend'}
+                      detailsHref={`/${locale}/admin/utilisateurs/${u.id}`}
+                      labels={accessLabels}
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </section>
 
-      {/* ── A7: مصفوفة صلاحيات الفريق للقراءة — دور × خدمة؛ التعديل في «قوالب الأدوار» تحت وفي بطاقة كلّ شخص ── */}
-      <section id="roles-matrix" className="card mt-5 scroll-mt-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
-        <h2 className="display text-base font-bold text-ink">{mx.title}</h2>
-        <p className="mt-1 text-xs leading-6 text-muted">{mx.hint}</p>
-        <ul className="mt-4 grid gap-3 @3xl:hidden">
-          {matrixRoles.map((r) => (
-            <li key={r.id} data-role={r.code} className="rounded-[16px] border border-line bg-white p-3">
-              <strong className="font-display text-sm font-semibold text-ink">{r.name}</strong>
-              <span className="mt-2 flex flex-wrap gap-1.5">
-                {sectionOptions.map((sec, i) =>
-                  r.cells[i] === 'none' ? null : (
-                    <span key={sec.key} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-display text-xs font-medium ${CELL[r.cells[i]].cls}`}>
-                      {CELL[r.cells[i]].mark} {sec.label}
-                    </span>
-                  )
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <div className="relative mt-4 hidden overflow-x-auto @3xl:block">
-          <table id="roles-matrix-table" className="w-full">
-            <thead>
-              <tr>
-                <th className="ui-th">{mx.role}</th>
-                {sectionOptions.map((sec) => (
-                  <th key={sec.key} className="ui-th min-w-18 px-2 text-center align-bottom leading-5 whitespace-normal">
-                    {sec.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {matrixRoles.map((r) => (
-                <tr key={r.id} data-role={r.code}>
-                  <th scope="row" className="ui-td text-start font-display font-semibold text-ink">
-                    {r.name}
-                  </th>
-                  {r.cells.map((c, i) => (
-                    <td key={sectionOptions[i].key} className="ui-td text-center">
-                      <span title={CELL[c].label} className={`inline-grid size-7 place-items-center rounded-full text-sm font-bold ${CELL[c].cls}`}>
-                        {CELL[c].mark}
-                        <span className="sr-only">{CELL[c].label}</span>
+        {/* ── A7: مصفوفة صلاحيات الفريق للقراءة — دور × خدمة؛ التعديل في «قوالب الأدوار» تحت وفي بطاقة كلّ شخص ── */}
+        <section id="roles-matrix" aria-label={mx.title}>
+          <h2 className="aa-pane-h">{mx.title}</h2>
+          <p className="aa-pane-hint">{mx.hint}</p>
+          <ul className="mt-4 grid gap-3 @3xl:hidden">
+            {matrixRoles.map((r) => (
+              <li key={r.id} data-role={r.code} className="rounded-[16px] border border-line bg-white p-3">
+                <strong className="font-display text-sm font-semibold text-ink">{r.name}</strong>
+                <span className="mt-2 flex flex-wrap gap-1.5">
+                  {sectionOptions.map((sec, i) =>
+                    r.cells[i] === 'none' ? null : (
+                      <span
+                        key={sec.key}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-display text-xs font-medium ${CELL[r.cells[i]].cls}`}
+                      >
+                        {CELL[r.cells[i]].mark} {sec.label}
                       </span>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* التليفون (02/12/2026): الحساب الجديد وقوالب الأدوار مطويّين تحت — الصفحة تبدا بالفريق */}
-      <details id="new-staff" className="card group mt-5 rounded-xl border border-line bg-surface p-4 sm:p-5">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-          <span className="display text-base font-bold text-brand">{t.users.newTitle}</span>
-          <span aria-hidden className="text-lg text-muted transition group-open:rotate-180">⌄</span>
-        </summary>
-        <div className="mt-4">
-        <form action={createStaffAction} className="grid gap-3">
-          <input type="hidden" name="locale" value={locale} />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Field label={t.users.fullName}>
-              <input id="u-name" name="full_name" required className="ui-input" />
-            </Field>
-            <Field label={t.users.email}>
-              <input id="u-email" name="email" type="email" dir="ltr" required autoComplete="off" className="ui-input" />
-            </Field>
-            <Field label={t.users.password} hint={t.users.passwordHint}>
-              <input id="u-password" name="password" type="password" dir="ltr" required minLength={12} autoComplete="new-password" className="ui-input" />
-            </Field>
-          </div>
-          <fieldset>
-            <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.users.roles}</legend>
-            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
-              {staffRoles.map((r) => (
-                <label key={r.id} className="flex items-center gap-1.5 text-sm">
-                  <input type="checkbox" name="roles" value={r.code} className="size-4 accent-[#12313c]" />
-                  {nameOf(locale, r)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div>
-            <button type="submit" className={btnPrimary}>
-              {t.users.create}
-            </button>
-          </div>
-        </form>
-        </div>
-      </details>
-
-      {/* المصفوفة تُعدَّل هنا. المقفول (المدير العامّ، إدارة الحسابات) يُعرض ولا يُرسَل. */}
-      <details id="role-templates" className="card group mt-3 rounded-xl border border-line bg-surface p-4 sm:p-5">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-          <span className="display text-base font-bold text-brand">{t.users.matrixTitle}</span>
-          <span aria-hidden className="text-lg text-muted transition group-open:rotate-180">⌄</span>
-        </summary>
-        <p className="mt-1 text-xs leading-6 text-muted">{t.users.matrixHint}</p>
-        <div className="mt-4">
-        <form action={setRolePermissionsAction}>
-          <input type="hidden" name="locale" value={locale} />
-          <div className="table-wrap">
-            <table>
+                    ),
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="relative mt-4 hidden overflow-x-auto @3xl:block">
+            <table id="roles-matrix-table" className="w-full">
               <thead>
                 <tr>
-                  <th className="ui-th" />
-                  {staffRoles.map((r) => (
-                    <th key={r.id} className={`${thCls} text-center`}>
-                      {nameOf(locale, r)}
+                  <th className="ui-th">{mx.role}</th>
+                  {sectionOptions.map((sec) => (
+                    <th key={sec.key} className="ui-th min-w-18 px-2 text-center align-bottom leading-5 whitespace-normal">
+                      {sec.label}
                     </th>
                   ))}
                 </tr>
               </thead>
-              {/* الخانات يرسمها المتصفّح من القائمتين وشكون عندو شنوّا (السرعة، 25/11/2026) — components/RoleMatrix.tsx */}
-              <RoleMatrix
-                roles={staffRoles.map((r) => ({ id: r.id, code: r.code, name: nameOf(locale, r), editable: isEditableRole(r.code) }))}
-                permissions={permissions
-                  .filter((p) => p.module !== 'supplier' && !RETIRED_PERMISSIONS.includes(p.code))
-                  .map((p) => ({ code: p.code, label: label(p), locked: (LOCKED_PERMISSIONS as readonly string[]).includes(p.code) }))}
-                granted={staffRoles.flatMap((r) => r.role_permissions.map((x) => `${r.code}:${x.permission_code}`))}
-                labels={{ yes: t.common.yes, no: t.common.no, locked: t.users.locked }}
-              />
+              <tbody>
+                {matrixRoles.map((r) => (
+                  <tr key={r.id} data-role={r.code}>
+                    <th scope="row" className="ui-td text-start font-display font-semibold text-ink">
+                      {r.name}
+                    </th>
+                    {r.cells.map((c, i) => (
+                      <td key={sectionOptions[i].key} className="ui-td text-center">
+                        <span
+                          title={CELL[c].label}
+                          className={`inline-grid size-7 place-items-center rounded-full text-sm font-bold ${CELL[c].cls}`}
+                        >
+                          {CELL[c].mark}
+                          <span className="sr-only">{CELL[c].label}</span>
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
             </table>
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button type="submit" className={btnPrimary}>
-              {t.users.saveMatrix}
-            </button>
-            <button type="submit" formAction={resetRolePermissionsAction} className={btnGhost}>
-              {t.users.resetMatrix}
-            </button>
-          </div>
-        </form>
-        </div>
-      </details>
+        </section>
+
+        {/* التليفون (02/12/2026): الحساب الجديد وقوالب الأدوار مطويّين تحت — الصفحة تبدا بالفريق */}
+        <section aria-label={t.users.newTitle}>
+          <details id="new-staff" className="ak-fold mb-0">
+            <summary>{t.users.newTitle}</summary>
+            <div>
+              <form action={createStaffAction} className="grid gap-3">
+                <input type="hidden" name="locale" value={locale} />
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Field label={t.users.fullName}>
+                    <input id="u-name" name="full_name" required className="ui-input" />
+                  </Field>
+                  <Field label={t.users.email}>
+                    <input id="u-email" name="email" type="email" dir="ltr" required autoComplete="off" className="ui-input" />
+                  </Field>
+                  <Field label={t.users.password} hint={t.users.passwordHint}>
+                    <input
+                      id="u-password"
+                      name="password"
+                      type="password"
+                      dir="ltr"
+                      required
+                      minLength={12}
+                      autoComplete="new-password"
+                      className="ui-input"
+                    />
+                  </Field>
+                </div>
+                <fieldset>
+                  <legend className="mb-1 text-xs font-semibold text-ink-soft">{t.users.roles}</legend>
+                  <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+                    {staffRoles.map((r) => (
+                      <label key={r.id} className="flex items-center gap-1.5 text-sm">
+                        <input type="checkbox" name="roles" value={r.code} className="size-4 accent-[#12313c]" />
+                        {nameOf(locale, r)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <div>
+                  <button type="submit" className={btnPrimary}>
+                    {t.users.create}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </details>
+        </section>
+
+        {/* المصفوفة تُعدَّل هنا. المقفول (المدير العامّ، إدارة الحسابات) يُعرض ولا يُرسَل. */}
+        <section aria-label={t.users.matrixTitle}>
+          <details id="role-templates" className="ak-fold mb-0">
+            <summary>{t.users.matrixTitle}</summary>
+            <div>
+              <p className="mb-3 text-xs leading-6 text-muted">{t.users.matrixHint}</p>
+              <form action={setRolePermissionsAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th className="ui-th" />
+                        {staffRoles.map((r) => (
+                          <th key={r.id} className={`${thCls} text-center`}>
+                            {nameOf(locale, r)}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    {/* الخانات يرسمها المتصفّح من القائمتين وشكون عندو شنوّا (السرعة، 25/11/2026) — components/RoleMatrix.tsx */}
+                    <RoleMatrix
+                      roles={staffRoles.map((r) => ({ id: r.id, code: r.code, name: nameOf(locale, r), editable: isEditableRole(r.code) }))}
+                      permissions={permissions
+                        .filter((p) => p.module !== 'supplier' && !RETIRED_PERMISSIONS.includes(p.code))
+                        .map((p) => ({
+                          code: p.code,
+                          label: label(p),
+                          locked: (LOCKED_PERMISSIONS as readonly string[]).includes(p.code),
+                        }))}
+                      granted={staffRoles.flatMap((r) => r.role_permissions.map((x) => `${r.code}:${x.permission_code}`))}
+                      labels={{ yes: t.common.yes, no: t.common.no, locked: t.users.locked }}
+                    />
+                  </table>
+                </div>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <button type="submit" className={btnPrimary}>
+                    {t.users.saveMatrix}
+                  </button>
+                  <button type="submit" formAction={resetRolePermissionsAction} className={btnGhost}>
+                    {t.users.resetMatrix}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </details>
+        </section>
+      </Fit>
     </>
   )
 }

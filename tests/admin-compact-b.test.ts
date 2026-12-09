@@ -329,3 +329,79 @@ describe('batch C2: catalogue (work items, their ratios, labour and equipment ra
     }
   })
 })
+
+describe('batch C3: settings (account, log, tools, SMS, e-mails, users and roles, one person)', () => {
+  it('account and log: no lede; the account in one card, the log in its own box', () => {
+    const account = page('compte')
+    expect(account).toContain('<PageHead title={a.title} />')
+    expect(account).toContain('<Card title={session.fullName}>')
+    for (const id of ['temp-password', 'account-email', 'acc-current', 'acc-password', 'acc-password2'])
+      expect(account, id).toContain(`id="${id}"`)
+    const log = page('journal')
+    expect(log).toContain('<Fit className="ak-fit--card" label={t.journal.title}>')
+    expect(log).toContain('<Empty ai="shield" title={t.journal.empty} />')
+  })
+
+  it('tools: the search on the title’s row, every group in its own box', () => {
+    const src = page('outils')
+    expect(src).toMatch(/<div className="ak-filterbar">\s*<form id="tools-search" role="search" className="aa-filter">/)
+    expect(src).toContain('<Fit className="ak-fit--card" label={e.allPages}>')
+    expect(src).toContain('id="tools-groups"')
+  })
+
+  it('SMS: «settings» the one action, in a sheet (open again on an error); the counts in one strip; the log in its own box', () => {
+    const src = page('sms')
+    expect(src).toContain('<Btn sheet={SETTINGS_SHEET} kind="gold" size="sm">')
+    expect(src).toMatch(/<Sheet\s+id=\{SETTINGS_SHEET\}/)
+    expect(src).toContain('defaultOpen={!!sp.err}')
+    expect(src).toContain('<dl id="sms-counts" className="aa-strip">')
+    expect(src).toContain('<Fit className="ak-fit--card aa-panes" label={s.logTitle}>')
+    for (const id of ['sms-state', 'sms-env', 'sms-log', 'sms-enabled', 'sms-gate', 'sms-sender', 'sms-save'])
+      expect(src, id).toContain(`id="${id}"`)
+  })
+
+  it('e-mails: «save» on the title row (its fields join the form by `form=`); test, roles, cases and outbox in ONE box, a link to each', () => {
+    const src = page('emails')
+    expect(src).toContain('<button id="emails-save" type="submit" form={SETTINGS_FORM}')
+    expect(src).toContain('<form id={SETTINGS_FORM} action={saveEmailSettingsAction} hidden>')
+    expect(src).toContain('<Fit className="ak-fit--card aa-panes" label={m.title}>')
+    // the actions come back to #roles and #test (lib/actions/emails.ts): the box scrolls to them
+    for (const id of ['test', 'roles', 'cases', 'outbox']) expect(src, id).toContain(`<section id="${id}"`)
+    expect(src.match(/form=\{SETTINGS_FORM\}/g)?.length ?? 0).toBeGreaterThanOrEqual(3)
+    for (const id of ['email-state', 'email-main', 'test-to', 'test-role', 'role-emails', 'emails-outbox'])
+      expect(src, id).toContain(`id="${id}"`)
+  })
+
+  it('users and roles: «add a member» the one action, in a sheet (open again on its search); team, matrix, new account and templates in ONE box', () => {
+    const src = page('utilisateurs')
+    expect(src).toContain('<Btn sheet={OPEN_SHEET} kind="gold" size="sm">')
+    expect(src).toMatch(/<Sheet\s+id=\{OPEN_SHEET\}/)
+    expect(src).toContain('defaultOpen={!!sp.tel}')
+    expect(src).toContain('<Fit className="ak-fit--card aa-panes" label={t.users.title}>')
+    for (const href of ['#team', '#roles-matrix', '#new-staff', '#role-templates']) expect(src, href).toContain(`href: '${href}'`)
+    expect(src).toContain('<details id="new-staff" className="ak-fold mb-0">')
+    expect(src).toContain('<details id="role-templates" className="ak-fold mb-0">')
+    for (const id of ['team-members', 'roles-matrix-table', 'u-name', 'u-email', 'u-password']) expect(src, id).toContain(`id="${id}"`)
+  })
+
+  it('one person: the name as the title; tasks, roles, sites and rights in ONE box, each rights group folded with what he holds', () => {
+    const src = page('utilisateurs/[id]')
+    expect(src).toContain('<PageHead title={user.full_name as string} kicker={r.title}>')
+    expect(src).toContain('<Fit className="ak-fit--card aa-panes" label={r.title}>')
+    expect(src).toContain('<section id="taches" aria-label={t0.title} className="scroll-mt-1">')
+    for (const id of ['rights-roles', 'sites', 'rights']) expect(src, id).toContain(`<Part id="${id}"`)
+    expect(src).toContain('<div className="ak-folds aa-folds aa-folds--grid">')
+    // held/all, read left to right in Arabic too (each number is isolated: without dir the fraction reads backwards)
+    expect(src).toContain('<small className="num text-muted" dir="ltr">')
+    expect(src).toContain('{formatNumber(group.rows.filter((p) => held.has(p.code)).length)}/{formatNumber(group.rows.length)}')
+    for (const id of ['taches-people', 'taches-tel', 'taches-kind', 'rights-sites']) expect(src, id).toContain(`id="${id}"`)
+    expect(src).toContain('<form action={setUserPermissionsAction} id="rights-form">')
+  })
+
+  it('no lede left on the settings pages', () => {
+    for (const p of ['compte', 'journal', 'outils', 'sms', 'emails', 'utilisateurs', 'utilisateurs/[id]']) {
+      expect(page(p), p).not.toContain('lede=')
+      expect(page(p), p).not.toContain('<PageHeader')
+    }
+  })
+})

@@ -1,4 +1,5 @@
-import { Banner, Card, Field, Flash, PageHeader, btnPrimary } from '@/components/ui'
+import { Banner, Field, btnPrimary } from '@/components/ui'
+import { Card, Notice, PageHead } from '@/components/admin/kit'
 import { changeStaffPasswordAction } from '@/lib/actions/account'
 import { STAFF_PASSWORD_MIN, requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
@@ -25,40 +26,68 @@ export default async function AccountPage({
   const a = t.account
   const session = await requireStaff(locale, undefined, { allowTemporary: true })
 
+  // compact (manager 09/12/2026, «admin compact»): no lede; who you are and the new password in ONE card, the two new
+  // fields side by side (a phone: the page fits one screen)
   return (
     <>
-      <PageHeader title={a.title} lede={a.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={a.title} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
       {session.mustChangePassword && (
-        <div id="temp-password" className="mb-5">
+        <div id="temp-password" className="mb-4">
           <Banner tone="warn">{a.tempBanner}</Banner>
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 lg:items-start">
+      <div className="max-w-2xl">
         <Card title={session.fullName}>
-          <dl className="grid gap-2 text-sm">
-            <div className="flex items-baseline justify-between gap-4 border-b border-line pb-2">
-              <dt className="text-muted">{a.email}</dt>
-              <dd className="font-semibold break-all text-ink">{session.email ? ltr(session.email) : '—'}</dd>
-            </div>
-          </dl>
-        </Card>
-
-        <Card title={a.changeTitle} hint={a.rule}>
-          <form action={changeStaffPasswordAction} className="grid gap-3">
+          <p id="account-email" className="text-sm text-muted">
+            {a.email}: <bdi className="font-semibold break-all text-ink">{session.email ? ltr(session.email) : '—'}</bdi>
+          </p>
+          <form action={changeStaffPasswordAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
             <input type="hidden" name="locale" value={locale} />
-            <Field label={session.mustChangePassword ? a.currentTemp : a.current}>
-              <input id="acc-current" name="current" type="password" required autoComplete="current-password" dir="ltr" className="ui-input" />
-            </Field>
+            <div className="sm:col-span-2">
+              <h2 className="font-display text-base font-semibold text-ink">{a.changeTitle}</h2>
+              <p className="mt-1 text-xs leading-6 text-muted">{a.rule}</p>
+            </div>
+            <div className="sm:col-span-2">
+              <Field label={session.mustChangePassword ? a.currentTemp : a.current}>
+                <input
+                  id="acc-current"
+                  name="current"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  dir="ltr"
+                  className="ui-input"
+                />
+              </Field>
+            </div>
             <Field label={a.next}>
-              <input id="acc-password" name="password" type="password" required minLength={STAFF_PASSWORD_MIN} autoComplete="new-password" dir="ltr" className="ui-input" />
+              <input
+                id="acc-password"
+                name="password"
+                type="password"
+                required
+                minLength={STAFF_PASSWORD_MIN}
+                autoComplete="new-password"
+                dir="ltr"
+                className="ui-input"
+              />
             </Field>
             <Field label={a.again}>
-              <input id="acc-password2" name="password2" type="password" required minLength={STAFF_PASSWORD_MIN} autoComplete="new-password" dir="ltr" className="ui-input" />
+              <input
+                id="acc-password2"
+                name="password2"
+                type="password"
+                required
+                minLength={STAFF_PASSWORD_MIN}
+                autoComplete="new-password"
+                dir="ltr"
+                className="ui-input"
+              />
             </Field>
-            <div>
-              <button type="submit" className={`${btnPrimary} min-h-12 px-6 text-base`}>
+            <div className="sm:col-span-2">
+              <button type="submit" className={btnPrimary}>
                 {a.submit}
               </button>
             </div>
