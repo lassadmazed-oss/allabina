@@ -1,5 +1,7 @@
 import SendView, { type SendViewProps } from '@/components/espaces/client/SendView'
 import { picksToSend } from '@/components/espaces/client/send'
+import { sendAnswers } from '@/components/espaces/client/send-answers'
+import { hasibaQuantityRows } from '@/components/HasibaResult'
 import { requireCitizen } from '@/lib/auth'
 import { getMyBoard, getMyDraft } from '@/lib/board-queries'
 import { formatNumber, parseDecimal } from '@/lib/format'
@@ -11,8 +13,9 @@ import { publicStage, simulatorQuery } from '@/lib/journey'
 import { LBINA_STAGES, lbinaPlan, parseLbinaToken } from '@/lib/lbina'
 import { getLbinaFresh } from '@/lib/lbina-data'
 import { labelOf, lbinaRequestText, tpl } from '@/lib/lbina-text'
+import { getConstructionMethods } from '@/lib/construction-queries'
 import { getGovernorates } from '@/lib/queries'
-import { choicesFrom, runQuery, runSimulation } from '@/lib/simulator-data'
+import { choicesFrom, getSimulatorConfig, runQuery, runSimulation } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, isPlanWorkKind, isRequestWorkKind, isSpaceKind, type RequestWorkKind, type WorkKind } from '@/lib/work-kinds'
 
@@ -104,18 +107,18 @@ export default async function NewRequestPage({
       ? { type: estimate.type as string, area: estimate.input.area, floors: estimate.input.floors, method: estimate.method, stage: estimate.stage as string }
       : null
   // مدخلات التقدير كما حُسبت: تمشي في النموذج (ويُعاد الحساب عند البعث)، وبها يرجع للمحاكي
-  const estimateFields: [string, string][] =
-    estimate && !draft
-      ? [
-          ['type', estimate.type],
-          ['area', String(estimate.input.area)],
-          ['floors', String(estimate.input.floors)],
-          ['stage', estimate.stage],
-          ...(estimate.method ? ([['method', estimate.method.code]] as [string, string][]) : []),
-          // الخيارات (`opt_…`) واختيارات الحاسبة الذكية (`h_…`)
-          ...runQuery(estimate),
-        ]
-      : []
+  const runFields: [string, string][] = estimate
+    ? [
+        ['type', estimate.type],
+        ['area', String(estimate.input.area)],
+        ['floors', String(estimate.input.floors)],
+        ['stage', estimate.stage],
+        ...(estimate.method ? ([['method', estimate.method.code]] as [string, string][]) : []),
+        // الخيارات (`opt_…`) واختيارات الحاسبة الذكية (`h_…`)
+        ...runQuery(estimate),
+      ]
+    : []
+  const estimateFields: [string, string][] = estimate && !draft ? runFields : []
   const simulator = draft
     ? `/${locale}/simulateur?${simulatorQuery(draft.project)}`
     : estimate
@@ -182,6 +185,27 @@ export default async function NewRequestPage({
             ? `${t.citizens.newRequest} · ${w.kinds[kind as WorkKind]}`
             : `${t.nav.newRequest} · ${w.kinds[kind as WorkKind]}`
 
+  // «بدّل» on each answer (owner 09/12/2026, point 1): this same page with that one answer changed, every other one
+  // carried as it is — from «مشروعي» too, then as the estimate's fields (its board goes with the request the same way)
+  const keep = new Map<string, string>([['travaux', 'construction']])
+  for (const [key, value] of Object.entries(sp)) if (value !== undefined && !['ok', 'err', 'projet'].includes(key)) keep.set(key, value)
+  for (const [key, value] of runFields) keep.set(key, value)
+  const [simConfig, methods] = estimate ? await Promise.all([getSimulatorConfig(), getConstructionMethods(true)]) : [null, []]
+  const answers =
+    estimate && simConfig
+      ? sendAnswers({
+          run: estimate,
+          t,
+          locale,
+          keep: [...keep],
+          governorates,
+          gov,
+          methods,
+          tax: { mode: simConfig.settings.tax_mode, vat: simConfig.settings.vat_rate },
+          quantities: estimate.result.hasiba ? hasibaQuantityRows(estimate.result.hasiba, t) : [],
+        })
+      : null
+
   const view: SendViewProps = {
     locale,
     t,
@@ -195,6 +219,7 @@ export default async function NewRequestPage({
         ? {
             house: { type: house.type, area: house.area, floors: house.floors, method: house.method ? nameOf(locale, house.method) : null, stage: house.stage || null },
             estimate: estimate ? { low: estimate.result.low, high: estimate.result.high } : null,
+            answers,
             picks,
             change: draft ? `${base}/projet` : `${simulator}&edit=1#sim-steps`,
             journey: { project: `/${locale}/commencer`, data: `${simulator}&edit=1#sim-steps`, estimate: `${simulator}#sim-steps`, choices: draft ? `/${locale}/choix` : null },

@@ -7,6 +7,8 @@ import LargeFileInput from '@/components/LargeFileInput'
 import StepTop from '@/components/StepTop'
 import SubmitOnce from '@/components/SubmitOnce'
 import KnownLine, { type KnownPart } from '@/components/espaces/client/KnownLine'
+import SendAnswers from '@/components/espaces/client/SendAnswers'
+import type { SendAnswers as SendAnswersData } from '@/components/espaces/client/send-answers'
 import SendPicksList from '@/components/espaces/client/SendPicks'
 import { sendAsks, startOptions, startPreset, type SendPicks } from '@/components/espaces/client/send'
 import { Sheet, SheetClose, SheetOpen } from '@/components/espaces/Sheet'
@@ -38,6 +40,8 @@ export type SendViewProps = {
   recap: {
     house: { type: string; area: number; floors: number; method: string | null; stage: string | null }
     estimate: { low: number; high: number } | null
+    /** every answer on its own line with its own «بدّل», and the money (owner 09/12/2026, point 1): send-answers.ts */
+    answers?: SendAnswersData | null
     picks: SendPicks
     change: string
     journey: { project: string; data: string; estimate: string; choices: string | null }
@@ -85,7 +89,8 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
 
   const governorateField = (
     <Field label={t.requests.governorate}>
-      <select id="nr-gov" name="governorate_code" required defaultValue={values.gov} className="ui-input">
+      {/* a new place chosen in its «بدّل» brings a new governorate: the field starts again from it */}
+      <select key={values.gov} id="nr-gov" name="governorate_code" required defaultValue={values.gov} className="ui-input">
         <option value="" disabled>
           —
         </option>
@@ -254,15 +259,18 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
     </Field>
   )
   const houseParts: KnownPart[] = recap
-    ? [
-        { text: (t.requests.types as Record<string, string>)[recap.house.type] ?? recap.house.type },
-        { text: `${formatQuantity(recap.house.area)} ${m2}` },
-        { text: floorLabel(recap.house.floors) },
-        ...(recap.house.method ? [{ text: recap.house.method }] : []),
-        ...(recap.house.stage ? [{ text: (t.sim.stages as Record<string, { name: string }>)[recap.house.stage]?.name ?? '' }] : []),
-        ...govPart,
-        ...startPart,
-      ]
+    ? recap.answers
+      ? // every answer is a line of its own (SendAnswers), with its own «بدّل»: here only the start month
+        startPart
+      : [
+          { text: (t.requests.types as Record<string, string>)[recap.house.type] ?? recap.house.type },
+          { text: `${formatQuantity(recap.house.area)} ${m2}` },
+          { text: floorLabel(recap.house.floors) },
+          ...(recap.house.method ? [{ text: recap.house.method }] : []),
+          ...(recap.house.stage ? [{ text: (t.sim.stages as Record<string, { name: string }>)[recap.house.stage]?.name ?? '' }] : []),
+          ...govPart,
+          ...startPart,
+        ]
     : [
         ...(known.size ? [{ text: (t.requests.types as Record<string, string>)[values.type] ?? values.type, of: 'housing_type' }, ...(values.area ? [{ text: `${values.area} ${m2}`, of: 'desired_area_m2', unit: m2 }] : [])] : []),
         ...govPart,
@@ -314,8 +322,9 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
       {/* ── the house as it was estimated: on top, before the questions ── */}
       {recap && (
         <div id="send-recap" className="es-card mb-3 grid gap-2">
+          {recap.answers && <SendAnswers data={recap.answers} page={page} locale={locale} t={t} />}
           {knownLine('nr-house', houseParts)}
-          {recap.estimate && (
+          {!recap.answers && recap.estimate && (
             <p id="send-estimate" className="text-sm text-ink-soft">
               {t.sim.total}: {t.sim.between} <span className="num font-semibold text-ink">{formatMoney(recap.estimate.low, locale)}</span>
               <AmountWords amount={recap.estimate.low} locale={locale} className="mb-1" />
@@ -407,7 +416,8 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
             {submit(guided ? j.sendSubmit : w.depositConstruction)}
             {knownSheet('nr-house', (
               <>
-                {recap && (
+                {/* the old way back to the simulator, only when the answers cannot be changed one by one here */}
+                {recap && !recap.answers && (
                   <Link href={recap.change} className="es-btn es-btn-line">
                     {s.houseChange}
                   </Link>

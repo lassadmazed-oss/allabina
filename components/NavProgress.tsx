@@ -93,6 +93,8 @@ export default function NavProgress() {
   const where = useRef(`${pathname}?${search}`)
   const pending = useRef<HTMLElement | null>(null)
   const locks = useRef(new Set<HTMLFormElement>())
+  /** when a form marked data-keep-scroll was sent: the address it brings keeps the page where it is */
+  const keepScroll = useRef(0)
 
   const unlock = () => {
     for (const form of locks.current) {
@@ -190,6 +192,8 @@ export default function NavProgress() {
     const onSubmit = (event: SubmitEvent) => {
       const form = event.target as HTMLFormElement | null
       if (!form) return
+      // a form that only changes an answer in this page's address (data-keep-scroll: «ابعثلنا»'s «بدّل», 09/12/2026)
+      if (form.dataset.keepScroll === 'true') keepScroll.current = Date.now()
       const action = isActionForm(form)
       // React يوقف الإرسال العادي متاع العمليات (preventDefault) ويبعثها هو — نموذج آخر موقوف ما ينقل لحتّى بلاصة
       if (event.defaultPrevented && !action) return
@@ -291,7 +295,9 @@ export default function NavProgress() {
     where.current = now
     finish()
     unlock()
-    if (!window.location.hash) {
+    const keep = Date.now() - keepScroll.current < 60_000
+    keepScroll.current = 0
+    if (!window.location.hash && !keep) {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
       window.requestAnimationFrame(() => {
         if (!window.location.hash) {

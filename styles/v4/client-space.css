@@ -798,3 +798,40 @@ button.cx-ch-go { padding: 6px 0; border: 0; background: none; cursor: pointer; 
 .cx-pickchip .num { font-size: .72rem; opacity: .7; }
 /* «وثائقي»: a refused paper says why on its own row, in one line */
 .cx-drow-why { display: block; overflow: hidden; color: var(--bad); font-size: .75rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+
+/* «ابعثلنا»: every answer on its own line with its own «بدّل», and the money — two folds so the step fits one screen
+   (owner 09/12/2026, point 1: components/espaces/client/SendAnswers.tsx) */
+.cx-ans { border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.cx-ans > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; cursor: pointer; list-style: none; font-size: .86rem; }
+.cx-ans > summary::-webkit-details-marker { display: none; }
+.cx-ans > summary::after { content: ''; flex-shrink: 0; width: 8px; height: 8px; border-inline-end: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(45deg); transition: transform .2s var(--ease-out); }
+.cx-ans[open] > summary::after { transform: rotate(-135deg); }
+.cx-ans > summary b { flex-shrink: 0; font-family: var(--head); font-weight: 600; }
+.cx-ans-sum { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+.cx-ans-list { display: grid; margin: 0; padding: 0 12px 6px; list-style: none; }
+@media (min-width: 768px) { .cx-ans-list { grid-template-columns: 1fr 1fr; column-gap: 20px; } }
+.cx-ans-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 5px 0; border-top: 1px dashed var(--line); }
+.cx-ans-list small { color: var(--muted); font-size: .72rem; line-height: 1.3; }
+.cx-ans-list b { grid-column: 1; font-size: .84rem; font-weight: 600; line-height: 1.35; }
+.cx-ans-edit { grid-column: 2; grid-row: 1 / span 2; min-height: 36px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-family: var(--head); font-size: .78rem; cursor: pointer; }
+.cx-ans-edit:hover { border-color: var(--ink); }
+.cx-ans-money { display: grid; gap: 8px; padding: 0 12px 12px; font-size: .84rem; }
+.cx-ans-words { margin: 0; color: var(--muted); font-size: .75rem; }
+.cx-ans-tax { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; }
+.cx-ans-tax div { padding: 8px 10px; border-radius: 12px; background: var(--paper); }
+.cx-ans-tax dt { color: var(--muted); font-size: .72rem; }
+.cx-ans-tax dd { margin: 0; font-family: var(--head); font-weight: 600; }
+.cx-ans-h { margin: 0; font-family: var(--head); font-weight: 600; font-size: .8rem; }
+.cx-ans-h small { color: var(--muted); font-weight: 400; }
+.cx-ans-parts { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cx-ans-parts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+.cx-ans-parts li > b { text-align: end; font-weight: 600; }
+.cx-ans-parts li > b em { color: var(--muted); font-size: .72rem; font-style: normal; }
+.cx-ans-parts li > i { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--yellow) var(--w), var(--paper-2) var(--w)); }
+[dir='rtl'] .cx-ans-parts li > i { background: linear-gradient(-90deg, var(--yellow) var(--w), var(--paper-2) var(--w)); }
+.cx-ans-parts li.is-off { color: var(--muted); }
+.cx-ans-q { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin: 0; font-size: .8rem; }
+.cx-ans-q div { display: flex; justify-content: space-between; gap: 6px; }
+.cx-ans-q dt { color: var(--muted); }
+.cx-ans-q dd { margin: 0; font-weight: 600; }
+.cx-ans-note { margin: 0; color: var(--muted); font-size: .72rem; }

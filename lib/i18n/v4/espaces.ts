@@ -251,6 +251,12 @@ export const v4espacesAr = {
     floorsN: 'طوابق',
     picksSee: 'اختياراتك ({n})',
     houseChange: 'بدّل الدار',
+    // every answer on its own line, each with its «بدّل» (owner 09/12/2026, point 1: components/espaces/client/SendAnswers.tsx)
+    answers: 'أجوبتك ({n})',
+    extras: 'الإضافات',
+    noExtras: 'بلاش إضافات',
+    apply: 'أكّد',
+    applyNote: 'التقدير يتعاود يتحسب، وتقعد في نفس الصفحة.',
   },
   /** order F: the client's quote page — the answer in a sheet, the full quote under it */
   offer: {
@@ -787,6 +793,11 @@ export const v4espacesFr: typeof v4espacesAr = {
     floorsN: 'niveaux',
     picksSee: 'Vos choix ({n})',
     houseChange: 'Modifier la maison',
+    answers: 'Vos réponses ({n})',
+    extras: 'Les options',
+    noExtras: 'Aucune option',
+    apply: 'Valider',
+    applyNote: 'L’estimation est recalculée, vous restez sur cette page.',
   },
   offer: {
     title: 'Votre devis',
