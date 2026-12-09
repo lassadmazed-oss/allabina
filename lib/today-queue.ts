@@ -1,21 +1,13 @@
 import 'server-only'
 import type { IconName } from '@/components/Icon'
 import type { Session } from '@/lib/auth'
-import { countNewAdRequests } from '@/lib/ad-queries'
-import { countArticlesToDecide } from '@/lib/choice-queries'
+import { adminCounts } from '@/lib/admin-nav'
 import { getOpenProjectsMoney } from '@/lib/gestion'
 import type { Dict, Locale } from '@/lib/i18n'
-import { countModelProposals } from '@/lib/model-queries'
-import { countToSort } from '@/lib/montage-queries'
-import { countPackFollowup } from '@/lib/partner-queries'
-import { countByStage } from '@/lib/pipeline-queries'
-import { countNewProApplications } from '@/lib/pro-queries'
 import { fileTabsFor, nextHrefOf, withContractPriced, type FileStep, type NextAction } from '@/lib/project-file'
 import { FILE_EMBED, fileEmbedFilters, getFileStepsOf, type FileEmbed } from '@/lib/project-file-queries'
-import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
 import { getSites } from '@/lib/site-queries'
 import { tunisToday } from '@/lib/sites'
-import { countSocialToDo } from '@/lib/social-queries'
 import { sb } from '@/lib/supabase'
 import { awaitsDevis } from '@/lib/esp-admin'
 import { dueProspects, payReadySites, type DueProspect, type PayReady } from '@/lib/esp-admin-queries'
@@ -137,6 +129,11 @@ export async function todayBoard(session: Session, t: Dict, locale: Locale): Pro
       today
     )
   )
+  // The menu's counters (speed, 09/12/2026): «توّا» and the menu's badges read the same cache entry (lib/admin-nav.ts
+  // adminCounts, kept ADMIN_COUNTS_FOR_S = 20 s), so they always agree. Before, ~18 counters ran again here on every
+  // «توّا», countByStage alone up to 1000 + 2000 + 5000 rows. Each condition below holds only where the menu's condition
+  // for the counter of the same NAME holds too (tests/speed-today-counts.test.ts), so the cache has the number.
+  const counts = adminCounts(session)
 
   const [projects, steps, sites, pay, prospects, stages, resets, housingToDecide, packs, pros, ads, articles, models, suppliersPending, purchases, needs, transports, money, estimates, prices, materialsPending, withoutReference, social, toSort] =
     await Promise.all([
@@ -146,26 +143,26 @@ export async function todayBoard(session: Session, t: Dict, locale: Locale): Pro
       payRead,
       // الشركاء اللي جا وقت متابعتهم (A1 · A2): متاعي كان عندي، وإلّا الكلّ
       when(has('suppliers.read'), () => dueProspects(today, session.userId), []),
-      when(has('citizens.read'), () => countByStage(), null),
-      when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),
+      when(has('citizens.read'), () => counts.then((c) => c.stages), null),
+      when(has('citizens.read') && has('citizens.access'), () => counts.then((c) => c.resets), 0),
       when(has('citizens.decide'), () => countRows('housing_requests', (q) => q.eq('status', 'pending_decision')), 0),
-      when(has('suppliers.read'), () => countPackFollowup(), 0),
-      when(has('suppliers.read'), () => countNewProApplications(), 0),
-      when(has('suppliers.read'), () => countNewAdRequests(), 0),
-      when(has('suppliers.read') && has('suppliers.content'), () => countArticlesToDecide(), 0),
-      when(has('citizens.read') && has('citizens.models'), () => countModelProposals(), 0),
+      when(has('suppliers.read'), () => counts.then((c) => c.followup), 0),
+      when(has('suppliers.read'), () => counts.then((c) => c.pros), 0),
+      when(has('suppliers.read'), () => counts.then((c) => c.adRequests), 0),
+      when(has('suppliers.read') && has('suppliers.content'), () => counts.then((c) => c.articles), 0),
+      when(has('citizens.read') && has('citizens.models'), () => counts.then((c) => c.proposals), 0),
       when(has('suppliers.approve'), () => countRows('suppliers', (q) => q.eq('status', 'pending')), 0),
-      when(has('purchases.read') && has('purchases.validate'), () => countPendingRequests(), 0),
-      when(has('purchases.read') && has('purchases.needs'), () => countPendingNeeds(), 0),
-      when(has('purchases.read') && has('purchases.transport'), () => countPendingTransports(), 0),
+      when(has('purchases.read') && has('purchases.validate'), () => counts.then((c) => c.requestsWaiting), 0),
+      when(has('purchases.read') && has('purchases.needs'), () => counts.then((c) => c.needsWaiting), 0),
+      when(has('purchases.read') && has('purchases.transport'), () => counts.then((c) => c.transportsWaiting), 0),
       when(has('budgets.read'), () => getOpenProjectsMoney(), []),
       // الديفيات اللي تستنّى المصادقة تجي من الملفات؛ لمن ما يشوفش الملفات، رقمها
-      when(!has('projects.read') && has('estimates.read') && has('estimates.validate'), () => countPendingEstimates(), 0),
-      when(has('prices.read') && has('prices.validate'), () => countPendingPrices(), 0),
+      when(!has('projects.read') && has('estimates.read') && has('estimates.validate'), () => counts.then((c) => c.estimatesWaiting), 0),
+      when(has('prices.read') && has('prices.validate'), () => counts.then((c) => c.pricesPending), 0),
       when(has('catalog.validate'), () => countRows('materials', (q) => q.eq('status', 'pending')), 0),
       when(has('prices.read'), () => countRows('material_overview', (q) => q.eq('status', 'validated').is('reference_amount', null)), 0),
-      when(has('media.publish'), () => countSocialToDo(), 0),
-      when(has('media.publish'), () => countToSort(), 0),
+      when(has('media.publish'), () => counts.then((c) => c.socialToDo), 0),
+      when(has('media.publish'), () => counts.then((c) => c.toSort), 0),
     ])
 
   const out: TodayTask[] = []

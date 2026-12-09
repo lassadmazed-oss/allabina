@@ -1,4 +1,5 @@
 import 'server-only'
+import { cache } from 'react'
 import type { NavItem } from '@/components/NavLinks'
 import type { Session } from '@/lib/auth'
 import type { Dict } from '@/lib/i18n'
@@ -12,9 +13,13 @@ import { ADMIN_COUNTS, readAdminCounts, type AdminCount } from '@/lib/admin-nav-
  * كلّ صفحات الإدارة اللي يحقّلو يحلّها صاحب الحساب، بأرقامها — نفس القائمة اللي كانت في layout (المرحلة 3،
  * 21/11/2026)، تخرّجت لهنا باش «الأدوات» تقراها زادة (الأبواب الخمسة، 02/12/2026). لا رابط لصفحة غير موجودة.
  */
-export async function adminNavItems(session: Session, t: Dict, base: string): Promise<NavItem[]> {
+/**
+ * The counters this account may see, from the 20 s cache (lib/admin-nav-counts.ts). The menu's badges AND «توّا»
+ * (lib/today-queue.ts) read them here, with the same key, so both read the same cache entry and always agree (they can lag
+ * ADMIN_COUNTS_FOR_S seconds). React `cache`: the frame and the page ask once per request (speed, 09/12/2026).
+ */
+export const adminCounts = cache(async (session: Session) => {
   const has = (p: string) => !session.mustChangePassword && session.permissions.has(p)
-
   // السرعة (09/12/2026، صاحب المشروع: «الإدارة بطيئة برشا، والأزرار بطيئة»): العدّادات (قرابة 25 طلب للقاعدة، وآلاف
   // السطور: المتابعة والباكات) كانت تتعاود في كلّ صفحة وبعد كلّ «حفظ» (الصفحة تترسم مرّتين). نفس الأرقام لكلّ من
   // عندو نفس الصلاحيات، فتتخبّى ADMIN_COUNTS_FOR_S ثانية (lib/admin-nav-counts.ts). المفتاح: شنوّة يحقّلو يشوف.
@@ -38,7 +43,12 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
     prospectsDue: has('suppliers.read'),
   }
   const keys = ADMIN_COUNTS.filter((name) => want[name]).join(',')
-  const { stages, resets, proposals, estimatesWaiting, reports, requestsWaiting, needsWaiting, transportsWaiting, followup, articles, adRequests, pros, pricesPending, toSort, socialToDo, prospectsDue } = await readAdminCounts(keys, want.reports ? session.userId : null, tunisToday())
+  return await readAdminCounts(keys, want.reports ? session.userId : null, tunisToday())
+})
+
+export async function adminNavItems(session: Session, t: Dict, base: string): Promise<NavItem[]> {
+  const has = (p: string) => !session.mustChangePassword && session.permissions.has(p)
+  const { stages, resets, proposals, estimatesWaiting, reports, requestsWaiting, needsWaiting, transportsWaiting, followup, articles, adRequests, pros, pricesPending, toSort, socialToDo, prospectsDue } = await adminCounts(session)
 
   const g = t.nav.groups
   const fieldOnly = has('sites.work') && !has('catalog.read')
