@@ -41,10 +41,13 @@ describe('تطبيق الهوية الموحّدة 60/30/10 + التصغير ا�
     // order F (07/12): «اقتراحي وتجربتي» left the first screen; its page is one tap from the home («⋯») and under «حسابي»
     const cit = read('app/[locale]/citoyen/(espace)/avis/page.tsx')
     const mon = read('app/[locale]/admin/montage/page.tsx')
-    expect(cit).toContain('<IqtirahiCard')
-    // owner, 08/12/2026: from the delivered project's popup in «مشروعي»
-    expect(read('components/espaces/client/ProjectsHome.tsx')).toContain("{ href: `${base}/avis`, label: x.voice")
-    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('also: [`${base}/avis`]')
+    // owner, 08/12/2026 23:15 («remove this»): gone from the client space; the old address lands on «مشروعي», nothing
+    // links to it, and what was already sent stays for the team (montage)
+    expect(cit).toContain('redirect(')
+    expect(cit).not.toContain('IqtirahiCard')
+    expect(existsSync('components/IqtirahiCard.tsx')).toBe(false)
+    expect(read('components/espaces/client/ProjectsHome.tsx')).not.toContain('/avis')
+    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).not.toContain('/avis')
     expect(mon).toContain('id="montage-iqtirahi"')
     expect(ar.iqtirahi.title).toBeTruthy()
     expect(fr.iqtirahi.title).toBeTruthy()

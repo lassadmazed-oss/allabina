@@ -40,8 +40,6 @@ const isPart = (v: unknown): v is Part => typeof v === 'string' && (PARTS as rea
  * كلّ سطر يقول شنوّة فيه، ويتحلّ في بلاصتو (سطر واحد محلول). في الحاسوب (صاحب المشروع 08/12: «compact … without scrolling»)
  * الأربعة محلولين، زوز في الصفّ، والخانات زوز زوز: الصفحة الكلّ في شاشة وحدة. الفورمولارات تخدم بلا سكريبت؛ SettingsRuntime يزيد العين،
  * قوّة كلمة السرّ (نفس «أنشئ حسابك»)، وخانة الكود. الأفعال: lib/actions/citizen-account.ts — الملفّ من الجلسة ديما.
- *
- * «اقتراحي وتجربتي» (/citoyen/avis) يقعد تحت هالباب في القائمة، كيما قبل.
  */
 export default async function SettingsPage({
   params,

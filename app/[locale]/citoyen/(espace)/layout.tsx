@@ -63,7 +63,7 @@ export default async function CitizenLayout({
       count: { value: missing, hot: true, label: fill(x.hints.documents, { n: formatNumber(missing) }) },
     },
     { href: `${base}/projet`, label: x.pages.choices, short: x.tabs.choices, hint: picks ? fill(x.hints.choices, { n: formatNumber(picks) }) : x.hints.noChoices, ai: 'sofa' },
-    { href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', also: [`${base}/avis`], menu: true },
+    { href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', menu: true },
   ]
 
   return (

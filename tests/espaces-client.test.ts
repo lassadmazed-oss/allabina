@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { currentStageNo, isPaymentMethod, monthsOf, offerSections, overallOf, paidShare, paymentsStatement, stageStates } from '@/lib/client-space-calc'
 import { ar } from '@/lib/i18n/ar'
@@ -28,12 +28,13 @@ describe('الأبواب الثلاثة (order F, 07/12/2026)', () => {
     // owner, 08/12/2026 («something like profile»): the doors are the pages of the profile hub (ClientFrame)
     const hrefs = [...LAYOUT.matchAll(/\bhref: ([^,\n]+),/g)].map((m) => m[1])
     expect(hrefs).toEqual(['base', '`${base}/documents`', '`${base}/projet`', '`${base}/profil`'])
-    // الديفي والعقد، المطالب وعروضها، صور الورشة: تحت «مشروعي»؛ «اقتراحي وتجربتي» تحت «حسابي»
+    // الديفي والعقد، المطالب وعروضها، صور الورشة: تحت «مشروعي»؛ «اقتراحي وتجربتي» تنحّات (owner 08/12/2026)
     expect(LAYOUT).toContain('also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`]')
-    expect(LAYOUT).toContain('also: [`${base}/avis`]')
+    expect(LAYOUT).not.toContain('/avis')
     // owner, 08/12/2026: «مشروعي» opens them from each project's popup (components/espaces/client/ProjectsHome.tsx)
     const view = read('components/espaces/client/ProjectsHome.tsx')
-    for (const door of ['/devis`', '/demandes/${c.id}/chantier`', '/avis`']) expect(view).toContain(`href: \`\${base}${door}`)
+    for (const door of ['/devis`', '/demandes/${c.id}/chantier`']) expect(view).toContain(`href: \`\${base}${door}`)
+    expect(view).not.toContain('/avis')
     for (const dict of [ar, fr]) expect(Object.keys(dict.v4espaces.home.doors)).toEqual(['requests', 'projects', 'itemsPage', 'designsPage', 'page', 'account', 'project', 'choices', 'me'])
     expect(ar.v4espaces.home.doors.project).toBe('مشروعي')
   })
@@ -159,18 +160,20 @@ describe('الشاشات', () => {
     expect(PARTS).toContain('id="client-lead-call" href={`tel:+216${phone}`}')
   })
 
-  it('C4: سلّة الاختيارات وحدها (معطياتي في «الإعدادات»)؛ الباب الخامس بطاقة «اقتراحي» وحدها', () => {
+  it('C4: سلّة الاختيارات وحدها (معطياتي في «الإعدادات»)؛ و«اقتراحي وتجربتي» تنحّات', () => {
     // «اختياراتي» compact (manager 08/12/2026: «one card, the AccountCard removed»): the name, the e-mail, the
     // governorate and the company door live in the settings page, the phone in its own part there
     expect(CHOICES).not.toContain('AccountCard')
     expect(CHOICES).toContain('<BoardTiles lines={board.lines}')
     const settings = read('app/[locale]/citoyen/(espace)/profil/page.tsx')
     for (const field of ['id="st-name"', 'id="st-email"', 'id="st-gov"', "'phone'", 'id="cst-company"']) expect(settings).toContain(field)
-    expect(VOICE).toContain('<IqtirahiCard locale={locale} t={t} history={feedback} />')
+    // owner 08/12/2026 («remove this»): the old address lands on «مشروعي», the card is gone
+    expect(VOICE).toContain("redirect(`/${locale}/citoyen`)")
+    expect(existsSync('components/IqtirahiCard.tsx')).toBe(false)
   })
 
   it('كلّ قراءة بمعرّف ملفّ صاحب الجلسة', () => {
-    for (const page of [HOME, DEVIS, SITE, VOICE]) expect(page).toContain('await requireCitizen(locale)')
+    for (const page of [HOME, DEVIS, SITE]) expect(page).toContain('await requireCitizen(locale)')
     expect(LIB).toContain(".eq('citizen_id', citizenId)")
     expect(LIB).toContain(".eq('status', 'validated')")
   })

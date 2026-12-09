@@ -216,7 +216,6 @@ function ProjectPopup({ locale, t, base, news, card: c, place }: ProjectsHomePro
     c.offer ? { href: `${base}/demandes/${c.id}/offre/${c.offer.id}`, label: x.seeOffer, ai: 'pricetag' as const, id: 'offer' } : null,
     c.projectId && c.contract ? { href: `${base}/devis`, label: x.quote, ai: 'handshake' as const, id: 'quote' } : null,
     site ? { href: `${base}/demandes/${c.id}/chantier`, label: x.photosPage, ai: 'site-mini' as const, id: 'photos' } : null,
-    c.stage === 'livre' || c.stage === 'archive' ? { href: `${base}/avis`, label: x.voice, ai: 'medal' as const, id: 'voice' } : null,
   ].filter((l): l is NonNullable<typeof l> => !!l)
 
   return (

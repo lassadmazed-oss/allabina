@@ -53,17 +53,16 @@ describe('the profile hub (ClientFrame)', () => {
     const pages = [
       { href: base, exact: true, also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`] },
       { href: `${base}/projet` },
-      { href: `${base}/profil`, also: [`${base}/avis`] },
+      { href: `${base}/profil` },
     ]
     expect(LAYOUT).toContain('also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`]')
-    expect(LAYOUT).toContain("{ href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', also: [`${base}/avis`], menu: true }")
+    expect(LAYOUT).toContain("{ href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', menu: true }")
     for (const [path, page] of [
       ['/ar/citoyen', base],
       ['/ar/citoyen/devis', base],
       ['/ar/citoyen/demandes/abc/offre/def', base],
       ['/ar/citoyen/chantier', base],
       ['/ar/citoyen/projet', `${base}/projet`],
-      ['/ar/citoyen/avis', `${base}/profil`],
     ])
       expect(activeNav(path, pages), path).toBe(page)
   })
@@ -134,7 +133,7 @@ describe('«وثائقي»: what the team asks me to send, and every file I sent
   it('a page in the hub, second after «مشروعي», with the red count of what is missing', () => {
     expect(LAYOUT).toContain('missingDocuments(session.citizenId).then(totalOf)')
     expect(LAYOUT).toContain("count: { value: missing, hot: true,")
-    const pages = [{ href: base, exact: true }, { href: `${base}/documents` }, { href: `${base}/projet` }, { href: `${base}/profil`, also: [`${base}/avis`] }]
+    const pages = [{ href: base, exact: true }, { href: `${base}/documents` }, { href: `${base}/projet` }, { href: `${base}/profil` }]
     expect(activeNav('/ar/citoyen/documents', pages)).toBe(`${base}/documents`)
   })
 
