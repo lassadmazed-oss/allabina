@@ -5656,6 +5656,7 @@ export const ar = {
     clarify: { title: 'تحتاج معطيات قبل ما تردّ؟', label: 'شنوّة المعطيات اللي تحتاجها؟', submit: 'نطلب معطيات' },
     provisional: { title: 'موافق مبدئياً؟', note: 'ملاحظة (اختيارية)', submit: 'نقبل مبدئياً' },
     messagesTitle: 'مراسلات المهمّة',
+    olderMessages: 'الرسائل السابقة',
     replyLabel: 'ردّ الفريق على المعماري',
     replySubmit: 'ابعث الردّ',
     project: 'المشروع',

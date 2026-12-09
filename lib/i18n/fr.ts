@@ -5598,6 +5598,7 @@ export const fr: Dict = {
     clarify: { title: 'Besoin de précisions avant de répondre ?', label: 'Quelles informations demandez-vous ?', submit: 'Demander des infos' },
     provisional: { title: 'Accord de principe ?', note: 'Note (facultative)', submit: 'Accepter en principe' },
     messagesTitle: 'Échanges sur la mission',
+    olderMessages: 'Messages précédents',
     replyLabel: 'Réponse de l’équipe à l’architecte',
     replySubmit: 'Envoyer la réponse',
     project: 'Projet',

@@ -594,3 +594,85 @@
     display: block;
   }
 }
+
+/* ── a mission, from the architect's side (company space batch 2, manager 09/12/2026): the head row says the ref,
+      the kind, the state and the wanted date, and carries the next step; the brief on one card, the offer and the
+      work on the other; every form in a sheet ── */
+.es-company .cs-mission-lead {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.es-company .cs-mission-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.84rem;
+}
+.es-company .cs-mission-facts dt {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.es-company .cs-mission-facts dd {
+  margin: 0;
+}
+.es-company .cs-mission-part {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.es-company .cs-mission-part > h3 {
+  margin: 0;
+  font: 600 0.86rem var(--head);
+}
+.es-company .cs-mission-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.es-company .cs-mission-msgs {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.es-company .cs-mission-msgs > li {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 0.84rem;
+}
+.es-company .cs-mission-msgs > li.is-team {
+  border-color: #f2d77e;
+  background: var(--yellow-soft);
+}
+.es-company .cs-mission-msgs > li > span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.es-company .cs-mission-msgs > li > p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.es-company .cs-mission-older {
+  margin-bottom: 6px;
+}
+.es-company .cs-mission-older > summary {
+  width: fit-content;
+  padding: 2px 0;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}

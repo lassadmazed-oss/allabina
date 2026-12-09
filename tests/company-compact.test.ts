@@ -194,3 +194,37 @@ describe('company compact — batch 2', () => {
     expect(read('components/PartnerPageLive.tsx')).toContain("const fold = el.closest('details')\n    if (fold && !fold.open) fold.open = true\n    el.scrollIntoView(")
   })
 })
+
+describe('company compact — the pages no commit had touched since 08/12 (manager 09/12)', () => {
+  it('a mission (architect): the one-row head carries the next step; every form is a sheet with the same fields and actions', () => {
+    const src = read(`${P}/missions/[ref]/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).toContain('<DoorHead\n        id="mission-head"')
+    expect(src).toContain('<SheetOpen target={OFFER} id="offer-open"')
+    for (const [sheet, form] of [
+      ['OFFER', '<form id="offer-form" action={offerMissionAction}'],
+      ['PROVISIONAL', '<form id="provisional-form" action={provisionalMissionAction}'],
+      ['CLARIFY', '<form id="clarify-form" action={clarifyMissionAction}'],
+      ['DECLINE', '<form id="decline-form" action={declineMissionAction}'],
+      ['UPLOAD', '<form id="upload-form" action={uploadMissionDocumentAction}'],
+      ['DELIVER', '<form id="deliver-form" action={deliverMissionAction}'],
+    ]) {
+      const at = src.indexOf(`<Sheet id={${sheet}}`)
+      expect(at, sheet).toBeGreaterThan(0)
+      expect(src.slice(at, src.indexOf('</Sheet>', at)), sheet).toContain(form)
+    }
+    for (const field of ['name="offer_scope"', 'name="offer_due"', 'name="offer_fee_ht"', 'name="offer_note"', 'name="body" required', 'name="note" required', 'name="title"', 'name="kind"'])
+      expect(src, field).toContain(field)
+    // the messages: one line with the count on a phone, a card from 1024px, open right after a question; the older ones fold
+    expect(src).toContain(`<details id="clarify" className="cs-fold is-wide-open scroll-mt-4" open={sp.ok === 'mission_clarification_sent'}>`)
+    expect(src).toContain('<details className="cs-mission-older">')
+    expect(css).toContain('.es-company .cs-mission-msgs > li.is-team {')
+  })
+
+  it('«check your email»: one card, the resend under a line (anchor kept); a message about the link takes the opening line\'s place', () => {
+    const src = read('app/[locale]/fournisseur/inscription/verifier/page.tsx')
+    expect(src).toContain('<section id="resend" className="mt-4 scroll-mt-4 border-t border-line pt-4">')
+    expect(src).toContain('{!sp.ok && !sp.err && <p className="mt-2 text-sm leading-6 text-ink">{c.verifyLede}</p>}')
+    expect(src).not.toContain('<Banner')
+  })
+})
