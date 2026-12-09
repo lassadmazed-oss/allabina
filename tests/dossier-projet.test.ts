@@ -335,10 +335,13 @@ describe('القائمة، الحريف والرجوع', () => {
 
   it('الرجوع بعد وثيقة: خانة الملفّ مقبولة، وغيرها من الـquery لا', () => {
     const src = read('lib/actions/expenses.ts')
-    expect(src).toContain('/^[^?#]*(\\?tab=[a-z]+)?(#[\\w-]+)?$/.test(back)')
-    const ok = (b: string) => /^[^?#]*(\?tab=[a-z]+)?(#[\w-]+)?$/.test(b)
+    // + ?cancel=<id> of the expenses ledger (09/12/2026): a failed cancel reopens its sheet
+    expect(src).toContain('/^[^?#]*(\\?(tab=[a-z]+|cancel=[0-9a-f-]{36}))?(#[\\w-]+)?$/.test(back)')
+    const ok = (b: string) => /^[^?#]*(\?(tab=[a-z]+|cancel=[0-9a-f-]{36}))?(#[\w-]+)?$/.test(b)
     expect(ok('/ar/admin/projets/x?tab=finance#documents')).toBe(true)
     expect(ok('/ar/admin/projets/x#documents')).toBe(true)
+    expect(ok('/ar/admin/depenses?cancel=4e6ad203-5180-47b3-b719-908b8dc27993')).toBe(true)
     expect(ok('/ar/admin/projets/x?next=https://evil')).toBe(false)
+    expect(ok('/ar/admin/depenses?cancel=x&next=https://evil')).toBe(false)
   })
 })

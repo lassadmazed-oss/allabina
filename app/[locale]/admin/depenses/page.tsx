@@ -1,9 +1,10 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import ExpenseForm from '@/components/ExpenseForm'
+import { cancelExpenseAction } from '@/lib/actions/expenses'
 import { Btn, Empty, Notice, PageHead, Sheet, Table, btn, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
-import { Pill } from '@/components/ui'
+import { Field, Pill, btnDanger } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
 import { sumTax } from '@/lib/budget'
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 type Row = {
   id: string
   ref: string
-  project_id: string
+  project_id: string | null
   work_category_id: string | null
   kind: string
   label: string
@@ -43,27 +44,37 @@ export default async function ExpensesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ project?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ project?: string; new?: string; cancel?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'budgets.read')
   const canExpense = session.permissions.has('expenses.direct')
+  const canCancel = session.permissions.has('expenses.cancel')
   const here = `/${locale}/admin/depenses`
+  // the filter: one project, or «مصاريف عامّة» (the office's expenses, with no project)
+  const general = sp.project === 'general'
   const projectId = sp.project && isUuid(sp.project) ? sp.project : ''
 
   let query = sb()
     .from('actual_expenses')
     .select('id, ref, project_id, work_category_id, kind, label, amount, expense_date, payee, source, payment_id, cancelled_at, cancel_reason, projects(ref, name)')
   if (projectId) query = query.eq('project_id', projectId)
+  if (general) query = query.is('project_id', null)
 
   const [{ data }, { data: projectData }, lots] = await Promise.all([
     query.order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(300),
     sb().from('projects').select('id, ref, name').neq('status', 'archived').order('created_at', { ascending: false }).limit(200),
     getLots(),
   ])
-  const rows = (data ?? []) as unknown as Row[]
+  // the line just recorded comes first, highlighted (owner 09/12/2026): whatever its date, it is the one you look for
+  const fresh = sp.new && isUuid(sp.new) ? sp.new : ''
+  const listed = (data ?? []) as unknown as Row[]
+  const rows = fresh ? [...listed.filter((r) => r.id === fresh), ...listed.filter((r) => r.id !== fresh)] : listed
+  // «ألغِ»: a direct expense still standing (an invoice payment is cancelled from its order)
+  const cancellable = (r: Row) => canCancel && !r.cancelled_at && !r.payment_id
+  const toCancel = sp.cancel && isUuid(sp.cancel) ? rows.find((r) => r.id === sp.cancel && cancellable(r)) : undefined
   const projects = (projectData ?? []) as { id: string; ref: string; name: string }[]
   const total = rows.filter((r) => !r.cancelled_at).reduce((sum, r) => sum + Math.round(Number(r.amount) * 1000), 0) / 1000
   const lotName = (id: string | null) => (id ? nameOf(locale, lots.find((l) => l.id === id)) : t.budget.general)
@@ -72,7 +83,8 @@ export default async function ExpensesPage({
   const sum = sumTax(rows.filter((r) => !r.cancelled_at).map((r) => ({ ttc: Number(r.amount), ht: amounts.get(r.id)?.ht ?? 0 })))
 
   const NEW_SHEET = 'expense-new'
-  const closeHref = projectId ? `${here}?project=${projectId}` : here
+  const CANCEL_SHEET = 'expense-cancel'
+  const closeHref = projectId || general ? `${here}?project=${projectId || 'general'}` : here
   // compact (owner 08/12/2026): the kit's table; on a phone 2 cards per row with the label, the amount, the state and the date
   const cols: Col[] = [
     { key: 'date', label: t.common.date, num: true, phone: 'meta' },
@@ -100,8 +112,9 @@ export default async function ExpensesPage({
         }
       >
         <form className="aa-filter">
-          <select id="f-project" name="project" defaultValue={projectId} aria-label={t.estimates.project} className="aa-filter-sel aa-filter-sel--wide">
+          <select id="f-project" name="project" defaultValue={general ? 'general' : projectId} aria-label={t.estimates.project} className="aa-filter-sel aa-filter-sel--wide">
             <option value="">{t.expenses.anyProject}</option>
+            <option value="general">{t.expenses.generalShort}</option>
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {`${p.ref} — ${p.name}`}
@@ -144,26 +157,40 @@ export default async function ExpensesPage({
             dense
             caption={t.expenses.title}
             cols={cols}
+            actionsLabel={t.common.actions}
             rows={rows.map((e) => ({
               key: e.id,
-              tone: e.cancelled_at ? ('dim' as const) : undefined,
+              tone: e.cancelled_at ? ('dim' as const) : e.id === fresh ? ('gold' as const) : undefined,
+              actions: cancellable(e) ? (
+                <Link id={`cancel-${e.id}`} href={`${here}?cancel=${e.id}#${CANCEL_SHEET}`} scroll={false} className={btn('line', 'sm')}>
+                  {t.expenses.cancel}
+                </Link>
+              ) : undefined,
               cells: {
                 date: <span className="text-xs">{formatDate(e.expense_date)}</span>,
                 label: (
                   <span className={e.cancelled_at ? 'line-through decoration-bad/40' : undefined}>
                     <span className="font-semibold">{e.label}</span>
+                    {e.id === fresh && (
+                      <>
+                        {' '}
+                        <Pill tone="gold">{t.expenses.newBadge}</Pill>
+                      </>
+                    )}
                     <span className="block text-xs font-normal text-muted">
                       {ltr(e.ref)} · {(t.expenses.kinds as Record<string, string>)[e.kind] ?? e.kind}
                       {e.payee ? ` · ${e.payee}` : ''}
                     </span>
                   </span>
                 ),
-                project: (
+                project: e.project_id ? (
                   <Link href={`/${locale}/admin/projets/${e.project_id}/budget`} className="text-brand underline-offset-4 hover:underline">
                     {e.projects?.name ?? '—'}
                   </Link>
+                ) : (
+                  <span className="text-muted">{t.expenses.generalShort}</span>
                 ),
-                lot: <span className="text-muted">{lotName(e.work_category_id)}</span>,
+                lot: <span className="text-muted">{e.project_id ? lotName(e.work_category_id) : '—'}</span>,
                 ht: (
                   <>
                     {formatMoney(amounts.get(e.id)?.ht ?? 0, locale)}
@@ -197,12 +224,40 @@ export default async function ExpensesPage({
 
       {/* «new expense» in a sheet; it opens by itself when the form came back with an error */}
       {canExpense && (
-        <Sheet id={NEW_SHEET} title={t.expenses.new} kicker={t.expenses.title} size="wide" defaultOpen={!!sp.err} closeHref={sp.err ? closeHref : undefined} closeLabel={t.v4admin.close}>
-          {sp.err ? <Notice err={sp.err} t={t} /> : null}
+        <Sheet id={NEW_SHEET} title={t.expenses.new} kicker={t.expenses.title} size="wide" defaultOpen={!!sp.err && !toCancel} closeHref={sp.err && !toCancel ? closeHref : undefined} closeLabel={t.v4admin.close}>
+          {sp.err && !toCancel ? <Notice err={sp.err} t={t} /> : null}
           <p className="mb-3 text-xs leading-5 text-muted">{t.expenses.newHint}</p>
           <div className="aa-sheet-form">
             <ExpenseForm locale={locale} t={t} lots={lots} back={here} projects={projects} />
           </div>
+        </Sheet>
+      )}
+
+      {/* «ألغِ» from the ledger itself (sweep 09/12/2026: it was only on the project's budget page). The money stays,
+          crossed out, with its reason; a failed cancel comes back here with this sheet open */}
+      {toCancel && (
+        <Sheet id={CANCEL_SHEET} title={t.expenses.cancelTitle} kicker={ltr(toCancel.ref)} defaultOpen closeHref={here} closeLabel={t.v4admin.close}>
+          {sp.err ? <Notice err={sp.err} t={t} /> : null}
+          <p className="mb-1 text-sm font-semibold text-ink">
+            {toCancel.label} · <span className="num">{formatMoney(Number(toCancel.amount), locale)}</span>
+            <AmountWords amount={Number(toCancel.amount)} locale={locale} className="text-xs font-normal text-muted" />
+          </p>
+          <p className="mb-3 text-xs leading-5 text-muted">
+            {formatDate(toCancel.expense_date)} · {toCancel.projects?.name ?? t.expenses.generalShort} · {t.expenses.cancelHint}
+          </p>
+          <form action={cancelExpenseAction} className="grid gap-3">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="back" value={`${here}?cancel=${toCancel.id}`} />
+            <input type="hidden" name="expense_id" value={toCancel.id} />
+            <Field label={t.expenses.cancelReason}>
+              <input id="exp-cancel-reason" name="reason" required minLength={3} maxLength={300} className="ui-input" />
+            </Field>
+            <div>
+              <button type="submit" className={btnDanger}>
+                {t.expenses.cancelTitle}
+              </button>
+            </div>
+          </form>
         </Sheet>
       )}
     </>

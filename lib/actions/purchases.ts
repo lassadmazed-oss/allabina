@@ -8,6 +8,7 @@ import { canMoveOrder, canMoveRequest } from '@/lib/budget'
 import { isRate } from '@/lib/estimate-rules'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { dbFlash } from '@/lib/db-flash'
 import { priceRequestItems } from '@/lib/gestion'
 import { toLocale } from '@/lib/i18n'
 import { isTaxMode } from '@/lib/prices'
@@ -82,7 +83,7 @@ export async function createRequestAction(form: FormData): Promise<void> {
     })
     .select('id, ref')
     .single()
-  if (error || !data) redirect(withFlash(back, 'err', 'generic'))
+  if (error || !data) redirect(withFlash(back, 'err', dbFlash('purchases', error)))
 
   // «اطلب منو سعر» من بطاقة الشريك: المزوّد مستشار من الأوّل (مقبول، فضاء مزوّد) — الفريق يزيد الموادّ ويبعث
   const supplierId = str(form, 'supplier_id')
@@ -122,7 +123,7 @@ export async function addRequestItemAction(form: FormData): Promise<void> {
   const { error } = await sb()
     .from('purchase_request_items')
     .insert({ request_id: request.id, material_id: material.id, unit_code: unit, quantity, note: opt(form, 'note') })
-  if (error) redirect(withFlash(page, 'err', error.message.includes('locked') ? 'request_locked' : 'generic'))
+  if (error) redirect(withFlash(page, 'err', error.message.includes('locked') ? 'request_locked' : dbFlash('purchases', error)))
 
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'saved'))
@@ -139,7 +140,7 @@ export async function deleteRequestItemAction(form: FormData): Promise<void> {
   const rowId = str(form, 'row_id')
   if (!isUuid(rowId)) redirect(withFlash(page, 'err', 'not_found'))
   const { error } = await sb().from('purchase_request_items').delete().eq('id', rowId).eq('request_id', request.id)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('purchases', error)))
 
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'removed'))
@@ -156,12 +157,12 @@ export async function setRequestSuppliersAction(form: FormData): Promise<void> {
 
   const picked = [...new Set(form.getAll('suppliers').map((v) => String(v)))].filter(isUuid)
   const { error: clearError } = await sb().from('purchase_request_suppliers').delete().eq('request_id', request.id)
-  if (clearError) redirect(withFlash(page, 'err', 'generic'))
+  if (clearError) redirect(withFlash(page, 'err', dbFlash('purchases', clearError)))
   if (picked.length) {
     const { error } = await sb()
       .from('purchase_request_suppliers')
       .insert(picked.map((supplier_id) => ({ request_id: request.id, supplier_id })))
-    if (error) redirect(withFlash(page, 'err', 'generic'))
+    if (error) redirect(withFlash(page, 'err', dbFlash('purchases', error)))
   }
 
   revalidatePath(page)
@@ -186,7 +187,7 @@ export async function addAlternativeSupplierAction(form: FormData): Promise<void
   if (exists) redirect(withFlash(page, 'err', 'rfq_already_consulted'))
 
   const { error } = await sb().from('purchase_request_suppliers').insert({ request_id: request.id, supplier_id: supplierId })
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('purchases', error)))
 
   await audit(actor, 'purchase.route_alternative', 'purchase_request', request.id, { after: { supplier_id: supplierId, supplier_ref: sup.ref } })
   revalidatePath(page)
@@ -213,7 +214,7 @@ export async function replyRfqMessageAction(form: FormData): Promise<void> {
     sender_id: actor.userId,
     body,
   })
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('purchases', error)))
 
   const { data: sup } = await sb().from('suppliers').select('user_id').eq('id', supplierId).maybeSingle()
   if (sup?.user_id) {
@@ -256,12 +257,12 @@ export async function moveRequestAction(form: FormData): Promise<void> {
   }
 
   const { error } = await sb().from('purchase_requests').update(patch).eq('id', request.id).eq('status', request.status)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('purchases', error)))
 
   const action = to === 'submitted' ? 'purchase.request_submit' : to === 'draft' ? 'purchase.request_withdraw' : 'purchase.request_cancel'
   await audit(actor, action, 'purchase_request', request.id, { before: { status: request.status }, after: { status: to } })
   revalidatePath(page)
-  redirect(withFlash(page, 'ok', to === 'submitted' ? 'request_submitted' : 'saved'))
+  redirect(withFlash(page, 'ok', to === 'submitted' ? 'request_submitted' : to === 'draft' ? 'request_withdrawn' : 'request_cancelled'))
 }
 
 /** «Validation par le responsable autorisé» */
@@ -282,7 +283,7 @@ export async function decideRequestAction(form: FormData): Promise<void> {
     .update({ status: to, decided_by: actor.userId, decided_at: new Date().toISOString(), decision_note: note })
     .eq('id', request.id)
     .eq('status', 'submitted')
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('purchases', error)))
 
   await audit(actor, to === 'validated' ? 'purchase.request_validate' : 'purchase.request_refuse', 'purchase_request', request.id, {
     before: { status: request.status },
@@ -308,7 +309,7 @@ export async function createOrderAction(form: FormData): Promise<void> {
   const { data, error } = await sb().rpc('create_purchase_order', { p_request: request.id, p_supplier: supplierId, p_actor: actor.userId })
   if (error || !data) {
     const m = error?.message ?? ''
-    redirect(withFlash(page, 'err', m.includes('supplier is not active') ? 'supplier_inactive' : m.includes('validated request') ? 'already_decided' : 'generic'))
+    redirect(withFlash(page, 'err', m.includes('supplier is not active') ? 'supplier_inactive' : m.includes('validated request') ? 'already_decided' : dbFlash('purchases', error)))
   }
 
   await audit(actor, 'purchase.order_create', 'purchase_order', String(data), { after: { request_id: request.id, supplier_id: supplierId } })
@@ -335,7 +336,7 @@ export async function saveOrderAction(form: FormData): Promise<void> {
     .from('purchase_orders')
     .update({ tax_mode: taxMode, vat_rate: vat, expected_date: expected, payment_terms: opt(form, 'payment_terms'), notes: opt(form, 'notes') })
     .eq('id', order.id)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('purchases', error)))
 
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'saved'))
@@ -366,7 +367,7 @@ export async function saveOrderItemAction(form: FormData): Promise<void> {
     .update({ quantity, unit_price: price, price_ref_id: changed ? null : before.price_ref_id })
     .eq('id', rowId)
     .eq('order_id', order.id)
-  if (error) redirect(withFlash(page, 'err', error.message.includes('locked') ? 'order_locked' : 'generic'))
+  if (error) redirect(withFlash(page, 'err', error.message.includes('locked') ? 'order_locked' : dbFlash('purchases', error)))
 
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'saved'))
@@ -401,14 +402,14 @@ export async function moveOrderAction(form: FormData): Promise<void> {
   }
 
   const { error } = await sb().from('purchase_orders').update(patch).eq('id', order.id).eq('status', order.status)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('purchases', error)))
 
   await audit(actor, to === 'sent' ? 'purchase.order_send' : 'purchase.order_cancel', 'purchase_order', order.id, {
     before: { status: order.status },
     after: { status: to },
   })
   revalidatePath(page)
-  redirect(withFlash(page, 'ok', to === 'sent' ? 'order_sent' : 'saved'))
+  redirect(withFlash(page, 'ok', to === 'sent' ? 'order_sent' : 'order_cancelled'))
 }
 
 /** استلام: الكمّيات المستلَمة لكلّ سطر (§8.2 — 6) */
@@ -442,7 +443,7 @@ export async function recordDeliveryAction(form: FormData): Promise<void> {
   })
   if (error) {
     const m = error.message
-    redirect(withFlash(page, 'err', m.includes('exceeds') ? 'delivery_exceeds' : m.includes('not awaiting') ? 'order_locked' : 'generic'))
+    redirect(withFlash(page, 'err', m.includes('exceeds') ? 'delivery_exceeds' : m.includes('not awaiting') ? 'order_locked' : dbFlash('purchases', error)))
   }
 
   await audit(actor, 'purchase.delivery', 'purchase_order', order.id, { after: { delivery: String(data), lines } })

@@ -508,16 +508,20 @@
   max-width: 24rem;
 }
 
-/* a shared form (ExpenseForm…) inside a sheet: two columns at most, whatever the screen says */
+/* a shared form (ExpenseForm…) inside a sheet: two columns at most, whatever the screen says (a phone keeps two:
+   the expense form pairs short fields, owner 09/12/2026); one column only on a very narrow sheet */
 .aa-sheet-form > form {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .aa-sheet-form > form > :is(.sm\:col-span-2, .lg\:col-span-4) {
   grid-column: 1 / -1;
 }
-@container (max-width: 26rem) {
+@container (max-width: 20rem) {
   .aa-sheet-form > form {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .aa-sheet-form > form > * {
+    grid-column: 1 / -1;
   }
 }
 

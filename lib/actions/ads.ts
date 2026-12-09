@@ -9,6 +9,7 @@ import { requireStaff } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
+import { dbFlash } from '@/lib/db-flash'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -64,7 +65,7 @@ export async function createAdAction(form: FormData): Promise<void> {
   const { data, error } = await sb().from('ads').insert(payload).select('id, ref').single()
   if (error || !data) {
     await removeStored('ad', stored.file.path)
-    redirect(fail('generic'))
+    redirect(fail(dbFlash('ads', error)))
   }
 
   await audit(actor, 'ad.create', 'ad', data.id as string, { after: { ref: data.ref, space, advertiser: payload.advertiser_name, title: payload.title, is_test: payload.is_test } })
@@ -84,11 +85,11 @@ export async function setAdActiveAction(form: FormData): Promise<void> {
   const { data: before } = await sb().from('ads').select('id, ref, is_active').eq('id', id).maybeSingle()
   if (!before) redirect(withFlash(page, 'err', 'not_found'))
   const { error } = await sb().from('ads').update({ is_active: active }).eq('id', id)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('ads', error)))
 
   await audit(actor, 'ad.toggle', 'ad', id, { before: { is_active: before.is_active }, after: { ref: before.ref, is_active: active } })
   for (const p of [page, ...publicPages(locale)]) revalidatePublic(p)
-  redirect(`${withFlash(page, 'ok', 'ad_updated')}#annonces`)
+  redirect(`${withFlash(page, 'ok', active ? 'ad_shown' : 'ad_hidden')}#annonces`)
 }
 
 /** ثمن المساحة للشهر (صفر = «اتّصل بنا») وعرضها */
@@ -103,7 +104,7 @@ export async function saveAdSpaceAction(form: FormData): Promise<void> {
 
   const payload = { monthly_price: price, is_active: str(form, 'is_active') === 'on', updated_by: actor.userId, updated_at: new Date().toISOString() }
   const { error } = await sb().from('ad_spaces').update(payload).eq('code', code)
-  if (error) redirect(`${withFlash(page, 'err', 'generic')}#espaces`)
+  if (error) redirect(`${withFlash(page, 'err', dbFlash('ads', error))}#espaces`)
 
   await audit(actor, 'ad.space', 'ad', null, { after: { code, ...payload } })
   for (const p of [page, ...publicPages(locale)]) revalidatePublic(p)
@@ -147,7 +148,7 @@ export async function submitAdRequestAction(form: FormData): Promise<void> {
       space_code: isAdSpace(space) ? space : null,
       message: opt(form, 'message')?.slice(0, 600) ?? null,
     })
-  if (error) redirect(fail('generic'))
+  if (error) redirect(fail(dbFlash('ads', error)))
   revalidatePublic(`/${locale}/admin/publicite`)
   redirect(done)
 }
@@ -165,7 +166,7 @@ export async function setAdRequestStatusAction(form: FormData): Promise<void> {
   if (!before) redirect(withFlash(page, 'err', 'not_found'))
   const note = opt(form, 'note')?.slice(0, 500) ?? null
   const { error } = await sb().from('ad_requests').update({ status, note, decided_by: actor.userId, decided_at: new Date().toISOString() }).eq('id', id)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('ads', error)))
 
   await audit(actor, 'ad.request_status', 'ad_request', id, { before: { status: before.status }, after: { status }, note })
   revalidatePublic(page)

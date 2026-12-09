@@ -11,6 +11,7 @@ import { parseDecimal } from '@/lib/format'
 import { isEmail } from '@/lib/email-core'
 import { emailPackRequested, emailPackSubscribed, emailPartnerReminder, emailTest, teamAddress, type SendOutcome } from '@/lib/emails'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
+import { dbFlash } from '@/lib/db-flash'
 import { takeFormSlot } from '@/lib/form-limits'
 import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -153,7 +154,7 @@ export async function savePackAction(form: FormData): Promise<void> {
     updated_at: new Date().toISOString(),
   }
   const { error } = await sb().from('packs').update(payload).eq('code', code)
-  if (error) redirect(withFlash(back, 'err', 'generic'))
+  if (error) redirect(withFlash(back, 'err', dbFlash('packs', error)))
 
   await resortPacks()
   await audit(actor, 'pack.update', 'pack', null, { before, after: { code, ...payload } })
@@ -221,7 +222,7 @@ export async function createPackAction(form: FormData): Promise<void> {
     updated_by: actor.userId,
   }
   const { error } = await sb().from('packs').insert(payload)
-  if (error) redirect(fail('generic'))
+  if (error) redirect(fail(dbFlash('packs', error)))
 
   await resortPacks()
   await audit(actor, 'pack.create', 'pack', null, { after: payload })
@@ -284,7 +285,7 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
     updated_at: new Date().toISOString(),
   }
   const { error } = await sb().from('pack_settings').update(payload).eq('id', true)
-  if (error) redirect(withFlash(back, 'err', 'generic'))
+  if (error) redirect(withFlash(back, 'err', dbFlash('packs', error)))
 
   await audit(actor, 'pack.settings', 'pack', null, { after: payload })
   revalidatePublic(page)
@@ -469,7 +470,7 @@ export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
     .update({ status: 'paid', paid_on: paidOn, payment_method: method, payment_note: opt(form, 'payment_note'), paid_by: actor.userId })
     .eq('id', id)
     .eq('status', 'issued')
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('packs', error)))
 
   await audit(actor, 'pack.invoice_paid', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref, paid_on: paidOn, method, amount_ttc: Number(invoice.amount_ttc) } })
   revalidatePublic(page)
@@ -493,7 +494,7 @@ export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
   if (ownCompany(actor, invoice.supplier_id as string)) redirect(withFlash(page, 'err', 'own_company'))
 
   const { error } = await sb().from('pack_invoices').update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: reason.slice(0, 300) }).eq('id', id).eq('status', 'issued')
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('packs', error)))
 
   await audit(actor, 'pack.invoice_cancel', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref }, note: reason })
   revalidatePublic(page)

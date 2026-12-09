@@ -8,6 +8,7 @@ import { isDocumentKind, isExpenseKind, isPaymentMethod } from '@/lib/budget'
 import { convertTax } from '@/lib/calc'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
+import { dbFlash } from '@/lib/db-flash'
 import { toLocale } from '@/lib/i18n'
 import { removeStored } from '@/lib/storage'
 import { storeFormFile } from '@/lib/large-files'
@@ -27,8 +28,18 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 /** الصفحة التي جاء منها النموذج — مسار داخلي في فضاء الإدارة وحده */
 function backPath(form: FormData, locale: string, fallback: string): string {
   const back = str(form, 'back')
-  // خانة ملفّ المشروع (?tab=finance) وعلامتها (#documents) مقبولة؛ غيرها من الـquery لا
-  return back.startsWith(`/${locale}/admin/`) && !back.includes('//') && /^[^?#]*(\?tab=[a-z]+)?(#[\w-]+)?$/.test(back) ? back : fallback
+  // خانة ملفّ المشروع (?tab=finance) وعلامتها (#documents) مقبولة؛ غيرها من الـquery لا — إلّا ?cancel=<id> متاع
+  // دفتر المصاريف: الإلغاء اللي فشل يرجع ورقتو محلولة (09/12/2026)
+  return back.startsWith(`/${locale}/admin/`) && !back.includes('//') && /^[^?#]*(\?(tab=[a-z]+|cancel=[0-9a-f-]{36}))?(#[\w-]+)?$/.test(back) ? back : fallback
+}
+
+/** the expense form's «بلا مشروع (مصاريف عامّة)» choice: recorded with no project (and no lot) */
+const GENERAL = 'general'
+
+/** `?…&new=<id>` before the anchor: the ledger puts that line first, highlighted */
+function withNew(url: string, id: string): string {
+  const at = url.indexOf('#')
+  return at < 0 ? `${url}&new=${id}` : `${url.slice(0, at)}&new=${id}${url.slice(at)}`
 }
 
 /** تاريخ عملية مالية: صالح، وليس في المستقبل */
@@ -51,7 +62,7 @@ export async function adoptBudgetAction(form: FormData): Promise<void> {
   const { data, error } = await sb().rpc('adopt_project_budget', { p_project: projectId, p_version: versionId, p_actor: actor.userId })
   if (error) {
     const m = error.message
-    redirect(withFlash(page, 'err', m.includes('already adopted') ? 'budget_exists' : m.includes('validated estimate') ? 'version_required' : 'generic'))
+    redirect(withFlash(page, 'err', m.includes('already adopted') ? 'budget_exists' : m.includes('validated estimate') ? 'version_required' : dbFlash('expenses', error)))
   }
 
   await audit(actor, 'budget.adopt', 'project', projectId, { after: { version_id: versionId, lines: data } })
@@ -80,7 +91,7 @@ export async function reviseBudgetAction(form: FormData): Promise<void> {
     p_reason: reason.slice(0, 300),
     p_actor: actor.userId,
   })
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('expenses', error)))
 
   await audit(actor, 'budget.revise', 'project', projectId, { after: { budget_id: String(data), work_category_id: lotId || null, amount }, note: reason })
   revalidatePath(page)
@@ -130,7 +141,7 @@ export async function recordInvoiceAction(form: FormData): Promise<void> {
   })
   if (error) {
     const m = error.message
-    const code = m.includes('exceeds') ? 'invoice_exceeds' : error.code === '23505' ? 'invoice_exists' : m.includes('not invoiceable') ? 'order_locked' : 'generic'
+    const code = m.includes('exceeds') ? 'invoice_exceeds' : error.code === '23505' ? 'invoice_exists' : m.includes('not invoiceable') ? 'order_locked' : dbFlash('expenses', error)
     redirect(withFlash(page, 'err', code))
   }
 
@@ -162,7 +173,7 @@ export async function recordPaymentAction(form: FormData): Promise<void> {
     p_note: opt(form, 'note'),
     p_actor: actor.userId,
   })
-  if (error) redirect(withFlash(page, 'err', error.message.includes('exceeds') ? 'payment_exceeds' : 'generic'))
+  if (error) redirect(withFlash(page, 'err', error.message.includes('exceeds') ? 'payment_exceeds' : dbFlash('expenses', error)))
 
   await audit(actor, 'expense.payment', 'payment', String(data), { after: { invoice_id: invoiceId, amount, method } })
   revalidatePath(page)
@@ -179,7 +190,7 @@ export async function cancelPaymentAction(form: FormData): Promise<void> {
   if (reason.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
 
   const { error } = await sb().rpc('cancel_payment', { p_payment: paymentId, p_reason: reason.slice(0, 300), p_actor: actor.userId })
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('expenses', error)))
 
   await audit(actor, 'expense.payment_cancel', 'payment', paymentId, { note: reason })
   revalidatePath(page)
@@ -194,8 +205,10 @@ export async function recordExpenseAction(form: FormData): Promise<void> {
   const actor = await requireStaff(locale, 'expenses.direct')
   const page = backPath(form, locale, `/${locale}/admin/depenses`)
 
-  const projectId = str(form, 'project_id')
-  const lotId = str(form, 'work_category_id')
+  // «بلا مشروع (مصاريف عامّة)» (owner 09/12/2026): an office expense with no worksite, so no lot either
+  const general = str(form, 'project_id') === GENERAL
+  const projectId = general ? '' : str(form, 'project_id')
+  const lotId = general ? '' : str(form, 'work_category_id')
   const kind = str(form, 'kind')
   const label = str(form, 'label')
   const typed = parseDecimal(str(form, 'amount'))
@@ -205,18 +218,20 @@ export async function recordExpenseAction(form: FormData): Promise<void> {
   if (vatRate === null || vatRate < 0 || vatRate > 100) redirect(withFlash(page, 'err', 'rate_invalid'))
   const amount = typed === null ? null : convertTax(typed, basis, 'TTC', vatRate)
   const date = pastDate(form, 'expense_date')
-  if (!isUuid(projectId)) redirect(withFlash(page, 'err', 'project_required'))
+  if (!general && !isUuid(projectId)) redirect(withFlash(page, 'err', 'project_required'))
   if (lotId && !isUuid(lotId)) redirect(withFlash(page, 'err', 'not_found'))
   if (!isExpenseKind(kind)) redirect(withFlash(page, 'err', 'kind_required'))
   if (label.length < 2) redirect(withFlash(page, 'err', 'label_required'))
   if (amount === null || amount <= 0 || amount > MAX) redirect(withFlash(page, 'err', 'amount_invalid'))
   if (!date) redirect(withFlash(page, 'err', 'date_bad'))
 
-  const { data: project } = await sb().from('projects').select('id').eq('id', projectId).maybeSingle()
-  if (!project) redirect(withFlash(page, 'err', 'project_required'))
+  if (!general) {
+    const { data: project } = await sb().from('projects').select('id').eq('id', projectId).maybeSingle()
+    if (!project) redirect(withFlash(page, 'err', 'project_required'))
+  }
 
   const payload = {
-    project_id: projectId,
+    project_id: general ? null : projectId,
     work_category_id: lotId || null,
     kind,
     label: label.slice(0, 200),
@@ -228,11 +243,14 @@ export async function recordExpenseAction(form: FormData): Promise<void> {
     note: opt(form, 'note'),
   }
   const { data, error } = await sb().from('actual_expenses').insert({ ...payload, created_by: actor.userId }).select('id, ref').single()
-  if (error || !data) redirect(withFlash(page, 'err', 'generic'))
+  // a database not yet migrated (20270413090000_v4_general_expenses.sql) refuses a general expense: say so
+  if (error || !data) redirect(withFlash(page, 'err', general && error?.code === '23502' ? 'expense_general_unavailable' : dbFlash('expenses', error)))
 
   await audit(actor, 'expense.record', 'actual_expense', data.id, { after: { ref: data.ref, ...payload } })
   revalidatePath(page)
-  redirect(withFlash(page, 'ok', 'expense_recorded'))
+  revalidatePath(`/${locale}/admin/depenses`)
+  // the ledger shows the new line first, highlighted (owner 09/12/2026)
+  redirect(withNew(withFlash(page, 'ok', 'expense_recorded'), data.id))
 }
 
 /** إلغاء مصروف مباشر بسبب. مصروف دفعة فاتورة يُلغى بإلغاء الدفعة نفسها. */
@@ -253,7 +271,7 @@ export async function cancelExpenseAction(form: FormData): Promise<void> {
     .from('actual_expenses')
     .update({ cancelled_at: new Date().toISOString(), cancelled_by: actor.userId, cancel_reason: reason.slice(0, 300) })
     .eq('id', expenseId)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('expenses', error)))
 
   await audit(actor, 'expense.cancel', 'actual_expense', expenseId, { note: reason })
   revalidatePath(page)
@@ -317,7 +335,7 @@ export async function uploadProjectDocumentAction(form: FormData): Promise<void>
     .single()
   if (error || !data) {
     await removeStored('project', stored.file.path)
-    redirect(withFlash(page, 'err', 'generic'))
+    redirect(withFlash(page, 'err', dbFlash('expenses', error)))
   }
 
   await audit(actor, 'document.add', 'project', projectId, { after: { document: data.id, kind, title } })
