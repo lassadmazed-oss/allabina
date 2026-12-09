@@ -163,3 +163,19 @@ describe('الشاشات والعمليات', () => {
     expect(DOC).toContain('{team && (')
   })
 })
+
+describe('the project’s «ولّد العرض وابعث للحريف» lands on the offer, not a 404 (end-to-end walk, 09/12)', () => {
+  it('the project file’s link names no request: the offer page picks the one open request itself', () => {
+    expect(read('lib/project-file.ts')).toContain("return devis && c.has('citizens.offer') ? `${devis}/offre` : devis")
+    expect(SEND).toContain("if (!isUuid(id) || (sp.demande !== undefined && !isUuid(sp.demande))) notFound()")
+    expect(SEND).toContain('const demande = sp.demande ?? (await onlyOpenRequest(project.id, id))')
+    expect(SEND).toContain('if (!demande) redirect(`${devis}#offre`)')
+    expect(SEND).toContain(".eq('id', demande)")
+  })
+  it('the same rule as the quote page: still open, and no offer of this version sent or accepted', () => {
+    expect(SEND).toContain("const live = new Set(offers.filter((o) => o.status === 'sent' || o.status === 'accepted').map((o) => o.request_id))")
+    expect(SEND).toContain("(r) => r.status !== 'refused' && r.status !== 'completed' && !live.has(r.id)")
+    expect(SEND).toContain('return open.length === 1 ? open[0].id : null')
+    expect(read('app/[locale]/admin/devis/[id]/page.tsx')).toContain("r.status !== 'refused' && r.status !== 'completed' && !liveOffer(r.id)")
+  })
+})

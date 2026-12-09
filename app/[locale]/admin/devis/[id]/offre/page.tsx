@@ -1,13 +1,13 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { ClientOfferPill } from '@/components/status'
 import { Banner, Card, Field, btnGold } from '@/components/ui'
 import { Notice, PageHead, btn } from '@/components/admin/kit'
 import { sendClientOfferAction } from '@/lib/actions/client-offers'
 import { requireStaff } from '@/lib/auth'
 import { versionTotals } from '@/lib/calc'
-import { getOffersByRequest } from '@/lib/client-offer-queries'
+import { getOffersByRequest, getOffersByVersion } from '@/lib/client-offer-queries'
 import { OFFER_DURATION_MAX, OFFER_TEXT_MAX } from '@/lib/client-offers'
 import { displayPhone } from '@/lib/citizens'
 import { loadVersion } from '@/lib/estimates'
@@ -16,6 +16,17 @@ import { isUuid, todayIso } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { unconfirmedCount } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
+
+/** the quote page's rule (devis/[id] «offerTargets»): the project's requests still open, with no offer of this version out */
+async function onlyOpenRequest(projectId: string, versionId: string): Promise<string | null> {
+  const [{ data }, offers] = await Promise.all([
+    sb().from('housing_requests').select('id, status').eq('project_id', projectId),
+    getOffersByVersion(versionId),
+  ])
+  const live = new Set(offers.filter((o) => o.status === 'sent' || o.status === 'accepted').map((o) => o.request_id))
+  const open = (data ?? []).filter((r) => r.status !== 'refused' && r.status !== 'completed' && !live.has(r.id))
+  return open.length === 1 ? open[0].id : null
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).clientOffer.sendTitle }
@@ -39,17 +50,22 @@ export default async function SendOfferPage({
   const t = getDict(locale)
   const o = t.clientOffer
   await requireStaff(locale, 'citizens.offer')
-  if (!isUuid(id) || !sp.demande || !isUuid(sp.demande)) notFound()
+  if (!isUuid(id) || (sp.demande !== undefined && !isUuid(sp.demande))) notFound()
 
   const loaded = await loadVersion(id)
   if (!loaded) notFound()
   const { version, estimate, project, items } = loaded
   const devis = `/${locale}/admin/devis/${id}`
+  // the project's next-step button («ولّد العرض وابعث للحريف») knows the project, not the request: it used to land on a
+  // 404 here (end-to-end walk, 09/12). The one open request without a live offer of this version is the one, as on the
+  // quote page; with none or several, the quote page's «#offre» list picks
+  const demande = sp.demande ?? (await onlyOpenRequest(project.id, id))
+  if (!demande) redirect(`${devis}#offre`)
 
   const { data: request } = await sb()
     .from('housing_requests')
     .select('id, ref, status, project_id, citizen_id, citizens(full_name, phone, email, user_id)')
-    .eq('id', sp.demande)
+    .eq('id', demande)
     .maybeSingle()
   if (!request || request.project_id !== project.id) notFound()
   const citizen = request.citizens as unknown as { full_name: string; phone: string; email: string | null; user_id: string | null }
