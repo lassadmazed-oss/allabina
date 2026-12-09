@@ -3,6 +3,7 @@
 -- الدالّة تمسح مصاريف التقارير (site_report_costs) قبل النقلات؛ site_transports.cost_id «on delete set null»، والقاعدة
 -- تفرض site_transports_check2: (status = 'done') = (cost_id is not null) — النقلة التمّت تولّي بلا مصروف وتطيح.
 -- نفس الدالّة (20270414150000_purge_project_payments.sql)، والنقلات تتمسح قبل مصاريف التقارير. tests/corbeille-projets.test.ts يحرس.
+-- وزادة: إشعارات المونتاج (/admin/montage/<المشروع>، «staff.story_media») تتعلّم مقروّة كيما إشعارات الحضيرة والمشروع.
 
 create or replace function purge_project(p_project uuid, p_actor uuid) returns jsonb
 language plpgsql as $$
@@ -106,7 +107,8 @@ begin
   update housing_requests set project_id = null where project_id = p_project;
   update notifications set read_at = now(), seen_at = coalesce(seen_at, now())
    where read_at is null
-     and (link like '/admin/chantiers/' || p_project::text || '%' or link like '/admin/projets/' || p_project::text || '%');
+     and (link like '/admin/chantiers/' || p_project::text || '%' or link like '/admin/projets/' || p_project::text || '%'
+          or link like '/admin/montage/' || p_project::text || '%');
 
   delete from projects where id = p_project;
 

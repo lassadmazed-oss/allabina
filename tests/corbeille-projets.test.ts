@@ -194,4 +194,8 @@ describe('المسح النهائي، آخر نسخة من الدالّة (09/12
     expect(body).toContain('delete from client_payments where project_id = p_project;')
     expect(body).toContain('delete from site_handovers where project_id = p_project;')
   })
+
+  it('its notifications are marked read: the site, the project, and the montage (staff.story_media)', () => {
+    for (const page of ['chantiers', 'projets', 'montage']) expect(body, page).toContain(`link like '/admin/${page}/' || p_project::text || '%'`)
+  })
 })
