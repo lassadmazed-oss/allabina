@@ -158,8 +158,11 @@ describe('الهويّة', () => {
     const auth = read('lib/auth.ts')
     const getSession = auth.slice(auth.indexOf('export const getSession'), auth.indexOf('/** الصفحة التي يُرسَل إليها'))
     expect(getSession.match(/await /g)?.length).toBe(3)
-    expect(getSession).toContain("sb().from('suppliers').select('id, status').eq('user_id', userId).maybeSingle(),")
-    expect(getSession).toContain("sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),")
+    // speed #8 (09/12/2026): the trip is session_bundle, one call; the seven reads stay only as its way back
+    expect(getSession).toContain('= await readSessionRows(sessionId, userId)')
+    expect(auth).toContain("await sb().rpc('session_bundle', { p_session: sessionId, p_user: userId })")
+    expect(auth).toContain("sb().from('suppliers').select('id, status').eq('user_id', userId).maybeSingle(),")
+    expect(auth).toContain("sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),")
   })
 })
 

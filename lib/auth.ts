@@ -61,6 +61,73 @@ function noteSigning(alg: unknown): void {
   console.info(`[auth] jwt alg ${alg}`)
 }
 
+/** What getSession reads about the account, the same whichever way it was read */
+type SessionRows = {
+  state: SessionState | undefined
+  profile: { id: string; kind: Session['kind']; full_name: string; email: string | null; status: string; display_prefs: unknown } | null
+  roleRows: RoleJoin[]
+  permissionRows: { permission_code: string }[]
+  supplier: { id: string; status: string } | null
+  citizen: { id: string } | null
+  taskRows: { task: string; project_id: string | null }[]
+}
+
+/** session_bundle's answer (supabase/migrations/20270416090000_session_bundle.sql) */
+type SessionBundle = {
+  state: SessionState | null
+  profile: SessionRows['profile']
+  roles: string[] | null
+  permissions: string[] | null
+  supplier: SessionRows['supplier']
+  citizen: SessionRows['citizen']
+  tasks: SessionRows['taskRows'] | null
+}
+
+/**
+ * Speed (09/12/2026, report #8): the session's seven reads — its state, the account, its roles, its permissions, its
+ * company, its client file, its tasks — in ONE call to the database, session_bundle, made on every signed-in request.
+ * Same answers (checked field by field on every local account). If the function is missing or fails (a database not
+ * yet migrated), the seven reads as before, noted once. Only the reading changed: getSession decides as before.
+ */
+let bundleNoted = false
+async function readSessionRows(sessionId: string, userId: string): Promise<SessionRows> {
+  const { data, error } = await sb().rpc('session_bundle', { p_session: sessionId, p_user: userId })
+  const bundle = (error ? null : data) as SessionBundle | null
+  if (bundle) {
+    return {
+      state: bundle.state ?? undefined,
+      profile: bundle.profile ?? null,
+      roleRows: (bundle.roles ?? []).map((code) => ({ roles: { code } })),
+      permissionRows: (bundle.permissions ?? []).map((permission_code) => ({ permission_code })),
+      supplier: bundle.supplier ?? null,
+      citizen: bundle.citizen ?? null,
+      taskRows: bundle.tasks ?? [],
+    }
+  }
+  if (!bundleNoted) {
+    bundleNoted = true
+    console.warn(`[auth] session_bundle unavailable (${error?.code ?? 'no answer'}): the seven reads`)
+  }
+  const [{ data: stateRows }, { data: profile }, { data: roleRows }, { data: permissionRows }, { data: supplier }, { data: citizen }, { data: taskRows }] = await Promise.all([
+    sb().rpc('session_state', { p_session: sessionId, p_user: userId }),
+    sb().from('users').select('id, kind, full_name, email, status, display_prefs').eq('id', userId).maybeSingle(),
+    sb().from('user_roles').select('roles(code)').eq('user_id', userId),
+    sb().from('user_effective_permissions').select('permission_code').eq('user_id', userId),
+    sb().from('suppliers').select('id, status').eq('user_id', userId).maybeSingle(),
+    sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),
+    sb().from('user_tasks').select('task, project_id').eq('user_id', userId),
+  ])
+  return {
+    state: ((stateRows ?? []) as SessionState[])[0],
+    profile: (profile ?? null) as SessionRows['profile'],
+    roleRows: (roleRows ?? []) as unknown as RoleJoin[],
+    permissionRows: (permissionRows ?? []) as { permission_code: string }[],
+    supplier: (supplier ?? null) as SessionRows['supplier'],
+    citizen: (citizen ?? null) as SessionRows['citizen'],
+    taskRows: (taskRows ?? []) as SessionRows['taskRows'],
+  }
+}
+
 export const getSession = cache(async (): Promise<Session | null> => {
   // السرعة (25/11/2026): الإمضاء يتثبّت هنا بالمفتاح العمومي (getClaims)، بلا رحلة لخادم التوثيق. اللي كان
   // يثبّتو getUser زيادة على الإمضاء — الجلسة مازالت حيّة (ما خرجش منها، ما تسكّرتش)، الحساب موش ممسوح ولا
@@ -74,27 +141,18 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const sessionId = typeof claims?.session_id === 'string' ? claims.session_id : null
   if (!userId || !sessionId) return null
 
-  const [{ data: stateRows }, { data: profile }, { data: roleRows }, { data: permissionRows }, { data: supplier }, { data: citizen }, { data: taskRows }] = await Promise.all([
-    sb().rpc('session_state', { p_session: sessionId, p_user: userId }),
-    sb().from('users').select('id, kind, full_name, email, status, display_prefs').eq('id', userId).maybeSingle(),
-    sb().from('user_roles').select('roles(code)').eq('user_id', userId),
-    sb().from('user_effective_permissions').select('permission_code').eq('user_id', userId),
-    sb().from('suppliers').select('id, status').eq('user_id', userId).maybeSingle(),
-    sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),
-    sb().from('user_tasks').select('task, project_id').eq('user_id', userId),
-  ])
-  const state = ((stateRows ?? []) as SessionState[])[0]
+  const { state, profile, roleRows, permissionRows, supplier, citizen, taskRows } = await readSessionRows(sessionId, userId)
   // جلسة خرج منها ولّا تسكّرت، حساب ممسوح ولّا موقوف: كأنّو ما دخلش
   if (!state?.alive) return null
   if (!profile || profile.status !== 'active') return null
 
   const roles: string[] = []
-  for (const row of (roleRows ?? []) as unknown as RoleJoin[]) {
+  for (const row of roleRows) {
     if (row.roles) roles.push(row.roles.code)
   }
   // صلاحية قُسّمت لا تُحمل في الجلسة: لا مسار في الكود يفتح بها باباً
   const permissions = new Set<string>()
-  for (const row of (permissionRows ?? []) as { permission_code: string }[]) {
+  for (const row of permissionRows) {
     if (!RETIRED_PERMISSIONS.includes(row.permission_code)) permissions.add(row.permission_code)
   }
 
@@ -120,7 +178,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     // من القاعدة في كلّ طلب (auth.users): تبديل الكلمة يرفع العلامة فوراً
     mustChangePassword: state.temp_password === true,
     displayPrefs: profile.display_prefs ?? null,
-    tasks: ((taskRows ?? []) as { task: string; project_id: string | null }[])
+    tasks: taskRows
       .filter((r) => isTacheKey(r.task))
       .map((r) => ({ task: r.task as TaskGrant['task'], projectId: r.project_id })),
   }
