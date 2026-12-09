@@ -8,7 +8,7 @@ import { RIGHTS_GROUPS } from '@/lib/rights'
  */
 
 const read = (path: string) => readFileSync(path, 'utf8')
-const SQL = read('supabase/migrations/20270413090000_corbeille_partenaires.sql')
+const SQL = read('supabase/migrations/20270412180000_corbeille_partenaires.sql')
 const fnBody = (name: string) => SQL.slice(SQL.indexOf(`create or replace function ${name}(`), SQL.indexOf('$$;', SQL.indexOf(`create or replace function ${name}(`) + 40))
 const ACTIONS = read('lib/actions/corbeille.ts')
 const action = (name: string) => ACTIONS.slice(ACTIONS.indexOf(`export async function ${name}(`), ACTIONS.indexOf('\n}\n', ACTIONS.indexOf(`export async function ${name}(`)))
