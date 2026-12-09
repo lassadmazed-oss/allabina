@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
 
 /**
  * Owner 09/12/2026, point 4: «picking stays in the space: اختار opens the catalogue in the in-page sheet with a simple
@@ -44,6 +46,11 @@ describe('the catalogue is a sheet over the request’s cart', () => {
     expect(SHOP).toContain('<PickRemove locale={locale} project={project} articleId={l.id} back={back}')
     expect(SHOP).toContain('await setPickQuantityAction({ locale, articleId: line.id, quantity, requestId: project })')
     expect(SHOP).toContain('router.refresh()')
+    // the unit beside the number (manager 09/12/2026): «360 م²», «2 قطعة»
+    expect(SHOP).toContain('<small className="cx-shop-unit">{texts.measure[line.mode]}</small>')
+    expect(PAGE).toContain('measure: fin.shop.measure,')
+    expect(ar.v4espaces.cx.fin.shop.measure).toEqual({ area: 'م²', count: 'قطعة', fixed: 'جزافي' })
+    expect(fr.v4espaces.cx.fin.shop.measure.area).toBe('m²')
     expect(SHOP).not.toMatch(/href=|router\.push|location\.assign/)
   })
 

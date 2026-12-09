@@ -245,6 +245,7 @@ export default async function MyProjectPage({
     remove: c.remove,
     by: c.by,
     units: c.unit,
+    measure: fin.shop.measure,
   }
   /** the catalogue over the cart: its categories as tabs, the published pieces, his lines with the server's amounts */
   const shopSheet = (view: NonNullable<typeof board>, r: FinishRequest) => (

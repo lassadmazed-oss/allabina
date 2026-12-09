@@ -44,6 +44,8 @@ export type ShopTexts = PickTexts & {
   remove: string
   by: string
   units: Record<QuantityMode, string>
+  /** the short unit beside a quantity: «م²», «قطعة» */
+  measure: Record<QuantityMode, string>
 }
 
 const thumb = (cover: string | null) => (
@@ -108,17 +110,21 @@ function Quantity({ locale, project, line, texts }: { locale: Locale; project: s
       <button type="button" className="cx-shop-step" onClick={() => step(-1)} disabled={pending || line.quantity <= 1} aria-label={`${texts.less} — ${line.name}`}>
         −
       </button>
-      <input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={() => {
-          if (value !== shown) save(value)
-        }}
-        inputMode="decimal"
-        dir="ltr"
-        aria-label={`${texts.quantity} — ${line.name}`}
-        className="es-input num"
-      />
+      {/* the number and its unit together (manager 09/12/2026: «360 م²», not a bare number) */}
+      <span className="cx-shop-num">
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onBlur={() => {
+            if (value !== shown) save(value)
+          }}
+          inputMode="decimal"
+          dir="ltr"
+          aria-label={`${texts.quantity} (${texts.measure[line.mode]}) — ${line.name}`}
+          className="es-input num"
+        />
+        <small className="cx-shop-unit">{texts.measure[line.mode]}</small>
+      </span>
       <button type="button" className="cx-shop-step" onClick={() => step(1)} disabled={pending} aria-label={`${texts.more} — ${line.name}`}>
         +
       </button>
@@ -201,15 +207,19 @@ export function ShopBody({
                 {thumb(l.cover)}
                 <span className="cx-shop-name">
                   <b>{l.name}</b>
-                  {l.available && l.mode !== 'fixed' ? <Quantity key={`${l.id}:${l.quantity}`} locale={locale} project={project} line={l} texts={texts} /> : <small>{l.available ? texts.units.fixed : texts.errors.article_gone}</small>}
+                  {!(l.available && l.mode !== 'fixed') && <small>{l.available ? texts.units.fixed : texts.errors.article_gone}</small>}
                 </span>
-                <span className="cx-shop-side">
-                  {l.available && (
-                    <span className="cx-shop-amt">
-                      <b className="num">{formatMoney(l.amount, locale)}</b>
-                      <AmountWords amount={l.amount} locale={locale} />
-                    </span>
-                  )}
+                {l.available ? (
+                  <span className="cx-shop-amt">
+                    <b className="num">{formatMoney(l.amount, locale)}</b>
+                    <AmountWords amount={l.amount} locale={locale} />
+                  </span>
+                ) : (
+                  <span />
+                )}
+                {/* its own line under the name: the quantity and its unit, and «انزع» (09/12/2026: room for «360 م²» on a phone) */}
+                <span className="cx-shop-do">
+                  {l.available && l.mode !== 'fixed' ? <Quantity key={`${l.id}:${l.quantity}`} locale={locale} project={project} line={l} texts={texts} /> : <span />}
                   <PickRemove locale={locale} project={project} articleId={l.id} back={back} label={`${texts.remove} — ${l.name}`} texts={texts}>
                     {texts.remove}
                   </PickRemove>

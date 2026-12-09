@@ -432,6 +432,8 @@ export const v4espacesAr = {
         added: 'زِدناها لسلّتك',
         removed: 'نحّيناها من سلّتك',
         seeCart: 'شوف السلّة',
+        /** beside each quantity in the cart (manager 09/12/2026: «360 م²», not a bare number) */
+        measure: { area: 'م²', count: 'قطعة', fixed: 'جزافي' },
       },
     },
     /** «مشروعي»: one card per project, its steps, and the popup (components/espaces/client/ProjectsHome.tsx) */
@@ -979,6 +981,7 @@ export const v4espacesFr: typeof v4espacesAr = {
         added: 'Ajouté à votre panier',
         removed: 'Retiré de votre panier',
         seeCart: 'Voir le panier',
+        measure: { area: 'm²', count: 'pièce(s)', fixed: 'forfait' },
       },
     },
     home: {
