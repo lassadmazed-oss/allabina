@@ -333,6 +333,13 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (typeof p.delay_days === 'number') text = `${text} · ${k.lead_replied_days.replace('{n}', String(p.delay_days))}`
       break
     }
+    // V4 (09/12/2026): الحريف بعث اختيارات التشطيبات لمطلبه (20270412090000_v4_notif_choices_sent.sql)
+    case 'staff.choices_sent': {
+      const name = str(p.name)
+      if (name) text = `${text}: ${name}`
+      if (typeof p.total === 'number' && p.total > 0) text = `${text} — ${formatMoney(p.total, locale as Locale)}`
+      break
+    }
     // الشراءات والفلوس (الدفعة الثانية، 28/11/2026)
     case 'staff.purchase_submitted':
     case 'staff.purchase_validated':

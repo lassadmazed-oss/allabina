@@ -445,3 +445,13 @@ html.ch-locked { overflow: hidden; }
   :where(.ds-c-choix) .ch-fi-lg { width: 30px; height: 30px; }
   :where(.ds-c-choix) .ch-fi-t b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; line-height: 1.3; white-space: normal; }
 }
+
+/* finishes per project (09/12/2026): «لـ DEM-00002 · فيلا» / «اختار المشروع» on top of the list — one tap to the cart */
+:where(.ds-c-choix) .ch-for {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 12px; padding-block: 5px; padding-inline: 6px 14px;
+  border: 1px solid #EAD9A6; border-radius: 999px; background: #FBF3DC; color: var(--ink); font-size: 14px; line-height: 1.4; text-decoration: none;
+}
+:where(.ds-c-choix) .ch-for:hover { border-color: var(--yellow); }
+:where(.ds-c-choix) .ch-for-ic { flex-shrink: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; }
+:where(.ds-c-choix) .ch-for-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(.ds-c-choix) .ch-for .i { flex-shrink: 0; width: 16px; height: 16px; }

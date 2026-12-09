@@ -89,10 +89,13 @@ describe('«لأيّا مشروع؟»: the cart becomes the cart of one of HIS r
   it('«ابعث اختياراتي» freezes the cart on THAT request: checked again, never a new request', () => {
     const tied = SEND.slice(SEND.indexOf('const tied = board.project.request_id'), SEND.indexOf("rpc('create_housing_request'"))
     expect(tied).toContain("if (tied) {")
-    expect(tied).toMatch(/\.from\('housing_requests'\)\.select\('id, status, work_kind'\)\.eq\('id', tied\)\.eq\('citizen_id', session\.citizenId\)\.is\('deleted_at', null\)/)
+    expect(tied).toMatch(/\.from\('housing_requests'\)\.select\('id, ref, status, work_kind'\)\.eq\('id', tied\)\.eq\('citizen_id', session\.citizenId\)\.is\('deleted_at', null\)/)
     expect(tied).toContain("if (!board.lines.some((l) => l.available)) redirect(withFlash(page, 'err', 'project_empty'))")
     expect(tied).toMatch(/\.eq\('request_id', tied\)\.eq\('status', 'sent'\)[\s\S]*?if \(count\) redirect\(withFlash\(page, 'err', 'project_sent_already'\)\)/)
-    expect(tied).toMatch(/update\(\{ status: 'sent', sent_at: new Date\(\)\.toISOString\(\), sent_snapshot: snapshot \}\)\s*\.eq\('id', board\.project\.id\)\s*\.eq\('citizen_id', session\.citizenId\)\s*\.eq\('status', 'draft'\)\s*\.eq\('request_id', tied\)/)
+    expect(tied).toMatch(/update\(\{ status: 'sent', sent_at: new Date\(\)\.toISOString\(\), sent_snapshot: snapshot \}\)\s*\.eq\('id', board\.project\.id\)\s*\.eq\('citizen_id', session\.citizenId\)\s*\.eq\('status', 'draft'\)\s*\.eq\('request_id', tied\)\s*\.select\('id'\)/)
+    // two sends at once (manager, 09/12/2026): the one whose update matched no row stops there
+    expect(tied).toContain("if (sentRows?.length !== 1) redirect(withFlash(page, 'err', 'project_sent_already'))")
+    expect(tied.indexOf('sentRows?.length !== 1')).toBeLessThan(tied.indexOf("audit(session, 'board.send'"))
     expect(tied).toContain("redirect(withFlash(`/${locale}/citoyen/demandes/${tied}`, 'ok', 'choices_sent'))")
     for (const dict of [ar, fr]) expect(dict.msg.choices_sent.length).toBeGreaterThan(10)
   })
@@ -157,5 +160,19 @@ describe('the entries', () => {
     expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('fill(x.hints.choices, { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) })')
     expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار موادّ دارك')
     expect(Object.keys(fr.v4espaces.cx.fin).sort()).toEqual(Object.keys(ar.v4espaces.cx.fin).sort())
+  })
+
+  it('the catalogue says which request the cart is for («لـ DEM-00002 · فيلا»), or «اختار المشروع» (manager, 09/12/2026)', () => {
+    const view = read('app/[locale]/choix/choix-view.tsx')
+    expect(view).toContain('await Promise.all([citizenId ? getMyBoard(citizenId) : null, citizenId ? getFinishRequests(citizenId) : ([] as FinishRequest[])])')
+    expect(view).toContain("const tiedId = board?.project.status === 'draft' ? board.project.request_id : null")
+    expect(view).toContain('{(forReq || finishReqs.length > 0) && (')
+    expect(view).toContain('<Link className="ch-for tap" id="catalogue-for" href={`/${locale}/citoyen/projet`}>')
+    expect(view).toContain('<ProjectLine r={forReq} place={null} t={t} />')
+    // a tied cart is never sent from the catalogue as a new request
+    expect(view).toMatch(/const sendHref = forReq\n\s+\? `\/\$\{locale\}\/citoyen\/projet`/)
+    expect(ar.v4espaces.cx.fin.choose).toBe('اختار المشروع')
+    expect(fr.v4espaces.cx.fin.forShort).toBe('Pour')
+    expect(read('styles/ds/choix.css')).toContain(':where(.ds-c-choix) .ch-for {')
   })
 })

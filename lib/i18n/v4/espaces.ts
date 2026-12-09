@@ -392,6 +392,9 @@ export const v4espacesAr = {
       send: 'ابعث اختياراتي',
       total: 'مجموع اختياراتي',
       forTitle: 'اختار التشطيبات لـ {ref}',
+      // the catalogue's top line (09/12/2026)
+      forShort: 'لـ',
+      choose: 'اختار المشروع',
       move: 'عندك {n} قطعة في سلّتك: يمشيو مع هذا المشروع.',
       moveFrom: 'توّا هوما لـ {ref}. باش يقعدو معاه، ابعثهم قبل.',
       cancel: 'لا، نرجع',
@@ -857,6 +860,8 @@ export const v4espacesFr: typeof v4espacesAr = {
       send: 'Envoyer mes choix',
       total: 'Total de mes choix',
       forTitle: 'Choisir les finitions pour {ref}',
+      forShort: 'Pour',
+      choose: 'Choisir le projet',
       move: 'Vous avez {n} pièce(s) dans votre panier : elles passent à ce projet.',
       moveFrom: 'Elles sont pour {ref} : envoyez-les d’abord pour les y garder.',
       cancel: 'Non, revenir',

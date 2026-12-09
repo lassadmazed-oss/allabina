@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { ProjectLine } from '@/components/client/ProjectPicker'
 import { SortBar, Tray } from '@/components/ds/choix/ChoixClient'
 import { catIc } from '@/components/ds/choix/cat-icons'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
@@ -10,6 +11,7 @@ import { getSmsSettings } from '@/lib/phone-codes'
 import { readBasket } from '@/lib/visitor-basket'
 import { getSession } from '@/lib/auth'
 import { chosenIds, getMyBoard } from '@/lib/board-queries'
+import { getFinishRequests, type FinishRequest } from '@/lib/client-space'
 import { CATALOGUE_SORTS, categoryCounts, filterCatalogue, listHref, sortCatalogue, toPage, toSort } from '@/lib/catalogue'
 import { brandsOf, byFamily, type CatalogueArticle } from '@/lib/choice-queries'
 import { articleSlug } from '@/lib/choices'
@@ -105,7 +107,11 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
   const allFirms = new Set(everything.map((a) => a.supplier_id)).size
 
   // مشروعه في المسار: لوحة الحريف قيد التحضير (بمعطيات داره هو)، أو ما حمله الزائر من التقدير
-  const board = isCitizen && session.citizenId ? await getMyBoard(session.citizenId) : null
+  // finishes per project (09/12/2026): his cart may be for one of his requests — the list says which, or asks him to choose
+  const citizenId = session?.citizenId ?? null
+  const [board, finishReqs] = await Promise.all([citizenId ? getMyBoard(citizenId) : null, citizenId ? getFinishRequests(citizenId) : ([] as FinishRequest[])])
+  const tiedId = board?.project.status === 'draft' ? board.project.request_id : null
+  const forReq = tiedId ? (finishReqs.find((r) => r.id === tiedId) ?? null) : null
   const draft = board && board.project.status === 'draft' && board.project.details_confirmed ? board : null
   // من حسب داره زائراً ثمّ دخل ولا لوحة له بعد: ما حمله يبقى ظاهراً، ولوحته تُفتح به عند أوّل اختيار
   const project = draft ? draft.project : personal && (!session || (isCitizen && !board)) ? await readCarried() : null
@@ -117,15 +123,18 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
   const sendTarget = project ? `/${locale}/citoyen/demandes/nouvelle?${sendQuery(project)}` : ''
   // البعث بلوحته: المحلّ من «مشروعي»، والدار من شاشة «ابعثلنا» بلوحتها
   const boardSend = project?.work_kind === 'amenagement' ? `/${locale}/citoyen/projet` : `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
-  const sendHref = !project
-    ? null
-    : draft
-      ? boardSend
-      : isCitizen
-        ? sendTarget
-        : // الزائر: بلا اختيارات يصل بداره كما حسبها؛ وإن اختار قطعاً (بانيه في متصفّحه) يصل بلوحته —
-          // اختياراته تدخلها عند التسجيل (adoptVisitorBasket)، وشاشة «ابعثلنا» من التقدير لا تمرّ باللوحة
-          `/${locale}/citoyen/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`
+  // a cart tied to a request is sent from its own page («ابعث اختياراتي»), never as a new request
+  const sendHref = forReq
+    ? `/${locale}/citoyen/projet`
+    : !project
+      ? null
+      : draft
+        ? boardSend
+        : isCitizen
+          ? sendTarget
+          : // الزائر: بلا اختيارات يصل بداره كما حسبها؛ وإن اختار قطعاً (بانيه في متصفّحه) يصل بلوحته —
+            // اختياراته تدخلها عند التسجيل (adoptVisitorBasket)، وشاشة «ابعثلنا» من التقدير لا تمرّ باللوحة
+            `/${locale}/citoyen/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
   const steps = project ? journeySteps(project.work_kind) : []
   const loginHere = `/${locale}/connexion?next=${encodeURIComponent(here)}`
@@ -433,6 +442,27 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
               </aside>
 
               <div className="ch-main">
+                {/* finishes per project (09/12/2026): «لـ DEM-00002 · فيلا», or «اختار المشروع» while the cart is for none */}
+                {(forReq || finishReqs.length > 0) && (
+                  <Link className="ch-for tap" id="catalogue-for" href={`/${locale}/citoyen/projet`}>
+                    <span className="ch-for-ic">
+                      <Ic3d name="house" size={26} />
+                    </span>
+                    <span className="ch-for-t">
+                      {forReq ? (
+                        <>
+                          {t.v4espaces.cx.fin.forShort}{' '}
+                          <b>
+                            <ProjectLine r={forReq} place={null} t={t} />
+                          </b>
+                        </>
+                      ) : (
+                        <b>{t.v4espaces.cx.fin.choose}</b>
+                      )}
+                    </span>
+                    <Ico id="arrow" className="i" />
+                  </Link>
+                )}
                 <Flash ok={sp.ok} err={sp.err} t={t} />
                 {/* شركة وحدة: لافتة كاتالوجها */}
                 {brand && (

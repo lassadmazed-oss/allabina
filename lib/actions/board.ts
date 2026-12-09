@@ -25,6 +25,7 @@ import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-dat
 import { sb } from '@/lib/supabase'
 import { BUDGET_MAX } from '@/lib/work-kinds'
 import { flushNotificationEmails } from '@/lib/notify-emails'
+import { notifyStaffExcept } from '@/lib/notify-user'
 import { parseWantedStart } from '@/lib/wanted-start'
 
 /**
@@ -328,22 +329,27 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   // «ابعث اختياراتي» (owner, 08/12/2026): a cart filled for one of his requests goes to THAT request — no new request
   const tied = board.project.request_id
   if (tied) {
-    const { data: req } = await sb().from('housing_requests').select('id, status, work_kind').eq('id', tied).eq('citizen_id', session.citizenId).is('deleted_at', null).maybeSingle()
+    const { data: req } = await sb().from('housing_requests').select('id, ref, status, work_kind').eq('id', tied).eq('citizen_id', session.citizenId).is('deleted_at', null).maybeSingle()
     if (!req || !finishesOpen(req)) redirect(withFlash(page, 'err', 'not_found'))
     if (!board.lines.some((l) => l.available)) redirect(withFlash(page, 'err', 'project_empty'))
     // one set per request: what was sent stays as it was sent
     const { count } = await sb().from('client_projects').select('id', { count: 'exact', head: true }).eq('request_id', tied).eq('status', 'sent')
     if (count) redirect(withFlash(page, 'err', 'project_sent_already'))
     const snapshot = boardSnapshot(board)
-    const { error: tiedError } = await sb()
+    const { data: sentRows, error: tiedError } = await sb()
       .from('client_projects')
       .update({ status: 'sent', sent_at: new Date().toISOString(), sent_snapshot: snapshot })
       .eq('id', board.project.id)
       .eq('citizen_id', session.citizenId)
       .eq('status', 'draft')
       .eq('request_id', tied)
+      .select('id')
     if (tiedError) redirect(withFlash(page, 'err', 'generic'))
+    // two sends at once both pass the count above: only the one that changed the row goes on
+    if (sentRows?.length !== 1) redirect(withFlash(page, 'err', 'project_sent_already'))
     await audit(session, 'board.send', 'client_project', board.project.id, { after: { request: tied, total: board.totals.choices, choices: snapshot.lines.length } })
+    // the team sees it in the bell (bell only, no email), routed like the other request notices
+    await notifyStaffExcept('citizens.requests', 'staff.choices_sent', { ref: req.ref, name: session.fullName, total: board.totals.choices }, `/admin/demandes/${tied}#choix`, session.userId)
     revalidatePath(page)
     redirect(withFlash(`/${locale}/citoyen/demandes/${tied}`, 'ok', 'choices_sent'))
   }
