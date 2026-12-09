@@ -149,30 +149,38 @@ export default function DocumentsView({ locale, t, groups, top }: DocumentsViewP
                   </ul>
                 )}
 
-                <h3 className="cx-dsub">{d.sentFiles}</h3>
                 {g.files.length === 0 ? (
-                  <p className="cx-dquiet">{d.noFiles}</p>
+                  <>
+                    <h3 className="cx-dsub">{d.sentFiles}</h3>
+                    <p className="cx-dquiet">{d.noFiles}</p>
+                  </>
                 ) : (
-                  <ul className="cx-files">
-                    {g.files.map((f) => (
-                      <li key={f.id}>
-                        <a href={`/api/files/citizen/${f.id}`} target="_blank" rel="noopener" className="cx-file-row">
-                          <Ai name={aiOf(f.kind)} size={22} />
-                          <b dir="auto">{f.title}</b>
-                          <small>
-                            {formatDate(f.createdAt)}
-                            <span className="cx-file-size" aria-hidden="true">
-                              ·
-                            </span>
-                            <span className="num cx-file-size" dir="ltr">
-                              {fileTypeLabel(f.mime)} {sizeLabel(f.size)}
-                            </span>
-                          </small>
-                          <i>{d.see}</i>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
+                  // client compact (09/12/2026): the files he sent, folded under their count — one screen
+                  <details className="cx-dfold" id={`files-${g.ref}`}>
+                    <summary className="cx-dsub">
+                      {d.sentFiles} <span className="cx-fold-n num">{g.files.length}</span>
+                    </summary>
+                    <ul className="cx-files">
+                      {g.files.map((f) => (
+                        <li key={f.id}>
+                          <a href={`/api/files/citizen/${f.id}`} target="_blank" rel="noopener" className="cx-file-row">
+                            <Ai name={aiOf(f.kind)} size={22} />
+                            <b dir="auto">{f.title}</b>
+                            <small>
+                              {formatDate(f.createdAt)}
+                              <span className="cx-file-size" aria-hidden="true">
+                                ·
+                              </span>
+                              <span className="num cx-file-size" dir="ltr">
+                                {fileTypeLabel(f.mime)} {sizeLabel(f.size)}
+                              </span>
+                            </small>
+                            <i>{d.see}</i>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 )}
                 {!g.canUpload && <p className="cx-dquiet">{d.closed}</p>}
               </section>

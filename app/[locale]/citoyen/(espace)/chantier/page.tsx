@@ -82,7 +82,11 @@ export default async function ClientSiteDoor({ params, searchParams }: { params:
               </h2>
               {reports.length > 0 && (
                 <Link id="client-reports-all" href={`${base}/demandes/${request.id}/chantier`} className="cx-inline-link">
-                  {d.allReports}
+                  {/* on a phone «شوف ↗» beside the title, one line; the full words stay its name (client compact, 09/12/2026) */}
+                  <span className="max-sm:sr-only">{d.allReports}</span>
+                  <span className="sm:hidden" aria-hidden="true">
+                    {t.v4espaces.home.see} ↗
+                  </span>
                 </Link>
               )}
             </div>

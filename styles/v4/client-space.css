@@ -391,7 +391,8 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-rq-row p { display: grid; gap: 1px; min-width: 0; margin: 0; }
 .cx-rq-row b { font-family: var(--head); font-size: .92rem; }
 .cx-rq-row small { font-size: .78rem; color: var(--muted); }
-@media (max-width: 560px) { .cx-rq-row { grid-template-columns: 34px minmax(0, 1fr); } .cx-rq .cx-rq-row > .es-btn { grid-column: 1 / -1; justify-self: stretch; } }
+/* client compact (09/12/2026): on a phone too the row's button stays beside its text — one screen */
+@media (max-width: 560px) { .cx-rq .cx-rq-row > .es-btn, .cx-rq .cx-rq-row > .cx-rq-pick .es-btn { white-space: nowrap; } }
 /* six long names (in French above all) do not fit beside each other: only the current one keeps its name */
 @container (max-width: 760px) {
   .cx-rq-now .cx-steps li:not(.is-now) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -476,7 +477,8 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-lead small { font-size: .78rem; color: var(--muted); }
 .cx-lead-acts { display: flex; gap: 6px; }
 .cx-lead-mail { width: 40px; padding: 0; }
-@media (max-width: 420px) { .cx-lead { grid-template-columns: 34px minmax(0, 1fr); } .cx-lead-acts { grid-column: 1 / -1; } .cx-lead-acts > a:first-child { flex: 1; } }
+/* client compact (09/12/2026): on a phone the call and mail buttons stay in the row — one screen */
+@media (max-width: 420px) { .cx-lead { column-gap: 8px; } .cx-lead-acts > a:first-child { padding-inline: 10px; } }
 .cx-pays { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .cx-pays > li { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); }
 .cx-pays > li > div { display: grid; align-content: start; min-width: 0; }
@@ -712,10 +714,6 @@ button.cx-ch-go { padding: 6px 0; border: 0; background: none; cursor: pointer; 
 .cx-rq-fin span { font-size: .84rem; line-height: 1.5; color: var(--muted); }
 .cx-rq-fin-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .cx-rq-fin-acts form, .cx-rq-pick { margin: 0; }
-@media (max-width: 560px) {
-  .cx-rq .cx-rq-row > .cx-rq-pick { grid-column: 1 / -1; }
-  .cx-rq .cx-rq-row > .cx-rq-pick .es-btn { width: 100%; }
-}
 
 /* the home: under each card, its finishes */
 .cx-cards > li { gap: 6px; }
@@ -728,3 +726,55 @@ button.cx-ch-go { padding: 6px 0; border: 0; background: none; cursor: pointer; 
 .cx-card-fin:hover, .cx-card-fin:focus-visible { border-color: var(--ink); border-style: solid; }
 .cx-card-fin span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
 .cx-card-fin small { font-size: .74rem; color: var(--muted); }
+
+/* client compact (09/12/2026): a fold that is folded on a phone and always open from 1024px («معطيات المطلب» of a new request) */
+@media (min-width: 1024px) {
+  .cx-fold[data-wide-open]::details-content { display: block; content-visibility: visible; }
+  .cx-fold[data-wide-open] > summary { pointer-events: none; }
+  .cx-fold[data-wide-open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+}
+
+/* «وثائقي» (client compact, 09/12/2026): «اللي بعثتو» folded under its count */
+.cx-dfold > summary { display: flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; list-style: none; }
+.cx-dfold > summary::-webkit-details-marker { display: none; }
+.cx-dfold > summary::after { content: ""; width: 7px; height: 7px; margin-inline-start: auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.cx-dfold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.cx-dfold > .cx-files { margin-top: 2px; }
+
+/* «مطلب جديد · بناء دار» (client compact, 09/12/2026): one screen on a phone. Two fields to a row, their inputs level
+   whatever their labels' length (a subgrid: label / input / hint); a lone field takes the row; an empty row is gone */
+#nr-house > div:empty { display: none; }
+.cx-pair { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 12px; }
+.cx-pair > div { display: contents; }
+.cx-pair label { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; min-width: 0; }
+.cx-pair > label:only-child, .cx-pair > div:only-child > label { grid-column: 1 / -1; }
+@media (min-width: 640px) { .cx-pair { column-gap: 16px; } }
+@media (max-width: 639px) { .cx-yn label { gap: 8px; padding: 6px 10px; } }
+#nr-house .es-known { padding-block: 6px; }
+
+/* client compact, batch 2 (09/12/2026): on a phone a little less air between the boxes and on the folds' lines (44px
+   still a finger); the budget's contract state in the empty corner beside its name */
+@media (max-width: 560px) {
+  .cx-rq, .cx-rq-grid, .cx-rq-main, .cx-rq-side { gap: 8px; }
+  .cx-rq .cx-box { padding: 10px; }
+  .cx-fold > summary { min-height: 44px; }
+}
+@media (max-width: 599px) {
+  .cx-kpi.is-budget { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+  .cx-kpi.is-budget > * { grid-column: 1; }
+  .cx-kpi.is-budget > .cx-state { grid-column: 2; grid-row: 1 / span 2; align-self: start; margin-top: 0; }
+}
+
+/* «مطلب جديد · بناء دار» on a phone (client compact, 09/12/2026): the area's unit is in its placeholder («120 m²»), so its hint
+   goes; the contact line's words become its 3D phone; its questions and «زيد تفاصيل» a little closer */
+#nr-contact > .es-ai { display: none; }
+@media (max-width: 639px) {
+  .cx-pair label > span:nth-child(3) { display: none; }
+  #nr-contact > .es-ai { display: grid; }
+  #nr-house .es-more-fields { padding-top: 0; }
+  .cx-yn legend { margin-bottom: 2px; }
+  #nr-house .es-known { padding-block: 4px; }
+  .cx-yn label span { font-size: .8125rem; line-height: 1.3; }
+  #nr-house { row-gap: 10px; }
+  #nr-house .es-known-change { min-height: 32px; }
+}

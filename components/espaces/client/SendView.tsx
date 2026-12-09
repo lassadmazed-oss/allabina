@@ -135,9 +135,12 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
   )
   // the contact from the account, read only: what we know is not asked. «بدّل» goes to the profile
   const phone = contact.phone
+  const callIcon: AiName = 'phone' // a variable: no form field is named phone here (tests/v4-espaces-send)
   const contactLine = (
     <p id="nr-contact" className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm sm:col-span-2">
-      <span className="text-ink-soft">{s.contact}</span>
+      {/* on a phone the 3D phone says «نتّصلو بيك», the words stay for a screen reader: one line (client compact, 09/12/2026) */}
+      <Ai name={callIcon} size={20} />
+      <span className="text-ink-soft max-sm:sr-only">{s.contact}</span>
       <b className="font-semibold text-ink">{contact.name}</b>
       {phone && (
         <span className="num text-ink" dir="ltr">
@@ -151,11 +154,12 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
   )
   const radioCls = 'flex items-center gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft'
   // «عندك بلان؟ عندك معماري؟» (23/11/2026): for every house, before it is sent — always asked
+  // client compact (09/12/2026): the two answers side by side on a phone too (.cx-yn, styles/v4/client-space.css)
   const houseQuestions = (
     <>
-      <fieldset id="nr-has-plan" className="sm:col-span-2">
+      <fieldset id="nr-has-plan" className="cx-yn sm:col-span-2">
         <legend className="mb-2 text-sm font-semibold text-ink">{w.hasPlan}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
           {(['oui', 'non'] as const).map((v) => (
             <label key={v} className={radioCls}>
               <input type="radio" name="has_plan" value={v} required defaultChecked={values.plan === v} className="accent-brand" />
@@ -164,9 +168,9 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
           ))}
         </div>
       </fieldset>
-      <fieldset id="nr-has-architect" className="sm:col-span-2">
+      <fieldset id="nr-has-architect" className="cx-yn sm:col-span-2">
         <legend className="mb-2 text-sm font-semibold text-ink">{j.hasArchitect}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2">
           {(['oui', 'non'] as const).map((v) => (
             <label key={v} className={radioCls}>
               <input type="radio" name="has_architect" value={v} required defaultChecked={v === 'non' && chosenArchitect !== ''} className="accent-brand" />
@@ -245,7 +249,7 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
   )
   const areaField = (
     <Field label={t.requests.area} optional={t.common.optional} hint={t.projects.areaHint}>
-      <input id="nr-area" name="desired_area_m2" inputMode="decimal" dir="ltr" placeholder="120" defaultValue={values.area} className="ui-input" />
+      <input id="nr-area" name="desired_area_m2" inputMode="decimal" dir="ltr" placeholder="120 m²" defaultValue={values.area} className="ui-input" />
     </Field>
   )
   const houseParts: KnownPart[] = recap
@@ -338,7 +342,7 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
       {/* ── 2. the kind's form: what is known on one line, only the rest asked ── */}
       {kind === 'construction' && (
         <section className="es-card">
-          <form id="nr-house" action={draft ? sendBoardAction : depositRequestAction} className="grid gap-4 sm:grid-cols-2">
+          <form id="nr-house" action={draft ? sendBoardAction : depositRequestAction} className="grid gap-3 sm:grid-cols-2">
             {/* «شوف المعماريين وخدمتهم» on the same screen: when he comes back, his answers wait for him */}
             <KeepAnswers formId="nr-house" />
             <input type="hidden" name="locale" value={locale} />
@@ -375,16 +379,19 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
               <>
                 <div className="sm:col-span-2">{knownLine('nr-house', houseParts)}</div>
                 {!known.size && (
-                  <>
+                  <div className="cx-pair">
                     {typeField}
                     {areaField}
-                  </>
+                  </div>
                 )}
               </>
             )}
-            {asks.gov && governorateField}
+            {/* client compact (09/12/2026): two fields to a row on a phone too — one screen (.cx-pair) */}
+            <div className="cx-pair">
+              {asks.gov && governorateField}
+              {asks.start && startField}
+            </div>
             {houseQuestions}
-            {asks.start && startField}
             {more('nr-house', (
               <>
                 {cityField}

@@ -219,8 +219,10 @@ describe('«وصلنا مطلبك»: النتيجة في أعلى الشاشة،
     expect(MINE.indexOf('<div id="request-received"')).toBeGreaterThan(0)
     expect(MINE.indexOf('<div id="request-received"')).toBeLessThan(MINE.indexOf('<section className="cx-box cx-rq-now"'))
     // compact (owner, 08/12/2026): the summary once, in its fold, open while the request is new
-    // folded while the finishes question shows (finishes per project, 08/12/2026: one screen)
-    expect(MINE).toContain("{fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, open: fresh && !askFinishes, children: details })}")
+    // folded while the finishes question shows (finishes per project, 08/12/2026: one screen); on a phone folded, open
+    // from 1024px (client compact, 09/12/2026)
+    expect(MINE).toContain("{fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, wide: fresh && !askFinishes, children: details })}")
+    expect(read('styles/v4/client-space.css')).toContain('.cx-fold[data-wide-open]::details-content { display: block; content-visibility: visible; }')
     expect(MINE.match(/children: details\b/g)).toHaveLength(1)
     for (const piece of ['{t.journey.stageWanted}', '{t.journey.hasArchitect}', '{t.build.label}', '{t.works.hasPlan}', '{t.space.attachedSimulation}']) expect(MINE, piece).toContain(piece)
     expect(ar.journey.receivedTitle).toBe('وصلنا مطلبك')

@@ -313,8 +313,9 @@ export default async function MyRequestPage({
   )
 
   /** a fold: its 3D icon, its name, how many, and what it holds once open */
-  const fold = (props: { id: string; ai: AiName; label: string; count?: number; hot?: string; open?: boolean; children: React.ReactNode }) => (
-    <details className="cx-fold" id={props.id} open={props.open}>
+  // `wide`: folded on a phone (one screen), always open from 1024px (styles/v4/client-space.css, ::details-content)
+  const fold = (props: { id: string; ai: AiName; label: string; count?: number; hot?: string; open?: boolean; wide?: boolean; children: React.ReactNode }) => (
+    <details className="cx-fold" id={props.id} open={props.open} data-wide-open={props.wide ? '' : undefined}>
       <summary>
         <Ai name={props.ai} size={26} />
         <b>{props.label}</b>
@@ -512,7 +513,11 @@ export default async function MyRequestPage({
                 )}
               </p>
               <Link id="client-site-link" href={`/${locale}/citoyen/demandes/${id}/chantier`} className="es-btn es-btn-ink es-btn-sm">
-                {t.clientSite.cardCta}
+                {/* on a phone the button sits beside the text: «شوف», the full words stay its name */}
+                <span className="sr-only sm:not-sr-only">{t.clientSite.cardCta}</span>
+                <span className="sm:hidden" aria-hidden="true">
+                  {t.v4espaces.home.see}
+                </span>
               </Link>
             </section>
           )}
@@ -549,8 +554,9 @@ export default async function MyRequestPage({
         </div>
 
         <div className="cx-rq-side">
-          {/* «وصلنا مطلبك»: the full summary, open while the request is new (folded while the finishes question shows: one screen) */}
-          {fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, open: fresh && !askFinishes, children: details })}
+          {/* «وصلنا مطلبك»: the full summary, open on a computer while the request is new (folded while the finishes question
+              shows); on a phone one tap away, so the page is one screen (client compact, 09/12/2026) */}
+          {fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, wide: fresh && !askFinishes, children: details })}
 
           {fold({
             id: 'documents',
