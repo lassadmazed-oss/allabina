@@ -51,6 +51,10 @@ describe('the catalogue is a sheet over the request’s cart', () => {
     expect(PAGE).toContain('measure: fin.shop.measure,')
     expect(ar.v4espaces.cx.fin.shop.measure).toEqual({ area: 'م²', count: 'قطعة', fixed: 'جزافي' })
     expect(fr.v4espaces.cx.fin.shop.measure.area).toBe('m²')
+    // «اختياراتي»'s tiles too (manager 09/12/2026): «360 م²», not «× 360», and the fold's field says its unit
+    expect(BOARD).toContain('<span className="num">{formatQuantity(l.quantity)}</span> {measure[l.quantity_mode]}')
+    expect(BOARD).not.toContain("{'× '}")
+    expect(BOARD).toContain('<small className="cx-ch-qty-unit">{measure[l.quantity_mode]}</small>')
     expect(SHOP).not.toMatch(/href=|router\.push|location\.assign/)
   })
 

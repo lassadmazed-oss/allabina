@@ -601,8 +601,10 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-ch-unit { margin: 0 0 6px; font-size: .75rem; color: var(--muted); }
 .cx-ch-unit .num { color: var(--ink); font-weight: 600; }
 .cx-ch-edit { display: grid; gap: 6px; }
-.cx-ch-qty { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
-.cx-ch-qty .es-input { min-height: 36px; padding: 4px 8px; font-size: .9rem; }
+/* the field, its unit, then the button; a long button («Mettre à jour») goes to the next line, the field keeps room */
+.cx-ch-qty { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cx-ch-qty-unit { font-size: .78rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.cx-ch-qty .es-input { flex: 1 1 72px; min-width: 72px; min-height: 36px; padding: 4px 8px; font-size: .9rem; }
 .cx-ch .cx-ch-edit .es-btn-sm { --h: 36px; padding: 0 10px; }
 .cx-ch-remove { justify-self: start; color: var(--bad); }
 .cx-ch-empty { display: grid; gap: 4px; }

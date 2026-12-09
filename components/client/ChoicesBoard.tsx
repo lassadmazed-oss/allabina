@@ -112,6 +112,7 @@ export function BoardTiles({ lines, categories, locale, t, editable, shop = fals
   project?: string
 }) {
   const c = t.choices
+  const measure = t.v4espaces.cx.fin.shop.measure
   const shown = shownOf(categories, lines)
   const set = shown.filter((cat) => lines.some((l) => l.category_code === cat.code))
   const empty = shown.filter((cat) => !lines.some((l) => l.category_code === cat.code))
@@ -142,10 +143,10 @@ export function BoardTiles({ lines, categories, locale, t, editable, shop = fals
         {(l.available || editable) && (
           <details className="cx-meet cx-ch-more">
             <summary>
+              {/* the unit beside the number («360 م²», «2 قطعة»), the cart sheet's words (manager 09/12/2026) */}
               {l.available && l.quantity_mode !== 'fixed' ? (
                 <>
-                  {'× '}
-                  <span className="num">{formatQuantity(l.quantity)}</span>
+                  <span className="num">{formatQuantity(l.quantity)}</span> {measure[l.quantity_mode]}
                 </>
               ) : l.available ? (
                 c.unit.fixed
@@ -172,10 +173,11 @@ export function BoardTiles({ lines, categories, locale, t, editable, shop = fals
                       inputMode="decimal"
                       dir="ltr"
                       required
-                      aria-label={`${c.quantity} — ${l.name}`}
+                      aria-label={`${c.quantity} (${measure[l.quantity_mode]}) — ${l.name}`}
                       defaultValue={String(l.quantity).replace('.', ',')}
                       className="es-input"
                     />
+                    <small className="cx-ch-qty-unit">{measure[l.quantity_mode]}</small>
                     <button type="submit" className="es-btn es-btn-sm es-btn-line">
                       {c.update}
                     </button>
