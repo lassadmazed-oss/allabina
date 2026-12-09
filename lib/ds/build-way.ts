@@ -1,0 +1,21 @@
+import type { Walls } from '@/lib/hasiba'
+
+/**
+ * «كيفاش تتبنى؟» سؤال واحد (owner 09/12/2026: «try to mix them and make sure to put all the details, don't strip the
+ * details»): طريقة البناء (construction_methods: التقليدي، البلوك −7 % على الأشغال الكبرى) ومادّة الحيوط (الحاسبة الذكية:
+ * آجور ولّا بلوك) كانو سؤالين يسألو نفس الحاجة. كلّ طريقة بحيوطها، كيما يقول وصفها في القاعدة: التقليدي «بناء بالطوب
+ * (الآجرّ)»، والبلوك «جدران ببلوك خرساني معياري». اختيار واحد يعطي الزوز، والحساب والرابط والتقدير يلقاو ديما زوج متّفق.
+ */
+export const WAY_WALLS: Readonly<Record<string, Walls>> = { traditionnel: 'briques', bloc: 'blocs' }
+
+/** حيوط الطريقة؛ طريقة ما عندهاش حيوط معروفة: null (الحيوط تبقى كيما هي) */
+export const wallsOf = (method: string): Walls | null => WAY_WALLS[method] ?? null
+
+/** طريقة الحيوط من بين الطرق المفعّلة (نموذج جاهز يعطي الحيوط)؛ null كي طريقتها مسكّرة من الإدارة */
+export const methodOfWalls = (walls: Walls, active: readonly string[]): string | null => active.find((m) => WAY_WALLS[m] === walls) ?? null
+
+/** الأجوبة بزوج متّفق: الحيوط تتبع الطريقة (حتّى قبل ما يجاوب: الطريقة العادية وحيوطها) */
+export const paired = <S extends { method: string; walls: Walls }>(s: S): S => {
+  const w = wallsOf(s.method)
+  return w && w !== s.walls ? { ...s, walls: w } : s
+}

@@ -8,6 +8,7 @@ import { Choices, NumberQ, PickList, Progress, Stepper, type SxOpt } from '@/com
 import { Ic3d, Ico } from '@/components/ds/light'
 import { Dt, Words as BaseWords, fmt } from '@/components/ds/wizard/money'
 import { amountWords } from '@/lib/amount-words'
+import { methodOfWalls, paired, wallsOf } from '@/lib/ds/build-way'
 import { LEVEL_LINK } from '@/lib/ds/house-calc'
 import { simFloors, simHasibaQuery, simLive, type SimHasibaState } from '@/lib/ds/sim-query'
 import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
@@ -22,8 +23,8 @@ import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, type WorkKi
  * «المعطيات» في المحاكي: 7 خطوات (owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple,
  * 3–5 questions, and the simulator starts at 0, cleanly, on the side»، ومن بعد «Yes, 7 steps»):
  *
- *   1 شنوّة تبني، ووين؟ (النوع، الولاية) · 2 قدّاش الكبر؟ (المساحة، الطوابق) · 3 الحيوط والأساسات · 4 كيفاش تتبنى؟ (الطريقة،
- *   الخرسانة الجاهزة) · 5 السباكة والزيادات (الزيادات اختيارية) · 6 التشطيب (المستوى، الأرضيات) · 7 النوافذ، الأبواب، ووين يوصل.
+ *   1 شنوّة تبني، ووين؟ (النوع، الولاية) · 2 قدّاش الكبر؟ (المساحة، الطوابق) · 3 كيفاش تتبنى؟ (الطريقة
+ *   وحيوطها: سؤال واحد من 09/12/2026) · 4 الأساسات والخرسانة (الأساسات، الخرسانة الجاهزة) · 5 السباكة والزيادات (الزيادات اختيارية) · 6 التشطيب (المستوى، الأرضيات) · 7 النوافذ، الأبواب، ووين يوصل.
  *   حتّى سؤال من الخمسطاش ما طاح. خطّ رقيق واحد فوق («الخطوة 3 من 7»)، و«التالي» يستنّى أجوبة الخطوة.
  *   · يبدا من الصفر: لا 120 م² ولا نوع ولا طوابق مختارة قبل ما يختار هو. التقدير 0 د.ت («جاوب وتشوف الثمن يكبر») حتّى
  *     يكتب المساحة، ومن بعد يكبر مع كلّ جواب. اللي ما جاوبش عليه يتحسب بالاختيار العادي متاع الإدارة (params.defaults) —
@@ -89,7 +90,7 @@ const PRESETS: { id: 'eco80' | 'mod120' | 'villa180' | 'lux260'; set: Partial<HS
   { id: 'villa180', set: { type: 'villa', area: 180, floors: 2, walls: 'blocs', foundation: 'semelles', sanitary: 'pro', standing: 'moyen', flooring: 'gres120', bpe: true, etanch: true, somfy: true, clim: true, solar: true, alu: 'alu67', door: 'massif' } },
   { id: 'lux260', set: { type: 'villa', area: 260, floors: 2, walls: 'briques', foundation: 'radier', sanitary: 'pro', standing: 'haut', flooring: 'marbre', bpe: true, etanch: true, somfy: true, clim: true, solar: true, alu: 'prestige', door: 'tunisien' } },
 ]
-/** النموذج يجاوب على هالأسئلة (الولاية، الطريقة ووين يوصل البناء: يجاوب عليهم هو) */
+/** النموذج يجاوب على هالأسئلة (الولاية ووين يوصل البناء: يجاوب عليهم هو). الطريقة تجي من حيوط النموذج (09/12/2026) */
 const PRESET_KEYS = ['type', 'area', 'floors', 'walls', 'foundation', 'bpe', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door']
 const EXTRAS = ['etanch', 'somfy', 'clim', 'solar'] as const
 const TYPE_IC: Record<HousingType, string> = { maison: 'house', villa: 'extension', duplex: 'site-mini', appartement: 'key', autre: 'blueprint' }
@@ -171,8 +172,10 @@ export default function SimWizard(props: SimWizardProps) {
   const floorsOf = simFloors
   // نفس الحساب ونفس الرابط اللي يعاود منو الخادم: lib/ds/sim-query.ts (tests/sim-steps.test.ts)
   // نفس حساب الخادم (runSimulation): نسبة الطريقة المختارة تنقص من الهيكل برك (البلوك أقلّ بـ7 %، 08/12/2026)
-  const methodRate = hs ? (methods.find((m) => m.code === hs.method)?.rate ?? 0) : 0
-  const r = useMemo(() => (hasiba && hs && got.includes('area') ? simLive(hs, hasiba.params, vatRate, methodRate) : null), [hasiba, hs, got, vatRate, methodRate])
+  // الطريقة وحيوطها زوج واحد (lib/ds/build-way.ts، owner 09/12/2026): الحساب والرابط بحيوط الطريقة، حتّى قبل ما يجاوب
+  const hp = useMemo(() => (hs ? paired(hs) : null), [hs])
+  const methodRate = hp ? (methods.find((m) => m.code === hp.method)?.rate ?? 0) : 0
+  const r = useMemo(() => (hasiba && hp && got.includes('area') ? simLive(hp, hasiba.params, vatRate, methodRate) : null), [hasiba, hp, got, vatRate, methodRate])
   const parts = hs ? (STAGE_PARTS[hs.stage] as readonly string[]) : []
   const pillars = r
     ? ([
@@ -250,7 +253,7 @@ export default function SimWizard(props: SimWizardProps) {
 
   // ── «شوف التقدير المفصّل»: نفس الأجوبة في العنوان، والخادم يعاود يحسب (رقم من المتصفّح ما يتصدّقش)
   const query = (): URLSearchParams => {
-    if (kind === 'construction' && hs) return simHasibaQuery(hs)
+    if (kind === 'construction' && hp) return simHasibaQuery(hp)
     const q = new URLSearchParams({ kind })
     if (kind === 'construction' && bs) {
       q.set('type', bs.type)
@@ -326,9 +329,41 @@ export default function SimWizard(props: SimWizardProps) {
     const params = hasiba.params
     const floorPrice = (f: (typeof FLOORINGS)[number]) => isolateNumbers(`${params.floor[`${f}Min`]} – ${params.floor[`${f}Max`]} ${h.dtPerM2}`)
     const region = hs.wilaya ? regionOf(params, hs.wilaya) : null
+    // «كيفاش تتبنى؟» (owner 09/12/2026: «mix them … don't strip the details»): بطاقة لكلّ طريقة بكلّ تفاصيلها — الاسم والنسبة
+    // من القاعدة، الحيوط وشرحها، وصف الطريقة، قدّاش من كعبة للحيوط في دارو، وزيادة الآجور كي الإدارة تحطّها
+    const ways: SxOpt[] = methods.map((m) => {
+      const w = wallsOf(m.code)
+      const per = w ? params.quantities[w] : 0
+      const extra = w === 'briques' ? params.go.briques : 0
+      const count = has('area') ? x.way.count.replace('{n}', formatQuantity(Math.round(qty * per))) : x.way.perM2
+      return {
+        v: m.code,
+        t: m.name,
+        badge: m.badge ?? undefined,
+        s: (
+          <>
+            {w && (
+              <span className="sx-way-l sx-way-wall">
+                <b>{h.wallsOpts[w].name}</b> · {h.wallsOpts[w].hint}
+              </span>
+            )}
+            {m.summary && <span className="sx-way-l">{m.summary}</span>}
+            {per > 0 && <span className="sx-way-l sx-way-n">{count.replace('{m}', formatQuantity(per))}</span>}
+            {extra > 0 && <span className="sx-way-l">{x.way.extra.replace('{n}', formatQuantity(extra))}</span>}
+          </>
+        ),
+      }
+    })
+    const pickWay = (m: string) => {
+      const w = wallsOf(m)
+      if (w) setH({ method: m, walls: w }, 'method', 'walls')
+      else setH({ method: m }, 'method')
+    }
     applyPreset = (set: Partial<HState>) => {
-      setHs((prev) => (prev ? { ...prev, ...set } : prev))
-      setGot((prev) => [...new Set([...prev, ...PRESET_KEYS])])
+      // حيوط النموذج تعطي طريقتها (سؤال واحد، 09/12/2026): بلوك ← البناء بالبلوك، آجور ← التقليدي — كي الطريقة مفعّلة
+      const way = set.walls ? methodOfWalls(set.walls, methods.map((m) => m.code)) : null
+      setHs((prev) => (prev ? { ...prev, ...set, ...(way ? { method: way } : {}) } : prev))
+      setGot((prev) => [...new Set([...prev, ...PRESET_KEYS, ...(way ? ['method'] : [])])])
       setModels(false)
       // النموذج يعبّي، ويمشي للخطوة الأخيرة (وين يوصل البناء يختارو هو)
       setDir(1)
@@ -383,26 +418,32 @@ export default function SimWizard(props: SimWizardProps) {
         ),
       },
       {
-        id: 'build',
-        title: x.s.build,
-        icon: 'bricks',
-        done: has('walls') && has('foundation'),
-        body: () => (
-          <>
-            <Choices id="walls" name={HASIBA_KEYS.walls} legend={h.walls} cols={2} dense options={WALLS.map((w) => ({ v: w, t: h.wallsOpts[w].name, s: h.wallsOpts[w].hint }))} value={has('walls') ? hs.walls : null} onPick={(w) => setH({ walls: w as HState['walls'] }, 'walls')} />
-            <Choices id="found" name={HASIBA_KEYS.foundation} legend={h.foundation} cols={2} dense options={FOUNDATIONS.map((f) => ({ v: f, t: h.foundationOpts[f].name, s: h.foundationOpts[f].hint }))} value={has('foundation') ? hs.foundation : null} onPick={(f) => setH({ foundation: f as HState['foundation'] }, 'foundation')} />
-          </>
-        ),
-      },
-      {
+        // الطريقة وحيوطها سؤال واحد: اختيار واحد يعطي الزوز. ما فمّاش حتّى طريقة مفعّلة: سؤال الحيوط وحدو كيف قبل
         id: 'method',
         title: x.s.method,
-        icon: 'trowel',
+        icon: 'bricks',
         hint: sim.laborIncluded,
-        done: (methodOpts.length === 0 || has('method')) && has('bpe'),
+        done: ways.length > 0 ? has('method') : has('walls'),
+        body: () =>
+          ways.length > 0 ? (
+            <>
+              <Choices id="way" name="method" legend={x.q.way} cols={2} options={ways} value={has('method') ? hs.method : null} onPick={pickWay} />
+              <p className="sx-hint sx-link">
+                <Link href={`/${locale}/methodes`}>{text.compare}</Link>
+              </p>
+            </>
+          ) : (
+            <Choices id="walls" name={HASIBA_KEYS.walls} legend={h.walls} cols={2} dense options={WALLS.map((w) => ({ v: w, t: h.wallsOpts[w].name, s: h.wallsOpts[w].hint }))} value={has('walls') ? hs.walls : null} onPick={(w) => setH({ walls: w as HState['walls'] }, 'walls')} />
+          ),
+      },
+      {
+        id: 'build',
+        title: x.s.build,
+        icon: 'crane',
+        done: has('foundation') && has('bpe'),
         body: () => (
           <>
-            {methodOpts.length > 0 && methodQ(has('method') ? hs.method : null, (m) => setH({ method: m }, 'method'))}
+            <Choices id="found" name={HASIBA_KEYS.foundation} legend={h.foundation} cols={2} dense options={FOUNDATIONS.map((f) => ({ v: f, t: h.foundationOpts[f].name, s: h.foundationOpts[f].hint }))} value={has('foundation') ? hs.foundation : null} onPick={(f) => setH({ foundation: f as HState['foundation'] }, 'foundation')} />
             <Choices
               id="bpe"
               name={HASIBA_KEYS.bpe}
@@ -615,12 +656,12 @@ export default function SimWizard(props: SimWizardProps) {
   const q = r?.quantities
   // الموادّ اللي عندها قيمة برك (موش ستّة سطور فارغين)
   const quantities: [string, number, string][] = (
-    q && hs
+    q && hp
       ? ([
           [h.q.concrete, q.concreteM3, h.units.m3],
           [h.q.steel, q.steelTons, h.units.tons],
           [h.q.cement, q.cementBags, h.units.bags],
-          [hs.walls === 'blocs' ? h.q.blocs : h.q.briques, q.wallUnits, h.units.pieces],
+          [hp.walls === 'blocs' ? h.q.blocs : h.q.briques, q.wallUnits, h.units.pieces],
           [h.q.tiles, q.tilesM2, h.units.m2],
           [h.q.cales, q.cales, h.units.pieces],
         ] as [string, number, string][])

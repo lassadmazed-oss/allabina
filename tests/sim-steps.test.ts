@@ -48,7 +48,8 @@ describe('المحاكي في 7 خطوات', () => {
 
   it('7 خطوات بالترتيب، زوز ولّا ثلاثة أسئلة في كلّ وحدة، وحتّى سؤال من الخمسطاش ما طاح', () => {
     let at = 0
-    for (const step of ['project', 'size', 'build', 'method', 'equip', 'finish', 'end']) {
+    // «كيفاش تتبنى؟» (الطريقة وحيوطها، سؤال واحد من 09/12/2026) قبل «الأساسات والخرسانة»: tests/sim-way.test.ts
+    for (const step of ['project', 'size', 'method', 'build', 'equip', 'finish', 'end']) {
       const i = WIZ.indexOf(`id: '${step}',`, at)
       expect(i, step).toBeGreaterThan(-1)
       at = i
@@ -97,7 +98,8 @@ describe('المحاكي في 7 خطوات', () => {
     expect(WIZ).toContain("value={has('wilaya') ? hs.wilaya : ''}")
     expect(WIZ).toContain("values={has('extras') ? EXTRAS.filter((k) => hs[k]) : []}")
     // the chosen method's discount (block 7 %, GitHub 08/12) goes in like on the server
-    expect(WIZ).toContain("hasiba && hs && got.includes('area') ? simLive(hs, hasiba.params, vatRate, methodRate) : null")
+    // (الأجوبة بزوج متّفق: الحيوط تتبع الطريقة، 09/12/2026)
+    expect(WIZ).toContain("hasiba && hp && got.includes('area') ? simLive(hp, hasiba.params, vatRate, methodRate) : null")
     expect(WIZ).toContain("{kind === 'cloture' ? x.zeroCloture : x.zero}")
     // السور والمحلّ: لا 100 م ولا 100 م² محطوطة
     expect(VIEW).toContain('initial: lengthOk ? lengthValue : null }')
@@ -113,7 +115,7 @@ describe('المحاكي في 7 خطوات', () => {
   it('نفس الأجوبة ← نفس الرابط ← نفس الرقم في الجنب وفي «التقدير المفصّل» (دار 120 م² أرضي صفاقس)', () => {
     // اللي ما تجاوبش يتحسب بالاختيار العادي متاع الإدارة
     expect(WIZ).toContain("{ ...hasiba.params.defaults, type: 'maison', wilaya: '', area: 120, floors: 1, method: methods[0]?.code ?? '', stage: stages[stages.length - 1] }")
-    expect(WIZ).toContain("if (kind === 'construction' && hs) return simHasibaQuery(hs)")
+    expect(WIZ).toContain("if (kind === 'construction' && hp) return simHasibaQuery(hp)")
     const A = base({ wilaya: '61' })
     const q = simHasibaQuery(A)
     // نفس الرابط اللي كان يبعثو المحاكي القبلي (agent 3، الموقع المحلّي 08/12/2026)

@@ -76,6 +76,12 @@
 /* dense: the name on the card, the picked one's line under the row (one line kept, so nothing jumps) */
 .sx-q--dense .sx-opt { min-height: 46px; padding-block: 8px; }
 .sx-chosen { min-height: 18px; margin: 4px 0 0; overflow: hidden; font-size: 12.5px; line-height: 1.4; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* «كيفاش تتبنى؟» (owner 09/12/2026): the method and its walls on one rich card — every detail, one line each */
+.sx-q[data-q="way"] .sx-opt { align-content: start; gap: 3px; padding-block: 12px; }
+.sx-way-l { display: block; }
+.sx-way-wall b { font-weight: 600; color: var(--ink); }
+.sx-opt.is-on .sx-way-wall b { color: #fff; }
+.sx-way-n { font-variant-numeric: tabular-nums; }
 
 /* ---------- the area: the number and the slider on one row ---------- */
 .sx-num { display: grid; }

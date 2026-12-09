@@ -13,7 +13,8 @@ export const v4simStepsAr = {
   s: {
     project: 'شنوّة تبني، ووين؟',
     size: 'قدّاش الكبر؟',
-    build: 'الحيوط والأساسات',
+    // «الحيوط» مشات مع الطريقة في سؤال واحد (owner 09/12/2026)؛ هنا الأساسات والخرسانة الجاهزة
+    build: 'الأساسات والخرسانة',
     method: 'كيفاش تتبنى؟',
     equip: 'السباكة والزيادات',
     finish: 'التشطيب',
@@ -28,6 +29,7 @@ export const v4simStepsAr = {
     area: 'المساحة المغطّاة',
     floors: 'الطوابق',
     method: 'طريقة البناء',
+    way: 'الطريقة والحيوط',
     bpe: 'الخرسانة جاهزة بالمضخّة؟',
     sanitary: 'السباكة والأطقم الصحّية',
     extras: 'زيد على دارك',
@@ -46,6 +48,12 @@ export const v4simStepsAr = {
   short: {
     alu: { alu40: 'سيري 40', alu67: 'سيري 67 · PVC', prestige: 'Prestige' },
     door: { std: 'مصفّح عادي', massif: 'رفيع وخشب', tunisien: 'تونسي تقليدي' },
+  },
+  /** «كيفاش تتبنى؟»: بطاقة الطريقة بحيوطها — قدّاش من كعبة للحيوط، وزيادة الآجور كي الإدارة تحطّها */
+  way: {
+    count: 'قرابة {n} كعبة للحيوط ({m} في المتر المربّع)',
+    perM2: '{m} كعبة للحيوط في المتر المربّع',
+    extra: 'الآجور يزيد {n} د.ت في المتر المربّع على الهيكل',
   },
   hint: {
     area: 'كلّ الطوابق مع بعضها.',
@@ -78,7 +86,7 @@ export const v4simStepsFr: typeof v4simStepsAr = {
   s: {
     project: 'Quoi, et où ?',
     size: 'Quelle taille ?',
-    build: 'Murs et fondations',
+    build: 'Fondations et béton',
     method: 'Comment construire ?',
     equip: 'Plomberie et équipements',
     finish: 'Les finitions',
@@ -92,6 +100,7 @@ export const v4simStepsFr: typeof v4simStepsAr = {
     area: 'Surface couverte',
     floors: 'Niveaux',
     method: 'Méthode de construction',
+    way: 'Méthode et murs',
     bpe: 'Béton prêt à l’emploi, pompé ?',
     sanitary: 'Plomberie et sanitaires',
     extras: 'Ajoutez à la maison',
@@ -109,6 +118,11 @@ export const v4simStepsFr: typeof v4simStepsAr = {
   short: {
     alu: { alu40: 'Série 40', alu67: 'Série 67 · PVC', prestige: 'Prestige' },
     door: { std: 'Blindée simple', massif: 'Haut de gamme', tunisien: 'Tunisienne' },
+  },
+  way: {
+    count: '≈ {n} éléments pour les murs ({m} par m²)',
+    perM2: '{m} éléments pour les murs par m²',
+    extra: 'La brique ajoute {n} DT par m² à la structure',
   },
   hint: {
     area: 'Tous les niveaux ensemble.',
