@@ -55,7 +55,12 @@ export default async function PartnerPackCard({
   // a paid upgrade starts today and replaces the running pack (09/12/2026); a renewal waits for its end
   const runningPack = running ? (packs.find((x) => x.code === running.pack_code) ?? null) : null
   const proposedPack = active.find((x) => x.code === supplier.requested_pack) ?? active[0]
-  const start = proposedStart(today, running?.ends_on, !!proposedPack && upgradesNow(proposedPack, runningPack))
+  // a renewal starts after the last pack still to run, a queued one included (money walk 09/12/2026: the running pack's end
+  // fell on a Premium already waiting, so the proposed date was refused «pack_overlap» on the first press)
+  const coveredUntil = subscriptions
+    .filter((s) => s.status === 'active' && s.ends_on > today)
+    .reduce<string | undefined>((last, s) => (!last || s.ends_on > last ? s.ends_on : last), undefined)
+  const start = proposedStart(today, coveredUntil, !!proposedPack && upgradesNow(proposedPack, runningPack))
 
   return (
     <div id="pack" className="mt-5 scroll-mt-4">

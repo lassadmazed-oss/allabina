@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getDict } from '@/lib/i18n'
 import { monthsText } from '@/lib/lbina-text'
+import { proposedStart } from '@/lib/partners'
 import { floatState } from '@/lib/sites'
 
 /**
@@ -88,5 +89,18 @@ describe('F6 · an advance: «تسلّم» is what he received; what he gave bac
   it('the words, Arabic and French (the statement’s own)', () => {
     expect(getDict('ar').chantier.float.returned).toBe('رجّع')
     expect(getDict('fr').chantier.float.returned).toBe('Rendu')
+  })
+})
+
+describe('F8 · a renewal is proposed after the last pack still to run', () => {
+  it('a queued pack counts: the default start is the latest end, not the running pack’s', () => {
+    const card = read('components/PartnerPackCard.tsx')
+    expect(card).toContain(".filter((s) => s.status === 'active' && s.ends_on > today)")
+    expect(card).toContain('proposedStart(today, coveredUntil, ')
+    expect(card).not.toContain('proposedStart(today, running?.ends_on')
+  })
+  it('proposedStart: a renewal waits, an upgrade starts today', () => {
+    expect(proposedStart('2026-12-09', '2027-01-20', false)).toBe('2027-01-20')
+    expect(proposedStart('2026-12-09', '2027-01-20', true)).toBe('2026-12-09')
   })
 })

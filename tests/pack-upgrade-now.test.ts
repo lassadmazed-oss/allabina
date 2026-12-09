@@ -101,7 +101,8 @@ describe('pack upgrade at once: the admin forms', () => {
 
   it('the partner file: the upgrade start, the replaced line, «Démarrer aujourd’hui»', () => {
     const card = read('components/PartnerPackCard.tsx')
-    expect(card).toContain('const start = proposedStart(today, running?.ends_on, !!proposedPack && upgradesNow(proposedPack, runningPack))')
+    // 09/12 (money walk): a renewal waits for the last pack still to run, a queued one included
+    expect(card).toContain('const start = proposedStart(today, coveredUntil, !!proposedPack && upgradesNow(proposedPack, runningPack))')
     expect(card).toContain('defaultValue={start}')
     expect(card).toContain('id="sub-replaces"')
     expect(card).toContain('action={startSubscriptionNowAction}')
