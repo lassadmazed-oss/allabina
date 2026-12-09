@@ -68,10 +68,12 @@ describe('لبنات V4 (components/ds/v4)', () => {
     }
   })
 
-  it('«ما لقيناهاش» و«ممنوع»: شاشة «باب» بالتصويرة، زرّ رئيسي واحد، وبلا جلسة في الخادم', () => {
+  it('«ما لقيناهاش» بسيطة بلا تصاور و«ممنوع» شاشة «باب» بالتصويرة: زرّ رئيسي واحد، وبلا جلسة في الخادم', () => {
     const nf = read('components/ds/v4/NotFoundV4.tsx')
     expect(nf.split('btn btn-primary').length - 1).toBe(1)
-    expect(nf).toContain('<TileGrid tiles={doorTiles(locale, x.doors)}')
+    // صاحب المشروع 09/12: «simpler, no images, we need to save energy» — لا تصويرة، لا أيقونة 3D، والأبواب روابط كلام
+    expect(nf).not.toMatch(/<Photo|<TileGrid|<DoorScreen|Ic3d/)
+    expect(nf).toContain('{doorTiles(locale, x.doors).map((d) => (')
     // الشريحة (32 KB) في قطعة وحدها، تتحمّل كي الرابط المكسور تحت قسم عمومي برك؛ ولا في not-found.tsx (يتبعث مع كلّ صفحة)
     expect(nf).toContain("dynamic(() => import('@/components/ds/parts').then((m) => m.DsSprite))")
     expect(nf).toContain('{isPublicPath(pathname) && <LazySprite />}')

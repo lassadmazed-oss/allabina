@@ -12,10 +12,11 @@ const count = (s: string, needle: string) => s.split(needle).length - 1
 
 describe('«ما لقيناهاش» و«ممنوع»', () => {
   it('بلبنات التصميم، والحساب يتعرف في المتصفّح (الصفحات العمومية تبقى مخبّية)', () => {
-    // V4: شاشة «باب» (components/ds/v4/kit.tsx DoorScreen)
+    // «ما لقيناهاش» بسيطة بلا تصاور (صاحب المشروع 09/12)؛ «ممنوع» تقعد شاشة «باب» (components/ds/v4/kit.tsx DoorScreen)
     const view = read('components/ds/v4/NotFoundV4.tsx')
     expect(read('components/ds/v4/kit.tsx')).toContain('<div className="ds">')
-    expect(view).toContain('<DoorScreen')
+    expect(view).toContain('<div className="ds">')
+    expect(view).not.toContain('<DoorScreen')
     expect(view).toContain('<AccountLoader locale={locale} />')
     expect(view).toContain('id="introuvable-home"')
     expect(view).toContain('id="introuvable-contact"')
