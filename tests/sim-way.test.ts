@@ -13,6 +13,7 @@ import { v4simStepsAr, v4simStepsFr } from '@/lib/i18n/v4/sim-steps'
  */
 
 const WIZ = readFileSync('components/ds/wizard/SimWizard.tsx', 'utf8')
+const VIEW = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
 const CSS = readFileSync('styles/v4/sim-steps.css', 'utf8')
 const base = (over: Partial<SimHasibaState>): SimHasibaState => ({ ...HASIBA_DEFAULTS.defaults, type: 'maison', wilaya: '61', area: 120, floors: 1, method: 'traditionnel', stage: 'fini', ...over })
 
@@ -55,15 +56,18 @@ describe('«كيفاش تتبنى؟»: الطريقة وحيوطها سؤال و
 
   it('في المعالج: سؤال واحد ببطاقتين فيهم كلّ شيء، واختيار واحد يعطي الزوز', () => {
     expect(WIZ).toContain("import { methodOfWalls, paired, wallsOf } from '@/lib/ds/build-way'")
-    expect(WIZ).toContain('const hp = useMemo(() => (hs ? paired(hs) : null), [hs])')
+    expect(WIZ).toContain('const hp = useMemo(() => (hs ? paired(methods.length > 0 && !methods.some((m) => m.code === hs.method) ? { ...hs, method: methods[0].code } : hs) : null), [hs, methods])')
     expect(WIZ).toContain('<Choices id="way" name="method" legend={x.q.way} cols={2} options={ways} value={has(\'method\') ? hs.method : null} onPick={pickWay} />')
     expect(WIZ).toContain("if (w) setH({ method: m, walls: w }, 'method', 'walls')")
-    expect(WIZ).toContain("done: ways.length > 0 ? has('method') : has('walls'),")
+    expect(WIZ).toContain("done: ways.length === 0 ? has('walls') : ways.length === 1 || has('method'),")
     // البطاقة: الاسم والنسبة من القاعدة، الحيوط وشرحها، وصف الطريقة، الكعبات في دارو، وزيادة الآجور كي تتحطّ
     expect(WIZ).toContain('t: m.name,')
     expect(WIZ).toContain('badge: m.badge ?? undefined,')
     expect(WIZ).toContain('<b>{h.wallsOpts[w].name}</b> · {h.wallsOpts[w].hint}')
     expect(WIZ).toContain('{m.summary && <span className="sx-way-l">{m.summary}</span>}')
+    // جملة الوقت من القاعدة («إنجاز أسرع: …»)
+    expect(WIZ).toContain('{m.time && <span className="sx-way-l">{m.time}</span>}')
+    expect(VIEW).toContain("time: (locale === 'fr' ? x.time_note_fr : x.time_note_ar) || null,")
     expect(WIZ).toContain("x.way.count.replace('{n}', formatQuantity(Math.round(qty * per)))")
     expect(WIZ).toContain("const extra = w === 'briques' ? params.go.briques : 0")
     // ما فمّاش حتّى طريقة مفعّلة: سؤال الحيوط وحدو كيف قبل
@@ -76,6 +80,40 @@ describe('«كيفاش تتبنى؟»: الطريقة وحيوطها سؤال و
     // النموذج: الحيوط تعطي الطريقة
     expect(WIZ).toContain('const way = set.walls ? methodOfWalls(set.walls, methods.map((m) => m.code)) : null')
     expect(CSS).toContain('.sx-q[data-q="way"] .sx-opt')
+  })
+
+  it('البلوك مسكّر من الإدارة: التقليدي بالآجور يبان مختار بكلمة، موش سؤال بجواب واحد؛ وطريقة محفوظة تسكّرت ← التقليدي', () => {
+    expect(WIZ).toContain(') : ways.length === 1 ? (')
+    expect(WIZ).toContain('<div className="sx-opt is-on sx-way-one">')
+    expect(WIZ).toContain('<p className="sx-hint">{x.way.only}</p>')
+    expect(v4simStepsAr.way.only).toBe('هاذي الطريقة الوحيدة المتاحة توّا.')
+    expect(v4simStepsFr.way.only).toBe('C’est la seule méthode proposée pour le moment.')
+    // نموذج بالبلوك والبلوك مسكّر: ما ياخذش طريقة مسكّرة
+    expect(methodOfWalls('blocs', ['traditionnel'])).toBeNull()
+    // البلوك محفوظ في المتصفّح وتسكّر من بعد: الحساب بالتقليدي وحيوطو
+    const stale = base({ method: 'bloc', walls: 'blocs' })
+    const methods = [{ code: 'traditionnel' }]
+    const fixed = paired(methods.length > 0 && !methods.some((m) => m.code === stale.method) ? { ...stale, method: methods[0].code } : stale)
+    expect([fixed.method, fixed.walls]).toEqual(['traditionnel', 'briques'])
+  })
+
+  it('النماذج: حيوطها تعطي طريقتها — الثلاثة بالبلوك تنقص 7 % من الأشغال الكبرى، lux260 كيما هو', () => {
+    // النماذج من المعالج نفسو، كيما مكتوبة فيه
+    const presets = [...WIZ.matchAll(/\{ id: '(\w+)', set: (\{[^}]*\}) \}/g)].map(([, id, set]) => [id, JSON.parse(set.replace(/(\w+):/g, '"$1":').replace(/'/g, '"'))] as const)
+    expect(presets.map(([id]) => id)).toEqual(['eco80', 'mod120', 'villa180', 'lux260'])
+    const rate: Record<string, number> = { traditionnel: 0, bloc: 7 }
+    const totals = presets.map(([id, set]) => {
+      const s = { ...HASIBA_DEFAULTS.defaults, wilaya: '', method: 'traditionnel', stage: 'fini', ...set } as SimHasibaState
+      const way = methodOfWalls(s.walls, ['traditionnel', 'bloc']) as string
+      // قبل: الطريقة ما تتجاوبش من النموذج (التقليدي) والحيوط متاعو؛ توّا: الطريقة من الحيوط
+      return [id, way, simLive(s, HASIBA_DEFAULTS, 19).ttc.total, simLive(paired({ ...s, method: way }), HASIBA_DEFAULTS, 19, rate[way]).ttc.total]
+    })
+    expect(totals).toEqual([
+      ['eco80', 'bloc', 108880, 105032.8],
+      ['mod120', 'bloc', 213360, 207589.2],
+      ['villa180', 'bloc', 335369.6, 326272.4],
+      ['lux260', 'traditionnel', 623967.2, 623967.2],
+    ])
   })
 
   it('العربي والفرنسي', () => {

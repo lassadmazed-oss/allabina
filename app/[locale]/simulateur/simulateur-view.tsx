@@ -1000,6 +1000,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     code: x.code,
     name: nameOf(locale, x),
     summary: (locale === 'fr' ? x.summary_fr : x.summary_ar) ?? '',
+    // «أسرع»: جملة الوقت متاع الطريقة، في بطاقتها (owner 09/12/2026: «don't strip the details»)
+    time: (locale === 'fr' ? x.time_note_fr : x.time_note_ar) || null,
     // «أقلّ بنسبة 7 % · أسرع» (08/12/2026)، ولّا «نفس الكلفة · أسرع» كي النسبة صفر — ما نخترعوش ربح وقت
     badge:
       x.discount_rate > 0

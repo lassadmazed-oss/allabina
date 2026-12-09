@@ -54,6 +54,8 @@ export const v4simStepsAr = {
     count: 'قرابة {n} كعبة للحيوط ({m} في المتر المربّع)',
     perM2: '{m} كعبة للحيوط في المتر المربّع',
     extra: 'الآجور يزيد {n} د.ت في المتر المربّع على الهيكل',
+    /** الطريقة الأخرى مسكّرة من الإدارة */
+    only: 'هاذي الطريقة الوحيدة المتاحة توّا.',
   },
   hint: {
     area: 'كلّ الطوابق مع بعضها.',
@@ -123,6 +125,7 @@ export const v4simStepsFr: typeof v4simStepsAr = {
     count: '≈ {n} éléments pour les murs ({m} par m²)',
     perM2: '{m} éléments pour les murs par m²',
     extra: 'La brique ajoute {n} DT par m² à la structure',
+    only: 'C’est la seule méthode proposée pour le moment.',
   },
   hint: {
     area: 'Tous les niveaux ensemble.',

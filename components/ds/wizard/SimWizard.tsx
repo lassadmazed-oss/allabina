@@ -43,7 +43,7 @@ type HState = SimHasibaState
 type BState = { type: HousingType; area: number; floors: number; method: string; stage: Stage; opts: Record<string, string> }
 type Shop = { espace: string | null; surface: number | null }
 
-export type SimMethod = { code: string; name: string; summary: string; badge: string | null; /** نسبة نقصان الأشغال الكبرى، بالمئة (البلوك 7) */ rate: number }
+export type SimMethod = { code: string; name: string; summary: string; badge: string | null; /** «أسرع»: جملة الوقت من القاعدة (time_note)، في بطاقتها */ time?: string | null; /** نسبة نقصان الأشغال الكبرى، بالمئة (البلوك 7) */ rate: number }
 export type SimOption = { code: string; name: string; input: 'count' | 'check'; included: number; max: number }
 
 export type SimWizardProps = {
@@ -173,7 +173,8 @@ export default function SimWizard(props: SimWizardProps) {
   // نفس الحساب ونفس الرابط اللي يعاود منو الخادم: lib/ds/sim-query.ts (tests/sim-steps.test.ts)
   // نفس حساب الخادم (runSimulation): نسبة الطريقة المختارة تنقص من الهيكل برك (البلوك أقلّ بـ7 %، 08/12/2026)
   // الطريقة وحيوطها زوج واحد (lib/ds/build-way.ts، owner 09/12/2026): الحساب والرابط بحيوط الطريقة، حتّى قبل ما يجاوب
-  const hp = useMemo(() => (hs ? paired(hs) : null), [hs])
+  // طريقة محفوظة في المتصفّح وتسكّرت من بعد من الإدارة: أوّل المفعّلة (التقليدي)، كيما الخادم (pickMethod)
+  const hp = useMemo(() => (hs ? paired(methods.length > 0 && !methods.some((m) => m.code === hs.method) ? { ...hs, method: methods[0].code } : hs) : null), [hs, methods])
   const methodRate = hp ? (methods.find((m) => m.code === hp.method)?.rate ?? 0) : 0
   const r = useMemo(() => (hasiba && hp && got.includes('area') ? simLive(hp, hasiba.params, vatRate, methodRate) : null), [hasiba, hp, got, vatRate, methodRate])
   const parts = hs ? (STAGE_PARTS[hs.stage] as readonly string[]) : []
@@ -348,6 +349,7 @@ export default function SimWizard(props: SimWizardProps) {
               </span>
             )}
             {m.summary && <span className="sx-way-l">{m.summary}</span>}
+            {m.time && <span className="sx-way-l">{m.time}</span>}
             {per > 0 && <span className="sx-way-l sx-way-n">{count.replace('{m}', formatQuantity(per))}</span>}
             {extra > 0 && <span className="sx-way-l">{x.way.extra.replace('{n}', formatQuantity(extra))}</span>}
           </>
@@ -423,15 +425,31 @@ export default function SimWizard(props: SimWizardProps) {
         title: x.s.method,
         icon: 'bricks',
         hint: sim.laborIncluded,
-        done: ways.length > 0 ? has('method') : has('walls'),
+        done: ways.length === 0 ? has('walls') : ways.length === 1 || has('method'),
         body: () =>
-          ways.length > 0 ? (
+          ways.length > 1 ? (
             <>
               <Choices id="way" name="method" legend={x.q.way} cols={2} options={ways} value={has('method') ? hs.method : null} onPick={pickWay} />
               <p className="sx-hint sx-link">
                 <Link href={`/${locale}/methodes`}>{text.compare}</Link>
               </p>
             </>
+          ) : ways.length === 1 ? (
+            // الطريقة الأخرى مسكّرة من الإدارة (manager 09/12/2026): ما فمّاش سؤال بجواب واحد — المتاحة تبان مختارة، بكلمة
+            <div className="sx-q" data-q="way">
+              <p className="sx-legend">{x.q.way}</p>
+              <div className="sx-opt is-on sx-way-one">
+                <span className="sx-opt-t">
+                  {ways[0].t}
+                  {ways[0].badge && <span className="sx-badge">{ways[0].badge}</span>}
+                </span>
+                <span className="sx-opt-s">{ways[0].s}</span>
+                <span className="sx-tick" aria-hidden="true">
+                  <Ico id="check" className="i" />
+                </span>
+              </div>
+              <p className="sx-hint">{x.way.only}</p>
+            </div>
           ) : (
             <Choices id="walls" name={HASIBA_KEYS.walls} legend={h.walls} cols={2} dense options={WALLS.map((w) => ({ v: w, t: h.wallsOpts[w].name, s: h.wallsOpts[w].hint }))} value={has('walls') ? hs.walls : null} onPick={(w) => setH({ walls: w as HState['walls'] }, 'walls')} />
           ),

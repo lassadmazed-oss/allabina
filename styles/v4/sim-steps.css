@@ -82,6 +82,9 @@
 .sx-way-wall b { font-weight: 600; color: var(--ink); }
 .sx-opt.is-on .sx-way-wall b { color: #fff; }
 .sx-way-n { font-variant-numeric: tabular-nums; }
+/* the other method switched off in the admin: the one left shows as chosen, not a question with one answer */
+.sx-way-one { cursor: default; }
+.sx-way-one:hover { border-color: var(--ink); }
 
 /* ---------- the area: the number and the slider on one row ---------- */
 .sx-num { display: grid; }
