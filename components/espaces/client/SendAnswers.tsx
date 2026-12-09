@@ -142,9 +142,19 @@ export default function SendAnswers({ data, page, locale, t }: { data: Answers; 
                       <input key={name} type="hidden" name={name} value={value} />
                     ))}
                     <button type="submit" className={`${OPTION} w-full text-start aria-pressed:border-brand aria-pressed:bg-brand-soft`} aria-pressed={o.value === edit.current} data-way={o.value}>
-                      <span className="grid">
+                      {/* the simulator card's details (owner: «don't strip the details»): the badge, then each line */}
+                      <span className="grid gap-1">
                         <b className="text-sm font-semibold">{o.label}</b>
-                        {o.hint && <small className="text-xs text-ink-soft">{o.hint}</small>}
+                        {o.badge && (
+                          <em className="justify-self-start rounded-full bg-gold-soft px-2 py-0.5 text-xs font-semibold not-italic text-ink" data-way-badge>
+                            {o.badge}
+                          </em>
+                        )}
+                        {o.details.map((line) => (
+                          <small key={line} className="text-xs leading-snug text-ink-soft">
+                            {line}
+                          </small>
+                        ))}
                       </span>
                     </button>
                   </Form>

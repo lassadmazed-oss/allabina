@@ -1,6 +1,6 @@
 import { convertTax } from '@/lib/calc'
 import type { ConstructionMethod } from '@/lib/construction'
-import { wallsOf } from '@/lib/ds/build-way'
+import { wallsOf, wayBadge } from '@/lib/ds/build-way'
 import { formatQuantity } from '@/lib/format'
 import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, TOGGLES, WALLS, wilayaChoices, wilayaPlace } from '@/lib/hasiba'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -23,8 +23,11 @@ export type AnswerEdit =
   /** one of a list; `drop`: other fields of the address this answer replaces (the place replaces `gov`) */
   | { kind: 'choice'; name: string; options: AnswerOption[]; current: string; drop?: string[] }
   | { kind: 'number'; name: string; current: string; min: number; max: number; unit: string }
-  /** one card sets several fields together (the way: a method and its walls, lib/ds/build-way.ts) */
-  | { kind: 'pairs'; current: string; options: (AnswerOption & { set: [string, string][] })[] }
+  /**
+   * one card sets several fields together (the way: a method and its walls, lib/ds/build-way.ts), with all the
+   * simulator card's details: its badge, and its lines (the walls, the method, the time, the wall pieces…)
+   */
+  | { kind: 'pairs'; current: string; options: (AnswerOption & { set: [string, string][]; badge?: string; details: string[] })[] }
   /** the extras: each one on or off */
   | { kind: 'toggles'; options: { name: string; label: string; hint?: string; on: boolean }[] }
   /** a field of the send form itself (the governorate when the calculator did not ask for a place) */
@@ -121,16 +124,32 @@ export function sendAnswers({
   // sets the method and its walls together (each card its own form: the pair never splits)
   const way = c ? methods.filter((m) => wallsOf(m.code) !== null) : []
   if (c && way.length > 0) {
-    const wallsName = (code: string) => h.wallsOpts[wallsOf(code) ?? c.walls].name
-    const options = way.map((m) => ({
-      value: m.code,
-      label: `${nameOf(locale, m)} · ${wallsName(m.code)}`,
-      hint: (locale === 'fr' ? m.summary_fr : m.summary_ar) || undefined,
-      set: [
-        ['method', m.code],
-        [HASIBA_KEYS.walls, wallsOf(m.code) ?? c.walls],
-      ] as [string, string][],
-    }))
+    // each card says what the simulator's card says (manager 09/12/2026, the owner: «put all the details, don't strip
+    // the details»): the badge from the method's rate, the walls and their hint, the method's summary, its time note,
+    // the wall pieces for HIS area and, on brick, what brick adds — the simulator's own words (sim-steps)
+    const x = simStepsText(locale)
+    const params = run.hasiba?.params ?? null
+    const options = way.map((m) => {
+      const w = wallsOf(m.code) ?? c.walls
+      const per = params ? params.quantities[w] : 0
+      const extra = params && w === 'briques' ? params.go.briques : 0
+      return {
+        value: m.code,
+        label: `${nameOf(locale, m)} · ${h.wallsOpts[w].name}`,
+        badge: wayBadge(m, t.build) ?? undefined,
+        details: [
+          h.wallsOpts[w].hint,
+          (locale === 'fr' ? m.summary_fr : m.summary_ar) || '',
+          (locale === 'fr' ? m.time_note_fr : m.time_note_ar) || '',
+          per > 0 ? x.way.count.replace('{n}', formatQuantity(Math.round(run.input.area * per))).replace('{m}', formatQuantity(per)) : '',
+          extra > 0 ? x.way.extra.replace('{n}', formatQuantity(extra)) : '',
+        ].filter(Boolean),
+        set: [
+          ['method', m.code],
+          [HASIBA_KEYS.walls, w],
+        ] as [string, string][],
+      }
+    })
     const shown = run.method ?? way[0]
     lines.push({
       id: 'way',

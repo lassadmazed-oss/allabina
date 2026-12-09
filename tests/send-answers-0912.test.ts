@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { editNames, sendAnswers } from '@/components/espaces/client/send-answers'
-import { formatQuantity } from '@/lib/format'
+import { formatPercent, formatQuantity } from '@/lib/format'
 import { HASIBA_DEFAULTS, choicesFromRecord, choicesToQuery, computeHasiba, snapshotOf } from '@/lib/hasiba'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
@@ -88,6 +88,38 @@ describe('every answer on its own line, each with its own «بدّل»', () => {
     const sheet = read('components/espaces/client/SendAnswers.tsx')
     expect(sheet).toContain("if (edit.kind === 'pairs') {")
     expect(sheet).toContain('{o.set.map(([name, value]) => (')
+  })
+
+  it('each card says all the simulator card says: the badge, the walls’ hint, the method, its time, the wall pieces for his area', () => {
+    // the owner (via the manager, 09/12/2026): «put all the details, don't strip the details» — as in step 3 of /simulateur
+    const bloc = { ...method('bloc'), discount_rate: 7, summary_ar: 'جدران ببلوك خرساني معياري', time_note_ar: 'ورشة أقصر' } as ConstructionMethod
+    const a = sendAnswers({ ...ARGS, methods: [METHODS[0], bloc] })
+    const way = a.lines.find((l) => l.id === 'way')!
+    const edit = way.edit as Extract<NonNullable<typeof way.edit>, { kind: 'pairs' }>
+    const [trad, block] = edit.options
+    // the badge from the method's rate, in the simulator's words (lib/ds/build-way.ts wayBadge); the reference has none
+    expect(block.badge).toBe(`${ar.build.cheaper} ${formatPercent(7)} · ${ar.build.faster}`)
+    expect(trad.badge).toBeUndefined()
+    // the walls' hint, the method, its time, and the pieces for 160 m²
+    const per = HASIBA_DEFAULTS.quantities.blocs
+    expect(block.details).toEqual([
+      ar.hasiba.wallsOpts.blocs.hint,
+      'جدران ببلوك خرساني معياري',
+      'ورشة أقصر',
+      `قرابة ${formatQuantity(Math.round(160 * per))} كعبة للحيوط (${formatQuantity(per)} في المتر المربّع)`,
+    ])
+    expect(trad.details[0]).toBe(ar.hasiba.wallsOpts.briques.hint)
+    expect(trad.details).toContain(`قرابة ${formatQuantity(Math.round(160 * HASIBA_DEFAULTS.quantities.briques))} كعبة للحيوط (${formatQuantity(HASIBA_DEFAULTS.quantities.briques)} في المتر المربّع)`)
+    if (HASIBA_DEFAULTS.go.briques > 0) expect(trad.details.at(-1)).toBe(`الآجور يزيد ${formatQuantity(HASIBA_DEFAULTS.go.briques)} د.ت في المتر المربّع على الهيكل`)
+    // and in French, the same lines in its words
+    const f = sendAnswers({ ...ARGS, t: fr, locale: 'fr', methods: [METHODS[0], { ...bloc, summary_fr: 'Murs en blocs', time_note_fr: 'Chantier plus court' } as ConstructionMethod] })
+    const fEdit = f.lines.find((l) => l.id === 'way')!.edit as typeof edit
+    expect(fEdit.options[1].badge).toBe(`${fr.build.cheaper} ${formatPercent(7)} · ${fr.build.faster}`)
+    expect(fEdit.options[1].details).toContain('Chantier plus court')
+    // the sheet draws them
+    const sheet = read('components/espaces/client/SendAnswers.tsx')
+    expect(sheet).toContain('{o.badge}')
+    expect(sheet).toContain('{o.details.map((line) => (')
   })
 
   it('the extras he took are named; none taken says so', () => {
