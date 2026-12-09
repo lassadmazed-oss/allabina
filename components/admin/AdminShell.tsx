@@ -12,6 +12,8 @@ import { logoutAction } from '@/lib/actions/auth'
 import { shellVars, type Display } from '@/lib/display'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { BellData } from '@/lib/notification-queries'
+import { adminSearchText } from '@/lib/i18n/v4/admin-search'
+import AdminSearch from './AdminSearch'
 import { BottomDoors, MoreTiles, PathLine, PhonePages, RailDoors, TopTitle } from './AdminNav'
 import { MORE_SHEET, type AdminMenu } from './doors'
 import { Skel } from './kit/Skeleton'
@@ -38,6 +40,7 @@ export default function AdminShell({
   locale,
   t,
   userName,
+  userId,
   menu,
   role,
   bell,
@@ -48,6 +51,8 @@ export default function AdminShell({
   locale: Locale
   t: Dict
   userName: string
+  /** the search's «recent» list is kept per account on a shared computer */
+  userId: string
   menu: Promise<AdminMenu>
   role: Promise<string>
   bell: Promise<BellData> | null
@@ -59,6 +64,8 @@ export default function AdminShell({
   const d = t.display
   const displayWords = { button: d.button, title: d.title, text: d.text, smaller: d.smaller, larger: d.larger, side: d.side, sideHint: d.sideHint, page: d.page, pageNormal: d.pageNormal, pageWide: d.pageWide, pageFull: d.pageFull, reset: d.reset, close: v.close }
   const initial = [...(userName.trim() || '·')][0].toLocaleUpperCase(locale)
+  // the admin search (10/12/2026): a field in the desktop path row, an icon in the phone top bar
+  const sw = adminSearchText(locale)
 
   return (
     <div className="space-shell ak-shell" data-scale={String(display.scale)} style={shellVars(display) as React.CSSProperties}>
@@ -79,6 +86,7 @@ export default function AdminShell({
           <TopTitleSlot menu={menu} fallback={v.space} />
         </Suspense>
         <span className="ak-top-end">
+          <AdminSearch variant="sheet" locale={locale} w={sw} who={userId} />
           <Suspense fallback={null}>
             <BellSlot bell={bell} label={t.notify.title} />
           </Suspense>
@@ -125,9 +133,12 @@ export default function AdminShell({
 
       <main id="contenu" className="ak-main">
         <div className="ak-page">
-          <Suspense fallback={<div className="ak-path" />}>
-            <PathSlot menu={menu} back={v.back} label={v.pagesLabel} />
-          </Suspense>
+          <div className="ak-pathbar no-print">
+            <Suspense fallback={<div className="ak-path" />}>
+              <PathSlot menu={menu} back={v.back} label={v.pagesLabel} />
+            </Suspense>
+            <AdminSearch variant="bar" locale={locale} w={sw} who={userId} />
+          </div>
           <Suspense fallback={null}>
             <PhonePagesSlot menu={menu} label={v.pagesLabel} />
           </Suspense>

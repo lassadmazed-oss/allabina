@@ -320,6 +320,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // الوثائق الكبار (30/11/2026): عنوان رفع لـ«pending/» برك — العملية اللي تسجّل الوثيقة تفحص المطلب ولّا المشروع
       prepareLargeUploadAction: 'requireSession(locale)',
       openClientSpaceAction: 'requireSession(locale)',
+      // البحث في الإدارة (10/12/2026): قراءة برك؛ كلّ مجموعة تتقرا كان لمولى صلاحية صفحتها (SEARCH_RIGHT)
+      adminSearchAction: 'requireStaff(locale)',
       setRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       resetRolePermissionsAction: "requireStaff(locale, 'users.manage')",
       saveCompanyAction: 'requireSupplier(locale)',

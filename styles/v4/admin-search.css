@@ -1,0 +1,323 @@
+/* The admin search (components/admin/AdminSearch.tsx, owner 10/12/2026). Prefix `ak-gs-`. Desktop: a field at the end of
+   the path row, 36px like the row itself (no page gets taller); its results drop under it. Phone and tablet: an icon in
+   the top bar opens a full-width sheet. RTL first, logical properties only. */
+
+/* the path row holds the field: same height and gap as the row alone */
+.ak-pathbar {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .ak-pathbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+    margin-bottom: 10px;
+  }
+  .ak-pathbar > .ak-path {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+  }
+}
+
+.ak-gs {
+  position: relative;
+  min-width: 0;
+}
+.ak-gs--bar {
+  flex: none;
+  width: clamp(230px, 28vw, 340px);
+  margin-inline-start: auto;
+}
+
+.ak-gs-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding-inline: 12px 5px;
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  background: #fff;
+}
+.ak-gs-field:focus-within {
+  border-color: var(--ak-ink);
+  box-shadow: 0 0 0 3px rgb(246 195 36 / 0.35);
+}
+.ak-gs-mag {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--ak-faint);
+}
+.ak-gs-in {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--ak-ink);
+  outline: none;
+}
+.ak-gs-in::placeholder {
+  color: var(--ak-faint);
+}
+.ak-gs-in::-webkit-search-cancel-button {
+  display: none;
+  -webkit-appearance: none;
+}
+.ak-gs-kbd {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--ak-line);
+  border-radius: 7px;
+  background: var(--ak-paper);
+  font: 600 0.68rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ak-faint);
+  direction: ltr;
+}
+.ak-gs-x {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ak-paper);
+  color: var(--ak-muted);
+  cursor: pointer;
+}
+.ak-gs-x:hover {
+  color: var(--ak-ink);
+}
+.ak-gs-spin {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--ak-line);
+  border-top-color: var(--ak-ink);
+  border-radius: 999px;
+  animation: ak-gs-spin 0.7s linear infinite;
+}
+@keyframes ak-gs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak-gs-spin {
+    animation: none;
+  }
+}
+
+/* the results */
+.ak-gs--bar .ak-gs-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 60;
+  width: min(620px, calc(100vw - 48px));
+  max-height: min(72vh, 640px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--ak-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 48px -18px rgb(20 23 26 / 0.38);
+}
+.ak-gs-groups.is-busy {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+.ak-gs-group + .ak-gs-group {
+  border-top: 1px solid var(--ak-line);
+}
+.ak-gs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 14px 3px;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ak-faint);
+}
+.ak-gs-link {
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.76rem;
+  color: var(--ak-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--ak-yellow);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.ak-gs-list {
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+.ak-gs-hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  color: inherit;
+  text-decoration: none;
+}
+.ak-gs-row[aria-selected='true'] > .ak-gs-hit {
+  background: #fbf3da;
+  box-shadow: inset 0 0 0 1px rgb(246 195 36 / 0.7);
+}
+.ak-gs-ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--ak-paper);
+  color: var(--ak-ink);
+}
+.ak-gs-main {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.ak-gs-l1 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.ak-gs-code {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ak-muted);
+}
+.ak-gs-title,
+.ak-gs-sub {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ak-gs-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.ak-gs-sub {
+  font-size: 0.76rem;
+  color: var(--ak-muted);
+}
+.ak-gs-pill {
+  flex: none;
+}
+.ak-gs-note {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 0.86rem;
+  color: var(--ak-muted);
+}
+.ak-gs-note p {
+  margin: 0;
+}
+.ak-gs-none {
+  margin-bottom: 4px !important;
+  font-weight: 600;
+  color: var(--ak-ink);
+}
+.ak-gs-note--bad {
+  color: var(--ak-bad);
+}
+.ak-gs-keys {
+  margin: 0;
+  padding: 6px 14px;
+  border-top: 1px solid var(--ak-line);
+  font-size: 0.72rem;
+  color: var(--ak-faint);
+}
+
+/* phone and tablet: the icon in the top bar, and the sheet it opens */
+.ak-gs-sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ak-paper);
+  color: var(--ak-ink);
+}
+.ak-gs-sheet::backdrop {
+  background: rgb(20 23 26 / 0.45);
+}
+.ak-gs--sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-top: env(safe-area-inset-top);
+}
+.ak-gs--sheet .ak-gs-field {
+  flex: none;
+  height: 48px;
+  margin: 10px 10px 4px;
+  padding-inline: 14px 5px;
+}
+.ak-gs--sheet .ak-gs-in {
+  font-size: 1rem;
+}
+.ak-gs-close {
+  flex: none;
+  height: 38px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ak-ink);
+  color: #fff;
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.ak-gs--sheet .ak-gs-panel {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+.ak-gs--sheet .ak-gs-group {
+  margin: 8px 10px 0;
+  border: 1px solid var(--ak-line);
+  border-radius: 16px;
+  background: #fff;
+}
+.ak-gs--sheet .ak-gs-group + .ak-gs-group {
+  border-top: 1px solid var(--ak-line);
+}
+.ak-gs--sheet .ak-gs-hit {
+  min-height: 52px;
+}
+
+@media print {
+  .ak-pathbar,
+  .ak-gs,
+  .ak-gs-open {
+    display: none !important;
+  }
+}

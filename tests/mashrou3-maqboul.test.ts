@@ -55,7 +55,7 @@ describe('حالة المشروع «مقبول»', () => {
     expect(isProjectStatus('accepted')).toBe(true)
     expect(ar.projects.status.accepted).toBe('مقبول')
     expect(fr.projects.status.accepted).toBe('Accepté')
-    expect(read('components/status.tsx')).toContain("accepted: 'gold'")
+    expect(read('lib/status-tones.ts')).toContain("accepted: 'gold'") // the tones moved there with the admin search (10/12/2026)
   })
 
   it('العدّادات تحسب «مقبول» مع المشاريع المفتوحة', () => {

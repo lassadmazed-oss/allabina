@@ -45,7 +45,7 @@ export default async function AdminLayout({
   )
 
   return (
-    <AdminShell locale={locale} t={t} userName={session.fullName} menu={menu} role={role} bell={bell} spaces={spaces} display={cleanDisplay(session.displayPrefs)}>
+    <AdminShell locale={locale} t={t} userName={session.fullName} userId={session.userId} menu={menu} role={role} bell={bell} spaces={spaces} display={cleanDisplay(session.displayPrefs)}>
       {children}
     </AdminShell>
   )

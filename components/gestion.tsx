@@ -1,5 +1,5 @@
 import AmountWords from '@/components/AmountWords'
-import { Empty, Field, Pill, btnGhost, tdCls, type Tone } from '@/components/ui'
+import { Empty, Field, Pill, btnGhost, tdCls } from '@/components/ui'
 import { uploadProjectDocumentAction } from '@/lib/actions/expenses'
 import { DOCUMENT_KINDS, type BudgetStatus } from '@/lib/budget'
 import LargeFileInput from '@/components/LargeFileInput'
@@ -7,11 +7,10 @@ import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import type { ProjectDoc } from '@/lib/gestion'
 import type { Dict, Locale } from '@/lib/i18n'
+import { ORDER_TONE, REQUEST_TONE } from '@/lib/status-tones'
 
 /** قطع المرحلة 3 المشتركة: الحالات، جدول الميزانية، الوثائق */
 
-const REQUEST_TONE: Record<string, Tone> = { draft: 'gray', submitted: 'amber', validated: 'green', refused: 'red', ordered: 'blue', cancelled: 'gray' }
-const ORDER_TONE: Record<string, Tone> = { draft: 'gray', sent: 'blue', partially_received: 'amber', received: 'green', cancelled: 'gray' }
 
 export function RequestStatusPill({ status, t }: { status: string; t: Dict }) {
   return <Pill tone={REQUEST_TONE[status] ?? 'gray'}>{(t.purchases.requestStatus as Record<string, string>)[status] ?? status}</Pill>
