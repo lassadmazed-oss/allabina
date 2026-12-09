@@ -135,7 +135,9 @@ export async function loadVersion(versionId: string): Promise<LoadedVersion | nu
   if (!versionData) return null
   const estimate = versionData.cost_estimates as unknown as LoadedVersion['estimate']
 
-  const [{ data: projectData }, { data: itemData }, lots, { data: siblingData }] = await Promise.all([
+  // السرعة (09/12/2026، تقرير السرعة #7): موادّ الأسطر تتقرا مع الأسطر، بالإصدار (estimate_items!inner) — كانت جولة
+  // بعدها بمعرّفات الأسطر. نفس الأعمدة ونفس الترتيب؛ الربط يتنحّى من السطر قبل ما يمشي للصفحة
+  const [{ data: projectData }, { data: itemData }, lots, { data: siblingData }, { data: materialData }] = await Promise.all([
     sb()
       .from('projects')
       .select(
@@ -155,20 +157,17 @@ export async function loadVersion(versionId: string): Promise<LoadedVersion | nu
       .select('id, version_no, status, total, created_at')
       .eq('estimate_id', estimate.id)
       .order('version_no', { ascending: false }),
+    sb()
+      .from('estimate_item_materials')
+      .select('id, item_id, material_id, label, article_id, unit_code, quantity, waste_rate, unit_price, price_origin, materials(ref, name_ar, name_fr), estimate_items!inner(version_id)')
+      .eq('estimate_items.version_id', versionId)
+      .order('sort')
+      .order('created_at'),
   ])
   if (!projectData) return null
 
   const rawItems = (itemData ?? []) as Record<string, unknown>[]
-  const ids = rawItems.map((i) => i.id as string)
-  const { data: materialData } = ids.length
-    ? await sb()
-        .from('estimate_item_materials')
-        .select('id, item_id, material_id, label, article_id, unit_code, quantity, waste_rate, unit_price, price_origin, materials(ref, name_ar, name_fr)')
-        .in('item_id', ids)
-        .order('sort')
-        .order('created_at')
-    : { data: [] }
-  const materials = ((materialData ?? []) as unknown as MaterialRow[]).map((m) => ({
+  const materials = ((materialData ?? []) as unknown as (MaterialRow & { estimate_items?: unknown })[]).map(({ estimate_items: _join, ...m }) => ({
     ...m,
     quantity: num(m.quantity),
     waste_rate: num(m.waste_rate),
