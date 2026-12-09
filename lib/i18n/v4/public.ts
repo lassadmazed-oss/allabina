@@ -97,6 +97,23 @@ export const v4publicAr = {
     bannerCta: 'اعرض شركتك',
     bannerNote: 'في زوز خطوات، والفريق يثبّتها ويحلّها.',
   },
+  // صفحة «شركاؤنا» (/partenaires، صاحب المشروع 09/12/2026: «separate the partners… some of the work of our partners»)
+  partnersPage: {
+    familiesLabel: 'عائلات الشركاء',
+    families: { architectes: 'المعماريين', materiaux: 'موادّ وتشطيب', ateliers: 'صنايعية وورشات', financement: 'تمويل' },
+    familyLines: {
+      architectes: 'يرسمو دارك ويتبعو الحضيرة معاك.',
+      materiaux: 'موادّ البني والتشطيب، بأسوامها في الكتالوج.',
+      ateliers: 'يصنعو ويركّبو عندك: نجارة، ألومنيوم، بلّار، كوجينات، جنان…',
+      financement: 'قروض باش تبني ولّا تشري.',
+    },
+    sort: 'فرز',
+    sortHint: 'فرز بالصنف والولاية، والخريطة',
+    work: 'من خدمة شركائنا',
+    workLine: 'تصاور حقيقية من تصاميمهم، ورشاتهم وقطعهم. اضغط على تصويرة تمشي لصفحة الشريك.',
+    seeAll: 'شوف الـ{n} الكلّ',
+    example: 'مثال',
+  },
   // «احسب داري» (أمر F، 07/12): الحاسبة في شاشة وحدة، التقدير، وورقة «ابعثلنا» بلا كلمة سرّ
   calc: {
     homeCta: 'احسب داري',
@@ -233,6 +250,22 @@ export const v4publicFr: typeof v4publicAr = {
     bannerPoints: ['Une page à votre nom', 'Vos réalisations en photos', 'Des clients qui vous sollicitent'],
     bannerCta: 'Présenter mon entreprise',
     bannerNote: 'En deux étapes ; l’équipe vérifie et active votre page.',
+  },
+  partnersPage: {
+    familiesLabel: 'Familles de partenaires',
+    families: { architectes: 'Architectes', materiaux: 'Matériaux et finitions', ateliers: 'Artisans et ateliers', financement: 'Financement' },
+    familyLines: {
+      architectes: 'Ils dessinent votre maison et suivent le chantier avec vous.',
+      materiaux: 'Matériaux de construction et de finition, avec leurs prix au catalogue.',
+      ateliers: 'Ils fabriquent et posent chez vous : menuiserie, aluminium, vitrerie, cuisines, jardins…',
+      financement: 'Des prêts pour construire ou acheter.',
+    },
+    sort: 'Filtrer',
+    sortHint: 'Filtrer par métier et gouvernorat, et la carte',
+    work: 'Le travail de nos partenaires',
+    workLine: 'De vraies photos de leurs plans, ateliers et produits. Touchez une photo pour ouvrir la page du partenaire.',
+    seeAll: 'Voir les {n}',
+    example: 'exemple',
   },
   calc: {
     homeCta: 'Calculer ma maison',

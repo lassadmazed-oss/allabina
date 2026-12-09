@@ -255,6 +255,29 @@ export async function getPartnerBranches(supplierId: string): Promise<PartnerBra
   return (data ?? []) as PartnerBranch[]
 }
 
+/**
+ * أوّل صور كلّ شريك (غير الشعار وصور القطع والمشاريع)، بنفس ترتيب صفحتو — «من خدمة شركائنا» في /partenaires
+ * (09/12/2026): البطاقة تاخذ الأولى، والشريط ياخذ صورة أخرى كي تكون. `per`: كم صورة لكلّ شريك على الأكثر.
+ */
+export async function getGalleryHeads(supplierIds: readonly string[], per = 2): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>()
+  if (supplierIds.length === 0) return out
+  const { data } = await sb()
+    .from('partner_media')
+    .select('id, supplier_id')
+    .in('supplier_id', [...supplierIds])
+    .is('article_id', null)
+    .is('project_id', null)
+    .eq('is_logo', false)
+    .order('sort')
+    .order('created_at')
+  for (const m of (data ?? []) as { id: string; supplier_id: string }[]) {
+    const list = out.get(m.supplier_id) ?? []
+    if (list.length < per) out.set(m.supplier_id, [...list, m.id])
+  }
+  return out
+}
+
 /** صور الشريك (غير صور القطع والمشاريع). `limit`: ما يسمح به باكه — الزائد محفوظ ولا يُعرض */
 export async function getPartnerMedia(supplierId: string, limit?: number): Promise<PartnerMedia[]> {
   let query = sb().from('partner_media').select('id, caption, sort').eq('supplier_id', supplierId).is('article_id', null).is('project_id', null).eq('is_logo', false).order('sort').order('created_at')

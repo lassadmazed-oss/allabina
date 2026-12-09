@@ -30,6 +30,54 @@ export function groupOf(trade: Trade): PartnerGroup {
 }
 
 /**
+ * «شركاؤنا» (/partenaires، صاحب المشروع 09/12/2026: «separate the partners: the architects, the …, different sections»):
+ * أربع عائلات، كلّ وحدة قسم في الصفحة. فوق المجموعات (groupOf) برك: المعماريين والتمويل كيما هوما، والمزوّدين يتقسمو
+ * «موادّ وتشطيب» (اللي يبيع الموادّ والقطع) و«صنايعية وورشات» (اللي يصنع ولّا يركّب عندك). الفرز والخريطة
+ * (/partenaires/filtre) يقعدو بالمجموعات كيف قبل.
+ */
+export const PARTNER_FAMILIES = ['architectes', 'materiaux', 'ateliers', 'financement'] as const
+export type PartnerFamily = (typeof PARTNER_FAMILIES)[number]
+
+/** اللي يصنع ولّا يركّب في الحضيرة (ورشة، صنايعي، مركّب) — الباقي من المزوّدين «موادّ وتشطيب» */
+const WORKSHOP_TRADES: ReadonlySet<Trade> = new Set<Trade>([
+  'menuiserie',
+  'aluminium',
+  'pvc',
+  'vitrerie',
+  'fer',
+  'portails',
+  'gardecorps',
+  'blindees',
+  'volets',
+  'clotures',
+  'dressing',
+  'cuisine',
+  'jardin',
+  'piscine',
+  'etancheite',
+  'electricite',
+  'climatisation',
+  'chauffage',
+  'tuyauterie',
+  'assainissement',
+  'ventilation',
+  'solaire',
+  'securite',
+  'domotique',
+  'ascenseur',
+  'incendie',
+  'fauxplafond',
+  'couverture',
+])
+
+export function familyOf(trade: Trade): PartnerFamily {
+  const group = groupOf(trade)
+  if (group === 'architectes') return 'architectes'
+  if (group === 'banques') return 'financement'
+  return WORKSHOP_TRADES.has(trade) ? 'ateliers' : 'materiaux'
+}
+
+/**
  * صنف الشريك ← أصناف الكاتالوج اللي في مراحل «لبنة بلبنة» (stage.cats). الربط الواضح برك: صنف ما عندوش مرحلة
  * بأصنافها (الحديد، الإسمنت…) ما يتربطش — ما نخترعوش.
  */

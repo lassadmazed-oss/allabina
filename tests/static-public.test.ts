@@ -98,7 +98,8 @@ describe('الصفحات العمومية المخبّية', () => {
       expect(view, page).toContain('<PublicHeader locale={locale} t={t} session={session} ')
       // المخبّية: بلا فرز وبلا جلسة (الرأس في المتصفّح)
       const cached = read(`${dir}/page.tsx`)
-      expect(cached, page).toContain('sp={{}} />')
+      // «/partenaires» بلا فرز = «شركاؤنا» بالعائلات (صاحب المشروع 09/12/2026)؛ الدليل في التوأمين برك
+      expect(cached, page).toContain(page === 'partenaires' ? '<FamiliesView locale={toLocale((await params).locale)} />' : 'sp={{}} />')
       expect(cached, page).not.toContain('session=')
       // التوأم: بالفرز والجلسة، كيف قبل، والبحث يعرفو بالمسار الأصلي
       const twin = read(`${dir}/filtre/page.tsx`)

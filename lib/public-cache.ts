@@ -7,7 +7,7 @@ import type { PartnerMeta } from '@/lib/catalogue'
 import { getCatalogue, getCatalogueArticle, getCatalogueCounts, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
 import { getConstructionMethods, getMethodDetail } from '@/lib/construction-queries'
 import { getDesignCounts, getModelSettings, getPublishedModel, getPublishedModels, getPublishedModelsOf } from '@/lib/model-queries'
-import { getBanners, getBranchZones, getDirectory, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
+import { getBanners, getBranchZones, getDirectory, getGalleryHeads, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
@@ -114,6 +114,12 @@ export async function publicCatalogueCounts(ids: readonly string[]): Promise<Map
 const designRows = kept('design-counts', async (ids: string[]) => [...(await getDesignCounts(ids)).entries()])
 export async function publicDesignCounts(ids: readonly string[]): Promise<Map<string, { count: number; cover: string | null }>> {
   return new Map(await designRows([...ids].sort()))
+}
+
+// «من خدمة شركائنا» في /partenaires (09/12/2026): أوّل زوز صور لكلّ شريك — نفس الحفظ
+const galleryRows = kept('gallery-heads', async (ids: string[]) => [...(await getGalleryHeads(ids)).entries()])
+export async function publicGalleryHeads(ids: readonly string[]): Promise<Map<string, string[]>> {
+  return new Map(await galleryRows([...ids].sort()))
 }
 
 // صفحات التفصيل العمومية (الدفعة الرابعة، 25/11/2026): طريقة، نموذج، شريك، قصّة، قطعة — كانت 300 حتّى 560 ms على

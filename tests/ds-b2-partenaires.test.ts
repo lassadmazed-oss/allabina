@@ -39,7 +39,8 @@ describe('«شركاء اللَّبنة» كيما التصميم', () => {
   it('صفحة مخبّية: بلا جلسة ولا كوكيز ولا عنوان في الخادم؛ الفروز المخبّية والبحث بالكلام كيف قبل', () => {
     const page = read('app/[locale]/partenaires/page.tsx')
     expect(page).toContain('export const revalidate = 300')
-    expect(page).toContain('<PartnersView locale={toLocale((await params).locale)} sp={{}} />')
+    // بلا فرز: «شركاؤنا» بالعائلات (صاحب المشروع 09/12/2026، tests/partenaires-familles.test.ts)؛ الدليل في توائمها
+    expect(page).toContain('<FamiliesView locale={toLocale((await params).locale)} />')
     for (const src of [page, VIEW, DIR]) expect(src).not.toMatch(/getSession|next\/headers|cookies\(\)/)
     const f = read('app/[locale]/partenaires/f/[key]/page.tsx')
     expect(f).toContain('export function generateStaticParams()')
