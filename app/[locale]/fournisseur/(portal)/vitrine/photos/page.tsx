@@ -5,7 +5,7 @@ import StepHead from '@/components/partenaire/StepHead'
 import { StickySave } from '@/components/partenaire/PartnerParts'
 import { Banner, Flash, Pill, btnPrimary, btnSmall } from '@/components/ui'
 import { stayEspaceAction } from '@/lib/actions/esp-partenaire'
-import { removePartnerPhotoAction, saveBannerSloganAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
+import { removePartnerPhotoAction, saveBannerSloganAction, setCoverPhotoAction, uploadPartnerPhotoAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { requireSupplier } from '@/lib/auth'
 import { afterPageHref, stepsDone } from '@/lib/esp-partenaire'
@@ -85,6 +85,14 @@ export default async function PartnerPageStepThree({ params, searchParams }: { p
               {/* eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة */}
               <img {...fileImage(`/api/files/partner/${m.id}`, 'card', gridSizes({ base: 2, sm: 3, lg: 4 }))} alt={m.caption ?? ''} loading="lazy" className="aspect-square w-full object-cover" />
               {index === 0 && <span className="safhati-cover">{k.photos.cover}</span>}
+              {/* any photo can be the banner, in one tap, as on «Ma page» (manager 09/12/2026); it stays on this screen */}
+              {index > 0 && index < allowed && (
+                <StayForm name="cover_set" stay={stayEspaceAction} action={setCoverPhotoAction} className="cs-make-cover is-start">
+                  <input type="hidden" name="locale" value={locale} />
+                  <input type="hidden" name="media_id" value={m.id} />
+                  <button type="submit">{t.v4espaces.page.makeCover}</button>
+                </StayForm>
+              )}
               <StayForm name="photo_remove" stay={stayEspaceAction} action={removePartnerPhotoAction} className="safhati-photo-x">
                 <input type="hidden" name="locale" value={locale} />
                 <input type="hidden" name="media_id" value={m.id} />

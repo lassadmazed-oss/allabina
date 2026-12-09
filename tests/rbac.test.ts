@@ -349,6 +349,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       savePartnerProfileAction: 'requireSupplier(locale)',
       uploadPartnerPhotoAction: 'requireSupplier(locale)',
       removePartnerPhotoAction: 'requireSupplier(locale)',
+      addCoverPhotoAction: 'requireSupplier(locale)',
+      setCoverPhotoAction: 'requireSupplier(locale)',
       addPartnerBranchAction: 'requireSupplier(locale)',
       removePartnerBranchAction: 'requireSupplier(locale)',
       requestPackAction: 'requireSupplier(locale)',

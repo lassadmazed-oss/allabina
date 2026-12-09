@@ -32,6 +32,7 @@ import {
   removePartnerLogoAction,
   removePartnerPhotoAction,
   saveBannerSloganAction,
+  setCoverPhotoAction,
   uploadPartnerLogoAction,
   uploadPartnerPhotoAction,
 } from '@/lib/actions/partners'
@@ -386,6 +387,7 @@ const STAY: Record<string, (form: FormData) => Promise<void>> = {
   logo_remove: removePartnerLogoAction,
   photo: uploadPartnerPhotoAction,
   photo_remove: removePartnerPhotoAction,
+  cover_set: setCoverPhotoAction,
   branch: addPartnerBranchAction,
   branch_remove: removePartnerBranchAction,
   slogan: saveBannerSloganAction,

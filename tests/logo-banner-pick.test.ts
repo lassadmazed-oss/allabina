@@ -7,7 +7,8 @@ import { fr } from '@/lib/i18n/fr'
 // shows», one way for every partner kind; and the invoices on a phone as rows that fit 375 px
 const read = (file: string) => readFileSync(file, 'utf8')
 const PAGE = read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')
-const ACTIONS = read('app/[locale]/fournisseur/_lib/actions.ts')
+// beside the other photo actions, so the photo step page's StayForm can run them too
+const ACTIONS = read('lib/actions/partners.ts')
 const PICK = read('components/espaces/partner/MediaPick.tsx')
 const CSS = read('styles/v4/company-space.css')
 const bodyOf = (source: string, name: string) => {
@@ -54,6 +55,18 @@ describe('«Ma page»: the logo and the banner are their own buttons', () => {
     expect(bodyOf(ACTIONS, 'setCoverPhotoAction')).toContain('if (!photos.some((x) => x.id === id))')
     // work photos only: not an article's, not a portfolio project's, not the logo
     expect(ACTIONS).toContain(".is('article_id', null).is('project_id', null).eq('is_logo', false)")
+  })
+
+  it('the photo step page: «Mettre en couverture» too, through the space’s StayForm (it stays on the screen)', () => {
+    const photos = read('app/[locale]/fournisseur/(portal)/vitrine/photos/page.tsx')
+    expect(photos).toContain('<StayForm name="cover_set" stay={stayEspaceAction} action={setCoverPhotoAction} className="cs-make-cover is-start">')
+    expect(photos).toContain('{index > 0 && index < allowed && (')
+    expect(read('lib/actions/esp-partenaire.ts')).toContain('\n  cover_set: setCoverPhotoAction,\n')
+    // a phone tile is ~150px: the button sits at the foot, the tile's width, clear of «remove» in the top corner
+    expect(CSS).toContain('.es-company .cs-make-cover.is-start {\n  top: auto;\n  bottom: 6px;\n  inset-inline: 6px;\n}')
+    // no `back`: the action comes back to «Ma page», which the StayForm keeps on this screen with its message
+    expect(bodyOf(ACTIONS, 'setCoverPhotoAction')).toContain('const page = spaceBack(form, locale)')
+    expect(ACTIONS).toContain("return back.startsWith(`${base}/`) ? back : `${base}/vitrine`")
   })
 
   it('the photo count: a portfolio project photo does not take a work photo place', () => {

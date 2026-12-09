@@ -197,67 +197,6 @@ export async function addWorkPhotosAction(form: FormData): Promise<void> {
 }
 
 /** the work photos (the page's gallery: not an item's, not a project's, not the logo), first one first */
-async function workPhotos(supplierId: string): Promise<{ id: string; sort: number; storage_path: string }[]> {
-  const { data } = await sb().from('partner_media').select('id, sort, storage_path').eq('supplier_id', supplierId).is('article_id', null).is('project_id', null).eq('is_logo', false).order('sort').order('created_at')
-  return (data ?? []) as { id: string; sort: number; storage_path: string }[]
-}
-
-/**
- * The banner (owner, 09/12/2026: «tap the logo or banner → pick a photo → see it → save»): the public page's banner is
- * the first work photo. A new one goes first; at the pack's photo count it replaces the current first one (the
- * picker says so before saving). Every partner kind, the same way.
- */
-export async function addCoverPhotoAction(form: FormData): Promise<void> {
-  const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
-  const page = backOf(form, locale)
-  const at = (url: string) => `${url}#page-card`
-
-  const [pack, photos, settings] = await Promise.all([getRunningPack(session.supplierId), workPhotos(session.supplierId), getPackSettings()])
-  const allowed = photoAllowance(pack, settings.free_photos)
-  if (allowed <= 0) redirect(at(withFlash(page, 'err', 'photo_limit')))
-  // at the count: the new banner takes the old one's place; below it, the old one stays in the gallery
-  const replaced = photos.length >= allowed ? (photos[0] ?? null) : null
-
-  const stored = await storeUpload('partner', fileOf(form, 'cover'))
-  if (!stored.ok) redirect(at(withFlash(page, 'err', stored.error)))
-  const first = photos.length > 0 ? Math.min(...photos.map((x) => Number(x.sort) || 0)) : 0
-  const { error } = await sb()
-    .from('partner_media')
-    .insert({ supplier_id: session.supplierId, storage_path: stored.file.path, mime: stored.file.mime, size_bytes: stored.file.size, is_logo: false, sort: first - 1 })
-  if (error) {
-    await removeStored('partner', stored.file.path)
-    redirect(at(withFlash(page, 'err', 'generic')))
-  }
-  if (replaced) {
-    await sb().from('partner_media').delete().eq('id', replaced.id).eq('supplier_id', session.supplierId)
-    await removeStored('partner', replaced.storage_path)
-  }
-  await audit(session, 'partner.cover', 'supplier', session.supplierId, { after: { replaced: !!replaced } })
-  revalidatePublic(page)
-  redirect(at(withFlash(page, 'ok', 'cover_saved')))
-}
-
-/** «Mettre en couverture»: one of the work photos becomes the banner (it goes first; the others keep their order) */
-export async function setCoverPhotoAction(form: FormData): Promise<void> {
-  const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
-  const page = backOf(form, locale)
-  const at = (url: string) => `${url}#page-card`
-  const id = str(form, 'media_id')
-  if (!isUuid(id)) redirect(at(withFlash(page, 'err', 'not_found')))
-
-  // his own photo: the id is matched with the session's company in the same read
-  const photos = await workPhotos(session.supplierId)
-  if (!photos.some((x) => x.id === id)) redirect(at(withFlash(page, 'err', 'not_found')))
-  const first = Math.min(...photos.map((x) => Number(x.sort) || 0))
-  const { error } = await sb().from('partner_media').update({ sort: first - 1 }).eq('id', id).eq('supplier_id', session.supplierId)
-  if (error) redirect(at(withFlash(page, 'err', 'generic')))
-  await audit(session, 'partner.cover', 'supplier', session.supplierId, { after: { media: id } })
-  revalidatePublic(page)
-  redirect(at(withFlash(page, 'ok', 'cover_saved')))
-}
-
 /** A work photo's words, changed later (the tag of «my photos») */
 export async function captionPhotoAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))

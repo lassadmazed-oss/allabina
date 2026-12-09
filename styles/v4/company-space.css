@@ -511,6 +511,26 @@
 .es-company .cs-make-cover button:hover {
   background: var(--yellow);
 }
+/* the photo step page: «remove» holds the top corner, so «make it the banner» sits at the foot, the tile's width
+   (a phone tile is ~150px: the French words need it), over a caption when there is one */
+.es-company .cs-make-cover.is-start {
+  top: auto;
+  bottom: 6px;
+  inset-inline: 6px;
+}
+.es-company .cs-make-cover.is-start button {
+  max-width: 100%;
+  padding-block: 6px;
+  line-height: 1.2;
+  text-align: start;
+}
+.es-company .safhati-photo:has(.safhati-photo-cap) .cs-make-cover.is-start {
+  bottom: 30px;
+}
+/* a photo tile keeps its photo's height (the «add» tile beside it, with its words field, is taller) */
+.es-company #my-photos > .safhati-photo {
+  align-self: start;
+}
 
 /* the invoices on a phone or a tablet (manager 09/12/2026, the owner: «it scrolls sideways, the amount in words is 5
    lines tall»): one row each, ref + pack + amount + state + «Imprimer», no words (they are on the invoice). The full

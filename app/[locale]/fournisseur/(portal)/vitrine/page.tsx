@@ -10,7 +10,7 @@ import { DoorHead, Empty, Flash, Money, Pill, Row } from '@/components/espaces/k
 import MediaPick from '@/components/espaces/partner/MediaPick'
 import PageTabs from '@/components/espaces/partner/PageTabs'
 import { publishPartnerPageAction, savePartnerPageAction } from '@/lib/actions/partner-page'
-import { addPartnerBranchAction, removePartnerBranchAction, removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, uploadPartnerLogoAction } from '@/lib/actions/partners'
+import { addCoverPhotoAction, addPartnerBranchAction, removePartnerBranchAction, removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, setCoverPhotoAction, uploadPartnerLogoAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { requireSupplier } from '@/lib/auth'
 import { getMyArticles } from '@/lib/choice-queries'
@@ -26,7 +26,7 @@ import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isPeriod, isSupplierCat
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
-import { addCoverPhotoAction, addWorkPhotosAction, setCoverPhotoAction } from '../../_lib/actions'
+import { addWorkPhotosAction } from '../../_lib/actions'
 import { PHOTOS_AT_ONCE } from '../../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
