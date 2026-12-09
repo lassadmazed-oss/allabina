@@ -66,6 +66,12 @@ export default function DocumentsView({ locale, t, groups, top }: DocumentsViewP
             <em className={`cx-state is-${a.status}`}>{d.state[a.status]}</em>
             {kinds[a.kind] ?? a.kind}
           </small>
+          {/* refused: the team's reason in one line, on the row itself (journey 09/12/2026), not only in its sheet */}
+          {a.status === 'refused' && a.reviewNote && (
+            <small className="cx-drow-why" dir="auto">
+              {d.why}: {a.reviewNote}
+            </small>
+          )}
         </span>
         {open && (
           <SheetOpen target={askSheet(a.id)} className="cx-send" label={`${a.status === 'refused' ? d.sendAgain : d.send} · ${a.title}`}>

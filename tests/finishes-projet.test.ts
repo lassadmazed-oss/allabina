@@ -152,13 +152,14 @@ describe('the entries', () => {
     expect(REQUEST).toContain('<Link href={`/${locale}/citoyen/demandes/${id}`} className="es-btn es-btn-line es-btn-sm" id="rq-finishes-no">')
     // more than one project: the sheet first; one: straight to its cart
     expect(REQUEST).toContain('{finishReqs.length > 1 ? (')
-    expect(ar.v4espaces.cx.fin.askTitle).toBe('تحب تختار التشطيبات متاع دارك؟')
+    // the client's journey (09/12/2026): a shop or a building asks it too — «مشروعك», never «دارك»
+    expect(ar.v4espaces.cx.fin.askTitle).toBe('تحب تختار التشطيبات متاع مشروعك؟')
   })
 
   it('each card of «مشروعي», and the tab’s line «N قطعة · X د.ت»', () => {
     expect(read('components/espaces/client/ProjectsHome.tsx')).toContain('{finishesOpen(c) && <FinishesEntry locale={locale} t={t} base={base} card={c} set={p.choices.get(c.id) ?? null} />}')
     expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('fill(x.hints.choices, { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) })')
-    expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار موادّ دارك')
+    expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار التشطيبات')
     expect(Object.keys(fr.v4espaces.cx.fin).sort()).toEqual(Object.keys(ar.v4espaces.cx.fin).sort())
   })
 

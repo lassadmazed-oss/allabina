@@ -6,7 +6,9 @@ import { ClientOfferPill } from '@/components/status'
 import { Flash } from '@/components/ui'
 import ProjectPicker from '@/components/client/ProjectPicker'
 import { Ai, type AiName } from '@/components/espaces/Ai'
-import { StepLine } from '@/components/espaces/client/ProjectsHome'
+import { JourneyLine, journeyStates, journeyTone, journeyWords, statusWord } from '@/components/espaces/client/ProjectsHome'
+import { getProjectCards } from '@/components/espaces/client/projects'
+import { wantedStartLabel } from '@/components/admin/requests/wanted'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { uploadMyDocumentAction } from '@/lib/actions/citizen-portal'
 import { myRequestChoices } from '@/lib/board-queries'
@@ -26,7 +28,6 @@ import { partnerSlug } from '@/lib/partners'
 import { isUuid, todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
-import { getFinishingLevels } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
@@ -37,29 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 type Doc = { id: string; kind: string; title: string; mime: string; size_bytes: number; created_at: string }
 
-/** موضع كلّ حالة على مسار المطلب (ستّ محطّات) */
-const STEP_OF: Record<string, number> = {
-  new: 0,
-  under_study: 1,
-  missing_documents: 1,
-  pending_decision: 2,
-  accepted_conditional: 3,
-  refused: 3,
-  in_progress: 4,
-  completed: 5,
-}
 
-/** the state chip of «وثائقي»: red = waits for me, yellow = at the team, green = going on */
-const STATE_TONE: Record<string, string> = {
-  new: 'is-sent',
-  under_study: 'is-sent',
-  pending_decision: 'is-sent',
-  missing_documents: 'is-open',
-  refused: 'is-refused',
-  accepted_conditional: 'is-accepted',
-  in_progress: 'is-accepted',
-  completed: 'is-accepted',
-}
 
 /**
  * «Suivi du dossier» (§2.1 · §9): أين وصل مطلبي، ماذا يُنتظر منّي، وثائقي.
@@ -97,11 +76,10 @@ export default async function MyRequestPage({
   if (!request) notFound()
 
   // المطلب مطلبُه (فُحص أعلاه): الباقي، وعروض الأشغال معاه، في رحلة وحدة (السرعة، 25/11/2026)
-  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers, siteSummary, { count: askedCount }, choicesBy, finishReqs] = await Promise.all([
+  const [{ data: historyData }, { data: documentData }, governorates, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers, siteSummary, { count: askedCount }, choicesBy, finishReqs, cards] = await Promise.all([
     sb().from('application_history').select('id, kind, from_status, to_status, note, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     getGovernorates(),
-    getFinishingLevels(),
     request.simulation_id
       ? sb().from('housing_simulations').select('result, completion_stage, construction_method').eq('id', request.simulation_id).eq('citizen_id', session.citizenId).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -118,12 +96,17 @@ export default async function MyRequestPage({
     // finishes per project (owner 08/12/2026): this request's finishes, and his other projects for «لأيّا مشروع؟»
     myRequestChoices(session.citizenId),
     getFinishRequests(session.citizenId),
+    // the same story as «مشروعي» (journey.ts): its steps, its word, who holds the move, the next step, the contract
+    getProjectCards(session.citizenId),
   ])
   const history = citizenVisibleHistory((historyData ?? []) as HistoryRow[])
   const documents = (documentData ?? []) as Doc[]
   const status = request.status as string
   const statusLabels = t.requests.status as Record<string, string>
-  const current = STEP_OF[status] ?? 0
+  const card = cards.find((c) => c.id === id) ?? null
+  const journey = card?.journey ?? null
+  const words = journey ? journeyWords(journey, card?.missing ?? 0, t) : null
+  const tone = journey ? journeyTone(journey) : 'is-sent'
   const result = (simulation?.result ?? null) as { low?: number; high?: number } | null
   // ما حسبه في التقدير: المرحلة اللي طلبها والطريقة (محاكاة قديمة بلا مرحلة لا تعرض شيئاً)
   const stageName = simulation?.completion_stage ? ((t.sim.stages as Record<string, { name: string }>)[simulation.completion_stage as string]?.name ?? '') : ''
@@ -158,15 +141,6 @@ export default async function MyRequestPage({
 
   // ما كُتب ليُبلَّغ إليه: القرار، أو الوثائق الناقصة
   const teamNote = request.decision_note ?? (status === 'missing_documents' ? (history.find((h) => h.to_status === 'missing_documents')?.note ?? null) : null)
-
-  const steps = [
-    statusLabels.new,
-    status === 'missing_documents' ? statusLabels.missing_documents : statusLabels.under_study,
-    statusLabels.pending_decision,
-    status === 'refused' ? statusLabels.refused : current >= 3 ? statusLabels.accepted_conditional : t.requests.decision,
-    statusLabels.in_progress,
-    statusLabels.completed,
-  ]
 
   // تفاصيل المطلب: ما قاله وما حسبه، في صندوق يتطوى (محلول كي يكون المطلب جديد)
   const details = (
@@ -243,11 +217,18 @@ export default async function MyRequestPage({
           </dd>
         </div>
       )}
-      {/* مستوى التشطيب لم يعد يُسأل عنه المواطن (18/11/2026): يُعرض إن كتبه الفريق */}
-      {request.finishing_level_code && (
+      {/* مستوى التشطيب: موش جوابو (الحريف ما يتسألش عليه، 18/11/2026) — «شنوّة طلبت» = اللي جاوب عليه هو برك (09/12/2026) */}
+      {/* the model and the month he wants to start: the same as the card's popup (card.asked, his answers only) */}
+      {card?.asked.model && (
         <div>
-          <dt>{t.requests.level}</dt>
-          <dd>{nameOf(locale, levels.find((l) => l.code === request.finishing_level_code))}</dd>
+          <dt>{x.journey.facts.model}</dt>
+          <dd>{locale === 'fr' ? card.asked.model.fr : card.asked.model.ar}</dd>
+        </div>
+      )}
+      {wantedStartLabel(card?.asked.start, locale) && (
+        <div>
+          <dt>{x.journey.facts.start}</dt>
+          <dd>{wantedStartLabel(card?.asked.start, locale)}</dd>
         </div>
       )}
       {result && (
@@ -332,8 +313,8 @@ export default async function MyRequestPage({
         <h1>
           {workLabel(request, t)} <span className="cx-ref num">{ltr(request.ref)}</span>
         </h1>
-        <span className={`cx-state ${STATE_TONE[status] ?? 'is-sent'}`} id="rq-state">
-          {statusLabels[status] ?? status}
+        <span className={`cx-state ${tone}`} id="rq-state">
+          {words?.word ?? statusLabels[status] ?? status}
         </span>
         <p className="cx-rq-meta">
           {place} · <span className="num">{formatDate(request.created_at)}</span>
@@ -378,18 +359,17 @@ export default async function MyRequestPage({
           {askFinishes && finishReqs.length > 1 && (
             <Sheet id="cx-pick" title={fin.which} closeLabel={t.v4espaces.frame.close}>
               <p className="cx-pp-note">{fin.whichBody}</p>
-              <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={id} />
+              <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={id} states={journeyStates(cards, t)} />
             </Sheet>
           )}
 
           {/* where it stands, what happens now, what the team wrote, and the one thing to do */}
           <section className="cx-box cx-rq-now" id="rq-now" aria-label={t.space.steps}>
-            <StepLine at={current + 1} names={steps} label={t.space.steps} stopped={status === 'refused'} />
-            {/* a new request: «وصلنا مطلبك» above already says it */}
-            {!fresh && (
+            {journey && <JourneyLine journey={journey} t={t} />}
+            {/* a new request: «وصلنا مطلبك» above already says it; otherwise the next step for HIM (journey.ts) */}
+            {!fresh && words && (
               <p className="cx-rq-say">
-                {/* قبل العرض (30/11/2026): المطلب «مقبول» وحدو، والجملة تقول العقد — موش «نحضّرلك عرض الأشغال» */}
-                {status === 'accepted_conditional' && latest?.status === 'accepted' ? t.clientOffer.acceptedNote : ((t.space.statusHelp as Record<string, string>)[status] ?? '')}
+                <b>{t.v4espaces.home.next}:</b> {words.next}
               </p>
             )}
 
@@ -495,6 +475,29 @@ export default async function MyRequestPage({
                   </ul>
                 </details>
               )}
+            </section>
+          )}
+
+          {/* the contract (journey.ts): signed, its amount with tax, its date — the same as the card's popup */}
+          {card?.contract && (
+            <section id="rq-contract" className="cx-box cx-rq-row" aria-label={x.home.contract}>
+              <Ai name="handshake" size={34} />
+              <p>
+                <b>
+                  {x.home.contract}
+                  {card.contract.ttc !== null && (
+                    <>
+                      {' · '}
+                      <span className="num">{formatMoney(card.contract.ttc, locale)}</span> <small>{x.home.withTax}</small>
+                    </>
+                  )}
+                </b>
+                <small>{fill(x.home.signedOn, { date: formatDate(card.contract.signedOn) })}</small>
+                {card.contract.ttc !== null && <AmountWords amount={card.contract.ttc} locale={locale} className="cx-words" />}
+              </p>
+              <Link id="rq-contract-link" href={`/${locale}/citoyen/devis?demande=${id}`} className="es-btn es-btn-line es-btn-sm">
+                {t.v4espaces.home.see}
+              </Link>
             </section>
           )}
 
@@ -639,7 +642,7 @@ export default async function MyRequestPage({
                       <small className="num">{formatDate(h.created_at)}</small>
                       <b dir="auto">
                         {h.kind === 'status'
-                          ? (statusLabels[h.to_status ?? ''] ?? h.to_status)
+                          ? statusWord(h.to_status, t)
                           : h.kind === 'document'
                             ? `${t.requests.historyKinds.document}: ${h.note ?? ''}`
                             : h.kind === 'details_request'

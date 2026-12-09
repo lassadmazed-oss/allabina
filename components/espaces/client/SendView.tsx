@@ -162,7 +162,8 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
         <div className="grid grid-cols-2 gap-2">
           {(['oui', 'non'] as const).map((v) => (
             <label key={v} className={radioCls}>
-              <input type="radio" name="has_plan" value={v} required defaultChecked={values.plan === v} className="accent-brand" />
+              {/* its name is its words, never the value «oui» (journey 09/12/2026) */}
+              <input type="radio" name="has_plan" value={v} required defaultChecked={values.plan === v} aria-label={v === 'oui' ? w.planYes : w.planNo} className="accent-brand" />
               <span className="text-sm font-semibold">{v === 'oui' ? w.planYes : w.planNo}</span>
             </label>
           ))}
@@ -173,7 +174,7 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
         <div className="grid grid-cols-2 gap-2">
           {(['oui', 'non'] as const).map((v) => (
             <label key={v} className={radioCls}>
-              <input type="radio" name="has_architect" value={v} required defaultChecked={v === 'non' && chosenArchitect !== ''} className="accent-brand" />
+              <input type="radio" name="has_architect" value={v} required defaultChecked={v === 'non' && chosenArchitect !== ''} aria-label={v === 'oui' ? j.architectYes : j.architectNo} className="accent-brand" />
               <span className="text-sm font-semibold">{v === 'oui' ? j.architectYes : j.architectNo}</span>
             </label>
           ))}
@@ -278,14 +279,16 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
       {/* back from an architect's page with «اختارو معماري مشروعي»: the screen from the top, and the message shows */}
       {sp.ok === 'architect_chosen' && <StepTop step="architect_chosen" />}
 
-      {/* ── 1. the kind ── */}
+      {/* ── 1. the kind: each tile opens the SAME public wizard as «ابدأ مشروعك» (the client's journey, 09/12/2026: one
+          start for everyone — the estimate, its works and the budget for a house, the metres for a fence, the plan wizard
+          for the plan kinds), which brings him back here, signed in, with his answers ── */}
       {kind === null && (
         <section id="nr-kinds" className="cx-kinds">
           {/* compact (owner 08/12/2026): every kind a small tile, two a row on a phone, four on a wide screen */}
           <ul className="cx-kinds-grid">
             {WORK_KINDS.map((k) => (
               <li key={k}>
-                <Link href={`${page}?travaux=${k}`} className="cx-kind">
+                <Link href={`/${locale}/simulateur?kind=${k}`} className="cx-kind">
                   <Ai name={KIND_ICONS[k]} size={40} />
                   <b>{w.kinds[k]}</b>
                   <small>{w.kindHints[k]}</small>
@@ -297,7 +300,7 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
           <ul className="cx-kinds-grid">
             {PLAN_WORK_KINDS.map((k) => (
               <li key={k}>
-                <Link href={`${page}?travaux=${k}`} className="cx-kind">
+                <Link href={`/${locale}/commencer?type=${k}`} className="cx-kind">
                   <Ai name={PLAN_ICONS[k]} size={40} />
                   <b>{w.planKinds[k]}</b>
                   <small>{w.planKindHints[k]}</small>
@@ -515,7 +518,7 @@ export default function SendView({ locale, t, page, base, kind, title, sp, recap
               <div className="grid gap-2 sm:grid-cols-2">
                 {(['oui', 'non'] as const).map((v) => (
                   <label key={v} className={radioCls}>
-                    <input type="radio" name="has_plan" value={v} required defaultChecked={values.plan === v} className="accent-brand" />
+                    <input type="radio" name="has_plan" value={v} required defaultChecked={values.plan === v} aria-label={v === 'oui' ? w.planYes : w.planNo} className="accent-brand" />
                     <span className="text-sm font-semibold">{v === 'oui' ? w.planYes : w.planNo}</span>
                   </label>
                 ))}

@@ -98,8 +98,10 @@ describe('«مشروعي»: one card per project, all its steps, the popup (owne
   })
 
   it('a card shows the whole line of steps, the current one marked; tapping it opens the popup in the page', () => {
-    expect(HOME).toContain("const state = i < at - 1 ? 'is-done' : i === at - 1 ? 'is-now' : 'is-next'")
-    expect(HOME).toContain('aria-current={i === at - 1 ? \'step\' : undefined}')
+    // each step's own state (the client's journey, 09/12/2026: a step passed without him is «skipped», never ticked)
+    expect(HOME).toContain("const state = states?.[i] ?? (i < at - 1 ? 'done' : i === at - 1 ? 'now' : 'next')")
+    expect(HOME).toContain("aria-current={now ? 'step' : undefined}")
+    expect(HOME).toContain('<JourneyLine journey={c.journey} t={t} />')
     expect(HOME).toContain('<SheetOpen target={popId(c.id)}')
     expect(HOME).toContain('<Sheet id={popId(c.id)} title={title} kicker={c.ref}')
     expect(CSS).toContain('.cx-steps { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));')
@@ -160,6 +162,6 @@ describe('«وثائقي»: what the team asks me to send, and every file I sent
   it('the team asks, accepts or refuses with why, from the request’s page; the home card and popup say it', () => {
     expect(ADMIN).toContain('<DocumentAsks locale={locale} t={t} requestId={id} open={open} canManage={canManage} canFinance={canFinance} />')
     expect(read('components/espaces/client/ProjectsHome.tsx')).toContain('href: `${base}/documents#req-${c.ref}`')
-    expect(read('components/espaces/client/projects.ts')).toContain('missing: missing.get(r.id) ?? 0,')
+    expect(read('components/espaces/client/projects.ts')).toContain('const missingN = missing.get(r.id) ?? 0')
   })
 })
