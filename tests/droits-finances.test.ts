@@ -72,10 +72,11 @@ describe('كلّ زرّ يظهر لمن يحمل عمليّته', () => {
     expect(ORDER_PAGE).toContain("const canPay = has('expenses.pay')")
     expect(ORDER_PAGE).toContain("const canCancelMoney = has('expenses.cancel')")
     expect(ORDER_PAGE).toContain("const draft = canOrder && status === 'draft'")
-    expect(ORDER_PAGE).toContain('{canReceive && awaiting && (\n            <form action={recordDeliveryAction}')
-    expect(ORDER_PAGE).toContain('canCancelMoney && (\n                                  <form action={cancelPaymentAction}')
-    expect(ORDER_PAGE).toContain('{canPay && remaining > 0 && (\n                      <form action={recordPaymentAction}')
-    expect(ORDER_PAGE).toMatch(/\{canInvoice && \(\s*<details[^>]*>\s*<summary[^>]*>\{t\.purchases\.recordInvoice\}<\/summary>\s*<form action=\{recordInvoiceAction\}/)
+    // compact (09/12/2026): «record a delivery» and «record an invoice» open in a sheet; payments stay on their invoice
+    expect(ORDER_PAGE).toMatch(/\{canReceive && awaiting && \(\s*<Sheet id=\{DELIVERY_SHEET\}[^>]*>\s*<form action=\{recordDeliveryAction\}/)
+    expect(ORDER_PAGE).toMatch(/canCancelMoney && \(\s*<form action=\{cancelPaymentAction\}/)
+    expect(ORDER_PAGE).toMatch(/\{canPay && remaining > 0 && \(\s*<form action=\{recordPaymentAction\}/)
+    expect(ORDER_PAGE).toMatch(/\{canInvoice && invoiceable && \(\s*<Sheet id=\{INVOICE_SHEET\}[^>]*>\s*<form action=\{recordInvoiceAction\}/)
   })
 
   it('مطلب الشراء: يحضّره من يحضّر، وطلبيته ينشئها من يحرّر الطلبيات', () => {

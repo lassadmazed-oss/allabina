@@ -593,3 +593,31 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
+
+/* a tile that says a state in words (the budget check of a purchase request): its tone on the tile, the words wrap */
+.aa-strip--sums > div[data-tone='ok'] {
+  border-color: color-mix(in srgb, var(--ak-ok) 35%, transparent);
+  background: var(--ak-ok-bg);
+}
+.aa-strip--sums > div[data-tone='warn'] {
+  border-color: color-mix(in srgb, var(--ak-warn) 35%, transparent);
+  background: var(--ak-warn-bg);
+}
+.aa-strip--sums > div[data-tone='bad'] {
+  border-color: color-mix(in srgb, var(--ak-bad) 35%, transparent);
+  background: var(--ak-bad-bg);
+}
+.aa-strip--sums dd.aa-strip-say {
+  margin-top: 2px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ak-ink);
+}
+
+/* tabs on a filter row (the purchases: what waits a decision, requests, orders): they slide in their own row instead of
+   widening the page on a phone (the kit gives the chips this room; tabs need it too) */
+.ak-filterbar > .ak-tabs {
+  flex: 999 1 18rem;
+  min-width: 0;
+}

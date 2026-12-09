@@ -35,6 +35,7 @@ export default function Fit({
     const page = box.closest<HTMLElement>('.ak-page') ?? main
     let frame = 0
     let last = ''
+    let shown = false
     const fit = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
@@ -46,6 +47,17 @@ export default function Fit({
         if (off !== last) {
           last = off
           box.style.setProperty('--fit-off', off)
+        }
+        // a link to an anchor inside the box (a notification to «/admin/achats#transports», 09/12/2026): the browser
+        // jumped to it before the box had its height, so the box never scrolled. Once, now that it has, bring it into view
+        if (!shown) {
+          shown = true
+          let id = ''
+          try {
+            id = decodeURIComponent(window.location.hash.slice(1))
+          } catch {}
+          const target = id ? document.getElementById(id) : null
+          if (target && box.contains(target)) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }))
         }
       })
     }

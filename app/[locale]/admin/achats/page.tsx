@@ -1,8 +1,10 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
+import { Empty, Notice, PageHead, Table, Tabs, withParam, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { OrderStatusPill, RequestStatusPill } from '@/components/gestion'
 import { PendingNeedsCard, PendingTransportsCard } from '@/components/SiteDay'
-import { Card, Empty, Flash, PageHeader, btnGhost, tdCls } from '@/components/ui'
+import { btnGhost } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/budget'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
@@ -44,7 +46,7 @@ export default async function PurchasesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ status?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ status?: string; list?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -69,120 +71,153 @@ export default async function PurchasesPage({
   const requests = (requestData ?? []) as unknown as RequestRow[]
   const orders = (orderData ?? []) as OrderRow[]
 
+  // compact (owner 08/12/2026, «admin compact»): the lists behind tabs, the open one in its own box; the requests' status
+  // filter on the tabs' row; no lede. What waits a decision from the sites (needs, transports) is a tab of its own, open
+  // first while it holds anything: the notifications and the decisions lead to #besoins / #transports on this page
+  const pendingCount = pendingNeeds.length + pendingTransports.length
+  const list = sp.list === 'orders' ? 'orders' : sp.list === 'requests' || status ? 'requests' : pendingCount > 0 ? 'pending' : 'requests'
+  const here = `${base}/achats`
+  const tabs = [
+    ...(pendingCount > 0
+      ? [{ href: withParam(here, { ...sp, status: undefined }, 'list', null), label: t.chantier.needs.pendingAll, count: pendingCount, on: list === 'pending', id: 'purchases-tab-pending' }]
+      : []),
+    { href: withParam(here, sp, 'list', pendingCount > 0 ? 'requests' : null), label: t.purchases.requests, count: requests.length, on: list === 'requests', id: 'purchases-tab-requests' },
+    { href: withParam(here, sp, 'list', 'orders'), label: t.purchases.orders, count: orders.length, on: list === 'orders', id: 'purchases-tab-orders' },
+  ]
+
+  const requestCols: Col[] = [
+    { key: 'ref', label: t.estimates.ref, phone: 'title' },
+    { key: 'project', label: t.estimates.project, phone: 'sub' },
+    { key: 'reason', label: t.purchases.reason, phone: 'meta' },
+    { key: 'needed', label: t.purchases.neededBy, phone: 'meta' },
+    { key: 'estimated', label: t.purchases.estimated, phone: 'meta', num: true },
+    { key: 'status', label: t.common.status, phone: 'meta' },
+  ]
+  const requestRows = requests.map((r) => ({
+    key: r.id,
+    href: `${base}/achats/${r.id}`,
+    cells: {
+      ref: (
+        <>
+          <span className="num font-semibold text-brand">{ltr(r.ref)}</span>
+          <span className="block text-xs font-normal text-faint">{formatDate(r.created_at)}</span>
+        </>
+      ),
+      project: r.projects ? (
+        <Link href={`${base}/projets/${r.projects.id}`} className="text-brand underline-offset-4 hover:underline">
+          {r.projects.name}
+        </Link>
+      ) : (
+        '—'
+      ),
+      reason: <span className="text-muted">{r.reason}</span>,
+      needed: <span className="text-xs text-muted">{formatDate(r.needed_by)}</span>,
+      estimated:
+        r.estimated_amount !== null ? (
+          <>
+            {formatMoney(Number(r.estimated_amount), locale)}
+            <AmountWords amount={Number(r.estimated_amount)} locale={locale} />
+          </>
+        ) : (
+          <span className="text-faint">—</span>
+        ),
+      status: <RequestStatusPill status={r.status} t={t} />,
+    },
+  }))
+
+  const orderCols: Col[] = [
+    { key: 'ref', label: t.estimates.ref, phone: 'title' },
+    { key: 'supplier', label: t.purchases.supplier, phone: 'sub' },
+    { key: 'project', label: t.estimates.project, phone: 'meta' },
+    { key: 'ttc', label: t.estimates.totalTTC, phone: 'meta', num: true },
+    { key: 'invoiced', label: t.purchases.invoiced, phone: 'meta', num: true },
+    { key: 'paid', label: t.budget.paid, phone: 'meta', num: true },
+    { key: 'status', label: t.common.status, phone: 'meta' },
+  ]
+  const orderRows = orders.map((o) => ({
+    key: o.id,
+    href: `${base}/commandes/${o.id}`,
+    cells: {
+      ref: (
+        <>
+          <span className="num font-semibold text-brand">{ltr(o.ref)}</span>
+          <span className="block text-xs font-normal text-faint">{formatDate(o.created_at)}</span>
+        </>
+      ),
+      supplier: o.supplier_name,
+      project: <span className="text-muted">{o.project_name}</span>,
+      ttc: (
+        <>
+          <span className="font-semibold">{formatMoney(Number(o.total_ttc), locale)}</span>
+          <AmountWords amount={Number(o.total_ttc)} locale={locale} />
+        </>
+      ),
+      invoiced: (
+        <>
+          <span className="text-muted">{formatMoney(Number(o.invoiced_ttc), locale)}</span>
+          <AmountWords amount={Number(o.invoiced_ttc)} locale={locale} />
+        </>
+      ),
+      paid: (
+        <>
+          <span className="text-muted">{formatMoney(Number(o.paid), locale)}</span>
+          <AmountWords amount={Number(o.paid)} locale={locale} />
+        </>
+      ),
+      status: <OrderStatusPill status={o.status} t={t} />,
+    },
+  }))
+
   return (
     <>
-      <PageHeader title={t.purchases.title} lede={t.purchases.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-      {pendingNeeds.length > 0 && <PendingNeedsCard needs={pendingNeeds} canDecide={session.permissions.has('purchases.needs')} locale={locale} t={t} />}
-      {pendingTransports.length > 0 && <PendingTransportsCard transports={pendingTransports} canDecide={session.permissions.has('purchases.transport')} locale={locale} t={t} />}
-
-      <Card title={t.purchases.requests} hint={t.purchases.newRequestHint}>
-        <form className="mb-4 grid gap-3 @md:grid-cols-[14rem_auto] sm:justify-start">
-          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input">
-            <option value="">{t.common.all}</option>
-            {REQUEST_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t.purchases.requestStatus[s]}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={btnGhost}>
-            {t.common.filter}
-          </button>
-        </form>
-        {requests.length === 0 ? (
-          <Empty>{t.purchases.noRequests}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.estimates.ref}</th>
-                  <th className="ui-th">{t.estimates.project}</th>
-                  <th className="ui-th">{t.purchases.reason}</th>
-                  <th className="ui-th">{t.purchases.neededBy}</th>
-                  <th className="ui-th">{t.purchases.estimated}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {requests.map((r) => (
-                  <tr key={r.id}>
-                    <td className="ui-td">
-                      <Link href={`${base}/achats/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                        {ltr(r.ref)}
-                      </Link>
-                      <span className="block text-xs text-faint">{formatDate(r.created_at)}</span>
-                    </td>
-                    <td className="ui-td">
-                      {r.projects ? (
-                        <Link href={`${base}/projets/${r.projects.id}`} className="text-brand underline-offset-4 hover:underline">
-                          {r.projects.name}
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={`${tdCls} text-muted`}>{r.reason}</td>
-                    <td className={`${tdCls} text-xs text-muted`}>{formatDate(r.needed_by)}</td>
-                    <td className={`${tdCls} num`}>{r.estimated_amount !== null ? formatMoney(Number(r.estimated_amount), locale) : <span className="text-faint">—</span>}
-                        {r.estimated_amount !== null && <AmountWords amount={Number(r.estimated_amount)} locale={locale} />}
-                      </td>
-                    <td className="ui-td">
-                      <RequestStatusPill status={r.status} t={t} />
-                    </td>
-                  </tr>
+      <PageHead title={t.purchases.title}>
+        <div className="ak-filterbar">
+          <Tabs items={tabs} label={t.purchases.title} />
+          {list === 'requests' && (
+            <form id="purchases-filter" className="aa-filter" role="search">
+              <input type="hidden" name="list" value="requests" />
+              <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input aa-filter-sel">
+                <option value="">{t.common.all}</option>
+                {REQUEST_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {t.purchases.requestStatus[s]}
+                  </option>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-
-      <Card title={t.purchases.orders} className="mt-5">
-        {orders.length === 0 ? (
-          <Empty>{t.purchases.noOrders}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.estimates.ref}</th>
-                  <th className="ui-th">{t.purchases.supplier}</th>
-                  <th className="ui-th">{t.estimates.project}</th>
-                  <th className="ui-th">{t.estimates.totalTTC}</th>
-                  <th className="ui-th">{t.purchases.invoiced}</th>
-                  <th className="ui-th">{t.budget.paid}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((o) => (
-                  <tr key={o.id}>
-                    <td className="ui-td">
-                      <Link href={`${base}/commandes/${o.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                        {ltr(o.ref)}
-                      </Link>
-                      <span className="block text-xs text-faint">{formatDate(o.created_at)}</span>
-                    </td>
-                    <td className="ui-td">{o.supplier_name}</td>
-                    <td className={`${tdCls} text-muted`}>{o.project_name}</td>
-                    <td className={`${tdCls} num font-semibold`}>{formatMoney(Number(o.total_ttc), locale)}
-                    <AmountWords amount={Number(o.total_ttc)} locale={locale} /></td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(Number(o.invoiced_ttc), locale)}
-                    <AmountWords amount={Number(o.invoiced_ttc)} locale={locale} /></td>
-                    <td className={`${tdCls} num text-muted`}>{formatMoney(Number(o.paid), locale)}
-                    <AmountWords amount={Number(o.paid)} locale={locale} /></td>
-                    <td className="ui-td">
-                      <OrderStatusPill status={o.status} t={t} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+              </select>
+              <button type="submit" className={btnGhost}>
+                {t.common.filter}
+              </button>
+            </form>
+          )}
+        </div>
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
+      {list === 'pending' ? (
+        <Fit className="aa-pending-fit" label={t.chantier.needs.pendingAll}>
+          {pendingNeeds.length > 0 && <PendingNeedsCard needs={pendingNeeds} canDecide={session.permissions.has('purchases.needs')} locale={locale} t={t} />}
+          {pendingTransports.length > 0 && <PendingTransportsCard transports={pendingTransports} canDecide={session.permissions.has('purchases.transport')} locale={locale} t={t} />}
+        </Fit>
+      ) : list === 'requests' ? (
+        <section id="purchase-requests" aria-label={t.purchases.requests}>
+          {requests.length === 0 ? (
+            <Empty ai="bricks" title={t.purchases.noRequests} text={t.purchases.newRequestHint} />
+          ) : (
+            <Fit className="ak-fit--card ak-fit--duo" label={t.purchases.requests}>
+              <Table cols={requestCols} rows={requestRows} caption={t.purchases.requests} />
+            </Fit>
+          )}
+        </section>
+      ) : (
+        <section id="purchase-orders" aria-label={t.purchases.orders}>
+          {orders.length === 0 ? (
+            <Empty ai="factory" title={t.purchases.noOrders} />
+          ) : (
+            <Fit className="ak-fit--card ak-fit--duo" label={t.purchases.orders}>
+              <Table cols={orderCols} rows={orderRows} caption={t.purchases.orders} />
+            </Fit>
+          )}
+        </section>
+      )}
     </>
   )
 }

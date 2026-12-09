@@ -144,3 +144,55 @@ describe('batch B2: ads and packs', () => {
     expect(css).toMatch(/\.aa-packs:not\(\[data-panel='none'\]\) > #pack-list \{\s*display: none;/)
   })
 })
+
+describe('batch B3: purchases (requests, orders, the printable order)', () => {
+  it('the list: what waits a decision, requests and orders behind tabs, the open one in its own box; the filter on their row', () => {
+    const src = page('achats')
+    expect(src).not.toContain('lede=')
+    // the sites' needs and transports waiting a decision open first (the notifications lead to #besoins / #transports)
+    expect(src).toContain("const list = sp.list === 'orders' ? 'orders' : sp.list === 'requests' || status ? 'requests' : pendingCount > 0 ? 'pending' : 'requests'")
+    expect(src).toMatch(/<Fit className="aa-pending-fit" label=\{t\.chantier\.needs\.pendingAll\}>\s*\{pendingNeeds\.length > 0 && <PendingNeedsCard/)
+    expect(src).toContain('<input type="hidden" name="list" value="requests" />')
+    // three tabs slide in their row instead of widening a phone's page
+    expect(css).toMatch(/\.ak-filterbar > \.ak-tabs \{\s*flex: 999 1 18rem;\s*min-width: 0;/)
+    // a link to an anchor inside a box (a notification to #transports) shows it once the box has its height
+    const fit = readFileSync('components/admin/kit/Fit.tsx', 'utf8')
+    expect(fit).toContain("if (target && box.contains(target)) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }))")
+    expect(src).toMatch(/<div className="ak-filterbar">\s*<Tabs items=\{tabs\}/)
+    expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={t.purchases.requests}>')
+    expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={t.purchases.orders}>')
+  })
+
+  it('a request: the next step on the title row, the budget in one strip, the materials in their box, the rest folded', () => {
+    const src = page('achats/[id]')
+    expect(src).not.toContain('lede=')
+    expect(src).toContain('<dl id="request-budget" className="aa-strip aa-strip--sums"')
+    expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={t.purchases.items}>')
+    for (const id of ['request-suppliers', 'request-quotes', 'request-offers', 'request-documents']) expect(src, id).toMatch(new RegExp(`<details id="${id}" className="ak-fold"`))
+    // «add a material», the decision and «create the order» open in a sheet; the forms and their ids are the same
+    for (const sheet of ['NEW_ITEM_SHEET', 'DECIDE_SHEET', 'ORDER_SHEET']) expect(src, sheet).toContain(`<Sheet id={${sheet}}`)
+    for (const id of ['ri-pick', 'ri-quantity', 'ri-unit', 'decide-note', 'order-supplier']) expect(src, id).toContain(`id="${id}"`)
+    // the quotes keep their anchor (a supplier routed elsewhere comes back to #quotes)
+    expect(src).toContain('<div id="quotes" ')
+    expect(css).toMatch(/\.aa-strip--sums > div\[data-tone='warn'\] \{/)
+  })
+
+  it('an order: the next step on the title row, the totals in one strip, the lines in their box, the rest folded', () => {
+    const src = page('commandes/[id]')
+    expect(src).not.toContain('lede=')
+    expect(src).toContain('<dl id="order-totals" className="aa-strip aa-strip--sums"')
+    expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={t.purchases.orderLines}>')
+    for (const id of ['order-params', 'order-deliveries', 'order-invoices', 'order-documents']) expect(src, id).toMatch(new RegExp(`<details id="${id}" className="ak-fold"`))
+    for (const id of ['o-tax', 'o-vat', 'o-date', 'o-terms', 'o-notes', 'd-date', 'd-no', 'd-note', 'inv-no', 'inv-ttc']) expect(src, id).toContain(`id="${id}"`)
+  })
+
+  it('the printable order: the head off paper, the document in its box on screen and whole on paper', () => {
+    const src = page('commandes/[id]/imprimer')
+    expect(src).toMatch(/<div className="no-print">\s*<PageHead/)
+    expect(src).toMatch(/<Fit className="aa-doc" label=\{t\.purchases\.documentTitle\}>\s*<article className="print-doc/)
+  })
+
+  it('no cut text on the purchase pages either', () => {
+    for (const p of ['achats', 'achats/[id]', 'commandes/[id]', 'commandes/[id]/imprimer']) expect(page(p), p).not.toContain('truncate')
+  })
+})

@@ -1,9 +1,9 @@
 import AmountWords from '@/components/AmountWords'
-import Link from 'next/link'
 import { BrandLogo } from '@/components/Brand'
 import { notFound } from 'next/navigation'
 import PrintButton from '@/components/PrintButton'
-import { btnGhost, btnGold } from '@/components/ui'
+import { PageHead, btn } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
 import { orderLineAmount } from '@/lib/calc'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
@@ -39,14 +39,18 @@ export default async function PurchaseOrderPrintPage({ params }: { params: Promi
 
   return (
     <>
-      <div className="no-print mb-4 flex flex-wrap items-center gap-3">
-        <PrintButton label={t.estimates.printAction} className={btnGold} />
-        <Link href={`/${locale}/admin/commandes/${id}`} className={btnGhost}>
-          {t.common.back}
-        </Link>
-        <span className="text-xs text-muted">{t.estimates.printHint}</span>
+      {/* compact (owner 08/12/2026, «admin compact»): the head stays off paper; on screen the order scrolls in its own box,
+          on paper it prints whole (styles/v4/admin-areas.css: .aa-doc) */}
+      <div className="no-print">
+        <PageHead
+          back={{ href: `/${locale}/admin/commandes/${id}`, label: `${t.purchases.order} ${ltr(order.ref)}` }}
+          title={`${t.purchases.documentTitle} ${ltr(order.ref)}`}
+          sub={t.estimates.printHint}
+          action={<PrintButton label={t.estimates.printAction} className={btn('gold', 'sm')} />}
+        />
       </div>
 
+      <Fit className="aa-doc" label={t.purchases.documentTitle}>
       <article className="print-doc mx-auto max-w-4xl min-w-0 rounded-xl border border-line bg-white p-4 sm:p-10">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand pb-4">
           <div>
@@ -170,6 +174,7 @@ export default async function PurchaseOrderPrintPage({ params }: { params: Promi
           </div>
         </section>
       </article>
+      </Fit>
     </>
   )
 }
