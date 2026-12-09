@@ -1,6 +1,6 @@
 -- Finishes per project (owner 08/12/2026, agent 2): a client sends the finishes he picked for one of his EXISTING
 -- requests («ابعث اختياراتي», lib/actions/board.ts · sendBoardAction). The team gets 'staff.choices_sent' in its bell:
--- payload {ref, name, pieces}, link /admin/demandes/<id>#choix. Bell only (no e-mail: notify_staff_except does not
+-- payload {ref, name, total}, link /admin/demandes/<id>#choix. Bell only (no e-mail: notify_staff_except does not
 -- queue one). Routed like the client's other answers on a request ('staff.complement'): to whoever handles requests.
 -- No application_history kind: the request file's «اختيارات الحريف» card already says what was sent and when.
 -- Additive: the same list as 20270409090009_v4_notif_lead_replied.sql (the latest definition), plus
