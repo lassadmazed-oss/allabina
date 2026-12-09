@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { Card, Field, Flash, btnGhost, btnPrimary, inputCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
+import { Card, Field, btnGhost, btnPrimary, inputCls } from '@/components/ui'
 import { importMetreAction, saveMetreAction, uploadMetreAction } from '@/lib/actions/metres'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
@@ -9,6 +10,7 @@ import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, toLocale } from '@/lib/i18n'
 import { loadMetre } from '@/lib/metre-queries'
 import { METRE_FILE_ACCEPT, METRE_KINDS, METRE_LIMITS } from '@/lib/metres'
+import '@/styles/v4/admin-fit.css'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).metres.table.importQty }
@@ -46,74 +48,61 @@ export default async function MetreImportPage({
 
   return (
     <>
-      <nav aria-label={b.importQty} className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-        <Link href={`/${locale}/admin/projets`} className="hover:text-brand hover:underline">
-          {b.crumbProjects}
-        </Link>
-        <span aria-hidden>‹</span>
-        <Link href={`/${locale}/admin/projets/${project.id}?tab=etude#metres`} className="hover:text-brand hover:underline">
-          {b.crumbProject}
-        </Link>
-        <span aria-hidden>‹</span>
-        <Link href={table} className="hover:text-brand hover:underline">
-          {b.crumbDevis}
-        </Link>
-        <span aria-hidden>‹</span>
-        <span className="text-ink-soft">{b.importQty}</span>
-      </nav>
-      <header className="mb-5">
-        <h1 className="display text-3xl font-extrabold text-ink">{b.importQty}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {b.importLede} <span className="num ms-2 text-xs">{ltr(`${project.ref} · ${metre.ref}`)}</span>
-        </p>
-      </header>
-      <Flash err={sp.err} t={t} />
+      {/* admin compact (09/12/2026): the kit head, back to the metre table; the file first, pasting behind one line */}
+      <PageHead title={b.importQty} sub={ltr(`${project.ref} · ${metre.ref}`)} back={{ href: table, label: b.crumbDevis }} />
+      <Notice err={sp.err} t={t} />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="grid gap-5">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="grid gap-3">
         {/* ── هبّط ملفّ الكمّيات (29/11/2026): نزّل الجدول، عمّرو في Excel، هبّطو ── */}
         <Card title={b.uploadTitle} hint={b.uploadHint}>
-          <a id="import-template" href={`/${locale}/admin/metres/${metre.id}/modele`} download className={`${btnGhost} mb-4`}>
-            {b.downloadTemplate}
-          </a>
-          <form action={uploadMetreAction} className="grid gap-3">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="metre_id" value={metre.id} />
-            <Field label={b.uploadFile}>
-              <input id="import-file" name="file" type="file" required accept={METRE_FILE_ACCEPT} className="ui-input" />
-            </Field>
-            <div>
-              <button id="import-upload" type="submit" className={btnPrimary}>
-                {b.uploadSend}
-              </button>
-            </div>
-          </form>
+          <div className="grid gap-3 @3xl:grid-cols-[auto_minmax(0,1fr)] @3xl:items-end">
+            <a id="import-template" href={`/${locale}/admin/metres/${metre.id}/modele`} download className={`${btnGhost} justify-self-start`}>
+              {b.downloadTemplate}
+            </a>
+            <form action={uploadMetreAction} className="grid gap-3 @xl:grid-cols-[minmax(0,1fr)_auto] @xl:items-end">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="metre_id" value={metre.id} />
+              <Field label={b.uploadFile}>
+                <input id="import-file" name="file" type="file" required accept={METRE_FILE_ACCEPT} className="ui-input" />
+              </Field>
+              <div>
+                <button id="import-upload" type="submit" className={btnPrimary}>
+                  {b.uploadSend}
+                </button>
+              </div>
+            </form>
+          </div>
         </Card>
 
         {/* ── اللصق من جدول ── */}
-        <Card title={b.pasteOr} hint={m.importHint}>
-          <form action={importMetreAction} className="grid gap-3">
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="metre_id" value={metre.id} />
-            <textarea
-              id="import-paste"
-              name="paste"
-              required
-              rows={10}
-              dir="ltr"
-              placeholder={'1.1\t136,16\t8,60 × 14,50\tmesuré\n3.6\t137,70\tpièce par pièce\testimé'}
-              className={`${inputCls} num font-mono text-xs`}
-            />
-            <div className="flex flex-wrap gap-2">
-              <button id="import-send" type="submit" className={btnGhost}>
-                {m.import}
-              </button>
-              <Link href={table} className={btnGhost}>
-                {b.backToTable}
-              </Link>
-            </div>
-          </form>
-        </Card>
+        <details id="import-paste-fold" className="ak-fold mb-0">
+          <summary>{b.pasteOr}</summary>
+          <div>
+            <p className="mb-3 text-xs text-muted">{m.importHint}</p>
+            <form action={importMetreAction} className="grid gap-3">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="metre_id" value={metre.id} />
+              <textarea
+                id="import-paste"
+                name="paste"
+                required
+                rows={6}
+                dir="ltr"
+                placeholder={'1.1\t136,16\t8,60 × 14,50\tmesuré\n3.6\t137,70\tpièce par pièce\testimé'}
+                className={`${inputCls} num font-mono text-xs`}
+              />
+              <div className="flex flex-wrap gap-2">
+                <button id="import-send" type="submit" className={btnGhost}>
+                  {m.import}
+                </button>
+                <Link href={table} className={btnGhost}>
+                  {b.backToTable}
+                </Link>
+              </div>
+            </form>
+          </div>
+        </details>
         </div>
 
         {/* ── البلان ومعطيات الميتري ── */}

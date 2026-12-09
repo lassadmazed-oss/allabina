@@ -1,6 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
-import { Card, Field, Flash, PageHeader, Pill, btnDanger, btnPrimary, inputCls, type Tone } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
+import { Card, Field, Pill, btnDanger, btnPrimary, inputCls, type Tone } from '@/components/ui'
 import { decideSiteAdvanceRequestAction } from '@/lib/actions/site-money'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
@@ -9,6 +10,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { getAdvanceRequest, getFloats } from '@/lib/site-day-queries'
 import { ADVANCE_METHODS, ADVANCE_REQUEST_REASON_MAX, tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
+import '@/styles/v4/admin-fit.css'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.float.decideTitle }
@@ -56,11 +58,11 @@ export default async function AdvanceRequestDecisionPage({
 
   return (
     <>
-      <PageHeader title={f.decideTitle} lede={`${project.ref as string} · ${project.name as string}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={f.decideTitle} sub={`${project.ref as string} · ${project.name as string}`} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       <Card>
-        <dl id="ahda-request" className="grid gap-3 sm:grid-cols-2">
+        <dl id="ahda-request" className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
           <div>
             <dt className="text-xs font-semibold text-muted">{f.requestedBy}</dt>
             <dd className="mt-1 text-base font-bold text-ink">{request.requester}</dd>
@@ -88,13 +90,13 @@ export default async function AdvanceRequestDecisionPage({
             </dd>
           </div>
           {request.reason && (
-            <div className="sm:col-span-2">
+            <div className="col-span-2 @4xl:col-span-4">
               <dt className="text-xs font-semibold text-muted">{f.requestReason}</dt>
               <dd className="mt-1 text-sm text-ink">{request.reason}</dd>
             </div>
           )}
           {request.status !== 'pending' && (
-            <div className="sm:col-span-2">
+            <div className="col-span-2 @4xl:col-span-4">
               <dt className="text-xs font-semibold text-muted">{f.decidedBy}</dt>
               <dd className="mt-1 text-sm text-ink">
                 {request.decider ?? '—'} · {formatDate(request.decided_at)}
@@ -112,32 +114,33 @@ export default async function AdvanceRequestDecisionPage({
       </Card>
 
       {open && (
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
-          <Card title={f.giveRequest} hint={f.decideLede}>
-            <form id="ahda-give" action={decideSiteAdvanceRequestAction} className="grid gap-4">
+        // admin compact (09/12/2026): giving is the next step, its four fields two by two on a phone; refusing sits behind one line
+        <div className="mt-3 grid items-start gap-3 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Card title={f.giveRequest}>
+            <form id="ahda-give" action={decideSiteAdvanceRequestAction} className="grid grid-cols-2 gap-3 @4xl:grid-cols-3">
               {hidden}
               <input type="hidden" name="to" value="given" />
               <Field label={f.giveAmount}>
-                <input id="ahda-give-amount" name="amount" required inputMode="decimal" dir="ltr" defaultValue={decimal(request.amount)} className={`${inputCls} num min-h-11 sm:w-56`} />
+                <input id="ahda-give-amount" name="amount" required inputMode="decimal" dir="ltr" defaultValue={decimal(request.amount)} className={`${inputCls} num min-h-11`} />
               </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label={f.date}>
-                  <input id="ahda-give-date" name="given_on" type="date" dir="ltr" required max={tunisToday()} defaultValue={tunisToday()} className="ui-input" />
-                </Field>
-                <Field label={f.method}>
-                  <select id="ahda-give-method" name="method" defaultValue="especes" className="ui-input">
-                    {ADVANCE_METHODS.map((m) => (
-                      <option key={m} value={m}>
-                        {(f.methods as Record<string, string>)[m]}
-                      </option>
-                    ))}
-                  </select>
+              <Field label={f.date}>
+                <input id="ahda-give-date" name="given_on" type="date" dir="ltr" required max={tunisToday()} defaultValue={tunisToday()} className="ui-input" />
+              </Field>
+              <Field label={f.method}>
+                <select id="ahda-give-method" name="method" defaultValue="especes" className="ui-input">
+                  {ADVANCE_METHODS.map((m) => (
+                    <option key={m} value={m}>
+                      {(f.methods as Record<string, string>)[m]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <div className="@4xl:col-span-2">
+                <Field label={f.note} optional={t.common.optional}>
+                  <input id="ahda-give-note" name="note" maxLength={ADVANCE_REQUEST_REASON_MAX} className="ui-input" />
                 </Field>
               </div>
-              <Field label={f.note} optional={t.common.optional}>
-                <input id="ahda-give-note" name="note" maxLength={ADVANCE_REQUEST_REASON_MAX} className="ui-input" />
-              </Field>
-              <div>
+              <div className="col-span-2 @4xl:col-span-1 @4xl:self-end">
                 <button type="submit" className={`${btnPrimary} min-h-12 w-full text-base sm:w-auto sm:px-8`}>
                   {f.giveRequest}
                 </button>
@@ -145,8 +148,9 @@ export default async function AdvanceRequestDecisionPage({
             </form>
           </Card>
 
-          <Card title={f.refuse}>
-            <form id="ahda-refuse" action={decideSiteAdvanceRequestAction} className="grid gap-4">
+          <details id="ahda-refuse-fold" className="ak-fold mb-0">
+            <summary>{f.refuse}</summary>
+            <form id="ahda-refuse" action={decideSiteAdvanceRequestAction} className="grid gap-3">
               {hidden}
               <input type="hidden" name="to" value="refused" />
               <Field label={f.refuseReason}>
@@ -158,7 +162,7 @@ export default async function AdvanceRequestDecisionPage({
                 </button>
               </div>
             </form>
-          </Card>
+          </details>
         </div>
       )}
     </>

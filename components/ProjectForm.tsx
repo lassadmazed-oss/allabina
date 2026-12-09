@@ -40,7 +40,7 @@ export type ProjectValues = {
 /** رقمٌ في خانة: بالفاصلة التونسية، بلا عزل اتّجاهي (الخانة نفسها dir="ltr") */
 const inField = (value: number | null | undefined): string => (value === null || value === undefined ? '' : String(value).replace('.', ','))
 
-const group = 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'
+const group = 'grid grid-cols-2 gap-3 lg:grid-cols-3'
 const legend = 'display mb-2 text-sm font-bold text-brand'
 
 /**
@@ -87,7 +87,7 @@ export default function ProjectForm({
       {values.id && <input type="hidden" name="id" value={values.id} />}
 
       <section>
-        <h2 className={legend}>{p.cardWork}</h2>
+        <h2 className={`${legend} max-sm:sr-only`}>{p.cardWork}</h2>
         <div className={group}>
           <Field label={p.type}>
             <select id="prj-type" name="project_type_code" required defaultValue={values.project_type_code ?? ''} className="ui-input">
@@ -116,7 +116,7 @@ export default function ProjectForm({
           <Field label={p.address} optional={t.common.optional}>
             <input id="prj-address" name="address" maxLength={200} defaultValue={values.address ?? ''} className="ui-input" />
           </Field>
-          <div className="sm:col-span-2 lg:col-span-3">
+          <div className="lg:col-span-3">
             <Field label={p.name} optional={t.common.optional} hint={p.nameHint}>
               <input id="prj-name" name="name" maxLength={160} defaultValue={values.name ?? ''} className="ui-input" />
             </Field>
@@ -125,7 +125,7 @@ export default function ProjectForm({
       </section>
 
       <section>
-        <h2 className={legend}>{p.cardClient}</h2>
+        <h2 className={`${legend} max-sm:sr-only`}>{p.cardClient}</h2>
         <div className={group}>
           {/* مشروع جديد يُكتب بحريفه؛ مشروع فُتح من مطلب حريفُه في مطلبه */}
           <Field label={p.clientName} optional={values.id ? t.common.optional : undefined}>
@@ -242,28 +242,40 @@ export default function ProjectForm({
             </div>
           </div>
         </details>
+        {/* الأشغال المطلوبة (26/11/2026): «مطلب الأشغال الكبرى ما يخرجش فيه تشطيب» — الديفي ياخو كان لوطاتها */}
+        <details id="prj-scope-fold" className="ak-fold open:col-span-full">
+          <summary>
+            {t.scope.title}
+            {count(values.work_scope?.length ?? 0)}
+          </summary>
+          <div>
+            <fieldset id="prj-scope" className="grid gap-2">
+              <legend className="sr-only">{t.scope.title}</legend>
+              <input type="hidden" name="work_scope_present" value="1" />
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                {SCOPE_PARTS.map((part) => (
+                  <label key={part} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="work_scope" value={part} defaultChecked={values.work_scope?.includes(part) ?? false} />
+                    {t.scope.parts[part]}
+                  </label>
+                ))}
+              </div>
+              <p className="text-xs text-muted">
+                {t.scope.hint} {t.scope.all}.
+              </p>
+            </fieldset>
+          </div>
+        </details>
+        <details id="prj-notes-fold" className="ak-fold open:col-span-full">
+          <summary>
+            {p.notes}
+            {count(filled(values.notes))}
+          </summary>
+          <div>
+            <textarea id="prj-notes" name="notes" aria-label={p.notes} rows={2} maxLength={1000} defaultValue={values.notes ?? ''} className="ui-input" />
+          </div>
+        </details>
       </div>
-
-      {/* الأشغال المطلوبة (26/11/2026): «مطلب الأشغال الكبرى ما يخرجش فيه تشطيب» — الديفي ياخو كان لوطاتها */}
-      <fieldset id="prj-scope" className="grid gap-2">
-        <legend className={legend}>{t.scope.title}</legend>
-        <input type="hidden" name="work_scope_present" value="1" />
-        <div className="flex flex-wrap gap-x-5 gap-y-2">
-          {SCOPE_PARTS.map((part) => (
-            <label key={part} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="work_scope" value={part} defaultChecked={values.work_scope?.includes(part) ?? false} />
-              {t.scope.parts[part]}
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-muted">
-          {t.scope.hint} {t.scope.all}.
-        </p>
-      </fieldset>
-
-      <Field label={p.notes} optional={t.common.optional}>
-        <textarea id="prj-notes" name="notes" rows={2} maxLength={1000} defaultValue={values.notes ?? ''} className="ui-input" />
-      </Field>
 
       <div>
         <button type="submit" className={btnPrimary}>

@@ -17,14 +17,14 @@ export default function ProjectFootprint({ footprint, t }: { footprint: Footprin
     [x.documents, footprint.documents],
   ]
   return (
-    <dl id="project-footprint" className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+    <dl id="project-footprint" className="grid grid-cols-3 gap-x-3 gap-y-2 text-sm">
       {rows.map(([label, n]) => (
         <div key={label}>
           <dt className="text-xs text-muted">{label}</dt>
           <dd className="num font-semibold text-ink">{formatNumber(n)}</dd>
         </div>
       ))}
-      <div className="col-span-2 sm:col-span-3">
+      <div className="col-span-3">
         <dt className="text-xs text-muted">{x.requests}</dt>
         <dd className="num font-semibold text-ink">{footprint.requests.length > 0 ? ltr(footprint.requests.join(' · ')) : '—'}</dd>
       </div>

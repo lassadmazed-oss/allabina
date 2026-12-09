@@ -317,6 +317,13 @@ describe('admin compact, batch 9 (09/12/2026): the project form, the bin, the ca
     expect(folds.match(/ required/g)).toHaveLength(1)
     expect(folds).toContain('name="technical_lead_id" required')
   })
+  it('the project form on a phone: the fields two per row, the work scope and the notes folded with their count', () => {
+    const form = read('components/ProjectForm.tsx')
+    expect(form).toContain("const group = 'grid grid-cols-2 gap-3 lg:grid-cols-3'")
+    expect(form).toContain('<details id="prj-scope-fold" className="ak-fold open:col-span-full">')
+    expect(form).toContain('<details id="prj-notes-fold" className="ak-fold open:col-span-full">')
+    expect(form).toContain('{count(values.work_scope?.length ?? 0)}')
+  })
   it('the bin: each part one line with its count, open when it holds something, its list in its own box', () => {
     const bin = read('app/[locale]/admin/corbeille/page.tsx')
     expect(bin).toContain('<PageHead title={x.title} />')
@@ -327,5 +334,41 @@ describe('admin compact, batch 9 (09/12/2026): the project form, the bin, the ca
     const give = read('app/[locale]/admin/projets/[id]/ahda/page.tsx')
     expect(give).toContain('className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">')
     expect(give).toContain('<Fit min={200} label={f.holdersNow}>')
+  })
+})
+
+describe('admin compact, batch 10 (09/12/2026): reception, a mission, an advance request, a deleted project', () => {
+  it('reception: the lines in their own box, date, note and button on one row; photo and history are counted folds', () => {
+    const src = read('app/[locale]/admin/chantiers/[id]/reception/[order]/page.tsx')
+    expect(src).toContain('<Fit min={160} label={g.formTitle}>')
+    expect(src).toContain('@4xl:grid-cols-[repeat(3,minmax(0,1fr))_auto] @4xl:items-end')
+    expect(src).toContain('<details id="reception-photo" className="ak-fold" open={!canRecord && order.notes === 0}>')
+    expect(src).toContain('<details id="reception-history" className="ak-fold" open={!canRecord}>')
+  })
+  it('a mission: the kit head, the messages open when the architect wrote last, cancelling alone sits behind one line', () => {
+    const src = read('app/[locale]/admin/missions/[ref]/page.tsx')
+    expect(src).toContain('<PageHead')
+    expect(src).not.toContain('<PageHeader')
+    expect(src).toContain("const waitingReply = messages.length > 0 && messages[messages.length - 1].sender_kind !== 'team'")
+    expect(src).toContain('<details id="messages" className="ak-fold scroll-mt-4 open:col-span-full" open={waitingReply}>')
+    expect(src).toContain('<CancelOnly fold={onlyCancel} label={m.decide.cancel}>')
+    for (const id of ['id="offer"', 'id="documents"', 'id="delivery"']) expect(src, id).toContain(id)
+  })
+  it('an advance request: giving first, refusing behind one line', () => {
+    const src = read('app/[locale]/admin/projets/[id]/budget/ahda/[rid]/page.tsx')
+    expect(src).toContain('<PageHead title={f.decideTitle}')
+    expect(src).toContain('<details id="ahda-refuse-fold" className="ak-fold mb-0">')
+  })
+  it('a deleted project: no lede, the counts in three columns', () => {
+    expect(read('app/[locale]/admin/corbeille/projet/[id]/page.tsx')).toContain('<PageHead title={x.purgeProjectTitle} />')
+    expect(read('components/ProjectFootprint.tsx')).toContain('className="grid grid-cols-3 gap-x-3 gap-y-2 text-sm"')
+  })
+  it('the project list: the cards scroll inside their own box', () => {
+    expect(read('app/[locale]/admin/projets/page.tsx')).toContain('<Fit min={260} label={v.nav.files}>')
+  })
+  it('the metre import: the file first on one row, pasting from a table behind one line', () => {
+    const src = read('app/[locale]/admin/metres/[id]/import/page.tsx')
+    expect(src).toContain('back={{ href: table, label: b.crumbDevis }}')
+    expect(src).toContain('<details id="import-paste-fold" className="ak-fold mb-0">')
   })
 })

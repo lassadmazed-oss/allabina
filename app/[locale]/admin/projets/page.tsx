@@ -1,4 +1,5 @@
 import { Btn, Chips, Empty, Notice, Pager, Search, Sheet, withN, withParam, type Chip } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { ProjectCard, RequestCard } from '@/components/admin/projects/FileCards'
 import { FILE_CHIPS, chipHref, newestFirst, type FileChip } from '@/components/admin/projects/files'
 import { getOpenRequests, getProjectCovers, getProjectFormData, getProjectList, LIST_CAP, type ProjectCardRow, type ProjectTab, type RequestCardRow } from '@/components/admin/projects/queries'
@@ -112,19 +113,22 @@ export default async function FilesPage({
       {shown.length === 0 ? (
         <Empty ai="factory" title={q || stage || status || mine || tab !== 'open' ? w.noneHere : t.projects.empty} />
       ) : (
-        <ul id="projects-list" className="ak-pcards">
-          {shown.map((c) =>
-            c.p ? (
-              <li key={c.p.id} data-project={c.p.ref}>
-                <ProjectCard p={c.p} step={steps.get(c.p.id) ?? null} cover={covers.get(c.p.id) ?? null} href={`${base}/${c.p.id}`} locale={locale} t={t} />
-              </li>
-            ) : c.r ? (
-              <li key={c.r.id} data-request={c.r.ref}>
-                <RequestCard r={c.r} href={`/${locale}/admin/demandes/${c.r.id}`} locale={locale} t={t} />
-              </li>
-            ) : null,
-          )}
-        </ul>
+        // admin compact (09/12/2026): many files scroll inside their own box
+        <Fit min={260} label={v.nav.files}>
+          <ul id="projects-list" className="ak-pcards">
+            {shown.map((c) =>
+              c.p ? (
+                <li key={c.p.id} data-project={c.p.ref}>
+                  <ProjectCard p={c.p} step={steps.get(c.p.id) ?? null} cover={covers.get(c.p.id) ?? null} href={`${base}/${c.p.id}`} locale={locale} t={t} />
+                </li>
+              ) : c.r ? (
+                <li key={c.r.id} data-request={c.r.ref}>
+                  <RequestCard r={c.r} href={`/${locale}/admin/demandes/${c.r.id}`} locale={locale} t={t} />
+                </li>
+              ) : null,
+            )}
+          </ul>
+        </Fit>
       )}
       {cards.length > PER_PAGE ? <Pager page={page} hasNext={page * PER_PAGE < cards.length} hrefOf={(n) => linkWith('page', n > 1 ? String(n) : null)} words={v.kit} /> : null}
       {all.length >= LIST_CAP && !stage ? <p className="ak-sub">{withN(v.kit.rows, formatNumber(LIST_CAP))}</p> : null}
