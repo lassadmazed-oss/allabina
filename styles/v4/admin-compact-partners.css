@@ -1,0 +1,43 @@
+/* ═══════════════ admin compact, part B (owner 08/12/2026): partners, catalogue, money, more ═══════════════
+   Look only. Reuses the kit (Fit, .ak-folds, .ak-filterbar from admin-fit.css); this file only adds what those pages need. */
+
+/* the counts at the top of a list: small tiles, 4 in a row even on a phone, no second line (the label says enough) */
+.akb-tiles .ak-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.akb-tiles .ak-stat {
+  gap: 0;
+  padding: 7px 10px;
+}
+.akb-tiles .ak-stat-h {
+  display: none;
+}
+.akb-tiles .ak-stat-ic {
+  width: 24px;
+  height: 24px;
+}
+.akb-tiles .ak-stat-v {
+  font-size: clamp(1rem, 3.4cqi, 1.25rem);
+}
+@container (max-width: 40rem) {
+  .akb-tiles .ak-stat {
+    padding: 6px 8px;
+  }
+  .akb-tiles .ak-stat-ic {
+    display: none;
+  }
+  .akb-tiles .ak-stat-l {
+    font-size: 0.68rem;
+    line-height: 1.2;
+  }
+}
+
+/* a search that comes with its «filters» button (the partners board): one block in the filter row */
+.ak-filterbar > .aa-search {
+  flex: 1 1 18rem;
+  min-width: 0; /* FR on a phone: «Trier» + the box were 10px wider than the screen */
+  max-width: 28rem;
+  margin: 0;
+}

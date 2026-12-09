@@ -3,7 +3,9 @@ import CopyText from '@/components/CopyText'
 import MetaLinkCard from '@/components/MetaLinkCard'
 import RefreshWhile from '@/components/RefreshWhile'
 import SocialTextEditor from '@/components/SocialTextEditor'
-import { Card, Empty, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Empty, Notice, PageHead, Tabs } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { Card, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { approveSocialAction, markSocialDoneAction, refuseSocialAction, reopenSocialAction, retrySocialAction, saveSocialTextAction } from '@/lib/actions/social'
 import { requireStaff } from '@/lib/auth'
 import { siteUrl } from '@/lib/emails'
@@ -42,6 +44,8 @@ const tunisTime = (iso: string): string => {
  * للفيسبوك وللسوشيال ميديا، وانا نبرو فيها ولا نصلح فيها ولا نزيدها ولا نمنجلها». بطاقة لكلّ منشور: المرجع، التاريخ،
  * النوع، العنوان، الشبكات، «برمج»، «صادق وانشر» و«ارفض»، ومعاينة كلّ شبكة بنصّها اللي يتصلّح في بلاصتو.
  * لمسؤول النشر والمونتاج (media.publish).
+ * Admin compact (owner 08/12/2026, part B): no lede; the tabs under the title; the posts in a box that scrolls; in each
+ * post its state and its buttons first, the three networks' previews (photos + text to fix) folded behind one line.
  */
 export default async function PublicationsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ tab?: string; page?: string; ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -71,26 +75,14 @@ export default async function PublicationsPage({ params, searchParams }: { param
 
   return (
     <>
-      <PageHeader title={s.title} lede={s.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-
-      <nav id="social-tabs" aria-label={s.title} className="mb-5 flex flex-wrap gap-x-5 gap-y-2 border-b border-line pb-3 text-sm">
-        {TABS.map((key) => (
-          <Link
-            key={key}
-            href={`${base}?tab=${key}`}
-            aria-current={tab === key ? 'page' : undefined}
-            className={tab === key ? 'font-bold text-ink' : 'text-muted hover:text-brand'}
-          >
-            {s.tabs[key]}
-            {key !== 'accounts' && <span className="num ms-1.5 text-xs text-faint">{formatNumber(counts[key])}</span>}
-          </Link>
-        ))}
-      </nav>
+      <PageHead title={s.title}>
+        <Tabs label={s.title} items={TABS.map((key) => ({ href: `${base}?tab=${key}`, label: s.tabs[key], count: key !== 'accounts' ? formatNumber(counts[key]) : undefined, on: tab === key, id: `social-tab-${key}` }))} />
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {tab === 'accounts' ? (
-        <div className="grid gap-5">
-          <p className="max-w-3xl text-sm leading-7 text-ink-soft">{s.accountsLede}</p>
+        <div className="grid gap-3">
+          <p className="max-w-3xl text-xs leading-6 text-ink-soft">{s.accountsLede}</p>
           <MetaLinkCard locale={locale} t={t} meta={meta} ready={metaReady()} />
           <Card title={s.tiktokTitle}>
             <p className="text-sm leading-7 text-muted">{s.tiktokManual}</p>
@@ -98,9 +90,10 @@ export default async function PublicationsPage({ params, searchParams }: { param
           <p className="text-xs leading-6 text-faint">{s.scheduleNote}</p>
         </div>
       ) : posts.length === 0 ? (
-        <Empty>{s.empty[tab]}</Empty>
+        <Empty ai="megaphone" title={s.empty[tab]} />
       ) : (
-        <ul id="social-posts" className="grid gap-5">
+        <Fit label={s.tabs[tab]} min={300}>
+        <ul id="social-posts" className="grid gap-2.5">
           {posts.map((post) => (
             <li key={post.id} id={`p-${post.id}`} className="scroll-mt-24">
               <PostCard
@@ -115,13 +108,14 @@ export default async function PublicationsPage({ params, searchParams }: { param
             </li>
           ))}
         </ul>
+        </Fit>
       )}
 
       {/* منشور «يتنشر…» (ورا الجواب): البطاقة تتبدّل وحدها كي توصل النتيجة */}
       <RefreshWhile active={posts.some((post) => post.status === 'publishing')} />
 
       {tab !== 'accounts' && pages > 1 && (
-        <nav id="social-pages" aria-label={s.pager.label} className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
+        <nav id="social-pages" aria-label={s.pager.label} className="mt-2 flex flex-wrap items-center justify-between gap-3 text-sm">
           {pageNo > 1 ? (
             <Link href={`${base}?tab=${tab}${pageNo > 2 ? `&page=${pageNo - 1}` : ''}`} className={`${btnGhost} ${btnSmall}`}>
               {s.pager.prev}
@@ -174,7 +168,7 @@ function PostCard({
   const shown: Channel[] = tab === 'review' ? [...CHANNELS] : post.channels
 
   return (
-    <article className="rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5">
+    <article className="rounded-2xl border border-line bg-surface p-3 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-bold tracking-wide text-muted uppercase">
@@ -202,7 +196,7 @@ function PostCard({
               s.noPhoto
             )}
           </p>
-          <h2 className="display mt-1 text-lg leading-7 font-bold text-brand">
+          <h2 className="display mt-0.5 text-base leading-6 font-bold text-brand">
             <a href={sourcePath(source).replace(/^\/ar/, `/${locale}`)} target="_blank" rel="opener" className="hover:underline">
               {title}
             </a>
@@ -250,12 +244,12 @@ function PostCard({
       </div>
 
       {source.kind === 'partner' && !source.visible && ['pending', 'scheduled', 'partial'].includes(post.status) && (
-        <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-xs leading-6 text-warn">{s.partnerHidden}</p>
+        <p className="mt-2 rounded-lg bg-warn-soft px-3 py-1.5 text-xs leading-5 text-warn">{s.partnerHidden}</p>
       )}
 
       {/* «صادق وانشر»: الشبكات، «برمج»، والزرّ — كيما في مزاد */}
       {tab === 'review' && (
-        <form action={approveSocialAction} className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-canvas px-3 py-2.5">
+        <form action={approveSocialAction} className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-canvas px-3 py-2">
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="post_id" value={post.id} />
           {pageField}
@@ -280,12 +274,12 @@ function PostCard({
 
       {/* الطابور / المنشورة: نتيجة كلّ شبكة */}
       {tab !== 'review' && tab !== 'refused' && (
-        <ul className="mt-4 grid gap-2">
+        <ul className="mt-2 grid gap-1.5">
           {post.channels.map((channel) => {
             const r = post.results.find((x) => x.channel === channel)
             const status = r?.status ?? 'pending'
             return (
-              <li key={channel} className="rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm">
+              <li key={channel} className="rounded-xl border border-line bg-canvas px-3 py-2 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="text-ink">{s.channels[channel]}</strong>
                   <Pill tone={status === 'done' ? 'green' : status === 'failed' ? 'red' : status === 'manual' ? 'amber' : 'gray'}>{s.results[status]}</Pill>
@@ -351,7 +345,12 @@ function PostCard({
 
       {/* المعاينة: كلّ شبكة بصورها ونصّها — النصّ يتصلّح في بلاصتو */}
       {tab !== 'published' && tab !== 'refused' && (
-        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <details className="mt-2 rounded-xl border border-line">
+          <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-muted">
+            {shown.map((channel) => s.channels[channel]).join(' · ')} <span className="num">({formatNumber(shown.length)})</span>
+            {shown.some((channel) => post.bodies[channel]) && <span className="ms-2 text-gold">{s.edited}</span>}
+          </summary>
+        <div className="grid gap-3 p-2 pt-0 lg:grid-cols-3">
           {shown.map((channel) => (
             <section key={channel} aria-label={s.channels[channel]} className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
               <header className="flex items-center gap-2.5 border-b border-line px-3 py-2.5">
@@ -390,6 +389,7 @@ function PostCard({
             </section>
           ))}
         </div>
+        </details>
       )}
     </article>
   )

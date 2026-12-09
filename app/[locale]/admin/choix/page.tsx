@@ -1,10 +1,12 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
-import { Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
+import { Empty, MoreItem, Notice, PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { btnDanger, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { decideArticleAction, saveChoiceCategoryAction } from '@/lib/actions/articles'
 import { requireStaff } from '@/lib/auth'
 import { coversOf, getArticlesToDecide, getChoiceCategories } from '@/lib/choice-queries'
-import { formatDate, formatMoney, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { fileImage } from '@/lib/file-image'
 import { sb } from '@/lib/supabase'
@@ -18,6 +20,8 @@ const decimal = (n: number) => String(n).replace('.', ',')
 /**
  * كاتالوج الاختيارات عند الإدارة (المرحلة 2): قطع الشركاء التي تنتظر القرار — الحريف
  * لا يرى ثمناً لم يمرّ على أحد — وأصناف الاختيارات ومعاملات كمّياتها.
+ * Admin compact (owner 08/12/2026, part B): no lede; what waits for a decision first, short rows in a box that scrolls;
+ * the categories table folded behind one line with its count; the public catalogue behind «more».
  */
 export default async function ChoicesAdminPage({
   params,
@@ -30,6 +34,7 @@ export default async function ChoicesAdminPage({
   const sp = await searchParams
   const t = getDict(locale)
   const c = t.choices
+  const v = t.v4admin
   const session = await requireStaff(locale, 'suppliers.read')
   // قبول ما ينشره الشريك علامة، وأصناف كاتالوج الاختيارات علامة (25/11/2026)
   const canDecide = session.permissions.has('suppliers.content')
@@ -47,27 +52,25 @@ export default async function ChoicesAdminPage({
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={c.adminTitle}
-        lede={c.adminLede}
-        action={
-          <Link href={`/${locale}/choix`} className={btnGhost}>
-            {c.title}
-          </Link>
-        }
+        sub={`${c.toDecide}: ${formatQuantity(pending.length)}`}
+        more={<MoreItem href={`/${locale}/choix`} ai="shop" label={c.title} />}
+        moreLabel={v.more}
+        closeLabel={v.close}
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <Card title={c.toDecide}>
-        {pending.length === 0 ? (
-          <Empty>{c.nothingToDecide}</Empty>
-        ) : (
-          <ul id="articles-to-decide" className="grid gap-3">
+      {pending.length === 0 ? (
+        <Empty ai="shop" title={c.nothingToDecide} />
+      ) : (
+        <Fit className="mb-2.5" label={c.toDecide} min={260}>
+          <ul id="articles-to-decide" className="grid gap-2">
             {pending.map((a) => {
               const cat = category(a.category_code)
               return (
-                <li key={a.id} className="grid gap-3 rounded-xl border border-line bg-surface p-3 sm:grid-cols-[5rem_minmax(0,1fr)_auto] sm:items-start">
-                  <span className="block h-20 w-20 overflow-hidden rounded-lg bg-surface-2">
+                <li key={a.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-xl border border-line bg-surface p-2.5 [&>:nth-child(3)]:col-span-2 @3xl:grid-cols-[3.5rem_minmax(0,1fr)_auto] @3xl:items-center @3xl:[&>:nth-child(3)]:col-span-1">
+                  <span className="block h-14 w-14 overflow-hidden rounded-lg bg-surface-2">
                     {covers.get(a.id) && (
                       // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص صلاحية الموظّف
                       <img {...fileImage(`/api/files/partner/${covers.get(a.id)}`, 'small')} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -87,7 +90,12 @@ export default async function ChoicesAdminPage({
                       </Link>{' '}
                       · {formatDate(a.created_at)}
                     </p>
-                    {a.description && <p className="mt-1 text-sm leading-6 whitespace-pre-line text-ink-soft">{a.description}</p>}
+                    {a.description && (
+                      <details className="mt-0.5 text-sm">
+                        <summary className="cursor-pointer text-xs font-semibold text-muted">{v.kit.open}</summary>
+                        <p className="mt-1 leading-6 whitespace-pre-line text-ink-soft">{a.description}</p>
+                      </details>
+                    )}
                   </div>
                   {canDecide && (
                     <div className="grid gap-2">
@@ -114,11 +122,16 @@ export default async function ChoicesAdminPage({
               )
             })}
           </ul>
-        )}
-      </Card>
+        </Fit>
+      )}
 
-      <div id="categories" className="mt-5 scroll-mt-4">
-        <Card title={c.categoriesTitle} hint={c.categoriesHint}>
+      {/* الأصناف ومعاملاتها: مطويّة، سطر واحد بعددها */}
+      <details id="categories" className="ak-fold scroll-mt-4" style={{ marginBottom: 0 }}>
+        <summary>
+          {c.categoriesTitle} <span className="num text-muted">· {formatQuantity(categories.length)}</span>
+        </summary>
+        <div>
+          <p className="mb-2 text-xs text-muted">{c.categoriesHint}</p>
           <div className="table-wrap">
             <table>
               <thead>
@@ -198,8 +211,8 @@ export default async function ChoicesAdminPage({
               </tbody>
             </table>
           </div>
-        </Card>
-      </div>
+        </div>
+      </details>
     </>
   )
 }

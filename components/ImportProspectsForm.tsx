@@ -71,9 +71,9 @@ export default function ImportProspectsForm({
       <input type="hidden" name="locale" value={locale} />
       {state.error && <Banner tone="bad">{errors[state.error] ?? errors.generic}</Banner>}
       <Field label={w.text} hint={w.textHint}>
-        <textarea id="import-text" name="text" required rows={10} dir="auto" defaultValue={v?.text ?? ''} className={`${inputCls} font-mono text-xs`} />
+        <textarea id="import-text" name="text" required rows={6} dir="auto" defaultValue={v?.text ?? ''} className={`${inputCls} font-mono text-xs`} />
       </Field>
-      <fieldset className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-2">
+      <fieldset className="grid grid-cols-2 gap-3 rounded-xl border border-line p-3">
         <legend className="px-1 text-xs font-semibold text-ink-soft">{w.defaults}</legend>
         <Field label={w.trade}>
           <select id="import-trade" name="trade" defaultValue={v?.trade ?? ''} className="ui-input">

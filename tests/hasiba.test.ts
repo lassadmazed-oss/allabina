@@ -243,6 +243,10 @@ describe('أوديت 05/12/2026: إصلاح الحاسبة', () => {
     expect(read('lib/board-draft.ts')).toContain('estimate_choices: carried.estimate_choices')
     // التشطيبات موش من المحاكي (المدير 09/12/2026): المحاكي ما عادش يبعث للوحة؛ اختياراتو تمشي مع المطلب اللي يبعثو
     expect(read('app/[locale]/simulateur/simulateur-view.tsx')).not.toContain('startChoicesAction')
+    // …والضمانة اللي تبقى: رابط «ابعث مطلبك توّا» متاع الدار يهزّ أجوبة الحاسبة (h_…) للمطلب
+    const sim = read('app/[locale]/simulateur/simulateur-view.tsx')
+    expect(sim).toContain('for (const [key, value] of runQuery(run)) query.set(key, value)')
+    expect(sim).toContain("const houseSend = requestHref(`travaux=construction&${new URLSearchParams([...query].filter(([key]) => key !== 'kind')).toString()}`)")
     // الرجوع بعد غلطة يرجّع الخانات `h_…` زادة
     expect(read('lib/actions/citizen-portal.ts').match(/isEstimateKey\(k(ey)?\)/g)?.length).toBe(2)
   })

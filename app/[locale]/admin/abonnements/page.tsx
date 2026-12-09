@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import ApproveRequestForm, { type ApprovePack } from '@/components/ApproveRequestForm'
-import { Banner, Card, Empty, Flash, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
+import { Empty, MoreItem, Notice, PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { Banner, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { addPartnerFollowupAction, approvePackRequestAction, dismissPackRequestAction, sendPartnerReminderAction } from '@/lib/actions/partners'
 import { requireStaff } from '@/lib/auth'
 import { getLastEmails } from '@/lib/emails'
@@ -22,6 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * من فوق للتحت: الطلبات اللي تستنّى القبول (القبول يفعّل الحساب إذا مازال، يبدا الاشتراك، ويخرّج الفاتورة)،
  * ثمّ من يُتابَع (يقرب من نهايته، ينتظر التفعيل، انتهى، ما خذا شيء)، ثمّ الاشتراكات الجارية.
  * الفواتير في شاشتها (`/admin/factures`)، والأثمان في «الباكات والأثمان» (`/admin/packs`).
+ * Admin compact (owner 08/12/2026, part B): no lede; how many requests wait on the title's line; the requests in a box
+ * that scrolls; each kind of follow-up, and the running subscriptions, folded behind one line with its count.
  */
 export default async function PackRequestsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -122,29 +126,29 @@ export default async function PackRequestsPage({ params, searchParams }: { param
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={s.title}
-        lede={s.lede}
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/${locale}/admin/factures`} className={btnGhost}>
-              {s.toInvoices}
-            </Link>
-            <Link href={`/${locale}/admin/packs`} className={btnGhost}>
-              {s.toPacks}
-            </Link>
-          </div>
+        sub={`${s.requestsTitle}: ${formatQuantity(requests.length)}`}
+        more={
+          <>
+            <MoreItem href={`/${locale}/admin/factures`} ai="wallet" label={s.toInvoices} />
+            <MoreItem href={`/${locale}/admin/packs`} ai="pricetag" label={s.toPacks} />
+          </>
         }
+        moreLabel={t.v4admin.more}
+        closeLabel={t.v4admin.close}
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
+      <div className="grid grid-cols-[minmax(0,1fr)]">
         {/* ── 1. الطلبات: «اوكي هذايا» ── */}
-        <Card title={s.requestsTitle} hint={s.requestsHint}>
-          {requests.length === 0 ? (
-            <Empty>{s.requestsEmpty}</Empty>
-          ) : (
-            <ul id="pack-requests" className="grid gap-3">
+        {requests.length === 0 ? (
+          <div className="mb-2.5">
+            <Empty ai="handshake" title={s.requestsEmpty} />
+          </div>
+        ) : (
+          <Fit className="mb-2.5" label={s.requestsTitle} min={300}>
+            <ul id="pack-requests" className="grid gap-2">
               {requests.map((r) => {
                 // الباكات اللي تتباع لمهنتو؛ والمطلوب أوّلاً
                 const offered = packs.filter((x) => x.is_active && !x.is_free && packFits(x, r.trade))
@@ -159,8 +163,8 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                 const pending = r.status === 'pending'
                 const payment = payments.get(r.id)
                 return (
-                  <li key={r.id} id={`demande-${r.id}`} className="@container scroll-mt-4 rounded-xl border border-[#f2d77e] bg-surface p-4">
-                    <div className="grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] @3xl:items-start">
+                  <li key={r.id} id={`demande-${r.id}`} className="@container scroll-mt-4 rounded-xl border border-[#f2d77e] bg-surface p-3">
+                    <div className="grid gap-3 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] @3xl:items-start">
                       <div className="min-w-0 text-sm">
                         {who(r)}
                         <p className="mt-1.5 text-base font-semibold text-ink">
@@ -224,73 +228,69 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                 )
               })}
             </ul>
-          )}
-        </Card>
+          </Fit>
+        )}
 
         {/* ── 2. المتابعة: «باش ما نضيّعو حدّ» ── */}
-        <div id="suivi" className="scroll-mt-4">
-          <Card title={s.othersTitle} hint={p.fuHint}>
-            {followup.length === requests.length ? (
-              <Empty>{p.fuEmpty}</Empty>
-            ) : (
-              <>
-                <div className="mb-4 flex flex-wrap gap-2">
-                  {others.map((kind) => {
-                    const count = followup.filter((r) => r.kind === kind).length
-                    return count === 0 ? null : (
-                      <a key={kind} href={`#suivi-${kind}`} className={`${btnGhost} ${btnSmall}`}>
-                        {p.fuKinds[kind]} <span className="num ms-1.5 font-bold">{formatQuantity(count)}</span>
-                      </a>
-                    )
-                  })}
-                </div>
-                {others.map((kind) => {
-                  const rows = followup.filter((r) => r.kind === kind)
-                  if (rows.length === 0) return null
-                  return (
-                    <section key={kind} id={`suivi-${kind}`} className="mb-5 scroll-mt-4 last:mb-0">
-                      <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-ink">
-                        <Pill tone={kindTone[kind]}>{p.fuKinds[kind]}</Pill>
-                        <span className="num text-xs text-muted">{formatQuantity(rows.length)}</span>
-                      </h3>
-                      <ul className="@container grid gap-2">
-                        {rows.map((r) => (
-                          <li key={r.id} className="grid gap-2 rounded-lg border border-line p-3 text-sm @2xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] @2xl:items-center">
-                            <div className="min-w-0">
-                              {who(r)}
-                              <p className="mt-0.5 text-ink-soft">{detail(r)}</p>
-                              {trail(r)}
+        <div id="suivi" className="ak-folds scroll-mt-4">
+          {followup.length === requests.length ? (
+            <p className="mb-2.5 text-sm text-muted">
+              {s.othersTitle}: {p.fuEmpty}
+            </p>
+          ) : (
+            others.map((kind) => {
+              const rows = followup.filter((r) => r.kind === kind)
+              if (rows.length === 0) return null
+              return (
+                <details key={kind} id={`suivi-${kind}`} className="ak-fold scroll-mt-4" style={{ marginBottom: 8 }}>
+                  <summary>
+                    <span className="inline-flex items-center gap-2 align-middle">
+                      <Pill tone={kindTone[kind]}>{p.fuKinds[kind]}</Pill>
+                      <span className="num text-sm text-muted">{formatQuantity(rows.length)}</span>
+                    </span>
+                  </summary>
+                  <div>
+                    <ul className="@container grid gap-2">
+                      {rows.map((r) => (
+                        <li key={r.id} className="grid gap-2 rounded-lg border border-line p-2.5 text-sm @2xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] @2xl:items-center">
+                          <div className="min-w-0">
+                            {who(r)}
+                            <p className="mt-0.5 text-ink-soft">{detail(r)}</p>
+                            {trail(r)}
+                          </div>
+                          {(canFollow || canEmail) && (
+                            <div className="grid gap-1.5">
+                              {canFollow && noteForm(r)}
+                              {/* الميل مع الهاتف: لمن سجّل وما أخذ باكاً، لمن انتهى، ولمن يقرب من نهايته */}
+                              {canEmail && (r.kind === 'never' || r.kind === 'ended' || r.kind === 'ending') && (
+                                <form action={sendPartnerReminderAction}>
+                                  <input type="hidden" name="locale" value={locale} />
+                                  <input type="hidden" name="supplier_id" value={r.id} />
+                                  <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                                    {p.emSend}
+                                  </button>
+                                </form>
+                              )}
                             </div>
-                            {(canFollow || canEmail) && (
-                              <div className="grid gap-1.5">
-                                {canFollow && noteForm(r)}
-                                {/* الميل مع الهاتف: لمن سجّل وما أخذ باكاً، لمن انتهى، ولمن يقرب من نهايته */}
-                                {canEmail && (r.kind === 'never' || r.kind === 'ended' || r.kind === 'ending') && (
-                                  <form action={sendPartnerReminderAction}>
-                                    <input type="hidden" name="locale" value={locale} />
-                                    <input type="hidden" name="supplier_id" value={r.id} />
-                                    <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                                      {p.emSend}
-                                    </button>
-                                  </form>
-                                )}
-                              </div>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )
-                })}
-              </>
-            )}
-          </Card>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              )
+            })
+          )}
         </div>
 
-        {/* ── 3. الاشتراكات الجارية ── */}
-        <Card title={s.runningTitle} hint={s.runningHint}>
+        {/* ── 3. الاشتراكات الجارية — مطويّة، سطر واحد بعددها ── */}
+        <details className="ak-fold" style={{ marginBottom: 0 }}>
+          <summary>
+            {s.runningTitle} <span className="num text-muted">· {formatQuantity(running.length)}</span>
+          </summary>
+          <div>
           {running.length === 0 ? (
-            <Empty>{s.runningEmpty}</Empty>
+            <p className="text-sm text-muted">{s.runningEmpty}</p>
           ) : (
             <div className="table-wrap">
               <table id="running-subscriptions">
@@ -338,7 +338,8 @@ export default async function PackRequestsPage({ params, searchParams }: { param
               </table>
             </div>
           )}
-        </Card>
+          </div>
+        </details>
       </div>
     </>
   )

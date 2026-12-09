@@ -1,5 +1,5 @@
 import ImportProspectsForm from '@/components/ImportProspectsForm'
-import { Banner, Card, PageHeader } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { TRADES } from '@/lib/partners'
@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /**
  * إدخال قائمة من Excel (الـCRM، الدفعة الثانية، 25/11/2026): «الفريق التجاري يحضّر أول قائمة صفاقس حسب الأصناف».
  * لمن يتابع الشركاء: لا شيء يتزاد قبل «ثبّت»، والمكرّر ما يتزادش.
+ * Admin compact (owner 08/12/2026, part B): no lede; back to the partners board; the warning as one short line.
  */
 export default async function ImportProspectsPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -26,11 +27,9 @@ export default async function ImportProspectsPage({ params }: { params: Promise<
 
   return (
     <>
-      <PageHeader title={p.import.title} lede={p.import.lede} />
-      <div className="mb-4">
-        <Banner tone="warn">{p.notPartners}</Banner>
-      </div>
-      <Card>
+      <PageHead title={p.import.title} back={{ href: `/${locale}/admin/fournisseurs`, label: t.v4adminAreas.board.title }} />
+      <p className="mb-2.5 rounded-lg bg-warn-soft px-3 py-1.5 text-xs leading-5 text-warn">{p.notPartners}</p>
+      <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4">
         <ImportProspectsForm
           locale={locale}
           trades={[...TRADES.map((code) => ({ code, name: t.partners.trades[code] })), ...PROSPECT_EXTRA_TRADES.map((code) => ({ code, name: p.extraTrades[code] }))]}
@@ -71,7 +70,7 @@ export default async function ImportProspectsPage({ params }: { params: Promise<
           }}
           errors={t.err}
         />
-      </Card>
+      </div>
     </>
   )
 }

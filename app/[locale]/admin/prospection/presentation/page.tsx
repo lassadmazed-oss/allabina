@@ -1,8 +1,7 @@
-import Link from 'next/link'
 import { headers } from 'next/headers'
 import type { DeckAudience } from '@/components/CommercialDeck'
 import CommercialPitch, { type PitchTab } from '@/components/CommercialPitch'
-import { PageHeader, btnGhost } from '@/components/ui'
+import { MoreItem, PageHead } from '@/components/admin/kit'
 import { getAdSpaces } from '@/lib/ad-queries'
 import { requireStaff } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -34,6 +33,8 @@ function initialAudienceOf(rawAudience: string | undefined, tab: PitchTab): Deck
  * واجهة العرض التجاري للكوميرسيال:
  * 1) عرض تقديمي مرئي شاشة بشاشة (للمزوّدين والشركات · للمعماريين · للحريف) بلقطات حقيقية من المنصّة.
  * 2) الباكات (`les packs`) + مساحات الإشهار والبانيير (`publicité`) مع إرسال مباشر عبر واتساب.
+ * Admin compact (owner 08/12/2026, part B): no lede; back to the partner's card (or the board); the prospect on the
+ * title's line; «subscriptions» behind «more».
  */
 export default async function CommercialPresentationPage({
   params,
@@ -66,19 +67,17 @@ export default async function CommercialPresentationPage({
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={c.title}
-        lede={prospect ? `${prospect.company_name} · ${prospect.ref}` : c.lede}
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Link href={prospect ? `/${locale}/admin/prospection/${encodeURIComponent(prospect.ref)}` : `/${locale}/admin/prospection`} className={btnGhost}>
-              {prospect ? c.backToCard : t.prospects.title}
-            </Link>
-            <Link href={`/${locale}/admin/abonnements`} className={btnGhost}>
-              {c.toSubs}
-            </Link>
-          </div>
+        sub={prospect ? `${prospect.company_name} · ${prospect.ref}` : undefined}
+        back={
+          prospect
+            ? { href: `/${locale}/admin/prospection/${encodeURIComponent(prospect.ref)}`, label: c.backToCard }
+            : { href: `/${locale}/admin/fournisseurs`, label: t.v4adminAreas.board.title }
         }
+        more={<MoreItem href={`/${locale}/admin/abonnements`} ai="handshake" label={c.toSubs} />}
+        moreLabel={t.v4admin.more}
+        closeLabel={t.v4admin.close}
       />
 
       <CommercialPitch

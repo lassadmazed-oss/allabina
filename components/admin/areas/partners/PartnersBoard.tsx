@@ -20,6 +20,8 @@ import { tunisToday } from '@/lib/sites'
 import { BOARD_TABS, boardView, extraFilters, fileHref, isBoardTab, isLate, isStale, isTodo, staleBefore, type BoardTab, type FlowRow } from './board'
 import { getFlowRows, getLogos, getOwnerNames } from './data'
 import FlowDots from './FlowDots'
+import Fit from '@/components/admin/kit/Fit'
+import '@/styles/v4/admin-compact-partners.css'
 
 /**
  * V4 (agent 4), screen 1: the Partners board (/admin/fournisseurs). It replaces four lists that showed the same companies
@@ -205,21 +207,23 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
     { href: withParam(path, params, 'moi', mine ? null : '1'), label: w.mine, on: !!mine },
   ]
 
+  // the list scrolls in its own box: the title, the filters and the counts above it stay put (admin compact, part B)
   const table = (
-    <Table
-      cols={cols}
-      rows={tableRows}
-      caption={focus ?? tabLabel(tab)}
-      selectLabel={v.kit.select}
-      empty={<Empty ai="handshake" title={w.empty} text={w.emptyHint} action={canManage ? <Btn sheet="new-company" kind="gold">{w.add}</Btn> : undefined} />}
-    />
+    <Fit className="ak-fit--card ak-fit--duo" label={focus ?? tabLabel(tab)} min={260}>
+      <Table
+        cols={cols}
+        rows={tableRows}
+        caption={focus ?? tabLabel(tab)}
+        selectLabel={v.kit.select}
+        empty={<Empty ai="handshake" title={w.empty} text={w.emptyHint} action={canManage ? <Btn sheet="new-company" kind="gold">{w.add}</Btn> : undefined} />}
+      />
+    </Fit>
   )
 
   return (
     <>
       <PageHead
         title={w.title}
-        sub={w.sub}
         action={canManage ? <Btn sheet="new-company" kind="gold" ai="handshake">{w.add}</Btn> : undefined}
         more={
           <>
@@ -235,6 +239,8 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
         moreLabel={v.more}
         closeLabel={v.close}
       >
+        {/* admin compact (owner 08/12/2026, part B): the search, the filters and the groups on ONE row */}
+        <div className="ak-filterbar">
         <div className="aa-search">
           <Search
             action={path}
@@ -258,16 +264,19 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
           </Btn>
         </div>
         <Chips label={w.groupsLabel} items={groupChips} />
+        </div>
       </PageHead>
 
       <Notice ok={sp.ok} err={sp.err} t={t} />
 
+      <div className="akb-tiles">
       <Stats label={w.todoLabel}>
         <Stat value={view.todo.packs} label={w.todo.packs} hint={w.todoHint.packs} ai="handshake" tone={view.todo.packs ? 'gold' : undefined} href={withParam(path, {}, 'todo', 'packs')} />
         <Stat value={view.todo.late} label={w.todo.late} hint={w.todoHint.late} ai="stopwatch" tone={view.todo.late ? 'warn' : undefined} href={withParam(path, {}, 'todo', 'late')} />
         <Stat value={view.todo.stale} label={w.todo.stale} hint={w.todoHint.stale} ai="phone" tone={view.todo.stale ? 'warn' : undefined} href={withParam(path, {}, 'todo', 'stale')} />
         <Stat value={applicationsNew} label={w.todo.applications} hint={w.todoHint.applications} ai="hardhat" href={withParam(path, {}, 'todo', 'applications')} />
       </Stats>
+      </div>
 
       {todo === 'applications' ? (
         <Applications locale={locale} t={t} canManage={canManage} path={path} sp={sp} />
@@ -453,6 +462,7 @@ async function Applications({ locale, t, canManage, path, sp }: { locale: Locale
           ...PRO_STATUSES.map((s) => ({ href: withParam(path, params, 'etat', s), label: p.statuses[s], on: s === only })),
         ]}
       />
+      <Fit className="ak-fit--card ak-fit--duo" label={a.title} min={260}>
       <Table
         cols={[
           { key: 'name', label: a.cols.name, phone: 'title' },
@@ -478,6 +488,7 @@ async function Applications({ locale, t, canManage, path, sp }: { locale: Locale
         })}
         empty={<Empty ai="hardhat" title={a.empty} />}
       />
+      </Fit>
       {open ? (
         <Sheet id="application" title={open.full_name} kicker={a.sheetTitle} closeLabel={v.close} defaultOpen closeHref={withParam(path, params, 'open', null)}>
           <p className="ak-sub">

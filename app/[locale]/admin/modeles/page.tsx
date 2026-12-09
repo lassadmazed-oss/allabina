@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import ModelForm from '@/components/ModelForm'
 import { OfferStatusPill } from '@/components/status'
-import { Card, Empty, Field, Flash, PageHeader, btnGhost } from '@/components/ui'
+import { Btn, Empty, MoreItem, Notice, PageHead, Sheet } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { Field } from '@/components/ui'
 import { saveModelSettingsAction } from '@/lib/actions/models'
 import { requireStaff } from '@/lib/auth'
 import { formatQuantity, ltr } from '@/lib/format'
@@ -14,7 +16,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).models.adminTitle }
 }
 
-/** نماذج المساكن: كلّ ما يراه الزائر في صفحة النماذج يُدار من هنا */
+/**
+ * نماذج المساكن: كلّ ما يراه الزائر في صفحة النماذج يُدار من هنا.
+ * Admin compact (owner 08/12/2026, part B): no lede; the models first, small cards (2 in a row on a phone, 4 on a computer)
+ * in a box that scrolls; the home-page numbers folded behind one line with their count; «new model» in a sheet.
+ */
 export default async function ModelsAdminPage({
   params,
   searchParams,
@@ -25,6 +31,7 @@ export default async function ModelsAdminPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  const v = t.v4admin
   const session = await requireStaff(locale, 'citizens.read')
   const canManage = session.permissions.has('citizens.models')
   const base = `/${locale}/admin/modeles`
@@ -32,21 +39,30 @@ export default async function ModelsAdminPage({
 
   return (
     <>
-      <PageHeader
+      <PageHead
         title={t.models.adminTitle}
-        lede={t.models.adminLede}
+        sub={`${formatQuantity(models.length)} · ${t.models.images}: ${formatQuantity(models.reduce((n, m) => n + m.images.length, 0))}`}
         action={
-          <Link href={`/${locale}/modeles`} className={btnGhost}>
-            {t.models.seePublic}
-          </Link>
+          canManage ? (
+            <Btn sheet="new-model" kind="gold" ai="house">
+              {t.models.new}
+            </Btn>
+          ) : undefined
         }
+        more={<MoreItem href={`/${locale}/modeles`} ai="globe" label={t.models.seePublic} />}
+        moreLabel={v.more}
+        closeLabel={v.close}
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      {/* «خلّي عدد النماذج في الصفحة الأولى يتبدّل من الإدارة» (30/11/2026) */}
-      <section id="model-settings" className="mb-6 scroll-mt-4">
-        <Card title={t.models.settingsTitle} hint={t.models.settingsHint}>
-          <form action={saveModelSettingsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 sm:items-end">
+      {/* «خلّي عدد النماذج في الصفحة الأولى يتبدّل من الإدارة» (30/11/2026) — مطويّة: سطر واحد بعددها */}
+      <details id="model-settings" className="ak-fold scroll-mt-4" style={{ marginBottom: 10 }}>
+        <summary>
+          {t.models.settingsTitle} <span className="num text-muted">· 7</span>
+        </summary>
+        <div>
+          <p className="mb-2 text-xs text-muted">{t.models.settingsHint}</p>
+          <form action={saveModelSettingsAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
             <input type="hidden" name="locale" value={locale} />
             <Field label={t.models.homeCount} hint={t.models.homeCountHint}>
               <input id="ms-home" name="home_count" inputMode="numeric" dir="ltr" required defaultValue={settings.home_count} disabled={!canManage} className="ui-input num" />
@@ -76,57 +92,59 @@ export default async function ModelsAdminPage({
             </Field>
             {canManage && (
               <div>
-                <button type="submit" className={btnGhost}>
+                <Btn type="submit" kind="line">
                   {t.common.save}
-                </button>
+                </Btn>
               </div>
             )}
           </form>
-        </Card>
-      </section>
+        </div>
+      </details>
 
       {models.length === 0 ? (
-        <Empty>{t.models.adminEmpty}</Empty>
+        <Empty ai="house" title={t.models.adminEmpty} />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {models.map((m) => {
-            const cover = coverOf(m.images)
-            return (
-              <li key={m.id}>
-                <Link href={`${base}/${m.id}`} className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition hover:border-brand">
-                  <div className="aspect-[3/2] bg-brand-soft">
-                    {cover && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img {...fileImage(`/api/files/model/${cover.id}`, 'card')} alt="" loading="lazy" className="size-full object-cover" />
-                    )}
-                  </div>
-                  <div className="flex flex-1 flex-col gap-1 p-3">
-                    <span className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs text-faint">{ltr(m.ref)}</span>
-                      <OfferStatusPill status={m.status} t={t} />
-                    </span>
-                    <span className="font-semibold text-brand">{locale === 'fr' ? m.title_fr : m.title_ar}</span>
-                    {m.architect_name && (
-                      <span className="text-xs text-ink-soft">
-                        {t.archi.designedBy}: {m.architect_name}
-                        {m.status === 'draft' && m.submitted_at && <span className="ms-2 rounded-full bg-warn-soft px-2 py-0.5 font-semibold text-warn">{t.archi.status.pending}</span>}
+        <Fit label={t.models.adminTitle}>
+          <ul className="grid grid-cols-2 gap-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
+            {models.map((m) => {
+              const cover = coverOf(m.images)
+              return (
+                <li key={m.id}>
+                  <Link href={`${base}/${m.id}`} className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition hover:border-brand">
+                    <div className="aspect-[16/9] bg-brand-soft">
+                      {cover && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img {...fileImage(`/api/files/model/${cover.id}`, 'card')} alt="" loading="lazy" className="size-full object-cover" />
+                      )}
+                    </div>
+                    <div className="flex flex-1 flex-col gap-0.5 px-2.5 py-2">
+                      <span className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="text-[11px] text-faint">{ltr(m.ref)}</span>
+                        <OfferStatusPill status={m.status} t={t} />
                       </span>
-                    )}
-                    <span className="text-sm text-muted">
-                      <span className="num">{formatQuantity(m.area_m2)}</span> {t.projects.squareMeters} · {t.models.images}: <span className="num">{formatQuantity(m.images.length)}</span>
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+                      <span className="line-clamp-1 text-sm font-semibold text-brand">{locale === 'fr' ? m.title_fr : m.title_ar}</span>
+                      {m.architect_name && (
+                        <span className="line-clamp-1 text-xs text-ink-soft">
+                          {t.archi.designedBy}: {m.architect_name}
+                          {m.status === 'draft' && m.submitted_at && <span className="ms-2 rounded-full bg-warn-soft px-2 py-0.5 font-semibold text-warn">{t.archi.status.pending}</span>}
+                        </span>
+                      )}
+                      <span className="text-xs text-muted">
+                        <span className="num">{formatQuantity(m.area_m2)}</span> {t.projects.squareMeters} · {t.models.images}: <span className="num">{formatQuantity(m.images.length)}</span>
+                      </span>
+                    </div>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </Fit>
       )}
 
       {canManage && (
-        <Card title={t.models.new} className="mt-6">
+        <Sheet id="new-model" title={t.models.new} kicker={t.models.adminTitle} size="wide" closeLabel={v.close}>
           <ModelForm locale={locale} t={t} />
-        </Card>
+        </Sheet>
       )}
     </>
   )
