@@ -48,7 +48,9 @@ describe('Company file', () => {
   })
 
   it('what is sold and where it goes: suppliers only, in its sheet', () => {
-    expect(PAGE).toContain("supplierKind ? getScope(session.supplierId) : Promise.resolve(null)")
+    // speed P1 (09/12/2026): still only once the state says it is a supplier
+    expect(PAGE).toContain("const sellsRead = stateRead.then((st) => st.kind === 'supplier')")
+    expect(PAGE).toContain('sellsRead.then((sells) => (sells ? getScope(session.supplierId) : null))')
     expect(PAGE).toContain('<Sheet id={SCOPE}')
   })
 

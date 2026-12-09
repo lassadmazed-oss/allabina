@@ -35,13 +35,16 @@ export default async function CompanyFilePage({ params, searchParams }: { params
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const state = await getPartnerState(session.supplierId, session.supplierStatus)
-  const supplierKind = state.kind === 'supplier'
-  const [{ data: supplier }, governorates, categories, scope] = await Promise.all([
+  // Speed (09/12/2026, report #2 P1): the company's own row starts with the state (two rounds) instead of after it;
+  // what only a supplier reads still waits for the state to say it is one
+  const stateRead = getPartnerState(session.supplierId, session.supplierStatus)
+  const sellsRead = stateRead.then((st) => st.kind === 'supplier')
+  const [state, { data: supplier }, governorates, categories, scope] = await Promise.all([
+    stateRead,
     sb().from('suppliers').select('contact_name, email, whatsapp, tax_id, payment_terms, coordinates_verified_at').eq('id', session.supplierId).maybeSingle(),
-    supplierKind ? getGovernorates() : Promise.resolve([]),
-    supplierKind ? getCategories() : Promise.resolve([]),
-    supplierKind ? getScope(session.supplierId) : Promise.resolve(null),
+    sellsRead.then((sells) => (sells ? getGovernorates() : [])),
+    sellsRead.then((sells) => (sells ? getCategories() : [])),
+    sellsRead.then((sells) => (sells ? getScope(session.supplierId) : null)),
   ])
   const verified = !!supplier?.coordinates_verified_at
   const families = scope ? categories.filter((c) => !c.parent_id && (c.is_active || scope.categoryIds.includes(c.id))) : []

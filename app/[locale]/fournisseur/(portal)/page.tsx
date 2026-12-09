@@ -46,17 +46,22 @@ export default async function PartnerHomePage({ params, searchParams }: { params
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const state = await getPartnerState(session.supplierId, session.supplierStatus)
-  const architect = state.kind === 'architect'
-  const [leads, tabs, news, renewal, governorates, arch, types] = await Promise.all([
+  // Speed (09/12/2026, report #2 P1): the page's reads start WITH the company's state (getPartnerState, a React cache the
+  // frame starts too) — they waited for it (its two rounds). Only the architect's mission and the project types need it.
+  const stateRead = getPartnerState(session.supplierId, session.supplierStatus)
+  const archRead = stateRead.then((s) => (s.kind === 'architect' ? Promise.all([getArchitectHome(session.supplierId), getProjectTypes()]) : null))
+  const [state, leads, tabs, news, renewal, governorates, archPair] = await Promise.all([
+    stateRead,
     getPartnerLeads(session.supplierId, 'new', 12),
     countLeadTabs(session.supplierId),
     getMyNotifications(session.userId, t, locale, 'company', 10),
     getRenewalState(session.supplierId),
     getGovernorates(),
-    architect ? getArchitectHome(session.supplierId) : Promise.resolve(null),
-    architect ? getProjectTypes() : Promise.resolve([]),
+    archRead,
   ])
+  const architect = state.kind === 'architect'
+  const arch = archPair?.[0] ?? null
+  const types = archPair?.[1] ?? []
   const visible = state.status === 'active' && !!state.pack
   const next = state.next
   const nextStep = next ? stepOf(next) : null
