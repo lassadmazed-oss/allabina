@@ -5,6 +5,7 @@ import Fit from '@/components/admin/kit/Fit'
 import { Pill } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { monthsText } from '@/lib/lbina-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { invoiceTotals } from '@/lib/invoices'
 import { getInvoiceMonths, getInvoices, getPackSettings, isMonth } from '@/lib/partner-queries'
@@ -176,7 +177,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                       <>
                         {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
                         <span className="num block text-xs text-muted">
-                          {formatQuantity(i.months)} {p.monthsUnit}
+                          {monthsText(t.lbina, i.months)}
                         </span>
                         {i.partner_subscriptions && (
                           <span className="num block text-xs whitespace-nowrap text-muted">

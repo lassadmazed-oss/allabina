@@ -7,6 +7,7 @@ import { addPartnerFollowupAction, approvePackRequestAction, dismissPackRequestA
 import { requireStaff } from '@/lib/auth'
 import { getLastEmails } from '@/lib/emails'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { monthsText } from '@/lib/lbina-text'
 import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getBranchCounts, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getRequestedPayments, getRunningSubscriptions, type FollowupRow } from '@/lib/partner-queries'
@@ -322,7 +323,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                       <td className="ui-td">
                         {packName(x.pack_code)}
                         <span className="num block text-xs text-muted">
-                          {formatQuantity(x.months)} {p.monthsUnit}
+                          {monthsText(t.lbina, x.months)}
                         </span>
                       </td>
                       <td className={`${tdCls} num text-xs`}>

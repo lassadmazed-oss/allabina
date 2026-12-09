@@ -2,6 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import { Pill, tdCls } from '@/components/ui'
 import { COMPANY } from '@/lib/company'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { monthsText } from '@/lib/lbina-text'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { PartnerStatement } from '@/lib/invoices'
 import type { PackInvoice } from '@/lib/partner-queries'
@@ -122,7 +123,7 @@ export default function PartnerStatementDoc({
                   <td className="ui-td">
                     {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
                     <span className="num block text-xs text-muted">
-                      {formatQuantity(i.months)} {p.monthsUnit}
+                      {monthsText(t.lbina, i.months)}
                     </span>
                   </td>
                   <td className={`${tdCls} num whitespace-nowrap`}>

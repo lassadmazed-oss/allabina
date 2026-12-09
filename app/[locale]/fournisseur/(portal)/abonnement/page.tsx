@@ -9,10 +9,10 @@ import { requireSupplier } from '@/lib/auth'
 import { companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
 import { referralPath, whatsappShare } from '@/lib/esp-partenaire'
 import { getPartnerState } from '@/lib/esp-partenaire-queries'
-import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
-import { fill } from '@/lib/lbina-text'
+import { fill, monthsText } from '@/lib/lbina-text'
 import { isPaymentPref } from '@/lib/partner-page'
 import { getInvoices, getPackSettings, getPacks, getRenewalState, getRequestedPayments, getSubscriptions, type PackInvoice } from '@/lib/partner-queries'
 import { isPeriod, packFits, periodPrice } from '@/lib/partners'
@@ -283,7 +283,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
                     <span className="cs-inv-what">
                       <b className="num">{ltr(i.ref)}</b>
                       <small>
-                        {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr} · <span className="num">{formatQuantity(i.months)}</span> {p.monthsUnit} ·{' '}
+                        {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr} · {monthsText(t.lbina, i.months)} ·{' '}
                         <span className="num">{formatDate(i.issued_on)}</span>
                       </small>
                     </span>
@@ -327,7 +327,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
                         <td className="ui-td">
                           {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
                           <span className="num block text-xs text-muted">
-                            {formatQuantity(i.months)} {p.monthsUnit}
+                            {monthsText(t.lbina, i.months)}
                           </span>
                         </td>
                         <td className={`${tdCls} num`}>

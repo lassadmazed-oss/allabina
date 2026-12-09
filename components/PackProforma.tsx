@@ -2,6 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import { BrandLogo } from '@/components/Brand'
 import { sellerOf } from '@/lib/company'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { monthsText } from '@/lib/lbina-text'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { PaymentPref } from '@/lib/partner-page'
 import type { PackSettings } from '@/lib/partner-queries'
@@ -111,7 +112,7 @@ export default function PackProforma({
               </span>
             </td>
             <td className={`${cell} num`}>
-              {formatQuantity(months)} {p.monthsUnit}
+              {monthsText(t.lbina, months)}
             </td>
             <td className={`${cell} num`}>
               {formatMoney(monthly, locale)}
@@ -142,7 +143,7 @@ export default function PackProforma({
                 </span>
               </td>
               <td className={`${cell} num`}>
-                {formatQuantity(months)} {p.monthsUnit}
+                {monthsText(t.lbina, months)}
               </td>
               <td className={`${cell} num`}>
                 {formatMoney(branches.monthlyPrice, locale)}

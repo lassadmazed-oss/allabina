@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { getDict } from '@/lib/i18n'
+import { monthsText } from '@/lib/lbina-text'
 
 /**
  * Money walk, end to end (manager 09/12/2026: every money path whole on :3302 — expense → analytics, request →
@@ -8,6 +10,7 @@ import { describe, expect, it } from 'vitest'
  */
 
 const read = (p: string) => readFileSync(p, 'utf8')
+const plain = (s: string) => s.replace(/[⁦-⁩]/g, '')
 
 describe('F1 · /admin/finances: «مصاريف الورشات (الشهر)» counts the worksites only', () => {
   it('the tile leaves out the general expenses (no project), like «المصاريف الحقيقية» under it', () => {
@@ -15,5 +18,31 @@ describe('F1 · /admin/finances: «مصاريف الورشات (الشهر)» co
     const at = src.indexOf('export async function financeKpis(')
     const fn = src.slice(at, src.indexOf('\n}\n', at))
     expect(fn).toMatch(/from\('actual_expenses'\)[^\n]*\.is\('cancelled_at', null\)[^\n]*\.not\('project_id', 'is', null\)/)
+  })
+})
+
+describe('F4 · pack invoices say «3 أشهر», never «3 شهراً»', () => {
+  const files = [
+    'components/PackInvoice.tsx',
+    'components/PackProforma.tsx',
+    'components/PartnerStatement.tsx',
+    'app/[locale]/admin/factures/page.tsx',
+    'app/[locale]/admin/abonnements/page.tsx',
+    'app/[locale]/fournisseur/(portal)/abonnement/page.tsx',
+  ]
+  it('every month count goes through monthsText', () => {
+    for (const f of files) {
+      const src = read(f)
+      expect(src, f).not.toMatch(/p\.monthsUnit/)
+      expect(src, f).toMatch(/monthsText\(t\.lbina, /)
+    }
+  })
+  it('one, three, twelve — Arabic and French', () => {
+    const ar = getDict('ar').lbina
+    const fr = getDict('fr').lbina
+    expect(plain(monthsText(ar, 1))).toBe('شهر واحد')
+    expect(plain(monthsText(ar, 3))).toBe('3 أشهر')
+    expect(plain(monthsText(ar, 12))).toBe('12 شهر')
+    expect(plain(monthsText(fr, 3))).toBe('3 mois')
   })
 })

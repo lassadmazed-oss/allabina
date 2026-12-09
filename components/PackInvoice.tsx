@@ -1,5 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { monthsText } from '@/lib/lbina-text'
 import { BrandLogo } from '@/components/Brand'
 import { sellerOf } from '@/lib/company'
 import type { Dict, Locale } from '@/lib/i18n'
@@ -96,7 +97,7 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
               )}
             </td>
             <td className={`${cell} num`}>
-              {formatQuantity(invoice.months)} {p.monthsUnit}
+              {monthsText(t.lbina, invoice.months)}
             </td>
             <td className={`${cell} num`}>{formatMoney(invoice.monthly_price, locale)}
             <AmountWords amount={invoice.monthly_price} locale={locale} /></td>
@@ -117,7 +118,7 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
                   sub &&
                   sub.discount_months > 0 && (
                     <span className="num ms-2 text-xs text-muted">
-                      {ltr(`${formatQuantity(Number(sub.discount_rate))} %`)} × {formatQuantity(sub.discount_months)} {p.monthsUnit}
+                      {ltr(`${formatQuantity(Number(sub.discount_rate))} %`)} × {monthsText(t.lbina, sub.discount_months)}
                     </span>
                   )
                 )}
@@ -137,7 +138,7 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
                 </span>
               </td>
               <td className={`${cell} num`}>
-                {formatQuantity(invoice.months)} {p.monthsUnit}
+                {monthsText(t.lbina, invoice.months)}
               </td>
               <td className={`${cell} num`}>{formatMoney(invoice.branch_monthly_price, locale)}
               <AmountWords amount={invoice.branch_monthly_price} locale={locale} /></td>
