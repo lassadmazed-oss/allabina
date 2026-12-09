@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import FieldMessages from '@/components/admin/kit/FieldMessages'
+import OffWhen from '@/components/admin/kit/OffWhen'
 import { Field, btnPrimary } from '@/components/ui'
 import { recordExpenseAction } from '@/lib/actions/expenses'
 import { EXPENSE_KINDS } from '@/lib/budget'
@@ -95,11 +96,13 @@ export default function ExpenseForm({
               ))}
             </select>
           </Field>
+          {/* «بلا مشروع»: ما ثمّاش لوط — الخانة تطفى */}
+          <OffWhen watch="exp-project" value="general" target="exp-lot" />
         </div>
       )}
       <div className={projectId ? 'col-span-1 @4xl:col-span-3' : 'col-span-1'}>
         <Field label={t.estimates.lot}>
-          <select id="exp-lot" name="work_category_id" defaultValue="" className="ui-input">
+          <select id="exp-lot" name="work_category_id" defaultValue="" className="ui-input disabled:cursor-not-allowed disabled:opacity-50!">
             <option value="">{t.budget.general}</option>
             {lots
               .filter((l) => l.is_active)

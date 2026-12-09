@@ -58,3 +58,15 @@ describe('F3 · a purchase request keeps the size: MAT-00012-D12 «حديد Ø12
     expect('MAT-00012 — حديد بناء محلزن'.match(re)?.[0]).toBe('MAT-00012')
   })
 })
+
+describe('F2 · «بلا مشروع» greys the lot on the expense form', () => {
+  it('the lot turns off and empties while «general» is picked, and looks it', () => {
+    const form = read('components/ExpenseForm.tsx')
+    expect(form).toContain('<OffWhen watch="exp-project" value="general" target="exp-lot" />')
+    expect(form).toMatch(/id="exp-lot"[^>]*disabled:opacity-50!/)
+    const off = read('components/admin/kit/OffWhen.tsx')
+    expect(off.startsWith("'use client'")).toBe(true)
+    expect(off).toContain('field.disabled = off')
+    expect(off).toContain("if (off) field.value = ''")
+  })
+})
