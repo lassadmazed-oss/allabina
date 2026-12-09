@@ -19,10 +19,12 @@ describe('الخطوط: ما يتحمّل كان اللي يتستعمل', () =>
   it('زوز خطوط برك (Readex Pro + IBM Plex Sans Arabic)، وما فمّاش خطّ ثالث يتحمّل', () => {
     expect(LAYOUT).toContain("import { IBM_Plex_Sans_Arabic, Readex_Pro } from 'next/font/google'")
     expect(LAYOUT).toMatch(/const readex = Readex_Pro\(\{\s*subsets: \['arabic'\],\s*variable: '--font-readex',\s*display: 'swap',\s*weight: 'variable',\s*\}\)/)
-    expect(LAYOUT).toMatch(/const plex = IBM_Plex_Sans_Arabic\(\{\s*subsets: \['arabic'\],\s*variable: '--font-plex',\s*display: 'swap',\s*weight: \['400', '500', '600'\],\s*\}\)/)
-    expect(LAYOUT).toContain('className={`${readex.variable} ${plex.variable}`}')
-    // خطّين برك: ما فمّاش استدعاء خطّ ثالث (Cairo، Inter، Noto…)
-    expect(LAYOUT.match(/^const \w+ = [A-Z]\w*\(\{$/gm)).toEqual(['const readex = Readex_Pro({', 'const plex = IBM_Plex_Sans_Arabic({'])
+    // speed 10/12/2026 (page-weight #2): Plex 400 preloaded with Readex; Plex 500/600 the same family, not preloaded
+    expect(LAYOUT).toMatch(/const plex = IBM_Plex_Sans_Arabic\(\{\s*subsets: \['arabic'\],\s*variable: '--font-plex',\s*display: 'swap',\s*weight: \['400'\],\s*\}\)/)
+    expect(LAYOUT).toMatch(/const plexStrong = IBM_Plex_Sans_Arabic\(\{\s*subsets: \['arabic'\],\s*variable: '--font-plex-strong',\s*display: 'swap',\s*weight: \['500', '600'\],\s*preload: false,\s*\}\)/)
+    expect(LAYOUT).toContain('className={`${readex.variable} ${plex.variable} ${plexStrong.variable}`}')
+    // خطّين برك: ما فمّاش استدعاء خطّ ثالث (Cairo، Inter، Noto…) — Plex مقسوم على زوز تصريحات لنفس العائلة
+    expect(LAYOUT.match(/^const \w+ = [A-Z]\w*\(\{$/gm)).toEqual(['const readex = Readex_Pro({', 'const plex = IBM_Plex_Sans_Arabic({', 'const plexStrong = IBM_Plex_Sans_Arabic({'])
     expect(LAYOUT).not.toMatch(/Cairo\(|Inter\(|Noto_Sans_Arabic\(/)
     const css = read('app/globals.css')
     expect(css).not.toMatch(/--font-inter|--font-noto|--font-cairo/)

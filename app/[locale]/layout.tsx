@@ -31,7 +31,17 @@ const plex = IBM_Plex_Sans_Arabic({
   subsets: ['arabic'],
   variable: '--font-plex',
   display: 'swap',
-  weight: ['400', '500', '600'],
+  weight: ['400'],
+})
+// Speed (10/12/2026, page-weight #2): only the first screen's fonts are preloaded, Readex (titles) and Plex 400 (text):
+// 55 KB instead of 125. Plex 500/600 are the SAME family (next/font keeps the name «IBM Plex Sans Arabic»), declared
+// apart only so they are not preloaded: the browser fetches them when text uses them (swap), as it does for Latin.
+const plexStrong = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic'],
+  variable: '--font-plex-strong',
+  display: 'swap',
+  weight: ['500', '600'],
+  preload: false,
 })
 
 export async function generateMetadata({
@@ -83,7 +93,7 @@ export default async function RootLayout({
 
   return (
     // suppressHydrationWarning: السكريبت اللي تحت يزيد علامة على <html> قبل ما React يركب (lib/account-hint.ts)
-    <html lang={locale} dir={dirOf(locale)} className={`${readex.variable} ${plex.variable}`} suppressHydrationWarning>
+    <html lang={locale} dir={dirOf(locale)} className={`${readex.variable} ${plex.variable} ${plexStrong.variable}`} suppressHydrationWarning>
       <body>
         {/* الصفحات العمومية المخبّية (04/12/2026): اللي عندو حساب ولّا سلّة ما يشوفش «ادخل» يبرق قبل ما يوصل حسابو */}
         <script dangerouslySetInnerHTML={{ __html: ACCOUNT_HINT_SCRIPT }} />
