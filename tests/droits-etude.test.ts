@@ -198,7 +198,8 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     const page = read(`${A}/simulateur/page.tsx`)
     expect(page).toContain("const session = await requireStaff(locale, 'estimates.read')")
     expect(page).toContain('if (!canEdit && !canPublish) redirect(`/${locale}/interdit`)')
-    expect(page).toContain('{canPublish && (\n        <form action={publishSimulatorAction}>')
+    // (admin compact 09/12/2026: the switch sits in the state row, the same form)
+    expect(page).toMatch(/\{canPublish && \(\s+<form action=\{publishSimulatorAction\}>/)
     expect(page).toContain('<fieldset id="sim-edit" disabled={!canEdit}')
     // الخانات الثلاث تحت القفل: الأثمان، الاختيارات، وطرق البناء
     const locked = page.slice(page.indexOf('<fieldset id="sim-edit"'), page.indexOf('</fieldset>'))

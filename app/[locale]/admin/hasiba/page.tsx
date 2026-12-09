@@ -1,11 +1,11 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
-import { Banner, Card, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import { Banner, Card, Field, btnDanger, btnGold, btnPrimary } from '@/components/ui'
+import { Btn, MoreItem, Notice, PageHead } from '@/components/admin/kit'
 import { resetHasibaAction, saveHasibaAction, toggleHasibaAction } from '@/lib/actions/hasiba'
 import { requireStaff } from '@/lib/auth'
-import { formatDate, formatMoney } from '@/lib/format'
-import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, SANITARY, STANDINGS, TOGGLES, WALLS, computeHasiba, wilayaChoices } from '@/lib/hasiba'
+import { formatDate, formatMoney, formatNumber } from '@/lib/format'
+import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, SANITARY, STANDINGS, TOGGLES, computeHasiba, wilayaChoices } from '@/lib/hasiba'
 import { getHasibaFresh } from '@/lib/hasiba-data'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getGovernorates } from '@/lib/queries'
@@ -47,13 +47,8 @@ export default async function HasibaAdminPage({
   const vat = sim.settings.vat_rate
   // التجربة: دار 120 م²، أرضي، صفاقس، بالاختيارات الأولى — نفس الحساب اللي يشوفو الزائر
   const sample = computeHasiba({ ...p.defaults, area: 120, floors: 1, wilaya: '61' }, p, vat)
-  const tabs = [
-    ['rates', a.tabs.rates],
-    ['regions', a.tabs.regions],
-    ['durations', a.tabs.durations],
-    ['quantities', a.tabs.quantities],
-    ['defaults', a.tabs.defaults],
-  ] as const
+  const count = (n: number) => <span className="num text-muted"> ({formatNumber(n)})</span>
+  const groups = ['go', 'tech', 'fin', 'floor'] as const
   const hidden = (section: string) => (
     <>
       <input type="hidden" name="locale" value={locale} />
@@ -73,36 +68,39 @@ export default async function HasibaAdminPage({
     </Field>
   )
 
+  // admin compact (manager 09/12/2026, «admin compact»): no lede; the state and its switch in one row, the sample house in
+  // one strip (its words kept); each settings form folded behind its title with a count, three a row (an opened one takes
+  // the row). The actions come back to #h-<section>, inside its fold, so the browser opens it. Look only: same forms, fields.
   return (
     <>
-      <PageHeader
+      <PageHead
         title={a.title}
-        lede={a.lede}
         action={
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/${locale}/simulateur?kind=construction`} className={btnGhost}>
-              {t.sim.openPublic}
-            </Link>
-            {/* «احجز استشارة» (05/12/2026): اللي حجزو من نتيجة الحاسبة */}
-            {session.permissions.has('citizens.requests') && (
-              <Link id="h-consultations" href={`/${locale}/admin/consultations`} className={btnGhost}>
-                {t.consultAdmin.link}
-              </Link>
-            )}
-          </div>
+          <Btn href={`/${locale}/simulateur?kind=construction`} kind="line" size="sm">
+            {t.sim.openPublic}
+          </Btn>
         }
+        more={
+          <>
+            {/* «احجز استشارة» (05/12/2026): اللي حجزو من نتيجة الحاسبة */}
+            {session.permissions.has('citizens.requests') && <MoreItem href={`/${locale}/admin/consultations`} ai="headset" label={t.consultAdmin.link} />}
+            <MoreItem href={`/${locale}/admin/prix-marche`} ai="pricetag" label={a.priceWatch} />
+          </>
+        }
+        moreLabel={t.v4admin.more}
+        closeLabel={t.v4admin.close}
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <div id="h-status" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
+      <div id="h-status" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1">
           {config.failed ? <Banner tone="bad">{a.readFailed}</Banner> : <Banner tone={config.enabled ? 'ok' : 'warn'}>{config.enabled ? a.on : a.off}</Banner>}
-          {config.updatedAt && (
-            <p className="mt-2 text-xs text-muted">
-              {a.updated}: <span className="num">{formatDate(config.updatedAt)}</span>
-            </p>
-          )}
         </div>
+        {config.updatedAt && (
+          <p className="text-xs text-muted">
+            {a.updated}: <span className="num">{formatDate(config.updatedAt)}</span>
+          </p>
+        )}
         {canPublish && (
           <form action={toggleHasibaAction}>
             <input type="hidden" name="locale" value={locale} />
@@ -114,288 +112,335 @@ export default async function HasibaAdminPage({
         )}
       </div>
 
-      {/* التجربة: النتيجة فوق، بالأرقام المسجّلة */}
-      <Card title={a.tryTitle} hint={a.tryLede} className="mb-5">
-        <div id="h-try" className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <p className="text-xs font-semibold text-muted">{t.sim.taxTtc}</p>
-            <p className="num display text-xl font-extrabold text-brand">{formatMoney(sample.ttc.total, locale)}</p>
+      {/* التجربة: دار 120 م² أرضي صفاقس بالاختيارات الأولى، بالأرقام المسجّلة — المبالغ بحروفها */}
+      <p className="mb-1 text-xs text-muted">
+        {a.tryTitle} · {a.tryLede}
+      </p>
+      <dl id="h-try" className="aa-strip aa-strip--sums" aria-label={a.tryTitle}>
+        <div>
+          <dt>{t.sim.taxTtc}</dt>
+          <dd className="num text-brand">{formatMoney(sample.ttc.total, locale)}</dd>
+          <dd>
             <AmountWords amount={sample.ttc.total} locale={locale} />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-muted">{t.sim.taxHt}</p>
-            <p className="num display text-xl font-extrabold text-ink">{formatMoney(sample.ht.total, locale)}</p>
-            <AmountWords amount={sample.ht.total} locale={locale} />
-          </div>
-          <div>
-            <p className="text-xs font-semibold text-muted">{h.duration}</p>
-            <p className="display text-xl font-extrabold text-ink">
-              <span dir="ltr" className="num">
-                {sample.months.min} – {sample.months.max}
-              </span>{' '}
-              {h.months}
-            </p>
-          </div>
+          </dd>
         </div>
-        <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
-          {(['p1', 'p2', 'p3'] as const).map((k) => (
-            <div key={k} className="rounded-lg bg-surface-2 px-3 py-2">
-              <dt className="text-xs text-muted">{h.pillars[k].title}</dt>
-              <dd className="num font-bold">{formatMoney(sample.ttc[k], locale)}</dd>
+        <div>
+          <dt>{t.sim.taxHt}</dt>
+          <dd className="num">{formatMoney(sample.ht.total, locale)}</dd>
+          <dd>
+            <AmountWords amount={sample.ht.total} locale={locale} />
+          </dd>
+        </div>
+        <div>
+          <dt>{h.duration}</dt>
+          <dd className="num">
+            <span dir="ltr">
+              {sample.months.min} – {sample.months.max}
+            </span>{' '}
+            {h.months}
+          </dd>
+        </div>
+        {(['p1', 'p2', 'p3'] as const).map((k) => (
+          <div key={k}>
+            <dt>{h.pillars[k].title}</dt>
+            <dd className="num">{formatMoney(sample.ttc[k], locale)}</dd>
+            <dd>
               <AmountWords amount={sample.ttc[k]} locale={locale} />
-            </div>
-          ))}
-        </dl>
-      </Card>
-
-      <nav aria-label={a.title} className="mb-5 flex flex-wrap gap-2">
-        {tabs.map(([key, label]) => (
-          <a key={key} href={`#h-${key}`} className={`${btnGhost} min-h-10 text-sm`}>
-            {label}
-          </a>
+            </dd>
+          </div>
         ))}
-        <Link href={`/${locale}/admin/prix-marche`} className={`${btnGhost} min-h-10 text-sm`}>
-          {a.priceWatch}
-        </Link>
-      </nav>
+      </dl>
 
-      <fieldset disabled={!canEdit} className="m-0 grid min-w-0 gap-5 border-0 p-0">
+      <fieldset disabled={!canEdit} className="ak-folds aa-folds aa-folds--grid aa-in-folds m-0 min-w-0 border-0 p-0">
         {/* ── الأسوام ── */}
-        <form id="h-rates" action={saveHasibaAction} className="scroll-mt-24">
-          {hidden('rates')}
-          <Card title={a.tabs.rates}>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={a.pricesTax}>
-                <select name="pricesTax" defaultValue={p.pricesTax} className="ui-input">
-                  <option value="ttc">{a.ttc}</option>
-                  <option value="ht">{a.ht}</option>
-                </select>
-              </Field>
-              {numberField('rangePercent', a.rangePercent, p.rangePercent)}
-              {numberField('pricesYear', a.pricesYear, p.pricesYear)}
-            </div>
-            {(['go', 'tech', 'fin', 'floor'] as const).map((group) => (
-              <fieldset key={group} className="mt-5 min-w-0 border-0 p-0">
-                <legend className="mb-2 text-sm font-bold text-brand">{a.groups[group]}</legend>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {Object.entries(p[group]).map(([key, value]) => numberField(`${group}.${key}`, (a.f as Record<string, string>)[key] ?? key, value))}
+        <details className="ak-fold">
+          <summary>
+            {a.tabs.rates}
+            {count(3 + groups.reduce((n, g) => n + Object.keys(p[g]).length, 0))}
+          </summary>
+          <div>
+            <Card>
+              <form id="h-rates" action={saveHasibaAction} className="scroll-mt-24">
+                {hidden('rates')}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label={a.pricesTax}>
+                    <select name="pricesTax" defaultValue={p.pricesTax} className="ui-input">
+                      <option value="ttc">{a.ttc}</option>
+                      <option value="ht">{a.ht}</option>
+                    </select>
+                  </Field>
+                  {numberField('rangePercent', a.rangePercent, p.rangePercent)}
+                  {numberField('pricesYear', a.pricesYear, p.pricesYear)}
                 </div>
-              </fieldset>
-            ))}
-            {save}
-          </Card>
-        </form>
+                {groups.map((group) => (
+                  <fieldset key={group} className="mt-5 min-w-0 border-0 p-0">
+                    <legend className="mb-2 text-sm font-bold text-brand">{a.groups[group]}</legend>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      {Object.entries(p[group]).map(([key, value]) => numberField(`${group}.${key}`, (a.f as Record<string, string>)[key] ?? key, value))}
+                    </div>
+                  </fieldset>
+                ))}
+                {save}
+              </form>
+            </Card>
+          </div>
+        </details>
 
         {/* ── الجهات والولايات ── */}
-        <form id="h-regions" action={saveHasibaAction} className="scroll-mt-24">
-          {hidden('regions')}
-          <Card title={a.tabs.regions} hint={a.regionsLede}>
-            <div className="grid gap-4">
-              {p.regions.map((r) => (
-                <fieldset key={r.code} id={`h-region-${r.code}`} className="min-w-0 rounded-lg border border-line p-3">
-                  <legend className="px-1 text-sm font-bold text-ink">{locale === 'fr' ? r.label_fr : r.label_ar}</legend>
-                  <div className="grid gap-3 sm:grid-cols-4">
-                    <Field label={a.labelAr}>
-                      <input name={`region.${r.code}.label_ar`} defaultValue={r.label_ar} className="ui-input" />
-                    </Field>
-                    <Field label={a.labelFr}>
-                      <input name={`region.${r.code}.label_fr`} defaultValue={r.label_fr} dir="ltr" className="ui-input" />
-                    </Field>
-                    {numberField(`region.${r.code}.factor`, a.factor, r.factor)}
-                    <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold">
-                      <input type="checkbox" name={`region.${r.code}.hrs`} defaultChecked={r.hrs} className="size-5" />
-                      {a.hrs}
-                    </label>
-                  </div>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    <Field label={a.adviceAr}>
-                      <textarea name={`region.${r.code}.advice_ar`} defaultValue={r.advice_ar} className={area} />
-                    </Field>
-                    <Field label={a.adviceFr}>
-                      <textarea name={`region.${r.code}.advice_fr`} defaultValue={r.advice_fr} dir="ltr" className={area} />
-                    </Field>
-                  </div>
-                </fieldset>
-              ))}
-            </div>
-            <h3 className="mt-5 text-sm font-bold text-brand">{a.wilayas}</h3>
-            <div id="h-wilayas" className="mt-2 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {wilayaChoices(governorates).map((g) => (
-                <Field key={g.code} label={nameOf(locale, g)}>
-                  <select name={`wilaya.${g.code}`} defaultValue={p.wilayas[g.code] ?? p.defaultRegion} className="ui-input">
-                    {p.regions.map((r) => (
-                      <option key={r.code} value={r.code}>
-                        {locale === 'fr' ? r.label_fr : r.label_ar}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              ))}
-            </div>
-            <div className="mt-4 max-w-sm">
-              <Field label={a.defaultRegion}>
-                <select name="defaultRegion" defaultValue={p.defaultRegion} className="ui-input">
+        <details className="ak-fold">
+          <summary>
+            {a.tabs.regions}
+            {count(p.regions.length)}
+          </summary>
+          <div>
+            <Card title={a.tabs.regions} hint={a.regionsLede}>
+              <form id="h-regions" action={saveHasibaAction} className="scroll-mt-24">
+                {hidden('regions')}
+                <div className="grid gap-4">
                   {p.regions.map((r) => (
-                    <option key={r.code} value={r.code}>
-                      {locale === 'fr' ? r.label_fr : r.label_ar}
-                    </option>
+                    <fieldset key={r.code} id={`h-region-${r.code}`} className="min-w-0 rounded-lg border border-line p-3">
+                      <legend className="px-1 text-sm font-bold text-ink">{locale === 'fr' ? r.label_fr : r.label_ar}</legend>
+                      <div className="grid gap-3 sm:grid-cols-4">
+                        <Field label={a.labelAr}>
+                          <input name={`region.${r.code}.label_ar`} defaultValue={r.label_ar} className="ui-input" />
+                        </Field>
+                        <Field label={a.labelFr}>
+                          <input name={`region.${r.code}.label_fr`} defaultValue={r.label_fr} dir="ltr" className="ui-input" />
+                        </Field>
+                        {numberField(`region.${r.code}.factor`, a.factor, r.factor)}
+                        <label className="flex min-h-11 items-center gap-2 self-end text-sm font-semibold">
+                          <input type="checkbox" name={`region.${r.code}.hrs`} defaultChecked={r.hrs} className="size-5" />
+                          {a.hrs}
+                        </label>
+                      </div>
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <Field label={a.adviceAr}>
+                          <textarea name={`region.${r.code}.advice_ar`} defaultValue={r.advice_ar} className={area} />
+                        </Field>
+                        <Field label={a.adviceFr}>
+                          <textarea name={`region.${r.code}.advice_fr`} defaultValue={r.advice_fr} dir="ltr" className={area} />
+                        </Field>
+                      </div>
+                    </fieldset>
                   ))}
-                </select>
-              </Field>
-            </div>
-            {save}
-          </Card>
-        </form>
+                </div>
+                <h3 className="mt-5 text-sm font-bold text-brand">{a.wilayas}</h3>
+                <div id="h-wilayas" className="mt-2 grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {wilayaChoices(governorates).map((g) => (
+                    <Field key={g.code} label={nameOf(locale, g)}>
+                      <select name={`wilaya.${g.code}`} defaultValue={p.wilayas[g.code] ?? p.defaultRegion} className="ui-input">
+                        {p.regions.map((r) => (
+                          <option key={r.code} value={r.code}>
+                            {locale === 'fr' ? r.label_fr : r.label_ar}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                  ))}
+                </div>
+                <div className="mt-4 max-w-sm">
+                  <Field label={a.defaultRegion}>
+                    <select name="defaultRegion" defaultValue={p.defaultRegion} className="ui-input">
+                      {p.regions.map((r) => (
+                        <option key={r.code} value={r.code}>
+                          {locale === 'fr' ? r.label_fr : r.label_ar}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                {save}
+              </form>
+            </Card>
+          </div>
+        </details>
 
         {/* ── المدّة ── */}
-        <form id="h-durations" action={saveHasibaAction} className="scroll-mt-24">
-          {hidden('durations')}
-          <Card title={a.tabs.durations}>
-            <div className="grid gap-3 sm:grid-cols-4">{Object.entries(p.durations).map(([key, value]) => numberField(`durations.${key}`, (a.f as Record<string, string>)[key] ?? key, value))}</div>
-            {save}
-          </Card>
-        </form>
+        <details className="ak-fold">
+          <summary>
+            {a.tabs.durations}
+            {count(Object.keys(p.durations).length)}
+          </summary>
+          <div>
+            <Card>
+              <form id="h-durations" action={saveHasibaAction} className="scroll-mt-24">
+                {hidden('durations')}
+                <div className="grid gap-3 sm:grid-cols-4">{Object.entries(p.durations).map(([key, value]) => numberField(`durations.${key}`, (a.f as Record<string, string>)[key] ?? key, value))}</div>
+                {save}
+              </form>
+            </Card>
+          </div>
+        </details>
 
         {/* ── مراحل البناء (الصفحة العمومية /etapes) ── */}
-        <form id="h-phases" action={saveHasibaAction} className="scroll-mt-24">
-          {hidden('phases')}
-          <Card title={t.etapes.nav} hint={a.phasesLede}>
-            <div className="grid gap-4">
-              {p.phases.map((ph, i) => (
-                <fieldset key={ph.num} className="min-w-0 rounded-lg border border-line p-3">
-                  <legend className="px-1 text-sm font-bold text-ink">
-                    <span className="num">{ph.num}</span> · {locale === 'fr' ? ph.title_fr : ph.title_ar}
-                  </legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {(['title', 'share', 'duration'] as const).flatMap((field) => [
-                      <Field key={`${field}_ar`} label={`${a.phaseFields[field]} (AR)`}>
-                        <input name={`phase.${i}.${field}_ar`} defaultValue={ph[`${field}_ar`]} className="ui-input" />
-                      </Field>,
-                      <Field key={`${field}_fr`} label={`${a.phaseFields[field]} (FR)`}>
-                        <input name={`phase.${i}.${field}_fr`} defaultValue={ph[`${field}_fr`]} dir="ltr" className="ui-input" />
-                      </Field>,
-                    ])}
-                    {(['desc', 'tip'] as const).flatMap((field) => [
-                      <Field key={`${field}_ar`} label={`${a.phaseFields[field]} (AR)`}>
-                        <textarea name={`phase.${i}.${field}_ar`} defaultValue={ph[`${field}_ar`]} className={area} />
-                      </Field>,
-                      <Field key={`${field}_fr`} label={`${a.phaseFields[field]} (FR)`}>
-                        <textarea name={`phase.${i}.${field}_fr`} defaultValue={ph[`${field}_fr`]} dir="ltr" className={area} />
-                      </Field>,
-                    ])}
-                  </div>
-                </fieldset>
-              ))}
-            </div>
-            {save}
-          </Card>
-        </form>
+        <details className="ak-fold">
+          <summary>
+            {t.etapes.nav}
+            {count(p.phases.length)}
+          </summary>
+          <div>
+            <Card title={t.etapes.nav} hint={a.phasesLede}>
+              <form id="h-phases" action={saveHasibaAction} className="scroll-mt-24">
+                {hidden('phases')}
+                <div className="grid gap-4">
+                  {p.phases.map((ph, i) => (
+                    <fieldset key={ph.num} className="min-w-0 rounded-lg border border-line p-3">
+                      <legend className="px-1 text-sm font-bold text-ink">
+                        <span className="num">{ph.num}</span> · {locale === 'fr' ? ph.title_fr : ph.title_ar}
+                      </legend>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {(['title', 'share', 'duration'] as const).flatMap((field) => [
+                          <Field key={`${field}_ar`} label={`${a.phaseFields[field]} (AR)`}>
+                            <input name={`phase.${i}.${field}_ar`} defaultValue={ph[`${field}_ar`]} className="ui-input" />
+                          </Field>,
+                          <Field key={`${field}_fr`} label={`${a.phaseFields[field]} (FR)`}>
+                            <input name={`phase.${i}.${field}_fr`} defaultValue={ph[`${field}_fr`]} dir="ltr" className="ui-input" />
+                          </Field>,
+                        ])}
+                        {(['desc', 'tip'] as const).flatMap((field) => [
+                          <Field key={`${field}_ar`} label={`${a.phaseFields[field]} (AR)`}>
+                            <textarea name={`phase.${i}.${field}_ar`} defaultValue={ph[`${field}_ar`]} className={area} />
+                          </Field>,
+                          <Field key={`${field}_fr`} label={`${a.phaseFields[field]} (FR)`}>
+                            <textarea name={`phase.${i}.${field}_fr`} defaultValue={ph[`${field}_fr`]} dir="ltr" className={area} />
+                          </Field>,
+                        ])}
+                      </div>
+                    </fieldset>
+                  ))}
+                </div>
+                {save}
+              </form>
+            </Card>
+          </div>
+        </details>
 
         {/* ── الكمّيات التقريبية ── */}
-        <form id="h-quantities" action={saveHasibaAction} className="scroll-mt-24">
-          {hidden('quantities')}
-          <Card title={a.tabs.quantities}>
-            <div className="grid gap-3 sm:grid-cols-3">{Object.entries(p.quantities).map(([key, value]) => numberField(`quantities.${key}`, (a.fq as Record<string, string>)[key] ?? key, value))}</div>
-            {save}
-          </Card>
-        </form>
+        <details className="ak-fold">
+          <summary>
+            {a.tabs.quantities}
+            {count(Object.keys(p.quantities).length)}
+          </summary>
+          <div>
+            <Card>
+              <form id="h-quantities" action={saveHasibaAction} className="scroll-mt-24">
+                {hidden('quantities')}
+                <div className="grid gap-3 sm:grid-cols-3">{Object.entries(p.quantities).map(([key, value]) => numberField(`quantities.${key}`, (a.fq as Record<string, string>)[key] ?? key, value))}</div>
+                {save}
+              </form>
+            </Card>
+          </div>
+        </details>
 
         {/* ── الاختيارات الأولى للزائر ── */}
-        <form id="h-defaults" action={saveHasibaAction} className="scroll-mt-24">
-          {hidden('defaults')}
-          <Card title={a.tabs.defaults}>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <Field label={h.walls}>
-                <select name="defaults.walls" defaultValue={p.defaults.walls} className="ui-input">
-                  {WALLS.map((v) => (
-                    <option key={v} value={v}>
-                      {h.wallsOpts[v].name}
-                    </option>
+        <details className="ak-fold">
+          <summary>
+            {a.tabs.defaults}
+            {count(6 + TOGGLES.length)}
+          </summary>
+          <div>
+            <Card>
+              <form id="h-defaults" action={saveHasibaAction} className="scroll-mt-24">
+                {hidden('defaults')}
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {/* الحيوط تتبع طريقة البناء (owner 09/12/2026: «كيفاش تتبنى؟» سؤال واحد، lib/ds/build-way.ts) — ما عادش
+                      اختيار. القيمة المسجّلة تقعد كيما هي: الخادم ياخذها كي رابط قديم ما فيهوش الحيوط */}
+                  <div id="h-walls-follow" className="grid content-start gap-1">
+                    <input type="hidden" name="defaults.walls" value={p.defaults.walls} />
+                    <p className="text-sm font-semibold text-ink">{h.walls}</p>
+                    <p className="text-xs leading-6 text-muted">{locale === 'fr' ? 'Les murs suivent la méthode de construction : traditionnelle → briques, blocs → agglos.' : 'الحيوط تتبع طريقة البناء: تقليدي ← آجور، بلوك ← بلوك.'}</p>
+                  </div>
+                  <Field label={h.foundation}>
+                    <select name="defaults.foundation" defaultValue={p.defaults.foundation} className="ui-input">
+                      {FOUNDATIONS.map((v) => (
+                        <option key={v} value={v}>
+                          {h.foundationOpts[v].name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={h.sanitary}>
+                    <select name="defaults.sanitary" defaultValue={p.defaults.sanitary} className="ui-input">
+                      {SANITARY.map((v) => (
+                        <option key={v} value={v}>
+                          {h.sanitaryOpts[v].name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={h.standing}>
+                    <select name="defaults.standing" defaultValue={p.defaults.standing} className="ui-input">
+                      {STANDINGS.map((v) => (
+                        <option key={v} value={v}>
+                          {h.standingOpts[v].name}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={h.flooring}>
+                    <select name="defaults.flooring" defaultValue={p.defaults.flooring} className="ui-input">
+                      {FLOORINGS.map((v) => (
+                        <option key={v} value={v}>
+                          {h.flooringOpts[v]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={h.alu}>
+                    <select name="defaults.alu" defaultValue={p.defaults.alu} className="ui-input">
+                      {ALUS.map((v) => (
+                        <option key={v} value={v}>
+                          {h.aluOpts[v]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={h.door}>
+                    <select name="defaults.door" defaultValue={p.defaults.door} className="ui-input">
+                      {DOORS.map((v) => (
+                        <option key={v} value={v}>
+                          {h.doorOpts[v]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                </div>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {TOGGLES.map((k) => (
+                    <label key={k} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                      <input type="checkbox" name={`defaults.${k}`} defaultChecked={p.defaults[k]} className="size-5" />
+                      {h.toggles[k].name}
+                    </label>
                   ))}
-                </select>
-              </Field>
-              <Field label={h.foundation}>
-                <select name="defaults.foundation" defaultValue={p.defaults.foundation} className="ui-input">
-                  {FOUNDATIONS.map((v) => (
-                    <option key={v} value={v}>
-                      {h.foundationOpts[v].name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={h.sanitary}>
-                <select name="defaults.sanitary" defaultValue={p.defaults.sanitary} className="ui-input">
-                  {SANITARY.map((v) => (
-                    <option key={v} value={v}>
-                      {h.sanitaryOpts[v].name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={h.standing}>
-                <select name="defaults.standing" defaultValue={p.defaults.standing} className="ui-input">
-                  {STANDINGS.map((v) => (
-                    <option key={v} value={v}>
-                      {h.standingOpts[v].name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={h.flooring}>
-                <select name="defaults.flooring" defaultValue={p.defaults.flooring} className="ui-input">
-                  {FLOORINGS.map((v) => (
-                    <option key={v} value={v}>
-                      {h.flooringOpts[v]}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={h.alu}>
-                <select name="defaults.alu" defaultValue={p.defaults.alu} className="ui-input">
-                  {ALUS.map((v) => (
-                    <option key={v} value={v}>
-                      {h.aluOpts[v]}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={h.door}>
-                <select name="defaults.door" defaultValue={p.defaults.door} className="ui-input">
-                  {DOORS.map((v) => (
-                    <option key={v} value={v}>
-                      {h.doorOpts[v]}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {TOGGLES.map((k) => (
-                <label key={k} className="flex min-h-11 items-center gap-2 text-sm font-semibold">
-                  <input type="checkbox" name={`defaults.${k}`} defaultChecked={p.defaults[k]} className="size-5" />
-                  {h.toggles[k].name}
-                </label>
-              ))}
-            </div>
-            {save}
-          </Card>
-        </form>
+                </div>
+                {save}
+              </form>
+            </Card>
+          </div>
+        </details>
 
         {/* ── رجوع لأرقام الملفّ: القديم يتكتب في السجلّ ── */}
-        <form id="h-reset" action={resetHasibaAction} className="scroll-mt-24">
-          <input type="hidden" name="locale" value={locale} />
-          <Card title={a.reset} hint={a.resetHint}>
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="checkbox" name="confirm" className="size-5" />
-              {a.resetConfirm}
-            </label>
-            <div className="mt-3">
-              <button type="submit" className={btnDanger}>
-                {a.reset}
-              </button>
-            </div>
-          </Card>
-        </form>
+        <details className="ak-fold">
+          <summary>
+            {a.reset}
+          </summary>
+          <div>
+            <Card title={a.reset} hint={a.resetHint}>
+              <form id="h-reset" action={resetHasibaAction} className="scroll-mt-24">
+                <input type="hidden" name="locale" value={locale} />
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input type="checkbox" name="confirm" className="size-5" />
+                  {a.resetConfirm}
+                </label>
+                <div className="mt-3">
+                  <button type="submit" className={btnDanger}>
+                    {a.reset}
+                  </button>
+                </div>
+              </form>
+            </Card>
+          </div>
+        </details>
       </fieldset>
     </>
   )

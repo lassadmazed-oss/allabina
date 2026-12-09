@@ -372,3 +372,60 @@ describe('admin compact, batch 10 (09/12/2026): reception, a mission, an advance
     expect(src).toContain('<details id="import-paste-fold" className="ak-fold mb-0">')
   })
 })
+
+describe('the three calculators’ settings (manager 09/12/2026: lbina, hasiba, simulateur)', () => {
+  const folds = 'className="ak-folds aa-folds aa-folds--grid aa-in-folds'
+
+  it('the kit head without a lede, the state and its switch in one row, the sample in one strip with its words', () => {
+    for (const [p, state, strip] of [
+      ['lbina', 'l-status', 'l-try'],
+      ['hasiba', 'h-status', 'h-try'],
+      ['simulateur', 'sim-state', 'sim-up-to'],
+    ] as const) {
+      const src = page(p)
+      expect(src, p).toContain('<PageHead')
+      expect(src, p).not.toContain('<PageHeader')
+      expect(src, p).not.toContain('lede=')
+      expect(src, p).toContain(`<div id="${state}" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">`)
+      expect(src, p).toContain(`<dl id="${strip}" className="aa-strip aa-strip--sums"`)
+      expect(src, p).toContain('<AmountWords amount=')
+      expect(src, p).toContain(folds)
+    }
+  })
+
+  it('each settings form folded behind its title with a count; its anchor (where the action comes back) inside the fold', () => {
+    const anchors: Record<string, string[]> = {
+      lbina: ['l-base', 'l-stages', 'l-texts', 'l-reset'],
+      hasiba: ['h-rates', 'h-regions', 'h-durations', 'h-phases', 'h-quantities', 'h-defaults', 'h-reset'],
+      simulateur: ['methodes', 'options', 'cloture-rate'],
+    }
+    for (const [p, ids] of Object.entries(anchors)) {
+      const src = page(p)
+      for (const id of ids) {
+        const at = src.indexOf(`id="${id}"`)
+        expect(at, `${p} #${id}`).toBeGreaterThan(-1)
+        // the nearest fold opened before the anchor is not closed before it
+        const open = src.lastIndexOf('<details className="ak-fold"', at)
+        expect(open, `${p} #${id}`).toBeGreaterThan(-1)
+        expect(src.slice(open, at), `${p} #${id}`).not.toContain('</details>')
+      }
+    }
+    expect(page('simulateur')).toContain("const rateErr = ['rate_invalid', 'amount_invalid', 'factor_invalid', 'simulator_incomplete'].includes(sp.err ?? '')")
+  })
+
+  it('hasiba: no «default walls» choice that does nothing — the walls follow the method; the saved value kept as it is', () => {
+    const src = page('hasiba')
+    expect(src).not.toContain('<select name="defaults.walls"')
+    expect(src).toContain('<input type="hidden" name="defaults.walls" value={p.defaults.walls} />')
+    expect(src).toContain('الحيوط تتبع طريقة البناء: تقليدي ← آجور، بلوك ← بلوك.')
+    expect(src).toContain('Les murs suivent la méthode de construction : traditionnelle → briques, blocs → agglos.')
+    // the action still reads it (old addresses without walls), so it stays in the form
+    expect(read('lib/actions/hasiba.ts')).toContain("walls: oneOf(WALLS, str(form, 'defaults.walls'), d.walls),")
+  })
+
+  it('simulateur: the methods’ «shown» switch is still there (off = one card in the simulator)', () => {
+    const src = page('simulateur')
+    expect(src).toContain('<input id={`m-active-${x.code}`} name="is_active" type="checkbox" defaultChecked={x.is_active}')
+    expect(src).toContain('<form key={x.code} action={saveConstructionMethodAction}')
+  })
+})
