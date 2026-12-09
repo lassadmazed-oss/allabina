@@ -835,3 +835,6 @@ button.cx-ch-go { padding: 6px 0; border: 0; background: none; cursor: pointer; 
 .cx-ans-q dt { color: var(--muted); }
 .cx-ans-q dd { margin: 0; font-weight: 600; }
 .cx-ans-note { margin: 0; color: var(--muted); font-size: .72rem; }
+/* the popup: his finishes for this project, one clear button over the links (owner 09/12/2026, point 2) */
+.cx-pop-fin { margin: 0; }
+.cx-pop-fin .cx-rq-pick { display: grid; }

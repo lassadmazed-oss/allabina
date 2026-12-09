@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { ClientOfferPill } from '@/components/status'
 import { Flash } from '@/components/ui'
 import ProjectPicker from '@/components/client/ProjectPicker'
+import FinishesButton from '@/components/espaces/client/FinishesButton'
 import { Ai, type AiName } from '@/components/espaces/Ai'
 import { JourneyLine, journeyStates, journeyTone, journeyWords, statusWord } from '@/components/espaces/client/ProjectsHome'
 import { getProjectCards } from '@/components/espaces/client/projects'
@@ -541,17 +542,8 @@ export default async function MyRequestPage({
                   <small>{x.hints.noChoices}</small>
                 )}
               </p>
-              {finishes ? (
-                <Link
-                  id="rq-finishes-go"
-                  href={finishes.status === 'sent' ? `/${locale}/citoyen/projet?demande=${id}` : `/${locale}/citoyen/projet`}
-                  className="es-btn es-btn-ink es-btn-sm"
-                >
-                  {finishes.status === 'sent' ? x.docs.see : fin.pick}
-                </Link>
-              ) : (
-                pickHere(fin.pick, 'es-btn es-btn-ink es-btn-sm', 'rq-finishes-go')
-              )}
+              {/* one clear button (owner 09/12/2026, point 2): «اختار حاجاتك» / «بدّل اختياراتك» / «شوف اختياراتك» */}
+              <FinishesButton locale={locale} t={t} requestId={id} set={finishes} className="es-btn es-btn-ink es-btn-sm" id="rq-finishes-go" />
             </section>
           )}
         </div>

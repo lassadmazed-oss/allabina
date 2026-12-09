@@ -14,6 +14,7 @@ import { fill } from '@/lib/lbina-text'
 import type { NotificationLine } from '@/lib/notifications'
 import { workLabel } from '@/lib/work-kinds'
 import { Ai, type AiName } from '../Ai'
+import FinishesButton from './FinishesButton'
 import type { Journey, StepState } from './journey'
 import type { ProjectCard } from './projects'
 
@@ -284,7 +285,7 @@ function FinishesEntry({ locale, t, base, card: c, set }: { locale: Locale; t: D
           <small>{set.status === 'sent' ? fin.sent : fin.cart}</small>
         </span>
       ) : (
-        <span>{fin.pick}</span>
+        <span>{fin.pickMine}</span>
       )}
     </>
   )
@@ -307,7 +308,7 @@ function FinishesEntry({ locale, t, base, card: c, set }: { locale: Locale; t: D
 }
 
 /** The card's popup: compact, everything about the project, and the way to the full pages */
-function ProjectPopup({ locale, t, base, news, card: c, place }: ProjectsHomeProps & { card: ProjectCard; place: string | null }) {
+function ProjectPopup({ locale, t, base, news, choices, card: c, place }: ProjectsHomeProps & { card: ProjectCard; place: string | null }) {
   const x = t.v4espaces.cx.home
   const h = t.v4espaces.home
   const title = workLabel(c, t)
@@ -469,6 +470,13 @@ function ProjectPopup({ locale, t, base, news, card: c, place }: ProjectsHomePro
             <p className="cx-news is-empty">{x.noNews}</p>
           )}
         </section>
+
+        {/* his finishes for THIS project, one clear button (owner 09/12/2026, point 2) */}
+        {finishesOpen(c) && (
+          <div className="cx-pop-fin">
+            <FinishesButton locale={locale} t={t} requestId={c.id} set={choices.get(c.id) ?? null} className="es-btn es-btn-yellow es-btn-block" id={`cx-pop-fin-${c.ref}`} />
+          </div>
+        )}
 
         <nav className="cx-pop-links" aria-label={x.pages}>
           {links.map((l) => (
