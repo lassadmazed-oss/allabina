@@ -21,3 +21,48 @@ describe('the kit Sheet carries a notice (components/admin/kit/Sheet.tsx)', () =
     expect(sheet).not.toMatch(/notice = /)
   })
 })
+
+/** every <Sheet …> opening tag of a page (up to the first `>` that ends a line) */
+const sheetTags = (file: string) =>
+  file
+    .split('<Sheet')
+    .slice(1)
+    .filter((chunk) => /^\s/.test(chunk))
+    .map((chunk) => chunk.slice(0, chunk.indexOf('>\n') + 1))
+const reopensOnError = (tag: string) => /defaultOpen=\{[^\n]*sp\.err/.test(tag)
+
+describe('every sheet that reopens on ?err= passes the page Notice', () => {
+  const pages: Record<string, number> = {
+    'achats/[id]': 3,
+    categories: 1,
+    depenses: 1,
+    devis: 1,
+    'factures/[id]': 1,
+    kashf: 2,
+    lots: 1,
+    'materiaux/[id]': 1,
+    publicite: 1,
+    sms: 1,
+  }
+  for (const [path, count] of Object.entries(pages)) {
+    it(path, () => {
+      const file = read(`app/[locale]/admin/${path}/page.tsx`)
+      const tags = sheetTags(file).filter(reopensOnError)
+      expect(tags).toHaveLength(count)
+      for (const tag of tags) expect(tag).toMatch(/notice=\{[^\n]*<Notice err=\{sp\.err\} t=\{t\} \/>/)
+      // the message is shown once, by the sheet: no second copy as its first child
+      expect(file).not.toMatch(/closeLabel=\{t\.v4admin\.close\}>\s*(<section[^>]*>\s*)?\{sp\.err[^\n]*<Notice err=/)
+    })
+  }
+
+  it('a sheet that opens on one error only shows that error (devis, expenses, ads); the cancel sheet shows any', () => {
+    expect(read('app/[locale]/admin/devis/page.tsx')).toContain("notice={sp.err === 'rate_invalid' ? <Notice err={sp.err} t={t} /> : null}")
+    const expenses = read('app/[locale]/admin/depenses/page.tsx')
+    expect(expenses).toContain('notice={sp.err && !toCancel ? <Notice err={sp.err} t={t} /> : null}')
+    // the cancel sheet is always open when the URL names an expense: its refusal shows in it too
+    expect(expenses).toContain('defaultOpen closeHref={here} closeLabel={t.v4admin.close} notice={<Notice err={sp.err} t={t} />}>')
+    expect(read('app/[locale]/admin/publicite/page.tsx')).toContain(
+      'notice={sp.err && !NOT_NEW_AD.has(sp.err) ? <Notice err={sp.err} t={t} /> : null}',
+    )
+  })
+})

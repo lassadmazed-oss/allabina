@@ -142,6 +142,7 @@ export default async function LotsPage({
           defaultOpen={!!editing || !!sp.err}
           closeHref={editing || sp.err ? base : undefined}
           closeLabel={t.v4admin.close}
+          notice={<Notice err={sp.err} t={t} />}
         >
           {/* key: النموذج يُعاد من الصفر حين يتبدّل اللوط المعدَّل */}
           <form key={editing?.id ?? 'new'} action={saveLotAction} className="grid gap-3">

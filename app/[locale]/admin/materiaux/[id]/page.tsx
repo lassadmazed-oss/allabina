@@ -640,7 +640,7 @@ export default async function MaterialPage({
 
       {/* ── تسجيل سعر: في ورقة ── */}
       {canRecordIndicative && (
-        <Sheet id={INDICATIVE_SHEET} title={t.prices.recordIndicative} kicker={name} size="wide" defaultOpen={!!sp.err} closeHref={closeHref} closeLabel={t.v4admin.close}>
+        <Sheet id={INDICATIVE_SHEET} title={t.prices.recordIndicative} kicker={name} size="wide" defaultOpen={!!sp.err} closeHref={closeHref} closeLabel={t.v4admin.close} notice={<Notice err={sp.err} t={t} />}>
           <p className="mb-4 text-xs leading-6 text-muted">{t.prices.recordIndicativeHint}</p>
           <form action={recordIndicativeAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />

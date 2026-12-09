@@ -160,6 +160,7 @@ export default async function SmsPage({
         defaultOpen={!!sp.err}
         closeHref={sp.err ? `/${locale}/admin/sms` : undefined}
         closeLabel={t.v4admin.close}
+        notice={<Notice err={sp.err} t={t} />}
       >
         <form action={saveSmsSettingsAction} className="grid gap-4 sm:grid-cols-2">
           <input type="hidden" name="locale" value={locale} />

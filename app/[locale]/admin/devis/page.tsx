@@ -144,7 +144,7 @@ export default async function EstimatesPage({
 
       {/* «نسبة ربح الشركة 35%، وخلّي لي زادة خانة في الإدارة نكتبها أنا» (صاحب المشروع، 20/11/2026) */}
       {canSet && (
-        <Sheet id={SETTINGS_SHEET} title={t.estimates.settingsTitle} kicker={t.estimates.title} defaultOpen={sp.err === 'rate_invalid'} closeLabel={t.v4admin.close}>
+        <Sheet id={SETTINGS_SHEET} title={t.estimates.settingsTitle} kicker={t.estimates.title} defaultOpen={sp.err === 'rate_invalid'} closeLabel={t.v4admin.close} notice={sp.err === 'rate_invalid' ? <Notice err={sp.err} t={t} /> : null}>
           <p className="mb-3 text-xs leading-5 text-muted">{t.estimates.settingsHint}</p>
           <form action={saveEstimateSettingsAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />

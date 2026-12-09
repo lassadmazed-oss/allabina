@@ -690,7 +690,7 @@ export default async function PurchaseRequestPage({
 
       {/* ── 1 مكرّر. مادّة جديدة (المسودّة وحدها) ── */}
       {editable && (
-        <Sheet id={NEW_ITEM_SHEET} title={t.estimates.addMaterial} kicker={ltr(request.ref)} defaultOpen={!!sp.err} closeHref={closeHref} closeLabel={t.v4admin.close}>
+        <Sheet id={NEW_ITEM_SHEET} title={t.estimates.addMaterial} kicker={ltr(request.ref)} defaultOpen={!!sp.err} closeHref={closeHref} closeLabel={t.v4admin.close} notice={<Notice err={sp.err} t={t} />}>
           <datalist id="catalogue">
             {catalogue.map((m) => (
               <option key={m.ref} value={`${m.ref} — ${nameOf(locale, m)}`} />
@@ -730,7 +730,7 @@ export default async function PurchaseRequestPage({
 
       {/* ── 4. المصادقة ── */}
       {status === 'submitted' && has('purchases.validate') && (
-        <Sheet id={DECIDE_SHEET} title={t.purchases.validate} kicker={ltr(request.ref)} defaultOpen={!!sp.err} closeHref={closeHref} closeLabel={t.v4admin.close}>
+        <Sheet id={DECIDE_SHEET} title={t.purchases.validate} kicker={ltr(request.ref)} defaultOpen={!!sp.err} closeHref={closeHref} closeLabel={t.v4admin.close} notice={<Notice err={sp.err} t={t} />}>
           <form action={decideRequestAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="request_id" value={id} />
@@ -751,7 +751,7 @@ export default async function PurchaseRequestPage({
 
       {/* ── 5. الطلبية ── */}
       {status === 'validated' && has('purchases.order') && !order && (
-        <Sheet id={ORDER_SHEET} title={t.purchases.createOrder} kicker={ltr(request.ref)} defaultOpen={!!sp.err} closeHref={closeHref} closeLabel={t.v4admin.close}>
+        <Sheet id={ORDER_SHEET} title={t.purchases.createOrder} kicker={ltr(request.ref)} defaultOpen={!!sp.err} closeHref={closeHref} closeLabel={t.v4admin.close} notice={<Notice err={sp.err} t={t} />}>
           <p className="mb-3 text-xs leading-5 text-muted">{t.purchases.createOrderHint}</p>
           <form action={createOrderAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />

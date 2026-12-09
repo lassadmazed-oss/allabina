@@ -205,9 +205,8 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
       </div>
 
       {canManage && (
-        <Sheet id={NEW_SHEET} title={a.newAd} kicker={a.adminTitle} size="wide" defaultOpen={!!sp.err && !NOT_NEW_AD.has(sp.err)} closeHref={sp.err ? here : undefined} closeLabel={t.v4admin.close}>
+        <Sheet id={NEW_SHEET} title={a.newAd} kicker={a.adminTitle} size="wide" defaultOpen={!!sp.err && !NOT_NEW_AD.has(sp.err)} closeHref={sp.err ? here : undefined} closeLabel={t.v4admin.close} notice={sp.err && !NOT_NEW_AD.has(sp.err) ? <Notice err={sp.err} t={t} /> : null}>
           <section id="nouvelle" className="scroll-mt-4">
-            {sp.err && !NOT_NEW_AD.has(sp.err) ? <Notice err={sp.err} t={t} /> : null}
             <form action={createAdAction} className="grid gap-3 sm:grid-cols-2">
               <input type="hidden" name="locale" value={locale} />
               <Field label={a.space}>

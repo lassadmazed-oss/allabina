@@ -463,8 +463,7 @@ export default async function StatementPage({
           </Fit>
 
           {worker && canPay && wTotals && (
-            <Sheet id={PAY_SHEET} title={k.payTitle} kicker={worker.name} size="wide" defaultOpen={!!sp.err} closeHref={sp.err ? here : undefined} closeLabel={t.v4admin.close}>
-              {sp.err ? <Notice err={sp.err} t={t} /> : null}
+            <Sheet id={PAY_SHEET} title={k.payTitle} kicker={worker.name} size="wide" defaultOpen={!!sp.err} closeHref={sp.err ? here : undefined} closeLabel={t.v4admin.close} notice={<Notice err={sp.err} t={t} />}>
               <p className="mb-3 text-xs leading-5 text-muted">{k.payHint}</p>
               <form id="kashf-pay" action={recordOfficePaymentAction} className="grid scroll-mt-4 gap-3 sm:grid-cols-2">
                 {hidden}
@@ -510,8 +509,7 @@ export default async function StatementPage({
           )}
 
           {holder && canReturn && (
-            <Sheet id={RETURN_SHEET} title={k.returnTitle} kicker={holder.full_name} size="wide" defaultOpen={!!sp.err} closeHref={sp.err ? here : undefined} closeLabel={t.v4admin.close}>
-              {sp.err ? <Notice err={sp.err} t={t} /> : null}
+            <Sheet id={RETURN_SHEET} title={k.returnTitle} kicker={holder.full_name} size="wide" defaultOpen={!!sp.err} closeHref={sp.err ? here : undefined} closeLabel={t.v4admin.close} notice={<Notice err={sp.err} t={t} />}>
               <p className="mb-3 text-xs leading-5 text-muted">{k.returnHint}</p>
               <form id="kashf-return" action={recordFloatReturnAction} className="grid scroll-mt-4 gap-3 sm:grid-cols-2">
                 {hidden}

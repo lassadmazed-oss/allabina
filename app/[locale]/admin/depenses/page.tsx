@@ -225,8 +225,7 @@ export default async function ExpensesPage({
 
       {/* «new expense» in a sheet; it opens by itself when the form came back with an error */}
       {canExpense && (
-        <Sheet id={NEW_SHEET} title={t.expenses.new} kicker={t.expenses.title} size="wide" defaultOpen={!!sp.err && !toCancel} closeHref={sp.err && !toCancel ? closeHref : undefined} closeLabel={t.v4admin.close}>
-          {sp.err && !toCancel ? <Notice err={sp.err} t={t} /> : null}
+        <Sheet id={NEW_SHEET} title={t.expenses.new} kicker={t.expenses.title} size="wide" defaultOpen={!!sp.err && !toCancel} closeHref={sp.err && !toCancel ? closeHref : undefined} closeLabel={t.v4admin.close} notice={sp.err && !toCancel ? <Notice err={sp.err} t={t} /> : null}>
           <p className="mb-3 text-xs leading-5 text-muted">{t.expenses.newHint}</p>
           <div className="aa-sheet-form">
             <ExpenseForm locale={locale} t={t} lots={lots} back={here} projects={projects} />
@@ -237,8 +236,7 @@ export default async function ExpensesPage({
       {/* «ألغِ» from the ledger itself (sweep 09/12/2026: it was only on the project's budget page). The money stays,
           crossed out, with its reason; a failed cancel comes back here with this sheet open */}
       {toCancel && (
-        <Sheet id={CANCEL_SHEET} title={t.expenses.cancelTitle} kicker={ltr(toCancel.ref)} defaultOpen closeHref={here} closeLabel={t.v4admin.close}>
-          {sp.err ? <Notice err={sp.err} t={t} /> : null}
+        <Sheet id={CANCEL_SHEET} title={t.expenses.cancelTitle} kicker={ltr(toCancel.ref)} defaultOpen closeHref={here} closeLabel={t.v4admin.close} notice={<Notice err={sp.err} t={t} />}>
           <p className="mb-1 text-sm font-semibold text-ink">
             {toCancel.label} · <span className="num">{formatMoney(Number(toCancel.amount), locale)}</span>
             <AmountWords amount={Number(toCancel.amount)} locale={locale} className="text-xs font-normal text-muted" />

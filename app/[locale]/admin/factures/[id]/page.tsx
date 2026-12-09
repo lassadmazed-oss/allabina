@@ -157,7 +157,7 @@ export default async function PackInvoicePage({
       </Fit>
 
       {payable && (
-        <Sheet id={PAY_SHEET} title={p.markPaid} kicker={invoice.ref} defaultOpen={!!sp.err} closeHref={sp.err ? `/${locale}/admin/factures/${invoice.id}` : undefined} closeLabel={t.v4admin.close}>
+        <Sheet id={PAY_SHEET} title={p.markPaid} kicker={invoice.ref} defaultOpen={!!sp.err} closeHref={sp.err ? `/${locale}/admin/factures/${invoice.id}` : undefined} closeLabel={t.v4admin.close} notice={<Notice err={sp.err} t={t} />}>
           {payForm}
         </Sheet>
       )}
