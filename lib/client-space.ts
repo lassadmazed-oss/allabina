@@ -138,14 +138,35 @@ export const getClientOverview = cache(async (citizenId: string): Promise<Client
 
 export type ProjectLead = { name: string; phone: string | null }
 
+/**
+ * The «chef_projet» member's name and phone, as embedded from project_members: ONE place for one project (projectLeadOf)
+ * and for many (projectChiefsOf, the client's cards). Note (09/12/2026, reported to the manager): project_members has two
+ * links to users (user_id, added_by), so PostgREST refuses this embed (PGRST201) and the member is never found — the
+ * technical lead answers. The fix is decided elsewhere; whatever it is, it is made here once.
+ */
+const CHIEF = 'users(full_name, phone)'
+type Chief = { full_name: string; phone: string | null } | null
+
 /** مسؤول المشروع اللي يجاوب الحريف: عضو الحضيرة بدور «رئيس مشروع»، وإلّا المسؤول التقني على المشروع */
 export async function projectLeadOf(projectId: string): Promise<ProjectLead | null> {
-  const { data } = await sb().from('project_members').select('users(full_name, phone)').eq('project_id', projectId).eq('site_role', 'chef_projet').limit(1)
+  const { data } = await sb().from('project_members').select(CHIEF).eq('project_id', projectId).eq('site_role', 'chef_projet').limit(1)
   const member = ((data ?? []) as unknown as { users: { full_name: string; phone: string | null } | null }[])[0]?.users
   if (member?.full_name) return { name: member.full_name, phone: member.phone ?? null }
   const { data: project } = await sb().from('projects').select('lead:users!projects_technical_lead_id_fkey(full_name, phone)').eq('id', projectId).maybeSingle()
   const lead = (project?.lead ?? null) as unknown as { full_name: string; phone: string | null } | null
   return lead?.full_name ? { name: lead.full_name, phone: lead.phone ?? null } : null
+}
+
+/**
+ * projectLeadOf's first step for many projects in ONE read (speed 09/12/2026, report #1 C1): each project's «chef_projet»
+ * member — the first one found, as projectLeadOf's `.limit(1)`. The caller falls back to the technical lead, as it does.
+ */
+export async function projectChiefsOf(projectIds: readonly string[]): Promise<Map<string, Chief>> {
+  const out = new Map<string, Chief>()
+  if (projectIds.length === 0) return out
+  const { data } = await sb().from('project_members').select(`project_id, ${CHIEF}`).in('project_id', [...projectIds]).eq('site_role', 'chef_projet')
+  for (const row of (data ?? []) as unknown as { project_id: string; users: Chief }[]) if (!out.has(row.project_id)) out.set(row.project_id, row.users)
+  return out
 }
 
 export type FinishRequest = {

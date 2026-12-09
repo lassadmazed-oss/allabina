@@ -1,9 +1,9 @@
 import 'server-only'
 import { STAGE_BAR } from '@/components/espaces/homes'
 import { convertTax } from '@/lib/calc'
-import { projectLeadOf, type ProjectLead } from '@/lib/client-space'
+import { projectChiefsOf, type ProjectLead } from '@/lib/client-space'
 import { withContractPriced, type FileStage } from '@/lib/project-file'
-import { getFileSteps } from '@/lib/project-file-queries'
+import { FILE_EMBED, fileEmbedFilters, getFileStepsOf, type FileEmbed } from '@/lib/project-file-queries'
 import { contractAmounts } from '@/lib/project-card'
 import { sb } from '@/lib/supabase'
 import { missingDocuments } from './documents'
@@ -98,6 +98,7 @@ type RequestRow = {
   description: string | null
 }
 type SimRow = { id: string; result: { low?: number; high?: number } | null; completion_stage: string | null }
+type SeenReport = { id: string; report_date: string; site_report_entries: { body: string | null }[] | null; site_media: { count: number }[] | null }
 type ProjectRow = {
   id: string
   ref: string
@@ -108,7 +109,20 @@ type ProjectRow = {
   contract_amount: number | null
   contract_tax_mode: string
   contract_vat_rate: number
-}
+  lead: { full_name: string; phone: string | null } | null
+  /** the last report the team validated (at most one), its lines in the order written, its photos still kept */
+  seen: SeenReport[] | null
+} & FileEmbed
+
+/**
+ * Speed (09/12/2026, report #1 C1): what the cards need about each project comes in ONE read, with the projects: the
+ * file's facts (FILE_EMBED, as on the admin list), the lead, and the last validated report with its lines and photo
+ * count. Before: the reports came beside the projects, then the steps (8 reads), the lead PER project and the report's
+ * lines and photos in a third round.
+ * The lead, as projectLeadOf (lib/client-space.ts): the «chef_projet» member (projectChiefsOf, all the projects in one
+ * read, same embed), else the project's technical lead (`lead`, embedded here).
+ */
+const PROJECT_COLUMNS = `id, ref, contract_ref, status, created_at, contract_signed_on, contract_amount, contract_tax_mode, contract_vat_rate, lead:users!projects_technical_lead_id_fkey(full_name, phone), seen:site_reports(id, report_date, site_report_entries(body), site_media(count)), ${FILE_EMBED}`
 type OfferRow = { id: string; ref: string; request_id: string; status: string; amount_ht: number; duration_days: number | null; sent_at: string; valid_until: string | null; version: { vat_rate: number } | null }
 type ReplyRow = { request_id: string; reply_price: number | null; reply_days: number | null; replied_at: string | null; supplier: { company_name: string } | null }
 
@@ -130,9 +144,15 @@ export async function getProjectCards(citizenId: string): Promise<ProjectCard[]>
   const ids = (key: 'simulation_id' | 'model_id' | 'architect_id') => [...new Set(requests.map((r) => r[key]).filter((id): id is string => !!id))]
   const [simIds, modelIds, architectIds] = [ids('simulation_id'), ids('model_id'), ids('architect_id')]
 
-  const [{ data: projectData }, { data: offerData }, { data: replyData }, { data: reportData }, { data: simData }, { data: modelData }, { data: architectData }] = await Promise.all([
+  const [{ data: projectData }, { data: offerData }, { data: replyData }, { data: simData }, { data: modelData }, { data: architectData }, chiefs] = await Promise.all([
+    // the last report the team validated, per project (the client never sees the others): `seen`, one per project
     pids.length
-      ? sb().from('projects').select('id, ref, contract_ref, status, created_at, contract_signed_on, contract_amount, contract_tax_mode, contract_vat_rate').in('id', pids)
+      ? fileEmbedFilters(sb().from('projects').select(PROJECT_COLUMNS).in('id', pids))
+          .eq('seen.status', 'validated')
+          .order('report_date', { referencedTable: 'seen', ascending: false })
+          .limit(1, { referencedTable: 'seen' })
+          .order('created_at', { referencedTable: 'seen.site_report_entries' })
+          .is('seen.site_media.discarded_at', null)
       : Promise.resolve({ data: [] }),
     sb()
       .from('client_offers')
@@ -141,43 +161,37 @@ export async function getProjectCards(citizenId: string): Promise<ProjectCard[]>
       .order('sent_at', { ascending: false }),
     // a partner's price on the request (V4, «جاك ردّ على مطلبك»): the client already got it in a notification
     sb().from('partner_leads').select('request_id, reply_price, reply_days, replied_at, supplier:suppliers(company_name)').in('request_id', rids).eq('status', 'answered').order('replied_at', { ascending: false }),
-    // the last report the team validated, per project (the client never sees the others)
-    pids.length
-      ? sb().from('site_reports').select('id, project_id, report_date').in('project_id', pids).eq('status', 'validated').order('report_date', { ascending: false }).limit(200)
-      : Promise.resolve({ data: [] }),
     // what he saw and chose when he started: his own estimates only (citizen_id), the model's and the architect's names
     simIds.length ? sb().from('housing_simulations').select('id, result, completion_stage').in('id', simIds).eq('citizen_id', citizenId) : Promise.resolve({ data: [] }),
     modelIds.length ? sb().from('house_models').select('id, title_ar, title_fr').in('id', modelIds) : Promise.resolve({ data: [] }),
     architectIds.length ? sb().from('suppliers').select('id, company_name').in('id', architectIds) : Promise.resolve({ data: [] }),
+    projectChiefsOf(pids),
   ])
   const simOf = new Map(((simData ?? []) as SimRow[]).map((x) => [x.id, x]))
   const modelOf = new Map(((modelData ?? []) as { id: string; title_ar: string; title_fr: string }[]).map((m) => [m.id, { ar: m.title_ar, fr: m.title_fr }]))
   const architectOf = new Map(((architectData ?? []) as { id: string; company_name: string }[]).map((a) => [a.id, a.company_name]))
-  const projects = ((projectData ?? []) as ProjectRow[]).map((p) => ({ ...p, contract_amount: num(p.contract_amount), contract_vat_rate: Number(p.contract_vat_rate) }))
+  const projects = ((projectData ?? []) as unknown as ProjectRow[]).map((p) => ({ ...p, contract_amount: num(p.contract_amount), contract_vat_rate: Number(p.contract_vat_rate) }))
 
-  const lastReport = new Map<string, { id: string; date: string }>()
-  for (const r of (reportData ?? []) as { id: string; project_id: string; report_date: string }[]) if (!lastReport.has(r.project_id)) lastReport.set(r.project_id, { id: r.id, date: r.report_date })
-  const reportIds = [...lastReport.values()].map((r) => r.id)
-
-  const [steps, leads, { data: entryData }, { data: mediaData }] = await Promise.all([
-    getFileSteps(projects.map((p) => withContractPriced(p))),
-    Promise.all(pids.map(async (id) => [id, await projectLeadOf(id)] as const)),
-    reportIds.length ? sb().from('site_report_entries').select('report_id, body').in('report_id', reportIds).order('created_at') : Promise.resolve({ data: [] }),
-    reportIds.length ? sb().from('site_media').select('report_id').in('report_id', reportIds).is('discarded_at', null).limit(2000) : Promise.resolve({ data: [] }),
-  ])
-  const leadOf = new Map(leads)
-  const firstLine = new Map<string, string>()
-  for (const e of (entryData ?? []) as { report_id: string; body: string | null }[]) {
-    const text = e.body?.trim()
-    if (text && !firstLine.has(e.report_id)) firstLine.set(e.report_id, text)
+  // the card's news: the last validated report, its first line that says something (in the order written), its photos
+  const lastReport = new Map<string, CardNews>()
+  for (const p of projects) {
+    const r = p.seen?.[0]
+    if (r) lastReport.set(p.id, { date: r.report_date, text: (r.site_report_entries ?? []).map((e) => e.body?.trim()).find((b): b is string => !!b) ?? null, photos: r.site_media?.[0]?.count ?? 0 })
   }
-  const mediaCount = new Map<string, number>()
-  for (const m of (mediaData ?? []) as { report_id: string }[]) mediaCount.set(m.report_id, (mediaCount.get(m.report_id) ?? 0) + 1)
+  // the lead, as projectLeadOf: the «chef_projet» member, else the technical lead
+  const leadOf = new Map(
+    projects.map((p) => {
+      const chief = chiefs.get(p.id)
+      const lead = chief?.full_name ? chief : p.lead
+      return [p.id, lead?.full_name ? { name: lead.full_name, phone: lead.phone ?? null } : null] as const
+    }),
+  )
+
+  const [steps, missing] = await Promise.all([getFileStepsOf(projects.map((p) => withContractPriced(p))), missingP])
 
   const offers = ((offerData ?? []) as unknown as OfferRow[]).map((o) => ({ ...o, amount_ht: Number(o.amount_ht), duration_days: num(o.duration_days) }))
   const replies = (replyData ?? []) as unknown as ReplyRow[]
   const projectOf = new Map(projects.map((p) => [p.id, p]))
-  const missing = await missingP
 
   return requests.map((r): ProjectCard => {
     const project = r.project_id ? (projectOf.get(r.project_id) ?? null) : null
@@ -244,7 +258,7 @@ export async function getProjectCards(citizenId: string): Promise<ProjectCard[]>
         .filter((x) => x.request_id === r.id && x.reply_price !== null)
         .map((x) => ({ company: x.supplier?.company_name ?? '', price: Number(x.reply_price), days: num(x.reply_days), at: x.replied_at ?? '' })),
       lead: project ? (leadOf.get(project.id) ?? null) : null,
-      news: report ? { date: report.date, text: firstLine.get(report.id) ?? null, photos: mediaCount.get(report.id) ?? 0 } : null,
+      news: report ?? null,
       asked,
       journey: journeyOf({
         status: r.status,
