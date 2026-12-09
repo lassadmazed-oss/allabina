@@ -354,7 +354,7 @@ export default async function SiteStoryPage({
         )}
 
         {/* ── صور القصّة: الاختيار لمسؤول النشر، والمصوّر يشوف وينحّي اللي رفعو ── */}
-        <details id="story-media" className="ak-fold scroll-mt-4 open:col-span-full" open={!infoOpen}>
+        <details id="story-media" className="ak-fold scroll-mt-4 open:col-span-full" open={!infoOpen && media.length > 0}>
           <summary>
             {t.chantier.pickTitle} (<span className="num" dir="ltr">{formatNumber(chosen.length)}/{formatNumber(media.length)}</span>)
           </summary>
