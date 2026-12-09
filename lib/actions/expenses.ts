@@ -243,7 +243,7 @@ export async function recordExpenseAction(form: FormData): Promise<void> {
     note: opt(form, 'note'),
   }
   const { data, error } = await sb().from('actual_expenses').insert({ ...payload, created_by: actor.userId }).select('id, ref').single()
-  // a database not yet migrated (20270413090000_v4_general_expenses.sql) refuses a general expense: say so
+  // a database not yet migrated (20270413150000_v4_general_expenses.sql) refuses a general expense: say so
   if (error || !data) redirect(withFlash(page, 'err', general && error?.code === '23502' ? 'expense_general_unavailable' : dbFlash('expenses', error)))
 
   await audit(actor, 'expense.record', 'actual_expense', data.id, { after: { ref: data.ref, ...payload } })

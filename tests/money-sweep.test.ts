@@ -17,7 +17,7 @@ const ADS = read('lib/actions/ads.ts')
 const PARTNERS = read('lib/actions/partners.ts')
 const FORM = read('components/ExpenseForm.tsx')
 const LEDGER = read('app/[locale]/admin/depenses/page.tsx')
-const MIGRATION = read('supabase/migrations/20270413090000_v4_general_expenses.sql')
+const MIGRATION = read('supabase/migrations/20270413150000_v4_general_expenses.sql')
 /** one top-level function, up to its closing brace at the start of a line */
 const body = (src: string, fn: string) => {
   const at = src.indexOf(`export async function ${fn}(`)
