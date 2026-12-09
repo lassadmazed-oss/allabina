@@ -165,17 +165,19 @@ export default function FieldUpload({
     router.refresh()
   }
 
-  const tile = 'flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-[22px] border-[1.5px] border-dashed border-line-strong bg-white px-4 py-5 text-center transition hover:border-ink hover:bg-[#fbf5e4]'
+  // compact (09/12/2026): the three ways side by side on a phone too — the icon and the name; the hint from 640px
+  const tile =
+    'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-[18px] border-[1.5px] border-dashed border-line-strong bg-white px-2 py-3 text-center transition hover:border-ink hover:bg-[#fbf5e4] sm:rounded-[22px] sm:px-4'
 
   return (
-    <form id="tache-photo-form" onSubmit={send} className="grid gap-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+    <form id="tache-photo-form" onSubmit={send} className="grid gap-3 sm:gap-4">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <label className={`${tile} border-gold-light bg-gold-soft`}>
-          <span className="mb-1 grid size-14 place-items-center rounded-full bg-gold-light">
-            <SpaceIcon name="camera" size={36} />
+          <span className="grid size-11 place-items-center rounded-full sm:size-12 bg-gold-light">
+            <SpaceIcon name="camera" size={30} />
           </span>
-          <span className="display text-lg font-bold text-ink">{labels.takePhoto}</span>
-          <span className="text-xs text-muted">{labels.takePhotoHint}</span>
+          <span className="display text-sm leading-snug font-bold text-ink sm:text-lg">{labels.takePhoto}</span>
+          <span className="text-xs text-muted max-sm:hidden">{labels.takePhotoHint}</span>
           <input
             id="tache-photo-camera"
             type="file"
@@ -190,11 +192,11 @@ export default function FieldUpload({
           />
         </label>
         <label className={tile}>
-          <span className="mb-1 grid size-14 place-items-center rounded-full bg-ground">
-            <SpaceIcon name="phone" size={36} />
+          <span className="grid size-11 place-items-center rounded-full sm:size-12 bg-ground">
+            <SpaceIcon name="phone" size={30} />
           </span>
-          <span className="display text-lg font-bold text-ink">{labels.takeVideo}</span>
-          <span className="text-xs text-muted">{labels.takeVideoHint}</span>
+          <span className="display text-sm leading-snug font-bold text-ink sm:text-lg">{labels.takeVideo}</span>
+          <span className="text-xs text-muted max-sm:hidden">{labels.takeVideoHint}</span>
           <input
             id="tache-photo-video"
             type="file"
@@ -209,11 +211,11 @@ export default function FieldUpload({
           />
         </label>
         <label className={tile}>
-          <span className="mb-1 grid size-14 place-items-center rounded-full bg-ground">
-            <SpaceIcon name="camera" ai="upload" size={36} />
+          <span className="grid size-11 place-items-center rounded-full sm:size-12 bg-ground">
+            <SpaceIcon name="camera" ai="upload" size={30} />
           </span>
-          <span className="display text-lg font-bold text-ink">{labels.pick}</span>
-          <span className="text-xs text-muted">{labels.pickHint}</span>
+          <span className="display text-sm leading-snug font-bold text-ink sm:text-lg">{labels.pick}</span>
+          <span className="text-xs text-muted max-sm:hidden">{labels.pickHint}</span>
           <input
             id="tache-photo-pick"
             type="file"
@@ -249,7 +251,7 @@ export default function FieldUpload({
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 items-end gap-3">
         <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
           {labels.phase}
           <select id="tache-photo-phase" name="phase" defaultValue={defaultPhase} className="ui-input">

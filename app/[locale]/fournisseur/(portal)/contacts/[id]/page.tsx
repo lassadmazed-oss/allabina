@@ -3,7 +3,8 @@ import Icon from '@/components/Icon'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { StayForm, StayToast } from '@/components/PartnerPageLive'
-import { Card, Field, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { DoorHead } from '@/components/espaces/kit'
+import { Card, Field, Flash, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { declineLeadAction, replyLeadAction, stayEspaceAction } from '@/lib/actions/esp-partenaire'
 import { requireSupplier } from '@/lib/auth'
 import { LEAD_TONE, isLeadState, replyTotal, whatsappTo } from '@/lib/esp-partenaire'
@@ -62,7 +63,8 @@ export default async function ReplyLeadPage({ params, searchParams }: { params: 
 
   return (
     <>
-      <PageHeader title={lead.article ? d.replyTitle : d.contactTitle} lede={lead.article ? d.replyLede : d.contactLede} />
+      {/* compact (manager 09/12/2026): the space's one-row head, no lede (the cards below say what to do) */}
+      <DoorHead title={lead.article ? d.replyTitle : d.contactTitle} />
       <Flash ok={sp.ok} err={sp.err} t={withEspMessages(t, locale)} />
 
       {/* النتيجة فوق: الردّ المسجّل وزرّين للحريف */}

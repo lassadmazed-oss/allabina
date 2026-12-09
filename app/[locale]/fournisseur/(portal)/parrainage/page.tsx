@@ -1,4 +1,5 @@
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnPrimary, inputCls } from '@/components/ui'
+import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
+import { DoorHead, Empty, Flash, Pill, Row } from '@/components/espaces/kit'
 import { StayForm, StayToast } from '@/components/PartnerPageLive'
 import { stayEspaceAction } from '@/lib/actions/esp-partenaire'
 import { referPartnerAction } from '@/lib/actions/referrals'
@@ -8,6 +9,8 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPartnerReferrals } from '@/lib/opening-queries'
 import { SUPPLIER_CATEGORIES } from '@/lib/partners'
 import { getGovernorates } from '@/lib/queries'
+
+const REFER = 'referral-sheet'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).referral.title }
@@ -27,19 +30,48 @@ export default async function ReferralPage({ params, searchParams }: { params: P
 
   return (
     <>
-      <PageHeader title={r.title} lede={r.lede} />
+      {/* compact (manager 09/12/2026): one head row with the one action; the form is a sheet, the list stays on the page */}
+      <DoorHead title={r.title} lead={referrals.length > 0 ? r.lede : undefined}>
+        <SheetOpen target={REFER} id="referral-open" className="es-btn es-btn-yellow es-btn-sm">
+          {r.formTitle}
+        </SheetOpen>
+      </DoorHead>
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2 lg:items-start">
-        <Card title={r.formTitle} hint={r.hint}>
-          <StayForm id="referral-form" name="refer" stay={stayEspaceAction} action={referPartnerAction} className="grid gap-3 sm:grid-cols-2">
-            <input type="hidden" name="locale" value={locale} />
-            <div className="sm:col-span-2">
-              <Field label={r.company}>
-                <input id="ref-company" name="company_name" required minLength={2} maxLength={160} className="ui-input" />
-              </Field>
-            </div>
-            <Field label={r.trade} optional={t.common.optional}>
-              <select id="ref-trade" name="trade" defaultValue="" className="ui-input">
+      {referrals.length === 0 ? (
+        <Empty icon="handshake" title={r.none} text={r.lede} id="referral-empty" />
+      ) : (
+        <section aria-labelledby="referrals-title">
+          <div className="es-sec-h">
+            <h2 id="referrals-title">{r.mine}</h2>
+          </div>
+          <div id="my-referrals" className="es-rows">
+            {referrals.map((x) => (
+              <Row
+                key={x.ref}
+                icon="handshake"
+                title={<bdi>{x.company_name}</bdi>}
+                sub={<span className="num">{formatDate(x.created_at)}</span>}
+                end={x.active ? <Pill tone="ok">{r.active}</Pill> : <Pill>{r.received}</Pill>}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <Sheet id={REFER} title={r.formTitle} kicker={r.hint} closeLabel={t.v4espaces.frame.close}>
+        <StayForm id="referral-form" name="refer" stay={stayEspaceAction} action={referPartnerAction} className="es-form">
+          <input type="hidden" name="locale" value={locale} />
+          <label className="es-field">
+            <span>{r.company}</span>
+            <input id="ref-company" name="company_name" required minLength={2} maxLength={160} className="es-input" />
+          </label>
+          <div className="es-form-row">
+            <label className="es-field">
+              <span>
+                {r.trade}
+                <small> · {t.common.optional}</small>
+              </span>
+              <select id="ref-trade" name="trade" defaultValue="" className="es-input">
                 <option value="">—</option>
                 <optgroup label={t.partners.trades.fournisseur}>
                   {SUPPLIER_CATEGORIES.map((c) => (
@@ -51,9 +83,13 @@ export default async function ReferralPage({ params, searchParams }: { params: P
                 <option value="architecte">{t.partners.trades.architecte}</option>
                 <option value="architecteinterieur">{t.partners.trades.architecteinterieur}</option>
               </select>
-            </Field>
-            <Field label={r.governorate} optional={t.common.optional}>
-              <select name="governorate" defaultValue="" className="ui-input">
+            </label>
+            <label className="es-field">
+              <span>
+                {r.governorate}
+                <small> · {t.common.optional}</small>
+              </span>
+              <select name="governorate" defaultValue="" className="es-input">
                 <option value="">—</option>
                 {governorates.map((g) => (
                   <option key={g.code} value={g.code}>
@@ -61,50 +97,41 @@ export default async function ReferralPage({ params, searchParams }: { params: P
                   </option>
                 ))}
               </select>
-            </Field>
-            <Field label={r.contact} optional={t.common.optional}>
-              <input name="contact_name" maxLength={120} className="ui-input" />
-            </Field>
-            <Field label={r.phone}>
-              <input id="ref-phone" name="phone" inputMode="tel" dir="ltr" className={`${inputCls} num`} />
-            </Field>
-            <div className="sm:col-span-2">
-              <Field label={r.email} optional={t.common.optional}>
-                <input id="ref-email" name="email" type="email" dir="ltr" className="ui-input" />
-              </Field>
-            </div>
-            <div className="sm:col-span-2">
-              <Field label={r.note} optional={t.common.optional}>
-                <input name="note" maxLength={500} className="ui-input" />
-              </Field>
-            </div>
-            <p className="text-xs text-muted sm:col-span-2">{r.noPromise}</p>
-            <div className="sm:col-span-2">
-              <button type="submit" className={btnPrimary}>
-                {r.submit}
-              </button>
-            </div>
-          </StayForm>
-        </Card>
-
-        <Card title={r.mine}>
-          {referrals.length === 0 ? (
-            <Empty>{r.none}</Empty>
-          ) : (
-            <ul id="my-referrals" className="grid gap-2 text-sm">
-              {referrals.map((x) => (
-                <li key={x.ref} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
-                  <bdi className="font-semibold text-ink">{x.company_name}</bdi>
-                  <span className="flex items-center gap-2 text-xs text-muted">
-                    <span className="num">{formatDate(x.created_at)}</span>
-                    {x.active ? <Pill tone="green">{r.active}</Pill> : <Pill tone="gray">{r.received}</Pill>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+            </label>
+          </div>
+          <div className="es-form-row">
+            <label className="es-field">
+              <span>
+                {r.contact}
+                <small> · {t.common.optional}</small>
+              </span>
+              <input name="contact_name" maxLength={120} className="es-input" />
+            </label>
+            <label className="es-field">
+              <span>{r.phone}</span>
+              <input id="ref-phone" name="phone" inputMode="tel" dir="ltr" className="es-input num" />
+            </label>
+          </div>
+          <label className="es-field">
+            <span>
+              {r.email}
+              <small> · {t.common.optional}</small>
+            </span>
+            <input id="ref-email" name="email" type="email" dir="ltr" className="es-input" />
+          </label>
+          <label className="es-field">
+            <span>
+              {r.note}
+              <small> · {t.common.optional}</small>
+            </span>
+            <input name="note" maxLength={500} className="es-input" />
+          </label>
+          <p className="es-words">{r.noPromise}</p>
+          <button type="submit" className="es-btn es-btn-yellow es-btn-block">
+            {r.submit}
+          </button>
+        </StayForm>
+      </Sheet>
       <StayToast close={t.safhati.packs.close} />
     </>
   )

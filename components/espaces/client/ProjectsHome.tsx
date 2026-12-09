@@ -3,17 +3,18 @@ import AmountWords from '@/components/AmountWords'
 import Icon from '@/components/Icon'
 import { NewsSheet } from '@/components/espaces/HomeParts'
 import { houseImage, phoneLinks } from '@/components/espaces/homes'
+import { wantedStartLabel } from '@/components/admin/requests/wanted'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { pickProjectAction } from '@/lib/actions/board'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { finishesOpen, type RequestChoices } from '@/lib/finishes'
-import { formatDate, formatMoney, formatNumber } from '@/lib/format'
+import { currencyLabel, formatDate, formatMoney, formatNumber } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import type { NotificationLine } from '@/lib/notifications'
-import type { FileStage } from '@/lib/project-file'
 import { workLabel } from '@/lib/work-kinds'
-import { Ai } from '../Ai'
+import { Ai, type AiName } from '../Ai'
+import type { Journey, StepState } from './journey'
 import type { ProjectCard } from './projects'
 
 type Gov = { code: string; name_ar: string; name_fr: string }
@@ -21,28 +22,92 @@ type Gov = { code: string; name_ar: string; name_fr: string }
 /** the popup of a card */
 const popId = (id: string) => `cx-p-${id}`
 
+/** kinds with no real photo: their 3D icon, as on the public «ابدأ مشروعك» cards (never a villa for a fence) */
+const KIND_ICON: Record<string, AiName> = { cloture: 'wall', usine: 'factory' }
+const kindOf = (c: Pick<ProjectCard, 'work_kind' | 'housing_type'>) => (c.work_kind && c.work_kind !== 'construction' ? (c.work_kind === 'existant' ? 'renovation' : c.work_kind) : c.housing_type)
+export const kindIcon = (c: Pick<ProjectCard, 'work_kind' | 'housing_type'>): AiName | null => KIND_ICON[kindOf(c)] ?? null
+
 /** the project's photo: its kind (a plan kind first: immeuble, extension…), in the small size on the card */
-const photoOf = (c: ProjectCard, size: 480 | 800) => {
-  const kind = c.work_kind && c.work_kind !== 'construction' ? c.work_kind : c.housing_type
-  return houseImage(kind).replace('-800.webp', `-${size}.webp`)
+const photoOf = (c: ProjectCard, size: 480 | 800) => houseImage(kindOf(c)).replace('-800.webp', `-${size}.webp`)
+
+/** the project's picture: its photo, or its kind's icon */
+function KindPicture({ c, size }: { c: ProjectCard; size: 480 | 800 }) {
+  const icon = kindIcon(c)
+  // eslint-disable-next-line @next/next/no-img-element -- the project's photo by its kind, decorative
+  return icon ? <Ai name={icon} size={size === 800 ? 96 : 40} /> : <img src={photoOf(c, size)} alt="" loading="lazy" decoding="async" />
 }
 
-/** the line under the steps: what happens now, in the words of the 7 bars' band */
-function nowText(c: ProjectCard, t: Dict): string {
+/** the journey in his words (journey.ts): the state's word, who holds the move and why */
+export function journeyWords(j: Journey, missing: number, t: Dict) {
+  const w = t.v4espaces.cx.journey
   const x = t.v4espaces.cx.home
-  if (c.refused) return x.refused
-  const words: Record<FileStage, string> = {
-    ...t.v4espaces.home.client,
-    archive: t.v4espaces.home.client.livre,
-  } as unknown as Record<FileStage, string>
-  return words[c.stage]
+  return {
+    word: w.state[j.state],
+    who: j.state === 'refused' ? null : j.reason === 'papers' ? fill(w.papers, { n: formatNumber(missing) }) : j.reason === 'answer' ? w.answer : x.ours,
+    next: w.next[j.next],
+  }
+}
+
+/** an old request status (the history, an old notification) in the journey's words: one word per state everywhere */
+const STATUS_STATE: Record<string, 'received' | 'study' | 'site' | 'delivered' | 'refused'> = {
+  new: 'received',
+  under_study: 'study',
+  pending_decision: 'study',
+  accepted_conditional: 'study',
+  in_progress: 'site',
+  completed: 'delivered',
+  refused: 'refused',
+}
+export function statusWord(status: string | null | undefined, t: Dict): string {
+  const x = t.v4espaces.cx
+  if (status === 'missing_documents') return x.docs.legacy
+  const state = STATUS_STATE[status ?? '']
+  return state ? x.journey.state[state] : ((t.requests.status as Record<string, string>)[status ?? ''] ?? status ?? '')
+}
+
+/** the state chip's colour, as in «وثائقي»: yellow = his move, green = going on, red = refused, grey = at the team */
+export const journeyTone = (j: Journey): string =>
+  j.state === 'refused' ? 'is-refused' : j.mine ? 'is-open' : ['contract', 'signed', 'site', 'delivered'].includes(j.state) ? 'is-accepted' : 'is-sent'
+
+/** every project's word and tone, for the chooser «لأيّا مشروع؟» */
+export const journeyStates = (cards: readonly ProjectCard[], t: Dict) =>
+  new Map(cards.map((c) => [c.id, { word: journeyWords(c.journey, c.missing, t).word, tone: journeyTone(c.journey) }]))
+
+/** the journey's step line: the same steps, in the public «كيفاش تمشي الحكاية» words, on every page of the space */
+export function JourneyLine({ journey, t }: { journey: Journey; t: Dict }) {
+  const w = t.v4espaces.cx.journey
+  return (
+    <StepLine
+      at={journey.at}
+      names={journey.steps.map((s) => w.steps[s.key])}
+      states={journey.steps.map((s) => s.state)}
+      skipped={w.skipped}
+      label={t.v4espaces.cx.home.steps}
+      stopped={journey.state === 'refused'}
+    />
+  )
 }
 
 /**
- * All the steps as one line (the 7 bars of the file: المطلب → التسليم), the done ones filled, the current one big and
- * gold, its name in ink. `stopped`: a refused request — the line stays, quiet.
+ * All the steps as one line, the done ones filled, the current one big and gold, its name in ink. `states`: each step's
+ * own state (journey.ts) — a step passed without him is «skipped» (hollow, never ticked). `stopped`: a refused request
+ * — the line stays, quiet.
  */
-export function StepLine({ at, names, label, stopped = false }: { at: number; names: readonly string[]; label: string; stopped?: boolean }) {
+export function StepLine({
+  at,
+  names,
+  states,
+  skipped,
+  label,
+  stopped = false,
+}: {
+  at: number
+  names: readonly string[]
+  states?: readonly StepState[]
+  skipped?: string
+  label: string
+  stopped?: boolean
+}) {
   return (
     <ol
       className={`cx-steps${stopped ? ' is-stopped' : ''}`}
@@ -50,11 +115,13 @@ export function StepLine({ at, names, label, stopped = false }: { at: number; na
       style={names.length === 7 ? undefined : { gridTemplateColumns: `repeat(${names.length}, minmax(0, 1fr))` }}
     >
       {names.map((name, i) => {
-        const state = i < at - 1 ? 'is-done' : i === at - 1 ? 'is-now' : 'is-next'
+        const state = states?.[i] ?? (i < at - 1 ? 'done' : i === at - 1 ? 'now' : 'next')
+        const now = i === at - 1
         return (
-          <li key={name} className={state} aria-current={i === at - 1 ? 'step' : undefined}>
+          <li key={name} className={`is-${state}`} aria-current={now ? 'step' : undefined} title={state === 'skip' ? skipped : undefined}>
             <i aria-hidden="true" />
             <span>{name}</span>
+            {state === 'skip' && skipped && <span className="sr-only">{skipped}</span>}
           </li>
         )
       })}
@@ -117,8 +184,9 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
     <div className="cx-home" id="cx-home">
       <header className="cx-head cx-head--row">
         <h1>{many ? x.titleMany : x.title}</h1>
+        {/* a NEW project: the public wizard from its first screen (?nouveau=1), the same questions as everyone */}
         {cards.length > 0 && (
-          <Link href={`/${locale}/commencer`} className="cx-add cx-new" id="cx-new">
+          <Link href={`/${locale}/commencer?nouveau=1`} className="cx-add cx-new" id="cx-new">
             <span aria-hidden="true">+</span>
             {x.newProject}
           </Link>
@@ -155,9 +223,8 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
             <li key={c.id}>
               <SheetOpen target={popId(c.id)} className={`cx-card${c.refused ? ' is-off' : ''}`} id={`cx-card-${c.ref}`} label={`${workLabel(c, t)} ${c.ref} · ${x.details}`}>
                 <span className="cx-card-top">
-                  <span className="cx-card-img">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- the project's photo by its kind, decorative */}
-                    <img src={photoOf(c, 480)} alt="" loading="lazy" decoding="async" />
+                  <span className={`cx-card-img${kindIcon(c) ? ' is-ic' : ''}`}>
+                    <KindPicture c={c} size={480} />
                   </span>
                   <span className="cx-card-ttl">
                     <b>{workLabel(c, t)}</b>
@@ -168,11 +235,11 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
                     {c.ref}
                   </span>
                 </span>
-                <StepLine at={c.bar} names={h.stages} label={x.steps} stopped={c.refused} />
+                <JourneyLine journey={c.journey} t={t} />
                 <span className="cx-card-now">
-                  <span className={`cx-now${c.mine || c.missing ? ' is-mine' : ''}`}>
-                    <b>{nowText(c, t)}</b>
-                    {!c.refused && <small>{c.mine || c.missing ? x.yours : x.ours}</small>}
+                  <span className={`cx-now${c.journey.mine ? ' is-mine' : ''}`}>
+                    <b>{journeyWords(c.journey, c.missing, t).word}</b>
+                    {journeyWords(c.journey, c.missing, t).who && <small>{journeyWords(c.journey, c.missing, t).who}</small>}
                   </span>
                   <span className="cx-card-go">
                     {x.details}
@@ -249,13 +316,31 @@ function ProjectPopup({ locale, t, base, news, card: c, place }: ProjectsHomePro
   const note = news.find((n) => n.href?.includes(c.id)) ?? null
   const last = c.news ? { at: c.news.date, text: c.news.text, photos: c.news.photos } : note ? { at: note.at, text: note.text, photos: 0 } : null
   const contact = c.lead ? phoneLinks(c.lead.phone) : phoneLinks(companyPhoneLabel())
-  const facts = [
-    { k: x.kind, v: title },
+  const f = t.v4espaces.cx.journey.facts
+  const a = c.asked
+  const words = journeyWords(c.journey, c.missing, t)
+  const current = c.journey.steps[c.journey.at - 1]
+  // «شنوّة طلبت» = what HE answered when he started, in his words; what he never answered is not shown
+  // an estimate is a range: whole dinars, on a row of its own (two amounts with millimes did not fit a third of a row)
+  const dinars = (n: number) => `${formatNumber(Math.round(n))} ${currencyLabel(locale)}`
+  type Fact = { k: string; v: string | null; money?: number; wide?: boolean }
+  const asked: Fact[] = [
+    // a fence's length has its own line: the kind says «سور» alone (no «سور · 48 متر طولي» beside «الطول 48 م»)
+    { k: x.kind, v: c.work_kind === 'cloture' ? t.works.kinds.cloture : title },
     { k: x.place, v: place },
+    { k: f.length, v: c.linear_meters ? fill(f.lengthN, { n: formatNumber(c.linear_meters) }) : null },
     { k: x.area, v: c.area ? fill(h.client.area, { n: formatNumber(c.area) }) : null },
     { k: x.floors, v: c.floors ? formatNumber(c.floors) : null },
+    { k: f.budget, v: a.budget !== null ? formatMoney(a.budget, locale) : null, money: a.budget ?? undefined },
+    { k: f.estimate, v: a.estimate ? fill(f.between, { low: dinars(a.estimate.low), high: dinars(a.estimate.high) }) : null, wide: true },
+    { k: f.works, v: a.works ? ((t.sim.stages as Record<string, { name: string } | undefined>)[a.works]?.name ?? null) : null },
+    { k: f.model, v: a.model ? (locale === 'fr' ? a.model.fr : a.model.ar) : null },
+    { k: f.plan, v: a.hasPlan === null ? null : a.hasPlan ? f.planYes : f.planNo },
+    { k: f.architect, v: a.architect ?? (a.hasArchitect === null ? null : a.hasArchitect ? t.journey.architectYes : t.journey.architectNo) },
+    { k: f.start, v: wantedStartLabel(a.start, locale) },
     { k: x.sent, v: date(c.createdAt) },
-  ].filter((f): f is { k: string; v: string } => !!f.v)
+  ]
+  const facts = asked.filter((fact): fact is Fact & { v: string } => !!fact.v)
   const site = c.projectId && (c.stage === 'chantier' || c.stage === 'livre' || c.stage === 'archive')
   const links = [
     { href: `${base}/demandes/${c.id}`, label: x.requestPage, ai: 'addressbook' as const, id: 'request' },
@@ -268,26 +353,32 @@ function ProjectPopup({ locale, t, base, news, card: c, place }: ProjectsHomePro
   return (
     <Sheet id={popId(c.id)} title={title} kicker={c.ref} closeLabel={t.v4espaces.frame.close}>
       <div className="cx-pop" data-request={c.ref}>
-        <div className="cx-pop-hero">
-          {/* eslint-disable-next-line @next/next/no-img-element -- the project's photo by its kind, decorative */}
-          <img src={photoOf(c, 800)} alt="" loading="lazy" decoding="async" />
+        <div className={`cx-pop-hero${kindIcon(c) ? ' is-ic' : ''}`}>
+          <KindPicture c={c} size={800} />
           <span className="cx-pop-stage">
-            <b className="num">{fill(h.stageOf, { n: c.bar })}</b> · {c.refused ? x.refused : h.stages[c.bar - 1]}
+            <b className="num">{fill(t.v4espaces.cx.journey.stageOf, { n: c.journey.at, total: c.journey.steps.length })}</b> ·{' '}
+            {current ? t.v4espaces.cx.journey.steps[current.key] : ''}
           </span>
         </div>
-        <StepLine at={c.bar} names={h.stages} label={x.steps} stopped={c.refused} />
-        <p className={`cx-pop-now${c.mine ? ' is-mine' : ''}`}>
-          <b>{nowText(c, t)}</b>
-          {!c.refused && <span>{c.mine ? x.yours : x.ours}</span>}
-        </p>
+        <JourneyLine journey={c.journey} t={t} />
+        <div className={`cx-pop-now${c.journey.mine ? ' is-mine' : ''}`}>
+          <p>
+            <b>{words.word}</b>
+            {words.who && <span>{words.who}</span>}
+          </p>
+          <small>
+            {h.next}: {words.next}
+          </small>
+        </div>
 
         <section className="cx-pop-sec">
           <h3>{x.asked}</h3>
           <dl className="cx-facts">
-            {facts.map((f) => (
-              <div key={f.k}>
-                <dt>{f.k}</dt>
-                <dd dir="auto">{f.v}</dd>
+            {facts.map((fact) => (
+              <div key={fact.k} className={fact.wide ? 'is-wide' : undefined}>
+                <dt>{fact.k}</dt>
+                <dd dir="auto">{fact.v}</dd>
+                {fact.money !== undefined && <AmountWords amount={fact.money} locale={locale} className="cx-words" />}
               </div>
             ))}
           </dl>

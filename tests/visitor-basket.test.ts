@@ -44,16 +44,24 @@ describe('باني الزائر: معرّفات القطع وحدها', () => {
 describe('«اختار» لكلّ من يدخل: حريف، زائر، وغيرهما يُقال له لماذا', () => {
   const actions = read('lib/actions/basket.ts')
   const pick = actions.slice(actions.indexOf('export async function pickArticleAction'), actions.indexOf('export async function unpickArticleAction'))
+  // the pick itself lives in lib/pick.ts (09/12/2026): the same for the form and for the button that stays on the page
+  const core = read('lib/pick.ts')
+  const visitor = core.slice(core.indexOf('export async function pickForVisitor'), core.indexOf('export async function unpickForVisitor'))
+  const toggle = actions.slice(actions.indexOf('export async function togglePickAction'))
 
   it('الحريف إلى لوحته كما كان؛ الإدارة والشريك يُرَدّان قبل أيّ كتابة', () => {
     expect(pick.includes("if (session?.citizenId) return chooseArticleAction(form)")).toBe(true)
     expect(pick.includes("if (session) redirect(withFlash(back, 'err', 'choice_client_only'))")).toBe(true)
-    expect(pick.indexOf('choice_client_only')).toBeLessThan(pick.indexOf('writeBasket('))
+    expect(pick.indexOf('choice_client_only')).toBeLessThan(pick.indexOf('pickForVisitor('))
+    // without a page change: the same, a team account told why before anything is written
+    expect(toggle.indexOf("return { ok: false, err: 'choice_client_only' }")).toBeGreaterThan(-1)
+    expect(toggle.indexOf("return { ok: false, err: 'choice_client_only' }")).toBeLessThan(toggle.indexOf('pickForVisitor('))
   })
 
   it('القطعة تُفحص في الكاتالوج المنشور قبل أن تُحفظ، ولا ثمن ولا كمّية يُقرآن من النموذج', () => {
-    expect(pick.indexOf('getCatalogueByIds([articleId])')).toBeGreaterThan(-1)
-    expect(pick.indexOf('getCatalogueByIds([articleId])')).toBeLessThan(pick.indexOf('writeBasket('))
+    expect(visitor.indexOf('getCatalogueByIds([articleId])')).toBeGreaterThan(-1)
+    expect(visitor.indexOf('getCatalogueByIds([articleId])')).toBeLessThan(visitor.indexOf('writeBasket('))
+    expect(core).toMatch(/^import 'server-only'/m)
     expect(/price|quantity/.test(actions)).toBe(false)
     // لا قاعدة تُكتب من هنا: الكعكة وحدها
     expect(/sb\(\)|from\('/.test(actions)).toBe(false)
@@ -116,7 +124,9 @@ describe('الواجهة', () => {
     expect(article.includes('c.loginToChoose')).toBe(false)
     const list = read('app/[locale]/choix/choix-view.tsx')
     // choix.html (07/12/2026): نفس الزرّ يزيد ولّا ينحّي (toggle)
-    expect(list.includes('<form action={on ? unpickArticleAction : pickArticleAction}>')).toBe(true)
+    // without a page change (09/12/2026): components/ds/choix/PickToggle.tsx, still a form for a browser without JS
+    expect(list.includes('<PickToggle locale={locale} articleId={a.article_id} back={here} initialOn={mine.has(a.article_id)}')).toBe(true)
+    expect(read('components/ds/choix/PickToggle.tsx').includes('action={on ? unpickArticleAction : pickArticleAction}')).toBe(true)
     expect(list.includes("const canPick = !session || !!session.citizenId")).toBe(true)
   })
 

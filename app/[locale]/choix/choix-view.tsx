@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import { ProjectLine } from '@/components/client/ProjectPicker'
 import { SortBar, Tray } from '@/components/ds/choix/ChoixClient'
+import { PickRemove, PickToast, PickToggle, type PickTexts } from '@/components/ds/choix/PickToggle'
 import { catIc } from '@/components/ds/choix/cat-icons'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import { Dt, Words, fmt } from '@/components/ds/wizard/money'
 import PublicHeader from '@/components/PublicHeader'
 import { Flash } from '@/components/ui'
-import { pickArticleAction, unpickArticleAction } from '@/lib/actions/basket'
 import { getSmsSettings } from '@/lib/phone-codes'
 import { readBasket } from '@/lib/visitor-basket'
 import { getSession } from '@/lib/auth'
@@ -154,24 +154,22 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
       <img {...fileImage(`/api/files/partner/${id}`, 'thumb')} alt={name} width={size} height={size} loading="lazy" decoding="async" />
     ) : null
 
-  // ── «زيد لمشروعي» / «في مشروعي» — نفس الزرّ، والثاني ينحّيها (choix.js: toggle)
-  const addButton = (a: CatalogueArticle) => {
-    const on = mine.has(a.article_id)
-    return (
-      <form action={on ? unpickArticleAction : pickArticleAction}>
-        <input type="hidden" name="locale" value={locale} />
-        <input type="hidden" name="article_id" value={a.article_id} />
-        <input type="hidden" name="back" value={here} />
-        <button className={`ch-add${on ? ' is-in' : ''}`} type="submit" aria-pressed={on}>
-          <span className="ch-add-plus" aria-hidden="true">
-            <Ico id="plus" className="i" />
-            <Ico id="check" className="i" />
-          </span>
-          <span className="ch-add-t">{on ? (needAccount ? t.basket.pendingPick : k.inProject) : k.add}</span>
-        </button>
-      </form>
-    )
+  // ── «زيد لمشروعي» / «في مشروعي» — نفس الزرّ، والثاني ينحّيها (choix.js: toggle). Without a page change (owner
+  // 09/12/2026: «every time I add something I get a refresh and go back to the top»): components/ds/choix/PickToggle.tsx
+  const err = t.err as Record<string, string>
+  const pickTexts: PickTexts = {
+    add: k.add,
+    inProject: k.inProject,
+    pendingPick: t.basket.pendingPick,
+    added: L('زِدناها لمشروعك', 'Ajouté à votre projet'),
+    removed: L('نحّيناها من مشروعك', 'Retiré de votre projet'),
+    seeCart: L('شوف السلّة', 'Voir le panier'),
+    generic: err.generic,
+    errors: Object.fromEntries(['choice_client_only', 'not_found', 'article_gone', 'basket_full', 'project_missing'].map((code) => [code, err[code] ?? err.generic])),
   }
+  const addButton = (a: CatalogueArticle) => (
+    <PickToggle locale={locale} articleId={a.article_id} back={here} initialOn={mine.has(a.article_id)} needAccount={needAccount} texts={pickTexts} />
+  )
 
   const card = (a: CatalogueArticle, index: number) => {
     const info = meta.get(a.supplier_id)
@@ -628,14 +626,9 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                       </span>
                       <Words v={a.price} locale={locale} />
                     </div>
-                    <form action={unpickArticleAction}>
-                      <input type="hidden" name="locale" value={locale} />
-                      <input type="hidden" name="article_id" value={a.article_id} />
-                      <input type="hidden" name="back" value={here} />
-                      <button className="ch-pick-x" type="submit" aria-label={`${k.remove} ${a.name}`}>
-                        <Ico id="close" className="i" />
-                      </button>
-                    </form>
+                    <PickRemove locale={locale} articleId={a.article_id} back={here} label={`${k.remove} ${a.name}`} texts={pickTexts}>
+                      <Ico id="close" className="i" />
+                    </PickRemove>
                   </li>
                 ))}
               </ul>
@@ -671,6 +664,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
               </footer>
             </Tray>
           )}
+          {canPick && <PickToast seeCart={pickTexts.seeCart} />}
         </main>
       </div>
     </>

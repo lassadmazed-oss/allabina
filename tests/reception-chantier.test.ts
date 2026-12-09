@@ -53,7 +53,8 @@ describe('العلامة: للشخص، في مجموعة الحضيرة، ولا
     const holders = ROLES.filter((r) => ROLE_MATRIX[r].includes('sites.receive'))
     expect([...holders].sort()).toEqual(['admin', 'chef_projet', 'resp_technique', 'super_admin'])
     expect([...holders].sort()).toEqual(ROLES.filter((r) => ROLE_MATRIX[r].includes('sites.supply')).sort())
-    for (const role of FIELD_ROLES) expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.')), role).toBe(true)
+    // (إلّا «تحليل المصاريف» لرئيس المشروع، 09/12/2026: قراءة برك)
+    for (const role of FIELD_ROLES) expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.') || (role === 'chef_projet' && p === 'expenses.analytics')), role).toBe(true)
     // من يستلم من الشراءات (المهندس، مسؤول الشراءات) لا يأخذ بذلك باب الحضيرة
     expect(ROLE_MATRIX.resp_achats).not.toContain('sites.receive')
     expect(ROLE_MATRIX.ingenieur).not.toContain('sites.receive')

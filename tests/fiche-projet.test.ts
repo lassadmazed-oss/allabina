@@ -153,7 +153,9 @@ describe('النموذج: الأشغال، الحريف، العقد، الرز�
 
   it('مشروع جديد يُكتب بحريفه؛ تفاصيل البناء غير إجبارية', () => {
     expect(FORM).toContain('name="client_name" required={!values.id}')
-    const building = FORM.slice(FORM.indexOf('<details id="prj-building"'), FORM.indexOf('</details>'))
+    // the contract and the calendar are folds too now (admin compact, 09/12/2026): the building's own closing tag
+    const building = FORM.slice(FORM.indexOf('<details id="prj-building"'), FORM.indexOf('</details>', FORM.indexOf('<details id="prj-building"')))
+    expect(building).toContain('name="built_area_m2"')
     expect(building).not.toContain('required')
     expect(ACTIONS).toContain("if ((!id && !clientName) || (clientName && (clientName.length < 2 || clientName.length > 120))) redirect(withFlash(page, 'err', 'client_required'))")
     expect(ACTIONS).toContain("if (phoneRaw && !clientPhone) redirect(withFlash(page, 'err', 'phone_invalid'))")

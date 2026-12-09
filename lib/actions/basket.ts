@@ -3,13 +3,12 @@
 import { redirect } from 'next/navigation'
 import { chooseArticleAction, removeChoiceAction } from '@/lib/actions/board'
 import { getSession } from '@/lib/auth'
-import { addToBasket, removeFromBasket } from '@/lib/basket'
-import { getCatalogueByIds } from '@/lib/choice-queries'
 import { citizenNext, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
+import { pickCount, pickForCitizen, pickForVisitor, unpickForCitizen, unpickForVisitor } from '@/lib/pick'
+import { revalidatePath } from '@/lib/revalidate'
 import { clientDoor } from '@/lib/sms'
-import { readBasket, writeBasket } from '@/lib/visitor-basket'
 
 /**
  * «اختار» بلا حساب (صاحب المشروع، 23/11/2026) — زرّ واحد في الكاتالوج لكلّ من يدخل:
@@ -25,10 +24,16 @@ import { readBasket, writeBasket } from '@/lib/visitor-basket'
  */
 
 /** أين يرجع: صفحة الكاتالوج التي جاء منها، أو «مشروعك» — لا عنوان آخر */
-function backTo(form: FormData, locale: string): string {
-  const back = str(form, 'back')
+function safeBack(back: string, locale: string): string {
   const inside = new RegExp(`^/${locale}/(projet|choix|partenaires|architectes|modeles)(/[a-z0-9-]+)?([?][a-z0-9=&_-]*)?$`).test(back)
   return inside ? back : `/${locale}/projet`
+}
+const backTo = (form: FormData, locale: string): string => safeBack(str(form, 'back'), locale)
+
+/** the visitor's door when «the name and number before choosing» is on (sms_settings.gate_estimate): back to the same page */
+async function gateDoor(back: string, locale: ReturnType<typeof toLocale>): Promise<string | null> {
+  if (!(await getSmsSettings()).gate_estimate) return null
+  return clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null)
 }
 
 export async function pickArticleAction(form: FormData): Promise<void> {
@@ -40,14 +45,11 @@ export async function pickArticleAction(form: FormData): Promise<void> {
 
   const articleId = str(form, 'article_id')
   if (!isUuid(articleId)) redirect(withFlash(back, 'err', 'not_found'))
-  const [article] = await getCatalogueByIds([articleId])
-  if (!article) redirect(withFlash(back, 'err', 'article_gone'))
-
-  const { ids, full } = addToBasket(await readBasket(), article.article_id)
-  if (full) redirect(withFlash(back, 'err', 'basket_full'))
-  await writeBasket(ids)
+  const err = await pickForVisitor(articleId)
+  if (err) redirect(withFlash(back, 'err', err))
   // الاسم والرقم قبل الاختيار: الباب بالكود إن كان مفتوحاً، وإلّا التسجيل بكلمة السرّ — ويرجع لنفس الصفحة
-  if ((await getSmsSettings()).gate_estimate) redirect(clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null))
+  const door = await gateDoor(back, locale)
+  if (door) redirect(door)
   redirect(withFlash(back, 'ok', 'choice_saved'))
 }
 
@@ -61,6 +63,36 @@ export async function unpickArticleAction(form: FormData): Promise<void> {
 
   const articleId = str(form, 'article_id')
   if (!isUuid(articleId)) redirect(withFlash(page, 'err', 'not_found'))
-  await writeBasket(removeFromBasket(await readBasket(), articleId))
+  await unpickForVisitor(articleId)
   redirect(withFlash(page, 'ok', 'choice_removed'))
+}
+
+/** `door`: the visitor's door to open (in the sheet) when the name and number come before choosing */
+export type PickResult = { ok: true; on: boolean; count: number; door: string | null } | { ok: false; err: string }
+
+/**
+ * «زيد لمشروعي» / «نحّي» WITHOUT leaving the page (owner 09/12/2026: «every time I add something I get a refresh and go
+ * back to the top, this is so bad»): the same rules as the two forms above — a client on his board, a visitor in his
+ * basket, any other account told why — but it answers instead of redirecting, so the scroll and the loaded cards stay
+ * where they are (components/ds/choix/PickToggle.tsx). The forms above stay for a browser without JS.
+ */
+export async function togglePickAction(input: { locale: string; articleId: string; on: boolean; back: string }): Promise<PickResult> {
+  const locale = toLocale(input.locale)
+  const session = await getSession()
+  if (session && !session.citizenId) return { ok: false, err: 'choice_client_only' }
+  const articleId = String(input.articleId ?? '')
+  if (!isUuid(articleId)) return { ok: false, err: 'not_found' }
+  const on = input.on === true
+  const citizenId = session?.citizenId ?? null
+  const err = citizenId
+    ? on
+      ? await pickForCitizen(citizenId, articleId, null)
+      : await unpickForCitizen(citizenId, articleId)
+    : on
+      ? await pickForVisitor(articleId)
+      : (await unpickForVisitor(articleId), null)
+  if (err) return { ok: false, err: err === 'no_draft' ? 'generic' : err }
+  if (citizenId) revalidatePath(`/${locale}/citoyen/projet`)
+  const door = !citizenId && on ? await gateDoor(safeBack(String(input.back ?? ''), locale), locale) : null
+  return { ok: true, on, count: await pickCount(citizenId), door }
 }

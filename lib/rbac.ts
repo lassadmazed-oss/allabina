@@ -76,6 +76,9 @@ export const PERMISSIONS = [
   'expenses.direct',
   'expenses.advance',
   'expenses.cancel',
+  // «تحليل المصاريف» (09/12/2026، «Faten … and anyone with her role»): المصاريف الكلّ مجمّعة، قراءة برك. ما تجرّ حتّى
+  // صلاحية اطّلاع: رئيس المشروع يشوف التحليل وما يتحلّلوش المشاريع ولا الميزانيات
+  'expenses.analytics',
   // الحرفاء مفصّلون: من يسجّل الحريف ليس من يولّد رمز دخوله، ولا من يبعث له عرض الأشغال
   'citizens.read',
   'citizens.register',
@@ -217,6 +220,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.needs',
     'purchases.transport',
     ...LEDGER_FULL,
+    'expenses.analytics',
     'citizens.read',
     ...CLIENTS_FULL,
     'citizens.finance',
@@ -255,6 +259,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.needs',
     'purchases.transport',
     ...LEDGER_FULL,
+    'expenses.analytics',
     'citizens.read',
     ...CLIENTS_FULL,
     'citizens.finance',
@@ -278,6 +283,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.needs',
     'purchases.transport',
     ...LEDGER_FULL,
+    'expenses.analytics',
     'citizens.read',
     'citizens.finance',
     'audit.read',
@@ -330,7 +336,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
   agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', ...CLIENTS_FULL, 'citizens.finance'],
   // الميدان. رئيس المشروع: مهامّ حضائره وخدّامتها ومصاريفها — حضائره وحدها، ولا يكوّن الفريق
   // («يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»). رئيس الحضيرة: خدّامة يومه ومصاريفه.
-  chef_projet: ['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.transport'],
+  chef_projet: ['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.transport', 'expenses.analytics'],
   chef_chantier: ['sites.work', 'sites.pay', 'sites.costs'],
   architecte: ['sites.work'],
   architecte_interieur: ['sites.work'],

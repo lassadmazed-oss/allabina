@@ -1,0 +1,113 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * The company space (/fournisseur), compact (agent 3; manager 09/12/2026): every page fits 375×812 and 1366×768 with
+ * its data and when empty. The space's own kit: one head row (DoorHead) with the one action; add forms are sheets;
+ * optional fields fold under one line. Look only: the forms, actions, field names and data stay the same.
+ */
+const read = (p: string) => readFileSync(p, 'utf8')
+const P = 'app/[locale]/fournisseur/(portal)'
+const css = read('styles/v4/company-space.css')
+
+describe('company compact — batch 1', () => {
+  it('the frame: the company styles load after the space styles; the body loses the tab-bar padding the frame already has', () => {
+    expect(read('app/[locale]/fournisseur/layout.tsx')).toContain("import '@/styles/v4/espaces.css'\nimport '@/styles/v4/company-space.css'\n")
+    expect(css).toContain('@media (max-width: 1023.98px) {\n  body:has(.es-company [data-tabbar]) {\n    padding-bottom: 0;')
+    // every rule stays inside the company frame: the client's and the worker's spaces are not touched
+    for (const rule of css.split('}').map((r) => r.trim()).filter((r) => r && !r.startsWith('@media') && !r.startsWith('/*'))) {
+      const selector = rule.slice(rule.lastIndexOf('*/') + 1, rule.indexOf('{')).trim()
+      if (selector) expect(selector, selector).toContain('.es-company')
+    }
+    // the frame itself keeps the room for the door bar
+    expect(read('styles/v4/espaces.css')).toContain('.es-main { min-width: 0; padding: 10px 12px calc(var(--tabs-h) + 16px); }')
+  })
+
+  it('portfolio (architect): the projects first; «add a project» and the work groups are sheets, with the same forms', () => {
+    const src = read(`${P}/portfolio/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).toContain('<DoorHead title={n.portfolioTitle} lead={quota}>')
+    expect(src).toContain('<SheetOpen target={ADD} id="portfolio-add-open"')
+    expect(src).toContain('<Sheet id={ADD} title={n.projectAdd} kicker={quota} closeLabel={v.frame.close} tall>')
+    expect(src).toContain('<form action={createPartnerProjectAction} className="es-form" id="portfolio-add">')
+    expect(src).toContain('<SheetOpen target={COLLECTIONS} id="portfolio-collections-open"')
+    expect(src).toContain('<form action={createCollectionAction} className="es-form" id="portfolio-collection-add">')
+    expect(src).toContain('<Empty icon="blueprint" title={n.projectEmpty} text={n.portfolioLede} id="portfolio-empty" />')
+    for (const name of ['name="title"', 'name="title_fr"', 'name="collection_id"', 'name="governorate_code"', 'name="year"', 'name="area_m2"', 'name="roles"', 'name="summary"', 'name="name_fr"', 'name="category"'])
+      expect(src, name).toContain(name)
+  })
+
+  it('designs (architect): «a design in a minute» is a sheet; the designs are kit rows, not a table that scrolled sideways', () => {
+    const src = read(`${P}/modeles/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).not.toContain('<table')
+    expect(src).toContain('<SheetOpen target={QUICK} id="model-quick-open"')
+    expect(src).toContain('<Sheet id={QUICK} title={e.modelQuick} kicker={e.modelQuickLede} closeLabel={t.v4espaces.frame.close}>')
+    expect(src).toContain('<StayForm id="quick-model" name="model" stay={stayEspaceAction} action={quickModelAction} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5">')
+    expect(src).toContain('<div className="es-rows" id="my-designs">')
+    expect(src).toContain('id={`row-${m.id}`}')
+  })
+
+  it('a contact (any company): the one-row head, no lede', () => {
+    const src = read(`${P}/contacts/[id]/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).toContain('<DoorHead title={lead.article ? d.replyTitle : d.contactTitle} />')
+  })
+
+  it('referral: the list (or its empty state) on the page; the form is a sheet with the same fields', () => {
+    const src = read(`${P}/parrainage/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).toContain('<SheetOpen target={REFER} id="referral-open"')
+    expect(src).toContain('<Empty icon="handshake" title={r.none} text={r.lede} id="referral-empty" />')
+    expect(src).toContain('<StayForm id="referral-form" name="refer" stay={stayEspaceAction} action={referPartnerAction} className="es-form">')
+    for (const name of ['name="company_name"', 'name="trade"', 'name="governorate"', 'name="contact_name"', 'name="phone"', 'name="email"', 'name="note"']) expect(src, name).toContain(name)
+  })
+
+  it('a detailed item: what an item needs stays open; the optional fields fold under one line that names them', () => {
+    const src = read(`${P}/articles/nouvelle/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).toContain('const extra = [n.catalogSelect, n.stageLabel, n.deliveryNoteLabel, c.family, c.description].join(')
+    const fold = src.slice(src.indexOf('<details id="a-more"'), src.indexOf('</details>', src.indexOf('<details id="a-more"')))
+    for (const id of ['a-catalog', 'a-stage', 'a-delivery', 'a-family', 'a-description', 'a-name-fr', 'a-description-fr']) expect(fold, id).toContain(`id="${id}"`)
+    // nothing required hides in the fold
+    expect(fold).not.toMatch(/\brequired\b/)
+    const open = src.slice(src.indexOf('<StayForm id="detailed-item"'), src.indexOf('<details id="a-more"'))
+    for (const id of ['a-name', 'a-category', 'a-price', 'a-supply-mode', 'a-availability']) expect(open, id).toContain(`id="${id}"`)
+  })
+
+  it('my page: «no photos yet» is one band, inside the company frame only', () => {
+    expect(css).toContain('.es-company #photos > .es-empty {\n  grid-template-columns: auto minmax(0, 1fr);')
+  })
+
+  it('reference projects (supplier): the projects first; the add form is a sheet with the same fields', () => {
+    const src = read(`${P}/projets/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).toContain('<SheetOpen target={ADD} id="ref-project-add-open"')
+    expect(src).toContain('<form action={createPartnerProjectAction} className="es-form" id="ref-project-add">')
+    expect(src).toContain('<input type="hidden" name="kind" value="reference" />')
+    expect(src).toContain('<Empty icon="crane" title={n.refProjectEmpty} text={n.refProjectsLede} id="ref-projects-empty" />')
+  })
+
+  it('subscription: the invoices fold under one line on a phone (a card from 1024px); the referral box folds with its count', () => {
+    const src = read(`${P}/abonnement/page.tsx`)
+    expect(src).not.toContain('PageHeader')
+    expect(src).toContain('<DoorHead title={e.title} />')
+    expect(src).toContain('<details id="invoices-fold" className="cs-fold is-wide-open">')
+    expect(src).toContain('<details id="parrainage" className="cs-fold mt-3 scroll-mt-28">')
+    expect(src).toContain('{e.referTitle} <small>{fill(e.referJoined, { n: formatNumber(referred.length) })}</small>')
+    // the table itself is unchanged (its columns are pinned elsewhere), inside the fold
+    const fold = src.slice(src.indexOf('<details id="invoices-fold"'), src.indexOf('</details>', src.indexOf('<details id="invoices-fold"')))
+    expect(fold).toContain('<table id="my-invoices">')
+    expect(fold).toContain('<Link id="my-statement-link"')
+    expect(css).toContain('@media (min-width: 1024px) {\n  .es-company .cs-fold.is-wide-open > summary {')
+    expect(css).toContain('.es-company .cs-fold.is-wide-open::details-content {\n    display: block;\n    content-visibility: visible;')
+  })
+
+  it('counts read left to right in Arabic too («0/2», not «2/0»)', () => {
+    for (const f of ['portfolio', 'projets']) {
+      const src = read(`${P}/${f}/page.tsx`)
+      expect(src, f).toContain('<span className="num" dir="ltr">')
+      expect(src, f).toContain('ltr(`${formatQuantity(projects.length)}/${formatQuantity(')
+    }
+  })
+})

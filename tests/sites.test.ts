@@ -80,13 +80,14 @@ describe('أدوار الميدان في مصفوفة الصلاحيات', () =>
   it('لا تدخل إلّا الحضائر: لا كاتالوج، لا مشاريع، لا مال، لا مواطنين', () => {
     for (const role of FIELD_ROLES) {
       expect(STAFF_ROLES, role).toContain(role)
-      expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.')), role).toBe(true)
+      // (إلّا «تحليل المصاريف» لرئيس المشروع، 09/12/2026: قراءة برك، لا تسجّل ولا تلغي)
+      expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.') || (role === 'chef_projet' && p === 'expenses.analytics')), role).toBe(true)
       expect(ROLE_MATRIX[role], role).toContain('sites.work')
     }
   })
 
   it('رئيس المشروع يسيّر حضائره ولا يصادق: المصاريف تدخل الدفتر بقرار الإدارة', () => {
-    expect(ROLE_MATRIX.chef_projet).toEqual(['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.transport'])
+    expect(ROLE_MATRIX.chef_projet).toEqual(['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.transport', 'expenses.analytics'])
     // «يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»
     expect(ROLE_MATRIX.chef_projet).not.toContain('sites.all')
     expect(ROLE_MATRIX.chef_projet).not.toContain('sites.team')

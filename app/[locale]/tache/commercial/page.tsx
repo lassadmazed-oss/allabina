@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Amount, Steps, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Amount, Fold, Steps, TacheFlash, TaskHead } from '@/components/tache/Parts'
 import { Card, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tachePackOfferAction, tacheProspectCreateAction, tacheVisitResultAction } from '@/lib/actions/taches'
 import { displayPhone } from '@/lib/citizens'
@@ -68,22 +68,26 @@ export default async function TacheCommercialPage({
       <TaskHead code="T3" title={w.tasks.commercial.label} lede={w.tasks.commercial.desc} />
       <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
 
-      <dl id="tache-visits" className="mb-4 grid grid-cols-3 gap-2 sm:max-w-md">
+      {/* compact (09/12/2026): one screen at 375×812 and 1366×768 — the day's counts beside the steps on a computer, and
+          on a phone they give way while facing a company */}
+      <div className="lg:flex lg:items-start lg:justify-between lg:gap-6">
+      <dl id="tache-visits" className={`mb-3 grid grid-cols-3 gap-2 sm:mb-4 sm:max-w-md lg:order-last lg:w-[22rem] lg:shrink-0 ${prospect ? 'max-sm:hidden' : ''}`}>
         {[
           [x.companies, visits.length],
           [x.interestedN, interested],
           [x.signedN, signed],
         ].map(([label, n]) => (
-          <div key={label as string} className="rounded-[16px] border border-line bg-surface px-3 py-2 text-center">
-            <dt className="text-[11px] text-muted">{label}</dt>
-            <dd className="num display text-xl font-extrabold text-ink">{n}</dd>
+          <div key={label as string} className="rounded-[16px] border border-line bg-surface px-2 py-1 text-center sm:px-3 sm:py-2 lg:py-1">
+            <dt className="truncate text-[11px] text-muted">{label}</dt>
+            <dd className="num display text-lg leading-tight font-extrabold text-ink sm:text-xl lg:text-lg">{n}</dd>
           </div>
         ))}
       </dl>
       <Steps steps={x.steps} at={step} />
+      </div>
 
       {!prospect ? (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
           <Card title={x.pickCompany}>
             <form method="get" action={base} className="mb-3 flex gap-2">
               <input id="t3-search" name="q" defaultValue={sp.q ?? ''} placeholder={x.search} className="ui-input" />
@@ -95,7 +99,7 @@ export default async function TacheCommercialPage({
             {found.length === 0 ? (
               <p className="text-sm text-muted">{x.noneFound}</p>
             ) : (
-              <ul id="t3-results" className="grid gap-2">
+              <ul id="t3-results" className="grid gap-2 max-sm:max-h-[11rem] max-sm:overflow-y-auto lg:max-h-[22rem] lg:overflow-y-auto">
                 {found.map((p) => (
                   <li key={p.id}>
                     <Link href={`${base}?p=${p.id}`} className="flex items-center justify-between gap-2 rounded-[14px] border-[1.5px] border-line bg-white px-3.5 py-2.5 transition hover:border-ink">
@@ -117,14 +121,16 @@ export default async function TacheCommercialPage({
           <Card title={x.newCompany}>
             <form action={tacheProspectCreateAction} className="grid gap-3">
               <input type="hidden" name="locale" value={locale} />
-              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                {x.company}
-                <input id="t3-name" name="company_name" required minLength={2} maxLength={160} className="ui-input" />
-              </label>
-              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
-                {x.phone}
-                <input id="t3-phone" name="phone" required inputMode="tel" dir="ltr" pattern="[0-9 ]{8,11}" className="ui-input" />
-              </label>
+              <div className="grid grid-cols-2 items-end gap-3">
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.company}
+                  <input id="t3-name" name="company_name" required minLength={2} maxLength={160} className="ui-input" />
+                </label>
+                <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                  {x.phone}
+                  <input id="t3-phone" name="phone" required inputMode="tel" dir="ltr" pattern="[0-9 ]{8,11}" className="ui-input" />
+                </label>
+              </div>
               <fieldset className="flex flex-wrap gap-2">
                 <legend className="mb-1.5 font-display text-[0.8125rem] font-medium text-ink">{x.trade}</legend>
                 {[
@@ -144,23 +150,24 @@ export default async function TacheCommercialPage({
           </Card>
         </div>
       ) : (
-        <div className="grid gap-4">
-          <section id="t3-facing" className="rounded-[22px] bg-ink p-5 text-white">
+        <div className="grid gap-3 sm:gap-4 lg:grid-cols-2 lg:items-start">
+          <section id="t3-facing" className="rounded-[22px] bg-ink p-3.5 text-white sm:p-5">
             <p className="font-display text-xs font-medium text-gold-light">{x.facing}</p>
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="display text-2xl font-extrabold">{prospect.company_name}</h2>
+            {/* the company and «change» on one line */}
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <h2 className="display truncate text-xl font-extrabold sm:text-2xl">{prospect.company_name}</h2>
                 <p className="num text-sm text-white/70">
                   {ltr(prospect.ref)}
                   {prospect.phone ? ` · ${ltr(displayPhone(prospect.phone))}` : ''}
                 </p>
               </div>
-              <Link href={base} className="inline-flex min-h-10 items-center rounded-full border border-white/25 px-4 font-display text-xs font-medium text-white hover:bg-white/10">
+              <Link href={base} className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-white/25 px-3 font-display text-xs font-medium text-white hover:bg-white/10 sm:min-h-10 sm:px-4">
                 {x.change}
               </Link>
             </div>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80">{x.facingHint}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80 max-sm:hidden sm:mt-3">{x.facingHint}</p>
+            <div className="mt-3 grid grid-cols-[1fr_auto] gap-2 sm:mt-4 sm:flex sm:flex-wrap">
               <a id="t3-deck" href={deck} target="_blank" rel="opener" className={btnGold}>
                 {x.openDeck}
               </a>
@@ -170,8 +177,8 @@ export default async function TacheCommercialPage({
             </div>
           </section>
 
-          <Card title={x.packs}>
-            <ul id="t3-packs" className="grid gap-3 sm:grid-cols-3">
+          <Card title={x.packs} className="lg:row-span-2">
+            <ul id="t3-packs" className="grid grid-cols-3 gap-2 sm:gap-3">
               {offer.map((p) => {
                 const on = chosen?.code === p.code
                 return (
@@ -180,12 +187,12 @@ export default async function TacheCommercialPage({
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="id" value={prospect.id} />
                       <input type="hidden" name="pack" value={p.code} />
-                      <button type="submit" data-pack={p.code} aria-pressed={on} className={`flex h-full w-full cursor-pointer flex-col gap-1 rounded-[18px] border-[1.5px] p-4 text-start transition ${on ? 'border-gold-light bg-gold-soft' : 'border-line bg-white hover:border-ink'}`}>
-                        <span className="display text-lg font-extrabold text-ink">{nameOf(locale, p)}</span>
+                      <button type="submit" data-pack={p.code} aria-pressed={on} className={`flex h-full w-full cursor-pointer flex-col gap-1 rounded-[18px] border-[1.5px] p-2.5 text-start transition sm:p-4 ${on ? 'border-gold-light bg-gold-soft' : 'border-line bg-white hover:border-ink'}`}>
+                        <span className="display text-sm font-extrabold text-ink sm:text-lg">{nameOf(locale, p)}</span>
                         {p.price_on_request || !p.monthly_price ? (
-                          <span className="text-sm text-muted">{x.onRequest}</span>
+                          <span className="text-xs text-muted sm:text-sm">{x.onRequest}</span>
                         ) : (
-                          <span className="text-ink">
+                          <span className="text-sm text-ink sm:text-base">
                             <Amount n={p.monthly_price} locale={locale} />
                             <span className="text-xs text-muted">{x.perMonth}</span>
                           </span>
@@ -197,7 +204,7 @@ export default async function TacheCommercialPage({
               })}
             </ul>
 
-            <div id="whatsapp" className="mt-4 grid gap-2">
+            <div id="whatsapp" className="mt-3 grid gap-2 sm:mt-4">
               {wa ? (
                 <a id="t3-whatsapp" href={`https://wa.me/${wa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1f9d55] px-5 font-display text-base font-medium text-white hover:bg-[#178a49] sm:w-fit">
                   {x.whatsapp}
@@ -205,15 +212,19 @@ export default async function TacheCommercialPage({
               ) : (
                 <p className="text-sm text-bad">{x.noPhone}</p>
               )}
-              <p className="text-xs leading-5 text-muted">{x.whatsappNote}</p>
+              <p className="text-[11px] leading-4 text-muted sm:text-xs sm:leading-5">{x.whatsappNote}</p>
             </div>
           </Card>
 
-          <section id="visite" className="card rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
-            <h2 className="display mb-3 text-[1.05rem] font-semibold text-ink">{x.result}</h2>
-            <div className="grid gap-2 sm:grid-cols-3">
+          {/* the visit's result: folded on a phone (one tap when the visit ends), open on a computer */}
+          <Fold id="visite" title={x.result}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {VISIT_RESULTS.map((result) => (
-                <form key={result} action={tacheVisitResultAction} className="grid gap-2 rounded-[16px] border border-line bg-white p-3">
+                <form
+                  key={result}
+                  action={tacheVisitResultAction}
+                  className={`grid content-end gap-2 sm:rounded-[16px] sm:border sm:border-line sm:bg-white sm:p-3 ${result === 'second_meeting' ? 'max-sm:order-last max-sm:col-span-2 max-sm:grid-cols-2 max-sm:items-end' : ''}`}
+                >
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="id" value={prospect.id} />
                   <input type="hidden" name="pack" value={chosen?.code ?? ''} />
@@ -233,7 +244,7 @@ export default async function TacheCommercialPage({
             <p className="mt-3 text-xs text-muted">
               {x.stage}: <span className="font-semibold text-ink">{(t.prospects.statuses as Record<string, string>)[prospect.status] ?? prospect.status}</span>
             </p>
-          </section>
+          </Fold>
         </div>
       )}
     </>

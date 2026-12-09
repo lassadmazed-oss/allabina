@@ -89,8 +89,10 @@ describe('كلّ مبلغ وتحتو حروفو (21/11/2026)', () => {
 describe('ما يضيع شيء كان الموقع يعملو', () => {
   it('الكاتالوج: «زيد لمشروعي» يزيد ولّا ينحّي ويرجع لنفس الصفحة', () => {
     const choix = read('app/[locale]/choix/choix-view.tsx')
-    expect(choix).toContain('<form action={on ? unpickArticleAction : pickArticleAction}>')
-    expect(count(choix, '<input type="hidden" name="back" value={here} />')).toBe(2)
+    // without a page change (09/12/2026): the toggle and the tray's ✕ (components/ds/choix/PickToggle.tsx), still forms
+    expect(choix).toContain('<PickToggle locale={locale} articleId={a.article_id} back={here}')
+    expect(count(choix, 'back={here}')).toBe(2)
+    expect(read('components/ds/choix/PickToggle.tsx')).toContain('action={on ? unpickArticleAction : pickArticleAction}')
     // الزائر والحريف: الحذف يرجع لـ`back` (وبلاش ← «مشروعك»/لوحته كيف قبل)
     expect(read('lib/actions/basket.ts')).toContain('const page = backTo(form, locale)')
     expect(read('lib/actions/board.ts')).toContain("redirect(withFlash(backTo(form, locale), 'ok', 'choice_removed'))")

@@ -27,19 +27,23 @@ export default function TaskCards({
   /** المعاينة في شاشة تليفون صغيرة: عمود واحد */
   compact?: boolean
 }) {
+  // compact (09/12/2026, one screen with the eight): two tiles to a row on a phone — the icon, the code, the name; from
+  // 640px the line under the name and the call to action come back, four to a row on a computer. The preview (T0) is
+  // the phone's look, so what the director sees is what the person sees.
+  const wide = !compact
   return (
-    <ul id={preview ? 'tache-preview-cards' : 'tache-hub-cards'} className={`grid gap-3 ${compact ? '' : 'sm:grid-cols-2 lg:grid-cols-3'}`}>
+    <ul id={preview ? 'tache-preview-cards' : 'tache-hub-cards'} className={`grid grid-cols-2 gap-2 ${wide ? 'sm:gap-3 lg:grid-cols-4' : ''}`}>
       {defs.map((def, i) => {
         const copy = words.tasks[def.key]
         const first = i === 0
         const count = counts[def.key] ?? 0
         const body = (
           <>
-            <div className="flex items-start justify-between gap-2">
-              <span className={`grid shrink-0 place-items-center rounded-full ${compact ? 'size-11' : 'size-14'} ${first ? 'bg-gold-light' : 'bg-ground'}`}>
-                <SpaceIcon name={def.icon} size={compact ? 28 : 38} />
+            <div className="flex items-start justify-between gap-1.5">
+              <span className={`grid size-9 shrink-0 place-items-center rounded-full ${wide ? 'sm:size-12' : ''} ${first ? 'bg-gold-light' : 'bg-ground'}`}>
+                <SpaceIcon name={def.icon} size={wide ? 28 : 24} />
               </span>
-              <span className="flex items-center gap-1.5">
+              <span className="flex flex-wrap items-center justify-end gap-1">
                 {count > 0 && (
                   <span data-tache-count={def.key} className="num rounded-full bg-gold-light px-2 py-0.5 font-display text-[11px] font-bold text-ink">
                     {count} {words.waiting}
@@ -51,22 +55,22 @@ export default function TaskCards({
               </span>
             </div>
             <div>
-              <h2 className={`display font-extrabold text-ink ${compact ? 'text-[0.95rem]' : 'text-lg'}`}>{copy.label}</h2>
-              <p className={`mt-1 leading-6 text-ink-soft ${compact ? 'text-xs' : 'text-sm'}`}>{copy.desc}</p>
+              <h2 className={`display text-[0.85rem] leading-snug font-extrabold text-ink ${wide ? 'sm:text-base' : ''}`}>{copy.label}</h2>
+              <p className={`mt-1 text-xs leading-5 text-ink-soft ${wide ? 'max-sm:hidden' : 'hidden'}`}>{copy.desc}</p>
             </div>
             <span
-              className={`mt-auto inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-4 text-center font-display text-sm font-medium ${
-                first ? 'bg-gold-light text-ink' : 'bg-ink text-white'
+              className={`mt-auto items-center gap-1 font-display text-xs font-semibold text-ink underline decoration-gold-light decoration-2 underline-offset-4 ${
+                wide ? 'hidden sm:inline-flex' : 'hidden'
               }`}
             >
               {copy.cta}
-              <Icon name="chevron" className="size-4 rtl:rotate-180" />
+              <Icon name="chevron" className="size-3.5 rtl:rotate-180" />
             </span>
           </>
         )
-        const cls = `group flex h-full flex-col gap-3 rounded-[22px] border-[1.5px] bg-surface ${compact ? 'p-3.5' : 'p-5'} shadow-[0_1px_2px_rgb(20_23_26/0.04),0_18px_40px_-30px_rgb(20_23_26/0.32)] ${
-          first ? 'border-gold-light bg-gold-soft' : 'border-line'
-        }`
+        const cls = `group flex h-full flex-col gap-2 rounded-[20px] border-[1.5px] bg-surface p-3 shadow-[0_1px_2px_rgb(20_23_26/0.04),0_18px_40px_-30px_rgb(20_23_26/0.32)] ${
+          wide ? 'sm:gap-3 sm:p-4' : ''
+        } ${first ? 'border-gold-light bg-gold-soft' : 'border-line'}`
         return (
           <li key={def.key} data-tache={def.key}>
             {preview ? (

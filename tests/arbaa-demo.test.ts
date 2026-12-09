@@ -63,8 +63,10 @@ describe('1. المطلب يتقدّم وحدو', () => {
   })
 
   it('الحريف اللي قبل العرض يقرا «قبلت العرض… العقد»، موش «نحضّرلك عرض الأشغال»', () => {
+    // the client's journey (09/12/2026): an accepted offer = «نحضّرو العقد», and its next step says the contract
     const page = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
-    expect(page).toContain("status === 'accepted_conditional' && latest?.status === 'accepted' ? t.clientOffer.acceptedNote")
+    expect(page).toContain('<b>{t.v4espaces.home.next}:</b> {words.next}')
+    expect(read('components/espaces/client/journey.ts')).toContain("if (i.stage === 'contrat' || i.offer?.status === 'accepted') return 'contract'")
   })
 })
 

@@ -1,0 +1,17 @@
+/*
+ * «مهامي» (/tache) compact, 09/12/2026 (manager: one screen at 375×812 and 1366×768): a box folded on a phone under
+ * its name and count, always open from 1024px where the page has room (components/tache/Parts.tsx · Fold); [data-keep]
+ * stays folded there too.
+ */
+.tc-fold > summary { list-style: none; }
+.tc-fold > summary::-webkit-details-marker { display: none; }
+.tc-fold > summary::after {
+  content: ''; width: 8px; height: 8px; flex-shrink: 0; margin-inline: 4px 2px; border: solid var(--color-ink); border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg); transition: transform .2s;
+}
+.tc-fold[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+@media (min-width: 1024px) {
+  .tc-fold:not([data-keep])::details-content { display: block; content-visibility: visible; }
+  .tc-fold:not([data-keep]) > summary { pointer-events: none; }
+  .tc-fold:not([data-keep]) > summary::after { display: none; }
+}

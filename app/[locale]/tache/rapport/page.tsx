@@ -1,4 +1,4 @@
-import { SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Fold, SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
 import { Banner, Card, Empty, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
 import { tacheWeeklyDecideAction, tacheWeeklySendAction } from '@/lib/actions/taches'
 import { fileImage } from '@/lib/file-image'
@@ -102,12 +102,12 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
       <TaskHead code="T6" title={w.tasks.rapport.label} lede={w.tasks.rapport.desc} />
       <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
 
+      {/* compact (09/12/2026): the reports to approve folded on a phone under their count, open on a computer */}
       {validator && pending.length > 0 && (
-        <section id="t6-validate" className="mb-5">
-          <h2 className="display mb-3 text-lg font-extrabold text-ink">
-            {x.toValidate} <span className="num">({pending.length})</span>
-          </h2>
-          <ul className="grid gap-3 lg:grid-cols-2">{pending.map((r) => reportCard(r, true))}</ul>
+        <section id="t6-validate" className="mb-3 sm:mb-4">
+          <Fold title={x.toValidate} count={pending.length}>
+            <ul className="grid gap-3 lg:max-h-[22rem] lg:grid-cols-2 lg:overflow-y-auto">{pending.map((r) => reportCard(r, true))}</ul>
+          </Fold>
         </section>
       )}
 
@@ -117,8 +117,8 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
           {!site || !board ? (
             <Empty>{w.site.none}</Empty>
           ) : (
-            <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-              <Card title={`${x.week} — ${formatDate(board.weekEnd)}`} hint={`${site.name} · ${ltr(site.ref)}`}>
+            <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.4fr_1fr]">
+              <Card title={`${x.week} — ${formatDate(board.weekEnd)}`} hint={sites.length > 1 ? undefined : `${site.name} · ${ltr(site.ref)}`}>
                 {mine && (
                   <div className="mb-4">
                     <Banner tone={mine.status === 'validated' ? 'ok' : mine.status === 'returned' ? 'bad' : 'info'}>
@@ -127,7 +127,7 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
                   </div>
                 )}
                 {canSend ? (
-                  <form id="t6-form" action={tacheWeeklySendAction} className="grid gap-4">
+                  <form id="t6-form" action={tacheWeeklySendAction} className="grid gap-3">
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="project_id" value={site.id} />
                     <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
@@ -160,7 +160,8 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
                       {board.photos.length === 0 ? (
                         <p className="text-xs text-muted">{x.photosNone}</p>
                       ) : (
-                        <ul id="t6-photos" className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                        // on a phone one line of photos that scrolls sideways
+                        <ul id="t6-photos" className="flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-6 sm:overflow-visible sm:pb-0 [&>li]:w-16 [&>li]:shrink-0 sm:[&>li]:w-auto">
                           {board.photos.map((m, i) => (
                             <li key={m.id}>
                               <label className="relative block cursor-pointer">
@@ -187,9 +188,9 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
                 )}
               </Card>
 
-              <Card title={x.history}>
-                {board.history.length === 0 ? <p className="text-sm text-muted">—</p> : <ul className="grid gap-3">{board.history.map((r) => reportCard(r, false))}</ul>}
-              </Card>
+              <Fold id="t6-history" title={x.history} count={board.history.length}>
+                {board.history.length === 0 ? <p className="text-sm text-muted">—</p> : <ul className="grid gap-3 lg:max-h-[28rem] lg:overflow-y-auto">{board.history.map((r) => reportCard(r, false))}</ul>}
+              </Fold>
             </div>
           )}
         </>

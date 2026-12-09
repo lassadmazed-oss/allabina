@@ -54,7 +54,8 @@ describe('الفريق على طريقة مزاد: الأقسام', () => {
 
   it('رئيس مشروع «على القياس» + المنشورات: تتزاد وحدها كفرق على دورو', () => {
     const fromRoles = new Set<string>(ROLE_MATRIX.chef_projet)
-    const picked = pickedFromSections(fromRoles, ['publications'], ['sites'])
+    // رئيس المشروع عندو من المال «تحليل المصاريف» برك (09/12/2026): القسم «جزئي»، يقعد كيما هو
+    const picked = pickedFromSections(fromRoles, ['publications'], ['sites', 'money'])
     const { grants, revokes } = overridesFor(fromRoles, picked)
     expect(grants).toEqual(['media.publish'])
     expect(revokes).toEqual([])

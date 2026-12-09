@@ -45,7 +45,8 @@ export default async function TachePhotoPage({
   return (
     <>
       <TaskHead code="T1" title={w.tasks.photo.label} lede={w.tasks.photo.desc}>
-        <span className="inline-flex min-h-9 items-center rounded-full bg-ok-soft px-3.5 font-display text-xs font-medium text-ok">{x.shrinkOn}</span>
+        {/* on a phone its second step says it: «صوّر ولّا حمّل (ضغط تلقائي)» */}
+        <span className="inline-flex min-h-9 items-center rounded-full bg-ok-soft px-3.5 font-display text-xs font-medium text-ok max-sm:hidden">{x.shrinkOn}</span>
       </TaskHead>
       <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
       {sp.ok === 'media_sent' && before && after && (
@@ -59,8 +60,9 @@ export default async function TachePhotoPage({
       {!site ? (
         <Empty>{w.site.none}</Empty>
       ) : (
-        <div className="grid gap-4">
-          <Card title={`${x.today}: ${site.name}`} hint={ltr(site.ref)}>
+        <div className="grid gap-3 sm:gap-4">
+          {/* the picker above already shows the chosen site: its heading only when there is no picker (one site) */}
+          <Card title={`${x.today}: ${site.name}`} hint={ltr(site.ref)} className={sites.length > 1 ? '[&>div:first-child]:hidden' : ''}>
             <FieldUpload
               locale={locale}
               projectId={site.id}

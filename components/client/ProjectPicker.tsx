@@ -51,6 +51,7 @@ export default function ProjectPicker({
   choices,
   governorates,
   current,
+  states,
 }: {
   locale: Locale
   t: Dict
@@ -59,6 +60,8 @@ export default function ProjectPicker({
   governorates: readonly Gov[]
   /** the request to mark (the cart's, or the one just sent) */
   current?: string | null
+  /** each request's word and tone from the client's journey (journey.ts): the same as «مشروعي» */
+  states?: ReadonlyMap<string, { word: string; tone: string }>
 }) {
   const fin = t.v4espaces.cx.fin
   const statusLabels = t.requests.status as Record<string, string>
@@ -85,7 +88,7 @@ export default function ProjectPicker({
               </small>
             </span>
             <span className="cx-pp-end">
-              <em className={`cx-state ${TONE[r.status] ?? 'is-sent'}`}>{statusLabels[r.status] ?? r.status}</em>
+              <em className={`cx-state ${states?.get(r.id)?.tone ?? TONE[r.status] ?? 'is-sent'}`}>{states?.get(r.id)?.word ?? statusLabels[r.status] ?? r.status}</em>
               {set && set.pieces > 0 ? (
                 <small className={`cx-pp-set${set.status === 'sent' ? ' is-sent' : ''}`}>
                   {fill(fin.line, { n: formatNumber(set.pieces), total: formatMoney(set.amount, locale) })} · {set.status === 'sent' ? fin.sent : fin.cart}

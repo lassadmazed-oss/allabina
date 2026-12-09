@@ -2,7 +2,9 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import NotificationLink from '@/components/NotificationLink'
 import { HousingStatusPill } from '@/components/status'
-import { Card, Empty, btnGhost, btnSmall } from '@/components/ui'
+import { Card, Empty, Pill, btnGhost, btnSmall, type Tone } from '@/components/ui'
+import { journeyStates, statusWord } from '@/components/espaces/client/ProjectsHome'
+import { getProjectCards } from '@/components/espaces/client/projects'
 import { markNotificationsReadAction } from '@/lib/actions/citizen-portal'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -36,7 +38,7 @@ const REQUEST_KINDS = new Set(['request_status', 'details_request', 'client_offe
 
 export default async function RequestsBlock({ citizenId, userId, locale, t }: { citizenId: string; userId: string; locale: Locale; t: Dict }) {
   const base = `/${locale}/citoyen`
-  const [{ data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels] = await Promise.all([
+  const [{ data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels, cards] = await Promise.all([
     sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, status, created_at').eq('citizen_id', citizenId).order('created_at', { ascending: false }),
     // إشعارات الحريف برك (04/12/2026، صاحب المشروع على إشعارات الإدارة اللي طلعت هنا: «اعملها»): متاع الشركة
     // والإدارة في فضاءاتهم (الخانة space، 20270318140000_notifs_espace.sql)
@@ -49,12 +51,17 @@ export default async function RequestsBlock({ citizenId, userId, locale, t }: { 
       .limit(10),
     getGovernorates(),
     getFinishingLevels(),
+    // each request's word in the client's journey (journey.ts): the same as «مشروعي»
+    getProjectCards(citizenId),
   ])
+  const states = journeyStates(cards, t)
+  const PILL: Record<string, Tone> = { 'is-open': 'amber', 'is-accepted': 'green', 'is-refused': 'red', 'is-sent': 'gray' }
   const requests = (requestData ?? []) as RequestRow[]
   const notifications = (notificationData ?? []) as NotificationRow[]
   const simulations = (simulationData ?? []) as SimulationRow[]
   const unread = notifications.filter((n) => !n.read_at).length
-  const statusLabel = (status: string | undefined) => (status ? ((t.requests.status as Record<string, string>)[status] ?? status) : '')
+  // an old status notification, in the journey's words (one word per state everywhere)
+  const statusLabel = (status: string | undefined) => (status ? statusWord(status, t) : '')
 
   return (
     <>
@@ -75,7 +82,7 @@ export default async function RequestsBlock({ citizenId, userId, locale, t }: { 
                       </span>
                     </span>
                     <span className="flex items-center gap-2">
-                      <HousingStatusPill status={r.status} t={t} />
+                      {states.get(r.id) ? <Pill tone={PILL[states.get(r.id)?.tone ?? 'is-sent'] ?? 'gray'}>{states.get(r.id)?.word}</Pill> : <HousingStatusPill status={r.status} t={t} />}
                       <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
                     </span>
                   </Link>

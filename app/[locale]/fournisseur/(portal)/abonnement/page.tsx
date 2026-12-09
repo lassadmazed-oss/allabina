@@ -3,7 +3,8 @@ import Icon from '@/components/Icon'
 import Link from 'next/link'
 import RenewalNotice from '@/components/RenewalNotice'
 import CopyLink from '@/components/partenaire/CopyLink'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, tdCls } from '@/components/ui'
+import { DoorHead } from '@/components/espaces/kit'
+import { Card, Empty, Flash, Pill, btnGhost, btnGold, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { requireSupplier } from '@/lib/auth'
 import { companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
 import { referralPath, whatsappShare } from '@/lib/esp-partenaire'
@@ -91,7 +92,9 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
 
   return (
     <>
-      <PageHeader title={e.title} lede={p.subscriptionLede} />
+      {/* compact (manager 09/12/2026): the one-row head; the invoices fold under one line on a phone (open as a card from
+          1024px); the referral box folds under one line with its count (styles/v4/company-space.css, .cs-fold) */}
+      <DoorHead title={e.title} />
       <Flash ok={sp.ok} err={sp.err} t={withEspMessages(t, locale)} />
       <RenewalNotice state={renewal} locale={locale} t={t} />
 
@@ -135,7 +138,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
       )}
 
       {/* بطاقة فحمية للباك النشط */}
-      <section id="pack-active" className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-ink p-5 text-white shadow-[0_18px_40px_-18px_rgb(20_23_26/0.45)] sm:p-6">
+      <section id="pack-active" className="mb-3 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-ink p-5 text-white shadow-[0_18px_40px_-18px_rgb(20_23_26/0.45)] sm:p-6">
         <div className="min-w-0">
           <span className="inline-flex rounded-full border border-gold-light/40 bg-gold-light/15 px-2.5 py-0.5 font-display text-xs font-medium text-gold-light">{paid ? e.active : running ? e.free : e.none}</span>
           {running ? (
@@ -198,7 +201,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
 
       {/* البروفورما اللي تستنّى */}
       {requested && (
-        <Card title={e.docs} className="mb-5">
+        <Card title={e.docs} className="mb-3">
           <div className="table-wrap">
             <table id="my-proforma">
               <thead>
@@ -238,138 +241,149 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
         </Card>
       )}
 
-      <Card title={p.invoices}>
-        {invoices.length === 0 ? (
-          <Empty>{p.noInvoices}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table id="my-invoices">
-              <thead>
-                <tr>
-                  <th className="ui-th">{p.invoice}</th>
-                  <th className="ui-th">{p.pack}</th>
-                  <th className="ui-th">{p.totalHT}</th>
-                  <th className="ui-th">{p.vat}</th>
-                  <th className="ui-th">{p.totalTTC}</th>
-                  <th className="ui-th">{p.withholding}</th>
-                  <th className="ui-th">{p.netToPay}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {invoices.map((i) => {
-                  const rs = rsOf(i)
-                  // الملغاة بلا صافي؛ تحت السقف الصافي = بالأداء
-                  const net = i.status === 'cancelled' ? null : rs ? rs.net : i.amount_ttc
-                  return (
-                    <tr key={i.id}>
-                      <td className="ui-td">
-                        <span className="num font-semibold">{ltr(i.ref)}</span>
-                        <span className="block text-xs text-muted">{formatDate(i.issued_on)}</span>
-                      </td>
-                      <td className="ui-td">
-                        {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
-                        <span className="num block text-xs text-muted">
-                          {formatQuantity(i.months)} {p.monthsUnit}
-                        </span>
-                      </td>
-                      <td className={`${tdCls} num`}>
-                        {formatMoney(i.amount_ht, locale)}
-                        <AmountWords amount={i.amount_ht} locale={locale} />
-                      </td>
-                      <td className={`${tdCls} num text-muted`}>
-                        {formatMoney(i.amount_vat, locale)}
-                        <AmountWords amount={i.amount_vat} locale={locale} />
-                      </td>
-                      <td className={`${tdCls} num font-semibold`}>
-                        {formatMoney(i.amount_ttc, locale)}
-                        <AmountWords amount={i.amount_ttc} locale={locale} />
-                      </td>
-                      <td className={`${tdCls} num text-muted`}>
-                        {rs ? (
-                          <>
-                            {ltr(`− ${formatMoney(rs.amount, locale)}`)}
-                            <AmountWords amount={rs.amount} locale={locale} />
-                          </>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td className={`${tdCls} num font-semibold`}>
-                        {net === null ? (
-                          '—'
-                        ) : (
-                          <>
-                            {formatMoney(net, locale)}
-                            <AmountWords amount={net} locale={locale} />
-                          </>
-                        )}
-                      </td>
-                      <td className="ui-td">
-                        <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
-                        <Link href={`/${locale}/fournisseur/abonnement/facture/${i.id}`} className={`${btnGhost} ${btnSmall} ms-2`}>
-                          {p.print}
-                        </Link>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {anyWithholding && <p id="my-invoices-withholding" className="mt-3 text-xs leading-6 text-muted">{p.withholdingPartnerNote}</p>}
-        {/* «كشف حسابي» (04/12/2026): فواتيرو إلى غاية نهار، بالأداء والخصم والصافي، ويتطبع */}
-        {invoices.length > 0 && (
-          <Link id="my-statement-link" href={`/${locale}/fournisseur/abonnement/kashf`} className={`${btnGhost} ${btnSmall} mt-3`}>
-            {t.kashf.myTitle}
-          </Link>
-        )}
-      </Card>
-
-      {/* الإحالة: رابط خاصّ لمشاركة اللَّبنة مع شركاء آخرين */}
-      <section id="parrainage" className="mt-5 grid scroll-mt-28 gap-3 rounded-[22px] border border-line bg-surface p-4 shadow-xs sm:p-5">
-        <div>
-          <h2 className="display text-base font-bold text-ink">{e.referTitle}</h2>
-          <p className="text-sm leading-6 text-muted">{e.referLede}</p>
-        </div>
-        {referral && (
-          <>
-            <p className="text-xs font-semibold text-ink-soft">{e.referLink}</p>
-            <CopyLink id="referral-link" url={referral} label={ep(locale).dash.copy} done={ep(locale).dash.copied} />
-            <div>
-              <a id="referral-share" href={whatsappShare(fill(e.referText, { url: referral }))} target="_blank" rel="noopener noreferrer nofollow" className={`${btnPrimary} ${btnSmall}`}>
-                <Icon name="chat" className="size-4" />
-                {e.referShare}
-              </a>
-            </div>
-          </>
-        )}
-        <div className="border-t border-line pt-3">
-          <p className="mb-2 text-xs font-semibold text-ink-soft">{fill(e.referJoined, { n: formatNumber(referred.length) })}</p>
-          {referred.length === 0 ? (
-            <p className="text-sm text-muted">{e.referNone}</p>
+      <details id="invoices-fold" className="cs-fold is-wide-open">
+        <summary>
+          <span>
+            {p.invoices} <small className="num">({formatNumber(invoices.length)})</small>
+          </span>
+        </summary>
+        <div className="cs-fold-body">
+          {invoices.length === 0 ? (
+            <Empty>{p.noInvoices}</Empty>
           ) : (
-            <ul id="referred" className="grid gap-1.5 text-sm">
-              {referred.map((x) => (
-                <li key={x.ref} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-line px-3 py-2">
-                  <bdi className="font-semibold text-ink">{x.company_name}</bdi>
-                  <span className="flex items-center gap-2 text-xs text-muted">
-                    <span className="num">{formatDate(x.created_at)}</span>
-                    {x.status === 'active' ? <Pill tone="green">{t.referral.active}</Pill> : <Pill tone="gray">{t.referral.received}</Pill>}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="table-wrap">
+              <table id="my-invoices">
+                <thead>
+                  <tr>
+                    <th className="ui-th">{p.invoice}</th>
+                    <th className="ui-th">{p.pack}</th>
+                    <th className="ui-th">{p.totalHT}</th>
+                    <th className="ui-th">{p.vat}</th>
+                    <th className="ui-th">{p.totalTTC}</th>
+                    <th className="ui-th">{p.withholding}</th>
+                    <th className="ui-th">{p.netToPay}</th>
+                    <th className="ui-th">{t.common.status}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoices.map((i) => {
+                    const rs = rsOf(i)
+                    // الملغاة بلا صافي؛ تحت السقف الصافي = بالأداء
+                    const net = i.status === 'cancelled' ? null : rs ? rs.net : i.amount_ttc
+                    return (
+                      <tr key={i.id}>
+                        <td className="ui-td">
+                          <span className="num font-semibold">{ltr(i.ref)}</span>
+                          <span className="block text-xs text-muted">{formatDate(i.issued_on)}</span>
+                        </td>
+                        <td className="ui-td">
+                          {locale === 'ar' ? i.pack_name_ar : i.pack_name_fr}
+                          <span className="num block text-xs text-muted">
+                            {formatQuantity(i.months)} {p.monthsUnit}
+                          </span>
+                        </td>
+                        <td className={`${tdCls} num`}>
+                          {formatMoney(i.amount_ht, locale)}
+                          <AmountWords amount={i.amount_ht} locale={locale} />
+                        </td>
+                        <td className={`${tdCls} num text-muted`}>
+                          {formatMoney(i.amount_vat, locale)}
+                          <AmountWords amount={i.amount_vat} locale={locale} />
+                        </td>
+                        <td className={`${tdCls} num font-semibold`}>
+                          {formatMoney(i.amount_ttc, locale)}
+                          <AmountWords amount={i.amount_ttc} locale={locale} />
+                        </td>
+                        <td className={`${tdCls} num text-muted`}>
+                          {rs ? (
+                            <>
+                              {ltr(`− ${formatMoney(rs.amount, locale)}`)}
+                              <AmountWords amount={rs.amount} locale={locale} />
+                            </>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className={`${tdCls} num font-semibold`}>
+                          {net === null ? (
+                            '—'
+                          ) : (
+                            <>
+                              {formatMoney(net, locale)}
+                              <AmountWords amount={net} locale={locale} />
+                            </>
+                          )}
+                        </td>
+                        <td className="ui-td">
+                          <Pill tone={tone[i.status]}>{p.statuses[i.status]}</Pill>
+                          <Link href={`/${locale}/fournisseur/abonnement/facture/${i.id}`} className={`${btnGhost} ${btnSmall} ms-2`}>
+                            {p.print}
+                          </Link>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {anyWithholding && <p id="my-invoices-withholding" className="mt-3 text-xs leading-6 text-muted">{p.withholdingPartnerNote}</p>}
+          {/* «كشف حسابي» (04/12/2026): فواتيرو إلى غاية نهار، بالأداء والخصم والصافي، ويتطبع */}
+          {invoices.length > 0 && (
+            <Link id="my-statement-link" href={`/${locale}/fournisseur/abonnement/kashf`} className={`${btnGhost} ${btnSmall} mt-3`}>
+              {t.kashf.myTitle}
+            </Link>
           )}
         </div>
-        <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-          <span>{e.noPromise}</span>
-          <Link id="to-referral-form" href={`${portal}/parrainage`} className="font-semibold text-ink underline underline-offset-4">
-            {e.referForm}
-          </Link>
-        </p>
-      </section>
+      </details>
+
+      {/* الإحالة: رابط خاصّ لمشاركة اللَّبنة مع شركاء آخرين */}
+      <details id="parrainage" className="cs-fold mt-3 scroll-mt-28">
+        <summary>
+          <span>
+            {e.referTitle} <small>{fill(e.referJoined, { n: formatNumber(referred.length) })}</small>
+          </span>
+        </summary>
+        <div className="cs-fold-body grid gap-3">
+          <p className="text-sm leading-6 text-muted">{e.referLede}</p>
+          {referral && (
+            <>
+              <p className="text-xs font-semibold text-ink-soft">{e.referLink}</p>
+              <CopyLink id="referral-link" url={referral} label={ep(locale).dash.copy} done={ep(locale).dash.copied} />
+              <div>
+                <a id="referral-share" href={whatsappShare(fill(e.referText, { url: referral }))} target="_blank" rel="noopener noreferrer nofollow" className={`${btnPrimary} ${btnSmall}`}>
+                  <Icon name="chat" className="size-4" />
+                  {e.referShare}
+                </a>
+              </div>
+            </>
+          )}
+          <div className="border-t border-line pt-3">
+            <p className="mb-2 text-xs font-semibold text-ink-soft">{fill(e.referJoined, { n: formatNumber(referred.length) })}</p>
+            {referred.length === 0 ? (
+              <p className="text-sm text-muted">{e.referNone}</p>
+            ) : (
+              <ul id="referred" className="grid gap-1.5 text-sm">
+                {referred.map((x) => (
+                  <li key={x.ref} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-line px-3 py-2">
+                    <bdi className="font-semibold text-ink">{x.company_name}</bdi>
+                    <span className="flex items-center gap-2 text-xs text-muted">
+                      <span className="num">{formatDate(x.created_at)}</span>
+                      {x.status === 'active' ? <Pill tone="green">{t.referral.active}</Pill> : <Pill tone="gray">{t.referral.received}</Pill>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span>{e.noPromise}</span>
+            <Link id="to-referral-form" href={`${portal}/parrainage`} className="font-semibold text-ink underline underline-offset-4">
+              {e.referForm}
+            </Link>
+          </p>
+        </div>
+      </details>
     </>
   )
 }

@@ -206,6 +206,8 @@ describe('وفي الإدارة، فضاء الشريك، الباكات وال�
     'components/PartnerPackCard.tsx': 2, // تسمية الباك في قائمة اختيار
     'components/PackPrice.tsx': 1, // «بدل …» المشطوب
     'components/PackChoicePrice.tsx': 1, // «عوض …» المشطوب (ثمن 12 شهر)
+    // «تحليل المصاريف» (09/12/2026): the figure beside each bar of a chart; the bar opens its list, with the words
+    'app/[locale]/admin/depenses/analyse/page.tsx': 1,
   }
   const COMPONENTS = ['ClientOffersList', 'ProjectTracking', 'gestion', 'price', 'EstimateParts', 'PackInvoice', 'PackPrice', 'PackChoicePrice', 'PackProforma', 'PartnerPackCard', 'PartnerStatement'].map((name) => `components/${name}.tsx`)
 

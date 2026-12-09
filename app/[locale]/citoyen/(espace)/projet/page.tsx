@@ -10,6 +10,8 @@ import { requireCitizen } from '@/lib/auth'
 import { getMyBoard, getMySentBoardFor, myRequestChoices } from '@/lib/board-queries'
 import { HOUSING_TYPES } from '@/lib/citizens'
 import { getFinishRequests, type FinishRequest } from '@/lib/client-space'
+import { journeyStates } from '@/components/espaces/client/ProjectsHome'
+import { getProjectCards } from '@/components/espaces/client/projects'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { formatDate, formatNumber, formatPercentDrop, formatQuantity } from '@/lib/format'
@@ -74,6 +76,8 @@ export default async function MyProjectPage({
     myRequestChoices(session.citizenId),
     getGovernorates(),
   ])
+  // the chooser «لأيّا مشروع؟» says each project's state in the words of «مشروعي» (journey.ts): read only when it shows
+  const states = finishReqs.length > 1 ? journeyStates(await getProjectCards(session.citizenId), t) : undefined
   const fin = x.fin
   // finishes per project: the request the cart is for, the one asked by the address (his own, open), and what to show
   const tiedId = board?.project.status === 'draft' ? board.project.request_id : null
@@ -308,7 +312,7 @@ export default async function MyProjectPage({
       {finishReqs.length > 1 && (mode === 'cart' || mode === 'sent') && (
         <Sheet id="cx-pick" title={fin.which} closeLabel={t.v4espaces.frame.close}>
           <p className="cx-pp-note">{fin.whichBody}</p>
-          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={tiedId} />
+          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={tiedId} states={states} />
         </Sheet>
       )}
 
@@ -321,7 +325,7 @@ export default async function MyProjectPage({
               <small>{fin.whichBody}</small>
             </p>
           </div>
-          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={tiedId} />
+          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={tiedId} states={states} />
         </section>
       ) : mode === 'confirm' && asked ? (
         <section id="cx-move" className="cx-box cx-ch-move">

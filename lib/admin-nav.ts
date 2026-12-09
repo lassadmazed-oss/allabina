@@ -4,6 +4,7 @@ import type { Session } from '@/lib/auth'
 import type { Dict } from '@/lib/i18n'
 import { DOOR_HOME, DOOR_ICON, DOORS, doorOf, type Door } from '@/lib/admin-doors'
 import { espAdmin } from '@/lib/i18n/esp-admin'
+import { expenseAnalytics } from '@/lib/i18n/v4/expense-analytics'
 import { tunisToday } from '@/lib/sites'
 import { ADMIN_COUNTS, readAdminCounts, type AdminCount } from '@/lib/admin-nav-counts'
 
@@ -87,6 +88,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
   // V4 (07/12/2026): the money door opens on its overview page (agent 4 rebuilds it), for whoever may open it
   if (has('budgets.read') || has('suppliers.read')) items.push({ href: `${base}/finances`, label: t.v4admin.moneyHome, icon: 'coins', group: g.works })
   if (has('budgets.read')) items.push({ href: `${base}/depenses`, label: t.nav.expenses, icon: 'coins', group: g.works })
+  // «تحليل المصاريف» (09/12/2026): its own permission, so the project leaders see it without the ledger
+  if (has('expenses.analytics')) items.push({ href: `${base}/depenses/analyse`, label: expenseAnalytics(locale(base)).nav, icon: 'calc', group: g.works })
   // «كشف الحساب» (30/11/2026)
   if (has('budgets.read')) items.push({ href: `${base}/kashf`, label: t.nav.statement, icon: 'file', group: g.works })
   // مخابر التربة ومكاتب المراقبة (20/11/2026)

@@ -1,5 +1,8 @@
 import Link from 'next/link'
-import { Banner, Card, Empty, Flash, PageHeader, btnDanger, btnGhost, btnSmall } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { Banner, Empty, Flash, btnDanger, btnGhost, btnSmall } from '@/components/ui'
+import '@/styles/v4/admin-fit.css'
 import SelectAll from '@/components/SelectAll'
 import { restoreCitizenAction, restorePartnersAction, restoreProjectAction, restoreRequestAction } from '@/lib/actions/corbeille'
 import { requireStaff } from '@/lib/auth'
@@ -86,7 +89,7 @@ export default async function TrashPage({
 
   return (
     <>
-      <PageHeader title={x.title} lede={x.lede} />
+      <PageHead title={x.title} />
       {/* نتيجة «امسح نهائيًا» فوق */}
       {sp.ok === 'purged' ? (
         <div id="trash-purged" className="mb-4">
@@ -139,13 +142,15 @@ export default async function TrashPage({
         <Flash ok={sp.ok} err={sp.err} t={t} />
       )}
 
-      <div className="grid gap-5">
+      {/* admin compact (09/12/2026): each part one line with its count, side by side; an empty part stays folded, a full one
+          opens with its list in its own box */}
+      <div className="ak-folds grid-flow-dense items-start @4xl:grid-cols-3">
         {canPartners && (
-          <Card title={xp.card}>
+          <Part id="trash-partners-part" title={xp.card} n={partners.length}>
             {partners.length === 0 ? (
               <Empty>{x.none}</Empty>
             ) : (
-              <>
+              <Fit min={200} label={xp.card}>
                 <div className="mb-2">
                   <SelectAll form="trash-partners" name="ids" label={xp.all} />
                 </div>
@@ -174,7 +179,7 @@ export default async function TrashPage({
                     </li>
                   ))}
                 </ul>
-              </>
+              </Fit>
             )}
             <form id="trash-partners" method="get" action={`/${locale}/admin/corbeille/partenaires`} className="mt-4 flex flex-wrap gap-2">
               {partners.length > 0 ? (
@@ -186,113 +191,130 @@ export default async function TrashPage({
                 {xp.pick}
               </Link>
             </form>
-          </Card>
+          </Part>
         )}
 
         {canProjects && (
-          <Card title={x.projects}>
+          <Part id="trash-projects" title={x.projects} n={projects.length}>
             {projects.length === 0 ? (
               <Empty>{x.none}</Empty>
             ) : (
+              <Fit min={200} label={x.projects}>
+                <ul className="divide-y divide-line">
+                  {projects.map((p) => (
+                    <li key={p.id} id={`trash-p-${p.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <Link href={`/${locale}/admin/projets/${p.id}`} className="font-bold text-ink hover:underline">
+                          {p.name}
+                        </Link>{' '}
+                        <span className="num text-xs text-muted">{ltr(p.ref)}</span>
+                        <span className="block text-xs text-muted">
+                          {x.since} <span className="num">{formatDate(p.deleted_at)}</span>
+                          {p.by ? ` · ${x.by} ${p.by.full_name}` : ''}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <form action={restoreProjectAction}>
+                          {hidden('project_id', p.id)}
+                          <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                            {x.restore}
+                          </button>
+                        </form>
+                        <Link href={`/${locale}/admin/corbeille/projet/${p.id}`} className={`${btnDanger} ${btnSmall}`}>
+                          {x.purge}
+                        </Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </Fit>
+            )}
+          </Part>
+        )}
+
+        {canClients && (
+        <Part id="trash-clients" title={x.clients} n={citizens.length}>
+          {citizens.length === 0 ? (
+            <Empty>{x.none}</Empty>
+          ) : (
+            <Fit min={200} label={x.clients}>
               <ul className="divide-y divide-line">
-                {projects.map((p) => (
-                  <li key={p.id} id={`trash-p-${p.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                {citizens.map((c) => (
+                  <li key={c.id} id={`trash-c-${c.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <Link href={`/${locale}/admin/projets/${p.id}`} className="font-bold text-ink hover:underline">
-                        {p.name}
+                      <Link href={`/${locale}/admin/citoyens/${c.id}`} className="font-bold text-ink hover:underline">
+                        {c.full_name}
                       </Link>{' '}
-                      <span className="num text-xs text-muted">{ltr(p.ref)}</span>
+                      <span className="num text-xs text-muted">{ltr(`${c.ref} · ${displayPhone(c.phone)}`)}</span>
                       <span className="block text-xs text-muted">
-                        {x.since} <span className="num">{formatDate(p.deleted_at)}</span>
-                        {p.by ? ` · ${x.by} ${p.by.full_name}` : ''}
+                        {x.since} <span className="num">{formatDate(c.deleted_at)}</span>
+                        {c.by ? ` · ${x.by} ${c.by.full_name}` : ''} · {x.requestsCount} <span className="num">{formatNumber(c.housing_requests.length)}</span>
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <form action={restoreProjectAction}>
-                        {hidden('project_id', p.id)}
+                      <form action={restoreCitizenAction}>
+                        {hidden('citizen_id', c.id)}
                         <button type="submit" className={`${btnGhost} ${btnSmall}`}>
                           {x.restore}
                         </button>
                       </form>
-                      <Link href={`/${locale}/admin/corbeille/projet/${p.id}`} className={`${btnDanger} ${btnSmall}`}>
+                      <Link href={`/${locale}/admin/corbeille/${c.id}`} className={`${btnDanger} ${btnSmall}`}>
                         {x.purge}
                       </Link>
                     </div>
                   </li>
                 ))}
               </ul>
-            )}
-          </Card>
+            </Fit>
+          )}
+        </Part>
         )}
 
         {canClients && (
-        <Card title={x.clients}>
-          {citizens.length === 0 ? (
+        <Part id="trash-requests" title={x.requests} n={requests.length}>
+          {requests.length === 0 ? (
             <Empty>{x.none}</Empty>
           ) : (
-            <ul className="divide-y divide-line">
-              {citizens.map((c) => (
-                <li key={c.id} id={`trash-c-${c.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <Link href={`/${locale}/admin/citoyens/${c.id}`} className="font-bold text-ink hover:underline">
-                      {c.full_name}
-                    </Link>{' '}
-                    <span className="num text-xs text-muted">{ltr(`${c.ref} · ${displayPhone(c.phone)}`)}</span>
-                    <span className="block text-xs text-muted">
-                      {x.since} <span className="num">{formatDate(c.deleted_at)}</span>
-                      {c.by ? ` · ${x.by} ${c.by.full_name}` : ''} · {x.requestsCount} <span className="num">{formatNumber(c.housing_requests.length)}</span>
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <form action={restoreCitizenAction}>
-                      {hidden('citizen_id', c.id)}
+            <Fit min={200} label={x.requests}>
+              <ul className="divide-y divide-line">
+                {requests.map((r) => (
+                  <li key={r.id} id={`trash-r-${r.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <Link href={`/${locale}/admin/demandes/${r.id}`} className="num font-bold text-ink hover:underline">
+                        {ltr(r.ref)}
+                      </Link>{' '}
+                      <span className="text-sm">{r.citizen?.full_name ?? ''}</span>
+                      <span className="block text-xs text-muted">
+                        {x.since} <span className="num">{formatDate(r.deleted_at)}</span>
+                        {r.by ? ` · ${x.by} ${r.by.full_name}` : ''}
+                      </span>
+                    </div>
+                    <form action={restoreRequestAction}>
+                      {hidden('request_id', r.id)}
                       <button type="submit" className={`${btnGhost} ${btnSmall}`}>
                         {x.restore}
                       </button>
                     </form>
-                    <Link href={`/${locale}/admin/corbeille/${c.id}`} className={`${btnDanger} ${btnSmall}`}>
-                      {x.purge}
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                  </li>
+                ))}
+              </ul>
+            </Fit>
           )}
-        </Card>
-
-        )}
-
-        {canClients && (
-        <Card title={x.requests}>
-          {requests.length === 0 ? (
-            <Empty>{x.none}</Empty>
-          ) : (
-            <ul className="divide-y divide-line">
-              {requests.map((r) => (
-                <li key={r.id} id={`trash-r-${r.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <Link href={`/${locale}/admin/demandes/${r.id}`} className="num font-bold text-ink hover:underline">
-                      {ltr(r.ref)}
-                    </Link>{' '}
-                    <span className="text-sm">{r.citizen?.full_name ?? ''}</span>
-                    <span className="block text-xs text-muted">
-                      {x.since} <span className="num">{formatDate(r.deleted_at)}</span>
-                      {r.by ? ` · ${x.by} ${r.by.full_name}` : ''}
-                    </span>
-                  </div>
-                  <form action={restoreRequestAction}>
-                    {hidden('request_id', r.id)}
-                    <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                      {x.restore}
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        </Part>
         )}
       </div>
     </>
+  )
+}
+
+/** one part of the bin: a line with its count; open when it holds something */
+function Part({ id, title, n, children }: { id: string; title: string; n: number; children: React.ReactNode }) {
+  return (
+    <details id={id} className="ak-fold open:col-span-full" open={n > 0}>
+      <summary>
+        {title} (<span className="num">{formatNumber(n)}</span>)
+      </summary>
+      <div>{children}</div>
+    </details>
   )
 }

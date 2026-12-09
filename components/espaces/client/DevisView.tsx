@@ -33,7 +33,10 @@ export type DevisViewProps = {
   quote: DevisQuote | null
   /** no quote yet: one band (the request to look at, or a first request to send) */
   empty: { text: string; action: BandAction } | null
-  contract: { ref: string; signedOn: string | null } | null
+  /** `ttc`: the contract's amount with tax, shown with its words when known */
+  contract: { ref: string; signedOn: string | null; ttc?: number | null } | null
+  /** more than one project: which one this page shows (journey 09/12/2026) */
+  picker?: React.ReactNode
   more: { href: string; label: string; id: string; count?: number }[]
   /** «مطالبي» (requests, notifications, simulations): rendered only when its sheet is asked for (`?demandes=1`) */
   requests: React.ReactNode | null
@@ -46,7 +49,7 @@ export type DevisViewProps = {
  * the full quote. Under it, the contract. «مطالبي» (requests, notifications, simulations) and «مطلب جديد» are in «⋯».
  * Used by `/citoyen/devis` and by the dev-only `/fournisseur/apercu/f?p=devis`.
  */
-export default function DevisView({ locale, t, quote, empty, contract, more, requests }: DevisViewProps) {
+export default function DevisView({ locale, t, quote, empty, contract, more, requests, picker }: DevisViewProps) {
   const d = t.clientSpace
   const o = t.clientOffer
   const v = t.v4espaces
@@ -69,6 +72,7 @@ export default function DevisView({ locale, t, quote, empty, contract, more, req
           ⋯
         </SheetOpen>
       </DoorHead>
+      {picker}
 
       {quote ? (
         <div className="grid gap-[10px]">
@@ -151,6 +155,15 @@ export default function DevisView({ locale, t, quote, empty, contract, more, req
 
       {contract && (
         <section className="es-card mt-[10px]">
+          {contract.ttc != null && (
+            <div className="es-total mb-[10px]" id="client-contract-ttc">
+              <small className="es-words">{t.v4espaces.cx.home.contract}</small>
+              <p className="es-price num text-[1.3rem]">
+                {formatMoney(contract.ttc, locale)} <small className="es-words">{t.v4espaces.cx.home.withTax}</small>
+              </p>
+              <AmountWords amount={contract.ttc} locale={locale} label className="es-words" />
+            </div>
+          )}
           <dl id="client-contract" className="grid grid-cols-2 gap-[10px] text-sm">
             <div>
               <dt className="es-words">{d.contractRef}</dt>

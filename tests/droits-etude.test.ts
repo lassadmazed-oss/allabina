@@ -84,7 +84,8 @@ describe('القالب: من كان يحمل القديمة يحمل أقسام�
   })
 
   it('أدوار الميدان لم تأخذ شيئاً من المكتب', () => {
-    for (const role of FIELD_ROLES) expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.')), role).toBe(true)
+    // إلّا «تحليل المصاريف» لرئيس المشروع (صاحب المشروع، 09/12/2026: «Faten … and anyone with her role»): قراءة برك
+    for (const role of FIELD_ROLES) expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.') || (role === 'chef_projet' && p === 'expenses.analytics')), role).toBe(true)
   })
 })
 
@@ -160,7 +161,8 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
   it('نموذج البطاقة: خانات العقد لمن يكتب العقد وحده — في الإنشاء وفي التعديل', () => {
     const form = read('components/ProjectForm.tsx')
     expect(form).toContain('  contract = true,\n')
-    expect(form).toContain('{contract && (\n      <section id="prj-contract">')
+    // admin compact (09/12/2026): the contract is one fold of the form, still drawn only with the permission
+    expect(form).toContain('{contract && (\n          <details id="prj-contract"')
     // V4 (agent 3): editing opens in the file's sheet, only for projects.file; the old address checks it, then opens it
     const edit = read(`${A}/projets/[id]/modifier/page.tsx`)
     expect(edit).toContain("await requireStaff(locale, 'projects.file')")

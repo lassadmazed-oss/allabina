@@ -6,6 +6,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { dbFlash } from '@/lib/db-flash'
 import { toLocale, type Locale } from '@/lib/i18n'
 import { getFloatLedger, getFloats, getWorker, getWorkerLedgers } from '@/lib/site-day-queries'
 import { cleanReference, isOfficeMethod, needsReference, tunisToday, weekEndOf, workerStatement } from '@/lib/sites'
@@ -78,7 +79,7 @@ export async function recordOfficePaymentAction(form: FormData): Promise<void> {
     .select('ref')
     .single()
   if (error?.code === '23505') redirect(back('err', 'reference_used'))
-  if (error || !data) redirect(back('err', 'generic'))
+  if (error || !data) redirect(back('err', dbFlash('kashf', error)))
 
   await audit(actor, kind === 'advance' ? 'site.worker_office_advance' : 'site.worker_office_pay', 'project', projectId, { after: { ref: data.ref, name: worker.name, amount, method, reference: reference || null, paid_on: paidOn } })
   revalidatePath(`/${locale}/admin/kashf`)
@@ -127,7 +128,7 @@ export async function recordFloatReturnAction(form: FormData): Promise<void> {
     .select('ref')
     .single()
   if (error?.code === '23505') redirect(back('err', 'reference_used'))
-  if (error || !data) redirect(back('err', 'generic'))
+  if (error || !data) redirect(back('err', dbFlash('kashf', error)))
 
   await audit(actor, 'site.float_return', 'project', projectId, { after: { ref: data.ref, user_id: userId, amount, method, reference: reference || null, returned_on: returnedOn } })
   revalidatePath(`/${locale}/admin/kashf`)
@@ -156,7 +157,7 @@ export async function cancelFloatReturnAction(form: FormData): Promise<void> {
     .is('cancelled_at', null)
     .select('ref')
     .maybeSingle()
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  if (error) redirect(withFlash(page, 'err', dbFlash('kashf', error)))
   if (!done) redirect(withFlash(page, 'err', 'not_found'))
 
   await audit(actor, 'site.float_return_cancel', 'project', projectId, { before: { ref: done.ref }, note: reason })
