@@ -3,6 +3,7 @@ import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { cache } from 'react'
 import { headers } from 'next/headers'
 import { devLoginEnabled } from '@/lib/dev-login'
+import { siteUrl } from '@/lib/emails'
 import { clientIpHash } from '@/lib/form-limits'
 import { CODE_DIGITS, CODE_MAX_ATTEMPTS, RESEND_SECONDS, SMS_DEFAULTS, codeText, isCodeRefusal, parseWinSmsReply, segmentCount, smsEnvAllows, smsNumber, type SmsSettings } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
@@ -119,7 +120,7 @@ export async function requestCode(input: CodeRequest): Promise<{ ok: true; id: s
   if (refusal !== null) return { ok: false, error: isCodeRefusal(refusal) ? refusal : 'code_send_failed' }
 
   // نفس عنوان الموقع الذي تكتبه الإيميلات (lib/emails.ts → siteUrl)، بلا بروتوكول
-  const host = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.allabina.site').replace(/^https?:\/\//, '').replace(/\/+$/, '')
+  const host = siteUrl().replace(/^https?:\/\//, '')
   const text = codeText(code, input.locale, host)
   const log = { phone: input.phone, template: 'code', segments: segmentCount(text), sender: settings.sender }
   if (flow === 'dev') {

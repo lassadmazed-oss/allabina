@@ -1,4 +1,3 @@
-import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import CopyText from '@/components/CopyText'
 import { SheetMailResult } from '@/components/MailHistory'
@@ -7,6 +6,7 @@ import { addProspectContactAction, inviteProspectAction, setProspectStageAction 
 import { rejectSupplierAction, setSupplierStatusAction, verifySupplierAction } from '@/lib/actions/suppliers'
 import type { Session } from '@/lib/auth'
 import AmountWords from '@/components/AmountWords'
+import { siteUrl } from '@/lib/emails'
 import { deckFor, deckHref, deckPdf, pitchMessage } from '@/lib/esp-admin'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { espAdmin } from '@/lib/i18n/esp-admin'
@@ -284,8 +284,8 @@ export default async function PartnerFile({
   //    database, the deck full screen, its PDF, and a WhatsApp message ready (a link only: the platform sends nothing) ──
   let pitch: { line: string; price: number | null; deck: string; pdf: string; wa: string | null; pack: string } | null = null
   if (prospect && !account) {
-    const h = await headers()
-    const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'www.allabina.site'}`
+    // the site's own address (lib/emails siteUrl), not the host the admin happens to browse: the partner gets www.allabina.site
+    const origin = siteUrl()
     const link = prospect.invite_token ? `${origin}/${locale}/fournisseur/inscription?invitation=${prospect.invite_token}` : null
     invite = { link, text: link ? p.invite.text.replace('{company}', prospect.company_name).replace('{link}', link) : '', wa: whatsappNumber(prospect.phone) }
 

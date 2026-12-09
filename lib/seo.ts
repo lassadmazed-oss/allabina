@@ -13,6 +13,15 @@ import type { Dict, Locale } from '@/lib/i18n'
  */
 
 export const SITE_URL = 'https://www.allabina.site'
+/**
+ * Speed (10/12/2026, #3a): any spelling of this site's address (no www, http, a trailing slash) becomes the one the site
+ * answers on, SITE_URL, so no link we write (emails, SMS, invitations) costs the visitor a redirect. Other hosts
+ * (localhost, a preview) stay as they are.
+ */
+export const siteBase = (raw: string): string => {
+  const url = raw.trim().replace(/\/+$/, '')
+  return /^https?:\/\/(www\.)?allabina\.site$/i.test(url) ? SITE_URL : url
+}
 /** صورة المشاركة بالشعار النهائي (06/12/2026): اسم جديد، باش الشبكات ما تقعدش على القديمة */
 export const OG_IMAGE = '/og-labina.jpg'
 export const SEO_LOCALES = ['ar', 'fr'] as const

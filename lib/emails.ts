@@ -10,6 +10,7 @@ import { getPackSettings, getPacks, getRunningPack } from '@/lib/partner-queries
 import { daysBetween, isTrade, packFits, periodPrice, renewalOf, type Period } from '@/lib/partners'
 import type { PaymentPref } from '@/lib/partner-page'
 import { withholdingOf } from '@/lib/retenue'
+import { SITE_URL, siteBase } from '@/lib/seo'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -23,7 +24,7 @@ import { sb } from '@/lib/supabase'
  * الشركاء برسائل قديمة. الفاشل وحده يُعاد (ثلاث محاولات، ثلاثة أيّام).
  */
 
-export const siteUrl = (): string => (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.allabina.site').replace(/\/+$/, '')
+export const siteUrl = (): string => siteBase(process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || SITE_URL)
 
 export const emailReady = (): EmailConfig | null => emailConfig(process.env)
 

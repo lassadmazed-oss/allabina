@@ -1,9 +1,9 @@
-import { headers } from 'next/headers'
 import type { DeckAudience } from '@/components/CommercialDeck'
 import CommercialPitch, { type PitchTab } from '@/components/CommercialPitch'
 import { MoreItem, PageHead } from '@/components/admin/kit'
 import { getAdSpaces } from '@/lib/ad-queries'
 import { requireStaff } from '@/lib/auth'
+import { siteUrl } from '@/lib/emails'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
 import { getProspectByRef } from '@/lib/prospect-queries'
@@ -50,16 +50,16 @@ export default async function CommercialPresentationPage({
   await requireStaff(locale, 'suppliers.read')
 
   const ref = sp.ref?.trim() || ''
-  const [packs, settings, offer, adSpaces, prospect, h] = await Promise.all([
+  const [packs, settings, offer, adSpaces, prospect] = await Promise.all([
     getPacks(true),
     getPackSettings(),
     getLaunchOffer(),
     getAdSpaces(true),
     ref ? getProspectByRef(ref) : Promise.resolve(null),
-    headers(),
   ])
 
-  const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('x-forwarded-host') ?? h.get('host') ?? 'www.allabina.site'}`
+  // the site's own address (lib/emails siteUrl), not the host the admin happens to browse: links sent out say www.allabina.site
+  const origin = siteUrl()
   const inviteLink = prospect?.invite_token ? `${origin}/${locale}/fournisseur/inscription?invitation=${prospect.invite_token}` : null
   const initialTab = initialTabOf(sp.tab, prospect?.trade)
   const initialAudience = initialAudienceOf(sp.audience, initialTab)
