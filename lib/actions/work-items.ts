@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
-import { isUuid, str, withFlash } from '@/lib/form'
+import { isUuid, str, withFlash, withOpen } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
 import { WORK_ITEM_CODE, isWorkItemUnit, supplyAsPrice, validPrice } from '@/lib/work-items'
@@ -80,6 +80,8 @@ export async function saveWorkItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'rates.workitems')
   const page = `/${locale}/admin/postes`
+  // a refusal opens «new item» again (it lives in the page's «more» sheet), the message in it (manager 09/12, sweep finding 3)
+  const again = withOpen(page, 'new')
 
   const id = str(form, 'id')
   const code = str(form, 'code')
@@ -88,18 +90,18 @@ export async function saveWorkItemAction(form: FormData): Promise<void> {
   const nameFr = str(form, 'name_fr')
   const unit = str(form, 'unit')
   if (id && !isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
-  if (!WORK_ITEM_CODE.test(code) || code.length > 20) redirect(withFlash(page, 'err', 'workitem_code'))
-  if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(page, 'err', 'name_required'))
-  if (!isUuid(lotId)) redirect(withFlash(page, 'err', 'lot_required'))
-  if (!isWorkItemUnit(unit)) redirect(withFlash(page, 'err', 'unit_required'))
+  if (!WORK_ITEM_CODE.test(code) || code.length > 20) redirect(withFlash(again, 'err', 'workitem_code'))
+  if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(again, 'err', 'name_required'))
+  if (!isUuid(lotId)) redirect(withFlash(again, 'err', 'lot_required'))
+  if (!isWorkItemUnit(unit)) redirect(withFlash(again, 'err', 'unit_required'))
 
   const { data: lot } = await sb().from('work_categories').select('id').eq('id', lotId).maybeSingle()
-  if (!lot) redirect(withFlash(page, 'err', 'lot_required'))
+  if (!lot) redirect(withFlash(again, 'err', 'lot_required'))
 
   const next = { labor_min: price(form, 'labor_min'), labor_max: price(form, 'labor_max'), labor_rate: price(form, 'labor_rate') }
-  if (next.labor_min === 'bad' || next.labor_max === 'bad' || next.labor_rate === 'bad') redirect(withFlash(page, 'err', 'amount_invalid'))
+  if (next.labor_min === 'bad' || next.labor_max === 'bad' || next.labor_rate === 'bad') redirect(withFlash(again, 'err', 'amount_invalid'))
   const prices = next as { labor_min: number | null; labor_max: number | null; labor_rate: number | null }
-  if (!validPrice(prices)) redirect(withFlash(page, 'err', 'range_invalid'))
+  if (!validPrice(prices)) redirect(withFlash(again, 'err', 'range_invalid'))
 
   const payload = { code, work_category_id: lotId, name_ar: nameAr.slice(0, 200), name_fr: nameFr.slice(0, 200), unit, ...prices, updated_by: actor.userId }
 
@@ -114,7 +116,7 @@ export async function saveWorkItemAction(form: FormData): Promise<void> {
       .insert({ ...payload, sort: ((tail?.sort as number | undefined) ?? 0) + 10 })
       .select('id')
       .single()
-    if (error || !data) redirect(withFlash(page, 'err', error?.code === '23505' ? 'code_taken' : 'generic'))
+    if (error || !data) redirect(withFlash(again, 'err', error?.code === '23505' ? 'code_taken' : 'generic'))
     await audit(actor, 'workitem.create', 'work_item', data.id, { after: { code } })
   }
 
@@ -139,7 +141,12 @@ export async function saveEstimateRatiosAction(form: FormData): Promise<void> {
   for (const id of ids) {
     const per = parseRatio(str(form, `r_${id}`))
     const fix = parseRatio(str(form, `f_${id}`))
-    if (per === 'bad' || fix === 'bad') redirect(withFlash(page, 'err', 'amount_invalid'))
+    if (per === 'bad' || fix === 'bad') {
+      // a ratio, not a price, and which row (manager 09/12, sweep finding 5): «النسبة غير صالحة في البند 1.1»
+      const { data: item } = await sb().from('work_items').select('code').eq('id', id).maybeSingle()
+      const code = (item?.code as string | undefined) ?? ''
+      redirect(withFlash(code ? `${page}?row=${encodeURIComponent(code)}#ratio-${code}` : page, 'err', 'ratio_invalid'))
+    }
     const was = old.get(id)
     const same = (was ? (was.per_m2 === null ? null : Number(was.per_m2)) : null) === per && (was ? (was.fixed === null ? null : Number(was.fixed)) : null) === fix
     if (!same) wanted.push({ id, per_m2: per, fixed: fix })

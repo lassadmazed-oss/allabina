@@ -18,6 +18,7 @@ export default function PageHead({
   moreLabel,
   closeLabel,
   moreId = 'ak-page-more',
+  moreOpen,
   children,
 }: {
   title: React.ReactNode
@@ -31,6 +32,8 @@ export default function PageHead({
   moreLabel?: string
   closeLabel?: string
   moreId?: string
+  /** a form in the "more" sheet was refused: the sheet opens again, the message at its top; closing it goes to `closeHref` */
+  moreOpen?: { closeHref: string; notice?: React.ReactNode }
   /** under the title: chips, steps, a search box */
   children?: React.ReactNode
 }) {
@@ -62,7 +65,15 @@ export default function PageHead({
       </div>
       {children ? <div className="ak-head-under">{children}</div> : null}
       {more ? (
-        <Sheet id={moreId} title={moreLabel ?? ''} kicker={typeof title === 'string' ? title : undefined} closeLabel={closeLabel ?? '×'}>
+        <Sheet
+          id={moreId}
+          title={moreLabel ?? ''}
+          kicker={typeof title === 'string' ? title : undefined}
+          closeLabel={closeLabel ?? '×'}
+          defaultOpen={!!moreOpen}
+          closeHref={moreOpen?.closeHref}
+          notice={moreOpen?.notice}
+        >
           <div className="ak-more">{more}</div>
         </Sheet>
       ) : null}

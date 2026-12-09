@@ -1,10 +1,12 @@
 import { Notice, PageHead, Table, btn, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { saveEstimateRatiosAction } from '@/lib/actions/work-items'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
 import { ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { RATIO_RULE } from '@/lib/input-rules'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -24,7 +26,7 @@ export default async function EstimateRatiosPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; row?: string }>
 }) {
   const { locale: rawLocale } = await params
   const locale = toLocale(rawLocale)
@@ -67,6 +69,8 @@ export default async function EstimateRatiosPage({
   // one action on the title row, always in sight (it submits the form below by its id). Back to the work items: the
   // shell's own crumb and arrow
   const FORM = 'ratios-form'
+  const row = sp.row?.slice(0, 20)
+  const rowText = t.err.ratio_invalid_row.split('{row}')
   const cols: Col[] = [
     { key: 'item', label: b.item, phone: 'title' },
     { key: 'unit', label: b.unit, phone: 'meta', width: '7rem' },
@@ -91,6 +95,7 @@ export default async function EstimateRatiosPage({
           <input
             name={`r_${w.id}`}
             inputMode="decimal"
+            pattern={RATIO_RULE}
             dir="ltr"
             defaultValue={decimal(r?.per_m2 ?? null)}
             placeholder="—"
@@ -102,6 +107,7 @@ export default async function EstimateRatiosPage({
           <input
             name={`f_${w.id}`}
             inputMode="decimal"
+            pattern={RATIO_RULE}
             dir="ltr"
             defaultValue={decimal(r?.fixed ?? null)}
             placeholder="—"
@@ -124,9 +130,19 @@ export default async function EstimateRatiosPage({
           </button>
         }
       />
-      <Notice ok={sp.ok} err={sp.err} t={t} />
+      {/* a refused ratio names its row (manager 09/12, sweep finding 5); a bad box is caught on the page first */}
+      {sp.err === 'ratio_invalid' && row ? (
+        <p className="ak-notice ak-notice--bad" role="alert">
+          {rowText[0]}
+          {ltr(row)}
+          {rowText[1]}
+        </p>
+      ) : (
+        <Notice ok={sp.ok} err={sp.err} t={t} />
+      )}
       <form id={FORM} action={saveEstimateRatiosAction}>
         <input type="hidden" name="locale" value={locale} />
+        <FieldMessages messages={{}} fallback={t.err.ratio_invalid} />
         <Fit className="ak-fit--card" label={e.ratiosTitle}>
           <p className="aa-box-note">{e.ratiosLede}</p>
           <Table cols={cols} rows={tableRows} caption={e.ratiosTitle} />

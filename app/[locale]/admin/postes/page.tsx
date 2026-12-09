@@ -3,11 +3,14 @@ import Link from 'next/link'
 import { Field, Pill, btnPrimary, inputCls, tdCls, thCls } from '@/components/ui'
 import { Empty, MoreItem, Notice, PageHead, btn } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
+import RangeCheck from '@/components/admin/kit/RangeCheck'
 import { saveWorkItemAction, saveWorkItemPricesAction } from '@/lib/actions/work-items'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { AMOUNT_RULE, WORK_ITEM_CODE_RULE } from '@/lib/input-rules'
 import { sb } from '@/lib/supabase'
 import { WORK_ITEM_UNITS, midRange, supplyAsPrice } from '@/lib/work-items'
 
@@ -48,7 +51,7 @@ export default async function WorkItemsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; open?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -90,9 +93,32 @@ export default async function WorkItemsPage({
   const newItemForm = (
     <form action={saveWorkItemAction} className="grid w-full content-start gap-3 sm:grid-cols-2">
       <input type="hidden" name="locale" value={locale} />
+      {/* the server's rules checked on the page: a refusal never empties the form (manager 09/12, sweep finding 2) */}
+      <FieldMessages
+        messages={{
+          code: t.err.workitem_code,
+          work_category_id: t.err.lot_required,
+          name_ar: t.err.name_required,
+          name_fr: t.err.name_required,
+          labor_rate: t.err.amount_invalid,
+          labor_min: t.err.amount_invalid,
+          labor_max: t.err.amount_invalid,
+        }}
+        fallback={t.err.generic}
+      />
+      <RangeCheck pairs={[['labor_min', 'labor_max']]} message={t.err.range_invalid} />
       <b className="font-display text-sm font-semibold text-ink sm:col-span-2">{t.postes.newTitle}</b>
       <Field label={t.postes.code}>
-        <input id="wi-code" name="code" dir="ltr" required maxLength={20} placeholder="7.1" className="ui-input" />
+        <input
+          id="wi-code"
+          name="code"
+          dir="ltr"
+          required
+          maxLength={20}
+          pattern={WORK_ITEM_CODE_RULE}
+          placeholder="7.1"
+          className="ui-input"
+        />
       </Field>
       <Field label={t.estimates.lot}>
         <select id="wi-lot" name="work_category_id" required defaultValue="" className="ui-input">
@@ -118,7 +144,7 @@ export default async function WorkItemsPage({
         </select>
       </Field>
       <Field label={t.postes.retained} optional={t.common.optional}>
-        <input id="wi-rate" name="labor_rate" inputMode="decimal" dir="ltr" className="ui-input" />
+        <input id="wi-rate" name="labor_rate" inputMode="decimal" dir="ltr" pattern={AMOUNT_RULE} className="ui-input" />
       </Field>
       <div className="sm:col-span-2">
         <Field label={t.categories.nameAr}>
@@ -131,10 +157,10 @@ export default async function WorkItemsPage({
         </Field>
       </div>
       <Field label={t.postes.min} optional={t.common.optional}>
-        <input id="wi-min" name="labor_min" inputMode="decimal" dir="ltr" className="ui-input" />
+        <input id="wi-min" name="labor_min" inputMode="decimal" dir="ltr" pattern={AMOUNT_RULE} className="ui-input" />
       </Field>
       <Field label={t.postes.max} optional={t.common.optional}>
-        <input id="wi-max" name="labor_max" inputMode="decimal" dir="ltr" className="ui-input" />
+        <input id="wi-max" name="labor_max" inputMode="decimal" dir="ltr" pattern={AMOUNT_RULE} className="ui-input" />
       </Field>
       <div className="sm:col-span-2">
         <button type="submit" className={btnPrimary}>
@@ -167,6 +193,7 @@ export default async function WorkItemsPage({
         moreLabel={t.v4admin.more}
         closeLabel={t.v4admin.close}
         moreId="postes-more"
+        moreOpen={sp.open === 'new' && sp.err ? { closeHref: `/${locale}/admin/postes`, notice: <Notice err={sp.err} t={t} /> } : undefined}
       >
         {groups.length > 1 && (
           <nav className="ak-chips" aria-label={t.postes.title}>
@@ -189,6 +216,14 @@ export default async function WorkItemsPage({
       ) : (
         <form id={PRICES_FORM} action={saveWorkItemPricesAction}>
           <input type="hidden" name="locale" value={locale} />
+          <FieldMessages messages={{}} fallback={t.err.amount_invalid} />
+          <RangeCheck
+            pairs={[
+              ['min_', 'max_'],
+              ['smin_', 'smax_'],
+            ]}
+            message={t.err.range_invalid}
+          />
           <Fit className="ak-fit--card aa-panes" label={t.postes.title}>
             <p className="aa-box-note">{t.postes.sourceNote}</p>
             {groups.map(({ lot, items }) => (
@@ -256,6 +291,7 @@ export default async function WorkItemsPage({
                                     id={`min-${r.code}`}
                                     name={`min_${r.id}`}
                                     inputMode="decimal"
+                                    pattern={AMOUNT_RULE}
                                     dir="ltr"
                                     aria-label={`${t.postes.min} — ${name}`}
                                     defaultValue={decimal(r.labor_min)}
@@ -267,6 +303,7 @@ export default async function WorkItemsPage({
                                     id={`max-${r.code}`}
                                     name={`max_${r.id}`}
                                     inputMode="decimal"
+                                    pattern={AMOUNT_RULE}
                                     dir="ltr"
                                     aria-label={`${t.postes.max} — ${name}`}
                                     defaultValue={decimal(r.labor_max)}
@@ -278,6 +315,7 @@ export default async function WorkItemsPage({
                                     id={`rate-${r.code}`}
                                     name={`rate_${r.id}`}
                                     inputMode="decimal"
+                                    pattern={AMOUNT_RULE}
                                     dir="ltr"
                                     aria-label={`${t.postes.retained} — ${name}`}
                                     defaultValue={decimal(r.labor_rate)}
@@ -290,6 +328,7 @@ export default async function WorkItemsPage({
                                     id={`smin-${r.code}`}
                                     name={`smin_${r.id}`}
                                     inputMode="decimal"
+                                    pattern={AMOUNT_RULE}
                                     dir="ltr"
                                     aria-label={`${t.postes.supplyHead} — ${t.postes.min} — ${name}`}
                                     defaultValue={decimal(r.supply_min)}
@@ -301,6 +340,7 @@ export default async function WorkItemsPage({
                                     id={`smax-${r.code}`}
                                     name={`smax_${r.id}`}
                                     inputMode="decimal"
+                                    pattern={AMOUNT_RULE}
                                     dir="ltr"
                                     aria-label={`${t.postes.supplyHead} — ${t.postes.max} — ${name}`}
                                     defaultValue={decimal(r.supply_max)}
@@ -312,6 +352,7 @@ export default async function WorkItemsPage({
                                     id={`srate-${r.code}`}
                                     name={`srate_${r.id}`}
                                     inputMode="decimal"
+                                    pattern={AMOUNT_RULE}
                                     dir="ltr"
                                     aria-label={`${t.postes.supplyHead} — ${t.postes.retained} — ${name}`}
                                     defaultValue={decimal(r.supply_rate)}

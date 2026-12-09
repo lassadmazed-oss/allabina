@@ -274,7 +274,8 @@ export async function togglePriceWatchAction(form: FormData): Promise<void> {
   await audit(actor, active ? 'price_watch.show' : 'price_watch.hide', 'price_watch', id, { before: before.is_active, after: active })
   revalidatePublic(page)
   for (const l of ['ar', 'fr']) revalidatePublic(`/${l}/prix`)
-  redirect(withFlash(`${page}#prix-${before.cat}`, 'ok', 'saved'))
+  // «hidden» / «shown», not «saved» (manager 09/12, sweep finding 5)
+  redirect(withFlash(`${page}#prix-${before.cat}`, 'ok', active ? 'price_watch_shown' : 'price_watch_hidden'))
 }
 
 // ── «دليل الشركات»: من بطاقة الجهة في /admin/prospection/[ref] ──

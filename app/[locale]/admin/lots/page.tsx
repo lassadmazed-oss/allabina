@@ -2,11 +2,13 @@ import Link from 'next/link'
 import { Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { Btn, Empty, Notice, PageHead, Sheet, Table, btn, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { deleteLotAction, saveLotAction, toggleLotAction } from '@/lib/actions/projects'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
 import { formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
+import { NAME_FR_RULE } from '@/lib/input-rules'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { SCOPE_PARTS, isScopePart } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
@@ -21,7 +23,7 @@ export default async function LotsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ edit?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ edit?: string; remove?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -35,10 +37,13 @@ export default async function LotsPage({
   for (const row of (usage ?? []) as { work_category_id: string }[])
     counts.set(row.work_category_id, (counts.get(row.work_category_id) ?? 0) + 1)
   const editing = sp.edit && isUuid(sp.edit) ? lots.find((l) => l.id === sp.edit) : undefined
+  // deleting is for good: «remove» asks first, in a sheet (`?remove=<id>`), not window.confirm (manager 09/12, sweep finding 4)
+  const removing = canManage && sp.remove && isUuid(sp.remove) ? lots.find((l) => l.id === sp.remove && !counts.get(l.id)) : undefined
 
   // compact (manager 09/12/2026, «admin compact»): no lede; the lots in one box, the delete rule at its top (whole: a phone
   // cut the title's line); «new lot» and «edit» open the form in a sheet (`?edit=` opens it filled, as before)
   const FORM_SHEET = 'lot-form'
+  const REMOVE_SHEET = 'lot-remove'
   const cols: Col[] = [
     {
       key: 'sort',
@@ -92,13 +97,9 @@ export default async function LotsPage({
           </form>
           {/* اللوط المستعمل لا يُعرض له زرّ حذف: القاعدة سترفضه */}
           {used === 0 && (
-            <form action={deleteLotAction}>
-              <input type="hidden" name="locale" value={locale} />
-              <input type="hidden" name="id" value={l.id} />
-              <button type="submit" className={`${btnDanger} ${btnSmall}`}>
-                {t.common.remove}
-              </button>
-            </form>
+            <Link href={`${base}?remove=${l.id}`} scroll={false} className={`${btnDanger} ${btnSmall}`}>
+              {t.common.remove}
+            </Link>
           )}
         </span>
       ) : undefined,
@@ -149,12 +150,34 @@ export default async function LotsPage({
             <input type="hidden" name="locale" value={locale} />
             {editing && <input type="hidden" name="id" value={editing.id} />}
             {editing && <input type="hidden" name="code" value={editing.code} />}
+            {/* the server's rules checked on the page: a refusal never empties the form (manager 09/12, sweep finding 2) */}
+            <FieldMessages
+              messages={{ name_ar: t.err.name_required, name_fr: editing ? t.err.name_required : t.err.name_fr_latin }}
+              fallback={t.err.generic}
+            />
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t.categories.nameAr}>
-                <input id="lot-name-ar" name="name_ar" dir="rtl" required defaultValue={editing?.name_ar ?? ''} className="ui-input" />
+                <input
+                  id="lot-name-ar"
+                  name="name_ar"
+                  dir="rtl"
+                  required
+                  minLength={2}
+                  defaultValue={editing?.name_ar ?? ''}
+                  className="ui-input"
+                />
               </Field>
               <Field label={t.categories.nameFr}>
-                <input id="lot-name-fr" name="name_fr" dir="ltr" required defaultValue={editing?.name_fr ?? ''} className="ui-input" />
+                <input
+                  id="lot-name-fr"
+                  name="name_fr"
+                  dir="ltr"
+                  required
+                  minLength={2}
+                  pattern={editing ? undefined : NAME_FR_RULE}
+                  defaultValue={editing?.name_fr ?? ''}
+                  className="ui-input"
+                />
               </Field>
             </div>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
@@ -181,6 +204,28 @@ export default async function LotsPage({
                 </Link>
               )}
             </div>
+          </form>
+        </Sheet>
+      )}
+      {removing && (
+        <Sheet
+          id={REMOVE_SHEET}
+          title={t.lots.removeTitle}
+          kicker={nameOf(locale, removing)}
+          defaultOpen
+          closeHref={base}
+          closeLabel={t.v4admin.close}
+        >
+          <p className="mb-4 text-sm leading-6 text-muted">{t.lots.removeLede}</p>
+          <form action={deleteLotAction} className="flex flex-wrap gap-2">
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={removing.id} />
+            <button id="lot-remove-confirm" type="submit" className={btnDanger}>
+              {t.common.remove}
+            </button>
+            <Link href={base} scroll={false} className={btnGhost}>
+              {t.common.cancel}
+            </Link>
           </form>
         </Sheet>
       )}

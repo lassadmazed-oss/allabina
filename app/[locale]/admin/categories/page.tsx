@@ -2,10 +2,12 @@ import Link from 'next/link'
 import { Field, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { Btn, Empty, Notice, PageHead, Sheet, Table, btn, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { saveCategoryAction, toggleCategoryAction } from '@/lib/actions/catalog'
 import { requireStaff } from '@/lib/auth'
 import { formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
+import { CODE_RULE } from '@/lib/input-rules'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { asTree, getCategories, type Category } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -118,16 +120,37 @@ export default async function CategoriesPage({
           <form key={editing?.id ?? 'new'} action={saveCategoryAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />
             {editing && <input type="hidden" name="id" value={editing.id} />}
+            {/* the server's rules checked on the page: a refusal never empties the form (manager 09/12, sweep finding 2) */}
+            <FieldMessages
+              messages={{ name_ar: t.err.name_required, name_fr: t.err.name_required, code: t.err.code_invalid }}
+              fallback={t.err.generic}
+            />
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t.categories.nameAr}>
-                <input id="cat-name-ar" name="name_ar" dir="rtl" required defaultValue={editing?.name_ar ?? ''} className="ui-input" />
+                <input
+                  id="cat-name-ar"
+                  name="name_ar"
+                  dir="rtl"
+                  required
+                  minLength={2}
+                  defaultValue={editing?.name_ar ?? ''}
+                  className="ui-input"
+                />
               </Field>
               <Field label={t.categories.nameFr}>
-                <input id="cat-name-fr" name="name_fr" dir="ltr" required defaultValue={editing?.name_fr ?? ''} className="ui-input" />
+                <input
+                  id="cat-name-fr"
+                  name="name_fr"
+                  dir="ltr"
+                  required
+                  minLength={2}
+                  defaultValue={editing?.name_fr ?? ''}
+                  className="ui-input"
+                />
               </Field>
             </div>
             <Field label={t.categories.code} hint={t.categories.codeHint} optional={editing ? undefined : t.common.optional}>
-              <input id="cat-code" name="code" dir="ltr" defaultValue={editing?.code ?? ''} className="ui-input" />
+              <input id="cat-code" name="code" dir="ltr" pattern={CODE_RULE} defaultValue={editing?.code ?? ''} className="ui-input" />
             </Field>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
               <Field label={t.categories.parent}>

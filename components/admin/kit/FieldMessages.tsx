@@ -34,7 +34,8 @@ export default function FieldMessages({ messages, fallback }: { messages: Record
         note.setAttribute('role', 'alert')
         ;(field.closest('label, .ak-field') ?? field.parentElement ?? form).appendChild(note)
       }
-      note.textContent = messages[field.name] ?? fallback
+      // a check of the page's own (<RangeCheck>: low ≤ high) brings its words; the browser's rules take ours
+      note.textContent = field.validity.customError ? field.validationMessage : (messages[field.name] ?? fallback)
       field.setAttribute('aria-invalid', 'true')
       field.setAttribute('aria-describedby', id)
       // the browser checks every field at once: the cursor goes to the first one only

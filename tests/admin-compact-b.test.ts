@@ -299,10 +299,10 @@ describe('batch C2: catalogue (work items, their ratios, labour and equipment ra
     const src = page('tarifs')
     expect(src).toContain('<Fit className="ak-fit--card aa-panes" label={t.rates.title}>')
     for (const id of ['labor', 'equipment', 'history']) expect(src, id).toContain(`<section id="${id}"`)
-    expect(src).toContain('<Sheet id={RATE_SHEET} title={t.rates.setRate}')
+    expect(src).toMatch(/<Sheet\s+id=\{RATE_SHEET\}\s+title=\{t\.rates\.setRate\}/)
     expect(src).toContain('more={canManage ? <MoreItem label={t.rates.newEquipment}>{newEquipmentForm}</MoreItem> : undefined}')
     // a new specialty, folded under «set a rate»: add it, then give it its rate
-    expect(src).toMatch(/<details className="ak-fold mt-4">\s*<summary>\{t\.rates\.newSpecialty\}<\/summary>/)
+    expect(src).toMatch(/<details className="ak-fold mt-4"[^>]*>\s*<summary>\{t\.rates\.newSpecialty\}<\/summary>/)
     for (const id of ['lr-category', 'lr-unit', 'lr-amount', 'lr-gov', 'lc-name-ar', 'lc-name-fr', 'eq-name-ar', 'eq-name-fr', 'eq-unit', 'eq-amount']) expect(src, id).toContain(`id="${id}"`)
     // an equipment's new rate stays on its row
     expect(src).toContain('id={`eq-${e.id}-amount`}')

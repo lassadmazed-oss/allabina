@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import DocumentLink from '@/components/DocumentLink'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { deleteSpecAction, saveSpecAction } from '@/lib/actions/catalog'
 import {
@@ -11,6 +12,7 @@ import {
 } from '@/lib/actions/media'
 import { saveConversionAction, setConversionStatusAction } from '@/lib/actions/units'
 import { formatDate, formatNumber, formatQuantity, ltr } from '@/lib/format'
+import { POSITIVE_RULE } from '@/lib/input-rules'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { fileImage } from '@/lib/file-image'
 import type { Unit } from '@/lib/queries'
@@ -310,12 +312,14 @@ export function ConversionItem({
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="back" value={back} />
             <input type="hidden" name="id" value={c.id} />
+            <FieldMessages messages={{}} fallback={t.err.factor_invalid} />
             <input
               id={`conv-${c.id}-factor`}
               name="factor"
               inputMode="decimal"
               dir="ltr"
               required
+              pattern={POSITIVE_RULE}
               defaultValue={String(Number(c.factor)).replace('.', ',')}
               aria-label={t.units.factor}
               className={`${inputCls} w-28`}
@@ -371,6 +375,7 @@ export function MaterialConversions({
           <Hidden locale={locale} materialId={materialId} />
           <input type="hidden" name="back" value={back} />
           <input type="hidden" name="to_unit" value={materialUnit} />
+          <FieldMessages messages={{ factor: t.err.factor_invalid, from_unit: t.err.unit_required }} fallback={t.err.generic} />
           <span className="num pb-2 text-sm font-semibold">{formatNumber(1)}</span>
           <Field label={t.units.from}>
             <select id="mconv-from" name="from_unit" required defaultValue="" className="ui-input">
@@ -386,7 +391,7 @@ export function MaterialConversions({
           </Field>
           <span className="pb-2 text-sm font-semibold">=</span>
           <Field label={t.units.factor}>
-            <input id="mconv-factor" name="factor" inputMode="decimal" dir="ltr" required placeholder="50" className="ui-input" />
+            <input id="mconv-factor" name="factor" inputMode="decimal" dir="ltr" required pattern={POSITIVE_RULE} placeholder="50" className="ui-input" />
           </Field>
           <span className="pb-2 text-sm font-semibold">{unitName}</span>
           <button type="submit" className={btnPrimary}>

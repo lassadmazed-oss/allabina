@@ -1,3 +1,4 @@
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { Card, Field, btnPrimary } from '@/components/ui'
 import { savePriceWatchAction } from '@/lib/actions/hasiba'
 import { PRICE_WATCH_CATS, type PriceWatchRow, type ReferentialRow } from '@/lib/hasiba-data'
@@ -17,7 +18,10 @@ export default function PriceWatchForm({ locale, t, row, materials }: { locale: 
         {long ? (
           <textarea name={key} defaultValue={value} dir={fr ? 'ltr' : undefined} className={area} />
         ) : (
-          <input name={key} defaultValue={value} dir={fr ? 'ltr' : undefined} className="ui-input" required={key === 'name_ar' || key === 'price_ar'} />
+          <input name={key} defaultValue={value} dir={fr ? 'ltr' : undefined} className="ui-input"
+            required={key === 'name_ar' || key === 'price_ar'}
+            minLength={key === 'name_ar' ? 2 : undefined}
+          />
         )}
       </Field>
     )
@@ -33,6 +37,8 @@ export default function PriceWatchForm({ locale, t, row, materials }: { locale: 
   return (
     <form id="price-watch-form" action={savePriceWatchAction}>
       <input type="hidden" name="locale" value={locale} />
+      {/* the server's rules checked on the page: a refusal never empties the form (manager 09/12, sweep finding 2) */}
+      <FieldMessages messages={{ name_ar: t.err.price_watch_invalid, price_ar: t.err.price_watch_invalid }} fallback={t.err.generic} />
       {row && <input type="hidden" name="id" value={row.id} />}
       {/* compact (owner 08/12/2026, «admin compact»): each field beside its other language, two a row on a phone, four on a
           wide screen (section, order and the reference on the first row) */}

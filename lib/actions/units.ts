@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { parseDecimal } from '@/lib/format'
-import { isUuid, opt, str, withFlash } from '@/lib/form'
+import { isUuid, opt, str, withFlash, withOpen } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { MAX_FACTOR, canBeGeneral, isDimension } from '@/lib/units'
 import { sb } from '@/lib/supabase'
@@ -32,6 +32,8 @@ export async function saveUnitAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'catalog.structure')
   const page = `/${locale}/admin/unites`
+  // a refusal opens the «new unit» sheet again, with the message in it (manager 09/12, sweep finding 3)
+  const again = withOpen(page, 'unit')
 
   const code = str(form, 'code').toUpperCase()
   const nameAr = str(form, 'name_ar')
@@ -39,15 +41,15 @@ export async function saveUnitAction(form: FormData): Promise<void> {
   const symbol = str(form, 'symbol').slice(0, 12)
   const dimension = str(form, 'dimension')
 
-  if (!UNIT_CODE.test(code)) redirect(withFlash(page, 'err', 'unit_code_invalid'))
-  if (nameAr.length < 2 || nameFr.length < 2 || !symbol) redirect(withFlash(page, 'err', 'name_required'))
-  if (!isDimension(dimension)) redirect(withFlash(page, 'err', 'generic'))
+  if (!UNIT_CODE.test(code)) redirect(withFlash(again, 'err', 'unit_code_invalid'))
+  if (nameAr.length < 2 || nameFr.length < 2 || !symbol) redirect(withFlash(again, 'err', 'name_required'))
+  if (!isDimension(dimension)) redirect(withFlash(again, 'err', 'generic'))
 
   const { data: tail } = await sb().from('material_units').select('sort').order('sort', { ascending: false }).limit(1).maybeSingle()
   const payload = { code, name_ar: nameAr, name_fr: nameFr, symbol, dimension, sort: ((tail?.sort as number | undefined) ?? 0) + 1 }
 
   const { error } = await sb().from('material_units').insert(payload)
-  if (error) redirect(withFlash(page, 'err', error.code === '23505' ? 'code_taken' : 'generic'))
+  if (error) redirect(withFlash(again, 'err', error.code === '23505' ? 'code_taken' : 'generic'))
 
   await audit(actor, 'unit.create', 'material_unit', code, { after: payload })
   revalidatePath(page)
@@ -86,9 +88,11 @@ export async function saveConversionAction(form: FormData): Promise<void> {
   const page = backPath(form, locale, `/${locale}/admin/unites`)
 
   const id = Number.parseInt(str(form, 'id'), 10)
+  // a new general conversion (its sheet on the units page) is refused back into its sheet (manager 09/12, sweep finding 3)
+  const fail = Number.isFinite(id) || str(form, 'material_id') ? page : withOpen(page, 'conversion')
   const factor = parseDecimal(str(form, 'factor'))
   const note = opt(form, 'note')
-  if (factor === null || factor <= 0 || factor > MAX_FACTOR) redirect(withFlash(page, 'err', 'factor_invalid'))
+  if (factor === null || factor <= 0 || factor > MAX_FACTOR) redirect(withFlash(fail, 'err', 'factor_invalid'))
 
   const stamp = { validated_by: actor.userId, validated_at: new Date().toISOString() }
 
@@ -108,11 +112,11 @@ export async function saveConversionAction(form: FormData): Promise<void> {
   const [pairFrom = '', pairTo = ''] = str(form, 'pair').split('>')
   const fromUnit = str(form, 'from_unit') || pairFrom
   const toUnit = str(form, 'to_unit') || pairTo
-  if (!fromUnit || !toUnit || fromUnit === toUnit) redirect(withFlash(page, 'err', 'conversion_same'))
+  if (!fromUnit || !toUnit || fromUnit === toUnit) redirect(withFlash(fail, 'err', 'conversion_same'))
 
   const { data: unitRows } = await sb().from('material_units').select('code, dimension').in('code', [fromUnit, toUnit])
   const dims = new Map((unitRows ?? []).map((u) => [u.code as string, u.dimension as string]))
-  if (dims.size !== 2) redirect(withFlash(page, 'err', 'unit_required'))
+  if (dims.size !== 2) redirect(withFlash(fail, 'err', 'unit_required'))
 
   if (materialId) {
     if (!isUuid(materialId)) redirect(withFlash(page, 'err', 'not_found'))
@@ -122,7 +126,7 @@ export async function saveConversionAction(form: FormData): Promise<void> {
     if (material.unit_code !== fromUnit && material.unit_code !== toUnit) redirect(withFlash(page, 'err', 'conversion_unrelated'))
   } else if (!canBeGeneral(dims.get(fromUnit) ?? '', dims.get(toUnit) ?? '')) {
     // «jamais convertir automatiquement des unités incompatibles»
-    redirect(withFlash(page, 'err', 'conversion_incompatible'))
+    redirect(withFlash(fail, 'err', 'conversion_incompatible'))
   }
 
   const { data, error } = await sb()
@@ -132,7 +136,7 @@ export async function saveConversionAction(form: FormData): Promise<void> {
     .single()
   if (error || !data) {
     const code = error?.code === '23505' ? 'conversion_exists' : error?.message.includes('same measurable dimension') ? 'conversion_incompatible' : 'generic'
-    redirect(withFlash(page, 'err', code))
+    redirect(withFlash(fail, 'err', code))
   }
 
   await audit(actor, 'conversion.create', 'unit_conversion', String(data.id), {

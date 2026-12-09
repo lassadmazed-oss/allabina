@@ -2,10 +2,12 @@ import AmountWords from '@/components/AmountWords'
 import { Empty, Field, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { Btn, MoreItem, Notice, PageHead, Sheet, Table, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { saveLaborCategoryAction, setEquipmentRateAction, setLaborRateAction, toggleLaborCategoryAction } from '@/lib/actions/rates'
 import { requireStaff } from '@/lib/auth'
 import { EQUIPMENT_UNITS, LABOR_UNITS } from '@/lib/estimate-rules'
 import { formatDate, formatMoney, formatNumber } from '@/lib/format'
+import { NAME_FR_RULE, POSITIVE_RULE } from '@/lib/input-rules'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getCurrentEquipment, getLaborCategories } from '@/lib/project-queries'
 import { getGovernorates } from '@/lib/queries'
@@ -46,7 +48,7 @@ export default async function RatesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; open?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -93,6 +95,8 @@ export default async function RatesPage({
   // line of links under the title to each with its count; «set a rate» (with «new specialty» folded under it) is the one
   // action, in a sheet; «new equipment» behind «more» (the kit: one main action). An equipment's new rate stays on its row
   const RATE_SHEET = 'rate-new'
+  // «set a rate» (and «new specialty», folded in it) opens again on its own refusal, the message in it (manager 09/12, sweep finding 3)
+  const rateRefused = !!sp.err && (sp.open === 'rate' || sp.open === 'specialty')
   const laborCols: Col[] = [
     { key: 'name', label: t.rates.specialty, phone: 'title', width: '14rem' },
     { key: 'rate', label: t.rates.rate, phone: 'sub' },
@@ -165,12 +169,14 @@ export default async function RatesPage({
         <input type="hidden" name="name_ar" value={e.name_ar} />
         <input type="hidden" name="name_fr" value={e.name_fr} />
         <input type="hidden" name="unit" value={e.unit} />
+        <FieldMessages messages={{}} fallback={t.err.amount_invalid} />
         <input
           id={`eq-${e.id}-amount`}
           name="amount"
           inputMode="decimal"
           dir="ltr"
           required
+          pattern={POSITIVE_RULE}
           aria-label={t.rates.newRate}
           placeholder={t.rates.newRate}
           className={`${inputCls} w-32`}
@@ -244,15 +250,29 @@ export default async function RatesPage({
     <form action={setEquipmentRateAction} className="grid w-full content-start gap-3">
       <input type="hidden" name="locale" value={locale} />
       <b className="font-display text-sm font-semibold text-ink">{t.rates.newEquipment}</b>
+      {/* the server's rules checked on the page: a refusal never empties the form (manager 09/12, sweep finding 2) */}
+      <FieldMessages
+        messages={{ name_ar: t.err.name_required, name_fr: t.err.name_fr_latin, amount: t.err.amount_invalid }}
+        fallback={t.err.generic}
+      />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t.categories.nameAr}>
-          <input id="eq-name-ar" name="name_ar" dir="rtl" required className="ui-input" />
+          <input id="eq-name-ar" name="name_ar" dir="rtl" required minLength={2} className="ui-input" />
         </Field>
         <Field label={t.categories.nameFr}>
-          <input id="eq-name-fr" name="name_fr" dir="ltr" required className="ui-input" />
+          <input id="eq-name-fr" name="name_fr" dir="ltr" required minLength={2} pattern={NAME_FR_RULE} className="ui-input" />
         </Field>
         <Field label={t.rates.rate}>
-          <input id="eq-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
+          <input
+            id="eq-amount"
+            name="amount"
+            inputMode="decimal"
+            dir="ltr"
+            required
+            pattern={POSITIVE_RULE}
+            placeholder="0,000"
+            className="ui-input"
+          />
         </Field>
         <Field label={t.estimates.unit}>
           <select id="eq-unit" name="unit" defaultValue="jour" className="ui-input">
@@ -287,6 +307,9 @@ export default async function RatesPage({
         moreLabel={t.v4admin.more}
         closeLabel={t.v4admin.close}
         moreId="rates-more"
+        moreOpen={
+          sp.open === 'equipment' && sp.err ? { closeHref: `/${locale}/admin/tarifs`, notice: <Notice err={sp.err} t={t} /> } : undefined
+        }
       >
         <nav className="ak-chips" aria-label={t.rates.title}>
           <ul>
@@ -331,9 +354,21 @@ export default async function RatesPage({
 
       {canManage && (
         <>
-          <Sheet id={RATE_SHEET} title={t.rates.setRate} kicker={t.rates.laborTitle} closeLabel={t.v4admin.close}>
+          <Sheet
+            id={RATE_SHEET}
+            title={t.rates.setRate}
+            kicker={t.rates.laborTitle}
+            closeLabel={t.v4admin.close}
+            defaultOpen={rateRefused}
+            closeHref={rateRefused ? `/${locale}/admin/tarifs` : undefined}
+            notice={rateRefused ? <Notice err={sp.err} t={t} /> : null}
+          >
             <form action={setLaborRateAction} className="grid gap-3">
               <input type="hidden" name="locale" value={locale} />
+              <FieldMessages
+                messages={{ labor_category_id: t.err.specialty_required, amount: t.err.amount_invalid }}
+                fallback={t.err.generic}
+              />
               <Field label={t.rates.specialty}>
                 <select id="lr-category" name="labor_category_id" required defaultValue="" className="ui-input">
                   <option value="" disabled>
@@ -350,7 +385,16 @@ export default async function RatesPage({
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t.rates.rate}>
-                  <input id="lr-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
+                  <input
+                    id="lr-amount"
+                    name="amount"
+                    inputMode="decimal"
+                    dir="ltr"
+                    required
+                    pattern={POSITIVE_RULE}
+                    placeholder="0,000"
+                    className="ui-input"
+                  />
                 </Field>
                 <Field label={t.rates.unit}>
                   <select id="lr-unit" name="unit" defaultValue="jour" className="ui-input">
@@ -380,15 +424,16 @@ export default async function RatesPage({
             </form>
 
             {/* the specialty is not in the list yet: add it here, then set its rate */}
-            <details className="ak-fold mt-4">
+            <details className="ak-fold mt-4" open={sp.open === 'specialty' && !!sp.err}>
               <summary>{t.rates.newSpecialty}</summary>
               <form action={saveLaborCategoryAction} className="grid gap-3 p-3 sm:grid-cols-2">
                 <input type="hidden" name="locale" value={locale} />
+                <FieldMessages messages={{ name_fr: t.err.name_fr_latin }} fallback={t.err.name_required} />
                 <Field label={t.categories.nameAr}>
-                  <input id="lc-name-ar" name="name_ar" dir="rtl" required className="ui-input" />
+                  <input id="lc-name-ar" name="name_ar" dir="rtl" required minLength={2} className="ui-input" />
                 </Field>
                 <Field label={t.categories.nameFr}>
-                  <input id="lc-name-fr" name="name_fr" dir="ltr" required className="ui-input" />
+                  <input id="lc-name-fr" name="name_fr" dir="ltr" required minLength={2} pattern={NAME_FR_RULE} className="ui-input" />
                 </Field>
                 <div>
                   <button type="submit" className={btnGhost}>

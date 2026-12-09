@@ -29,7 +29,7 @@ export async function saveCategoryAction(form: FormData): Promise<void> {
   const editPath = id ? `${base}?edit=${id}` : base
 
   if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(editPath, 'err', 'name_required'))
-  if (!CODE_PATTERN.test(code)) redirect(withFlash(editPath, 'err', 'code_invalid'))
+  if (!CODE_PATTERN.test(code)) redirect(withFlash(editPath, 'err', str(form, 'code') ? 'code_invalid' : 'name_fr_latin'))
 
   // فروعٌ بمستوى واحد: الأمّ صنف رئيسي، وصنفٌ له فروع لا يصير فرعاً
   if (parentId) {

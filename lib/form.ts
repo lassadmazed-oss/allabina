@@ -31,6 +31,18 @@ export function withFlash(path: string, kind: 'ok' | 'err', code: string): strin
 }
 
 /**
+ * The page with one of its sheets named (`?open=<sheet>`): where a form in a sheet sends its refusal, so the page opens
+ * that sheet again with the message in it (manager 09/12, sweep finding 3), even when other forms on the page send the
+ * same refusal codes. Then withFlash adds `&err=…`.
+ */
+export function withOpen(path: string, sheet: string): string {
+  const at = path.indexOf('#')
+  const page = at < 0 ? path : path.slice(0, at)
+  const hash = at < 0 ? '' : path.slice(at)
+  return `${page}${page.includes('?') ? '&' : '?'}open=${encodeURIComponent(sheet)}${hash}`
+}
+
+/**
  * وجهة المواطن بعد الدخول أو التسجيل: فضاؤه، المحاكي أو كاتالوج الاختيارات بلغته، لا غير.
  * عنوان خارجي أو فضاء آخر ← بيت المواطن.
  */

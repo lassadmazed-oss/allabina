@@ -345,7 +345,7 @@ export async function saveLotAction(form: FormData): Promise<void> {
   const nameFr = str(form, 'name_fr')
   const code = str(form, 'code') || slugify(nameFr)
   if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(page, 'err', 'name_required'))
-  if (!CODE_PATTERN.test(code)) redirect(withFlash(page, 'err', 'code_invalid'))
+  if (!CODE_PATTERN.test(code)) redirect(withFlash(page, 'err', str(form, 'code') ? 'code_invalid' : 'name_fr_latin'))
 
   // بلا ترتيب مكتوب، اللوط الجديد يأتي آخراً
   let sort = Number.parseInt(str(form, 'sort'), 10)

@@ -1,3 +1,4 @@
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { Field, btnPrimary } from '@/components/ui'
 import { saveMaterialAction } from '@/lib/actions/catalog'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -40,10 +41,10 @@ export default function MaterialForm({
       <fieldset disabled={readOnly} className="grid gap-3">
         <div className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
           <Field label={t.materials.nameAr}>
-            <input id="mat-name-ar" name="name_ar" dir="rtl" required defaultValue={values.name_ar ?? ''} className="ui-input" />
+            <input id="mat-name-ar" name="name_ar" dir="rtl" required minLength={2} defaultValue={values.name_ar ?? ''} className="ui-input" />
           </Field>
           <Field label={t.materials.nameFr}>
-            <input id="mat-name-fr" name="name_fr" dir="ltr" required defaultValue={values.name_fr ?? ''} className="ui-input" />
+            <input id="mat-name-fr" name="name_fr" dir="ltr" required minLength={2} defaultValue={values.name_fr ?? ''} className="ui-input" />
           </Field>
           <Field label={t.materials.category}>
             <select id="mat-category" name="category_id" required defaultValue={values.category_id ?? ''} className="ui-input">
@@ -107,6 +108,11 @@ export default function MaterialForm({
     <form action={saveMaterialAction} className="grid gap-3">
       <input type="hidden" name="locale" value={locale} />
       {values.id && <input type="hidden" name="id" value={values.id} />}
+      {/* the server's rules checked on the page: a refusal never empties the form (manager 09/12, sweep finding 2) */}
+      <FieldMessages
+        messages={{ name_ar: t.err.name_required, name_fr: t.err.name_required, category_id: t.err.category_required, unit_code: t.err.unit_required }}
+        fallback={t.err.generic}
+      />
       {fields}
       <div>
         <button type="submit" className={btnPrimary}>

@@ -3,9 +3,11 @@ import { ConversionItem, type ConversionRow } from '@/components/MaterialSection
 import { Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { Btn, Notice, PageHead, Sheet, Table, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { saveConversionAction, saveUnitAction, toggleUnitAction } from '@/lib/actions/units'
 import { requireStaff } from '@/lib/auth'
 import { formatNumber, ltr } from '@/lib/format'
+import { POSITIVE_RULE } from '@/lib/input-rules'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getAllUnits } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -27,7 +29,7 @@ export default async function UnitsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; open?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -189,9 +191,20 @@ export default async function UnitsPage({
       </Fit>
 
       {canManage && (
-        <Sheet id={UNIT_SHEET} title={t.units.newUnit} closeLabel={t.v4admin.close}>
+        <Sheet
+          id={UNIT_SHEET}
+          title={t.units.newUnit}
+          closeLabel={t.v4admin.close}
+          defaultOpen={sp.open === 'unit' && !!sp.err}
+          closeHref={sp.open === 'unit' ? here : undefined}
+          notice={sp.open === 'unit' ? <Notice err={sp.err} t={t} /> : null}
+        >
           <form action={saveUnitAction} className="grid gap-3 sm:grid-cols-2">
             <input type="hidden" name="locale" value={locale} />
+            <FieldMessages
+              messages={{ code: t.err.unit_code_invalid, symbol: t.err.name_required, name_ar: t.err.name_required, name_fr: t.err.name_required }}
+              fallback={t.err.generic}
+            />
             <Field label={t.units.code} hint={t.units.codeHint}>
               <input id="unit-code" name="code" dir="ltr" required maxLength={10} pattern="[A-Za-z][A-Za-z0-9]{0,9}" className="ui-input" />
             </Field>
@@ -199,10 +212,10 @@ export default async function UnitsPage({
               <input id="unit-symbol" name="symbol" dir="ltr" required maxLength={12} className="ui-input" />
             </Field>
             <Field label={t.categories.nameAr}>
-              <input id="unit-name-ar" name="name_ar" dir="rtl" required className="ui-input" />
+              <input id="unit-name-ar" name="name_ar" dir="rtl" required minLength={2} className="ui-input" />
             </Field>
             <Field label={t.categories.nameFr}>
-              <input id="unit-name-fr" name="name_fr" dir="ltr" required className="ui-input" />
+              <input id="unit-name-fr" name="name_fr" dir="ltr" required minLength={2} className="ui-input" />
             </Field>
             <Field label={t.units.dimension}>
               <select id="unit-dimension" name="dimension" required defaultValue="package" className="ui-input">
@@ -222,18 +235,27 @@ export default async function UnitsPage({
         </Sheet>
       )}
       {canManage && pairs.length > 0 && (
-        <Sheet id={CONVERSION_SHEET} title={t.units.newConversion} kicker={t.units.generalTitle} closeLabel={t.v4admin.close}>
+        <Sheet
+          id={CONVERSION_SHEET}
+          title={t.units.newConversion}
+          kicker={t.units.generalTitle}
+          closeLabel={t.v4admin.close}
+          defaultOpen={sp.open === 'conversion' && !!sp.err}
+          closeHref={sp.open === 'conversion' ? here : undefined}
+          notice={sp.open === 'conversion' ? <Notice err={sp.err} t={t} /> : null}
+        >
           <p className="mb-3 text-xs leading-6 text-muted">{t.units.generalHint}</p>
           <form action={saveConversionAction} className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto_8rem] sm:items-end">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="back" value={`${here}#general`} />
+            <FieldMessages messages={{ factor: t.err.factor_invalid, pair: t.err.conversion_same }} fallback={t.err.generic} />
             <span className="num pb-2 text-sm font-semibold">{formatNumber(1)}</span>
             <Field label={t.units.newConversion}>
               <PairSelect pairs={pairs.map((p) => ({ value: `${p.from.code}>${p.to.code}`, label: `${nameOf(locale, p.from)} ${arrow} ${nameOf(locale, p.to)}` }))} />
             </Field>
             <span className="pb-2 text-sm font-semibold">=</span>
             <Field label={t.units.factor}>
-              <input id="gconv-factor" name="factor" inputMode="decimal" dir="ltr" required placeholder="1000" className="ui-input" />
+              <input id="gconv-factor" name="factor" inputMode="decimal" dir="ltr" required pattern={POSITIVE_RULE} placeholder="1000" className="ui-input" />
             </Field>
             <div className="sm:col-span-4">
               <button type="submit" className={btnPrimary}>
