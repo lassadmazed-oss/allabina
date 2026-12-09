@@ -404,6 +404,8 @@ export const v4espacesAr = {
       changeMine: 'بدّل اختياراتك',
       seeMine: 'شوف اختياراتك',
       line: '{n} قطعة · {total}',
+      /** how many CHOICES and what they come to (manager 09/12/2026: «1 قطعة» beside «360 م²» read as a contradiction); lib/format.ts countForm */
+      choices: { one: 'اختيار واحد · {total}', two: 'زوز اختيارات · {total}', few: '{n} اختيارات · {total}', many: '{n} اختيار · {total}' },
       sent: 'بُعثت',
       cart: 'في سلّتك',
       change: 'بدّل المشروع',
@@ -955,6 +957,7 @@ export const v4espacesFr: typeof v4espacesAr = {
       changeMine: 'Modifier vos choix',
       seeMine: 'Voir vos choix',
       line: '{n} pièce(s) · {total}',
+      choices: { one: '{n} choix · {total}', two: '{n} choix · {total}', few: '{n} choix · {total}', many: '{n} choix · {total}' },
       sent: 'Envoyés',
       cart: 'Dans votre panier',
       change: 'Changer de projet',

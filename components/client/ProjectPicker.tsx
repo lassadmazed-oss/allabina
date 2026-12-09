@@ -3,7 +3,7 @@ import { houseImage } from '@/components/espaces/homes'
 import { pickProjectAction } from '@/lib/actions/board'
 import type { FinishRequest } from '@/lib/client-space'
 import type { RequestChoices } from '@/lib/finishes'
-import { formatDate, formatMoney, formatNumber, formatQuantity } from '@/lib/format'
+import { countForm, formatDate, formatMoney, formatNumber, formatQuantity } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import { workLabel } from '@/lib/work-kinds'
@@ -91,7 +91,7 @@ export default function ProjectPicker({
               <em className={`cx-state ${states?.get(r.id)?.tone ?? TONE[r.status] ?? 'is-sent'}`}>{states?.get(r.id)?.word ?? statusLabels[r.status] ?? r.status}</em>
               {set && set.pieces > 0 ? (
                 <small className={`cx-pp-set${set.status === 'sent' ? ' is-sent' : ''}`}>
-                  {fill(fin.line, { n: formatNumber(set.pieces), total: formatMoney(set.amount, locale) })} · {set.status === 'sent' ? fin.sent : fin.cart}
+                  {fill(countForm(locale, set.pieces, fin.choices), { n: formatNumber(set.pieces), total: formatMoney(set.amount, locale) })} · {set.status === 'sent' ? fin.sent : fin.cart}
                 </small>
               ) : (
                 <small className="cx-pp-go">{fin.pick}</small>

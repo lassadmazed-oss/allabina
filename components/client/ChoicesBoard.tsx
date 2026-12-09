@@ -7,7 +7,7 @@ import { chooseArticleAction, removeChoiceAction } from '@/lib/actions/board'
 import type { BoardLine, BoardTotals } from '@/lib/board'
 import { articleSlug, type ChoiceCategory } from '@/lib/choices'
 import { fileImage } from '@/lib/file-image'
-import { formatMoney, formatNumber, formatQuantity } from '@/lib/format'
+import { countForm, formatMoney, formatNumber, formatQuantity } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import { partnerSlug } from '@/lib/partners'
@@ -207,7 +207,8 @@ export function BoardTiles({ lines, categories, locale, t, editable, shop = fals
           <ul id="board-categories" className="cx-ch-cats">
             {set.map((cat) => {
               const own = lines.filter((l) => l.category_code === cat.code)
-              // each room / category: how many pieces and what they come to (owner 09/12/2026, point 3)
+              // each room / category: how many choices and what they come to (owner 09/12/2026, point 3; choices, not
+              // «قطعة», beside «360 م²»: manager 09/12/2026)
               const sum = Math.round(own.reduce((total, l) => total + (l.available ? l.amount : 0), 0) * 1000) / 1000
               return (
                 <li key={cat.code} className="cx-ch-cat" id={`board-cat-${cat.code}`}>
@@ -225,7 +226,7 @@ export function BoardTiles({ lines, categories, locale, t, editable, shop = fals
                       ))}
                   </div>
                   <p className="cx-ch-cat-sum">
-                    {fill(t.v4espaces.cx.fin.line, { n: formatNumber(own.length), total: formatMoney(sum, locale) })}
+                    {fill(countForm(locale, own.length, t.v4espaces.cx.fin.choices), { n: formatNumber(own.length), total: formatMoney(sum, locale) })}
                     <AmountWords amount={sum} locale={locale} />
                   </p>
                   {own.map(line)}

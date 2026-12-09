@@ -23,7 +23,7 @@ import { OFFER_HISTORY_KINDS } from '@/lib/client-offers'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
-import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
+import { countForm, formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { pickProjectAction, requestArchitectMeetingAction } from '@/lib/actions/board'
 import { partnerSlug } from '@/lib/partners'
 import { isUuid, todayIso } from '@/lib/form'
@@ -535,7 +535,7 @@ export default async function MyRequestPage({
                 {finishes && finishes.pieces > 0 ? (
                   <>
                     <small>
-                      {fill(fin.line, { n: formatNumber(finishes.pieces), total: formatMoney(finishes.amount, locale) })} · {finishes.status === 'sent' ? fin.sent : fin.cart}
+                      {fill(countForm(locale, finishes.pieces, fin.choices), { n: formatNumber(finishes.pieces), total: formatMoney(finishes.amount, locale) })} · {finishes.status === 'sent' ? fin.sent : fin.cart}
                     </small>
                     <AmountWords amount={finishes.amount} locale={locale} className="cx-words" />
                   </>

@@ -42,6 +42,15 @@ export function formatNumber(value: number, decimals = 0): string {
 }
 
 /** نسبة مئوية: «15 %» — بلا أصفار زائدة، معزولة اتّجاهياً كأيّ رقم */
+/**
+ * a counted word's form for n, by the language's plural rules (Intl.PluralRules): Arabic one, two, 3–10, then the
+ * singular again («اختيار واحد», «زوز اختيارات», «3 اختيارات», «11 اختيار»); French has one form for all here
+ */
+export function countForm<T>(locale: Locale, n: number, forms: { one: T; two: T; few: T; many: T }): T {
+  const rule = new Intl.PluralRules(locale).select(n)
+  return rule === 'one' || rule === 'two' || rule === 'few' ? forms[rule] : forms.many
+}
+
 export function formatPercent(rate: number): string {
   const v = Number.isFinite(rate) ? rate : 0
   return ltr(`${grouped(v, Number.isInteger(v) ? 0 : 2)}${THIN_NBSP}%`)
