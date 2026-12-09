@@ -198,4 +198,11 @@ describe('المسح النهائي، آخر نسخة من الدالّة (09/12
   it('its notifications are marked read: the site, the project, and the montage (staff.story_media)', () => {
     for (const page of ['chantiers', 'projets', 'montage']) expect(body, page).toContain(`link like '/admin/${page}/' || p_project::text || '%'`)
   })
+
+  it('and those linking to its own items, by the ids the function collects: metres, quotes, purchases, orders', () => {
+    expect(body).toContain("select coalesce(array_agg(id), '{}') into v_metres from metres where project_id = p_project;")
+    expect(body.indexOf('into v_metres')).toBeLessThan(body.indexOf('delete from metres where project_id = p_project;'))
+    for (const [page, ids] of [['metres', 'v_metres::text[]'], ['devis', '(v_versions || v_estimates)::text[]'], ['achats', 'v_preqs::text[]'], ['commandes', 'v_orders::text[]']])
+      expect(body, page).toContain(`(split_part(link, '/', 3) = '${page}' and left(split_part(link, '/', 4), 36) = any (${ids}))`)
+  })
 })

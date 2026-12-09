@@ -3,7 +3,9 @@
 -- الدالّة تمسح مصاريف التقارير (site_report_costs) قبل النقلات؛ site_transports.cost_id «on delete set null»، والقاعدة
 -- تفرض site_transports_check2: (status = 'done') = (cost_id is not null) — النقلة التمّت تولّي بلا مصروف وتطيح.
 -- نفس الدالّة (20270414150000_purge_project_payments.sql)، والنقلات تتمسح قبل مصاريف التقارير. tests/corbeille-projets.test.ts يحرس.
--- وزادة: إشعارات المونتاج (/admin/montage/<المشروع>، «staff.story_media») تتعلّم مقروّة كيما إشعارات الحضيرة والمشروع.
+-- وزادة: إشعارات المونتاج (/admin/montage/<المشروع>، «staff.story_media») تتعلّم مقروّة كيما إشعارات الحضيرة والمشروع،
+-- وزادة إشعارات حوايج المشروع اللي تتمسح معاه: /admin/metres/<متري>، /admin/devis/<نسخة ولّا ديفي>، /admin/achats/<طلب
+-- شراء>، /admin/commandes/<كوموند> — بالمعرّفات اللي الدالّة تلمّهم (والمتريات زادة، قبل ما تتمسح).
 
 create or replace function purge_project(p_project uuid, p_actor uuid) returns jsonb
 language plpgsql as $$
@@ -15,6 +17,7 @@ declare
   v_invoices uuid[];
   v_estimates uuid[];
   v_versions uuid[];
+  v_metres uuid[];
   v_missions uuid[];
   v_docs uuid[];
   v_files text[];
@@ -38,6 +41,7 @@ begin
   select coalesce(array_agg(id), '{}') into v_invoices from invoices where order_id = any (v_orders);
   select coalesce(array_agg(id), '{}') into v_estimates from cost_estimates where project_id = p_project;
   select coalesce(array_agg(id), '{}') into v_versions from estimate_versions where estimate_id = any (v_estimates);
+  select coalesce(array_agg(id), '{}') into v_metres from metres where project_id = p_project;
   select coalesce(array_agg(id), '{}') into v_missions from architect_missions where project_id = p_project;
   select coalesce(array_agg(id), '{}'), coalesce(array_agg(storage_path) filter (where storage_path is not null), '{}')
     into v_docs, v_files
@@ -108,7 +112,12 @@ begin
   update notifications set read_at = now(), seen_at = coalesce(seen_at, now())
    where read_at is null
      and (link like '/admin/chantiers/' || p_project::text || '%' or link like '/admin/projets/' || p_project::text || '%'
-          or link like '/admin/montage/' || p_project::text || '%');
+          or link like '/admin/montage/' || p_project::text || '%'
+          -- وروابط حوايجو: المتري، الديفي (النسخة ولّا الديفي)، طلب الشراء والكوموند (/admin/<صفحة>/<المعرّف>…)
+          or (split_part(link, '/', 3) = 'metres' and left(split_part(link, '/', 4), 36) = any (v_metres::text[]))
+          or (split_part(link, '/', 3) = 'devis' and left(split_part(link, '/', 4), 36) = any ((v_versions || v_estimates)::text[]))
+          or (split_part(link, '/', 3) = 'achats' and left(split_part(link, '/', 4), 36) = any (v_preqs::text[]))
+          or (split_part(link, '/', 3) = 'commandes' and left(split_part(link, '/', 4), 36) = any (v_orders::text[])));
 
   delete from projects where id = p_project;
 
