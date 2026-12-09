@@ -36,7 +36,7 @@ type Common = { lines: BoardLine[]; categories: ChoiceCategory[]; locale: Locale
 const shownOf = (categories: ChoiceCategory[], lines: BoardLine[]) => categories.filter((cat) => cat.is_active || lines.some((l) => l.category_code === cat.code))
 
 /** the state: the house (its «بدّل» opens the form), the total in figures and in words, how many categories, the action */
-export function BoardSummary({ lines, categories, totals, taxMode, locale, t, amenagement, house, form, formOpen = false, children }: Common & {
+export function BoardSummary({ lines, categories, totals, taxMode, locale, t, amenagement, house, form, formOpen = false, cart = false, action, children }: Common & {
   totals: BoardTotals
   taxMode: 'ht' | 'ttc'
   amenagement: boolean
@@ -45,6 +45,10 @@ export function BoardSummary({ lines, categories, totals, taxMode, locale, t, am
   /** the house's form, folded behind the house line (a draft only) */
   form?: ReactNode
   formOpen?: boolean
+  /** the finishes of one project (finishes per project, 08/12/2026): the total is the pieces alone */
+  cart?: boolean
+  /** beside the house line when there is no form: «بدّل المشروع» */
+  action?: ReactNode
   /** the send button (or the sent note) */
   children?: ReactNode
 }) {
@@ -68,15 +72,18 @@ export function BoardSummary({ lines, categories, totals, taxMode, locale, t, am
           {form}
         </details>
       ) : (
-        <div className="cx-ch-house">{row}</div>
+        <div className="cx-ch-house">
+          {row}
+          {action}
+        </div>
       )}
       <div className="cx-ch-total">
         <p>
-          <small>{amenagement ? t.works.grandTotalShop : c.grandTotal}</small>
+          <small>{cart ? t.v4espaces.cx.fin.total : amenagement ? t.works.grandTotalShop : c.grandTotal}</small>
           <b id="board-grand-total" className="num">
-            {formatMoney(totals.total, locale)}
+            {formatMoney(cart ? totals.choices : totals.total, locale)}
           </b>
-          <AmountWords amount={totals.total} locale={locale} />
+          <AmountWords amount={cart ? totals.choices : totals.total} locale={locale} />
           <span className="cx-ch-tax">{taxMode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}</span>
         </p>
         <span className="cx-ch-count" title={c.chosenOf}>

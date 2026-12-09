@@ -1,5 +1,7 @@
 import 'server-only'
 import { boardLineAmount, boardTotals, type BoardLine, type BoardSnapshot, type BoardTotals } from '@/lib/board'
+import { sumAmounts } from '@/lib/choices'
+import { sentChoicesOf, type RequestChoices } from '@/lib/finishes'
 import { getCatalogueWithCovers, getChoiceCategories } from '@/lib/choice-queries'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
@@ -146,10 +148,51 @@ export async function getBoardByToken(token: string): Promise<(Board & { owner: 
   return { ...board, owner: (data as unknown as { citizens: { full_name: string } | null }).citizens?.full_name ?? '' }
 }
 
-/** اللوحة التي جاء منها مطلب — للإدارة */
+/**
+ * اللوحة التي جاء منها مطلب — للإدارة. المبعوثة وحدها: سلّة يعمّر فيها الحريف لمطلب (التشطيبات لكلّ مشروع، 08/12/2026)
+ * تبقى عندو حتّى يبعثها.
+ */
 export async function getBoardByRequest(requestId: string): Promise<Board | null> {
-  const { data } = await sb().from('client_projects').select(PROJECT).eq('request_id', requestId).maybeSingle()
+  const { data } = await sb().from('client_projects').select(PROJECT).eq('request_id', requestId).eq('status', 'sent').maybeSingle()
   return data ? build(toProject(data as unknown as BoardProject)) : null
+}
+
+/** the finishes he sent for one of HIS requests (read-only), or null — by the session's file id and the request's */
+export async function getMySentBoardFor(citizenId: string, requestId: string): Promise<Board | null> {
+  const { data } = await sb().from('client_projects').select(PROJECT).eq('citizen_id', citizenId).eq('request_id', requestId).eq('status', 'sent').limit(1).maybeSingle()
+  return data ? build(toProject(data as unknown as BoardProject)) : null
+}
+
+/** the cart in one line: how many pieces, and what the ones still in the catalogue cost today */
+async function cartOf(projectId: string): Promise<{ pieces: number; amount: number }> {
+  const { data } = await sb().from('client_project_choices').select('article_id, quantity').eq('project_id', projectId)
+  const rows = (data ?? []) as { article_id: string; quantity: number }[]
+  if (rows.length === 0) return { pieces: 0, amount: 0 }
+  const { listed } = await getCatalogueWithCovers(rows.map((r) => r.article_id))
+  const price = new Map(listed.map((a) => [a.article_id, a.price]))
+  return { pieces: rows.length, amount: sumAmounts(rows.filter((r) => price.has(r.article_id)).map((r) => boardLineAmount(price.get(r.article_id) ?? 0, Number(r.quantity)))) }
+}
+
+/**
+ * Finishes per project (owner, 08/12/2026): each of his requests and its finishes — the set he sent (frozen) or the cart
+ * he fills for it now. Keyed by request id; by the session's file id only.
+ */
+export async function myRequestChoices(citizenId: string): Promise<Map<string, RequestChoices>> {
+  const { data } = await sb().from('client_projects').select('id, request_id, status, sent_snapshot').eq('citizen_id', citizenId).not('request_id', 'is', null)
+  const rows = (data ?? []) as { id: string; request_id: string; status: 'draft' | 'sent'; sent_snapshot: BoardSnapshot | null }[]
+  const out = new Map<string, RequestChoices>()
+  for (const r of rows) if (r.status === 'sent') out.set(r.request_id, sentChoicesOf(r.sent_snapshot))
+  const cart = rows.find((r) => r.status === 'draft' && !out.has(r.request_id))
+  if (cart) out.set(cart.request_id, { status: 'draft', ...(await cartOf(cart.id)) })
+  return out
+}
+
+/** the «اختياراتي» tab in one line: the cart he fills, else the last set he sent; null before any piece */
+export async function myCartLine(citizenId: string): Promise<{ pieces: number; amount: number } | null> {
+  const { data } = await sb().from('client_projects').select('id, status, sent_snapshot').eq('citizen_id', citizenId).order('status').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  if (!data) return null
+  const line = data.status === 'sent' ? sentChoicesOf(data.sent_snapshot as BoardSnapshot | null) : await cartOf(data.id as string)
+  return line.pieces > 0 ? { pieces: line.pieces, amount: line.amount } : null
 }
 
 /** ما اختاره الحريف من هذه القطع (للكاتالوج: «في مشروعك») */

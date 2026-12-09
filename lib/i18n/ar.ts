@@ -2484,6 +2484,7 @@ export const ar = {
     choice_removed: 'نُزع الاختيار.',
     project_saved: 'حُدّث مشروعك.',
     project_sent: 'بُعث مشروعك للَّبنة. الفريق يتّصل بك.',
+    choices_sent: 'وصلت اختياراتك للفريق، مع مطلبك.',
     estimate_from_choices: 'دخلت اختيارات الحريف للديفي.',
     choices_none_new: 'اختيارات الحريف الكلّ موجودة في الديفي من قبل.',
     created: 'تمّت الإضافة.',

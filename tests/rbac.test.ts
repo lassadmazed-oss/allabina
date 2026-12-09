@@ -442,6 +442,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       removeChoiceAction: 'requireCitizen(locale)',
       chooseArchitectAction: 'requireCitizen(locale)',
       sendBoardAction: 'requireCitizen(locale)',
+      // التشطيبات لكلّ مشروع (08/12/2026): سلّته تولّي سلّة مطلب من مطالبه
+      pickProjectAction: 'requireCitizen(locale)',
       // من الاختيارات إلى الديفي (المرحلة 4)
       boardToEstimateAction: "requireStaff(locale, 'estimates.prepare')",
       // «اعمل مشروع من المطلب» (26/11/2026): يفتح مشروعاً، ويلزمو زادة يعالج المطالب

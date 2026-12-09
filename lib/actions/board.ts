@@ -12,6 +12,7 @@ import { getCatalogueByIds } from '@/lib/choice-queries'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { cleanQuantity, defaultQuantity } from '@/lib/choices'
+import { cartHouseOf, finishesOpen } from '@/lib/finishes'
 import { isHousingType } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
@@ -202,6 +203,58 @@ export async function chooseArchitectAction(form: FormData): Promise<void> {
   redirect(`${withFlash(page, 'ok', 'project_saved')}#architecte`)
 }
 
+/**
+ * «لأيّا مشروع؟» (owner, 08/12/2026, finishes per project): his cart becomes the cart of one of HIS requests.
+ * The request is read by its id AND the session's file id. A request with sent finishes opens them, read-only (one set
+ * per request). A cart that already holds pieces moves only once he says yes (`confirm`): the page asks first.
+ */
+export async function pickProjectAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireCitizen(locale)
+  const page = `/${locale}/citoyen/projet`
+  const requestId = str(form, 'request_id')
+  if (!isUuid(requestId)) redirect(withFlash(page, 'err', 'not_found'))
+  const { data: req } = await sb()
+    .from('housing_requests')
+    .select('id, status, housing_type, work_kind, space_kind, desired_area_m2, floors')
+    .eq('id', requestId)
+    .eq('citizen_id', session.citizenId)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!req || !finishesOpen(req)) redirect(withFlash(page, 'err', 'not_found'))
+  const here = `${page}?demande=${requestId}`
+
+  const { data: sent } = await sb().from('client_projects').select('id').eq('citizen_id', session.citizenId).eq('request_id', requestId).eq('status', 'sent').limit(1).maybeSingle()
+  if (sent) redirect(here)
+  const draft = await getMyDraft(session.citizenId)
+  if (draft?.request_id === requestId) redirect(page)
+  if (draft && str(form, 'confirm') !== '1') {
+    const { count } = await sb().from('client_project_choices').select('article_id', { count: 'exact', head: true }).eq('project_id', draft.id)
+    if ((count ?? 0) > 0) redirect(here)
+  }
+
+  const cart = draft ?? (await ensureDraft(session.citizenId))
+  if (!cart) redirect(withFlash(page, 'err', 'generic'))
+  const house = cartHouseOf(req, cart)
+  const { error } = await sb()
+    .from('client_projects')
+    .update({ ...house, request_id: requestId })
+    .eq('id', cart.id)
+    .eq('citizen_id', session.citizenId)
+    .eq('status', 'draft')
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  // the pieces were counted on the other house: worked out again on this one (a quantity he typed included)
+  if (house.area_m2 !== undefined && house.area_m2 !== cart.area_m2) {
+    const { data: rows } = await sb().from('client_project_choices').select('article_id').eq('project_id', cart.id)
+    const ids = ((rows ?? []) as { article_id: string }[]).map((r) => r.article_id)
+    for (const article of await getCatalogueByIds(ids)) {
+      await sb().from('client_project_choices').update({ quantity: defaultQuantity(article, house.area_m2) }).eq('project_id', cart.id).eq('article_id', article.article_id)
+    }
+  }
+  revalidatePath(page)
+  redirect(page)
+}
+
 /** الحريف يطلب لقاء مع المعماري المختار مباشرة من ملفّ مطلبه */
 export async function requestArchitectMeetingAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -271,6 +324,29 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   }
   // الديفي يُبنى على دار صاحبها، لا على مساحة مقترحة
   if (!board.project.details_confirmed) redirect(withFlash(page, 'err', 'details_required'))
+
+  // «ابعث اختياراتي» (owner, 08/12/2026): a cart filled for one of his requests goes to THAT request — no new request
+  const tied = board.project.request_id
+  if (tied) {
+    const { data: req } = await sb().from('housing_requests').select('id, status, work_kind').eq('id', tied).eq('citizen_id', session.citizenId).is('deleted_at', null).maybeSingle()
+    if (!req || !finishesOpen(req)) redirect(withFlash(page, 'err', 'not_found'))
+    if (!board.lines.some((l) => l.available)) redirect(withFlash(page, 'err', 'project_empty'))
+    // one set per request: what was sent stays as it was sent
+    const { count } = await sb().from('client_projects').select('id', { count: 'exact', head: true }).eq('request_id', tied).eq('status', 'sent')
+    if (count) redirect(withFlash(page, 'err', 'project_sent_already'))
+    const snapshot = boardSnapshot(board)
+    const { error: tiedError } = await sb()
+      .from('client_projects')
+      .update({ status: 'sent', sent_at: new Date().toISOString(), sent_snapshot: snapshot })
+      .eq('id', board.project.id)
+      .eq('citizen_id', session.citizenId)
+      .eq('status', 'draft')
+      .eq('request_id', tied)
+    if (tiedError) redirect(withFlash(page, 'err', 'generic'))
+    await audit(session, 'board.send', 'client_project', board.project.id, { after: { request: tied, total: board.totals.choices, choices: snapshot.lines.length } })
+    revalidatePath(page)
+    redirect(withFlash(`/${locale}/citoyen/demandes/${tied}`, 'ok', 'choices_sent'))
+  }
 
   // الدار: أجوبته من شاشة «ابعثلنا» — والخطأ يرجع إليها
   const sendPage = `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`

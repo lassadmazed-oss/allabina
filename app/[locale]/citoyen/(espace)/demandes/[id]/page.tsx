@@ -4,9 +4,14 @@ import AmountWords from '@/components/AmountWords'
 import { notFound } from 'next/navigation'
 import { ClientOfferPill } from '@/components/status'
 import { Flash } from '@/components/ui'
+import ProjectPicker from '@/components/client/ProjectPicker'
 import { Ai, type AiName } from '@/components/espaces/Ai'
 import { StepLine } from '@/components/espaces/client/ProjectsHome'
+import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { uploadMyDocumentAction } from '@/lib/actions/citizen-portal'
+import { myRequestChoices } from '@/lib/board-queries'
+import { getFinishRequests } from '@/lib/client-space'
+import { finishesOpen } from '@/lib/finishes'
 import { requireCitizen } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
 import { getOffersByRequest } from '@/lib/client-offer-queries'
@@ -16,7 +21,7 @@ import { getConstructionMethods } from '@/lib/construction-queries'
 import LargeFileInput from '@/components/LargeFileInput'
 import { acceptOf, fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
-import { requestArchitectMeetingAction } from '@/lib/actions/board'
+import { pickProjectAction, requestArchitectMeetingAction } from '@/lib/actions/board'
 import { partnerSlug } from '@/lib/partners'
 import { isUuid, todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -92,7 +97,7 @@ export default async function MyRequestPage({
   if (!request) notFound()
 
   // المطلب مطلبُه (فُحص أعلاه): الباقي، وعروض الأشغال معاه، في رحلة وحدة (السرعة، 25/11/2026)
-  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers, siteSummary, { count: askedCount }] = await Promise.all([
+  const [{ data: historyData }, { data: documentData }, governorates, levels, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers, siteSummary, { count: askedCount }, choicesBy, finishReqs] = await Promise.all([
     sb().from('application_history').select('id, kind, from_status, to_status, note, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }),
     getGovernorates(),
@@ -103,13 +108,16 @@ export default async function MyRequestPage({
     // «وصلنا مطلبك» (23/11/2026): ملخّصه الكامل — الطريقة، المعماري اللي اختارو، واختياراته إن بعث من «مشروعي»
     getConstructionMethods(false),
     request.architect_id ? sb().from('suppliers').select('ref, company_name').eq('id', request.architect_id).maybeSingle() : Promise.resolve({ data: null }),
-    sb().from('client_projects').select('sent_snapshot').eq('request_id', id).eq('citizen_id', session.citizenId).maybeSingle(),
+    sb().from('client_projects').select('sent_snapshot').eq('request_id', id).eq('citizen_id', session.citizenId).eq('status', 'sent').maybeSingle(),
     // عرض الأشغال (21/11/2026): المطلب مطلبُه، فعروضه عروضُه — الأحدث أوّلاً
     getOffersByRequest(id),
     // «حضيرتك» (29/11/2026): المطلب مربوط بمشروع → كم تقرير صادقت عليه الإدارة
     request.project_id ? clientSiteSummary(request.project_id as string) : Promise.resolve(null),
     // «وثائقي» (08/12/2026): the papers the team still waits for on this request
     sb().from('document_asks').select('id', { count: 'exact', head: true }).eq('request_id', id).in('status', ['open', 'refused']),
+    // finishes per project (owner 08/12/2026): this request's finishes, and his other projects for «لأيّا مشروع؟»
+    myRequestChoices(session.citizenId),
+    getFinishRequests(session.citizenId),
   ])
   const history = citizenVisibleHistory((historyData ?? []) as HistoryRow[])
   const documents = (documentData ?? []) as Doc[]
@@ -133,6 +141,20 @@ export default async function MyRequestPage({
   const canUpload = citizenCanUpload(status)
   const missing = canUpload ? Math.max(askedCount ?? 0, status === 'missing_documents' ? 1 : 0) : 0
   const docsPage = `/${locale}/citoyen/documents#req-${request.ref}`
+  // finishes per project: right after sending, one question; then one row with this request's finishes
+  const fin = x.fin
+  const finishable = finishesOpen(request)
+  const finishes = finishable ? (choicesBy.get(id) ?? null) : null
+  const askFinishes = finishable && !finishes && sp.ok === 'request_deposited'
+  const pickHere = (label: string, className: string, buttonId: string) => (
+    <form action={pickProjectAction} className="cx-rq-pick">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="request_id" value={id} />
+      <button type="submit" className={className} id={buttonId}>
+        {label}
+      </button>
+    </form>
+  )
 
   // ما كُتب ليُبلَّغ إليه: القرار، أو الوثائق الناقصة
   const teamNote = request.decision_note ?? (status === 'missing_documents' ? (history.find((h) => h.to_status === 'missing_documents')?.note ?? null) : null)
@@ -330,6 +352,35 @@ export default async function MyRequestPage({
             </div>
           )}
 
+          {askFinishes && (
+            <section id="rq-finishes-ask" className="cx-box cx-rq-fin">
+              <Ai name="sofa" size={36} />
+              <p>
+                <b>{fin.askTitle}</b>
+                <span>{fin.askBody}</span>
+              </p>
+              <div className="cx-rq-fin-acts">
+                {/* more than one project: «لأيّا مشروع؟» first, in the page's sheet */}
+                {finishReqs.length > 1 ? (
+                  <SheetOpen target="cx-pick" className="es-btn es-btn-yellow es-btn-sm" id="rq-finishes-yes">
+                    {fin.yes}
+                  </SheetOpen>
+                ) : (
+                  pickHere(fin.yes, 'es-btn es-btn-yellow es-btn-sm', 'rq-finishes-yes')
+                )}
+                <Link href={`/${locale}/citoyen/demandes/${id}`} className="es-btn es-btn-line es-btn-sm" id="rq-finishes-no">
+                  {fin.notNow}
+                </Link>
+              </div>
+            </section>
+          )}
+          {askFinishes && finishReqs.length > 1 && (
+            <Sheet id="cx-pick" title={fin.which} closeLabel={t.v4espaces.frame.close}>
+              <p className="cx-pp-note">{fin.whichBody}</p>
+              <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={id} />
+            </Sheet>
+          )}
+
           {/* where it stands, what happens now, what the team wrote, and the one thing to do */}
           <section className="cx-box cx-rq-now" id="rq-now" aria-label={t.space.steps}>
             <StepLine at={current + 1} names={steps} label={t.space.steps} stopped={status === 'refused'} />
@@ -465,11 +516,41 @@ export default async function MyRequestPage({
               </Link>
             </section>
           )}
+
+          {finishable && !askFinishes && (
+            <section id="rq-finishes" className="cx-box cx-rq-row" aria-label={x.pages.choices}>
+              <Ai name="sofa" size={34} />
+              <p>
+                <b>{x.pages.choices}</b>
+                {finishes && finishes.pieces > 0 ? (
+                  <>
+                    <small>
+                      {fill(fin.line, { n: formatNumber(finishes.pieces), total: formatMoney(finishes.amount, locale) })} · {finishes.status === 'sent' ? fin.sent : fin.cart}
+                    </small>
+                    <AmountWords amount={finishes.amount} locale={locale} className="cx-words" />
+                  </>
+                ) : (
+                  <small>{x.hints.noChoices}</small>
+                )}
+              </p>
+              {finishes ? (
+                <Link
+                  id="rq-finishes-go"
+                  href={finishes.status === 'sent' ? `/${locale}/citoyen/projet?demande=${id}` : `/${locale}/citoyen/projet`}
+                  className="es-btn es-btn-ink es-btn-sm"
+                >
+                  {finishes.status === 'sent' ? x.docs.see : fin.pick}
+                </Link>
+              ) : (
+                pickHere(fin.pick, 'es-btn es-btn-ink es-btn-sm', 'rq-finishes-go')
+              )}
+            </section>
+          )}
         </div>
 
         <div className="cx-rq-side">
-          {/* «وصلنا مطلبك»: the full summary, open while the request is new */}
-          {fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, open: fresh, children: details })}
+          {/* «وصلنا مطلبك»: the full summary, open while the request is new (folded while the finishes question shows: one screen) */}
+          {fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, open: fresh && !askFinishes, children: details })}
 
           {fold({
             id: 'documents',

@@ -76,7 +76,8 @@ describe('«ابعث مطلبك توّا» from the estimate takes the board pic
   it('the board is frozen with the same snapshot as «ابعث مشروعي», and only a draft is touched', () => {
     expect(src('lib/actions/board.ts')).toContain('const snapshot = boardSnapshot(board)')
     const body = draft.slice(draft.indexOf('export async function sendDraftWithRequest'))
-    expect(body).toContain("if (!draft || draft.work_kind === 'amenagement') return null")
+    // a cart tied to one of his requests stays with it (finishes per project, 08/12/2026)
+    expect(body).toContain("if (!draft || draft.work_kind === 'amenagement' || draft.request_id) return null")
     expect(body).toContain('if (ids.length === 0) return null')
     expect(body).toContain("status: 'sent', sent_at: new Date().toISOString(), request_id: requestId, sent_snapshot: snapshot")
     expect(body.match(/\.eq\('status', 'draft'\)/g)?.length).toBe(2)

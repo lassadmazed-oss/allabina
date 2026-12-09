@@ -2,6 +2,7 @@ import ProjectsHome from '@/components/espaces/client/ProjectsHome'
 import { getProjectCards } from '@/components/espaces/client/projects'
 import { Flash } from '@/components/espaces/kit'
 import { requireCitizen } from '@/lib/auth'
+import { myRequestChoices } from '@/lib/board-queries'
 import { clientChoicesCount } from '@/lib/client-space'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMyNotifications } from '@/lib/notification-queries'
@@ -28,12 +29,13 @@ export default async function CitizenHome({ params, searchParams }: { params: Pr
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
 
-  const [{ data: me }, cards, picks, news, governorates] = await Promise.all([
+  const [{ data: me }, cards, picks, news, governorates, choices] = await Promise.all([
     sb().from('citizens').select('email').eq('id', session.citizenId).maybeSingle(),
     getProjectCards(session.citizenId),
     clientChoicesCount(session.citizenId),
     getMyNotifications(session.userId, t, locale, 'client', 20),
     getGovernorates(),
+    myRequestChoices(session.citizenId),
   ])
 
   return (
@@ -43,6 +45,7 @@ export default async function CitizenHome({ params, searchParams }: { params: Pr
       base={base}
       cards={cards}
       picks={picks}
+      choices={choices}
       governorates={governorates}
       news={news}
       newsOpen={!!sp.nouvelles}

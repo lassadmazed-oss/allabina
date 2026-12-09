@@ -83,7 +83,8 @@ export default async function NewRequestPage({
   // ── «ابعثلنا» للدار: من «مشروعي» (لوحته قيد التحضير، بداره المؤكَّدة) أو من التقدير مباشرة
   const plain = kind === 'construction' && !simulationId && !offerId && !modelId
   const board = plain && sp.projet === '1' ? await getMyBoard(session.citizenId) : null
-  const draft = board && board.project.status === 'draft' && board.project.details_confirmed && board.project.work_kind === 'construction' ? board : null
+  // a cart he fills for one of his requests (finishes per project, 08/12/2026) never opens a new request
+  const draft = board && board.project.status === 'draft' && board.project.details_confirmed && board.project.work_kind === 'construction' && !board.project.request_id ? board : null
   // التقدير يُعاد حسابه هنا من إعدادات اليوم: لوحته بالمرحلة اللي اختارها، أو مدخلات المحاكي كما وصلت في العنوان
   const boardStage = draft ? publicStage(draft.project.completion_stage) : ''
   const run = draft

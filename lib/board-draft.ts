@@ -103,7 +103,8 @@ export type EstimateHouse = {
  */
 export async function sendDraftWithRequest(citizenId: string, requestId: string, house: EstimateHouse): Promise<{ projectId: string; lines: number } | null> {
   const draft = await getMyDraft(citizenId)
-  if (!draft || draft.work_kind === 'amenagement') return null
+  // a cart he fills for one of his requests (finishes per project, 08/12/2026) stays with that request
+  if (!draft || draft.work_kind === 'amenagement' || draft.request_id) return null
   const { data: rows } = await sb().from('client_project_choices').select('article_id').eq('project_id', draft.id)
   const ids = ((rows ?? []) as { article_id: string }[]).map((r) => r.article_id)
   if (ids.length === 0) return null

@@ -4,7 +4,9 @@ import Icon from '@/components/Icon'
 import { NewsSheet } from '@/components/espaces/HomeParts'
 import { houseImage, phoneLinks } from '@/components/espaces/homes'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
+import { pickProjectAction } from '@/lib/actions/board'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
+import { finishesOpen, type RequestChoices } from '@/lib/finishes'
 import { formatDate, formatMoney, formatNumber } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
@@ -68,6 +70,8 @@ export type ProjectsHomeProps = {
   cards: ProjectCard[]
   /** pieces on the board not sent yet (the empty state offers to send them) */
   picks: number
+  /** finishes per project (owner 08/12/2026): each request's finishes, sent or in the cart */
+  choices: ReadonlyMap<string, RequestChoices>
   governorates: readonly Gov[]
   news: NotificationLine[]
   newsOpen: boolean
@@ -171,6 +175,7 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
                   </span>
                 </span>
               </SheetOpen>
+              {finishesOpen(c) && <FinishesEntry locale={locale} t={t} base={base} card={c} set={p.choices.get(c.id) ?? null} />}
             </li>
           ))}
         </ul>
@@ -189,6 +194,43 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
       ))}
       {p.newsOpen && <NewsSheet locale={locale} t={t} news={p.news} page={base} space="client" />}
     </div>
+  )
+}
+
+/**
+ * Under each card, its finishes (owner 08/12/2026, finishes per project): «اختار التشطيبات» ties the cart to this
+ * request; once started or sent, «N قطعة · X د.ت» opens them. A sibling of the card's button (no link inside a button).
+ */
+function FinishesEntry({ locale, t, base, card: c, set }: { locale: Locale; t: Dict; base: string; card: ProjectCard; set: RequestChoices | null }) {
+  const fin = t.v4espaces.cx.fin
+  const label = (
+    <>
+      <Ai name="sofa" size={22} />
+      {set && set.pieces > 0 ? (
+        <span>
+          {fill(fin.line, { n: formatNumber(set.pieces), total: formatMoney(set.amount, locale) })}
+          <small>{set.status === 'sent' ? fin.sent : fin.cart}</small>
+        </span>
+      ) : (
+        <span>{fin.pick}</span>
+      )}
+    </>
+  )
+  if (set) {
+    return (
+      <Link href={set.status === 'sent' ? `${base}/projet?demande=${c.id}` : `${base}/projet`} className="cx-card-fin" id={`cx-fin-${c.ref}`}>
+        {label}
+      </Link>
+    )
+  }
+  return (
+    <form action={pickProjectAction} className="cx-card-finform">
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" name="request_id" value={c.id} />
+      <button type="submit" className="cx-card-fin" id={`cx-fin-${c.ref}`}>
+        {label}
+      </button>
+    </form>
   )
 }
 

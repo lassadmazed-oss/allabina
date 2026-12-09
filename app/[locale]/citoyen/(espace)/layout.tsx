@@ -2,8 +2,9 @@ import ClientFrame, { type HubPage } from '@/components/espaces/client/ClientFra
 import { missingDocuments, totalOf } from '@/components/espaces/client/documents'
 import { requireCitizen, spaceLinks, spacesOf } from '@/lib/auth'
 import { displayPhone, isOpenRequest } from '@/lib/citizens'
-import { clientChoicesCount, getClientRequests } from '@/lib/client-space'
-import { formatNumber } from '@/lib/format'
+import { myCartLine } from '@/lib/board-queries'
+import { getClientRequests } from '@/lib/client-space'
+import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
@@ -15,8 +16,8 @@ import { sb } from '@/lib/supabase'
  * no door bar any more: a side bar on a computer, a bottom bar on a phone (owner, 08/12/2026), with the pages:
  *  - «مشروعي»: the home; the quote and the contract, every request and its offer, the site photos live under it (`also`)
  *  - «وثائقي»: what the team asks me to send, with the red count of what is missing (components/espaces/client/documents.ts)
- *  - «اختياراتي»: the board of picks
- *  - «الإعدادات»: the account (agent 3's page); «اقتراحي وتجربتي» lives under it. On a phone it is in «حسابي» (`menu`)
+ *  - «اختياراتي»: the finishes of each project (its cart, or the set sent with it); the hint says «N قطعة · X د.ت»
+ *  - «الإعدادات»: the account (agent 3's page). On a phone it is in «حسابي» (`menu`)
  * plus the other spaces of the account, the language, the public site and «اخرج». Every old address is kept: nothing
  * is deleted, each page sits under one page of the hub. The partner space keeps SpaceFrame.
  */
@@ -34,11 +35,11 @@ export default async function CitizenLayout({
   const x = t.v4espaces.cx
 
   // إشعارات الحريف برك (04/12/2026، صاحب المشروع: «الجرس كلّ فضاء وحدو»)، وعلى باب الشركة والإدارة اللي ما تقراش فيهم
-  const [bell, elsewhere, requests, picks, { data: me }, missing] = await Promise.all([
+  const [bell, elsewhere, requests, cart, { data: me }, missing] = await Promise.all([
     getBell(session.userId, t, locale, 'client'),
     getUnreadElsewhere(session.userId, 'client', spacesOf(session)),
     getClientRequests(session.citizenId),
-    clientChoicesCount(session.citizenId),
+    myCartLine(session.citizenId),
     sb().from('citizens').select('phone').eq('id', session.citizenId).maybeSingle(),
     missingDocuments(session.citizenId).then(totalOf),
   ])
@@ -62,7 +63,7 @@ export default async function CitizenLayout({
       ai: 'upload',
       count: { value: missing, hot: true, label: fill(x.hints.documents, { n: formatNumber(missing) }) },
     },
-    { href: `${base}/projet`, label: x.pages.choices, short: x.tabs.choices, hint: picks ? fill(x.hints.choices, { n: formatNumber(picks) }) : x.hints.noChoices, ai: 'sofa' },
+    { href: `${base}/projet`, label: x.pages.choices, short: x.tabs.choices, hint: cart ? fill(x.hints.choices, { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) }) : x.hints.noChoices, ai: 'sofa' },
     { href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', menu: true },
   ]
 

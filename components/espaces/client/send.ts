@@ -29,7 +29,8 @@ const NONE: SendPicks = { lines: [], total: 0, left: 0 }
  * again on the house's area, as sendDraftWithRequest does when the client sends from the estimate.
  */
 export function picksToSend(board: Board | null, area: number | null): SendPicks {
-  if (!board || board.project.status !== 'draft' || board.project.work_kind === 'amenagement') return NONE
+  // a cart tied to one of his requests stays with it (finishes per project, 08/12/2026)
+  if (!board || board.project.status !== 'draft' || board.project.work_kind === 'amenagement' || board.project.request_id) return NONE
   const resize = !board.project.details_confirmed && area !== null && area > 0
   const lines = board.lines
     .filter((l) => l.available)

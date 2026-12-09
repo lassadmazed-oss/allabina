@@ -655,3 +655,70 @@ a.cx-ch-pick:hover { border-style: solid; border-color: var(--ink); background: 
 .cx-vo-st { padding: 1px 8px; border-radius: 999px; background: var(--paper-2); font-size: .72rem; font-weight: 600; }
 .cx-vo-st.is-published { background: #E6F4EA; }
 .cx-vo-st.is-montage { background: var(--yellow-soft); }
+
+/* ---------- finishes per project (owner 08/12/2026): «لأيّا مشروع؟», the cart of one project, the entries ---------- */
+.cx-pp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 1024px) { .cx-pp-box .cx-pp { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cx-pp > li, .cx-pp form { display: grid; min-width: 0; margin: 0; }
+.cx-pp-row {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 8px 10px;
+  border-radius: 16px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer;
+  transition: border-color .2s;
+}
+.cx-pp-row:hover, .cx-pp-row:focus-visible { border-color: var(--ink); }
+.cx-pp-row.is-on { border-color: var(--yellow); background: var(--yellow-soft); }
+.cx-pp-img { display: block; width: 48px; height: 48px; overflow: hidden; border-radius: 12px; background: var(--paper-2); }
+.cx-pp-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cx-pp-txt { display: grid; gap: 1px; min-width: 0; }
+.cx-pp-txt b { overflow: hidden; font-family: var(--head); font-size: .9rem; font-weight: 600; line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; }
+.cx-pp-txt small { overflow: hidden; font-size: .76rem; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+.cx-pp-end { display: grid; justify-items: end; gap: 3px; min-width: 0; }
+.cx-pp-end small { font-family: var(--head); font-size: .74rem; font-weight: 600; white-space: nowrap; }
+.cx-pp-set { color: var(--muted); }
+.cx-pp-set.is-sent { color: var(--ok); }
+.cx-pp-go { color: var(--ink); text-decoration: underline 2px var(--yellow); text-underline-offset: 3px; }
+.cx-pp-box { gap: 12px; }
+.cx-pp-head { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; }
+.cx-pp-head p { display: grid; gap: 1px; margin: 0; }
+.cx-pp-head b { font-family: var(--head); font-size: 1rem; }
+.cx-pp-head small, .cx-pp-note { margin: 0 0 10px; font-size: .82rem; color: var(--muted); }
+.cx-pp-head small { margin: 0; }
+/* a phone: the state and the finishes go under the name */
+@media (max-width: 560px) {
+  .cx-pp-row { grid-template-columns: 44px minmax(0, 1fr); }
+  .cx-pp-img { width: 44px; height: 44px; }
+  .cx-pp-end { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
+}
+
+/* the cart's house line holds «بدّل المشروع» */
+.cx-ch-house:has(> .cx-ch-go) { grid-template-columns: 30px minmax(0, 1fr) auto; }
+button.cx-ch-go { padding: 6px 0; border: 0; background: none; cursor: pointer; }
+.cx-ch-house #cx-project-line { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* «اختار التشطيبات لـ DEM-…»: the cart moves only once he says yes */
+.cx-ch-move { max-width: 640px; }
+.cx-ch-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cx-ch-acts form { margin: 0; }
+
+/* the request page: right after sending, one question; then one row with the request's finishes */
+.cx-rq-fin { grid-template-columns: 36px minmax(0, 1fr); align-items: center; border-color: var(--yellow); }
+.cx-rq-fin p { display: grid; gap: 2px; margin: 0; }
+.cx-rq-fin b { font-family: var(--head); font-size: .95rem; }
+.cx-rq-fin span { font-size: .84rem; line-height: 1.5; color: var(--muted); }
+.cx-rq-fin-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.cx-rq-fin-acts form, .cx-rq-pick { margin: 0; }
+@media (max-width: 560px) {
+  .cx-rq .cx-rq-row > .cx-rq-pick { grid-column: 1 / -1; }
+  .cx-rq .cx-rq-row > .cx-rq-pick .es-btn { width: 100%; }
+}
+
+/* the home: under each card, its finishes */
+.cx-cards > li { gap: 6px; }
+.cx-card-finform { display: grid; margin: 0; }
+.cx-card-fin {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 40px; padding: 4px 12px; border-radius: 14px;
+  border: 1.5px dashed var(--line); background: var(--paper); color: var(--ink); font-family: var(--head); font-size: .82rem; font-weight: 600;
+  text-align: start; text-decoration: none; cursor: pointer;
+}
+.cx-card-fin:hover, .cx-card-fin:focus-visible { border-color: var(--ink); border-style: solid; }
+.cx-card-fin span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.cx-card-fin small { font-size: .74rem; color: var(--muted); }

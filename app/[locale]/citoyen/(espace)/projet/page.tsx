@@ -1,20 +1,23 @@
 import Link from 'next/link'
 import { BoardHow, BoardSummary, BoardTiles } from '@/components/client/ChoicesBoard'
+import ProjectPicker, { ProjectLine, placeOf } from '@/components/client/ProjectPicker'
 import { Ai } from '@/components/espaces/Ai'
-import JourneySteps from '@/components/JourneySteps'
+import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import SubmitOnce from '@/components/SubmitOnce'
 import { Flash } from '@/components/ui'
-import { chooseArchitectAction, saveBoardAction, sendBoardAction } from '@/lib/actions/board'
+import { chooseArchitectAction, pickProjectAction, saveBoardAction, sendBoardAction } from '@/lib/actions/board'
 import { requireCitizen } from '@/lib/auth'
-import { getMyBoard } from '@/lib/board-queries'
+import { getMyBoard, getMySentBoardFor, myRequestChoices } from '@/lib/board-queries'
 import { HOUSING_TYPES } from '@/lib/citizens'
+import { getFinishRequests, type FinishRequest } from '@/lib/client-space'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
-import { formatPercentDrop, formatQuantity } from '@/lib/format'
+import { formatDate, formatNumber, formatPercentDrop, formatQuantity } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { journeySteps, simulatorQuery } from '@/lib/journey'
+import { fill } from '@/lib/lbina-text'
 import { readCarried } from '@/lib/journey-carry'
+import { getGovernorates } from '@/lib/queries'
 import { getDirectory } from '@/lib/partner-queries'
 import { partnerSlug } from '@/lib/partners'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX } from '@/lib/simulator'
@@ -35,13 +38,18 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * Compact (owner 08/12/2026: «more compact, takes less space, better organised»): one box with the house, the total
  * and the one action; the categories as small tiles; the architect, the share link and how the total adds up folded.
  * «معطياتي» left this page: they live in «الإعدادات» (/profil).
+ *
+ * Finishes per project (owner 08/12/2026): with requests, the page is the finishes of ONE of them — «لأيّا مشروع؟»
+ * first (ProjectPicker), then that project's cart, its line («DEM-00002 · فيلا · المنستير») in place of the five
+ * steps, and «ابعث اختياراتي» (sendBoardAction freezes it on that request). `?demande=` opens one: its sent set,
+ * read-only, or the question before the cart moves to it. A client with no request keeps the board as it was.
  */
 export default async function MyProjectPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; modele?: string; nature?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; modele?: string; nature?: string; demande?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -51,7 +59,7 @@ export default async function MyProjectPage({
   const session = await requireCitizen(locale)
 
   // السرعة (25/11/2026): اللوحة والنموذج والمعماريين والطرق مع بعضهم، موش وحدة ورا وحدة
-  const [board, { data: modelRow }, everyArchitect, methods, carriedCookie, hasBanks] = await Promise.all([
+  const [board, { data: modelRow }, everyArchitect, methods, carriedCookie, hasBanks, finishReqs, choicesBy, governorates] = await Promise.all([
     getMyBoard(session.citizenId),
     // انطلاقٌ من نموذج: معطياته تُقترح في النموذج (والحريف يؤكّدها)
     sp.modele && isUuid(sp.modele)
@@ -62,7 +70,28 @@ export default async function MyProjectPage({
     readCarried(),
     // فضاء الحريف يقرا من القاعدة مباشرة، موش من حافظة الواجهة (tests/vitesse.test.ts)
     getDirectory({ trade: 'banque' }).then((banks) => banks.length > 0),
+    getFinishRequests(session.citizenId),
+    myRequestChoices(session.citizenId),
+    getGovernorates(),
   ])
+  const fin = x.fin
+  // finishes per project: the request the cart is for, the one asked by the address (his own, open), and what to show
+  const tiedId = board?.project.status === 'draft' ? board.project.request_id : null
+  const tied = tiedId ? (finishReqs.find((r) => r.id === tiedId) ?? null) : null
+  const asked = sp.demande && isUuid(sp.demande) ? (finishReqs.find((r) => r.id === sp.demande) ?? null) : null
+  const sentFor = asked && choicesBy.get(asked.id)?.status === 'sent' ? await getMySentBoardFor(session.citizenId, asked.id) : null
+  const mode: 'sent' | 'confirm' | 'cart' | 'pick' | 'board' = sentFor
+    ? 'sent'
+    : asked && asked.id !== tiedId
+      ? 'confirm'
+      : tied
+        ? 'cart'
+        : finishReqs.length > 0 && !sp.modele
+          ? 'pick'
+          : 'board'
+  const project = mode === 'sent' ? asked : mode === 'cart' ? tied : null
+  const placeLine = (r: FinishRequest) => <ProjectLine r={r} place={placeOf(r, governorates, locale)} t={t} />
+
   const draft = board?.project.status === 'draft'
   const sent = board?.project.status === 'sent'
   const model = sent ? null : modelRow
@@ -84,9 +113,6 @@ export default async function MyProjectPage({
   const shop = nature === 'amenagement'
   const spaceFrom = board?.project.space_kind ?? carried?.space_kind ?? ''
   const space = isSpaceKind(spaceFrom) ? spaceFrom : SPACE_KINDS[0]
-  // آخر خطوة في «ابدأ مشروعك»: الشريط نفسه، وما سبق يُرجع إليه بضغطة
-  const simulator = board && draft && board.project.details_confirmed ? `/${locale}/simulateur?${simulatorQuery(board.project)}` : null
-
   const settingsForm = (submit: string) => (
     <form action={saveBoardAction} className="es-form cx-ch-form">
       <input type="hidden" name="locale" value={locale} />
@@ -177,32 +203,160 @@ export default async function MyProjectPage({
     </form>
   )
 
+  /** the cart of one project, or the set sent with it (read-only) */
+  const projectView = (view: NonNullable<typeof board>, r: FinishRequest, editable: boolean) => {
+    const has = view.lines.some((l) => l.available)
+    const shopView = view.project.work_kind === 'amenagement'
+    return (
+      <div className="cx-ch-grid is-cart" data-request={r.ref}>
+        <BoardSummary
+          lines={view.lines}
+          categories={view.categories}
+          totals={view.totals}
+          taxMode={view.tax_mode}
+          locale={locale}
+          t={t}
+          amenagement={shopView}
+          cart
+          house={
+            <>
+              <b id="cx-project-line">{placeLine(r)}</b>
+              <small>
+                <span className="num">{formatQuantity(view.project.area_m2)}</span> {t.projects.squareMeters}
+                {!shopView && ` · ${floorLabel(view.project.floors)}`}
+              </small>
+            </>
+          }
+          action={
+            finishReqs.length > 1 ? (
+              <SheetOpen target="cx-pick" className="cx-ch-go" id="cx-pick-open">
+                {fin.change}
+              </SheetOpen>
+            ) : null
+          }
+          form={editable && !view.project.details_confirmed ? settingsForm(c.update) : undefined}
+          formOpen
+        >
+          {!editable ? (
+            <p className="cx-rq-do cx-ch-sent" id="cx-sent">
+              <span>{fill(fin.sentOn, { date: formatDate((view.project.sent_at ?? '').slice(0, 10)) })}</span>
+              <Link href={`/${locale}/citoyen/demandes/${r.id}`} className="es-btn es-btn-sm es-btn-ink">
+                {c.seeRequest}
+              </Link>
+            </p>
+          ) : view.project.details_confirmed ? (
+            <form action={sendBoardAction} className="cx-ch-sendform">
+              <input type="hidden" name="locale" value={locale} />
+              <SubmitOnce id="board-send" disabled={!has} className="es-btn es-btn-yellow cx-ch-send" pendingLabel={t.common.sending}>
+                {fin.send}
+              </SubmitOnce>
+              {!has && (
+                <p id="board-send-empty" className="cx-ch-hint">
+                  {fin.empty}
+                </p>
+              )}
+            </form>
+          ) : (
+            <p className="cx-ch-hint">{t.err.details_required}</p>
+          )}
+        </BoardSummary>
+        <BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} />
+        <div className="cx-rq-side cx-ch-side">
+          <details id="board-share" className="cx-fold">
+            <summary>
+              <Ai name="mail" size={28} />
+              <b>{c.share}</b>
+            </summary>
+            <div className="cx-fold-in">
+              <p className="cx-ch-note">{c.shareHint}</p>
+              <p className="cx-ch-link" dir="ltr">
+                {`/${locale}/projet/${view.project.share_token}`}
+              </p>
+              <Link href={`/${locale}/projet/${view.project.share_token}`} className="es-btn es-btn-sm es-btn-line cx-ch-open">
+                {c.share}
+              </Link>
+            </div>
+          </details>
+          {hasBanks && (
+            <Link href={`/${locale}/financement`} className="cx-box cx-ch-bank">
+              <Ai name="wallet" size={28} />
+              <b>{t.bank.boardCta}</b>
+            </Link>
+          )}
+        </div>
+      </div>
+    )
+  }
+  const pieces = draft && board ? board.lines.length : 0
+
   return (
     <div className="cx-rq cx-ch">
-      {/* on a phone with a board, «اختر» in each tile and the steps' «التشطيبات» already open the catalogue */}
-      <header className={`cx-head cx-head--row cx-rq-head cx-ch-head${board && draft ? ' is-board' : ''}`}>
+      {/* on a phone with a board, «اختر» in each tile already opens the catalogue */}
+      <header className={`cx-head cx-head--row cx-rq-head cx-ch-head${mode === 'cart' || (mode === 'board' && board && draft) ? ' is-board' : ''}`}>
         <h1>{x.pages.choices}</h1>
         <Link href={`/${locale}/choix`} className="es-btn es-btn-sm es-btn-yellow cx-new">
           {c.title}
         </Link>
       </header>
-      {draft && board && (
-        <JourneySteps
-          t={t}
-          className="cx-ch-steps"
-          steps={journeySteps(board.project.work_kind)}
-          current="send"
-          hrefs={{ project: `/${locale}/commencer`, data: simulator && `${simulator}&edit=1#sim-steps`, estimate: simulator && `${simulator}#sim-steps`, choices: `/${locale}/choix` }}
-        />
-      )}
       <Flash ok={sp.ok} err={sp.err} t={t} />
-      {board && draft && !board.project.details_confirmed && (
+      {(mode === 'board' || mode === 'cart') && board && draft && !board.project.details_confirmed && (
         <p id="area-suggested" className="cx-dnote">
           {t.choices.areaSuggested}
         </p>
       )}
 
-      {!board || (sent && model) ? (
+      {finishReqs.length > 1 && (mode === 'cart' || mode === 'sent') && (
+        <Sheet id="cx-pick" title={fin.which} closeLabel={t.v4espaces.frame.close}>
+          <p className="cx-pp-note">{fin.whichBody}</p>
+          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={tiedId} />
+        </Sheet>
+      )}
+
+      {mode === 'pick' ? (
+        <section id="cx-which" className="cx-box cx-pp-box">
+          <div className="cx-pp-head">
+            <Ai name="sofa" size={34} />
+            <p>
+              <b>{fin.which}</b>
+              <small>{fin.whichBody}</small>
+            </p>
+          </div>
+          <ProjectPicker locale={locale} t={t} requests={finishReqs} choices={choicesBy} governorates={governorates} current={tiedId} />
+        </section>
+      ) : mode === 'confirm' && asked ? (
+        <section id="cx-move" className="cx-box cx-ch-move">
+          <div className="cx-ch-house">
+            <Ai name="sofa" size={30} />
+            <p>
+              <b>{fill(fin.forTitle, { ref: asked.ref })}</b>
+              <small>{placeLine(asked)}</small>
+            </p>
+          </div>
+          {pieces > 0 && (
+            <p className="cx-dnote" id="cx-move-note">
+              {fill(fin.move, { n: formatNumber(pieces) })}
+              {tied ? ` ${fill(fin.moveFrom, { ref: tied.ref })}` : ''}
+            </p>
+          )}
+          <div className="cx-ch-acts">
+            <form action={pickProjectAction}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="request_id" value={asked.id} />
+              <input type="hidden" name="confirm" value="1" />
+              <button type="submit" id="cx-move-yes" className="es-btn es-btn-yellow">
+                {fin.yes}
+              </button>
+            </form>
+            <Link href={`/${locale}/citoyen/projet`} className="es-btn es-btn-line">
+              {fin.cancel}
+            </Link>
+          </div>
+        </section>
+      ) : mode === 'sent' && sentFor && project ? (
+        projectView(sentFor, project, false)
+      ) : mode === 'cart' && board && project ? (
+        projectView(board, project, true)
+      ) : !board || (sent && model) ? (
         <section id="board-start" className="cx-box cx-ch-start">
           <div className="cx-ch-house">
             <Ai name="house" size={30} />

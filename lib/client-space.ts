@@ -1,5 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
+import { finishesOpen } from '@/lib/finishes'
 import { contractAmounts } from '@/lib/project-card'
 import { getPhases, type Phase } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
@@ -146,6 +147,32 @@ export async function projectLeadOf(projectId: string): Promise<ProjectLead | nu
   const lead = (project?.lead ?? null) as unknown as { full_name: string; phone: string | null } | null
   return lead?.full_name ? { name: lead.full_name, phone: lead.phone ?? null } : null
 }
+
+export type FinishRequest = {
+  id: string
+  ref: string
+  status: string
+  created_at: string
+  housing_type: string
+  work_kind: string | null
+  linear_meters: number | null
+  space_kind: string | null
+  city: string | null
+  governorate_code: string | null
+  desired_area_m2: number | null
+  floors: number | null
+}
+
+/** «لأيّا مشروع؟» (finishes per project, owner 08/12/2026): his requests that take finishes, the newest first */
+export const getFinishRequests = cache(async (citizenId: string): Promise<FinishRequest[]> => {
+  const { data } = await sb()
+    .from('housing_requests')
+    .select('id, ref, status, created_at, housing_type, work_kind, linear_meters, space_kind, city, governorate_code, desired_area_m2, floors')
+    .eq('citizen_id', citizenId)
+    .is('deleted_at', null)
+    .order('created_at', { ascending: false })
+  return ((data ?? []) as FinishRequest[]).filter(finishesOpen)
+})
 
 /** عدد القطع في آخر لوحة اختيارات (المسودّة ولّا المبعوثة) — عدّاد باب «اختياراتي وحسابي» */
 export const clientChoicesCount = cache(async (citizenId: string): Promise<number> => {

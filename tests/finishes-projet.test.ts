@@ -1,0 +1,161 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { cartHouseOf, finishesOpen, sentChoicesOf } from '@/lib/finishes'
+import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+
+/**
+ * Finishes per project (owner, 08/12/2026): the simulator no longer offers finishes. Right after a request is sent:
+ * «تحب تختار التشطيبات متاع دارك؟»; «إيه» → «لأيّا مشروع؟» → that project's cart → «ابعث اختياراتي», tied to it.
+ * No new table: the client's one draft board is tied to the request (`request_id`), sent = frozen on it.
+ */
+
+const read = (file: string) => readFileSync(file, 'utf8')
+const bodyOf = (source: string, name: string) => {
+  const start = source.indexOf(`export async function ${name}(`)
+  const next = source.indexOf('\nexport async function ', start + 10)
+  return source.slice(start, next < 0 ? undefined : next)
+}
+const ACTIONS = read('lib/actions/board.ts')
+const PICK = bodyOf(ACTIONS, 'pickProjectAction')
+const SEND = bodyOf(ACTIONS, 'sendBoardAction')
+const PAGE = read('app/[locale]/citoyen/(espace)/projet/page.tsx')
+const REQUEST = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
+const BOARD = read('components/client/ChoicesBoard.tsx')
+
+describe('which requests take finishes, and the cart’s house', () => {
+  it('a fence takes none; a refused or finished request is closed', () => {
+    expect(finishesOpen({ work_kind: 'construction', status: 'new' })).toBe(true)
+    expect(finishesOpen({ work_kind: null, status: 'in_progress' })).toBe(true)
+    expect(finishesOpen({ work_kind: 'amenagement', status: 'under_study' })).toBe(true)
+    expect(finishesOpen({ work_kind: 'cloture', status: 'new' })).toBe(false)
+    expect(finishesOpen({ work_kind: 'construction', status: 'refused' })).toBe(false)
+    expect(finishesOpen({ work_kind: 'construction', status: 'completed' })).toBe(false)
+  })
+
+  it('the request’s house: type, area, floors — what it lacks stays the cart’s own, still to confirm', () => {
+    const keep = { area_m2: 120, floors: 1 }
+    expect(cartHouseOf({ housing_type: 'villa', work_kind: 'construction', space_kind: null, desired_area_m2: '250', floors: 2 }, keep)).toEqual({
+      housing_type: 'villa',
+      work_kind: 'construction',
+      space_kind: null,
+      floors: 2,
+      area_m2: 250,
+      details_confirmed: true,
+    })
+    // no area on the request: the cart keeps its suggested one and still asks for it before sending
+    const bare = cartHouseOf({ housing_type: 'maison', work_kind: null, space_kind: null, desired_area_m2: null, floors: null }, keep)
+    expect(bare).toEqual({ housing_type: 'maison', work_kind: 'construction', space_kind: null, floors: 1 })
+    expect('details_confirmed' in bare).toBe(false)
+    // out of range, or a kind the board does not know
+    expect(cartHouseOf({ housing_type: 'immeuble', work_kind: 'immeuble', space_kind: null, desired_area_m2: 5, floors: 40 }, keep)).toEqual({
+      housing_type: 'autre',
+      work_kind: 'construction',
+      space_kind: null,
+      floors: 1,
+    })
+    // the duplex has two floors at least
+    expect(cartHouseOf({ housing_type: 'duplex', work_kind: 'construction', space_kind: null, desired_area_m2: 180, floors: 1 }, keep).floors).toBe(2)
+    // a shop stays a shop, one floor, its kind or «autre»
+    expect(cartHouseOf({ housing_type: 'autre', work_kind: 'amenagement', space_kind: 'cafe', desired_area_m2: 90, floors: 3 }, keep)).toMatchObject({ work_kind: 'amenagement', space_kind: 'cafe', floors: 1, housing_type: 'autre' })
+    expect(cartHouseOf({ housing_type: 'autre', work_kind: 'amenagement', space_kind: 'piscine', desired_area_m2: 90, floors: null }, keep).space_kind).toBe('autre')
+  })
+
+  it('a sent set reads from what he saw the day he sent it', () => {
+    expect(sentChoicesOf({ lines: [{}, {}] as never, totals: { choices: 4200 } as never })).toEqual({ status: 'sent', pieces: 2, amount: 4200 })
+    expect(sentChoicesOf(null)).toEqual({ status: 'sent', pieces: 0, amount: 0 })
+  })
+})
+
+describe('«لأيّا مشروع؟»: the cart becomes the cart of one of HIS requests', () => {
+  it('the request is read by its id AND the session’s file id, open, not deleted', () => {
+    expect(PICK).toContain('const session = await requireCitizen(locale)')
+    expect(PICK).toContain("if (!isUuid(requestId)) redirect(withFlash(page, 'err', 'not_found'))")
+    expect(PICK).toMatch(/\.from\('housing_requests'\)[\s\S]*?\.eq\('id', requestId\)\s*\.eq\('citizen_id', session\.citizenId\)\s*\.is\('deleted_at', null\)/)
+    expect(PICK).toContain("if (!req || !finishesOpen(req)) redirect(withFlash(page, 'err', 'not_found'))")
+    // never an id of a board, a client or a price from the form
+    expect(PICK).not.toMatch(/str\(form, '(project_id|citizen_id|price|amount|total)'\)/)
+  })
+
+  it('one set per request: a sent one opens read-only; a cart with pieces moves only once he says yes', () => {
+    expect(PICK).toMatch(/\.eq\('citizen_id', session\.citizenId\)\.eq\('request_id', requestId\)\.eq\('status', 'sent'\)[\s\S]*?if \(sent\) redirect\(here\)/)
+    expect(PICK).toMatch(/if \(draft && str\(form, 'confirm'\) !== '1'\) \{[\s\S]*?if \(\(count \?\? 0\) > 0\) redirect\(here\)/)
+    // only his own draft is touched
+    expect(PICK).toMatch(/update\(\{ \.\.\.house, request_id: requestId \}\)\s*\.eq\('id', cart\.id\)\s*\.eq\('citizen_id', session\.citizenId\)\s*\.eq\('status', 'draft'\)/)
+    // the quantities follow the new house
+    expect(PICK).toContain('defaultQuantity(article, house.area_m2)')
+  })
+
+  it('«ابعث اختياراتي» freezes the cart on THAT request: checked again, never a new request', () => {
+    const tied = SEND.slice(SEND.indexOf('const tied = board.project.request_id'), SEND.indexOf("rpc('create_housing_request'"))
+    expect(tied).toContain("if (tied) {")
+    expect(tied).toMatch(/\.from\('housing_requests'\)\.select\('id, status, work_kind'\)\.eq\('id', tied\)\.eq\('citizen_id', session\.citizenId\)\.is\('deleted_at', null\)/)
+    expect(tied).toContain("if (!board.lines.some((l) => l.available)) redirect(withFlash(page, 'err', 'project_empty'))")
+    expect(tied).toMatch(/\.eq\('request_id', tied\)\.eq\('status', 'sent'\)[\s\S]*?if \(count\) redirect\(withFlash\(page, 'err', 'project_sent_already'\)\)/)
+    expect(tied).toMatch(/update\(\{ status: 'sent', sent_at: new Date\(\)\.toISOString\(\), sent_snapshot: snapshot \}\)\s*\.eq\('id', board\.project\.id\)\s*\.eq\('citizen_id', session\.citizenId\)\s*\.eq\('status', 'draft'\)\s*\.eq\('request_id', tied\)/)
+    expect(tied).toContain("redirect(withFlash(`/${locale}/citoyen/demandes/${tied}`, 'ok', 'choices_sent'))")
+    for (const dict of [ar, fr]) expect(dict.msg.choices_sent.length).toBeGreaterThan(10)
+  })
+
+  it('a tied cart never leaves with another request: not from the estimate, not from «ابعثلنا»', () => {
+    expect(read('lib/board-draft.ts')).toContain("if (!draft || draft.work_kind === 'amenagement' || draft.request_id) return null")
+    expect(read('components/espaces/client/send.ts')).toContain("board.project.work_kind === 'amenagement' || board.project.request_id) return NONE")
+    expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')).toContain("board.project.work_kind === 'construction' && !board.project.request_id ? board : null")
+  })
+
+  it('the team’s file shows the set he SENT, not a cart he is still filling', () => {
+    expect(bodyOf(read('lib/board-queries.ts'), 'getBoardByRequest')).toContain(".eq('request_id', requestId).eq('status', 'sent')")
+    expect(read('app/[locale]/admin/demandes/[id]/page.tsx')).toContain('getBoardByRequest(')
+  })
+})
+
+describe('«اختياراتي» is the cart of one project', () => {
+  it('no five-step bar: the project line, «بدّل المشروع», «ابعث اختياراتي»', () => {
+    expect(PAGE).not.toContain('JourneySteps')
+    expect(PAGE).toContain('<b id="cx-project-line">{placeLine(r)}</b>')
+    expect(PAGE).toContain('<SheetOpen target="cx-pick" className="cx-ch-go" id="cx-pick-open">')
+    expect(PAGE).toContain('<Sheet id="cx-pick" title={fin.which}')
+    expect(PAGE).toMatch(/<SubmitOnce id="board-send" disabled=\{!has\} className="es-btn es-btn-yellow cx-ch-send" pendingLabel=\{t\.common\.sending\}>\s*\{fin\.send\}/)
+    expect(ar.v4espaces.cx.fin.send).toBe('ابعث اختياراتي')
+    // the total is the pieces alone
+    expect(BOARD).toContain('formatMoney(cart ? totals.choices : totals.total, locale)')
+  })
+
+  it('«حدّث»: in the cart each piece’s quantity is updated on HIS draft, by the session', () => {
+    expect(PAGE).toContain('projectView(board, project, true)')
+    expect(PAGE).toContain('<BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} />')
+    const qty = BOARD.slice(BOARD.indexOf('<form action={chooseArticleAction} className="cx-ch-qty">'), BOARD.indexOf('<form action={removeChoiceAction}>'))
+    expect(qty).toContain('name="quantity"')
+    expect(qty).toContain('{c.update}')
+    const choose = bodyOf(ACTIONS, 'chooseArticleAction')
+    expect(choose).toContain('ensureDraft(session.citizenId)')
+    expect(choose).toContain("upsert({ project_id: draft.id, article_id: articleId, quantity }, { onConflict: 'project_id,article_id' })")
+    // a sent set is read-only
+    expect(PAGE).toContain('projectView(sentFor, project, false)')
+  })
+
+  it('the address opens one of HIS open requests only; the rest is the list «لأيّا مشروع؟»', () => {
+    expect(PAGE).toContain("sp.demande && isUuid(sp.demande) ? (finishReqs.find((r) => r.id === sp.demande) ?? null) : null")
+    expect(PAGE).toContain('getMySentBoardFor(session.citizenId, asked.id)')
+    expect(read('lib/client-space.ts')).toMatch(/getFinishRequests = cache\(async \(citizenId: string\)[\s\S]*?\.eq\('citizen_id', citizenId\)[\s\S]*?\.filter\(finishesOpen\)/)
+    expect(read('lib/board-queries.ts')).toMatch(/getMySentBoardFor\(citizenId: string, requestId: string\)[\s\S]*?\.eq\('citizen_id', citizenId\)\.eq\('request_id', requestId\)\.eq\('status', 'sent'\)/)
+  })
+})
+
+describe('the entries', () => {
+  it('right after sending: one question, «إيه، نختار» and «موش توّا»', () => {
+    expect(REQUEST).toContain("const askFinishes = finishable && !finishes && sp.ok === 'request_deposited'")
+    expect(REQUEST).toContain('<section id="rq-finishes-ask" className="cx-box cx-rq-fin">')
+    expect(REQUEST).toContain('<Link href={`/${locale}/citoyen/demandes/${id}`} className="es-btn es-btn-line es-btn-sm" id="rq-finishes-no">')
+    // more than one project: the sheet first; one: straight to its cart
+    expect(REQUEST).toContain('{finishReqs.length > 1 ? (')
+    expect(ar.v4espaces.cx.fin.askTitle).toBe('تحب تختار التشطيبات متاع دارك؟')
+  })
+
+  it('each card of «مشروعي», and the tab’s line «N قطعة · X د.ت»', () => {
+    expect(read('components/espaces/client/ProjectsHome.tsx')).toContain('{finishesOpen(c) && <FinishesEntry locale={locale} t={t} base={base} card={c} set={p.choices.get(c.id) ?? null} />}')
+    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('fill(x.hints.choices, { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) })')
+    expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار موادّ دارك')
+    expect(Object.keys(fr.v4espaces.cx.fin).sort()).toEqual(Object.keys(ar.v4espaces.cx.fin).sort())
+  })
+})

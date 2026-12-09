@@ -2463,6 +2463,7 @@ export const fr: Dict = {
     choice_removed: 'Choix retiré.',
     project_saved: 'Projet mis à jour.',
     project_sent: 'Projet transmis à AL LABINA. L’équipe vous contacte.',
+    choices_sent: 'Vos choix sont arrivés à l’équipe, avec votre demande.',
     estimate_from_choices: 'Les choix du client sont entrés dans le devis.',
     choices_none_new: 'Tous les choix du client sont déjà dans le devis.',
     created: 'Ajouté.',
