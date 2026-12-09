@@ -369,8 +369,12 @@ export const levelsOf = (floors: number): 1 | 2 | 3 => (floors >= 3 ? 3 : floors
 const millimes = (n: number): number => Math.round((Number.isFinite(n) ? n : 0) * 1000)
 const dinars = (m: number): number => Math.round(m) / 1000
 
-/** ملفّو بالحرف، بالملّيم. `vatRate`: نسبة الأداء متاع الإدارة، باش يطلع الرقم بالأداء وبلاش */
-export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate: number): HasibaResult {
+/**
+ * ملفّو بالحرف، بالملّيم. `vatRate`: نسبة الأداء متاع الإدارة، باش يطلع الرقم بالأداء وبلاش.
+ * `methodDiscount`: نسبة طريقة البناء المختارة (construction_methods.discount_rate، بالمئة) — تنقص من الهيكل (الأشغال
+ * الكبرى) برك، كيما قال صاحب المشروع: «الـ15% على الأشغال الكبرى … الباقي الكلّ كيف كيف». البلوك أقلّ بـ7 % من 08/12/2026.
+ */
+export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate: number, methodDiscount = 0): HasibaResult {
   const A = input.area
   const region = regionOf(params, input.wilaya)
   const levels = levelsOf(input.floors)
@@ -384,7 +388,8 @@ export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate:
   if (input.walls === 'briques') goRate += go.briques
   if (input.foundation === 'radier') goRate += go.radier
   if (input.bpe) goRate += go.bpe
-  const p1 = millimes(A * goRate * f)
+  const keep = 100 - Math.min(Math.max(Number.isFinite(methodDiscount) ? methodDiscount : 0, 0), 100)
+  const p1 = millimes((A * goRate * f * keep) / 100)
 
   // 2. التجهيز: عزل السطح على قدّ السطح (كلّ ما زادت الطوابق، السطح أصغر من المساحة المغطّاة)
   let techRate = input.sanitary === 'pro' ? tech.pro : tech.std

@@ -13,8 +13,8 @@ export type SimHasibaState = HasibaChoices & { type: HousingType; wilaya: string
 export const simFloors = (s: { type: HousingType; floors: number }): number => (s.type === 'duplex' ? Math.max(2, s.floors) : s.floors)
 
 /** الرقم الحيني: المساحة بحدود القاعدة، والطوابق كيف الخادم */
-export const simLive = (s: SimHasibaState, params: HasibaParams, vatRate: number): HasibaResult =>
-  computeHasiba({ ...s, floors: simFloors(s), area: Math.min(Math.max(s.area, AREA_MIN), AREA_MAX) }, params, vatRate)
+export const simLive = (s: SimHasibaState, params: HasibaParams, vatRate: number, methodDiscount = 0): HasibaResult =>
+  computeHasiba({ ...s, floors: simFloors(s), area: Math.min(Math.max(s.area, AREA_MIN), AREA_MAX) }, params, vatRate, methodDiscount)
 
 /** الرابط: نفس المفاتيح بنفس الترتيب متاع المحاكي القبلي (`h_set=1`: الإضافات اللي موش معلّمة = لا) */
 export function simHasibaQuery(s: SimHasibaState): URLSearchParams {

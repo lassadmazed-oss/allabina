@@ -96,7 +96,8 @@ describe('المحاكي في 7 خطوات', () => {
     expect(WIZ).toContain("areaQ(has('area') ? hs.area : null,")
     expect(WIZ).toContain("value={has('wilaya') ? hs.wilaya : ''}")
     expect(WIZ).toContain("values={has('extras') ? EXTRAS.filter((k) => hs[k]) : []}")
-    expect(WIZ).toContain("hasiba && hs && got.includes('area') ? simLive(hs, hasiba.params, vatRate) : null")
+    // the chosen method's discount (block 7 %, GitHub 08/12) goes in like on the server
+    expect(WIZ).toContain("hasiba && hs && got.includes('area') ? simLive(hs, hasiba.params, vatRate, methodRate) : null")
     expect(WIZ).toContain("{kind === 'cloture' ? x.zeroCloture : x.zero}")
     // السور والمحلّ: لا 100 م ولا 100 م² محطوطة
     expect(VIEW).toContain('initial: lengthOk ? lengthValue : null }')

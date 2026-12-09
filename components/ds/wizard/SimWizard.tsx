@@ -42,7 +42,7 @@ type HState = SimHasibaState
 type BState = { type: HousingType; area: number; floors: number; method: string; stage: Stage; opts: Record<string, string> }
 type Shop = { espace: string | null; surface: number | null }
 
-export type SimMethod = { code: string; name: string; summary: string; badge: string | null }
+export type SimMethod = { code: string; name: string; summary: string; badge: string | null; /** نسبة نقصان الأشغال الكبرى، بالمئة (البلوك 7) */ rate: number }
 export type SimOption = { code: string; name: string; input: 'count' | 'check'; included: number; max: number }
 
 export type SimWizardProps = {
@@ -170,7 +170,9 @@ export default function SimWizard(props: SimWizardProps) {
   // ── الحساب الحيني: 0 حتّى يكتب المساحة
   const floorsOf = simFloors
   // نفس الحساب ونفس الرابط اللي يعاود منو الخادم: lib/ds/sim-query.ts (tests/sim-steps.test.ts)
-  const r = useMemo(() => (hasiba && hs && got.includes('area') ? simLive(hs, hasiba.params, vatRate) : null), [hasiba, hs, got, vatRate])
+  // نفس حساب الخادم (runSimulation): نسبة الطريقة المختارة تنقص من الهيكل برك (البلوك أقلّ بـ7 %، 08/12/2026)
+  const methodRate = hs ? (methods.find((m) => m.code === hs.method)?.rate ?? 0) : 0
+  const r = useMemo(() => (hasiba && hs && got.includes('area') ? simLive(hs, hasiba.params, vatRate, methodRate) : null), [hasiba, hs, got, vatRate, methodRate])
   const parts = hs ? (STAGE_PARTS[hs.stage] as readonly string[]) : []
   const pillars = r
     ? ([

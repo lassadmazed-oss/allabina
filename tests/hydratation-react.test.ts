@@ -141,7 +141,8 @@ describe('React اللي فعلاً في node_modules/next', () => {
 
   it('السكريبت يخدم قبل كلّ build، وفي postinstall بلا ما يطيّح npm install', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
-    expect(pkg.scripts.build).toBe('node scripts/patch-react-hydration.mjs && next build')
+    // النشر التلقائي (08/12/2026): فحص الترحيلات بين الرقعة والبناية (scripts/check-migrations.mjs)
+    expect(pkg.scripts.build).toBe('node scripts/patch-react-hydration.mjs && node scripts/check-migrations.mjs && next build')
     expect(pkg.scripts.postinstall).toBe('node scripts/patch-react-hydration.mjs --soft')
   })
 })

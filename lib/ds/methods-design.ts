@@ -77,8 +77,8 @@ export type MxCopy = {
 export const MX: Record<MxKind, MxCopy> = {
   bloc: {
     lead: [
-      'حيوط ببلوك خرساني بقياس موحّد، وسقف بعناصر تتصنع في المعمل وتتركّب في الحضيرة. تخلّص كيف التقليدي بالضبط، والخدمة توفى قبل.',
-      'Des murs en blocs béton au format unique, et un plancher fabriqué en usine puis posé sur le chantier. Vous payez exactement comme en traditionnel, et le chantier finit plus tôt.',
+      'حيوط ببلوك خرساني بقياس موحّد، وسقف بعناصر تتصنع في المعمل وتتركّب في الحضيرة، والخدمة توفى قبل.',
+      'Des murs en blocs béton au format unique, et un plancher fabriqué en usine puis posé sur le chantier : le chantier finit plus tôt.',
     ],
     collage: {
       main: { photo: 'projExtension', alt: ['توسعة دار بحيوط من البلوك الخرساني، والسقالة مازالت قدّامها', 'Extension de maison en blocs béton, l’échafaudage encore devant'] },
@@ -169,7 +169,7 @@ export const MX: Record<MxKind, MxCopy> = {
       t: ['حضاير بالبلوك، بالصور', 'Des chantiers en blocs, en photos'],
       p: ['قريب تلقى هنا حضاير اللّبنة بالبلوك، بالصور والفيديو، مرحلة بمرحلة.', 'Bientôt ici : les chantiers Al Labina en blocs, en photos et en vidéo, étape par étape.'],
     },
-    other: { p: ['نفس الكلفة، والخدمة أسرع: بلوك خرساني بقياس واحد وسقف يجي جاهز من المعمل.', 'Même coût, chantier plus rapide : un bloc béton au format unique et un plancher qui arrive prêt de l’usine.'], photo: 'projExtension' },
+    other: { p: ['الخدمة أسرع: بلوك خرساني بقياس واحد وسقف يجي جاهز من المعمل.', 'Un chantier plus rapide : un bloc béton au format unique et un plancher qui arrive prêt de l’usine.'], photo: 'projExtension' },
     cta: {
       title: ['قدّاش تتكلّف دارك بالبلوك؟', 'Combien coûte votre maison en blocs ?'],
       p: ['حطّ المساحة والطوابق في السيمولاتور، واختار البلوك في خطوة الهيكل.', 'Indiquez la surface et les étages dans le simulateur, et choisissez les blocs à l’étape de la structure.'],
