@@ -23,8 +23,9 @@ describe('اللغة الأخرى بنفس الاختيارات', () => {
 
   it('كلّ روابط اللغة (الرأس العمومي، القائمة، فضاءات الإدارة والشركاء) تمرّ بنفس الرابط', () => {
     const header = read('components/PublicHeader.tsx')
-    // رأس التصميم (06/12/2026): زوز — في شريط الرأس (nav-util) وفي قائمة الهاتف (mm-meta)
-    expect(header.split('<LangLink href={`/${other}${path}`} other={other}').length - 1).toBe(2)
+    // رأس التصميم (06/12/2026): في شريط الرأس (nav-util) وفي قائمة الهاتف (mm-meta)؛ وزادت الثالثة في رأس التليفون
+    // (ds-lang-phone، صاحب المشروع 09/12/2026: «زرّ اللغة لازم يبان في رأس التليفون») — نفس الرابط
+    expect(header.split('<LangLink href={`/${other}${path}`} other={other}').length - 1).toBe(3)
     expect(header).not.toContain('<Link href={`/${other}${path}`}')
     // وأسفل الصفحة (التصميم زاد فيه «اللغة الأخرى»): نفس الرابط، في نفس الصفحة، موش <Link> للصفحة الأولى
     expect(read('components/SiteFooter.tsx')).not.toContain('{ href: `/${other}`, label: t.common.otherLang')
