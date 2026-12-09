@@ -543,7 +543,9 @@ export async function saveCrewAction(form: FormData): Promise<void> {
     revalidatePath(`${base(locale)}/${projectId}/khlas`)
     await audit(session, 'site.attendance', 'site_report', report.id, { after: { ref: report.ref, date, changed } })
   }
-  const flash = added ? 'worker_added' : changed > 0 ? 'attendance_saved' : null
+  // «ثبّت الحضور» بلا تبديل (09/12/2026، تجربة كلّ البوطونات): الحضور اللي في الشاشة هو المسجّل، والصفحة تقولها —
+  // قبل كانت ترجع كيما هي بلا كلمة، كأنّ البوطون ما خدمش. «كمّل» بلا تبديل يمشي للخطوة الجاية برك.
+  const flash = added ? 'worker_added' : changed > 0 || !thenNext(form) ? 'attendance_saved' : null
   const target = thenNext(form) ? next : page
   redirect(flash ? withFlash(target, 'ok', flash) : target)
 }
