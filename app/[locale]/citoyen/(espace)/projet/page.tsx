@@ -65,8 +65,13 @@ export default async function MyProjectPage({
   const x = t.v4espaces.cx
   const session = await requireCitizen(locale)
 
+  // the chooser «لأيّا مشروع؟» says each project's state in the words of «مشروعي» (journey.ts): read only when it shows.
+  // Speed (09/12/2026, report #1 C2): its cards start as soon as his requests are known, with the rest — they waited
+  // alone between this round and the next.
+  const finishRead = getFinishRequests(session.citizenId)
+  const cardsRead = finishRead.then((reqs) => (reqs.length > 1 ? getProjectCards(session.citizenId) : null))
   // السرعة (25/11/2026): اللوحة والنموذج والمعماريين والطرق مع بعضهم، موش وحدة ورا وحدة
-  const [board, { data: modelRow }, everyArchitect, methods, carriedCookie, hasBanks, finishReqs, choicesBy, governorates] = await Promise.all([
+  const [board, { data: modelRow }, everyArchitect, methods, carriedCookie, hasBanks, finishReqs, choicesBy, governorates, cards] = await Promise.all([
     getMyBoard(session.citizenId),
     // انطلاقٌ من نموذج: معطياته تُقترح في النموذج (والحريف يؤكّدها)
     sp.modele && isUuid(sp.modele)
@@ -77,12 +82,12 @@ export default async function MyProjectPage({
     readCarried(),
     // فضاء الحريف يقرا من القاعدة مباشرة، موش من حافظة الواجهة (tests/vitesse.test.ts)
     getDirectory({ trade: 'banque' }).then((banks) => banks.length > 0),
-    getFinishRequests(session.citizenId),
+    finishRead,
     myRequestChoices(session.citizenId),
     getGovernorates(),
+    cardsRead,
   ])
-  // the chooser «لأيّا مشروع؟» says each project's state in the words of «مشروعي» (journey.ts): read only when it shows
-  const states = finishReqs.length > 1 ? journeyStates(await getProjectCards(session.citizenId), t) : undefined
+  const states = cards ? journeyStates(cards, t) : undefined
   const fin = x.fin
   // finishes per project, one open cart per request (09/12/2026): the project asked by the address (his own, open) —
   // its cart, else the newest set he sent — else the cart he works on (the one he touched last), and what to show
