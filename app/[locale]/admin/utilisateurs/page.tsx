@@ -4,6 +4,10 @@ import RoleMatrix from '@/components/RoleMatrix'
 import { Field, Pill, btnGhost, btnPrimary, thCls } from '@/components/ui'
 import { Btn, Notice, PageHead, Sheet } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
+import OneChecked from '@/components/admin/kit/OneChecked'
+import BringIntoView from '@/components/admin/kit/BringIntoView'
+import KeepAnswers from '@/components/KeepAnswers'
 import { createStaffAction, resetRolePermissionsAction, setRolePermissionsAction } from '@/lib/actions/users'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone, normalizePhone } from '@/lib/citizens'
@@ -36,7 +40,7 @@ export default async function UsersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; tel?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; tel?: string; open?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -128,6 +132,8 @@ export default async function UsersPage({
   // again on its search, `?tel=`); the team, the roles × sections matrix, the new account and the role templates in ONE
   // box that scrolls, a link to each under the title
   const OPEN_SHEET = 'team-open'
+  // a refused new account: its fold opens again with the message at its top, not at the top of the page
+  const staffRefused = sp.open === 'staff' && !!sp.err
   const jumps = [
     { href: '#team', label: t.auth.kinds.staff, count: users.length },
     { href: '#roles-matrix', label: mx.title },
@@ -158,7 +164,7 @@ export default async function UsersPage({
           </ul>
         </nav>
       </PageHead>
-      <Notice ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={staffRefused ? undefined : sp.err} t={t} />
 
       <Sheet
         id={OPEN_SHEET}
@@ -293,14 +299,29 @@ export default async function UsersPage({
 
         {/* التليفون (02/12/2026): الحساب الجديد وقوالب الأدوار مطويّين تحت — الصفحة تبدا بالفريق */}
         <section aria-label={t.users.newTitle}>
-          <details id="new-staff" className="ak-fold mb-0">
+          <details id="new-staff" className="ak-fold mb-0" open={staffRefused}>
             <summary>{t.users.newTitle}</summary>
             <div>
-              <form action={createStaffAction} className="grid gap-3">
+              {staffRefused && <Notice err={sp.err} t={t} />}
+              {staffRefused && <BringIntoView id="new-staff" />}
+              <form id="new-staff-form" action={createStaffAction} className="grid gap-3">
                 <input type="hidden" name="locale" value={locale} />
+                {/* the server's rules on the page, our words under the fields; what was typed comes back after a refusal
+                    (never the password) (manager 09/12, settings sweep B) */}
+                <KeepAnswers formId="new-staff-form" screen={`/${locale}/admin/utilisateurs#new-staff`} />
+                <OneChecked name="roles" message={t.err.role_required} />
+                <FieldMessages
+                  messages={{
+                    full_name: t.err.full_name_required,
+                    email: t.err.email_invalid,
+                    password: t.err.password_short_staff,
+                    roles: t.err.role_required,
+                  }}
+                  fallback={t.err.generic}
+                />
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field label={t.users.fullName}>
-                    <input id="u-name" name="full_name" required className="ui-input" />
+                    <input id="u-name" name="full_name" required minLength={2} className="ui-input" />
                   </Field>
                   <Field label={t.users.email}>
                     <input id="u-email" name="email" type="email" dir="ltr" required autoComplete="off" className="ui-input" />

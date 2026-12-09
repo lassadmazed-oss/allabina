@@ -130,7 +130,7 @@ describe('the expense form never fails silently (owner 09/12: «adding expenses 
     expect(FM).toContain("note.setAttribute('role', 'alert')")
     expect(FM).toContain('field.focus()')
     // and goes once the field is right
-    expect(FM).toMatch(/if \(!field\.name \|\| !field\.checkValidity\(\)\) return\s*document\.getElementById\(idOf\(field\.name\)\)\?\.remove\(\)/)
+    expect(FM).toMatch(/if \(!field\.name \|\| !field\.(?:checkValidity\(\)|validity\.valid)\) return\s*document\.getElementById\(idOf\(field\.name\)\)\?\.remove\(\)/)
   })
 
   it('the expense form and its cancel sheet both carry it, with a message for each required field', () => {

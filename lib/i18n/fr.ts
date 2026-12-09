@@ -2857,6 +2857,7 @@ export const fr: Dict = {
     reject_reason_required: 'Écrivez le motif : le partenaire le lit dans son espace.',
     password_short: 'Mot de passe : 8 caractères au minimum.',
     role_required: 'Choisissez au moins un rôle.',
+    full_name_required: 'Le nom complet : 2 caractères au minimum.',
     already_added: 'Ce produit est déjà dans votre liste.',
     self_change: 'Vous ne pouvez pas modifier le statut ou les rôles de votre propre compte.',
     own_company: 'C’est votre propre entreprise. Un autre membre de l’équipe en décide : validation, vérification, pack, paiement de facture ou mission.',

@@ -379,7 +379,7 @@ describe('batch C3: settings (account, log, tools, SMS, e-mails, users and roles
     expect(src).toContain('defaultOpen={!!sp.tel}')
     expect(src).toContain('<Fit className="ak-fit--card aa-panes" label={t.users.title}>')
     for (const href of ['#team', '#roles-matrix', '#new-staff', '#role-templates']) expect(src, href).toContain(`href: '${href}'`)
-    expect(src).toContain('<details id="new-staff" className="ak-fold mb-0">')
+    expect(src).toMatch(/<details id="new-staff" className="ak-fold mb-0"[^>]*>/)
     expect(src).toContain('<details id="role-templates" className="ak-fold mb-0">')
     for (const id of ['team-members', 'roles-matrix-table', 'u-name', 'u-email', 'u-password']) expect(src, id).toContain(`id="${id}"`)
   })

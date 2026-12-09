@@ -52,7 +52,14 @@ function writeForm(form: HTMLFormElement, answers: Answers): void {
  * يرجعلو (الفلاش، ولّا «اختارو معماري مشروعي» من صفحة المعماري). الحساب في lib/keep-answers.ts.
  * يترسم داخل النموذج ولا يرسم شيء.
  */
-export default function KeepAnswers({ formId }: { formId: string }) {
+export default function KeepAnswers({
+  formId,
+  screen,
+}: {
+  formId: string
+  /** the page's key, when a refusal comes back with another query (`?open=<sheet>`, lib/form.ts withOpen) */
+  screen?: string
+}) {
   useEffect(() => {
     const form = document.getElementById(formId)
     if (!(form instanceof HTMLFormElement)) return
@@ -63,7 +70,7 @@ export default function KeepAnswers({ formId }: { formId: string }) {
       // تخزين مغلق: النموذج يخدم كيف قبل
       return
     }
-    const key = keepKey(formId, screenOf(window.location.pathname + window.location.search))
+    const key = keepKey(formId, screen ?? screenOf(window.location.pathname + window.location.search))
     const defaults = readForm(form, true)
     const store = (next: Kept) => {
       try {
@@ -90,6 +97,6 @@ export default function KeepAnswers({ formId }: { formId: string }) {
       form.removeEventListener('change', onEdit)
       form.removeEventListener('submit', onSend)
     }
-  }, [formId])
+  }, [formId, screen])
   return null
 }

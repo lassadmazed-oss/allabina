@@ -4,7 +4,7 @@ import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { STAFF_PASSWORD_MIN, requireStaff } from '@/lib/auth'
-import { isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
+import { isEmailAddress, isUuid, str, withFlash, withOpen } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { EDITABLE_ROLES, RETIRED_PERMISSIONS, ROLE_MATRIX, STAFF_ROLES, effectivePermissions, normalizeGrant, overridesFor } from '@/lib/rbac'
 import { isTeamSection, pickedFromSections } from '@/lib/rights'
@@ -38,11 +38,13 @@ export async function createStaffAction(form: FormData): Promise<void> {
   const email = str(form, 'email').toLowerCase()
   const password = String(form.get('password') ?? '')
   const roles = pickedRoles(form)
+  // a refusal opens the «new account» fold again, the message at its top (manager 09/12, settings sweep B)
+  const again = withOpen(`${page}#new-staff`, 'staff')
 
-  if (fullName.length < 2) redirect(withFlash(page, 'err', 'name_required'))
-  if (!isEmailAddress(email)) redirect(withFlash(page, 'err', 'email_invalid'))
-  if (password.length < STAFF_PASSWORD_MIN) redirect(withFlash(page, 'err', 'password_short_staff'))
-  if (roles.length === 0) redirect(withFlash(page, 'err', 'role_required'))
+  if (fullName.length < 2) redirect(withFlash(again, 'err', 'full_name_required'))
+  if (!isEmailAddress(email)) redirect(withFlash(again, 'err', 'email_invalid'))
+  if (password.length < STAFF_PASSWORD_MIN) redirect(withFlash(again, 'err', 'password_short_staff'))
+  if (roles.length === 0) redirect(withFlash(again, 'err', 'role_required'))
 
   const { data: created, error: createError } = await sb().auth.admin.createUser({
     email,
@@ -52,7 +54,7 @@ export async function createStaffAction(form: FormData): Promise<void> {
   })
   if (createError || !created.user) {
     const taken = /already|registered|exists/i.test(createError?.message ?? '')
-    redirect(withFlash(page, 'err', taken ? 'email_taken' : 'generic'))
+    redirect(withFlash(again, 'err', taken ? 'email_taken' : 'generic'))
   }
   const userId = created.user.id
 
@@ -69,7 +71,7 @@ export async function createStaffAction(form: FormData): Promise<void> {
   if (profileError || rolesError || ids.length === 0) {
     // حسابٌ بلا ملفّ أو بلا دور لا يُترك: يُمحى كاملاً
     await sb().auth.admin.deleteUser(userId)
-    redirect(withFlash(page, 'err', 'generic'))
+    redirect(withFlash(again, 'err', 'generic'))
   }
 
   await audit(actor, 'user.create', 'user', userId, { after: { full_name: fullName, email, roles } })

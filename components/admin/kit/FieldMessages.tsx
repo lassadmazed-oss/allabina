@@ -32,7 +32,9 @@ export default function FieldMessages({ messages, fallback }: { messages: Record
         note.id = id
         note.className = 'ak-field-err ak-field-msg mt-1 block'
         note.setAttribute('role', 'alert')
-        ;(field.closest('label, .ak-field') ?? field.parentElement ?? form).appendChild(note)
+        // a group of boxes (<OneChecked>): under the whole group, not inside its first box's label
+        const group = field.type === 'checkbox' || field.type === 'radio' ? field.closest('fieldset') : null
+        ;(group ?? field.closest('label, .ak-field') ?? field.parentElement ?? form).appendChild(note)
       }
       // a check of the page's own (<RangeCheck>: low ≤ high) brings its words; the browser's rules take ours
       note.textContent = field.validity.customError ? field.validationMessage : (messages[field.name] ?? fallback)
@@ -49,7 +51,9 @@ export default function FieldMessages({ messages, fallback }: { messages: Record
     const onFix = (event: Event) => {
       const field = event.target
       if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return
-      if (!field.name || !field.checkValidity()) return
+      // `validity`, not checkValidity(): that fires «invalid», which wrote the note at the first typed letter and pulled
+      // the cursor back into a field still too short when one left it (found 09/12, settings sweep B)
+      if (!field.name || !field.validity.valid) return
       document.getElementById(idOf(field.name))?.remove()
       field.removeAttribute('aria-invalid')
       field.removeAttribute('aria-describedby')
