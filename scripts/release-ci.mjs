@@ -80,8 +80,8 @@ const gitOk = (...args) => run('git', args).status === 0
 
 /** vercel <أمر> — المشروع من VERCEL_ORG_ID/VERCEL_PROJECT_ID، والتوكن من VERCEL_TOKEN (ما يتطبعش) */
 function vercel(command, args, { showErrors = false } = {}) {
-  const token = process.env.VERCEL_TOKEN ? ['--token', process.env.VERCEL_TOKEN] : []
-  return run('npx', ['--yes', VERCEL_CLI, command, '--scope', SCOPE, ...token, ...args], {
+  // التوكن يتقرا من VERCEL_TOKEN في البيئة: --token يتعدّى لـ curl في «vercel curl» ويطيّح الفحص (09/12)
+  return run('npx', ['--yes', VERCEL_CLI, command, '--scope', SCOPE, ...args], {
     shell: process.platform === 'win32',
     stdio: ['ignore', 'pipe', showErrors ? 'inherit' : 'pipe'],
     env: { ...process.env, VERCEL_TELEMETRY_DISABLED: '1' },
