@@ -59,6 +59,15 @@ describe('F3 · a purchase request keeps the size: MAT-00012-D12 «حديد Ø12
     expect('MAT-00001-TRAX — جرّار'.match(re)?.[0]).toBe('MAT-00001-TRAX')
     expect('MAT-00012 — حديد بناء محلزن'.match(re)?.[0]).toBe('MAT-00012')
   })
+  it('a quote line too (pickMaterial in the estimates actions reads the same catalogue)', () => {
+    const src = read('lib/actions/estimates.ts')
+    const at = src.indexOf('async function pickMaterial(')
+    const fn = src.slice(at, src.indexOf('\n}\n', at))
+    const re = new RegExp(fn.match(/match\(\/(.+?)\/i\)/)![1], 'i')
+    expect('MAT-00012-D12 — حديد Ø12'.match(re)?.[0]).toBe('MAT-00012-D12')
+    expect('MAT-00012 — حديد بناء محلزن'.match(re)?.[0]).toBe('MAT-00012')
+    expect(src).not.toMatch(/match\(\/MAT-\\d\{3,\}\/i\)/)
+  })
 })
 
 describe('F2 · «بلا مشروع» greys the lot on the expense form', () => {

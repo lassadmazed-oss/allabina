@@ -391,7 +391,8 @@ export async function deleteItemAction(form: FormData): Promise<void> {
 /** المادّة من خانة البحث: «MAT-00001 — إسمنت…» أو المرجع وحده */
 async function pickMaterial(form: FormData): Promise<{ id: string; unit_code: string } | null> {
   const direct = str(form, 'material_id')
-  const ref = str(form, 'material_pick').match(/MAT-\d{3,}/i)?.[0]?.toUpperCase()
+  // المرجع كامل بنوعو (MAT-00012-D12 «حديد Ø12»): النوع سطر وحدو في الكاتالوج — كان يتقصّ ويتسجّل الأب (جولة الفلوس 10/12، كيما طلب الشراء)
+  const ref = str(form, 'material_pick').match(/MAT-\d{3,}(?:-[A-Z0-9]+)?/i)?.[0]?.toUpperCase()
   if (!isUuid(direct) && !ref) return null
   const query = sb().from('materials').select('id, unit_code').eq('status', 'validated')
   const { data } = await (isUuid(direct) ? query.eq('id', direct) : query.eq('ref', ref as string)).maybeSingle()
