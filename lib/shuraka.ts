@@ -38,6 +38,18 @@ export function groupOf(trade: Trade): PartnerGroup {
 export const PARTNER_FAMILIES = ['architectes', 'materiaux', 'ateliers', 'financement'] as const
 export type PartnerFamily = (typeof PARTNER_FAMILIES)[number]
 
+/**
+ * تصويرة العائلة لشريك ما عندوش تصويرة (المنسّق 10/12/2026: «a partner without logo or photo gets the trade's picture, not
+ * a letter»؛ «the financing card shows an empty grey photo»): من تصاور الموقع (public/ds/images/px)، موش خدمة الشريك —
+ * فما تدخلش في شريط «من خدمة شركائنا» (تصاور حقيقية برك).
+ */
+export const FAMILY_ART: Record<PartnerFamily, string> = {
+  architectes: '/ds/images/px/proj-house-480.webp',
+  materiaux: '/ds/images/px/tiles-trad-480.webp',
+  ateliers: '/ds/images/px/chantier-1-480.webp',
+  financement: '/ds/images/px/immeuble-480.webp',
+}
+
 /** اللي يصنع ولّا يركّب في الحضيرة (ورشة، صنايعي، مركّب) — الباقي من المزوّدين «موادّ وتشطيب» */
 const WORKSHOP_TRADES: ReadonlySet<Trade> = new Set<Trade>([
   'menuiserie',

@@ -1,15 +1,27 @@
 import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
-import HomeShuraka, { type ShurakaCard, type WallChip } from '@/components/ds/home/HomeShuraka'
+import HomeShuraka, { type ShurakaCard, type ShurakaFamily, type ShurakaShot } from '@/components/ds/home/HomeShuraka'
 import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs, { HomeLbinaPromo } from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
-import { homePartnersLimit, pickHomePartners, pickWallPartners } from '@/lib/ds/home-partners'
+import { homePartnersLimit, pickHomeFamilies, pickHomeWork } from '@/lib/ds/home-partners'
 import { partnerIn } from '@/lib/french-text'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
-import { publicAds, publicBanners, publicCatalogue, publicChoiceCategories, publicDirectory, publicGovernorates, publicLbina, publicModelSettings } from '@/lib/public-cache'
+import {
+  publicAds,
+  publicBanners,
+  publicCatalogue,
+  publicChoiceCategories,
+  publicDesignCounts,
+  publicDirectory,
+  publicGalleryHeads,
+  publicGovernorates,
+  publicLbina,
+  publicModelSettings,
+} from '@/lib/public-cache'
 import { organizationJsonLd, pageSeo } from '@/lib/seo'
+import { familyOf } from '@/lib/shuraka'
 
 /**
  * الصفحات العمومية المخبّية (السرعة، 04/12/2026، «سرعة الصفحات العمومية»): الصفحة الأولى ما تقراش الجلسة ولا رؤوس
@@ -56,14 +68,30 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // الصفحة الأولى» — ar.partners.bBanner)، كيما الواجهة القديمة (getShowcaseProducts). موش الكاتالوج الكلّ بلاش.
   const packPartners = new Set(banners.map((b) => b.supplier_id))
   const showcase = catalogue.filter((a) => packPartners.has(a.supplier_id))
-  // «شركاؤنا»: الغلاف = تصويرة الشريك، ولّا أوّل قطعة بتصويرتها في كتالوجو (كيما /partenaires)
-  const pieceCover = new Map<string, string>()
-  for (const a of catalogue) if (a.cover && !pieceCover.has(a.supplier_id)) pieceCover.set(a.supplier_id, a.cover)
-  const coverOf = (x: { supplier_id: string; cover: string | null }) => {
-    const id = x.cover ?? pieceCover.get(x.supplier_id)
-    return id ? `/api/files/partner/${id}` : null
+  // «شركاؤنا» بالعائلات (صاحب المشروع 10/12/2026): نفس الصور متاع /partenaires (نفس القراءات المخبّية، فما تزيدش طلب كي
+  // /partenaires يكون تحضّر). البطاقة: صورتو، ولّا تصميم منشور (المعماري)، ولّا قطعة من كتالوجو
+  const show = modelSettings.partners_count > 0
+  const [designs, galleries] = show
+    ? await Promise.all([publicDesignCounts(directory.filter((x) => familyOf(x.trade) === 'architectes').map((x) => x.supplier_id)), publicGalleryHeads(directory.map((x) => x.supplier_id))])
+    : [new Map<string, { count: number; cover: string | null }>(), new Map<string, string[]>()]
+  const pieces = new Map<string, string[]>()
+  for (const a of catalogue) if (a.cover) pieces.set(a.supplier_id, [...(pieces.get(a.supplier_id) ?? []), `/api/files/partner/${a.cover}`])
+  type Row = (typeof directory)[number]
+  const designOf = (x: Row) => {
+    const id = designs.get(x.supplier_id)?.cover
+    return id ? `/api/files/model/${id}` : null
   }
-  const shuraka: ShurakaCard[] = pickHomePartners(directory, coverOf, homePartnersLimit(modelSettings.partners_count)).map((x) => {
+  const photoOf = (x: Row) => (x.cover ? `/api/files/partner/${x.cover}` : null) ?? designOf(x) ?? pieces.get(x.supplier_id)?.[0] ?? null
+  // خدمتو الحقيقية برك (للشريط): التصميم، القطع، صورو (في حدود الباك، كيما صفحتو)، وتصويرتو
+  const workOf = (x: Row) =>
+    [
+      designOf(x),
+      ...(pieces.get(x.supplier_id) ?? []),
+      ...(galleries.get(x.supplier_id) ?? []).slice(0, Math.max(0, x.max_photos ?? 0)).map((id) => `/api/files/partner/${id}`),
+      x.cover ? `/api/files/partner/${x.cover}` : null,
+    ].filter((src): src is string => !!src)
+  const picked = pickHomeFamilies(directory, photoOf, homePartnersLimit(modelSettings.partners_count))
+  const card = (x: Row & { photo: string | null }): ShurakaCard => {
     const place = governorates.find((g) => g.code === x.governorate_code)
     return {
       id: x.supplier_id,
@@ -75,16 +103,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       logo: x.logo_media_id ? `/api/files/partner/${x.logo_media_id}` : null,
       featured: x.featured,
     }
-  })
-  // جدار الشعارات تحت البطاقات (08/12/2026): كلّ شريك منشور، نفس الدليل، بلا «مثال»
-  const wall: WallChip[] = pickWallPartners(directory).map((x) => ({
-    id: x.supplier_id,
-    ref: x.ref,
-    name: partnerIn(locale, x).company_name,
-    trade: x.trade,
-    logo: x.logo_media_id ? `/api/files/partner/${x.logo_media_id}` : null,
-    featured: x.featured,
-  }))
+  }
+  const families: ShurakaFamily[] = picked.map((f) => ({ key: f.family, count: f.count, total: f.total, cards: f.cards.map(card) }))
+  const work: ShurakaShot[] = pickHomeWork(picked, workOf).map(({ row, src }) => ({ id: row.supplier_id, ref: row.ref, name: partnerIn(locale, row).company_name, trade: row.trade, src }))
 
   return (
     <>
@@ -97,7 +118,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <div className="ds">
         <main id="main">
           <HomeHero locale={locale} />
-          {modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} wall={wall} />}
+          {show && families.length > 0 && <HomeShuraka locale={locale} t={t} families={families} work={work} />}
           {/* صاحب المشروع 08/12/2026 («flip these places»): كارطة «برنامج لبنة بلبنة» بعد «شركاؤنا»، و«دارك تتبنى مرحلة بمرحلة» بعد «مشاريعكم» */}
           {lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}
           {/* صاحب المشروع 08/12/2026: «من فكرتك… إلى دارك» تحت كارطة «لبنة بلبنة» طول */}

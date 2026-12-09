@@ -26,7 +26,9 @@ describe('عدد الشركاء في الصفحة الأولى من الإدار
     // 07/12/2026: «شركاء اللَّبنة» (الشعارات تحت الفريق) تلمّ في «شركاؤنا»، القسم الثاني (components/ds/home/HomeShuraka.tsx).
     // نفس العدد متاع الإدارة، في حدود 8 بطاقات (أربعة في السطر، زوز سطور) — homePartnersLimit
     const page = read('app/[locale]/page.tsx')
-    expect(page).toContain('{modelSettings.partners_count > 0 && <HomeShuraka locale={locale} t={t} cards={shuraka} wall={wall} />}')
+    // 10/12/2026: بالعائلات، والعدد لكلّ عائلة (tests/v4-home-partners.test.ts)
+    expect(page).toContain('const show = modelSettings.partners_count > 0')
+    expect(page).toContain('{show && families.length > 0 && <HomeShuraka locale={locale} t={t} families={families} work={work} />}')
     expect(page).toContain('homePartnersLimit(modelSettings.partners_count)')
     expect(page).not.toContain('.slice(0, 12)')
     expect([0, -3, 3, 8, 12, 40].map(homePartnersLimit)).toEqual([0, 0, 3, 8, 8, 8])
@@ -59,11 +61,11 @@ describe('«شركاء اللَّبنة»: الشعارات تبان', () => {
   const CARD = read('components/ds/home/HomeShuraka.tsx')
   const CSS = read('styles/ds/partners-home.css')
 
-  it('البطاقة: الشعار على طرف التصويرة + اسم الشركة + الصنف؛ وبلا شعار، الاسم يطلع لفوق', () => {
-    expect(CARD).toContain('<span className="pn-logo">')
+  it('البطاقة: الشعار على طرف التصويرة + اسم الشركة + الصنف؛ وبلا شعار، أيقونة صنعتو في بلاصتو (10/12/2026: موش حرف)', () => {
+    expect(CARD).toContain("<span className={`pn-logo${c.logo ? '' : ' pn-logo--trade'}`}>")
     expect(CARD).toContain('src={sizedFile(c.logo, 160)} srcSet={`${sizedFile(c.logo, 320)} 2x`}')
-    expect(CARD).toContain("<span className={`pn-body${c.logo ? '' : ' pn-body--nologo'}`}>")
-    expect(CARD).toContain('{isTrade(c.trade) ? t.partners.trades[c.trade] : c.trade}')
+    expect(CARD).toContain('<Ic3d name={metierIcon(c.trade)} size={40} />')
+    expect(CARD).toContain('const tradeName = (trade: string) => (isTrade(trade) ? t.partners.trades[trade] : trade)')
   })
 
   it('بألوانو، بلا رمادي', () => {

@@ -1,20 +1,26 @@
 import { isExampleName } from '@/lib/opening'
+import type { Trade } from '@/lib/partners'
+import { familyOf, PARTNER_FAMILIES, type PartnerFamily } from '@/lib/shuraka'
 
 /**
- * «شركاؤنا»، القسم الثاني في الصفحة الأولى (أمر صاحب المشروع 07/12/2026، تصميم #shuraka في index.html). شكون يبان:
- *   · الشركاء الحقيقيين المنشورين برك (الدليل، partner_directory): الشركات «مثال» اللي في القاعدة ما تبانش للزوّار هنا.
- *   · بتصويرة (البطاقات بالتصاور): تصويرة الشريك، ولّا قطعة من كتالوجو كيما في /partenaires. المجّاني بلا تصويرة ما
- *     يبانش؛ المميّز واللي يخلّص يبان ديما (الباك يوعدو بشعارو بين الشركاء في الصفحة الأولى) وبلاصة التصويرة أيقونة مهنتو.
- *   · نفس ترتيب /partenaires: المميّز أوّلاً، ثمّ اللي يخلّص (باك موش مجّاني، الأعلى قبل)، ثمّ الأجدد — المرجع
- *     (frn-0032…) يتعطى بالتوالي، فالرقم الأكبر هو الأجدد.
- *   · 8 في الحاسوب، 6 في التليفون (السابع والثامن يتخبّاو)، وأقلّ من 4 ← بطاقة «عندك شركة؟» معاهم.
- * الإدارة تحكم في العدد (model_settings.partners_count، كان متاع الشريط القديم): 0 = بلا قسم، وإلّا أقلّ من 8 كان حبّت.
+ * «شركاؤنا»، القسم الثاني في الصفحة الأولى. صاحب المشروع 09/12/2026 («you summed up everything, I don't like that. I want
+ * you to separate the partners»، والمنسّق 10/12: «the separation I told you about, I want it in the LANDING page first»):
+ *   · أزرار العائلات في بلاصتها (lib/shuraka.ts familyOf: المعماريين، موادّ وتشطيب، صنايعية وورشات، تمويل)، الفارغة ما تبانش.
+ *   · كلّ عائلة: 8 بطاقات على الأكثر (4 في التليفون، باش القسم ما يطولش)، الشركاء الحقيقيين برك (شركات «مثال» ما تبانش هنا)، وكلّ شريك مرّة.
+ *     الترتيب: المميّز، ثمّ اللي يخلّص (الباك الأعلى قبل)، ثمّ اللي عندو تصويرة، ثمّ الأجدد (المرجع frn-0032… بالتوالي).
+ *     بلا تصويرة ← تصويرة عائلتو (FAMILY_ART)، موش حرف.
+ *   · الرقم على الزرّ = الشركاء الحقيقيين في العائلة (اللي يبانو هنا)؛ و«شوف الكلّ (N)» = قسمها في /partenaires (حتّى
+ *     «مثال» فيه)، باش الرقم يطابق الصفحة اللي يمشي ليها.
+ *   · «من خدمة شركائنا»: تصاور حقيقية برك (تصاميم، قطع، صور الشريك)، عائلة بعائلة بالدور.
+ * الإدارة تحكم في العدد (model_settings.partners_count): 0 = بلا قسم، وإلّا أقلّ من 8 كان حبّت.
+ * جدار الشعارات اللي يعاود الشركاء الكلّ (بالحروف كي ما عندهمش شعار) تنحّى (المنسّق 10/12/2026).
  */
 export const HOME_PARTNERS_DESKTOP = 8
-export const HOME_PARTNERS_PHONE = 6
+export const HOME_PARTNERS_PHONE = 4
+/** أقلّ من 4 في عائلة ← بطاقة «عندك شركة؟» معاهم (السطر ما يقعدش فارغ) */
 export const HOME_PARTNERS_MIN = 4
 
-export type HomePartnerRow = { supplier_id: string; ref: string; company_name: string; featured: boolean; is_free: boolean | null; pack_sort?: number | null }
+export type HomePartnerRow = { supplier_id: string; ref: string; company_name: string; trade: Trade; featured: boolean; is_free: boolean | null; pack_sort?: number | null }
 
 const refNumber = (ref: string): number => Number(/(\d+)\s*$/.exec(ref)?.[1] ?? 0)
 
@@ -24,61 +30,45 @@ export const homePartnersLimit = (adminCount: number): number => Math.max(0, Mat
 /** يخلّص: باك موش مجّاني (is_free === false؛ null = ما نعرفوش، يتحسب مجّاني) */
 const paying = (r: HomePartnerRow): boolean => r.is_free === false
 
-/** ترتيب /partenaires: المميّز، ثمّ اللي يخلّص (الباك الأعلى قبل)، ثمّ الأجدد */
-const byRank = (a: HomePartnerRow, b: HomePartnerRow): number =>
-  Number(b.featured) - Number(a.featured) || Number(paying(b)) - Number(paying(a)) || (b.pack_sort ?? 0) - (a.pack_sort ?? 0) || refNumber(b.ref) - refNumber(a.ref)
+/** المميّز، ثمّ اللي يخلّص (الباك الأعلى قبل)، ثمّ اللي عندو تصويرة، ثمّ الأجدد */
+const byRank = (a: HomePartnerRow & { photo: string | null }, b: HomePartnerRow & { photo: string | null }): number =>
+  Number(b.featured) - Number(a.featured) ||
+  Number(paying(b)) - Number(paying(a)) ||
+  (b.pack_sort ?? 0) - (a.pack_sort ?? 0) ||
+  Number(!!b.photo) - Number(!!a.photo) ||
+  refNumber(b.ref) - refNumber(a.ref)
 
-export function pickHomePartners<T extends HomePartnerRow>(rows: readonly T[], coverOf: (row: T) => string | null, limit: number): (T & { photo: string | null })[] {
-  return rows
-    .filter((r) => !isExampleName(r.company_name))
-    .map((r) => ({ ...r, photo: coverOf(r) }))
-    .filter((r) => !!r.photo || r.featured || paying(r))
-    .sort(byRank)
-    .slice(0, Math.max(0, limit))
+/** `count` = الحقيقيين في العائلة، `total` = الكلّ في /partenaires (حتّى «مثال») */
+export type HomeFamily<T> = { family: PartnerFamily; count: number; total: number; cards: (T & { photo: string | null })[] }
+
+/** العائلات اللي فيها شريك حقيقي، بالترتيب، وفي كلّ وحدة `limit` بطاقة على الأكثر */
+export function pickHomeFamilies<T extends HomePartnerRow>(rows: readonly T[], photoOf: (row: T) => string | null, limit: number): HomeFamily<T>[] {
+  return PARTNER_FAMILIES.map((family) => {
+    const all = rows.filter((r) => familyOf(r.trade) === family)
+    const real = all.filter((r) => !isExampleName(r.company_name))
+    const cards = real
+      .map((r) => ({ ...r, photo: photoOf(r) }))
+      .sort(byRank)
+      .slice(0, Math.max(0, limit))
+    return { family, count: real.length, total: all.length, cards }
+  }).filter((f) => f.cards.length > 0)
 }
+
+/** «من خدمة شركائنا» في الصفحة الأولى: شريط قصير */
+export const HOME_WORK_MAX = 8
 
 /**
- * جدار الشعارات تحت البطاقات (صاحب المشروع 08/12/2026: «fill it with more logo data and add animations, something super
- * nice»): صفّين يدورو كلّ واحد في اتّجاه. شكون: كلّ شريك منشور في الدليل (حتّى المجّاني وبلا تصويرة)، بلا شركات «مثال»،
- * بنفس الترتيب؛ بلا شعار ← حروف اسمو. أقلّ من 3 ← بلا جدار (صفّ يعاود نفس الشعارين ما يشبّهش لشيء).
+ * الشريط: تصويرة حقيقية وحدة لكلّ شريك (غير اللي على بطاقتو كي تكون)، عائلة بعائلة بالدور (باش ما يبداش بعشرة من نفس
+ * الصنعة). `workOf` = تصاور خدمتو الحقيقية برك (التصميم، القطع، صورو)؛ تصويرة العائلة ما تدخلش.
  */
-export const HOME_WALL_MAX = 48
-export const HOME_WALL_MIN = 3
-/** من 10 وفوق: كلّ صفّ نصّ (واحد بواحد، باش المميّزين يتقسمو على الزوز). تحت 10: الصفّين فيهم الكلّ، الثاني بالمقلوب */
-export const HOME_WALL_SPLIT = 10
-
-export function pickWallPartners<T extends HomePartnerRow>(rows: readonly T[], limit = HOME_WALL_MAX): T[] {
-  const list = rows
-    .filter((r) => !isExampleName(r.company_name))
-    .sort(byRank)
-    .slice(0, Math.max(0, limit))
-  return list.length >= HOME_WALL_MIN ? list : []
-}
-
-/** الصفّين، و`echo` = الصفّ الثاني يعاود الأوّل (يتخبّى على قارئ الشاشة وعلى من طلب بلا حركة) */
-export function wallRows<T>(list: readonly T[]): { rows: [T[], T[]]; echo: boolean } {
-  if (list.length >= HOME_WALL_SPLIT) return { rows: [list.filter((_, i) => i % 2 === 0), list.filter((_, i) => i % 2 === 1)], echo: false }
-  return { rows: [[...list], [...list].reverse()], echo: true }
-}
-
-/** كلمات ما تتحسبش في حروف الشعار: نوع الشركة («مكتب»، «Bureau»…) والأدوات */
-const GENERIC = new Set(['مكتب', 'شركة', 'ورشة', 'مؤسسة', 'bureau', 'société', 'societe', 'sté', 'ste', 'ets', 'atelier', 'entreprise', 'cabinet', 'de', 'du', 'des', 'la', 'le', 'les', 'et', 'and', 'the'])
-const firstLetter = (word: string): string => [...word].find((ch) => /\p{L}/u.test(ch)) ?? ''
-
-/** حروف الشعار لشريك بلا شعار: حرف واحد بالعربي (الحروف تتلصق)، وزوز بالحروف اللاتينية */
-export function partnerInitials(name: string): string {
-  const words = name
-    .replace(/\([^)]*\)/g, ' ')
-    .split(/[\s\-–—&]+/)
-    .map((w) => w.replace(/^ال(?=\p{L}{2})/u, '').replace(/^[ld]['’]/i, ''))
-    .filter((w) => /\p{L}/u.test(w))
-  const kept = words.filter((w) => !GENERIC.has(w.toLowerCase()))
-  const use = kept.length ? kept : words
-  if (!use.length) return ''
-  if (/[؀-ۿ]/.test(use[0])) return firstLetter(use[0])
-  return use
-    .slice(0, 2)
-    .map(firstLetter)
-    .join('')
-    .toUpperCase()
+export function pickHomeWork<T extends HomePartnerRow>(families: readonly HomeFamily<T>[], workOf: (row: T) => readonly string[], max = HOME_WORK_MAX): { row: T; src: string }[] {
+  const lists = families.map((f) =>
+    f.cards.flatMap((c) => {
+      const work = workOf(c)
+      return work.length ? [{ row: c as T, src: work.find((s) => s !== c.photo) ?? work[0] }] : []
+    }),
+  )
+  const out: { row: T; src: string }[] = []
+  for (let r = 0; out.length < max && lists.some((l) => l.length > r); r++) for (const l of lists) if (l[r] && out.length < max) out.push(l[r])
+  return out
 }
