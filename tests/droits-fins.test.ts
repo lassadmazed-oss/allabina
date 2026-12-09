@@ -265,9 +265,14 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(home).toContain("when(has('catalog.validate'), () => countRows('materials', (q) => q.eq('status', 'pending')), 0),")
     for (const href of ['/citoyens#resets`', '/fournisseurs?status=pending`', '/materiaux?status=pending`']) expect(home, href).toContain(href)
     const menu = (read(`${A}/layout.tsx`) + read('lib/admin-nav.ts'))
-    expect(menu).toContain("when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),")
-    expect(menu).toContain("when(has('citizens.read') && has('citizens.models'), () => countModelProposals(), 0),")
-    expect(menu).toContain("when(has('suppliers.read') && has('suppliers.content'), () => countArticlesToDecide(), 0),")
+    // العدّادات مخبّية (lib/admin-nav-counts.ts، 09/12/2026): الشرط في القائمة والعدّاد في الكاش، مربوطين بالاسم
+    const counts = read('lib/admin-nav-counts.ts')
+    expect(menu).toContain("resets: has('citizens.read') && has('citizens.access'),")
+    expect(counts).toContain("when('resets', () => countPendingResets(), 0),")
+    expect(menu).toContain("proposals: has('citizens.read') && has('citizens.models'),")
+    expect(counts).toContain("when('proposals', () => countModelProposals(), 0),")
+    expect(menu).toContain("articles: has('suppliers.read') && has('suppliers.content'),")
+    expect(counts).toContain("when('articles', () => countArticlesToDecide(), 0),")
   })
 })
 

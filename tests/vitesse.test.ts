@@ -120,9 +120,12 @@ describe('صفحة تحلّت من شويّة ترجع فوراً', () => {
 describe('أرقام القائمة مع بعضها', () => {
   it('الإدارة: Promise.all وحدة، ولا await على رقم وحدو', () => {
     // الأبواب الخمسة (V3، 02/12/2026): أرقام القائمة في lib/admin-nav.ts، والهيكل يستنّاها مع الجرس في رحلة وحدة
-    const layout = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
+    const layout = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts') + read('lib/admin-nav-counts.ts'))
     // V4 (07/12/2026): the admin layout awaits the session only; the counters, the bell and the rest stream into the frame
-    expect(read('lib/admin-nav.ts').match(/await Promise\.all\(/g)?.length).toBe(1)
+    // 09/12/2026: the counters moved to lib/admin-nav-counts.ts, one Promise.all, kept 20 s in Next's shared cache
+    expect(read('lib/admin-nav-counts.ts').match(/await Promise\.all\(/g)?.length).toBe(1)
+    expect(read('lib/admin-nav.ts')).toContain('await readAdminCounts(keys, want.reports ? session.userId : null, tunisToday())')
+    expect(read('lib/admin-nav-counts.ts')).toContain('{ revalidate: ADMIN_COUNTS_FOR_S },')
     expect(read('app/[locale]/admin/layout.tsx').match(/await /g)?.length).toBe(2)
     expect(read('app/[locale]/admin/layout.tsx')).toContain('const session = await requireStaff(locale, undefined, { allowTemporary: true })')
     expect(read('app/[locale]/admin/layout.tsx')).toContain('adminNavItems(session, t, base).then(')
@@ -170,7 +173,9 @@ describe('حافظة الواجهة العمومية', () => {
 
   it('العمليات تاخو revalidatePath/revalidatePublic من lib/revalidate.ts، موش من next/cache', () => {
     const files = ['app', 'lib', 'components'].flatMap((d) => walk(d)).filter((f) => /\.tsx?$/.test(f))
-    const direct = files.filter((f) => !f.endsWith(join('lib', 'revalidate.ts')) && !f.endsWith(join('lib', 'public-cache.ts')) && /from 'next\/cache'/.test(read(f)))
+    // lib/admin-nav-counts.ts: unstable_cache for the menu counters only (09/12/2026), no revalidate*
+    const direct = files.filter((f) => !f.endsWith(join('lib', 'revalidate.ts')) && !f.endsWith(join('lib', 'public-cache.ts')) && !f.endsWith(join('lib', 'admin-nav-counts.ts')) && /from 'next\/cache'/.test(read(f)))
+    expect(read('lib/admin-nav-counts.ts')).not.toMatch(/revalidate(Path|Tag)/)
     expect(direct).toEqual([])
     const users = files.filter((f) => /import \{ [^}]*revalidate(Path|Public)[^}]* \} from '@\/lib\/revalidate'/.test(read(f)))
     expect(users.length).toBeGreaterThan(30)

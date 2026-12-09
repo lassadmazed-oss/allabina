@@ -1,21 +1,11 @@
 import 'server-only'
 import type { NavItem } from '@/components/NavLinks'
 import type { Session } from '@/lib/auth'
-import { countArticlesToDecide } from '@/lib/choice-queries'
-import { countPackFollowup } from '@/lib/partner-queries'
-import { countNewAdRequests } from '@/lib/ad-queries'
-import { countNewProApplications } from '@/lib/pro-queries'
 import type { Dict } from '@/lib/i18n'
-import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
-import { countModelProposals } from '@/lib/model-queries'
-import { countToSort } from '@/lib/montage-queries'
-import { countSocialToDo } from '@/lib/social-queries'
-import { countReportsToValidate } from '@/lib/site-queries'
-import { countByStage } from '@/lib/pipeline-queries'
 import { DOOR_HOME, DOOR_ICON, DOORS, doorOf, type Door } from '@/lib/admin-doors'
-import { countProspectsDue } from '@/lib/esp-admin-queries'
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { tunisToday } from '@/lib/sites'
+import { ADMIN_COUNTS, readAdminCounts, type AdminCount } from '@/lib/admin-nav-counts'
 
 /**
  * كلّ صفحات الإدارة اللي يحقّلو يحلّها صاحب الحساب، بأرقامها — نفس القائمة اللي كانت في layout (المرحلة 3،
@@ -24,30 +14,30 @@ import { tunisToday } from '@/lib/sites'
 export async function adminNavItems(session: Session, t: Dict, base: string): Promise<NavItem[]> {
   const has = (p: string) => !session.mustChangePassword && session.permissions.has(p)
 
-  // السرعة (25/11/2026، «البلاتفورم ثقيلة»): الأرقام الكلّ مع بعضها، موش وحدة ورا وحدة
-  const when = <T,>(ok: boolean, read: () => Promise<T>, none: T): Promise<T> => (ok ? read() : Promise.resolve(none))
-  const [stages, resets, proposals, estimatesWaiting, reports, requestsWaiting, needsWaiting, transportsWaiting, followup, articles, adRequests, pros, pricesPending, toSort, socialToDo, prospectsDue] =
-    await Promise.all([
-      when(has('citizens.read'), () => countByStage(), null),
-      when(has('citizens.read') && has('citizens.access'), () => countPendingResets(), 0),
-      when(has('citizens.read') && has('citizens.models'), () => countModelProposals(), 0),
-      when(has('estimates.read') && has('estimates.validate'), () => countPendingEstimates(), 0),
-      when(has('sites.work') && has('sites.validate'), () => countReportsToValidate(session.userId), 0),
-      when(has('purchases.read') && has('purchases.validate'), () => countPendingRequests(), 0),
-      when(has('purchases.read') && has('purchases.needs'), () => countPendingNeeds(), 0),
-      when(has('purchases.read') && has('purchases.transport'), () => countPendingTransports(), 0),
-      when(has('suppliers.read'), () => countPackFollowup(), 0),
-      when(has('suppliers.read') && has('suppliers.content'), () => countArticlesToDecide(), 0),
-      when(has('suppliers.read'), () => countNewAdRequests(), 0),
-      when(has('suppliers.read'), () => countNewProApplications(), 0),
-      when(has('prices.read') && has('prices.validate'), () => countPendingPrices(), 0),
-      // المونتاج والنشر (25/11/2026): اللي يستنّى الفرز، لمسؤول النشر وحدو
-      when(has('media.publish'), () => countToSort(), 0),
-      // المنشورات (30/11/2026): اللي يستنّى المصادقة + اللي تستنّى يد
-      when(has('media.publish'), () => countSocialToDo(), 0),
-      // «الشركاء والعرض» (07/12/2026، A2): الشركاء اللي جا وقت متابعتهم (الخطوة الجاية اليوم ولّا فاتت)
-      when(has('suppliers.read'), () => countProspectsDue(tunisToday()), 0),
-    ])
+  // السرعة (09/12/2026، صاحب المشروع: «الإدارة بطيئة برشا، والأزرار بطيئة»): العدّادات (قرابة 25 طلب للقاعدة، وآلاف
+  // السطور: المتابعة والباكات) كانت تتعاود في كلّ صفحة وبعد كلّ «حفظ» (الصفحة تترسم مرّتين). نفس الأرقام لكلّ من
+  // عندو نفس الصلاحيات، فتتخبّى ADMIN_COUNTS_FOR_S ثانية (lib/admin-nav-counts.ts). المفتاح: شنوّة يحقّلو يشوف.
+  // كلّ رقم لمن يتصرّف فيه (نفس الشروط اللي كانت هنا): الاسم يربط الشرط بالعدّاد في lib/admin-nav-counts.ts
+  const want: Record<AdminCount, boolean> = {
+    stages: has('citizens.read'),
+    resets: has('citizens.read') && has('citizens.access'),
+    proposals: has('citizens.read') && has('citizens.models'),
+    estimatesWaiting: has('estimates.read') && has('estimates.validate'),
+    reports: has('sites.work') && has('sites.validate'),
+    requestsWaiting: has('purchases.read') && has('purchases.validate'),
+    needsWaiting: has('purchases.read') && has('purchases.needs'),
+    transportsWaiting: has('purchases.read') && has('purchases.transport'),
+    followup: has('suppliers.read'),
+    articles: has('suppliers.read') && has('suppliers.content'),
+    adRequests: has('suppliers.read'),
+    pros: has('suppliers.read'),
+    pricesPending: has('prices.read') && has('prices.validate'),
+    toSort: has('media.publish'),
+    socialToDo: has('media.publish'),
+    prospectsDue: has('suppliers.read'),
+  }
+  const keys = ADMIN_COUNTS.filter((name) => want[name]).join(',')
+  const { stages, resets, proposals, estimatesWaiting, reports, requestsWaiting, needsWaiting, transportsWaiting, followup, articles, adRequests, pros, pricesPending, toSort, socialToDo, prospectsDue } = await readAdminCounts(keys, want.reports ? session.userId : null, tunisToday())
 
   const g = t.nav.groups
   const fieldOnly = has('sites.work') && !has('catalog.read')
