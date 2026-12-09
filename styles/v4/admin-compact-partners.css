@@ -41,3 +41,15 @@
   max-width: 28rem;
   margin: 0;
 }
+
+/* a report folded on screen prints whole (the weekly partners report) */
+@media print {
+  .akb-print-open::details-content {
+    content-visibility: visible;
+    display: block;
+    block-size: auto;
+  }
+  .akb-print-open > summary {
+    list-style: none;
+  }
+}

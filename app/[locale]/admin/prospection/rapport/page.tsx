@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import PrintButton from '@/components/PrintButton'
 import { sendWeeklyReportAction } from '@/lib/actions/weekly-report'
-import { Card, Empty, PageHeader, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
+import { Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import '@/styles/v4/admin-compact-partners.css'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -22,6 +24,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * تقرير الجمعة (الـCRM، الدفعة الثانية، 25/11/2026): «قدّاش اتصلنا، قدّاش فعّلنا، وين وقفوا الباقي، وشنوّة مازال ناقص
  * باش نخدموا أول مشروع». أسبوع من الاثنين للأحد، وولاية كي تحبّ (صفاقس أوّلاً). للفريق اللي يشوف الشركاء.
  * الصفحة برك: ما يتبعثش بالإيميل في الدفعة هاذي.
+ * Admin compact (owner 08/12/2026, part B): no lede; the week on the title's line; the week arrows and the governorate on
+ * one row; the two rows of numbers first, in small tiles; the team, where the others stopped and what is missing each
+ * folded behind one line with its count (opened when printing).
  */
 export default async function ProspectReportPage({
   params,
@@ -66,9 +71,9 @@ export default async function ProspectReportPage({
   }
   const n = (v: number) => <span className="num">{formatQuantity(v)}</span>
   const tile = (id: string, label: string, value: number, tone = 'text-brand') => (
-    <li key={id} id={id} className="rounded-xl border border-line bg-surface px-3 py-2">
-      <p className={`num display text-2xl font-bold ${tone}`}>{formatQuantity(value)}</p>
-      <p className="text-xs text-muted">{label}</p>
+    <li key={id} id={id} className="rounded-xl border border-line bg-surface px-2.5 py-1.5">
+      <p className={`num display text-lg leading-6 font-bold ${tone}`}>{formatQuantity(value)}</p>
+      <p className="text-[11px] leading-4 text-muted">{label}</p>
     </li>
   )
   const card = (ref: string, name: string) => (
@@ -80,47 +85,52 @@ export default async function ProspectReportPage({
   const blockers = Object.entries(report.blockers).sort((a, b) => b[1] - a[1])
   const lastDay = new Date(Date.parse(`${to}T00:00:00Z`) - 86400000).toISOString().slice(0, 10)
 
+  const shortCount = report.coverage.filter((c) => c.active < ALTERNATES).length
+  const period = (
+    <span id="report-period">
+      {r.weekOf} <span className="num">{formatDate(from)}</span> {r.to} <span className="num">{formatDate(lastDay)}</span>
+      {wilaya && <> · {nameOf(locale, governorates.find((g) => g.code === wilaya))}</>}
+    </span>
+  )
+
   return (
     <>
-      <PageHeader
+      <PageHead
         title={r.title}
-        lede={r.lede}
+        sub={period}
+        back={{ href: `/${locale}/admin/fournisseurs`, label: t.v4adminAreas.board.title }}
         action={
           <div className="no-print flex flex-wrap gap-2">
             {/* تقرير الجمعة بالإيميل للمدير العامّ (الدفعة الخامسة): يخرج وحدو، والزرّ للتجربة ولّا كي يستحقّو قبل */}
             {session.permissions.has('suppliers.followup') && (
               <form action={sendWeeklyReportAction}>
                 <input type="hidden" name="locale" value={locale} />
-                <button id="weekly-send" type="submit" title={r.sendHint} className={btnGhost}>
+                <button id="weekly-send" type="submit" title={r.sendHint} className={`${btnGhost} ${btnSmall}`}>
                   {r.sendNow}
                 </button>
               </form>
             )}
-            <PrintButton label={r.print} className={btnGhost} />
+            <PrintButton label={r.print} className={`${btnGhost} ${btnSmall}`} />
           </div>
         }
-      />
-      <p className="no-print -mt-4 mb-4 text-xs text-muted">{r.sendHint}</p>
-
-      <nav id="report-week" className="no-print mb-4 flex flex-wrap items-end gap-2">
-        <Link href={self({ semaine: previousWeek(monday) })} className={`${btnGhost} ${btnSmall}`}>
-          {r.prev}
-        </Link>
-        {monday !== current && (
-          <Link href={self({ semaine: current })} className={`${btnGhost} ${btnSmall}`}>
-            {r.current}
+      >
+        <nav id="report-week" className="no-print flex flex-wrap items-center gap-2">
+          <Link href={self({ semaine: previousWeek(monday) })} className={`${btnGhost} ${btnSmall}`}>
+            {r.prev}
           </Link>
-        )}
-        {monday < current && (
-          <Link href={self({ semaine: nextWeek(monday) })} className={`${btnGhost} ${btnSmall}`}>
-            {r.next}
-          </Link>
-        )}
-        <form method="get" action={`${path}/rapport`} className="ms-auto flex items-end gap-2">
-          {monday !== current && <input type="hidden" name="semaine" value={monday} />}
-          <label className="grid gap-1 text-xs text-muted">
-            {r.governorate}
-            <select id="report-wilaya" name="wilaya" defaultValue={wilaya ?? ''} className="ui-input">
+          {monday !== current && (
+            <Link href={self({ semaine: current })} className={`${btnGhost} ${btnSmall}`}>
+              {r.current}
+            </Link>
+          )}
+          {monday < current && (
+            <Link href={self({ semaine: nextWeek(monday) })} className={`${btnGhost} ${btnSmall}`}>
+              {r.next}
+            </Link>
+          )}
+          <form method="get" action={`${path}/rapport`} className="ms-auto flex items-center gap-2">
+            {monday !== current && <input type="hidden" name="semaine" value={monday} />}
+            <select id="report-wilaya" name="wilaya" defaultValue={wilaya ?? ''} aria-label={r.governorate} className="ui-input w-auto">
               <option value="">{r.allGovernorates}</option>
               {governorates.map((g) => (
                 <option key={g.code} value={g.code}>
@@ -128,21 +138,18 @@ export default async function ProspectReportPage({
                 </option>
               ))}
             </select>
-          </label>
-          <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
-            {p.filters.apply}
-          </button>
-        </form>
-      </nav>
-      <p id="report-period" className="mb-5 text-sm text-ink-soft">
-        {r.weekOf} <span className="num">{formatDate(from)}</span> {r.to} <span className="num">{formatDate(lastDay)}</span>
-        {wilaya && <> · {nameOf(locale, governorates.find((g) => g.code === wilaya))}</>}
-      </p>
+            <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+              {p.filters.apply}
+            </button>
+          </form>
+        </nav>
+      </PageHead>
 
-      <div className="grid gap-5">
+      <div className="grid gap-2.5">
         {/* ── قدّاش اتصلنا ── */}
-        <Card title={r.contacted.title}>
-          <ul id="report-contacted" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <section aria-label={r.contacted.title}>
+          <h2 className="mb-1 text-xs font-bold text-ink-soft">{r.contacted.title}</h2>
+          <ul id="report-contacted" className="grid grid-cols-4 gap-1.5 @3xl:grid-cols-7">
             {tile('rc-contacts', r.contacted.contacts, report.contacts)}
             {tile('rc-reached', r.contacted.reached, report.reached)}
             {tile('rc-noanswer', r.contacted.noAnswer, report.noAnswer, 'text-ink-soft')}
@@ -151,25 +158,26 @@ export default async function ProspectReportPage({
             {tile('rc-meetings', r.contacted.meetings, report.meetings)}
             {tile('rc-refused', r.contacted.refused, report.refused, report.refused > 0 ? 'text-bad' : 'text-ink-soft')}
           </ul>
-        </Card>
+        </section>
 
         {/* ── قدّاش فعّلنا ── */}
-        <Card title={r.activated.title} hint={r.activated.goalHint}>
-          <ul id="report-activated" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <section aria-label={r.activated.title}>
+          <h2 className="mb-1 text-xs font-bold text-ink-soft">{r.activated.title}</h2>
+          <ul id="report-activated" className="grid grid-cols-3 gap-1.5 @3xl:grid-cols-6">
             {tile('ra-week', r.activated.week, report.activated, 'text-ok')}
-            <li id="ra-suppliers" className="rounded-xl border border-line bg-surface px-3 py-2">
-              <p className="num display text-2xl font-bold text-brand">
-                {formatQuantity(report.active.suppliers)} <span className="text-sm font-normal text-muted">/ {formatQuantity(PLAN_GOALS.suppliers)}</span>
+            <li id="ra-suppliers" className="rounded-xl border border-line bg-surface px-2.5 py-1.5">
+              <p className="num display text-lg leading-6 font-bold text-brand">
+                {formatQuantity(report.active.suppliers)} <span className="text-xs font-normal text-muted">/ {formatQuantity(PLAN_GOALS.suppliers)}</span>
               </p>
-              <p className="text-xs text-muted">
+              <p className="text-[11px] leading-4 text-muted">
                 {r.activated.suppliers} · {r.activated.goal}
               </p>
             </li>
-            <li id="ra-architects" className="rounded-xl border border-line bg-surface px-3 py-2">
-              <p className="num display text-2xl font-bold text-brand">
-                {formatQuantity(report.active.architects)} <span className="text-sm font-normal text-muted">/ {formatQuantity(PLAN_GOALS.architects)}</span>
+            <li id="ra-architects" className="rounded-xl border border-line bg-surface px-2.5 py-1.5">
+              <p className="num display text-lg leading-6 font-bold text-brand">
+                {formatQuantity(report.active.architects)} <span className="text-xs font-normal text-muted">/ {formatQuantity(PLAN_GOALS.architects)}</span>
               </p>
-              <p className="text-xs text-muted">
+              <p className="text-[11px] leading-4 text-muted">
                 {r.activated.architects} · {r.activated.goal}
               </p>
             </li>
@@ -177,12 +185,17 @@ export default async function ProspectReportPage({
             {tile('ra-active', r.activated.active, activeCount, 'text-ok')}
             {tile('ra-referrals', t.prospects.referral.week, prospects.filter((x) => x.referred_by && x.created_at >= `${from}T00:00:00` && x.created_at < `${to}T00:00:00`).length)}
           </ul>
-        </Card>
+        </section>
 
+        <div className="ak-folds">
         {/* ── كلّ واحد من الفريق ── */}
-        <Card title={r.agents.title}>
+        <details className="ak-fold akb-print-open">
+          <summary>
+            {r.agents.title} <span className="num text-muted">· {formatQuantity(agents.length)}</span>
+          </summary>
+          <div>
           {agents.length === 0 ? (
-            <Empty>{r.agents.none}</Empty>
+            <p className="text-sm text-muted">{r.agents.none}</p>
           ) : (
             <div className="overflow-x-auto">
               <table id="report-agents" className="w-full text-sm">
@@ -211,10 +224,15 @@ export default async function ProspectReportPage({
               </table>
             </div>
           )}
-        </Card>
+          </div>
+        </details>
 
         {/* ── وين وقفوا الباقي ── */}
-        <Card title={r.stopped.title}>
+        <details className="ak-fold akb-print-open">
+          <summary>
+            {r.stopped.title} <span className="num text-muted">· {formatQuantity(report.stalled.length)}</span>
+          </summary>
+          <div>
           <h3 className="text-xs font-semibold text-ink-soft">{r.stopped.stages}</h3>
           <ol id="report-stages" className="mt-2 flex flex-wrap gap-1.5 text-xs">
             {REPORT_STAGES.map((s) => (
@@ -289,10 +307,16 @@ export default async function ProspectReportPage({
               )}
             </div>
           </div>
-        </Card>
+          </div>
+        </details>
 
         {/* ── شنوّة مازال ناقص ── */}
-        <Card title={r.missing.title} hint={r.missing.hint}>
+        <details className="ak-fold akb-print-open">
+          <summary>
+            {r.missing.title} <span className="num text-muted">· {formatQuantity(shortCount)}</span>
+          </summary>
+          <div>
+          <p className="mb-1 text-xs text-muted">{r.missing.hint}</p>
           <div className="overflow-x-auto">
             <table id="report-coverage" className="w-full text-sm">
               <thead className="text-xs text-muted">
@@ -315,7 +339,9 @@ export default async function ProspectReportPage({
               </tbody>
             </table>
           </div>
-        </Card>
+          </div>
+        </details>
+        </div>
       </div>
     </>
   )

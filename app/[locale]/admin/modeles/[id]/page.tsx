@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import ModelForm from '@/components/ModelForm'
 import { OfferStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnDanger, btnGhost, btnGold, btnSmall } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
+import { Banner, Field, btnDanger, btnGhost, btnGold, btnSmall } from '@/components/ui'
 import { deleteModelImageAction, refuseModelProposalAction, setModelStatusAction, uploadModelImageAction } from '@/lib/actions/models'
 import { requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
@@ -20,7 +21,11 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 const fileCls =
   'block w-full text-sm text-muted file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand'
 
-/** نموذج مسكن في الإدارة: نصّه، صوره حسب نوعها، ونشره */
+/**
+ * نموذج مسكن في الإدارة: نصّه، صوره حسب نوعها، ونشره.
+ * Admin compact (owner 08/12/2026, part B): back to the models; its state and the buttons that change it first; the
+ * photos in small tiles (2 in a row on a phone, 4 on a computer); the text form folded behind one line.
+ */
 export default async function ModelAdminPage({
   params,
   searchParams,
@@ -57,13 +62,10 @@ export default async function ModelAdminPage({
 
   return (
     <>
-      <PageHeader
-        title={locale === 'fr' ? model.title_fr : model.title_ar}
-        lede={ltr(model.ref)}
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={locale === 'fr' ? model.title_fr : model.title_ar} sub={ltr(model.ref)} back={{ href: `/${locale}/admin/modeles`, label: t.models.adminTitle }} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      <div className="mb-2.5 flex flex-wrap items-center gap-2">
         <OfferStatusPill status={model.status} t={t} />
         {canManage && model.status !== 'published' && <Move to="published" label={t.models.publish} cls={btnGold} />}
         {canManage && model.status === 'published' && <Move to="draft" label={t.models.unpublish} cls={btnGhost} />}
@@ -77,12 +79,12 @@ export default async function ModelAdminPage({
       </div>
 
       {model.architect_name && (
-        <p className="mb-4 text-sm text-ink-soft">
+        <p className="mb-2.5 text-sm text-ink-soft">
           {t.archi.author}: <strong className="text-brand">{model.architect_name}</strong>
         </p>
       )}
       {proposal && (
-        <div className="mb-5 grid gap-3 rounded-xl border border-warn/30 bg-warn-soft p-4">
+        <div className="mb-2.5 grid gap-2 rounded-xl border border-warn/30 bg-warn-soft p-3">
           <Banner tone="warn">{t.archi.proposals}</Banner>
           {canManage && (
             <form action={refuseModelProposalAction} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
@@ -99,19 +101,22 @@ export default async function ModelAdminPage({
         </div>
       )}
 
-      <Card title={t.models.images} hint={t.models.imagesHint}>
+      <section aria-label={t.models.images} className="mb-2.5 rounded-2xl border border-line bg-surface p-3">
+        <h2 className="mb-2 text-sm font-bold text-ink">
+          {t.models.images} <span className="num font-normal text-muted">· {model.images.length}</span>
+        </h2>
         <div id="images" className="scroll-mt-4">
           {model.images.length === 0 ? (
-            <Empty>{t.models.noImages}</Empty>
+            <p className="text-sm text-muted">{t.models.noImages}</p>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-2 gap-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
               {model.images.map((image) => (
                 <li key={image.id} className="overflow-hidden rounded-xl border border-line bg-white">
                   <a href={`/api/files/model/${image.id}`} target="_blank" rel="noopener">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img {...fileImage(`/api/files/model/${image.id}`, 'half')} alt={kinds[image.kind] ?? image.kind} loading="lazy" className="aspect-[3/2] w-full object-contain" />
+                    <img {...fileImage(`/api/files/model/${image.id}`, 'half')} alt={kinds[image.kind] ?? image.kind} loading="lazy" className="aspect-[16/9] w-full object-contain" />
                   </a>
-                  <div className="flex items-center justify-between gap-2 border-t border-line bg-surface px-3 py-2">
+                  <div className="flex items-center justify-between gap-2 border-t border-line bg-surface px-2 py-1.5">
                     <span className="text-xs font-semibold text-muted">{kinds[image.kind] ?? image.kind}</span>
                     {canManage && (
                       <form action={deleteModelImageAction}>
@@ -129,7 +134,7 @@ export default async function ModelAdminPage({
           )}
 
           {canManage && (
-            <form action={uploadModelImageAction} className="mt-4 grid gap-3 border-t border-line pt-4 @lg:grid-cols-[14rem_1fr_auto] sm:items-end">
+            <form action={uploadModelImageAction} className="mt-2.5 grid gap-2 border-t border-line pt-2.5 @lg:grid-cols-[14rem_1fr_auto] sm:items-end">
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="model_id" value={id} />
               <Field label={t.models.imageKind}>
@@ -150,13 +155,16 @@ export default async function ModelAdminPage({
             </form>
           )}
         </div>
-      </Card>
+      </section>
 
-      <Card title={t.common.edit} className="mt-5">
-        <fieldset disabled={!canManage} className="min-w-0">
-          <ModelForm locale={locale} t={t} model={model} architects={architects} />
-        </fieldset>
-      </Card>
+      <details className="ak-fold" style={{ marginBottom: 0 }}>
+        <summary>{t.common.edit}</summary>
+        <div>
+          <fieldset disabled={!canManage} className="min-w-0">
+            <ModelForm locale={locale} t={t} model={model} architects={architects} />
+          </fieldset>
+        </div>
+      </details>
     </>
   )
 }

@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import { Tag } from '@/components/EspAdminParts'
-import { Card, PageHeader, btnGhost, btnGold, btnSmall } from '@/components/ui'
+import { PageHead } from '@/components/admin/kit'
+import { btnGhost, btnGold, btnSmall } from '@/components/ui'
 import { getAdSpaces } from '@/lib/ad-queries'
 import { offerPackAction } from '@/lib/actions/esp-admin'
 import { requireStaff } from '@/lib/auth'
@@ -24,6 +25,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * «عرض الباك والإشهار» (A2، «استوديو التصميم»، 07/12/2026): الخطوة الثانية في بطاقة الشريك. الباكات ومساحات الإشهار
  * بأسوامها الحقيقية من القاعدة (نفس اللي في /packs وفي العرض)، بالشهر وبالعام، كلّ مبلغ بالحروف. الكوميرسيال يختار
  * الباك اللي عرضو، يتكتب في البطاقة ويدخل في رسالة الواتساب. ما يتبعث شيء.
+ * Admin compact (owner 08/12/2026, part B): no lede; back to the partner's card; the packs first in denser cards; the
+ * ad spaces folded behind one line with their count.
  */
 export default async function ProspectPackPage({ params, searchParams }: { params: Promise<{ locale: string; ref: string }>; searchParams: Promise<{ err?: string }> }) {
   const { locale: raw, ref } = await params
@@ -59,7 +62,7 @@ export default async function ProspectPackPage({ params, searchParams }: { param
   // المبلغ وبحذاه «/ الشهر»، والحروف تحتو
   const money = (v: number, per: string, id?: string) => (
     <div>
-      <span id={id} className="num display text-2xl font-bold text-ink">
+      <span id={id} className="num display text-xl font-bold text-ink">
         {formatMoney(v, locale)}
       </span>{' '}
       <span className="text-sm text-muted">{per}</span>
@@ -69,24 +72,32 @@ export default async function ProspectPackPage({ params, searchParams }: { param
 
   return (
     <>
-      <PageHeader title={fill(pp.title, { company: prospect.company_name })} lede={`${ltr(prospect.ref)} · ${canManage ? pp.lede : pp.ledeRead}`} />
+      <PageHead
+        title={fill(pp.title, { company: prospect.company_name })}
+        sub={ltr(prospect.ref)}
+        back={{ href: `/${locale}/admin/prospection/${encodeURIComponent(prospect.ref)}`, label: t.admin3.commercial.backToCard }}
+      />
       {sp.err && (
-        <p role="alert" className="mb-4 rounded-[14px] border border-bad/30 bg-bad-soft px-4 py-2.5 text-sm font-semibold text-bad">
+        <p role="alert" className="mb-2.5 rounded-[14px] border border-bad/30 bg-bad-soft px-4 py-2.5 text-sm font-semibold text-bad">
           {t.err.generic}
         </p>
       )}
 
-      <div id="offer-packs" className="grid gap-4">
+      <div id="offer-packs" className="grid gap-3">
         {groups.map((g) => (
-          <Card key={g.key} title={g.title} hint={rate > 0 ? fill(pp.yearRule, { rate: formatQuantity(rate) }) : undefined}>
-            <ul className="grid gap-3 @2xl:grid-cols-3">
+          <section key={g.key} aria-label={g.title}>
+            <h2 className="mb-1.5 text-sm font-bold text-ink">
+              {g.title}
+              {rate > 0 && <span className="ms-2 text-xs font-normal text-muted">{fill(pp.yearRule, { rate: formatQuantity(rate) })}</span>}
+            </h2>
+            <ul className="grid grid-cols-2 gap-2 @2xl:grid-cols-3 @5xl:grid-cols-4">
               {g.list.map((p) => {
                 const on = p.code === offered
                 const year = p.sells_annual && !p.is_free && !p.price_on_request ? periodPrice(p, 'year', rate) : null
                 return (
-                  <li key={p.code} data-pack={p.code} className={`flex flex-col gap-2 rounded-[18px] border-[1.5px] p-4 ${on ? 'border-gold-light bg-[#fffaf0]' : 'border-line bg-white'}`}>
+                  <li key={p.code} data-pack={p.code} className={`flex flex-col gap-1.5 rounded-[18px] border-[1.5px] p-3 ${on ? 'border-gold-light bg-[#fffaf0]' : 'border-line bg-white'}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <strong className="display text-lg text-ink">{nameOf(locale, p)}</strong>
+                      <strong className="display text-base text-ink">{nameOf(locale, p)}</strong>
                       {p.has_banner && <Tag tone="gold">{pp.banner}</Tag>}
                     </div>
                     {p.price_on_request ? (
@@ -124,15 +135,19 @@ export default async function ProspectPackPage({ params, searchParams }: { param
                 )
               })}
             </ul>
-          </Card>
+          </section>
         ))}
 
-        <Card title={pp.ads}>
-          <ul id="offer-ads" className="grid gap-3 @2xl:grid-cols-2">
+        <details className="ak-fold" style={{ marginBottom: 0 }}>
+          <summary>
+            {pp.ads} <span className="num text-muted">· {formatQuantity(spaces.length)}</span>
+          </summary>
+          <div>
+          <ul id="offer-ads" className="grid gap-2 @2xl:grid-cols-2">
             {spaces.map((s) => {
               const n = live.get(s.code) ?? 0
               return (
-                <li key={s.code} data-space={s.code} className="grid gap-1.5 rounded-[18px] border border-line bg-white p-4">
+                <li key={s.code} data-space={s.code} className="grid gap-1 rounded-[18px] border border-line bg-white p-3">
                   <strong className="display text-ink">{nameOf(locale, s)}</strong>
                   <span className="text-sm leading-6 text-muted">{locale === 'fr' ? s.summary_fr : s.summary_ar}</span>
                   {s.monthly_price > 0 ? (
@@ -145,7 +160,8 @@ export default async function ProspectPackPage({ params, searchParams }: { param
               )
             })}
           </ul>
-        </Card>
+          </div>
+        </details>
 
         {canManage && offered && (
           <form action={offerPackAction}>

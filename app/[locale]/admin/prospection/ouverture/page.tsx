@@ -1,5 +1,5 @@
-import Link from 'next/link'
-import { Card, Flash, PageHeader, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
+import { btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { saveOpeningSettingsAction } from '@/lib/actions/referrals'
 import { requireStaff } from '@/lib/auth'
 import { formatQuantity } from '@/lib/format'
@@ -17,6 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 /**
  * «وقتاش نفتحو للعموم؟» (خطّة الشركاء، الفصل 5): «ما نستناوش بالضرورة اكتمال الـ500 والـ50 … نستناو التغطية والجودة».
  * الشروط الأربعة، كلّ واحد بأرقامو، وولاية كي تحبّ (صفاقس أوّلاً). يقرا من الشركاء المقبولين نيشان، موش من الـCRM.
+ * Admin compact (owner 08/12/2026, part B): no lede; the verdict and the two goals first; each of the four conditions
+ * folded behind one line (✓/✗ and its number).
  */
 export default async function OpeningPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string; wilaya?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -53,23 +55,14 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
   )
   const path = `/${locale}/admin/prospection/ouverture`
 
+  const okCategories = categories.filter((c) => c.ok).length
+  const okArchitects = architects.filter((a) => a.ok).length
+
   return (
     <>
-      <PageHeader
-        title={o.title}
-        lede={o.lede}
-        action={
-          <Link href={`/${locale}/admin/prospection`} className={btnGhost}>
-            {t.prospects.title}
-          </Link>
-        }
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-
-      <form method="get" action={path} className="mb-4 flex flex-wrap items-end gap-2">
-        <label className="grid gap-1 text-xs text-muted">
-          {o.governorate}
-          <select id="opening-wilaya" name="wilaya" defaultValue={wilaya ?? ''} className="ui-input">
+      <PageHead title={o.title} back={{ href: `/${locale}/admin/fournisseurs`, label: t.v4adminAreas.board.title }}>
+        <form method="get" action={path} className="flex flex-wrap items-center gap-2">
+          <select id="opening-wilaya" name="wilaya" defaultValue={wilaya ?? ''} aria-label={o.governorate} className="ui-input w-auto">
             <option value="">{o.allGovernorates}</option>
             {governorates.map((g) => (
               <option key={g.code} value={g.code}>
@@ -77,127 +70,166 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
               </option>
             ))}
           </select>
-        </label>
-        <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
-          {t.prospects.filters.apply}
-        </button>
-      </form>
+          <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+            {t.prospects.filters.apply}
+          </button>
+        </form>
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <p id="opening-verdict" data-ready={ready ? '1' : '0'} className={`mb-5 rounded-xl px-4 py-3 text-base font-semibold ${ready ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn'}`}>
+      <p id="opening-verdict" data-ready={ready ? '1' : '0'} className={`mb-2.5 rounded-xl px-3 py-2 text-sm font-semibold ${ready ? 'bg-ok-soft text-ok' : 'bg-warn-soft text-warn'}`}>
         {ready ? o.ready : o.notReady}
       </p>
 
-      <div className="grid gap-5">
-        {/* ── أهداف الخطّة ── */}
-        <Card title={o.goals} hint={t.prospects.report.activated.goalHint}>
-          <ul className="grid grid-cols-2 gap-2">
-            <li id="opening-suppliers" className="rounded-xl border border-line bg-surface px-3 py-2">
-              <p className="num display text-2xl font-bold text-brand">
-                {formatQuantity(activatedSuppliers)} <span className="text-sm font-normal text-muted">/ {formatQuantity(PLAN_GOALS.suppliers)}</span>
-              </p>
-              <p className="text-xs text-muted">{t.prospects.report.activated.suppliers}</p>
-            </li>
-            <li id="opening-architects" className="rounded-xl border border-line bg-surface px-3 py-2">
-              <p className="num display text-2xl font-bold text-brand">
-                {formatQuantity(activatedArchitects)} <span className="text-sm font-normal text-muted">/ {formatQuantity(PLAN_GOALS.architects)}</span>
-              </p>
-              <p className="text-xs text-muted">{t.prospects.report.activated.architects}</p>
-            </li>
-          </ul>
-          <p className="mt-2 text-xs text-muted">{o.goalsNote}</p>
-        </Card>
-
-        {/* ── 1. المزوّدين البدلاء ── */}
-        <Card title={o.categories.title} hint={o.categories.hint}>
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
-            {mark(ok.get('categories'))} {basic.length === 0 ? o.categories.noneChosen : o.categories.rule}
+      {/* ── أهداف الخطّة: رقمين في سطر ── */}
+      <ul className="mb-2.5 grid grid-cols-2 gap-2" aria-label={o.goals}>
+        <li id="opening-suppliers" className="rounded-xl border border-line bg-surface px-3 py-1.5">
+          <p className="num display text-xl font-bold text-brand">
+            {formatQuantity(activatedSuppliers)} <span className="text-sm font-normal text-muted">/ {formatQuantity(PLAN_GOALS.suppliers)}</span>
           </p>
-          {categories.length > 0 && (
-            <table id="opening-categories" className="mb-4 w-full text-sm">
-              <tbody>
-                {categories.map((c) => (
-                  <tr key={c.trade} data-ok={c.ok ? '1' : '0'} className="border-t border-line">
-                    <td className="py-1.5">{tradeName(c.trade)}</td>
-                    <td className="py-1.5 text-end">
-                      <span className={`num font-semibold ${c.ok ? 'text-ok' : 'text-bad'}`}>{formatQuantity(c.active)}</span>
-                      <span className="text-xs text-muted"> / {ALTERNATES}</span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {canManage && (
-            <details className="rounded-lg border border-line p-3" open={basic.length === 0}>
-              <summary className="cursor-pointer text-sm font-semibold text-ink">{o.categories.choose}</summary>
-              <form action={saveOpeningSettingsAction} className="mt-3 grid gap-3">
-                <input type="hidden" name="locale" value={locale} />
-                <div className="grid gap-1.5 sm:grid-cols-2">
-                  {SUPPLIER_CATEGORIES.map((c) => (
-                    <label key={c} className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" name="basic" value={c} defaultChecked={basic.includes(c)} className="size-4" />
-                      {tradeName(c)}
-                    </label>
+          <p className="text-xs text-muted">{t.prospects.report.activated.suppliers}</p>
+        </li>
+        <li id="opening-architects" className="rounded-xl border border-line bg-surface px-3 py-1.5">
+          <p className="num display text-xl font-bold text-brand">
+            {formatQuantity(activatedArchitects)} <span className="text-sm font-normal text-muted">/ {formatQuantity(PLAN_GOALS.architects)}</span>
+          </p>
+          <p className="text-xs text-muted">{t.prospects.report.activated.architects}</p>
+        </li>
+      </ul>
+
+      <div className="ak-folds">
+        {/* ── 1. المزوّدين البدلاء ── */}
+        <details className="ak-fold" open={canManage && basic.length === 0}>
+          <summary>
+            <span className="inline-flex items-center gap-2 align-middle">
+              {mark(ok.get('categories'))} {o.categories.title}
+              <span className="num text-sm text-muted">
+                · {formatQuantity(okCategories)} / {formatQuantity(categories.length)}
+              </span>
+            </span>
+          </summary>
+          <div>
+            <p className="mb-2 text-xs text-muted">
+              {basic.length === 0 ? o.categories.noneChosen : o.categories.rule} — {o.categories.hint}
+            </p>
+            {categories.length > 0 && (
+              <table id="opening-categories" className="mb-3 w-full text-sm">
+                <tbody>
+                  {categories.map((c) => (
+                    <tr key={c.trade} data-ok={c.ok ? '1' : '0'} className="border-t border-line">
+                      <td className="py-1">{tradeName(c.trade)}</td>
+                      <td className="py-1 text-end">
+                        <span className={`num font-semibold ${c.ok ? 'text-ok' : 'text-bad'}`}>{formatQuantity(c.active)}</span>
+                        <span className="text-xs text-muted"> / {ALTERNATES}</span>
+                      </td>
+                    </tr>
                   ))}
-                </div>
-                <div>
-                  <button type="submit" className={`${btnGhost} ${btnSmall} min-h-10`}>
-                    {o.categories.save}
-                  </button>
-                </div>
-              </form>
-            </details>
-          )}
-        </Card>
+                </tbody>
+              </table>
+            )}
+            {canManage && (
+              <details className="rounded-lg border border-line p-3" open={basic.length === 0}>
+                <summary className="cursor-pointer text-sm font-semibold text-ink">{o.categories.choose}</summary>
+                <form action={saveOpeningSettingsAction} className="mt-3 grid gap-3">
+                  <input type="hidden" name="locale" value={locale} />
+                  {/* ~45 categories: in columns (2 on a phone), not one long column — it opens by itself until some are chosen */}
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 @3xl:grid-cols-3 @5xl:grid-cols-4">
+                    {SUPPLIER_CATEGORIES.map((c) => (
+                      <label key={c} className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="basic" value={c} defaultChecked={basic.includes(c)} className="size-4" />
+                        {tradeName(c)}
+                      </label>
+                    ))}
+                  </div>
+                  <div>
+                    <button type="submit" className={`${btnGhost} ${btnSmall} min-h-10`}>
+                      {o.categories.save}
+                    </button>
+                  </div>
+                </form>
+              </details>
+            )}
+          </div>
+        </details>
 
         {/* ── 2. المعماريين حسب الخدمة ── */}
-        <Card title={o.architects.title} hint={o.architects.hint}>
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
-            {mark(ok.get('architects'))} {o.architects.rule}
-          </p>
-          <ul id="opening-architects-types" className="grid gap-1 text-sm">
-            {architects.map((a) => (
-              <li key={a.type} data-ok={a.ok ? '1' : '0'} className="flex justify-between border-t border-line py-1.5">
-                <span>{t.missions.kinds[a.type as keyof typeof t.missions.kinds] ?? a.type}</span>
-                <span className={`num font-semibold ${a.ok ? 'text-ok' : 'text-bad'}`}>{formatQuantity(a.available)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <details className="ak-fold">
+          <summary>
+            <span className="inline-flex items-center gap-2 align-middle">
+              {mark(ok.get('architects'))} {o.architects.title}
+              <span className="num text-sm text-muted">
+                · {formatQuantity(okArchitects)} / {formatQuantity(architects.length)}
+              </span>
+            </span>
+          </summary>
+          <div>
+            <p className="mb-2 text-xs text-muted">
+              {o.architects.rule} — {o.architects.hint}
+            </p>
+            <ul id="opening-architects-types" className="grid gap-1 text-sm">
+              {architects.map((a) => (
+                <li key={a.type} data-ok={a.ok ? '1' : '0'} className="flex justify-between border-t border-line py-1">
+                  <span>{t.missions.kinds[a.type as keyof typeof t.missions.kinds] ?? a.type}</span>
+                  <span className={`num font-semibold ${a.ok ? 'text-ok' : 'text-bad'}`}>{formatQuantity(a.available)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </details>
 
         {/* ── 3. ما فمّاش وهمي ظاهر ── */}
-        <Card title={o.examples.title} hint={o.examples.hint}>
-          <p className="mb-3 flex items-center gap-2 text-sm font-semibold">
-            {mark(ok.get('examples'))} {ok.get('examples') ? o.examples.clean : o.examples.dirty}
-          </p>
-          <dl id="opening-examples" className="grid gap-1 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="text-xs text-muted">{o.examples.partners}</dt>
-              <dd className="num font-semibold">{formatQuantity(examples.partners.length)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">{o.examples.articles}</dt>
-              <dd className="num font-semibold">{formatQuantity(examples.articles)}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">{o.examples.ads}</dt>
-              <dd className="num font-semibold">{formatQuantity(examples.ads)}</dd>
-            </div>
-          </dl>
-        </Card>
+        <details className="ak-fold">
+          <summary>
+            <span className="inline-flex items-center gap-2 align-middle">
+              {mark(ok.get('examples'))} {o.examples.title}
+              <span className="num text-sm text-muted">· {formatQuantity(examples.partners.length + examples.articles + examples.ads)}</span>
+            </span>
+          </summary>
+          <div>
+            <p className="mb-2 text-xs text-muted">
+              {ok.get('examples') ? o.examples.clean : o.examples.dirty} — {o.examples.hint}
+            </p>
+            <dl id="opening-examples" className="grid grid-cols-3 gap-1 text-sm">
+              <div>
+                <dt className="text-xs text-muted">{o.examples.partners}</dt>
+                <dd className="num font-semibold">{formatQuantity(examples.partners.length)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{o.examples.articles}</dt>
+                <dd className="num font-semibold">{formatQuantity(examples.articles)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{o.examples.ads}</dt>
+                <dd className="num font-semibold">{formatQuantity(examples.ads)}</dd>
+              </div>
+            </dl>
+          </div>
+        </details>
 
         {/* ── 4. التجربة العملية ── */}
-        <Card title={o.trials.title} hint={o.trials.hint}>
-          <ul id="opening-trials" className="grid gap-2 text-sm">
-            <li className="flex items-center gap-2">
-              {mark(ok.get('trial_quote'))} {o.trials.quote} <span className="num text-xs text-muted">({formatQuantity(trials.acceptedQuotes)})</span>
-            </li>
-            <li className="flex items-center gap-2">
-              {mark(ok.get('trial_mission'))} {o.trials.mission} <span className="num text-xs text-muted">({formatQuantity(trials.workedMissions)})</span>
-            </li>
-          </ul>
-        </Card>
+        <details className="ak-fold">
+          <summary>
+            <span className="inline-flex items-center gap-2 align-middle">
+              {mark(ok.get('trial_quote') && ok.get('trial_mission'))} {o.trials.title}
+              <span className="num text-sm text-muted">
+                · {formatQuantity(trials.acceptedQuotes)} / {formatQuantity(trials.workedMissions)}
+              </span>
+            </span>
+          </summary>
+          <div>
+            <p className="mb-2 text-xs text-muted">{o.trials.hint}</p>
+            <ul id="opening-trials" className="grid gap-2 text-sm">
+              <li className="flex items-center gap-2">
+                {mark(ok.get('trial_quote'))} {o.trials.quote} <span className="num text-xs text-muted">({formatQuantity(trials.acceptedQuotes)})</span>
+              </li>
+              <li className="flex items-center gap-2">
+                {mark(ok.get('trial_mission'))} {o.trials.mission} <span className="num text-xs text-muted">({formatQuantity(trials.workedMissions)})</span>
+              </li>
+            </ul>
+          </div>
+        </details>
       </div>
+      <p className="mt-2 text-xs text-muted">{o.goalsNote}</p>
     </>
   )
 }

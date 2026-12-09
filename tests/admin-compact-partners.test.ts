@@ -109,3 +109,60 @@ describe('admin compact, partners — batch 1: partners', () => {
     expect(p).toContain("{shown.map((channel) => s.channels[channel]).join(' · ')}")
   })
 })
+
+describe('admin compact, partners — batch 2: the partners sub-pages', () => {
+  const opening = read(`${A}/prospection/ouverture/page.tsx`)
+  const report = read(`${A}/prospection/rapport/page.tsx`)
+  const pack = read(`${A}/prospection/[ref]/pack/page.tsx`)
+  const model = read(`${A}/modeles/[id]/page.tsx`)
+  const montage = read(`${A}/montage/[id]/page.tsx`)
+
+  it('no old header, no lede: the kit head with a way back', () => {
+    for (const [name, page] of Object.entries({ opening, report, pack, model, montage })) {
+      expect(page, name).not.toContain('PageHeader')
+      expect(page, name).not.toMatch(/\blede=\{/)
+      expect(page, name).toContain('<PageHead')
+      expect(page, name).toMatch(/back=\{\{ href: /)
+    }
+  })
+
+  it('opening: the verdict and the two goals first; each of the four conditions folded behind ✓/✗ and its number', () => {
+    expect(opening.indexOf('id="opening-verdict"')).toBeLessThan(opening.indexOf('id="opening-suppliers"'))
+    expect(opening.match(/<details className="ak-fold"/g)?.length).toBe(4)
+    for (const id of ['opening-categories', 'opening-architects-types', 'opening-examples', 'opening-trials']) expect(opening).toContain(`id="${id}"`)
+    expect(opening).toContain('<form action={saveOpeningSettingsAction}')
+    // the ~45 core categories in columns, 2 on a phone (the picker opens by itself until some are chosen)
+    expect(opening).toContain('<div className="grid grid-cols-2 gap-x-3 gap-y-1.5 @3xl:grid-cols-3 @5xl:grid-cols-4">\n                    {SUPPLIER_CATEGORIES.map((c) => (')
+  })
+
+  it('weekly report: the week on the title line, arrows and governorate in one row, small tiles; the rest folded, whole on paper', () => {
+    expect(report).toContain('sub={period}')
+    expect(report).toContain('<nav id="report-week" className="no-print flex flex-wrap items-center gap-2">')
+    expect(report).toContain('<ul id="report-contacted" className="grid grid-cols-4 gap-1.5 @3xl:grid-cols-7">')
+    expect(report.match(/<details className="ak-fold akb-print-open">/g)?.length).toBe(3)
+    expect(read('styles/v4/admin-compact-partners.css')).toContain('.akb-print-open::details-content {\n    content-visibility: visible;')
+    expect(report).toContain('id="weekly-send"')
+  })
+
+  it('pack offer: denser pack cards, 2 in a row on a phone; the ad spaces folded with their count', () => {
+    expect(pack).toContain('<ul className="grid grid-cols-2 gap-2 @2xl:grid-cols-3 @5xl:grid-cols-4">')
+    expect(pack).toContain('{pp.ads} <span className="num text-muted">· {formatQuantity(spaces.length)}</span>')
+    expect(pack).toContain('<form action={offerPackAction}>')
+  })
+
+  it('one model: state and buttons first, photos in small tiles, the text form folded', () => {
+    expect(model).toContain('<ul className="grid grid-cols-2 gap-2 @3xl:grid-cols-3 @5xl:grid-cols-4">')
+    expect(model).toContain('<details className="ak-fold" style={{ marginBottom: 0 }}>\n        <summary>{t.common.edit}</summary>')
+    expect(model).toContain('<ModelForm locale={locale} t={t} model={model} architects={architects} />')
+  })
+
+  it('one project in fit-out: «open the story» under the title; the raw media to sort first in a box; the rest folded', () => {
+    // under the title (PageHead's children), not as its action: the long label squeezed the title on a phone
+    expect(montage).toContain('<Link id="montage-story" href={storyPage} className={`${btnPrimary} ${btnSmall} w-fit`}>')
+    expect(montage.indexOf('id="montage-story"')).toBeLessThan(montage.indexOf('</PageHead>'))
+    expect(montage).not.toMatch(/action=\{\s*<Link id="montage-story"/)
+    expect(montage.indexOf('<Fit className="mb-2.5" label={m.rawTitle} min={280}>')).toBeGreaterThan(0)
+    expect(montage.indexOf('label={m.rawTitle}')).toBeLessThan(montage.indexOf('id="final-videos"'))
+    expect(montage).toContain('<details id="montage-discarded" className="ak-fold">')
+  })
+})

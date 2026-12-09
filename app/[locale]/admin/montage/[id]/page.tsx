@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import FinalVideoInput from '@/components/FinalVideoInput'
 import { MediaTile, dayLabel } from '@/components/site'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import { Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { finishInstagramAction, publishFacebookAction, publishInstagramAction } from '@/lib/actions/meta'
 import { discardMediaAction, removePostAction, savePostAction } from '@/lib/actions/montage'
 import { setStoryMediaAction } from '@/lib/actions/sites'
@@ -28,6 +30,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * المونتاج والنشر لمشروع واحد (25/11/2026): «تصورها الكل يجيو في انترفاس واحدة للمونتاج». الخام الكلّ (فريق القصّة
  * وتقارير اليوم)، الجديد في الأوّل: يختار للقصّة، ينحّي الزايد، يهبّط. ثمّ الفيديو النهائي بعد المونتاج، وروابط
  * نشرو على فيسبوك وإنستغرام وتيك توك. لمسؤول النشر والمونتاج وحدو.
+ * Admin compact (owner 08/12/2026, part B): no lede; «open the story» on the title's row and the story's state as one
+ * line; the raw photos and videos to sort first, in a box that scrolls; the final videos, what is in the story and
+ * what was set aside each folded behind one line with its count.
  */
 export default async function MontageProjectPage({
   params,
@@ -122,29 +127,55 @@ export default async function MontageProjectPage({
 
   return (
     <>
-      <PageHeader title={project.name} lede={`${m.title} · ${project.ref}`} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
-
-      {/* ── قصّة النجاح على موقعنا ── */}
-      <Card title={m.storyCard} className="mb-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <Pill tone={published ? 'green' : 'gray'}>{t.chantier.storyStatus[published ? 'published' : 'draft']}</Pill>
-          <span className="text-sm text-muted">
-            {t.chantier.inStory}: <span className="num font-bold text-ink">{formatNumber(chosen.length + finals.filter((f) => f.in_story).length)}</span>
-          </span>
-          {published && story && (
-            <Link href={`/${locale}/realisations/${story.slug}`} target="_blank" rel="opener" className="text-sm font-semibold text-brand underline-offset-4 hover:underline">
-              {t.chantier.publicLink}
-            </Link>
-          )}
-        </div>
-        <Link id="montage-story" href={storyPage} className={`${btnPrimary} mt-4`}>
+      <PageHead
+        title={project.name}
+        sub={project.ref}
+        back={{ href: `/${locale}/admin/montage`, label: m.title }}
+      >
+        {/* under the title, not beside it: its label is long, and on a phone the head row never wraps */}
+        <Link id="montage-story" href={storyPage} className={`${btnPrimary} ${btnSmall} w-fit`}>
           {m.storyOpen}
         </Link>
-      </Card>
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      {/* ── الفيديو النهائي بعد المونتاج، ووين تنشر ── */}
-      <Card title={m.finalTitle} hint={m.finalHint} className="mb-5">
+      {/* ── قصّة النجاح على موقعنا: سطر واحد ── */}
+      <p className="mb-2.5 flex flex-wrap items-center gap-2 text-sm">
+        <Pill tone={published ? 'green' : 'gray'}>{t.chantier.storyStatus[published ? 'published' : 'draft']}</Pill>
+        <span className="text-muted">
+          {t.chantier.inStory}: <span className="num font-bold text-ink">{formatNumber(chosen.length + finals.filter((f) => f.in_story).length)}</span>
+        </span>
+        {published && story && (
+          <Link href={`/${locale}/realisations/${story.slug}`} target="_blank" rel="opener" className="font-semibold text-brand underline-offset-4 hover:underline">
+            {t.chantier.publicLink}
+          </Link>
+        )}
+      </p>
+
+      {/* ── الخام: الجديد في الأوّل — هو الخدمة، في صندوق يتمرّر ── */}
+      <h2 className="mb-1.5 text-sm font-bold text-ink">
+        {m.rawTitle} <span className="num font-normal text-muted">· {formatNumber(raw.length)}</span>
+      </h2>
+      {raw.length === 0 ? (
+        <p className="mb-2.5 text-sm text-muted">{m.rawEmpty}</p>
+      ) : (
+        <Fit className="mb-2.5" label={m.rawTitle} min={280}>
+          {grid(raw, (x) => (
+            <>
+              {storyToggle(x)}
+              {discardButton(x, 'discard')}
+            </>
+          ))}
+        </Fit>
+      )}
+
+      <div className="ak-folds">
+      {/* ── الفيديو النهائي بعد المونتاج، ووين تنشر — مطويّ بعددو ── */}
+      <details className="ak-fold">
+        <summary>
+          {m.finalTitle} <span className="num text-muted">· {formatNumber(finals.length)}</span>
+        </summary>
+        <div>
         <p className="mb-3 text-xs text-muted">
           {m.finalLimit} <span className="num font-semibold">{formatNumber(Math.round(VIDEO_MAX_BYTES / (1024 * 1024)))}</span> MB
         </p>
@@ -162,9 +193,9 @@ export default async function MontageProjectPage({
             {t.social.openPublications}
           </Link>
         </p>
-        <div id="final-videos" className="mt-5 grid gap-4 border-t border-line pt-4">
+        <div id="final-videos" className="mt-3 grid gap-3 border-t border-line pt-3">
           {finals.length === 0 ? (
-            <Empty>{m.finalEmpty}</Empty>
+            <p className="text-sm text-muted">{m.finalEmpty}</p>
           ) : (
             finals.map((f) => {
               const done = new Map((posts.get(f.id) ?? []).map((p) => [p.network, p]))
@@ -260,27 +291,18 @@ export default async function MontageProjectPage({
             })
           )}
         </div>
-        {!meta && <p className="mt-4 text-xs leading-6 text-faint">{t.chantier.socialLater}</p>}
-      </Card>
+        {!meta && <p className="mt-3 text-xs leading-6 text-faint">{t.chantier.socialLater}</p>}
+        </div>
+      </details>
 
-      {/* ── الخام: الجديد في الأوّل ── */}
-      <Card title={`${m.rawTitle} · ${formatNumber(raw.length)}`} hint={m.rawHint} className="mb-5">
-        {raw.length === 0 ? (
-          <Empty>{m.rawEmpty}</Empty>
-        ) : (
-          grid(raw, (x) => (
-            <>
-              {storyToggle(x)}
-              {discardButton(x, 'discard')}
-            </>
-          ))
-        )}
-      </Card>
-
-      {/* ── في القصّة ── */}
-      <Card title={`${m.storyTitle} · ${formatNumber(chosen.length)}`} className="mb-5">
+      {/* ── في القصّة — مطويّ بعددو ── */}
+      <details className="ak-fold">
+        <summary>
+          {m.storyTitle} <span className="num text-muted">· {formatNumber(chosen.length)}</span>
+        </summary>
+        <div>
         {chosen.length === 0 ? (
-          <Empty>{m.storyEmpty}</Empty>
+          <p className="text-sm text-muted">{m.storyEmpty}</p>
         ) : (
           grid(chosen, (x) => (
             <>
@@ -289,17 +311,19 @@ export default async function MontageProjectPage({
             </>
           ))
         )}
-      </Card>
+        </div>
+      </details>
 
       {/* ── المنحّاة: متخبّية، ترجع بضغطة ── */}
       {discarded.length > 0 && (
-        <details id="montage-discarded" className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-          <summary className="cursor-pointer text-sm font-bold text-ink-soft">
-            {m.discardedTitle} · <span className="num">{formatNumber(discarded.length)}</span>
+        <details id="montage-discarded" className="ak-fold">
+          <summary>
+            {m.discardedTitle} <span className="num text-muted">· {formatNumber(discarded.length)}</span>
           </summary>
-          <div className="mt-4">{grid(discarded, (x) => discardButton(x, 'restore'))}</div>
+          <div>{grid(discarded, (x) => discardButton(x, 'restore'))}</div>
         </details>
       )}
+      </div>
     </>
   )
 }
