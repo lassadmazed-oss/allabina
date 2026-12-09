@@ -265,3 +265,67 @@ describe('batch C1: catalogue (materials, categories, units, market prices)', ()
     }
   })
 })
+
+describe('batch C2: catalogue (work items, their ratios, labour and equipment rates, lots)', () => {
+  it('work items: every lot in ONE box, a link to each under the title; «save» the one action, the rest behind «more»', () => {
+    const src = page('postes')
+    expect(src).toContain("const PRICES_FORM = 'postes-form'")
+    // the save button stays in sight: it submits the prices form by its id
+    expect(src).toContain('<button id="postes-save" type="submit" form={PRICES_FORM}')
+    expect(src).toContain('<form id={PRICES_FORM} action={saveWorkItemPricesAction}>')
+    expect(src).toContain('<Fit className="ak-fit--card aa-panes" label={t.postes.title}>')
+    expect(src).toContain('<section key={lot.id} id={`lot-${lot.code}`}')
+    expect(src).toContain('<a href={`#lot-${lot.code}`} className="ak-chip">')
+    // the kit's one main action: the ratios and the new item's form behind «more» (a phone: the title keeps its room)
+    expect(src).toContain('<MoreItem href={`/${locale}/admin/postes/nisab`} ai="calculator" label={t.metres.estimative.ratiosTitle} />')
+    expect(src).toContain('<MoreItem label={t.postes.newTitle}>{newItemForm}</MoreItem>')
+    expect(src).toContain('moreId="postes-more"')
+    // the rule on the range at the top of the box, a phone too
+    expect(src).toContain('<p className="aa-box-note">{t.postes.sourceNote}</p>')
+    expect(css).toMatch(/\.aa-box-note \{[^}]*padding: 10px 14px 4px;/)
+    for (const id of ['wi-code', 'wi-lot', 'wi-unit', 'wi-rate', 'wi-name-ar', 'wi-name-fr', 'wi-min', 'wi-max']) expect(src, id).toContain(`id="${id}"`)
+  })
+
+  it('the ratios: the items in one box, «save» on the title row', () => {
+    const src = page('postes/nisab')
+    expect(src).toContain('<button id="ratios-save" type="submit" form={FORM}')
+    expect(src).toContain('<form id={FORM} action={saveEstimateRatiosAction}>')
+    expect(src).toMatch(/<Fit className="ak-fit--card" label=\{e\.ratiosTitle\}>\s*<p className="aa-box-note">\{e\.ratiosLede\}<\/p>/)
+    // back to the work items: the shell's crumb and arrow, not a second button that squeezed the title on a phone
+    expect(src).not.toContain('{t.nav.workItems}')
+  })
+
+  it('labour and equipment: the three lists in ONE box, links to each; «set a rate» the one action, «new equipment» behind «more»', () => {
+    const src = page('tarifs')
+    expect(src).toContain('<Fit className="ak-fit--card aa-panes" label={t.rates.title}>')
+    for (const id of ['labor', 'equipment', 'history']) expect(src, id).toContain(`<section id="${id}"`)
+    expect(src).toContain('<Sheet id={RATE_SHEET} title={t.rates.setRate}')
+    expect(src).toContain('more={canManage ? <MoreItem label={t.rates.newEquipment}>{newEquipmentForm}</MoreItem> : undefined}')
+    // a new specialty, folded under «set a rate»: add it, then give it its rate
+    expect(src).toMatch(/<details className="ak-fold mt-4">\s*<summary>\{t\.rates\.newSpecialty\}<\/summary>/)
+    for (const id of ['lr-category', 'lr-unit', 'lr-amount', 'lr-gov', 'lc-name-ar', 'lc-name-fr', 'eq-name-ar', 'eq-name-fr', 'eq-unit', 'eq-amount']) expect(src, id).toContain(`id="${id}"`)
+    // an equipment's new rate stays on its row
+    expect(src).toContain('id={`eq-${e.id}-amount`}')
+    expect(css).toMatch(/\.aa-pane-hint--first \{[^}]*padding-inline: 14px;/)
+  })
+
+  it('lots: the list in its own box, the delete rule at its top, the form in a sheet (`?edit=` opens it filled)', () => {
+    const src = page('lots')
+    expect(src).toContain('<Fit className="ak-fit--card" label={t.lots.title}>')
+    // whole, at the top of the box: a phone cut the line under the title with «…»
+    expect(src).toContain('{canManage && <p className="aa-box-note">{t.lots.deleteHint}</p>}')
+    expect(src).toMatch(/<Sheet\s+id=\{FORM_SHEET\}\s+title=\{editing \? t\.lots\.editTitle : t\.lots\.newTitle\}/)
+    expect(src).toContain('defaultOpen={!!editing || !!sp.err}')
+    for (const id of ['lot-name-ar', 'lot-name-fr', 'lot-sort', 'lot-part']) expect(src, id).toContain(`id="${id}"`)
+    // a lot in use has no delete button: the database would refuse it
+    expect(src).toContain('{used === 0 && (')
+  })
+
+  it('no lede left on the catalogue pages of this batch', () => {
+    for (const p of ['postes', 'postes/nisab', 'tarifs', 'lots']) {
+      expect(page(p), p).not.toContain('lede=')
+      expect(page(p), p).not.toContain('<PageHeader')
+      expect(page(p), p).not.toContain('<Card')
+    }
+  })
+})

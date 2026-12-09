@@ -735,3 +735,15 @@
   line-height: 1.6;
   color: var(--ak-muted);
 }
+/* what a box's lists mean, at its top: it scrolls away with them (the work items' range, the ratios) */
+.aa-box-note {
+  padding: 10px 14px 4px;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: var(--ak-muted);
+}
+/* the first pane has no padding of its own (its table runs edge to edge): its hint takes the heading's */
+.aa-pane-hint--first {
+  margin-bottom: 6px;
+  padding-inline: 14px;
+}

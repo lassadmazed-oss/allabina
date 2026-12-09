@@ -1,5 +1,7 @@
 import Link from 'next/link'
-import { Card, Empty, Field, Flash, PageHeader, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
+import { Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
+import { Btn, Empty, Notice, PageHead, Sheet, Table, btn, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { deleteLotAction, saveLotAction, toggleLotAction } from '@/lib/actions/projects'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
@@ -30,110 +32,145 @@ export default async function LotsPage({
 
   const [lots, { data: usage }] = await Promise.all([getLots(), sb().from('estimate_items').select('work_category_id')])
   const counts = new Map<string, number>()
-  for (const row of (usage ?? []) as { work_category_id: string }[]) counts.set(row.work_category_id, (counts.get(row.work_category_id) ?? 0) + 1)
+  for (const row of (usage ?? []) as { work_category_id: string }[])
+    counts.set(row.work_category_id, (counts.get(row.work_category_id) ?? 0) + 1)
   const editing = sp.edit && isUuid(sp.edit) ? lots.find((l) => l.id === sp.edit) : undefined
+
+  // compact (manager 09/12/2026, «admin compact»): no lede; the lots in one box, the delete rule at its top (whole: a phone
+  // cut the title's line); «new lot» and «edit» open the form in a sheet (`?edit=` opens it filled, as before)
+  const FORM_SHEET = 'lot-form'
+  const cols: Col[] = [
+    {
+      key: 'sort',
+      label: t.categories.sort,
+      num: true,
+      phone: 'hide',
+      width: '4rem',
+    },
+    { key: 'name', label: t.estimates.lot, phone: 'title' },
+    { key: 'code', label: t.categories.code, phone: 'hide', width: '10rem' },
+    { key: 'part', label: t.scope.stagePart, phone: 'meta', width: '10rem' },
+    {
+      key: 'used',
+      label: t.lots.itemsCount,
+      phone: 'meta',
+      num: true,
+      align: 'end',
+      width: '7rem',
+    },
+    { key: 'status', label: t.common.status, phone: 'meta', width: '7rem' },
+  ]
+  const rows = lots.map((l) => {
+    const used = counts.get(l.id) ?? 0
+    return {
+      key: l.id,
+      tone: l.is_active ? undefined : ('dim' as const),
+      cells: {
+        sort: <span className="text-muted">{formatNumber(l.sort)}</span>,
+        name: (
+          <>
+            <span className="font-bold text-brand">{nameOf(locale, l)}</span>
+            <span className="block text-xs font-normal text-faint">{locale === 'fr' ? l.name_ar : l.name_fr}</span>
+          </>
+        ),
+        code: <span className="num text-xs text-muted">{ltr(l.code)}</span>,
+        part: <span id={`lot-${l.code}-part`}>{isScopePart(l.stage_part) ? t.scope.parts[l.stage_part] : '—'}</span>,
+        used: formatNumber(used),
+        status: <Pill tone={l.is_active ? 'green' : 'gray'}>{l.is_active ? t.common.active : t.common.inactive}</Pill>,
+      },
+      actions: canManage ? (
+        <span className="flex flex-wrap items-center gap-2">
+          <Link href={`${base}?edit=${l.id}`} className={`${btnGhost} ${btnSmall}`}>
+            {t.common.edit}
+          </Link>
+          <form action={toggleLotAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="id" value={l.id} />
+            <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+              {l.is_active ? t.common.disable : t.common.enable}
+            </button>
+          </form>
+          {/* اللوط المستعمل لا يُعرض له زرّ حذف: القاعدة سترفضه */}
+          {used === 0 && (
+            <form action={deleteLotAction}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="id" value={l.id} />
+              <button type="submit" className={`${btnDanger} ${btnSmall}`}>
+                {t.common.remove}
+              </button>
+            </form>
+          )}
+        </span>
+      ) : undefined,
+    }
+  })
 
   return (
     <>
-      <PageHeader title={t.lots.title} lede={t.lots.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead
+        title={t.lots.title}
+        action={
+          canManage ? (
+            editing ? (
+              <Link href={base} className={btn('gold', 'sm')}>
+                {t.lots.newTitle}
+              </Link>
+            ) : (
+              <Btn sheet={FORM_SHEET} kind="gold" size="sm">
+                {t.lots.newTitle}
+              </Btn>
+            )
+          ) : undefined
+        }
+      />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <Card>
-        {lots.length === 0 ? (
-          <Empty>{t.lots.empty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.categories.sort}</th>
-                  <th className="ui-th">{t.estimates.lot}</th>
-                  <th className="ui-th">{t.categories.code}</th>
-                  <th className="ui-th">{t.scope.stagePart}</th>
-                  <th className="ui-th">{t.lots.itemsCount}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                  {canManage && <th className="ui-th">{t.common.actions}</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {lots.map((l) => {
-                  const used = counts.get(l.id) ?? 0
-                  return (
-                    <tr key={l.id} className={l.is_active ? '' : 'opacity-55'}>
-                      <td className={`${tdCls} num text-muted`}>{formatNumber(l.sort)}</td>
-                      <td className="ui-td">
-                        <span className="font-bold text-brand">{nameOf(locale, l)}</span>
-                        <span className="block text-xs text-faint">{locale === 'fr' ? l.name_ar : l.name_fr}</span>
-                      </td>
-                      <td className={`${tdCls} text-xs text-muted`}>{ltr(l.code)}</td>
-                      <td id={`lot-${l.code}-part`} className="ui-td text-sm">
-                        {isScopePart(l.stage_part) ? t.scope.parts[l.stage_part] : '—'}
-                      </td>
-                      <td className={`${tdCls} num`}>{formatNumber(used)}</td>
-                      <td className="ui-td">
-                        <Pill tone={l.is_active ? 'green' : 'gray'}>{l.is_active ? t.common.active : t.common.inactive}</Pill>
-                      </td>
-                      {canManage && (
-                        <td className="ui-td">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Link href={`${base}?edit=${l.id}`} className={`${btnGhost} ${btnSmall}`}>
-                              {t.common.edit}
-                            </Link>
-                            <form action={toggleLotAction}>
-                              <input type="hidden" name="locale" value={locale} />
-                              <input type="hidden" name="id" value={l.id} />
-                              <button type="submit" className={`${btnGhost} ${btnSmall}`}>
-                                {l.is_active ? t.common.disable : t.common.enable}
-                              </button>
-                            </form>
-                            {/* اللوط المستعمل لا يُعرض له زرّ حذف: القاعدة سترفضه */}
-                            {used === 0 && (
-                              <form action={deleteLotAction}>
-                                <input type="hidden" name="locale" value={locale} />
-                                <input type="hidden" name="id" value={l.id} />
-                                <button type="submit" className={`${btnDanger} ${btnSmall}`}>
-                                  {t.common.remove}
-                                </button>
-                              </form>
-                            )}
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {canManage && <p className="mt-3 text-xs text-muted">{t.lots.deleteHint}</p>}
-      </Card>
+      {lots.length === 0 ? (
+        <Empty ai="bricks" title={t.lots.empty} />
+      ) : (
+        <Fit className="ak-fit--card" label={t.lots.title}>
+          {canManage && <p className="aa-box-note">{t.lots.deleteHint}</p>}
+          <Table cols={cols} rows={rows} caption={t.lots.title} actionsLabel={t.common.actions} />
+        </Fit>
+      )}
 
       {canManage && (
-        <Card title={editing ? t.lots.editTitle : t.lots.newTitle} className="mt-5">
-          <form action={saveLotAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+        <Sheet
+          id={FORM_SHEET}
+          title={editing ? t.lots.editTitle : t.lots.newTitle}
+          kicker={editing ? nameOf(locale, editing) : undefined}
+          defaultOpen={!!editing || !!sp.err}
+          closeHref={editing || sp.err ? base : undefined}
+          closeLabel={t.v4admin.close}
+        >
+          {/* key: النموذج يُعاد من الصفر حين يتبدّل اللوط المعدَّل */}
+          <form key={editing?.id ?? 'new'} action={saveLotAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />
             {editing && <input type="hidden" name="id" value={editing.id} />}
-            <Field label={t.categories.nameAr}>
-              <input id="lot-name-ar" name="name_ar" dir="rtl" required defaultValue={editing?.name_ar ?? ''} className="ui-input" />
-            </Field>
-            <Field label={t.categories.nameFr}>
-              <input id="lot-name-fr" name="name_fr" dir="ltr" required defaultValue={editing?.name_fr ?? ''} className="ui-input" />
-            </Field>
-            <Field label={t.categories.sort} optional={t.common.optional}>
-              <input id="lot-sort" name="sort" type="number" dir="ltr" defaultValue={editing?.sort ?? ''} className="ui-input" />
-            </Field>
-            <Field label={t.scope.stagePart} hint={t.scope.lotHint}>
-              <select id="lot-part" name="stage_part" defaultValue={editing?.stage_part ?? 'finitions'} className="ui-input">
-                {SCOPE_PARTS.map((part) => (
-                  <option key={part} value={part}>
-                    {t.scope.parts[part]}
-                  </option>
-                ))}
-              </select>
-            </Field>
             {editing && <input type="hidden" name="code" value={editing.code} />}
-            <div className="flex gap-2">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={t.categories.nameAr}>
+                <input id="lot-name-ar" name="name_ar" dir="rtl" required defaultValue={editing?.name_ar ?? ''} className="ui-input" />
+              </Field>
+              <Field label={t.categories.nameFr}>
+                <input id="lot-name-fr" name="name_fr" dir="ltr" required defaultValue={editing?.name_fr ?? ''} className="ui-input" />
+              </Field>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
+              <Field label={t.scope.stagePart} hint={t.scope.lotHint}>
+                <select id="lot-part" name="stage_part" defaultValue={editing?.stage_part ?? 'finitions'} className="ui-input">
+                  {SCOPE_PARTS.map((part) => (
+                    <option key={part} value={part}>
+                      {t.scope.parts[part]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t.categories.sort} optional={t.common.optional}>
+                <input id="lot-sort" name="sort" type="number" dir="ltr" defaultValue={editing?.sort ?? ''} className="ui-input" />
+              </Field>
+            </div>
+            <div className="flex flex-wrap gap-2">
               <button type="submit" className={btnPrimary}>
                 {editing ? t.common.save : t.common.add}
               </button>
@@ -144,7 +181,7 @@ export default async function LotsPage({
               )}
             </div>
           </form>
-        </Card>
+        </Sheet>
       )}
     </>
   )
