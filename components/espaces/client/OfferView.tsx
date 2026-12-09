@@ -98,6 +98,12 @@ export default function OfferView({ locale, t, offer, requestId, amountTtc, esti
             <span>{offer.response_note}</span>
           </div>
         )}
+        {/* while the offer waits: the detail under it is folded, so say it can be opened (manager 10/12/2026) */}
+        {answerable && (
+          <p id="offer-hint" className="es-words">
+            {v.offer.detailHint}
+          </p>
+        )}
         {answerable && (
           <div className="flex flex-wrap gap-2">
             <SheetOpen id="offer-accept" target={ACCEPT_SHEET} className="es-btn es-btn-yellow">

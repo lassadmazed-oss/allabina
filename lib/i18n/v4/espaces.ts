@@ -263,6 +263,11 @@ export const v4espacesAr = {
     title: 'الديفي متاعك',
     accept: 'نوافق',
     full: 'الديفي بالتفصيل',
+    /** the folded full quote on the offer page (manager 10/12/2026): its title says what is inside */
+    detail: 'العرض بالتفصيل',
+    lines: { one: 'سطر واحد', two: 'سطرين', few: '{n} أسطر', many: '{n} سطر' },
+    detailHint: 'قبل ما تجاوب، تنجم تحلّ التفصيل',
+    print: 'اطبع',
   },
   /** order F (owner's go, 07/12): the homes in the shapes shared with the admin — labels of 3 words or fewer */
   home: {
@@ -822,6 +827,10 @@ export const v4espacesFr: typeof v4espacesAr = {
     title: 'Votre devis',
     accept: 'J’accepte',
     full: 'Le devis en détail',
+    detail: 'L’offre en détail',
+    lines: { one: '{n} ligne', two: '{n} lignes', few: '{n} lignes', many: '{n} lignes' },
+    detailHint: 'Avant de répondre, vous pouvez ouvrir le détail',
+    print: 'Imprimer',
   },
   home: {
     next: 'Prochaine étape',

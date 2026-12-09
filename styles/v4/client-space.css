@@ -426,6 +426,24 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-fold > summary:hover b { text-decoration: underline 2px var(--yellow); text-underline-offset: 4px; }
 .cx-fold-n { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: var(--paper-2); font-family: var(--head); font-size: .78rem; font-weight: 600; text-align: center; }
 .cx-fold-in { display: grid; gap: 8px; padding: 0 12px 12px; }
+/* the offer's full quote, folded (manager 10/12/2026): «اطبع العرض» in its title's row, the fold is the document's card */
+.cx-od { position: relative; --od-print: 92px; }
+.cx-od:lang(fr) { --od-print: 120px; }
+.cx-od > .cx-fold > summary { padding-inline-end: var(--od-print); }
+.cx-od-h { flex: 1; min-width: 0; display: grid; }
+.cx-od-t > span { white-space: nowrap; font-weight: 500; color: var(--muted); }
+.cx-od-print { position: absolute; inset-block-start: 7px; inset-inline-end: 10px; }
+.cx-od > .cx-fold > .print-doc { border: 0; }
+/* a phone: the lines and the total on their own line, without the leading dot */
+@media (max-width: 520px) {
+  .cx-od-t > span { display: block; }
+  .cx-od-sep { display: none; }
+}
+@media print {
+  .cx-od > .cx-fold { border: 0; border-radius: 0; background: none; }
+  /* the space's top bar and its tabs (fixed: on every sheet) are not part of the paper */
+  .cx-top, .cx-tabs { display: none !important; }
+}
 .cx-facts--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cx-facts .is-wide { grid-column: 1 / -1; }
 .cx-pre { font-family: inherit; font-weight: 400; white-space: pre-line; }
