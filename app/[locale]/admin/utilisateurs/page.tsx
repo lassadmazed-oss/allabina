@@ -7,6 +7,7 @@ import Fit from '@/components/admin/kit/Fit'
 import FieldMessages from '@/components/admin/kit/FieldMessages'
 import OneChecked from '@/components/admin/kit/OneChecked'
 import BringIntoView from '@/components/admin/kit/BringIntoView'
+import KeepFold from '@/components/admin/kit/KeepFold'
 import KeepAnswers from '@/components/KeepAnswers'
 import { createStaffAction, resetRolePermissionsAction, setRolePermissionsAction } from '@/lib/actions/users'
 import { requireStaff } from '@/lib/auth'
@@ -165,6 +166,7 @@ export default async function UsersPage({
         </nav>
       </PageHead>
       <Notice ok={sp.ok} err={staffRefused ? undefined : sp.err} t={t} />
+      <KeepFold />
 
       <Sheet
         id={OPEN_SHEET}

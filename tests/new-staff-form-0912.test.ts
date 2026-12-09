@@ -33,6 +33,11 @@ describe('the server sends every refusal back to the fold', () => {
 })
 
 describe('the page', () => {
+  it('a save opens again the fold it came from (KeepFold, under the Notice; it never scrolls, BringIntoView does)', () => {
+    expect(page).toMatch(/<Notice ok=\{sp\.ok\} err=\{staffRefused \? undefined : sp\.err\} t=\{t\} \/>\s*<KeepFold \/>/)
+    expect(page).toContain("import KeepFold from '@/components/admin/kit/KeepFold'")
+  })
+
   it('opens the fold on a refusal, the message at its top and not at the page top', () => {
     expect(page).toContain("const staffRefused = sp.open === 'staff' && !!sp.err")
     expect(page).toContain('<Notice ok={sp.ok} err={staffRefused ? undefined : sp.err} t={t} />')

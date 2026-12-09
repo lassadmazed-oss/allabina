@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { isEmail } from '@/lib/email-core'
 import { cleanRoleEmail } from '@/lib/email-senders'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
@@ -31,6 +32,8 @@ describe('the e-mail roles', () => {
       'x@y.z',
     ])
       expect(browser.test(s), s).toBe(cleanRoleEmail(s).ok)
+    // the test send («ابعث تجربة») keeps the same addresses (isEmail, lib/email-core.ts)
+    for (const s of ['achats@allabina.site', 'nom@allabina', 'a<b@x.tn', 'x@y.z']) expect(browser.test(s), s).toBe(isEmail(s))
     expect(browser.test('nom@allabina')).toBe(false)
   })
 
@@ -61,6 +64,15 @@ describe('the e-mail roles', () => {
     expect(src).toContain('const outside = [...form.elements].filter((el) => !form.contains(el))')
     expect(src).toContain("el.addEventListener('invalid', onInvalid)")
     expect(src).toContain("el.removeEventListener('invalid', onInvalid)")
+  })
+})
+
+describe('the test send («ابعث تجربة»)', () => {
+  it('its address box: the server rule, our words under it (manager 09/12)', () => {
+    const page = read('app/[locale]/admin/emails/page.tsx')
+    expect(page).toMatch(/<form\s*id="test-form"\s*action=\{sendTestToAction\}/)
+    expect(page).toContain('<FieldMessages messages={{ to: t.err.email_to_invalid }} fallback={t.err.generic} />')
+    expect(page).toMatch(/id="test-to"\s*name="to"\s*type="email"\s*dir="ltr"\s*required\s*maxLength=\{254\}\s*pattern=\{EMAIL_RULE\}/)
   })
 })
 

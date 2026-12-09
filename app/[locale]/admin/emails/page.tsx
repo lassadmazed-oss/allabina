@@ -160,10 +160,13 @@ export default async function EmailsPage({
           <h2 className="aa-pane-h">{m.testTitle}</h2>
           <p className="aa-pane-hint aa-pane-hint--first">{m.testHint}</p>
           <form
+            id="test-form"
             action={sendTestToAction}
             className="grid gap-3 px-3.5 pb-3.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end"
           >
             <input type="hidden" name="locale" value={locale} />
+            {/* the server's address rule on the page, our words under the box (manager 09/12, settings sweep C) */}
+            <FieldMessages messages={{ to: t.err.email_to_invalid }} fallback={t.err.generic} />
             <label className="grid gap-1.5 text-sm font-medium text-ink">
               {m.testTo}
               <input
@@ -173,6 +176,7 @@ export default async function EmailsPage({
                 dir="ltr"
                 required
                 maxLength={254}
+                pattern={EMAIL_RULE}
                 placeholder="name@gmail.com"
                 className="ui-input"
               />
