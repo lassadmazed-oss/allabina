@@ -112,10 +112,9 @@ describe('التهيئة: بلا أشغال كبرى، مباشرة إلى ال�
     const shop = SIM.slice(SIM.indexOf('const shopSheet = () =>'), SIM.indexOf('const gate = () =>'))
     expect(shop).not.toContain('formatMoney')
     expect(shop).not.toContain('<Dt ')
-    expect(SIM).toContain("? { work_kind: 'amenagement', space_kind: space, housing_type: 'autre', area_m2: String(surfaceValue), floors: '1' }")
-    // الاختيارات قاعدة، اختيارية بعد «ابدا دراسة التهيئة» (التقرير الخارجي، 28/11/2026)
-    expect(shop).toContain("{nextFinish('sim-shop-choices-button')}")
-    expect(SIM).toContain('<input type="hidden" name="then" value="choix" />')
+    // التشطيبات موش من المحاكي (صاحب المشروع 08/12/2026، المدير 09/12/2026): تتختار بعد ما يتبعث المطلب
+    expect(shop).not.toContain('nextFinish(')
+    expect(SIM).not.toContain('value="choix"')
     expect(shop).toContain('`/${locale}/architectes?type=interieur`')
     expect(shop).toContain('`/${locale}/architectes`')
     expect(shop).toContain('id="sim-next" href={sendHref}')

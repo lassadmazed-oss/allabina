@@ -10,7 +10,6 @@ import { ArrowSwap } from '@/components/ds/wizard/fields'
 import { Dt, Words } from '@/components/ds/wizard/money'
 import { WzHero, type WzStep } from '@/components/ds/wizard/WzHero'
 import { Flash } from '@/components/ui'
-import { startChoicesAction } from '@/lib/actions/board'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import type { Session } from '@/lib/auth'
 import { companyWhatsappHref } from '@/lib/company'
@@ -47,7 +46,8 @@ const KIND_IC: Record<WorkKind, string> = { construction: 'house', cloture: 'wal
  *   · المعطيات: البطاقة البيضاء خطوة بخطوة والتقدير الحيني الفحمي جنبها (components/ds/wizard/SimWizard.tsx).
  *   · التقدير: «التقدير المفصّل» (`sheet`) — الرأس، الملخّص، اللوطات بأرقامها، المجموع دون أداءات/الأداء/بالأداء، المدى في
  *     السوق، المدّة، الكمّيات، والتنبيه. الحساب في الخادم (runSimulation، أسوام الإدارة)، موش في المتصفّح.
- *   · التشطيبات: الكاتالوج (/choix) بدارو — نفس startChoicesAction؛ «ابعثلنا»: نموذج الطلب في فضاء الحريف.
+ *   · التشطيبات: موش من المحاكي (صاحب المشروع، 08/12/2026): تتختار بعد ما يتبعث المطلب، لذاك المطلب؛ الخطوة في الشريط
+ *     تقول وين جاية برك. «ابعثلنا»: نموذج الطلب في فضاء الحريف.
  *
  * زايد على التصميم (اللي كان المحاكي يعملو): «ابعث مطلبك توّا» قبل التشطيبات، «كيفاش نخلّص؟» (?pay=1)، الباب بالكود
  * (PhoneDoor) كي الإدارة تحلّو، المراحل الأخرى، شنوّة داخل في المرحلة، الحفظ في ملفّ الحريف، استشارة/واتساب/الطباعة،
@@ -187,22 +187,6 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const sendHref = kind === 'construction' ? asClient(houseSend) : kind === 'cloture' ? asClient(clotureSend) : asClient(shopSend)
 
   // «التشطيبات»: داره (ولّا محلّو) تمشي معاه للكاتالوج — الحريف في لوحتو، والزائر في متصفّحو حتّى يعمل حسابو
-  const choiceFields: Record<string, string> | null =
-    kind === 'construction' && run?.ok
-      ? { housing_type: run.type, area_m2: String(run.input.area), floors: String(run.input.floors), stage: run.stage, ...(run.method ? { construction_method: run.method.code } : {}), ...Object.fromEntries(runQuery(run)) }
-      : kind === 'amenagement' && space && surfaceOk
-        ? { work_kind: 'amenagement', space_kind: space, housing_type: 'autre', area_m2: String(surfaceValue), floors: '1' }
-        : null
-  const choicesForm = choiceFields && (view === 'result' || view === 'pay') && !gated && (
-    <form id="sim-choices" action={startChoicesAction} hidden>
-      <input type="hidden" name="locale" value={locale} />
-      {Object.entries(choiceFields).map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
-      ))}
-      <input type="hidden" name="then" value="choix" />
-    </form>
-  )
-
   const snap = run?.ok ? (run.result.hasiba ?? null) : null
   const wilayaName = snap?.wilaya ? wilayaPlace(governorates, snap.wilaya) : null
   const regionName = snap ? `${wilayaName ? `${nameOf(locale, wilayaName)} · ` : ''}${locale === 'fr' ? snap.region.label_fr : snap.region.label_ar}` : ''
@@ -229,7 +213,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         : key === 'estimate'
           ? { key, label: j.steps.estimate, state: view === 'form' ? 'todo' : 'on', href: view === 'pay' ? resultHref : null }
           : key === 'choices'
-            ? { key, label: j.steps.choices, state: 'todo', form: after && choicesForm ? 'sim-choices' : null }
+            ? { key, label: j.steps.choices, state: 'todo' }
             : { key, label: j.steps[key as 'send'], state: 'todo', href: after ? sendHref : null }
   )
 
@@ -342,14 +326,6 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
       {L('بدّل المعطيات', 'Modifier les données')}
     </Link>
   )
-  // «التالي: التشطيبات»: في المحلّ برك (اختيارية تحت «ابدا دراسة التهيئة»). الدار: فعل واحد «ابعث مطلبك توّا» (owner 08/12)
-  const nextFinish = (id: string) =>
-    choicesForm && (
-      <button className="wz-next" type="submit" form="sim-choices" id={id}>
-        {L('التالي: التشطيبات', 'Suivant : les finitions')}
-        <ArrowSwap />
-      </button>
-    )
   const accountNote = otherAccount ? (
     <p className="est-note" id="sim-send-other">
       {j.sendOtherAccount}
@@ -666,6 +642,21 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         )}
         {accountNote}
         {sheetNote}
+        {/* التليفون (manager 09/12/2026): شريط عايم تحت، كيما شريط الخطوات — المجموع و«ابعث مطلبك توّا» ديما قدّام العين */}
+        <div className="sx-res-bar" id="sim-send-bar">
+          <span className="sx-bar-t">
+            <small>
+              {L('المجموع', 'Total')} · {taxLabel}
+            </small>
+            <b className="sx-bar-n">
+              <Dt v={total} locale={locale} />
+            </b>
+          </span>
+          <Link className="sx-res-bar-go" href={sendHref}>
+            {j.sendNow}
+            <ArrowSwap />
+          </Link>
+        </div>
         {/* زايد، مطويّ: الطباعة، استشارة، واتساب، المراحل، «لبنة بلبنة»، المرحلة الأخرى، الحفظ، نوع آخر */}
         <details className="sx-res-more">
           <summary>
@@ -946,7 +937,6 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
             {w.studyAmenagement}
             <ArrowSwap />
           </Link>
-          {nextFinish('sim-shop-choices-button')}
         </>
       )}
       {accountNote}
@@ -1151,7 +1141,6 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               {!gated && view === 'result' && kind === 'cloture' && clotureSheet()}
               {!gated && view === 'result' && kind === 'amenagement' && shopSheet()}
               {!gated && view === 'pay' && paySheet()}
-              {choicesForm}
             </div>
           </section>
         </main>

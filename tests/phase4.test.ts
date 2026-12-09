@@ -235,17 +235,13 @@ describe('المحاكي لا يُري المواطن رقماً قبل النش
 
   it('المحاكي والاختيارات مربوطان: النتيجة تأخذه إلى «اختر ما يدخل دارك» بمعطيات داره', () => {
     const page = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
-    // التصميم (07/12/2026): خطوة «التشطيبات» في الشريط (و«التالي: التشطيبات» في المحلّ) يبعثو نفس الفورم المخبّي
-    // (form="sim-choices"); الدار: فعل واحد «ابعث مطلبك توّا» (صاحب المشروع 08/12/2026)
-    expect(page).toContain("{nextFinish('sim-shop-choices-button')}")
-    expect(page).toContain('<button className="wz-next" type="submit" form="sim-choices" id={id}>')
-    // مسار واحد (21/11/2026): نفس الزرّ للحريف (لوحته) وللزائر (متصفّحه إلى أن يعمل حسابه)
-    expect(page).toContain('<form id="sim-choices" action={startChoicesAction} hidden>')
-    expect(page).toContain('{ housing_type: run.type, area_m2: String(run.input.area)')
-    expect(page).toContain('...(run.method ? { construction_method: run.method.code } : {}),')
-    // أوديت 05/12/2026: اختيارات الحاسبة تمشي مع داره للوحة
-    expect(page).toContain('...Object.fromEntries(runQuery(run)) }')
-    expect(page).toContain('<input type="hidden" name="then" value="choix" />')
+    // صاحب المشروع (08/12/2026)، والمدير (09/12/2026): التشطيبات موش من المحاكي أبداً — تتختار بعد ما يتبعث المطلب،
+    // لذاك المطلب. لا «التالي: التشطيبات» في الدار ولا في المحلّ، وخطوة «التشطيبات» في الشريط تقول وين جاية برك
+    expect(page).not.toContain('nextFinish(')
+    expect(page).not.toContain('التالي: التشطيبات')
+    expect(page).not.toContain('sim-choices')
+    expect(page).not.toContain('startChoicesAction')
+    expect(page).toContain("? { key, label: j.steps.choices, state: 'todo' }")
     // العودة بعد الحفظ: الكاتالوج أو اللوحة — لا عنوان من النموذج
     const boardActions = readFileSync('lib/actions/board.ts', 'utf8')
     expect(boardActions).toContain("str(form, 'then') === 'choix' ? `/${locale}/choix` : page")

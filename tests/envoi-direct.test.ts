@@ -141,7 +141,8 @@ describe('المرحلة اللي اختارها تمشي معاه حتّى «ا
   })
 
   it('من المحاكي للوحة: الزرّ يحملها، والعمليات تكتبها بعد الفحص', () => {
-    expect(SIM).toContain('stage: run.stage,')
+    // التشطيبات موش من المحاكي (المدير 09/12/2026): المحاكي ما عادش يبعث للوحة؛ العملية تبقى كيما هي
+    expect(SIM).not.toContain('startChoicesAction')
     expect(BOARD).toContain("stage: str(form, 'stage'),")
     expect(BOARD).toContain("const stage = shop ? '' : publicStage(str(form, 'stage'))")
     expect(BOARD).toContain('...(stage ? { completion_stage: stage, estimate_choices: choices } : {}),')

@@ -217,4 +217,19 @@ describe('المحاكي في 7 خطوات', () => {
     expect(house).not.toContain('sim-pay-choices')
     expect(CSS).toContain('.ds-c-wizard .sx-res-page .wz-hero .wz-chip { display: none; }')
   })
+
+  it('التليفون، «التقدير المفصّل»: شريط عايم بالمجموع و«ابعث مطلبك توّا» (المدير 09/12/2026)', () => {
+    const house = VIEW.slice(VIEW.indexOf('const houseSheet = () =>'), VIEW.indexOf('const clotureSheet = () =>'))
+    const bar = house.slice(house.indexOf('<div className="sx-res-bar" id="sim-send-bar">'), house.indexOf('{/* زايد، مطويّ'))
+    expect(bar).toContain('<Dt v={total} locale={locale} />')
+    expect(bar).toContain('<Link className="sx-res-bar-go" href={sendHref}>')
+    expect(bar).toContain('{j.sendNow}')
+    // مخبّي على الكمبيوتر (الزرّ يبان)، عايم تحت على التليفون والتابلات، والصفحة تخلّي له بلاصة
+    expect(CSS).toContain('.sx-res-bar { display: none; }')
+    const phone = CSS.slice(CSS.lastIndexOf('@media (max-width: 1023.98px) {'))
+    expect(phone).toContain('position: fixed; z-index: 60; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));')
+    expect(phone).toContain('.ds-c-wizard .sx-res-page .wz { padding-bottom: 92px; content-visibility: visible; contain-intrinsic-size: none; z-index: auto; }')
+    // والمحلّ زادة بلا «التالي: التشطيبات»: التشطيبات بعد ما يتبعث المطلب
+    expect(VIEW).not.toContain('التالي: التشطيبات')
+  })
 })

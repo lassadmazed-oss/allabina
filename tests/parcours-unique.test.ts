@@ -157,8 +157,8 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
     expect(fence).not.toContain('nextFinish(')
     const shop = SIM.slice(SIM.indexOf('const shopSheet = () =>'), SIM.indexOf('const gate = () =>'))
     expect(shop).toContain('<Link className="wz-next wz-next--dark" id="sim-next" href={sendHref}>')
-    expect(shop.indexOf('id="sim-next"')).toBeLessThan(shop.indexOf("{nextFinish('sim-shop-choices-button')}"))
-    expect(shop.indexOf("{nextFinish('sim-shop-choices-button')}")).toBeGreaterThan(0)
+    // التشطيبات موش من المحاكي (المدير 09/12/2026): المحلّ زادة بلا «التالي: التشطيبات»
+    expect(shop).not.toContain('nextFinish(')
   })
 })
 

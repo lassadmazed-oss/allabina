@@ -379,3 +379,23 @@
   .ds-c-wizard .sx-res .sheet-acts { flex-wrap: nowrap; }
   .ds-c-wizard .sx-res .sheet-acts .wz-next { flex: 1; justify-content: space-between; }
 }
+
+/* the detailed estimate on a phone or tablet (manager 09/12/2026): a floating bar like the steps' one, with the total and
+   «ابعث مطلبك توّا», so the action never needs a scroll; the sheet's own button stays where it is */
+.sx-res-bar { display: none; }
+@media (max-width: 1023.98px) {
+  .sx-res-bar {
+    position: fixed; z-index: 60; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px;
+    padding: 8px; padding-inline-start: 16px; border-radius: 20px; background: rgba(20, 23, 26, .95); color: #fff;
+    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, .6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  .sx-res-bar .sx-bar-n { font-size: 18px; }
+  .sx-res-bar-go {
+    flex: none; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding-inline: 16px 6px; border-radius: 999px;
+    background: var(--yellow); color: var(--ink); font-family: var(--font-head); font-weight: 700; font-size: 14.5px; text-decoration: none; white-space: nowrap;
+  }
+  .sx-res-bar-go:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .sx-res-bar-go .arrow-swap { width: 34px; height: 34px; background: var(--ink); color: var(--yellow); }
+  /* like the steps page: the speed rule's content-visibility would hold the bar on the section, not the screen */
+  .ds-c-wizard .sx-res-page .wz { padding-bottom: 92px; content-visibility: visible; contain-intrinsic-size: none; z-index: auto; }
+}
