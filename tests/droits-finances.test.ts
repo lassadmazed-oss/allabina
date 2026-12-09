@@ -144,16 +144,18 @@ describe('يوم الترحيل: لا أحد يخسر شيئاً ولا يربح
       for (const code of BUYING) expect(ROLE_MATRIX[role], `${role}: ${code}`).toContain(code)
     }
     // الميدان لا يأخذ شيئاً من المكتب بالتقسيم: يُعطى بالبطاقة، شخصاً شخصاً
+    // (إلّا «تحليل المصاريف» لرئيس المشروع، 09/12/2026: قراءة برك، ما تسجّل ولا تلغي شيء)
     for (const role of ['chef_projet', 'chef_chantier', 'architecte', 'architecte_interieur', 'agent_commercial'] as const) {
-      expect(ROLE_MATRIX[role].some((p) => /^(expenses|purchases|budgets)\./.test(p)), role).toBe(false)
+      expect(ROLE_MATRIX[role].some((p) => p !== 'expenses.analytics' && /^(expenses|purchases|budgets)\./.test(p)), role).toBe(false)
     }
+    expect(ROLES.filter((r) => ROLE_MATRIX[r].includes('expenses.analytics')).sort()).toEqual(['admin', 'chef_projet', 'resp_financier', 'super_admin'])
   })
 })
 
 describe('البطاقة: المال والشراءات عملية عملية', () => {
   it('مجموعة المال ومجموعة الشراءات، بترتيب الدورة', () => {
     const group = (key: string) => [...(RIGHTS_GROUPS.find((g) => g.key === key)?.codes ?? [])]
-    expect(group('money')).toEqual(['budgets.read', 'budgets.adopt', 'budgets.revise', 'budgets.instalments', ...LEDGER])
+    expect(group('money')).toEqual(['budgets.read', 'budgets.adopt', 'budgets.revise', 'budgets.instalments', ...LEDGER, 'expenses.analytics'])
     expect(group('purchases')).toEqual(['purchases.read', 'purchases.request', 'purchases.validate', 'purchases.needs', 'purchases.transport', 'purchases.order', 'purchases.receive'])
   })
 

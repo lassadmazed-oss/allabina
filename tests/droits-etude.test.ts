@@ -84,7 +84,8 @@ describe('القالب: من كان يحمل القديمة يحمل أقسام�
   })
 
   it('أدوار الميدان لم تأخذ شيئاً من المكتب', () => {
-    for (const role of FIELD_ROLES) expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.')), role).toBe(true)
+    // إلّا «تحليل المصاريف» لرئيس المشروع (صاحب المشروع، 09/12/2026: «Faten … and anyone with her role»): قراءة برك
+    for (const role of FIELD_ROLES) expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.') || (role === 'chef_projet' && p === 'expenses.analytics')), role).toBe(true)
   })
 })
 

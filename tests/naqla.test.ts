@@ -44,7 +44,8 @@ describe('العلامتان', () => {
   it('من يطلب السلعة يطلب النقلة، ومن يقرّر في السلعة يقرّر في النقلة — والميدان لم يأخذ غير علامة الحضيرة', () => {
     expect(holders('sites.transport')).toEqual(holders('sites.supply'))
     expect(holders('purchases.transport')).toEqual(holders('purchases.needs'))
-    for (const role of FIELD_ROLES) expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.')), role).toBe(true)
+    // (إلّا «تحليل المصاريف» لرئيس المشروع، 09/12/2026: قراءة برك)
+    for (const role of FIELD_ROLES) expect(ROLE_MATRIX[role].every((p) => p.startsWith('sites.') || (role === 'chef_projet' && p === 'expenses.analytics')), role).toBe(true)
     expect(normalizeGrant('chef_chantier', ['sites.transport'])).toEqual(['sites.work', 'sites.transport'])
     expect(normalizeGrant('chef_chantier', ['purchases.transport'])).toEqual(['projects.read', 'purchases.read', 'purchases.transport'])
   })

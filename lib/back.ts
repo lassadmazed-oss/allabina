@@ -70,6 +70,8 @@ export const GAPS = [
 const PARENTS: [pattern: string, parent: string][] = [
   ['/admin/commandes/*', '/admin/achats'],
   ['/admin/metres/*', '/admin/projets'],
+  // «تحليل المصاريف» (09/12/2026): رئيس المشروع يشوفو وما يحلّش دفتر المصاريف — الفلاش يرجّع لـ«توّا»
+  ['/admin/depenses/analyse', '/admin'],
   ['/citoyen/mot-de-passe', '/connexion'],
   // «حسابك تسكّر» (08/12/2026): الحساب تسكّر، فالفلاش يمشي للصفحة الأولى — موش لفضاءو اللي يرجّع للدخول
   ['/citoyen/au-revoir', ''],
