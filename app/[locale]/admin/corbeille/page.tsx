@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { Banner, Card, Empty, Flash, PageHeader, btnDanger, btnGhost, btnSmall } from '@/components/ui'
-import { restoreCitizenAction, restoreProjectAction, restoreRequestAction } from '@/lib/actions/corbeille'
+import SelectAll from '@/components/SelectAll'
+import { restoreCitizenAction, restorePartnersAction, restoreProjectAction, restoreRequestAction } from '@/lib/actions/corbeille'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { getTrashedPartners, isExample } from '@/lib/partner-trash'
 import { redirect } from 'next/navigation'
 import { sb } from '@/lib/supabase'
 
@@ -21,7 +23,7 @@ export default async function TrashPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; ref?: string; n?: string; del?: string; kept?: string; account?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; ref?: string; n?: string; del?: string; kept?: string; account?: string; closed?: string }>
 }) {
   const { locale: rawLocale } = await params
   const locale = toLocale(rawLocale)
@@ -32,9 +34,12 @@ export default async function TrashPage({
   const session = await requireStaff(locale)
   const canClients = session.permissions.has('citizens.delete')
   const canProjects = session.permissions.has('projects.delete')
-  if (!canClients && !canProjects) redirect(`/${locale}/interdit`)
+  // الشركاء (09/12/2026) لمن عندو suppliers.delete
+  const canPartners = session.permissions.has('suppliers.delete')
+  if (!canClients && !canProjects && !canPartners) redirect(`/${locale}/interdit`)
+  const xp = x.partners
 
-  const [{ data: citizenData }, { data: requestData }, { data: projectData }] = await Promise.all([
+  const [{ data: citizenData }, { data: requestData }, { data: projectData }, partners] = await Promise.all([
     sb()
       .from('citizens')
       .select('id, ref, full_name, phone, deleted_at, by:users!citizens_deleted_by_fkey(full_name), housing_requests(id)')
@@ -53,6 +58,7 @@ export default async function TrashPage({
           .not('deleted_at', 'is', null)
           .order('deleted_at', { ascending: false })
       : Promise.resolve({ data: [] }),
+    canPartners ? getTrashedPartners() : Promise.resolve([]),
   ])
   const projects = (projectData ?? []) as unknown as { id: string; ref: string; name: string; deleted_at: string; by: { full_name: string } | null }[]
   const citizens = (citizenData ?? []) as unknown as {
@@ -109,11 +115,80 @@ export default async function TrashPage({
             </span>
           </Banner>
         </div>
+      ) : sp.ok === 'partners_purged' ? (
+        <div id="trash-purged" className="mb-4">
+          <Banner tone={sp.del ? 'ok' : 'warn'}>
+            {sp.del && (
+              <span className="block font-semibold">
+                {xp.purged} <span className="num">{ltr(sp.del)}</span>
+              </span>
+            )}
+            {sp.kept && (
+              <span className="block text-sm">
+                {xp.purgedBlocked} <span className="num">{ltr(sp.kept)}</span>
+              </span>
+            )}
+            {sp.closed && (
+              <span className="block text-sm">
+                {xp.accountsClosed} <span className="num">{formatNumber(Number(sp.closed))}</span>
+              </span>
+            )}
+          </Banner>
+        </div>
       ) : (
         <Flash ok={sp.ok} err={sp.err} t={t} />
       )}
 
       <div className="grid gap-5">
+        {canPartners && (
+          <Card title={xp.card}>
+            {partners.length === 0 ? (
+              <Empty>{x.none}</Empty>
+            ) : (
+              <>
+                <div className="mb-2">
+                  <SelectAll form="trash-partners" name="ids" label={xp.all} />
+                </div>
+                <ul className="divide-y divide-line">
+                  {partners.map((p) => (
+                    <li key={p.id} id={`trash-s-${p.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <label className="flex min-w-0 items-start gap-3">
+                        <input type="checkbox" name="ids" value={p.id} form="trash-partners" className="mt-1 size-4" />
+                        <span className="min-w-0">
+                          <Link href={`/${locale}/admin/fournisseurs/${p.id}`} className="font-bold text-ink hover:underline">
+                            {p.company_name}
+                          </Link>{' '}
+                          <span className="num text-xs text-muted">{ltr(p.ref)}</span>
+                          {isExample(p.company_name) ? <span className="ms-2 rounded bg-line px-1.5 text-[11px] text-muted">{xp.example}</span> : null}
+                          <span className="block text-xs text-muted">
+                            {x.since} <span className="num">{formatDate(p.deleted_at as string)}</span> · {xp.kind[p.account]}
+                          </span>
+                        </span>
+                      </label>
+                      <form action={restorePartnersAction}>
+                        {hidden('ids', p.id)}
+                        <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                          {x.restore}
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            <form id="trash-partners" method="get" action={`/${locale}/admin/corbeille/partenaires`} className="mt-4 flex flex-wrap gap-2">
+              {partners.length > 0 ? (
+                <button id="trash-partners-purge" type="submit" className={`${btnDanger} ${btnSmall}`}>
+                  {xp.purgeSelected}
+                </button>
+              ) : null}
+              <Link href={`/${locale}/admin/fournisseurs/supprimer`} className={`${btnGhost} ${btnSmall}`}>
+                {xp.pick}
+              </Link>
+            </form>
+          </Card>
+        )}
+
         {canProjects && (
           <Card title={x.projects}>
             {projects.length === 0 ? (

@@ -18,7 +18,7 @@ export const RIGHTS_GROUPS = [
   { key: 'catalogue', codes: ['catalog.read', 'catalog.materials', 'catalog.validate', 'catalog.structure', 'prices.read', 'prices.manage', 'prices.validate', 'prices.reference'] },
   {
     key: 'partners',
-    codes: ['suppliers.read', 'suppliers.file', 'suppliers.approve', 'suppliers.packs', 'suppliers.subscribe', 'suppliers.invoices', 'suppliers.followup', 'suppliers.email', 'suppliers.content', 'suppliers.choices', 'suppliers.ads'],
+    codes: ['suppliers.read', 'suppliers.file', 'suppliers.approve', 'suppliers.packs', 'suppliers.subscribe', 'suppliers.invoices', 'suppliers.followup', 'suppliers.email', 'suppliers.content', 'suppliers.choices', 'suppliers.ads', 'suppliers.delete'],
   },
   { key: 'access', codes: ['audit.read', 'users.manage'] },
 ] as const satisfies readonly { key: string; codes: readonly Permission[] }[]
