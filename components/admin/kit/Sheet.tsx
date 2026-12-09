@@ -57,6 +57,7 @@ export default function Sheet({
   closeLabel,
   lazy = true,
   footer,
+  notice,
   children,
 }: {
   id: string
@@ -70,6 +71,8 @@ export default function Sheet({
   lazy?: boolean
   /** sticky bottom of the sheet (the form's buttons, with form="…") */
   footer?: React.ReactNode
+  /** a message for the job in the sheet (the page's <Notice err>, when the sheet reopens on `?err=`): at its top, above the form, not behind the backdrop */
+  notice?: React.ReactNode
   children: React.ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -165,7 +168,10 @@ export default function Sheet({
             <Icon name="close" />
           </button>
         </header>
-        <div className="ak-sheet-body">{mounted ? children : null}</div>
+        <div className="ak-sheet-body">
+          {mounted ? notice : null}
+          {mounted ? children : null}
+        </div>
         {footer && mounted ? <footer className="ak-sheet-foot">{footer}</footer> : null}
       </div>
     </dialog>
