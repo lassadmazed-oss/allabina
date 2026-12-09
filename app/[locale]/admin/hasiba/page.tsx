@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import { Banner, Card, Field, btnDanger, btnGold, btnPrimary } from '@/components/ui'
 import { Btn, MoreItem, Notice, PageHead } from '@/components/admin/kit'
+import KeepFold from '@/components/admin/kit/KeepFold'
 import { resetHasibaAction, saveHasibaAction, toggleHasibaAction } from '@/lib/actions/hasiba'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatNumber } from '@/lib/format'
@@ -91,6 +92,7 @@ export default async function HasibaAdminPage({
         closeLabel={t.v4admin.close}
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <div id="h-status" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1">

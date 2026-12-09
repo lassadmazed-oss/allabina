@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import { Banner, Card, Field, btnDanger, btnGold, btnPrimary } from '@/components/ui'
 import { Btn, Notice, PageHead } from '@/components/admin/kit'
+import KeepFold from '@/components/admin/kit/KeepFold'
 import { resetLbinaAction, saveLbinaAction, toggleLbinaAction } from '@/lib/actions/lbina'
 import { requireStaff } from '@/lib/auth'
 import { getChoiceCategories } from '@/lib/choice-queries'
@@ -93,6 +94,7 @@ export default async function LbinaAdminPage({
         }
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <div id="l-status" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1">

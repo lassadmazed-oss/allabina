@@ -442,3 +442,18 @@ describe('montage (manager 09/12/2026, the last part-A pages)', () => {
     expect(read('lib/actions/iqtirahi.ts')).toContain('redirect(`/${locale}/admin/montage?ok=saved`)')
   })
 })
+
+describe('a saved fold opens again (sweep 09/12/2026: a server action’s redirect loses its #anchor)', () => {
+  const keep = read('components/admin/kit/KeepFold.tsx')
+
+  it('on submit, keeps which fold (and which fold with an id inside it) in the tab; the ?ok= / ?err= page opens them, once', () => {
+    expect(keep).toContain("document.addEventListener('submit', onSubmit, true)")
+    expect(keep).toContain("const fold = from?.closest('details.ak-fold')")
+    expect(keep).toContain('window.sessionStorage.removeItem(key)')
+    expect(keep).toContain("if (raw && (q.has('ok') || q.has('err'))) {")
+  })
+
+  it('the three calculators’ settings use it, under their message', () => {
+    for (const p of ['lbina', 'hasiba', 'simulateur']) expect(page(p), p).toContain('      <Notice ok={sp.ok} err={sp.err} t={t} />\n      <KeepFold />\n')
+  })
+})

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Banner, Card, Field, btnDanger, btnGold, btnPrimary, inputCls, tdCls } from '@/components/ui'
 import { Btn, Notice, PageHead } from '@/components/admin/kit'
+import KeepFold from '@/components/admin/kit/KeepFold'
 import { publishSimulatorAction, saveConstructionMethodAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
 import { requireStaff } from '@/lib/auth'
 import { formatMoney, formatNumber } from '@/lib/format'
@@ -83,6 +84,7 @@ export default async function SimulatorSettingsPage({
         }
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <div id="sim-state" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="min-w-0 flex-1">
