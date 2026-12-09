@@ -225,9 +225,10 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
   it('بطاقة الحريف ومطلبه: التسجيل، رمز الدخول، المطلب، الإيميل، القرار، والعرض', () => {
     const sheet = read(`${A}/citoyens/[id]/page.tsx`)
     expect(sheet).toContain("const canManage = has('citizens.register')")
-    expect(sheet).toContain("canWrite={has('citizens.email')}")
+    // admin compact (08/12): «ابعث إيميل» sits on the title row and «مطلب جديد» opens in a sheet; the same two permissions
+    expect(sheet).toContain("has('citizens.email') ? (\n            <Link id=\"compose-email\"")
     expect(sheet).toContain('{canAccess && citizen.user_id && (\n                <form action={emailResetCodeAction}')
-    expect(sheet).toContain('{canRequests && (\n          <form action={createHousingRequestAction}')
+    expect(sheet).toMatch(/\{canRequests && \(\n\s*<Sheet id=\{REQUEST_SHEET\}[^\n]*\n\s*<form action=\{createHousingRequestAction\}/)
     const list = read(`${A}/citoyens/page.tsx`)
     expect(list).toContain("const canManage = session.permissions.has('citizens.register')")
     expect(list).toContain("canAccess\n      ? sb().from('password_reset_requests')")

@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
-import { Card, Flash, PageHeader, Pill, btnGhost, btnPrimary } from '@/components/ui'
+import { Card, Pill, btnGhost, btnPrimary } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
 import { setConsultationStatusAction } from '@/lib/actions/consultation'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
@@ -70,10 +71,11 @@ export default async function ConsultationPage({
 
   return (
     <>
-      <PageHeader title={r.full_name} lede={c.title} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* compact (owner 08/12/2026): no lede (the frame's arrow goes back) */}
+      <PageHead kicker={c.title} title={r.full_name} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-3 lg:grid-cols-2">
         <Card>
           <dl id="consult-detail" className="grid gap-2 text-sm">
             <div className="flex flex-wrap justify-between gap-3">
@@ -123,7 +125,7 @@ export default async function ConsultationPage({
             )}
           </dl>
 
-          <div id="consult-actions" className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
+          <div id="consult-actions" className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
             {next.map((s) => (
               <form key={s} action={setConsultationStatusAction}>
                 <input type="hidden" name="locale" value={locale} />

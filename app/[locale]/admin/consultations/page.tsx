@@ -1,5 +1,7 @@
 import Link from 'next/link'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, tdCls } from '@/components/ui'
+import { Pill } from '@/components/ui'
+import { Chips, Empty, Notice, PageHead, Table, withParam, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
 import { CONSULT_STATUSES, CONSULT_TONE, isConsultStage, isConsultStart, isConsultStatus } from '@/lib/consultation'
@@ -37,67 +39,58 @@ export default async function ConsultationsPage({
   const { data } = await query.order('created_at', { ascending: false }).limit(300)
   const rows = (data ?? []) as Row[]
 
+  const cols: Col[] = [
+    { key: 'name', label: c.name, phone: 'title' },
+    { key: 'phone', label: c.phone, num: true, phone: 'sub' },
+    { key: 'stage', label: c.stage, phone: 'meta' },
+    { key: 'start', label: c.start, phone: 'hide' },
+    { key: 'status', label: c.status, phone: 'meta' },
+    { key: 'when', label: c.when, num: true, phone: 'hide' },
+  ]
+
   return (
     <>
-      <PageHeader title={c.title} lede={c.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* compact (owner 08/12/2026): no lede; the statuses as one row of chips (same ?status=); the list scrolls in its own box */}
+      <PageHead title={c.title}>
+        <Chips
+          label={c.status}
+          items={[
+            { href: withParam(base, sp, 'status', ''), label: c.filterAll, on: !status },
+            ...CONSULT_STATUSES.map((s) => ({ href: withParam(base, sp, 'status', s), label: c.statuses[s], on: status === s })),
+          ]}
+        />
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <Card className="mb-4">
-        <form className="grid gap-3 @md:grid-cols-[16rem_auto] sm:justify-start">
-          <select id="consult-status-filter" name="status" defaultValue={status} aria-label={c.status} className="ui-input">
-            <option value="">{c.filterAll}</option>
-            {CONSULT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {c.statuses[s]}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={btnGhost}>
-            {t.common.filter}
-          </button>
-        </form>
-      </Card>
-
-      <Card>
-        {rows.length === 0 ? (
-          <Empty>{c.empty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table id="consult-list">
-              <thead>
-                <tr>
-                  <th className="ui-th">{c.name}</th>
-                  <th className="ui-th">{c.phone}</th>
-                  <th className="ui-th">{c.stage}</th>
-                  <th className="ui-th">{c.start}</th>
-                  <th className="ui-th">{c.status}</th>
-                  <th className="ui-th">{c.when}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td className="ui-td">
-                      <Link href={`${base}/${r.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                        {r.full_name}
-                      </Link>
-                    </td>
-                    <td className="ui-td">
-                      <span dir="ltr" className="num whitespace-nowrap">
-                        {displayPhone(r.phone)}
-                      </span>
-                    </td>
-                    <td className={`${tdCls} text-muted`}>{isConsultStage(r.project_stage) ? t.consult.stages[r.project_stage] : '—'}</td>
-                    <td className={`${tdCls} text-muted`}>{isConsultStart(r.start_when) ? t.consult.starts[r.start_when] : '—'}</td>
-                    <td className="ui-td">{isConsultStatus(r.status) && <Pill tone={CONSULT_TONE[r.status]}>{c.statuses[r.status]}</Pill>}</td>
-                    <td className={`${tdCls} text-xs text-muted`}>{formatDate(r.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {rows.length === 0 ? (
+        <Empty ai="headset" title={c.empty} />
+      ) : (
+        <Fit className="ak-fit--card ak-fit--duo" label={c.title}>
+          <div id="consult-list">
+            <Table
+              dense
+              caption={c.title}
+              cols={cols}
+              rows={rows.map((r) => ({
+                key: r.id,
+                href: `${base}/${r.id}`,
+                cells: {
+                  name: r.full_name,
+                  phone: (
+                    <span dir="ltr" className="whitespace-nowrap">
+                      {displayPhone(r.phone)}
+                    </span>
+                  ),
+                  stage: isConsultStage(r.project_stage) ? t.consult.stages[r.project_stage] : '—',
+                  start: isConsultStart(r.start_when) ? t.consult.starts[r.start_when] : '—',
+                  status: isConsultStatus(r.status) ? <Pill tone={CONSULT_TONE[r.status]}>{c.statuses[r.status]}</Pill> : null,
+                  when: <span className="text-xs">{formatDate(r.created_at)}</span>,
+                },
+              }))}
+            />
           </div>
-        )}
-      </Card>
+        </Fit>
+      )}
     </>
   )
 }

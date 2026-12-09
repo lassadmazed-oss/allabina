@@ -1,5 +1,7 @@
 import Link from 'next/link'
-import { Card, Empty, Field, Flash, PageHeader, btnGhost, btnPrimary, tdCls } from '@/components/ui'
+import { Field, btnPrimary } from '@/components/ui'
+import { Btn, Empty, Notice, PageHead, Search, Sheet, Table, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { saveCitizenAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
@@ -55,84 +57,92 @@ export default async function CitizensPage({
   const rows = (data ?? []) as unknown as Row[]
   const resets = (resetData ?? []) as unknown as { id: string; created_at: string; channel: string; email: string | null; code_sent_at: string | null; citizens: { id: string; full_name: string; phone: string } | null }[]
 
+  const v = t.v4admin
+  const NEW_SHEET = 'citizen-new'
+  const cols: Col[] = [
+    { key: 'name', label: t.citizens.fullName, phone: 'title' },
+    { key: 'ref', label: t.citizens.ref, width: '7rem', num: true, phone: 'meta' },
+    { key: 'phone', label: t.citizens.phone, num: true, phone: 'sub' },
+    { key: 'gov', label: t.citizens.governorate, phone: 'meta' },
+    { key: 'n', label: t.citizens.requestsCount, num: true, align: 'center', phone: 'hide' },
+    { key: 'date', label: t.common.date, num: true, phone: 'hide' },
+  ]
+
   return (
     <>
-      <PageHeader title={t.citizens.title} lede={t.citizens.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* compact (owner 08/12/2026): no lede; the search under the title, «new client» in a sheet, the list scrolls in its own box */}
+      <PageHead
+        title={t.citizens.title}
+        action={
+          canManage ? (
+            <Btn sheet={NEW_SHEET} kind="line" size="sm">
+              {t.citizens.new}
+            </Btn>
+          ) : undefined
+        }
+      >
+        <Search action={base} q={q} placeholder={t.citizens.searchPlaceholder} label={t.common.search} />
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {resets.length > 0 && (
-        <Card title={t.citizens.resetQueue} hint={t.citizens.resetQueueHint} className="mb-4 border-gold-light">
-          <ul id="resets" className="grid scroll-mt-4 gap-2">
-            {resets.map((r) =>
-              r.citizens ? (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2 text-sm">
-                  <Link href={`${base}/${r.citizens.id}#account`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                    {r.citizens.full_name}
-                  </Link>
-                  <span className="flex items-center gap-3">
-                    <span className="num">{ltr(displayPhone(r.citizens.phone))}</span>
-                    <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
-                    {/* كيفاش اختار (23/11/2026): وصلو رمز على إيميلو، كتب إيميل جديد، ولّا يستنّى اتّصال */}
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.code_sent_at ? 'bg-surface-2 text-muted' : 'bg-gold-soft text-gold'}`}>
-                      {r.code_sent_at ? t.citizens.resetCodeSent : r.channel === 'email' ? t.citizens.resetChannelEmail : t.citizens.resetChannelAgent}
+        // «نسيت كلمة السرّ»: مطويّة بعددها؛ الرابط #resets (من «توّا») يحلّها وحدو
+        <details className="ak-fold mb-2.5">
+          <summary>
+            {t.citizens.resetQueue} (<span className="num">{formatNumber(resets.length)}</span>)
+          </summary>
+          <div>
+            <p className="text-xs leading-5 text-muted">{t.citizens.resetQueueHint}</p>
+            <ul id="resets" className="mt-2 grid scroll-mt-4 gap-1.5">
+              {resets.map((r) =>
+                r.citizens ? (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-1.5 text-sm last:border-b-0">
+                    <Link href={`${base}/${r.citizens.id}#account`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                      {r.citizens.full_name}
+                    </Link>
+                    <span className="flex items-center gap-3">
+                      <span className="num">{ltr(displayPhone(r.citizens.phone))}</span>
+                      <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
+                      {/* كيفاش اختار (23/11/2026): وصلو رمز على إيميلو، كتب إيميل جديد، ولّا يستنّى اتّصال */}
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.code_sent_at ? 'bg-surface-2 text-muted' : 'bg-gold-soft text-gold'}`}>
+                        {r.code_sent_at ? t.citizens.resetCodeSent : r.channel === 'email' ? t.citizens.resetChannelEmail : t.citizens.resetChannelAgent}
+                      </span>
                     </span>
-                  </span>
-                </li>
-              ) : null
-            )}
-          </ul>
-        </Card>
+                  </li>
+                ) : null
+              )}
+            </ul>
+          </div>
+        </details>
       )}
 
-      <Card className="mb-4">
-        <form className="grid gap-3 sm:grid-cols-[1fr_auto]">
-          <input id="f-q" name="q" defaultValue={q} placeholder={t.citizens.searchPlaceholder} className="ui-input" />
-          <button type="submit" className={btnGhost}>
-            {t.common.search}
-          </button>
-        </form>
-      </Card>
-
-      <Card>
-        {rows.length === 0 ? (
-          <Empty>{t.citizens.empty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.citizens.ref}</th>
-                  <th className="ui-th">{t.citizens.fullName}</th>
-                  <th className="ui-th">{t.citizens.phone}</th>
-                  <th className="ui-th">{t.citizens.governorate}</th>
-                  <th className="ui-th">{t.citizens.requestsCount}</th>
-                  <th className="ui-th">{t.common.date}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((c) => (
-                  <tr key={c.id}>
-                    <td className={`${tdCls} text-xs text-muted`}>{ltr(c.ref)}</td>
-                    <td className="ui-td">
-                      <Link href={`${base}/${c.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                        {c.full_name}
-                      </Link>
-                    </td>
-                    <td className={`${tdCls} num`}>{ltr(displayPhone(c.phone))}</td>
-                    <td className={`${tdCls} text-muted`}>{nameOf(locale, governorates.find((g) => g.code === c.governorate_code))}</td>
-                    <td className={`${tdCls} num`}>{formatNumber(c.housing_requests.length)}</td>
-                    <td className={`${tdCls} text-xs text-muted`}>{formatDate(c.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      {rows.length === 0 ? (
+        <Empty ai="addressbook" title={t.citizens.empty} />
+      ) : (
+        <Fit className="ak-fit--card ak-fit--duo" label={t.citizens.title}>
+          <Table
+            dense
+            caption={t.citizens.title}
+            cols={cols}
+            rows={rows.map((c) => ({
+              key: c.id,
+              href: `${base}/${c.id}`,
+              cells: {
+                name: c.full_name,
+                ref: <span className="text-xs">{ltr(c.ref)}</span>,
+                phone: ltr(displayPhone(c.phone)),
+                gov: nameOf(locale, governorates.find((g) => g.code === c.governorate_code)),
+                n: formatNumber(c.housing_requests.length),
+                date: <span className="text-xs">{formatDate(c.created_at)}</span>,
+              },
+            }))}
+          />
+        </Fit>
+      )}
 
       {canManage && (
-        <Card title={t.citizens.new} className="mt-5">
-          <form action={saveCitizenAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+        <Sheet id={NEW_SHEET} title={t.citizens.new} closeLabel={v.close}>
+          <form action={saveCitizenAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />
             <Field label={t.citizens.fullName}>
               <input id="cit-name" name="full_name" required minLength={2} maxLength={120} className="ui-input" />
@@ -161,7 +171,7 @@ export default async function CitizensPage({
               </button>
             </div>
           </form>
-        </Card>
+        </Sheet>
       )}
     </>
   )

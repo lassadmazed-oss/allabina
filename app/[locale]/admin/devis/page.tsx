@@ -1,7 +1,9 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { EstimateStatusPill } from '@/components/status'
-import { Card, Empty, Field, Flash, PageHeader, btnGhost, inputCls, tdCls } from '@/components/ui'
+import { Field, btnPrimary, inputCls } from '@/components/ui'
+import { Btn, Chips, Empty, Notice, PageHead, Search, Sheet, Table, withParam, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { saveEstimateSettingsAction } from '@/lib/actions/estimates'
 import { requireStaff } from '@/lib/auth'
 import { ESTIMATE_STATUSES } from '@/lib/estimate-rules'
@@ -60,107 +62,110 @@ export default async function EstimatesPage({
   const rows = (data ?? []) as Row[]
   const comma = (v: unknown) => String(Number(v ?? 0)).replace('.', ',')
 
+  const path = `${base}/devis`
+  const SETTINGS_SHEET = 'estimate-settings-sheet'
+  const rates = `${t.estimates.marginRate} ${comma(settings?.margin_rate)} · ${t.estimates.choiceMarginRate} ${comma(settings?.choice_margin_rate)} · ${t.estimates.vatRateSetting} ${comma(settings?.vat_rate ?? 19)}`
+  const cols: Col[] = [
+    { key: 'ref', label: t.estimates.ref, num: true, phone: 'title' },
+    { key: 'title', label: t.projects.estimateTitle, phone: 'sub' },
+    { key: 'project', label: t.estimates.project, phone: 'hide' },
+    { key: 'status', label: t.common.status, phone: 'meta' },
+    { key: 'total', label: t.estimates.grandTotal, num: true, align: 'end', phone: 'meta' },
+    { key: 'date', label: t.common.date, num: true, phone: 'hide' },
+  ]
+
   return (
     <>
-      <PageHeader title={t.estimates.title} lede={t.estimates.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* compact (owner 08/12/2026): no lede; the rates in one line under the title, their form in a sheet; search + statuses on one row; the list scrolls in its own box */}
+      <PageHead
+        title={t.estimates.title}
+        action={
+          canSet ? (
+            <Btn sheet={SETTINGS_SHEET} kind="line" size="sm">
+              {t.estimates.params}
+            </Btn>
+          ) : undefined
+        }
+      >
+        <p id="estimate-settings" className="num text-xs leading-5 text-muted">
+          {rates}
+        </p>
+        <div className="ak-filterbar">
+          <Search action={path} q={q} placeholder={t.common.search} label={t.common.search} keep={{ status }} />
+          <Chips
+            label={t.common.status}
+            items={[
+              { href: withParam(path, sp, 'status', ''), label: t.estimates.anyStatus, on: !status },
+              ...ESTIMATE_STATUSES.map((s) => ({ href: withParam(path, sp, 'status', s), label: t.estimates.status[s], on: status === s })),
+            ]}
+          />
+        </div>
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
+
+      {rows.length === 0 ? (
+        <Empty ai="calculator" title={t.estimates.empty} />
+      ) : (
+        <Fit className="ak-fit--card ak-fit--duo" label={t.estimates.title}>
+          <Table
+            dense
+            caption={t.estimates.title}
+            cols={cols}
+            rows={rows.map((v) => ({
+              key: v.id,
+              href: `${base}/devis/${v.id}`,
+              cells: {
+                ref: ltr(`${v.ref} · v${v.version_no}`),
+                title: v.title,
+                project: (
+                  <>
+                    <Link href={`${base}/projets/${v.project_id}`} className="text-brand underline-offset-4 hover:underline">
+                      {v.project_name}
+                    </Link>
+                    <span className="block text-xs text-faint">{ltr(v.project_ref)}</span>
+                  </>
+                ),
+                status: <EstimateStatusPill status={v.status} t={t} />,
+                total: (
+                  <>
+                    {formatMoney(Number(v.total ?? 0), locale)}{' '}
+                    <span dir="ltr" className="text-xs text-muted">
+                      {v.tax_mode}
+                    </span>
+                    <AmountWords amount={Number(v.total ?? 0)} locale={locale} />
+                  </>
+                ),
+                date: <span className="text-xs">{formatDate(v.created_at)}</span>,
+              },
+            }))}
+          />
+        </Fit>
+      )}
 
       {/* «نسبة ربح الشركة 35%، وخلّي لي زادة خانة في الإدارة نكتبها أنا» (صاحب المشروع، 20/11/2026) */}
-      <section id="estimate-settings" className="mb-4">
-        <Card title={t.estimates.settingsTitle} hint={t.estimates.settingsHint}>
-          {canSet ? (
-            <form action={saveEstimateSettingsAction} className="grid gap-3 @lg:grid-cols-[12rem_12rem_12rem_auto] sm:items-end">
-              <input type="hidden" name="locale" value={locale} />
-              <Field label={t.estimates.marginRate}>
-                <input id="s-margin" name="margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.margin_rate)} className={`${inputCls} num`} />
-              </Field>
-              <Field label={t.estimates.choiceMarginRate}>
-                <input id="s-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.choice_margin_rate)} className={`${inputCls} num`} />
-              </Field>
-              {/* «كلّ شيء باراميترابل من الإدارة» (30/11/2026): الأداء كان 19 مكتوبة في الكود */}
-              <Field label={t.estimates.vatRateSetting} hint={t.estimates.vatSettingHint}>
-                <input id="s-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.vat_rate ?? 19)} className={`${inputCls} num`} />
-              </Field>
-              <div>
-                <button type="submit" className={btnGhost}>
-                  {t.common.save}
-                </button>
-              </div>
-            </form>
-          ) : (
-            <p className="num text-sm font-semibold">
-              {t.estimates.marginRate} {comma(settings?.margin_rate)} · {t.estimates.choiceMarginRate} {comma(settings?.choice_margin_rate)} · {t.estimates.vatRateSetting} {comma(settings?.vat_rate ?? 19)}
-            </p>
-          )}
-        </Card>
-      </section>
-
-      <Card className="mb-4">
-        <form className="grid gap-3 @lg:grid-cols-[1fr_14rem_auto]">
-          <input id="f-q" name="q" defaultValue={q} placeholder={t.common.search} className="ui-input" />
-          <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input">
-            <option value="">{t.estimates.anyStatus}</option>
-            {ESTIMATE_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {t.estimates.status[s]}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={btnGhost}>
-            {t.common.filter}
-          </button>
-        </form>
-      </Card>
-
-      <Card>
-        {rows.length === 0 ? (
-          <Empty>{t.estimates.empty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.estimates.ref}</th>
-                  <th className="ui-th">{t.projects.estimateTitle}</th>
-                  <th className="ui-th">{t.estimates.project}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                  <th className="ui-th">{t.estimates.grandTotal}</th>
-                  <th className="ui-th">{t.common.date}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((v) => (
-                  <tr key={v.id}>
-                    <td className="ui-td">
-                      <Link href={`${base}/devis/${v.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                        {ltr(`${v.ref} · v${v.version_no}`)}
-                      </Link>
-                    </td>
-                    <td className="ui-td">{v.title}</td>
-                    <td className="ui-td">
-                      <Link href={`${base}/projets/${v.project_id}`} className="text-brand underline-offset-4 hover:underline">
-                        {v.project_name}
-                      </Link>
-                      <span className="block text-xs text-faint">{ltr(v.project_ref)}</span>
-                    </td>
-                    <td className="ui-td">
-                      <EstimateStatusPill status={v.status} t={t} />
-                    </td>
-                    <td className={`${tdCls} num`}>
-                      {formatMoney(Number(v.total ?? 0), locale)}{' '}
-                      <span dir="ltr" className="text-xs text-muted">
-                        {v.tax_mode}
-                      </span>
-                      <AmountWords amount={Number(v.total ?? 0)} locale={locale} />
-                    </td>
-                    <td className={`${tdCls} text-xs text-muted`}>{formatDate(v.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      {canSet && (
+        <Sheet id={SETTINGS_SHEET} title={t.estimates.settingsTitle} kicker={t.estimates.title} defaultOpen={sp.err === 'rate_invalid'} closeLabel={t.v4admin.close}>
+          <p className="mb-3 text-xs leading-5 text-muted">{t.estimates.settingsHint}</p>
+          <form action={saveEstimateSettingsAction} className="grid gap-3">
+            <input type="hidden" name="locale" value={locale} />
+            <Field label={t.estimates.marginRate}>
+              <input id="s-margin" name="margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.margin_rate)} className={`${inputCls} num`} />
+            </Field>
+            <Field label={t.estimates.choiceMarginRate}>
+              <input id="s-choice-margin" name="choice_margin_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.choice_margin_rate)} className={`${inputCls} num`} />
+            </Field>
+            {/* «كلّ شيء باراميترابل من الإدارة» (30/11/2026): الأداء كان 19 مكتوبة في الكود */}
+            <Field label={t.estimates.vatRateSetting} hint={t.estimates.vatSettingHint}>
+              <input id="s-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue={comma(settings?.vat_rate ?? 19)} className={`${inputCls} num`} />
+            </Field>
+            <div>
+              <button type="submit" className={btnPrimary}>
+                {t.common.save}
+              </button>
+            </div>
+          </form>
+        </Sheet>
+      )}
     </>
   )
 }

@@ -86,3 +86,30 @@
     color: var(--ak-faint);
   }
 }
+
+/* secondary parts of a page, each folded behind one line with its count, stacked tight (owner 08/12: «التفاصيل (4)») */
+.ak-folds {
+  display: grid;
+  gap: 8px;
+}
+.ak-folds > .ak-fold {
+  margin-bottom: 0;
+}
+
+/* the search and the chips of a list on ONE row (wide screens); on a phone the chips go under the search */
+.ak-filterbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ak-filterbar > .ak-search {
+  flex: 1 1 15rem;
+  max-width: 22rem;
+  margin: 0;
+}
+.ak-filterbar > .ak-chips {
+  flex: 999 1 18rem;
+  min-width: 0;
+}

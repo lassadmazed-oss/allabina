@@ -78,3 +78,37 @@ describe('batch 1: notifications, follow-up, requests', () => {
     expect(css).toMatch(/\.ak-story li \{[^}]*padding: 6px 14px;/)
   })
 })
+
+describe('batch 2: clients, consultations, quotes', () => {
+  it('no lede, the kit head, the lists in their own box', () => {
+    for (const p of ['citoyens', 'consultations', 'devis']) {
+      const src = page(p)
+      expect(src, p).not.toContain('lede=')
+      expect(src, p).toContain('<PageHead')
+      expect(src, p).toMatch(/<Fit className="ak-fit--card ak-fit--duo"/)
+    }
+  })
+
+  it('clients: the search under the title; «new client» and «new request» open in a sheet', () => {
+    expect(page('citoyens')).toContain('<Search action={base} q={q}')
+    expect(page('citoyens')).toContain('<Sheet id={NEW_SHEET} title={t.citizens.new}')
+    expect(page('citoyens/[id]')).toContain('<Sheet id={REQUEST_SHEET} title={t.citizens.newRequest}')
+  })
+
+  it('a client: projects and requests first; identity, account, money, estimates, e-mails folded with their counts', () => {
+    const src = page('citoyens/[id]')
+    expect(src.indexOf('id="client-projects"')).toBeLessThan(src.indexOf('{t.citizens.identity}</summary>'))
+    expect(src).toContain('<details className="ak-fold" open={!!pendingReset}>')
+    expect(src).toContain('<div id="finance" className="scroll-mt-4">')
+    expect(src).toContain('<MailHistory citizenId={id} t={t} fold />')
+    expect(read('components/MailHistory.tsx')).toContain('{m.history} (<span className="num">{lines.length}</span>)')
+  })
+
+  it('quotes: the rates on one line, their form in a sheet that opens itself on a wrong rate; search and statuses on one row', () => {
+    const src = page('devis')
+    expect(src).toContain("defaultOpen={sp.err === 'rate_invalid'}")
+    expect(src).toContain('<div className="ak-filterbar">')
+    expect(src).toContain('keep={{ status }}')
+    expect(read('styles/v4/admin-fit.css')).toMatch(/\.ak-filterbar \{[^}]*flex-wrap: wrap;/)
+  })
+})

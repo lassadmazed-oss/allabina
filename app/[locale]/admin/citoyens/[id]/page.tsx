@@ -2,11 +2,13 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AccountCodeIssuer from '@/components/AccountCodeIssuer'
-import { MailHistory, SheetActions, SheetMailResult } from '@/components/MailHistory'
+import { MailHistory, SheetMailResult } from '@/components/MailHistory'
 import PaymentPlanTable from '@/components/PaymentPlanTable'
 import { FileStagePill, NextActionLine } from '@/components/ProjectFile'
 import { HousingStatusPill } from '@/components/status'
-import { Banner, Card, Empty, Field, Flash, PageHeader, btnPrimary } from '@/components/ui'
+import { Banner, Empty, Field, btnPrimary } from '@/components/ui'
+import { Btn, Card, Notice, PageHead, Sheet } from '@/components/admin/kit'
+import '@/styles/v4/admin-fit.css'
 import TrashBar from '@/components/TrashBar'
 import { createHousingRequestAction, emailResetCodeAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
@@ -88,19 +90,94 @@ export default async function CitizenPage({
   const advancePercent = simulations.length > 0 ? (await getSimulatorConfig()).settings.advance_percent : 0
   const summary = profile ? financialSummary({ income: Number(profile.income ?? 0), spouse_income: Number(profile.spouse_income ?? 0), charges: Number(profile.charges ?? 0) }) : null
 
+  const REQUEST_SHEET = 'citizen-request-new'
+
   return (
     <>
-      <PageHeader
+      {/* compact (owner 08/12/2026): the projects and the requests first; identity, account, money, estimates and e-mails fold behind one line each */}
+      <PageHead
         title={citizen.full_name}
-        lede={`${citizen.ref} · ${ltr(displayPhone(citizen.phone))}`}
-        action={<SheetActions composeHref={`${base}/${id}/email`} backHref={base} canWrite={has('citizens.email')} t={t} />}
+        sub={`${ltr(citizen.ref)} · ${ltr(displayPhone(citizen.phone))}`}
+        action={
+          has('citizens.email') ? (
+            <Link id="compose-email" href={`${base}/${id}/email`} className="ak-btn ak-btn--line ak-btn--sm">
+              {t.mailbox.composeButton}
+            </Link>
+          ) : undefined
+        }
       />
       <SheetMailResult mail={sp.mail} t={t} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
       {/* السلّة (29/11/2026): «احذف الحريف…» ولّا «في السلّة» و«رجّع» */}
       <TrashBar kind="citizen" id={id} deletedAt={(citizen.deleted_at as string | null) ?? null} canDelete={has('citizens.delete')} locale={locale} t={t} />
 
-      <Card title={t.citizens.identity}>
+      <div className={`grid gap-2.5 ${seesProjects ? 'lg:grid-cols-2' : ''}`}>
+      {seesProjects && (
+        <Card title={t.projectFile.clientProjects}>
+          {clientProjects.length === 0 ? (
+            <Empty>{t.projectFile.noClientProjects}</Empty>
+          ) : (
+            <ul id="client-projects" className="grid gap-2">
+              {clientProjects.map((p) => {
+                const step = projectSteps.get(p.id)
+                return (
+                  <li key={p.id} className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-2 last:border-b-0 last:pb-0">
+                    <span className="min-w-0">
+                      <Link href={`/${locale}/admin/projets/${p.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                        {p.name} <span className="num text-xs text-faint">{ltr(p.ref)}</span>
+                      </Link>
+                      {step && (
+                        <span className="mt-1 block">
+                          <NextActionLine step={step} t={t} compact />
+                        </span>
+                      )}
+                    </span>
+                    {step && <FileStagePill stage={step.stage} t={t} />}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </Card>
+      )}
+      <Card
+        title={t.citizens.requests}
+        action={
+          canRequests ? (
+            <Btn sheet={REQUEST_SHEET} kind="line" size="sm">
+              {t.citizens.newRequest}
+            </Btn>
+          ) : undefined
+        }
+      >
+        {requests.length === 0 ? (
+          <Empty>{t.citizens.noRequests}</Empty>
+        ) : (
+          <ul className="grid gap-1.5">
+            {requests.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-1.5 last:border-b-0 last:pb-0">
+                <span>
+                  <Link href={`/${locale}/admin/demandes/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
+                    {ltr(r.ref)}
+                  </Link>
+                  <span className="ms-2 text-sm text-muted">{workLabel(r, t)}</span>
+                </span>
+                <span className="flex items-center gap-2">
+                  <HousingStatusPill status={r.status} t={t} />
+                  <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+      </Card>
+      </div>
+
+      <div className="ak-folds mt-2.5">
+      <details className="ak-fold">
+        <summary>{t.citizens.identity}</summary>
+        <div>
         <form action={saveCitizenAction} className="grid gap-3">
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="id" value={id} />
@@ -146,10 +223,11 @@ export default async function CitizenPage({
             </div>
           )}
         </form>
-      </Card>
-
+        </div>
+      </details>
       {/* ── حساب المواطن: يدخل بهاتفه وكلمة سرّه. الرمز بديل الـSMS: يمليه عون بعد التثبّت ── */}
-      <Card title={t.citizens.account} className="mt-5">
+      <details className="ak-fold" open={!!pendingReset}>
+        <summary>{t.citizens.account}</summary>
         <div id="account" className="scroll-mt-4">
           <p className="text-sm text-ink-soft">{citizen.user_id ? t.citizens.hasAccount : t.citizens.noAccount}</p>
           {pendingReset && (
@@ -212,14 +290,15 @@ export default async function CitizenPage({
             </div>
           )}
         </div>
-      </Card>
-
+      </details>
       {/* ── الوضعية العائلية والمالية: لا تُعرض ولا تُقرأ بلا صلاحيتها ── */}
       {canFinance && (
-        <Card title={t.citizens.finance} hint={t.citizens.financeHint} className="mt-5 border-gold-light/60">
-          {/* مطويّة ما دامت فارغة: الملفّ يبدأ بالمختصر، وهذه تُعمَّر حين يصير جدّياً */}
-          <details id="finance" open={!!profile} className="scroll-mt-4">
-            <summary className="mb-3 cursor-pointer text-sm font-semibold text-brand">{profile ? t.common.edit : t.citizens.financeLater}</summary>
+        <details className="ak-fold">
+          <summary>{t.citizens.finance}</summary>
+          <div>
+          <p className="mb-3 text-xs leading-5 text-muted">{t.citizens.financeHint}</p>
+          {/* مطويّة (admin compact 08/12): الرابط #finance يحلّها */}
+          <div id="finance" className="scroll-mt-4">
           <form action={saveFinancialProfileAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="citizen_id" value={id} />
@@ -254,7 +333,7 @@ export default async function CitizenPage({
               </button>
             </div>
           </form>
-          </details>
+          </div>
 
           {summary && summary.household > 0 && (
             <div className="mt-4 border-t border-line pt-4">
@@ -281,11 +360,16 @@ export default async function CitizenPage({
               <p className="mt-2 text-xs leading-6 text-faint">{t.citizens.summaryNote}</p>
             </div>
           )}
-        </Card>
+          </div>
+        </details>
       )}
-
       {simulations.length > 0 && (
-        <Card title={t.sms.computedTitle} hint={t.sms.computedHint} className="mt-5">
+        <details className="ak-fold">
+          <summary>
+            {t.sms.computedTitle} (<span className="num">{simulations.length}</span>)
+          </summary>
+          <div>
+          <p className="mb-2 text-xs leading-5 text-muted">{t.sms.computedHint}</p>
           <ul id="citizen-simulations" className="grid gap-2">
             {simulations.map((x, index) => {
               const method = methods.find((m) => m.code === x.construction_method)
@@ -310,62 +394,14 @@ export default async function CitizenPage({
               )
             })}
           </ul>
-        </Card>
+          </div>
+        </details>
       )}
-
-      {seesProjects && (
-        <Card title={t.projectFile.clientProjects} className="mt-5">
-          {clientProjects.length === 0 ? (
-            <Empty>{t.projectFile.noClientProjects}</Empty>
-          ) : (
-            <ul id="client-projects" className="grid gap-3">
-              {clientProjects.map((p) => {
-                const step = projectSteps.get(p.id)
-                return (
-                  <li key={p.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
-                    <span className="min-w-0">
-                      <Link href={`/${locale}/admin/projets/${p.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                        {p.name} <span className="num text-xs text-faint">{ltr(p.ref)}</span>
-                      </Link>
-                      {step && (
-                        <span className="mt-1 block">
-                          <NextActionLine step={step} t={t} compact />
-                        </span>
-                      )}
-                    </span>
-                    {step && <FileStagePill stage={step.stage} t={t} />}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Card>
-      )}
-
-      <Card title={t.citizens.requests} className="mt-5">
-        {requests.length === 0 ? (
-          <Empty>{t.citizens.noRequests}</Empty>
-        ) : (
-          <ul className="grid gap-2">
-            {requests.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2">
-                <span>
-                  <Link href={`/${locale}/admin/demandes/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                    {ltr(r.ref)}
-                  </Link>
-                  <span className="ms-2 text-sm text-muted">{workLabel(r, t)}</span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <HousingStatusPill status={r.status} t={t} />
-                  <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {canRequests && (
-          <form action={createHousingRequestAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MailHistory citizenId={id} t={t} fold />
+      </div>
+      {canRequests && (
+        <Sheet id={REQUEST_SHEET} title={t.citizens.newRequest} kicker={citizen.full_name} closeLabel={t.v4admin.close}>
+          <form action={createHousingRequestAction} className="grid gap-3">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="citizen_id" value={id} />
             <Field label={t.requests.housingType}>
@@ -403,7 +439,7 @@ export default async function CitizenPage({
                 ))}
               </select>
             </Field>
-            <div className="sm:col-span-2 lg:col-span-4">
+            <div>
               <Field label={t.requests.description} optional={t.common.optional}>
                 <input id="hr-description" name="description" maxLength={1000} className="ui-input" />
               </Field>
@@ -414,9 +450,8 @@ export default async function CitizenPage({
               </button>
             </div>
           </form>
-        )}
-      </Card>
-      <MailHistory citizenId={id} t={t} />
+        </Sheet>
+      )}
     </>
   )
 }
