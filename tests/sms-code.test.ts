@@ -71,7 +71,9 @@ describe('كلّ رسالة بالفلوس', () => {
     // صفر في السقف: ما تخرج حتّى رسالة (count >= 0)
     expect(reserve).toContain('if v_today >= p_daily_cap then')
     // والسقف يسكّر الباب قبل ما يُطلب كود لن يخرج — بنفس العدّ: الأكواد المحجوزة في 24 ساعة
-    expect(CODES).toContain("return (count ?? 0) < settings.daily_cap ? 'live' : null")
+    // speed 09/12/2026 (tests/speed-code-door.test.ts): the count starts with the settings, same cap check
+    expect(CODES).toContain("if (live) return sent < settings.daily_cap ? 'live' : null")
+    expect(CODES).toContain('return count ?? 0')
     expect(CODES).toContain("sb().from('phone_codes').select('id', { count: 'exact', head: true }).gte('created_at'")
     expect(reserve).toContain("select count(*) into v_today from phone_codes where created_at >= now() - interval '1 day';")
   })

@@ -35,16 +35,23 @@ const onDevMachine = async (): Promise<boolean> => devLoginEnabled((await header
  * التطوير (بلا رسالة) · null: مسكّر — الباب يرجع للتسجيل بكلمة السرّ كما كان.
  */
 export const codeFlow = cache(async (): Promise<'live' | 'dev' | null> => {
-  const settings = await getSmsSettings()
+  // السرعة (09/12/2026، تقرير السرعة #9): كي البيئة تسمح بالرسائل (الموقع الحيّ)، عدّ النهار يبدا مع الإعدادات — كان
+  // جولة ثانية بعدهم، على «ادخل» و«سجّل» وكلّ باب بالكود. العدّ ما يُستعمل كان كي الإدارة فاتحة الكود.
+  const live = smsEnvAllows(process.env)
+  const [settings, sent] = await Promise.all([getSmsSettings(), live ? codesToday() : Promise.resolve(0)])
   if (!settings.enabled) return null
-  if (smsEnvAllows(process.env)) {
-    // السقف اليومي توصّل: الباب يرجع لكلمة السرّ — لا شاشة تطلب كوداً لن يخرج. نفس العدّ اللي يحجز بيه
-    // الكود (reserve_phone_code): الأكواد المحجوزة في 24 ساعة
-    const { count } = await sb().from('phone_codes').select('id', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 24 * 3600_000).toISOString())
-    return (count ?? 0) < settings.daily_cap ? 'live' : null
-  }
+  if (live) return sent < settings.daily_cap ? 'live' : null
   return (await onDevMachine()) ? 'dev' : null
 })
+
+/**
+ * السقف اليومي توصّل: الباب يرجع لكلمة السرّ — لا شاشة تطلب كوداً لن يخرج. نفس العدّ اللي يحجز بيه الكود
+ * (reserve_phone_code): الأكواد المحجوزة في 24 ساعة
+ */
+async function codesToday(): Promise<number> {
+  const { count } = await sb().from('phone_codes').select('id', { count: 'exact', head: true }).gte('created_at', new Date(Date.now() - 24 * 3600_000).toISOString())
+  return count ?? 0
+}
 
 const hashOf = (id: string, code: string): string => createHash('sha256').update(`${id}:${code}`).digest('hex')
 
