@@ -19,7 +19,8 @@ describe('النافذة: مرّة وحدة لكلّ إشعار جديد', () =>
   it('تتذكّر في القاعدة (seen_at)، موش في المتصفّح', () => {
     expect(center).not.toContain('sessionStorage')
     expect(center).toContain('.filter((x) => !x.seen && !isRead(x) && !here.includes(x.id))')
-    expect(center).toContain("ref.current.showModal()\n    for (const id of freshKey.split(',').map(Number)) post(locale, id, 'seen')")
+    // 09/12/2026: the short line shows (never the window by itself), and it is what counts as «seen»
+    expect(center).toContain("setToast({ text: toastText, ids: freshKey })\n    for (const id of freshKey.split(',').map(Number)) post(locale, id, 'seen')")
     // ?as=seen ← مشوف برك، صاحب الجلسة وحدو
     expect(route).toContain("if (new URL(request.url).searchParams.get('as') === 'seen') await markMyNotificationSeen(session.userId, Number(id))")
     const seen = queries.slice(queries.indexOf('export async function markMyNotificationSeen'))

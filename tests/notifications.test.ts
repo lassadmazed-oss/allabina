@@ -145,9 +145,10 @@ describe('الشاشات', () => {
     }
   })
 
-  it('النافذة تطلع وحدها مرّة لكلّ إشعار جديد — التذكّر في القاعدة من 29/11/2026 (tests/notifs-maqrouwa.test.ts)', () => {
+  it('الإشعار الجديد يرنّ مرّة (سطر قصير، والنافذة ما تطلعش وحدها، 09/12/2026) — التذكّر في القاعدة من 29/11 (tests/notifs-maqrouwa.test.ts)', () => {
     const c = read('components/NotificationCenter.tsx')
-    expect(c).toContain('ref.current.showModal()')
+    expect(c).toContain('setToast({ text: toastText, ids: freshKey })')
+    expect(c).not.toContain('ref.current.showModal()')
     expect(c).toContain('!x.seen')
   })
 

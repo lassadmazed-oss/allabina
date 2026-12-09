@@ -602,9 +602,11 @@ describe('the bell (manager\'s test 08/12, 64622aca): a tap closes it for good, 
     expect(bell).toContain('.filter((x) => !shown.includes(x.id))')
     expect(bell).toContain("setShown((s) => [...s, ...freshKey.split(',').map(Number)])")
   })
-  it('it opens by itself on the first look of a visit only; later, a short line (toast) and no «seen» until tapped', () => {
-    expect(bell).toContain('const firstLook = useRef(true)')
-    expect(bell).toMatch(/if \(!first\) \{\s*setToast\(\{ text: toastText, ids: freshKey \}\)\s*return\s*\}/)
+  it('a new notice never opens the window over the page (manager 09/12: it opened by itself on /ar/citoyen/projet): only the short line, which counts as seen', () => {
+    expect(bell).not.toContain('firstLook')
+    const ring = bell.slice(bell.indexOf("setShown((s) => [...s, ...freshKey.split(',').map(Number)])"))
+    expect(ring.slice(0, ring.indexOf('}, [freshKey, locale, toastText])'))).not.toContain('showModal')
+    expect(bell).toMatch(/setToast\(\{ text: toastText, ids: freshKey \}\)\s*for \(const id of freshKey\.split\(','\)\.map\(Number\)\) post\(locale, id, 'seen'\)/)
     expect(bell).toContain('id="notification-toast"')
     expect(bell).toContain("for (const id of toast.ids.split(',').map(Number)) post(locale, id, 'seen')")
     expect(bell).toContain('window.setTimeout(() => setToast(null), 6000)')

@@ -72,6 +72,9 @@ const TOAST_ARM_MS = 700
  * - الضغطة تسكّر النافذة وتحلّ الصفحة بعينها داخل التطبيق (NotificationLink)، موش تحميل كامل.
  * - المقروء والمشوف يتبعثو بـPOST عادي (موش «عملية»): عملية تستنّى في الطابور كانت توقّف الانتقال وتعاود ترسم
  *   الصفحة من بعدو. والرقم ينقص هنا فوراً، بلا ما تتعاود الصفحة من الخادم.
+ *
+ * 09/12/2026 (المنسّق، بعد ما طلعت وحدها فوق /ar/citoyen/projet): النافذة ما عادش تطلع وحدها فوق الصفحة. الإشعار الجديد
+ * يرنّ مرّة: الرقم وسطر قصير لوطة (الضغطة عليه = النافذة)، والسطر هو اللي يتسجّل «شافو» (`seen_at`) عوض النافذة.
  */
 export function NotificationCenter({
   items,
@@ -109,9 +112,9 @@ export function NotificationCenter({
     .filter((x) => !x.seen && !isRead(x) && !here.includes(x.id))
     .filter((x) => !shown.includes(x.id))
   const freshKey = fresh.map((x) => x.id).join(',')
-  // the window opens by itself only on the first look of a visit (opening the platform: owner 21/11 and 29/11). A new
-  // one coming later while the admin works only rings: the count, and one short line at the bottom (tap = the window)
-  const firstLook = useRef(true)
+  // a new notice only rings: the count, and one short line at the bottom (tap = the window). The window never opens by
+  // itself over the page (manager 09/12/2026, agent 2 on /ar/citoyen/projet: the first look of a visit opened it over
+  // the page; before, owner 21/11 and 29/11: it opened by itself once per new notice). The line is that one showing.
   const [toast, setToast] = useState<{ text: string; ids: string } | null>(null)
   const toastText = fresh[0]?.text ?? ''
 
@@ -126,16 +129,10 @@ export function NotificationCenter({
   }, [hereKey, locale])
 
   useEffect(() => {
-    const first = firstLook.current
-    firstLook.current = false
     if (!freshKey || !ref.current || ref.current.open) return
     setShown((s) => [...s, ...freshKey.split(',').map(Number)])
-    // mid-task: no window over the work; it stays «new» (not seen), so the next visit still shows it once
-    if (!first) {
-      setToast({ text: toastText, ids: freshKey })
-      return
-    }
-    ref.current.showModal()
+    // the line, never the window; once shown it counts as seen (any device), so it does not come back at every visit
+    setToast({ text: toastText, ids: freshKey })
     for (const id of freshKey.split(',').map(Number)) post(locale, id, 'seen')
   }, [freshKey, locale, toastText])
 
