@@ -91,7 +91,7 @@ export function deckPdf(deck: DeckKey, locale: Locale): string {
  * الأسوام المكتوبة في العرض المطبوع (public/presentations/fournisseurs*.html، data-m): العرض صفحة ثابتة، فالجدول متاع
  * المالية يقارن بيها سوم القاعدة ويقول كان تطابق. الاختبار يحرس إنّها هي نفسها اللي في الملفّات.
  */
-export const DECK_PRICES: Readonly<Record<string, number>> = { essentiel: 59, pro: 119, premium: 199 }
+export const DECK_PRICES: Readonly<Record<string, number>> = { essentiel: 99, pro: 199, premium: 299 }
 
 /** رسالة الواتساب الجاهزة (رابط wa.me برك — المنصّة ما تبعث شيء وحدها) */
 export function pitchMessage(
