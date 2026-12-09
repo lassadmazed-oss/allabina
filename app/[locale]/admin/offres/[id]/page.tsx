@@ -2,7 +2,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import OfferForm, { type OfferValues } from '@/components/OfferForm'
 import { HousingStatusPill, OfferStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnDanger, btnGhost, btnGold } from '@/components/ui'
+import { Empty, btnDanger, btnGhost, btnGold } from '@/components/ui'
+import { Card, Notice, PageHead } from '@/components/admin/kit'
+import '@/styles/v4/admin-fit.css'
 import { setOfferStatusAction } from '@/lib/actions/offers'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
@@ -58,13 +60,11 @@ export default async function OfferAdminPage({
 
   return (
     <>
-      <PageHeader
-        title={locale === 'fr' ? offer.title_fr : offer.title_ar}
-        lede={ltr(offer.ref)}
-      />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* compact (owner 08/12/2026): the state and its buttons first, the photo small beside the requests, the edit form folded */}
+      <PageHead title={locale === 'fr' ? offer.title_fr : offer.title_ar} sub={<span className="num">{ltr(offer.ref)}</span>} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <OfferStatusPill status={offer.status} t={t} />
         {canManage && offer.status !== 'published' && <Move to="published" label={t.offers.publish} cls={btnGold} />}
         {canManage && offer.status === 'published' && <Move to="draft" label={t.offers.unpublish} cls={btnGhost} />}
@@ -72,43 +72,49 @@ export default async function OfferAdminPage({
         {canManage && offer.status !== 'archived' && <Move to="archived" label={t.offers.archive} cls={btnDanger} />}
       </div>
 
-      {offer.photo_path && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          {...fileImage(`/api/files/offer/${offer.id}?v=${encodeURIComponent(offer.updated_at)}`, 'half')}
-          alt={locale === 'fr' ? offer.title_fr : offer.title_ar}
-          className="mb-5 max-h-72 w-full rounded-xl border border-line object-cover"
-        />
-      )}
-
-      <Card title={t.common.edit}>
-        <fieldset disabled={!canManage} className="min-w-0">
-          <OfferForm locale={locale} t={t} offer={offer} governorates={governorates} levels={levels} />
-        </fieldset>
-      </Card>
-
-      <Card title={t.offers.requestsCount} className="mt-5">
-        {requests.length === 0 ? (
-          <Empty>{t.requests.empty}</Empty>
-        ) : (
-          <ul className="grid gap-2">
-            {requests.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-2">
-                <span>
-                  <Link href={`/${locale}/admin/demandes/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
-                    {ltr(r.ref)}
-                  </Link>
-                  <span className="ms-2 text-sm text-muted">{r.citizens?.full_name}</span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <HousingStatusPill status={r.status} t={t} />
-                  <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+      <div className={`grid gap-3 ${offer.photo_path ? 'md:grid-cols-[16rem_minmax(0,1fr)]' : ''}`}>
+        {offer.photo_path && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            {...fileImage(`/api/files/offer/${offer.id}?v=${encodeURIComponent(offer.updated_at)}`, 'half')}
+            alt={locale === 'fr' ? offer.title_fr : offer.title_ar}
+            className="h-40 w-full rounded-xl border border-line object-cover"
+          />
         )}
-      </Card>
+        <Card title={`${t.offers.requestsCount} (${requests.length})`}>
+          {requests.length === 0 ? (
+            <Empty>{t.requests.empty}</Empty>
+          ) : (
+            <ul className="grid gap-1.5">
+              {requests.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-1.5 last:border-b-0 last:pb-0">
+                  <span>
+                    <Link href={`/${locale}/admin/demandes/${r.id}`} className="num font-semibold text-brand underline-offset-4 hover:underline">
+                      {ltr(r.ref)}
+                    </Link>
+                    <span className="ms-2 text-sm text-muted">{r.citizens?.full_name}</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <HousingStatusPill status={r.status} t={t} />
+                    <span className="text-xs text-faint">{formatDate(r.created_at)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <div className="ak-folds mt-2.5">
+        <details className="ak-fold">
+          <summary>{t.common.edit}</summary>
+          <div>
+            <fieldset disabled={!canManage} className="min-w-0">
+              <OfferForm locale={locale} t={t} offer={offer} governorates={governorates} levels={levels} />
+            </fieldset>
+          </div>
+        </details>
+      </div>
     </>
   )
 }

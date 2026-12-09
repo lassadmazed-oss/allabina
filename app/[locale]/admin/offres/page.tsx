@@ -2,7 +2,8 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import OfferForm from '@/components/OfferForm'
 import { OfferStatusPill } from '@/components/status'
-import { Card, Empty, Flash, PageHeader, btnGhost, tdCls, thCls } from '@/components/ui'
+import { Btn, Empty, Notice, PageHead, Sheet, Table, type Col } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -48,65 +49,77 @@ export default async function OffersAdminPage({
   ])
   const rows = (data ?? []) as unknown as Row[]
 
+  const NEW_SHEET = 'offer-new'
+  const cols: Col[] = [
+    { key: 'title', label: t.offers.title, phone: 'title' },
+    { key: 'ref', label: t.citizens.ref, num: true, phone: 'hide' },
+    { key: 'gov', label: t.citizens.governorate, phone: 'meta' },
+    { key: 'price', label: t.offers.priceFrom, num: true, phone: 'sub' },
+    { key: 'n', label: t.offers.requestsCount, num: true, align: 'center', phone: 'hide' },
+    { key: 'status', label: t.common.status, phone: 'meta' },
+  ]
+
   return (
     <>
-      <PageHeader
+      {/* compact (owner 08/12/2026): no lede; «new offer» in a sheet; the list scrolls in its own box */}
+      <PageHead
         title={t.offers.adminTitle}
-        lede={t.offers.adminLede}
         action={
-          <Link href={`/${locale}/offres`} className={btnGhost}>
-            {t.offers.seePublic}
-          </Link>
+          <>
+            <Link href={`/${locale}/offres`} className="ak-btn ak-btn--quiet ak-btn--sm">
+              {t.offers.seePublic}
+            </Link>
+            {canManage ? (
+              <Btn sheet={NEW_SHEET} kind="line" size="sm">
+                {t.offers.new}
+              </Btn>
+            ) : null}
+          </>
         }
       />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <Card>
-        {rows.length === 0 ? (
-          <Empty>{t.offers.adminEmpty}</Empty>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ui-th">{t.citizens.ref}</th>
-                  <th className={`${thCls} w-full`}>{t.offers.title}</th>
-                  <th className="ui-th">{t.citizens.governorate}</th>
-                  <th className="ui-th">{t.offers.priceFrom}</th>
-                  <th className="ui-th">{t.offers.requestsCount}</th>
-                  <th className="ui-th">{t.common.status}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((o) => (
-                  <tr key={o.id}>
-                    <td className={`${tdCls} text-xs text-muted`}>{ltr(o.ref)}</td>
-                    <td className={`${tdCls} min-w-48`}>
-                      <Link href={`${base}/${o.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
-                        {locale === 'fr' ? o.title_fr : o.title_ar}
-                      </Link>
-                      <span className="block text-xs text-muted">{(t.requests.types as Record<string, string>)[o.housing_type] ?? o.housing_type}</span>
-                    </td>
-                    <td className={`${tdCls} text-muted`}>{nameOf(locale, governorates.find((g) => g.code === o.governorate_code))}</td>
-                    <td className={`${tdCls} num`}>{o.price_from !== null ? formatMoney(Number(o.price_from), locale) : '—'}
-                      {o.price_from !== null && <AmountWords amount={Number(o.price_from)} locale={locale} />}
-                    </td>
-                    <td className={`${tdCls} num`}>{formatNumber(o.housing_requests.length)}</td>
-                    <td className="ui-td">
-                      <OfferStatusPill status={o.status} t={t} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      {rows.length === 0 ? (
+        <Empty ai="pricetag" title={t.offers.adminEmpty} />
+      ) : (
+        <Fit className="ak-fit--card ak-fit--duo" label={t.offers.adminTitle}>
+          <Table
+            dense
+            caption={t.offers.adminTitle}
+            cols={cols}
+            rows={rows.map((o) => ({
+              key: o.id,
+              href: `${base}/${o.id}`,
+              cells: {
+                title: (
+                  <>
+                    {locale === 'fr' ? o.title_fr : o.title_ar}
+                    <span className="block text-xs font-normal text-muted">{(t.requests.types as Record<string, string>)[o.housing_type] ?? o.housing_type}</span>
+                  </>
+                ),
+                ref: <span className="text-xs">{ltr(o.ref)}</span>,
+                gov: nameOf(locale, governorates.find((g) => g.code === o.governorate_code)),
+                price:
+                  o.price_from !== null ? (
+                    <>
+                      {formatMoney(Number(o.price_from), locale)}
+                      <AmountWords amount={Number(o.price_from)} locale={locale} />
+                    </>
+                  ) : (
+                    '—'
+                  ),
+                n: formatNumber(o.housing_requests.length),
+                status: <OfferStatusPill status={o.status} t={t} />,
+              },
+            }))}
+          />
+        </Fit>
+      )}
 
       {canManage && (
-        <Card title={t.offers.new} className="mt-5">
+        <Sheet id={NEW_SHEET} title={t.offers.new} size="wide" closeLabel={t.v4admin.close}>
           <OfferForm locale={locale} t={t} governorates={governorates} levels={levels} />
-        </Card>
+        </Sheet>
       )}
     </>
   )

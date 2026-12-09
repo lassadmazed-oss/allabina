@@ -112,3 +112,31 @@ describe('batch 2: clients, consultations, quotes', () => {
     expect(read('styles/v4/admin-fit.css')).toMatch(/\.ak-filterbar \{[^}]*flex-wrap: wrap;/)
   })
 })
+
+describe('batch 3: offer answers, offers, missions', () => {
+  it('no lede; the lists in their own box', () => {
+    for (const p of ['reponses', 'offres', 'missions']) {
+      const src = page(p)
+      expect(src, p).not.toContain('lede=')
+      expect(src, p).toContain('<PageHead')
+      expect(src, p).toMatch(/<Fit /)
+    }
+  })
+
+  it('offer answers: the doors as one row of chips with their counts (zero hides)', () => {
+    expect(page('reponses')).toContain('count: countOf(k), on: k === tab')
+  })
+
+  it('offers: «new offer» in a sheet; one offer: state first, its edit form folded', () => {
+    expect(page('offres')).toContain('<Sheet id={NEW_SHEET} title={t.offers.new} size="wide"')
+    const one = page('offres/[id]')
+    expect(one.indexOf('<OfferStatusPill status={offer.status}')).toBeLessThan(one.indexOf('<summary>{t.common.edit}</summary>'))
+  })
+
+  it('missions: «new mission» in a sheet that opens by itself when a partner page sends an architect (#new-mission)', () => {
+    const src = page('missions')
+    expect(src).toContain('defaultOpen={!!architect || !!project}')
+    expect(src).toContain('<section id="new-mission">')
+    expect(read('components/admin/areas/partners/PartnerFile.tsx')).toContain('missions?architecte=${partner.id}#new-mission')
+  })
+})

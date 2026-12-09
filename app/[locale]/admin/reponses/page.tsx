@@ -1,9 +1,8 @@
-import Link from 'next/link'
 import ClientOffersList from '@/components/ClientOffersList'
-import { Card, Empty, Flash, PageHeader } from '@/components/ui'
+import { Chips, Empty, Notice, PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
 import { getOffers } from '@/lib/client-offer-queries'
-import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -47,30 +46,24 @@ export default async function OfferAnswersPage({
 
   return (
     <>
-      <PageHeader title={t.nav.offerAnswers} lede={o.answersLede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      {/* compact (owner 08/12/2026): no lede; the doors as one row of chips with their counts; the list scrolls in its own box */}
+      <PageHead title={t.nav.offerAnswers}>
+        <Chips
+          label={t.nav.offerAnswers}
+          items={(Object.keys(TABS) as Tab[]).map((k) => ({ href: `${here}?f=${k}`, label: o.tabs[k], count: countOf(k), on: k === tab }))}
+        />
+      </PageHead>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
-      <nav aria-label={t.nav.offerAnswers} className="mb-4 flex flex-wrap gap-2">
-        {(Object.keys(TABS) as Tab[]).map((k) => (
-          <Link
-            key={k}
-            href={`${here}?f=${k}`}
-            aria-current={k === tab ? 'page' : undefined}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold ${k === tab ? 'border-brand bg-brand text-white' : 'border-line-strong bg-surface text-ink hover:border-brand'}`}
-          >
-            {o.tabs[k]}
-            <span className={`num rounded-full px-1.5 text-xs ${k === tab ? 'bg-white/20' : 'bg-surface-2'}`}>{formatNumber(countOf(k))}</span>
-          </Link>
-        ))}
-      </nav>
-
-      <Card>
-        {offers.length === 0 ? (
-          <Empty>{o.none}</Empty>
-        ) : (
-          <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={session.permissions.has('citizens.offer')} show="request" />
-        )}
-      </Card>
+      {offers.length === 0 ? (
+        <Empty ai="handshake" title={o.none} />
+      ) : (
+        <Fit className="ak-fit--card" label={t.nav.offerAnswers}>
+          <div className="p-3">
+            <ClientOffersList offers={offers} locale={locale} t={t} canWithdraw={session.permissions.has('citizens.offer')} show="request" />
+          </div>
+        </Fit>
+      )}
     </>
   )
 }
