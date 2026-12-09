@@ -108,7 +108,8 @@ export async function addRequestItemAction(form: FormData): Promise<void> {
   const page = requestPage(locale, request.id)
   if (request.status !== 'draft') redirect(withFlash(page, 'err', 'request_locked'))
 
-  const ref = str(form, 'material_pick').match(/MAT-\d{3,}/i)?.[0]?.toUpperCase()
+  // المرجع كامل بنوعو (MAT-00012-D12 «حديد Ø12»): النوع سطر وحدو في الكاتالوج — كان يتقصّ ويتسجّل الأب (جولة الفلوس 09/12)
+  const ref = str(form, 'material_pick').match(/MAT-\d{3,}(?:-[A-Z0-9]+)?/i)?.[0]?.toUpperCase()
   if (!ref) redirect(withFlash(page, 'err', 'material_required'))
   const { data: material } = await sb().from('materials').select('id, unit_code').eq('ref', ref).eq('status', 'validated').maybeSingle()
   if (!material) redirect(withFlash(page, 'err', 'material_required'))

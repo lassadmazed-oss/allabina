@@ -46,3 +46,15 @@ describe('F4 · pack invoices say «3 أشهر», never «3 شهراً»', () =>
     expect(plain(monthsText(fr, 3))).toBe('3 mois')
   })
 })
+
+describe('F3 · a purchase request keeps the size: MAT-00012-D12 «حديد Ø12», not its parent', () => {
+  it('the whole reference is read, the variant suffix included', () => {
+    const src = read('lib/actions/purchases.ts')
+    const at = src.indexOf('export async function addRequestItemAction(')
+    const fn = src.slice(at, src.indexOf('\n}\n', at))
+    const re = new RegExp(fn.match(/match\(\/(.+?)\/i\)/)![1], 'i')
+    expect('MAT-00012-D12 — حديد Ø12'.match(re)?.[0]).toBe('MAT-00012-D12')
+    expect('MAT-00001-TRAX — جرّار'.match(re)?.[0]).toBe('MAT-00001-TRAX')
+    expect('MAT-00012 — حديد بناء محلزن'.match(re)?.[0]).toBe('MAT-00012')
+  })
+})
