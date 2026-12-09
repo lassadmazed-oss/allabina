@@ -43,9 +43,9 @@ describe('الهويّة الصفراء: الرأس والحاسبة', () => {
 
   it('المساحة: الشريط والأمثلة يبدّلو الخانة اللي تتبعث (name="area")، والملخّص يتبعهم', () => {
     expect(AREA).toContain('name={name}')
-    // سؤال بسؤال (08/12/2026): المساحة خانة تبدا فارغة (NumberQ) والمسطرة تحتها، وتمشي للعنوان (area=)
+    // 7 خطوات (08/12/2026): المساحة خانة تبدا فارغة (NumberQ) والمسطرة في نفس السطر، وتمشي للعنوان (area=، lib/ds/sim-query.ts)
     expect(WIZ).toContain('<NumberQ id="area"')
-    expect(WIZ).toContain("q.set('area', String(hs.area))")
+    expect(read('lib/ds/sim-query.ts')).toContain("q.set('area', String(s.area))")
     expect(AREA).toContain("new Event('sim:change', { bubbles: true })")
     expect(SUMMARY).toContain("'sim:change'")
   })

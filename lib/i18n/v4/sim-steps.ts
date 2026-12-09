@@ -1,24 +1,37 @@
 import type { Locale } from '@/lib/i18n'
 
 /**
- * المحاكي سؤال بسؤال (agent 3, owner 08/12/2026: «I like the simple look, how it's stepped in multiple steps, but where are
- * all the rest of the questions, and where is the simulator on the side»): the words of components/ds/wizard/SimWizard.tsx
- * that the dictionary did not have — each question as the client is asked it, the estimate before any answer, and the phone
- * bar. Every other word (option names, hints, the estimate's lines) stays in t.hasiba / t.sim, the same as the result page.
- * Arabic (derja) and French, same keys (tests/sim-steps.test.ts). Read it with simStepsText(locale).
+ * المحاكي في 7 خطوات (agent 3; owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple, 3–5
+ * questions, and the simulator starts at 0, cleanly, on the side», then «Yes, 7 steps»): the words of
+ * components/ds/wizard/SimWizard.tsx that the dictionary did not have — each step's title, each question's short label, the
+ * short names on the cards (windows, doors: their full names stay in t.hasiba and show under the choice), the estimate before
+ * any answer, and the phone bar. Option names, hints and the estimate's lines stay in t.hasiba / t.sim, the same as the
+ * result page. Arabic (derja) and French, same keys (tests/sim-steps.test.ts). Read it with simStepsText(locale).
  */
 export const v4simStepsAr = {
-  q: {
-    type: 'شنوّة تبني؟',
-    wilaya: 'وين تبني؟',
-    area: 'قدّاش المساحة المغطّاة؟',
-    floors: 'قدّاش من طابق؟',
+  /** عنوان كلّ خطوة (الحاسبة الذكية) */
+  s: {
+    project: 'شنوّة تبني، ووين؟',
+    size: 'قدّاش الكبر؟',
     build: 'الحيوط والأساسات',
-    bpe: 'الخرسانة: جاهزة بالمضخّة؟',
-    method: 'كيفاش نبنيوها؟',
+    method: 'كيفاش تتبنى؟',
+    equip: 'السباكة والزيادات',
+    finish: 'التشطيب',
+    end: 'النوافذ، الأبواب، ووين يوصل',
+    basicMethod: 'الطريقة والمرحلة',
+    shop: 'المحلّ',
+  },
+  /** السؤال الصغير داخل الخطوة */
+  q: {
+    type: 'النوع',
+    wilaya: 'الولاية',
+    area: 'المساحة المغطّاة',
+    floors: 'الطوابق',
+    method: 'طريقة البناء',
+    bpe: 'الخرسانة جاهزة بالمضخّة؟',
     sanitary: 'السباكة والأطقم الصحّية',
-    extras: 'شنوّة تزيد على دارك؟',
-    standing: 'أمّا مستوى تشطيب؟',
+    extras: 'زيد على دارك',
+    standing: 'مستوى التشطيب',
     flooring: 'الأرضيات',
     alu: 'النوافذ والبلّار',
     door: 'الأبواب',
@@ -27,70 +40,100 @@ export const v4simStepsAr = {
     options: 'زيد على مشروعك',
     length: 'قدّاش طول السور؟',
     espace: 'شنوّة باش يكون المحلّ؟',
-    surface: 'قدّاش مساحة المحلّ؟',
+    surface: 'المساحة',
+  },
+  /** أسامي قصيرة على البطاقات؛ الاسم الكامل يبان تحت الاختيار */
+  short: {
+    alu: { alu40: 'سيري 40', alu67: 'سيري 67 · PVC', prestige: 'Prestige' },
+    door: { std: 'مصفّح عادي', massif: 'رفيع وخشب', tunisien: 'تونسي تقليدي' },
   },
   hint: {
     area: 'كلّ الطوابق مع بعضها.',
-    extras: 'اختار اللي تحبّ، ولّا فوت.',
-    standing: 'يختار معاه الأرضيات، النوافذ والأبواب اللي تناسبو، وتنجم تبدّلهم بعد.',
+    standing: 'يختار معاه الأرضيات، النوافذ والأبواب اللي تناسبو، وتنجم تبدّلهم.',
     length: 'الطول الجملي للسور.',
   },
+  /** أجزاء التقدير (الشريط الرقيق) */
+  parts: { p1: 'الهيكل', p2: 'التجهيز', p3: 'التشطيب' },
   typeIn: 'اكتب الرقم',
-  ground: 'أرضي',
-  presets: 'ابدأ من نموذج جاهز',
-  presetsHint: 'يعبّي الأجوبة، وتنجم تبدّل أيّ واحدة.',
-  progress: 'سؤال',
-  groups: 'مراحل الأسئلة',
-  answerFirst: 'اختار جواب باش تكمّل.',
-  zero: 'جاوب على المساحة ويبان التقدير، ويتبدّل مع كلّ جواب.',
-  zeroCloture: 'اكتب طول السور ويبان التقدير.',
+  optional: 'اختياري',
+  of: 'من',
+  step: 'الخطوة',
+  fromModel: 'ابدأ من نموذج',
+  modelsTitle: 'نماذج جاهزة',
+  modelsHint: 'يعبّي الأجوبة ويمشي للخطوة الأخيرة، وتنجم تبدّل أيّ جواب.',
+  floorsLess: 'طابق أقلّ',
+  floorsMore: 'طابق زيادة',
+  floorsPick: 'اضغط +',
+  answerFirst: 'جاوب على أسئلة الخطوة باش تكمّل.',
+  zero: 'جاوب وتشوف الثمن يكبر',
+  zeroCloture: 'اكتب طول السور ويبان الثمن.',
   standard: 'الأسئلة اللي ما جاوبتش عليها محسوبة بالاختيار العادي.',
   details: 'التفاصيل',
   close: 'سكّر',
   restart: 'عاود من الأوّل',
+  open: 'حلّ التقدير',
 }
 
 export const v4simStepsFr: typeof v4simStepsAr = {
-  q: {
-    type: 'Que construisez-vous ?',
-    wilaya: 'Où construisez-vous ?',
-    area: 'Quelle surface couverte ?',
-    floors: 'Combien de niveaux ?',
+  s: {
+    project: 'Quoi, et où ?',
+    size: 'Quelle taille ?',
     build: 'Murs et fondations',
+    method: 'Comment construire ?',
+    equip: 'Plomberie et équipements',
+    finish: 'Les finitions',
+    end: 'Fenêtres, portes et étendue',
+    basicMethod: 'Méthode et étape',
+    shop: 'Le local',
+  },
+  q: {
+    type: 'Le type',
+    wilaya: 'Le gouvernorat',
+    area: 'Surface couverte',
+    floors: 'Niveaux',
+    method: 'Méthode de construction',
     bpe: 'Béton prêt à l’emploi, pompé ?',
-    method: 'Quelle méthode de construction ?',
     sanitary: 'Plomberie et sanitaires',
-    extras: 'Qu’ajoutez-vous à la maison ?',
-    standing: 'Quel niveau de finition ?',
+    extras: 'Ajoutez à la maison',
+    standing: 'Niveau de finition',
     flooring: 'Les sols',
     alu: 'Fenêtres et vitrages',
     door: 'Les portes',
-    stage: 'Jusqu’où va la construction ?',
+    stage: 'Jusqu’où construire ?',
     stageBasic: 'Que comprend l’estimation ?',
     options: 'Ajoutez à votre projet',
     length: 'Quelle longueur de mur ?',
     espace: 'Que sera le local ?',
-    surface: 'Quelle surface pour le local ?',
+    surface: 'Surface',
+  },
+  short: {
+    alu: { alu40: 'Série 40', alu67: 'Série 67 · PVC', prestige: 'Prestige' },
+    door: { std: 'Blindée simple', massif: 'Haut de gamme', tunisien: 'Tunisienne' },
   },
   hint: {
     area: 'Tous les niveaux ensemble.',
-    extras: 'Cochez ce que vous voulez, ou passez.',
-    standing: 'Il choisit avec lui les sols, fenêtres et portes qui vont avec ; vous pourrez les changer ensuite.',
+    standing: 'Il choisit avec lui les sols, fenêtres et portes qui vont avec ; vous pouvez les changer.',
     length: 'La longueur totale du mur.',
   },
+  parts: { p1: 'Structure', p2: 'Équipements', p3: 'Finitions' },
   typeIn: 'Tapez le chiffre',
-  ground: 'RDC',
-  presets: 'Partir d’un modèle prêt',
-  presetsHint: 'Il remplit les réponses ; vous pouvez changer chacune.',
-  progress: 'Question',
-  groups: 'Étapes des questions',
-  answerFirst: 'Choisissez une réponse pour continuer.',
-  zero: 'Indiquez la surface : l’estimation apparaît et suit chaque réponse.',
-  zeroCloture: 'Indiquez la longueur du mur pour voir l’estimation.',
+  optional: 'facultatif',
+  of: 'sur',
+  step: 'Étape',
+  fromModel: 'Partir d’un modèle',
+  modelsTitle: 'Modèles prêts',
+  modelsHint: 'Il remplit les réponses et va à la dernière étape ; vous pouvez changer chaque réponse.',
+  floorsLess: 'Un niveau de moins',
+  floorsMore: 'Un niveau de plus',
+  floorsPick: 'Appuyez sur +',
+  answerFirst: 'Répondez aux questions de l’étape pour continuer.',
+  zero: 'Répondez, le prix se construit sous vos yeux',
+  zeroCloture: 'Indiquez la longueur du mur pour voir le prix.',
   standard: 'Les questions sans réponse comptent au choix standard.',
   details: 'Détails',
   close: 'Fermer',
   restart: 'Recommencer',
+  open: 'Ouvrir l’estimation',
 }
 
 export type SimStepsText = typeof v4simStepsAr

@@ -1,18 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { v4simStepsAr, v4simStepsFr } from '@/lib/i18n/v4/sim-steps'
-import { HASIBA_KEYS, TOGGLES } from '@/lib/hasiba'
+import { HASIBA_DEFAULTS, HASIBA_KEYS, TOGGLES, choicesFromRecord, computeHasiba } from '@/lib/hasiba'
+import { simFloors, simHasibaQuery, simLive, type SimHasibaState } from '@/lib/ds/sim-query'
 
 /**
- * المحاكي سؤال بسؤال (agent 3, owner 08/12/2026: «I like the simple look, how it's stepped in multiple steps, but where are
- * all the rest of the questions, and where is the simulator on the side»). The manager's rules, pinned:
- *   · every question the simulator asked is still asked, one per screen (two when they go together);
- *   · it starts at 0: no 120 m², no answer picked before the client picks it; the estimate is 0 until the area;
- *   · «نماذج مشاريع جاهزة» is an optional shortcut, not the first wall;
- *   · the live estimate: a side column on a computer, a bar at the bottom of a phone that opens the whole estimate;
- *   · the same answers give the same address (so the same total, recomputed on the server) as before.
- * The totals themselves were checked on the local site, before and after (agent 3's report, 08/12/2026):
- *   دار 120 م² أرضي صفاقس → 179 294,118 HT / 213 360,000 TTC; every answer filled → 119 571,429 HT / 142 290,000 TTC.
+ * المحاكي في 7 خطوات (agent 3; owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple… starts
+ * at 0, cleanly, on the side», then «Yes, 7 steps»). The manager's rules, pinned:
+ *   · 7 steps of 2–3 questions, التالي / رجوع, ONE thin line «الخطوة 3 من 7» (the hero's stepper hides); all 15 questions kept;
+ *   · it starts at 0: no 120 m², no type or floors picked; the estimate is 0 («جاوب وتشوف الثمن يكبر») until the area;
+ *   · «ابدأ من نموذج»: a small link that opens the 4 models in a sheet; a model fills the answers and goes to the last step;
+ *   · the estimate: a short sticky column on a computer (the rest under «التفاصيل»), a floating bar on a phone that opens it
+ *     as a sheet and hides on the last step (the estimate sits under the questions there);
+ *   · the same answers give the same address, so the same total, recomputed on the server — checked here with the numbers
+ *     the old simulator gave on the local site (agent 3, 08/12/2026):
+ *     دار 120 م² أرضي صفاقس → 179 294,118 HT / 213 360,000 TTC; every answer filled → 119 571,429 HT / 142 290,000 TTC.
  */
 
 const WIZ = readFileSync('components/ds/wizard/SimWizard.tsx', 'utf8')
@@ -22,7 +24,14 @@ const CSS = readFileSync('styles/v4/sim-steps.css', 'utf8')
 
 const keysOf = (o: object, at = ''): string[] => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keysOf(v, `${at}${k}.`) : [`${at}${k}`]))
 
-describe('المحاكي سؤال بسؤال', () => {
+/** كيف الخادم (lib/simulator-data.ts، hasibaRun): الأجوبة من العنوان، والمساحة والطوابق منو */
+const server = (q: URLSearchParams) => {
+  const choices = choicesFromRecord(Object.fromEntries(q), HASIBA_DEFAULTS)
+  return computeHasiba({ ...choices, area: Number(q.get('area')), floors: Number(q.get('floors')) }, HASIBA_DEFAULTS, 19)
+}
+const base = (over: Partial<SimHasibaState>): SimHasibaState => ({ ...HASIBA_DEFAULTS.defaults, type: 'maison', wilaya: '', area: 120, floors: 1, method: 'traditionnel', stage: 'fini', ...over })
+
+describe('المحاكي في 7 خطوات', () => {
   it('العربي والفرنسي نفس المفاتيح، وحتّى نصّ فارغ', () => {
     expect(keysOf(v4simStepsFr).sort()).toEqual(keysOf(v4simStepsAr).sort())
     for (const dict of [v4simStepsAr, v4simStepsFr]) {
@@ -31,27 +40,47 @@ describe('المحاكي سؤال بسؤال', () => {
         expect(String(value).trim(), key).not.toBe('')
       }
     }
+    expect(v4simStepsAr.zero).toBe('جاوب وتشوف الثمن يكبر')
+    expect(v4simStepsAr.fromModel).toBe('ابدأ من نموذج')
+    expect(v4simStepsAr.optional).toBe('اختياري')
+    expect(v4simStepsAr.details).toBe('التفاصيل')
   })
 
-  it('حتّى سؤال ما طاح: الخمسطاش سؤال متاع الحاسبة، كلّ واحد بخطوتو، بالمراحل الأربعة', () => {
-    for (const key of ['type', 'wilaya', 'area', 'floors', 'walls', 'foundation', 'bpe', 'method', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door', 'stage']) {
-      expect(WIZ, key).toContain(`'${key}'`)
+  it('7 خطوات بالترتيب، زوز ولّا ثلاثة أسئلة في كلّ وحدة، وحتّى سؤال من الخمسطاش ما طاح', () => {
+    let at = 0
+    for (const step of ['project', 'size', 'build', 'method', 'equip', 'finish', 'end']) {
+      const i = WIZ.indexOf(`id: '${step}',`, at)
+      expect(i, step).toBeGreaterThan(-1)
+      at = i
     }
-    for (const step of ['type', 'wilaya', 'area', 'floors', 'build', 'bpe', 'method', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door', 'stage']) {
-      expect(WIZ, step).toContain(`id: '${step}'`)
+    // الخمسطاش سؤال، كلّ واحد بخانتو (data-q)
+    for (const q of ['type', 'wilaya', 'area', 'floors', 'walls', 'found', 'method', 'bpe', 'plumb', 'extras', 'level', 'floor', 'windows', 'doors']) {
+      expect(WIZ, q).toMatch(new RegExp(`<(Choices|PickList|NumberQ|Stepper)\\s+id="${q}"|\\n\\s+id="${q}"`))
     }
-    expect(WIZ).toContain('groupNames = [wizard.stepBase, wizard.stepStructure, wizard.stepEquip, wizard.stepFinish]')
-    // زوز أسئلة في شاشة وحدة برك: الحيوط والأساسات (كلّ واحد بعنوانو الصغير)
-    expect(WIZ.match(/legend=\{/g)).toHaveLength(2)
-    // والمحاكي القديم (الحاسبة مسكّرة)، السور والمحلّ: نفس الأسئلة متاعهم
-    for (const step of ['options', 'len', 'espace', 'surface']) expect(WIZ, step).toContain(`id: '${step}'`)
+    expect(WIZ).toContain('const stageQ = (value: string | null, onPick: (s: string) => void, legend: string) => <Choices id="reach" name="stage"')
+    expect(WIZ).toContain("{stages.length > 1 && stageQ(has('stage') ? hs.stage : null, (s) => setH({ stage: s as Stage }, 'stage'), x.q.stage)}")
+    // كلّ سؤال بعنوانو الصغير (legend / label)، و«اختياري» على الزيادات
+    expect(WIZ).toContain('optional={x.optional}')
+    expect(PARTS).toContain('{optional && <small className="sx-opt-tag">{optional}</small>}')
+    // السور والمحلّ: نفس الفلو، خطوة وحدة
+    expect(WIZ).toContain("id: 'len',")
+    expect(WIZ).toContain("id: 'shop',")
+    expect(WIZ).toContain('<Choices id="shop" name="espace"')
+    // المحاكي القديم (الحاسبة مسكّرة): نفس أسئلتو
+    expect(WIZ).toContain("id: 'options',")
+  })
+
+  it('خطّ رقيق واحد «الخطوة 3 من 7»، والمراحل الكبار متاع الصفحة يتخبّاو وقت الأسئلة', () => {
+    expect(WIZ).toContain('{N > 1 && <Progress at={at} total={N} word={x.step} of={x.of} />}')
+    expect(PARTS).toContain('role="progressbar"')
+    expect(CSS).toContain('.ds-c-wizard .sx-page .wz-hero .st-steps { display: none; }')
+    expect(VIEW).toContain("className={`wz-page ${view === 'form' ? 'sx-page' : 'sx-res-page'}`}")
   })
 
   it('يبدا من الصفر: حتّى جواب مختار قبل ما يختار، والتقدير 0 حتّى المساحة', () => {
     expect(WIZ).toMatch(/kind === 'construction'\s*\? fresh\s*\? \[\]/)
     for (const [q, state] of [
       ['type', 'hs.type'],
-      ['floors', 'String(floorsOf(hs))'],
       ['walls', 'hs.walls'],
       ['foundation', 'hs.foundation'],
       ['sanitary', 'hs.sanitary'],
@@ -59,84 +88,132 @@ describe('المحاكي سؤال بسؤال', () => {
       ['flooring', 'hs.flooring'],
       ['alu', 'hs.alu'],
       ['door', 'hs.door'],
-      ['stage', 'hs.stage'],
       ['method', 'hs.method'],
     ]) {
       expect(WIZ, q).toContain(`has('${q}') ? ${state} : null`)
     }
-    expect(WIZ).toContain("has('area') ? hs.area : null")
+    expect(WIZ).toContain("value={has('floors') ? floorsOf(s) : null}")
+    expect(WIZ).toContain("areaQ(has('area') ? hs.area : null,")
+    expect(WIZ).toContain("value={has('wilaya') ? hs.wilaya : ''}")
     expect(WIZ).toContain("values={has('extras') ? EXTRAS.filter((k) => hs[k]) : []}")
-    expect(WIZ).toContain("hasiba && hs && got.includes('area') ? computeHasiba(")
+    expect(WIZ).toContain("hasiba && hs && got.includes('area') ? simLive(hs, hasiba.params, vatRate) : null")
+    expect(WIZ).toContain("{kind === 'cloture' ? x.zeroCloture : x.zero}")
     // السور والمحلّ: لا 100 م ولا 100 م² محطوطة
     expect(VIEW).toContain('initial: lengthOk ? lengthValue : null }')
     expect(VIEW).toContain('{ initial: { espace: space || null, surface: surfaceOk ? surfaceValue : null } }')
-    expect(VIEW).not.toMatch(/: 100 \}/)
-    // أجوبة المحاكي القديم (120 م² وكلّ شيء مختار) ما ترجعش من المتصفّح كأنّها أجوبتو
-    expect(WIZ).toContain('const KEY = `alb-sim2-${kind}`')
-    // «التالي» يستنّى جواب، إلّا الإضافات («ولّا فوت»)
+    // أجوبة المحاكي القديم (14 سؤال، 120 م² وكلّ شيء مختار) ما ترجعش من المتصفّح كأنّها أجوبتو
+    expect(WIZ).toContain('const KEY = `alb-sim-${kind}-7`')
+    // «التالي» يستنّى أجوبة الخطوة (الزيادات اختيارية)
     expect(WIZ).toContain('const canNext = !!cur && (cur.done || !!cur.free)')
     expect(WIZ).toContain('aria-disabled={!canNext}')
+    expect(WIZ).toContain("done: has('sanitary'),")
   })
 
-  it('نفس الأجوبة ← نفس الرابط ونفس الحساب: اللي ما تجاوبش يتحسب بالاختيار العادي متاع الإدارة', () => {
+  it('نفس الأجوبة ← نفس الرابط ← نفس الرقم في الجنب وفي «التقدير المفصّل» (دار 120 م² أرضي صفاقس)', () => {
+    // اللي ما تجاوبش يتحسب بالاختيار العادي متاع الإدارة
     expect(WIZ).toContain("{ ...hasiba.params.defaults, type: 'maison', wilaya: '', area: 120, floors: 1, method: methods[0]?.code ?? '', stage: stages[stages.length - 1] }")
-    expect(WIZ).toContain('computeHasiba({ ...hs, floors: floorsOf(hs), area: Math.min(Math.max(hs.area, AREA_MIN), AREA_MAX) }, hasiba.params, vatRate)')
-    // العنوان كيف قبل: نفس المفاتيح بنفس الترتيب
-    const order = ["q.set('type', hs.type)", "q.set('area', String(hs.area))", "q.set('floors', String(floorsOf(hs)))", "if (hs.method) q.set('method', hs.method)", "q.set('stage', hs.stage)", 'q.set(HASIBA_KEYS.set, \'1\')', 'if (hs.wilaya) q.set(HASIBA_KEYS.wilaya, hs.wilaya)']
-    let at = 0
-    for (const line of order) {
-      const i = WIZ.indexOf(line, at)
-      expect(i, line).toBeGreaterThan(-1)
-      at = i
-    }
-    expect(WIZ).toContain("for (const tg of TOGGLES) q.set(HASIBA_KEYS[tg], hs[tg] ? '1' : '0')")
+    expect(WIZ).toContain("if (kind === 'construction' && hs) return simHasibaQuery(hs)")
+    const A = base({ wilaya: '61' })
+    const q = simHasibaQuery(A)
+    // نفس الرابط اللي كان يبعثو المحاكي القبلي (agent 3، الموقع المحلّي 08/12/2026)
+    expect(q.toString()).toBe('kind=construction&type=maison&area=120&floors=1&method=traditionnel&stage=fini&h_set=1&h_wil=61&h_walls=blocs&h_fnd=semelles&h_san=pro&h_std=moyen&h_sol=gres60&h_alu=alu67&h_door=massif&h_bpe=1&h_etan=1&h_somfy=1&h_clim=1&h_solar=0')
+    const live = simLive(A, HASIBA_DEFAULTS, 19)
+    expect(server(q)).toEqual(live)
+    expect(live.ht.total).toBe(179294.118)
+    expect(live.ttc.total).toBe(213360)
+  })
+
+  it('نفس الحساب بكلّ الأجوبة معبّية، وفي الدوبلكس (طابقين على الأقلّ)', () => {
+    const B = base({ type: 'villa', area: 180, floors: 2, method: 'bloc', stage: 'gros_oeuvre', wilaya: '51', walls: 'briques', foundation: 'radier', sanitary: 'std', standing: 'haut', flooring: 'marbre', alu: 'prestige', door: 'tunisien', bpe: false, etanch: true, somfy: false, clim: true, solar: true })
+    const q = simHasibaQuery(B)
+    expect(q.toString()).toBe('kind=construction&type=villa&area=180&floors=2&method=bloc&stage=gros_oeuvre&h_set=1&h_wil=51&h_walls=briques&h_fnd=radier&h_san=std&h_std=haut&h_sol=marbre&h_alu=prestige&h_door=tunisien&h_bpe=0&h_etan=1&h_somfy=0&h_clim=1&h_solar=1')
+    const live = simLive(B, HASIBA_DEFAULTS, 19)
+    expect(server(q)).toEqual(live)
+    // المرحلة «الهيكل» برك: الجزء الأوّل
+    expect(live.ht.p1).toBe(119571.429)
+    expect(live.ttc.p1).toBe(142290)
+    const D = base({ type: 'duplex', floors: 1, wilaya: '11' })
+    expect(simFloors(D)).toBe(2)
+    expect(simHasibaQuery(D).get('floors')).toBe('2')
+    expect(server(simHasibaQuery(D))).toEqual(simLive(D, HASIBA_DEFAULTS, 19))
+    // المفاتيح كيف قبل
     expect(TOGGLES).toEqual(['bpe', 'etanch', 'somfy', 'clim', 'solar'])
     expect(HASIBA_KEYS.set).toBe('h_set')
-    // الإضافات اللي ما علّمش عليها، كي يفوت السؤال = لا (موش الاختيار العادي)
+    // الزيادات اللي ما علّمش عليها، كي يفوت الخطوة = لا (موش الاختيار العادي)
     expect(WIZ).toContain("if (!has('extras')) setH({ etanch: false, somfy: false, clim: false, solar: false }, 'extras')")
     // مستوى التشطيب يختار معاه الأرضيات والنوافذ والأبواب، كيف قبل
     expect(WIZ).toContain("...LEVEL_LINK[s as HState['standing']] }, 'standing', 'flooring', 'alu', 'door')")
   })
 
-  it('«ابدأ من نموذج جاهز»: اختياري، تحت السؤال الأوّل، ويمشي للسؤال اللي ما تجاوبش', () => {
+  it('«ابدأ من نموذج»: رابط صغير يحلّ النماذج الأربعة في ورقة، والنموذج يعبّي ويمشي للخطوة الأخيرة', () => {
     expect(WIZ).toContain('const PRESETS:')
-    expect(WIZ).toContain('{presetsOpen && (')
-    expect(WIZ).toContain('aria-expanded={presetsOpen}')
-    expect(WIZ).toContain('const firstOpen = steps.findIndex(')
-    expect(v4simStepsAr.presets).toBe('ابدأ من نموذج جاهز')
+    for (const id of ['eco80', 'mod120', 'villa180', 'lux260']) expect(WIZ).toContain(`{ id: '${id}', set:`)
+    expect(WIZ).toContain('className="sx-models-btn" id="sim-presets" aria-haspopup="dialog" aria-expanded={models}')
+    expect(WIZ).toContain('<div className="sx-models" id="sim-presets-list" role="dialog" aria-modal="true"')
+    expect(WIZ).toContain('setStep(steps.length - 1)')
+    expect(WIZ).toContain("const PRESET_KEYS = ['type', 'area', 'floors', 'walls', 'foundation', 'bpe', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door']")
   })
 
-  it('التقدير على جنب في الحاسوب، وشريط تحت في التليفون يحلّ التفاصيل كاملة', () => {
-    expect(WIZ).toContain('<div className="sx-bar" data-bar="">')
-    expect(WIZ).toContain('aria-controls="est" aria-expanded={sheet} onClick={() => setSheet(true)}')
-    expect(WIZ).toContain("if (e.key === 'Escape') setSheet(false)")
+  it('التقدير الحيني: صغير على جنب، والباقي تحت «التفاصيل»؛ الموادّ اللي عندها قيمة برك', () => {
+    expect(WIZ).toContain('<aside className="est sx-est" id="est" aria-labelledby="est-title">')
+    expect(WIZ).toContain('<span className="sx-est-region" data-e="region">')
+    expect(WIZ).toContain('<p className="sx-words" data-e="words">')
+    expect(WIZ).toContain('<p className="sx-unit" data-e="unit">')
+    expect(WIZ).toContain('<div className="est-bar" data-e="bar" aria-hidden="true">')
+    expect(WIZ).toContain('<ul className="sx-parts" data-e="parts">')
+    expect(WIZ).toContain('aria-expanded={more} aria-controls="sx-more"')
+    expect(WIZ).toContain('.filter(([, n]) => Number.isFinite(n) && n > 0)')
+    expect(WIZ).toContain('<button className="est-cta" type="button" data-go="estimate" disabled={!ready} onClick={submit}>')
     expect(CSS).toMatch(/@media \(min-width: 1024px\) \{[\s\S]*?\.ds-c-wizard \.sx \.est \{ position: sticky;/)
-    expect(CSS).toMatch(/@media \(max-width: 1023\.98px\) \{[\s\S]*?\.ds-c-wizard \.sx \.est \{\s*position: fixed;/)
     // الشريط والورقة position: fixed: القسم ما يحبسهمش (content-visibility تحبس، وz-index يخلّي الفوتر فوقهم)
     expect(CSS).toContain('.ds-c-wizard .sx-page .wz { content-visibility: visible; contain-intrinsic-size: none; }')
     expect(CSS).toContain('.ds-c-wizard .sx-page .wz { z-index: auto; }')
+  })
+
+  it('التليفون: شريط عايم (المجموع والمتر) يحلّ التقدير، يتخبّى في الخطوة الأخيرة، وما يغطّيش «التالي»', () => {
+    expect(WIZ).toContain('{!final && (')
+    expect(WIZ).toContain('<button type="button" className="sx-bar" data-bar="" aria-controls="est" aria-expanded={sheet} onClick={() => setSheet(true)}>')
+    expect(WIZ).toContain("if (e.key === 'Escape') {")
+    expect(WIZ).toContain('<small className="sx-bar-unit">')
+    expect(CSS).toMatch(/@media \(max-width: 1023\.98px\) \{[\s\S]*?\.ds-c-wizard \.sx \.est \{\s*position: fixed;/)
+    expect(CSS).toContain('.ds-c-wizard .sx.is-final .est { position: relative;')
+    expect(CSS).toContain('.ds-c-wizard .sx-page .wz { padding-bottom: 92px; }')
+    // الرقم يعدّ ويتنفّض، وبلا حركة كي المتصفّح يطلب أقلّ حركة
+    expect(WIZ).toContain("window.matchMedia('(prefers-reduced-motion: reduce)').matches")
+    expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.sx-bar-n\.is-pop/)
     // بلا رقم (المحلّ، السور بلا ثمن): الشريط يقول أجوبتو، موش فارغ
     expect(WIZ).toContain('<b className="sx-bar-sum" data-e="brief">')
     expect(VIEW).toContain("import '@/styles/v4/sim-steps.css'")
-    expect(VIEW).toContain("className={`wz-page${view === 'form' ? ' sx-page' : ''}`}")
   })
 
-  it('البطاقات تتسمّى بالسؤال، والسؤال الجديد يتقرا كي يتبدّل', () => {
+  it('الخانات: الطوابق − N +، المساحة والمسطرة في سطر، بطاقات كبار، والقائمة الطويلة الوحيدة هي الولاية', () => {
+    expect(WIZ).toContain('<Stepper id="floors"')
+    expect(PARTS).toContain('<div className="sx-num-row">')
+    expect(PARTS.match(/<select/g)).toHaveLength(1)
+    expect(WIZ).not.toContain('<select')
+    expect(PARTS).toContain("'--cols-sm': size === 'sm' || dense ? cols : Math.min(cols, 2)")
+    expect(CSS).toMatch(/@media \(max-width: 640px\) \{[\s\S]*?\.sx-opts--rows \{ grid-template-columns: minmax\(0, 1fr\);/)
+    // البطاقات تتسمّى بالسؤال، والخطوة الجديدة تتقرا كي تتبدّل
     expect(PARTS).toContain('aria-labelledby={legend ? undefined : labelledBy}')
     expect(WIZ).toContain('<h2 id={T} ref={titleRef} tabIndex={-1}>')
     expect(WIZ).toContain('titleRef.current?.focus({ preventScroll: true })')
-    // زوز صناديق في السطر في التليفون
-    expect(PARTS).toContain("'--cols-sm': size === 'sm' ? cols : Math.min(cols, 2)")
-    expect(CSS).toContain('.sx-opts { grid-template-columns: repeat(var(--cols-sm, 2), minmax(0, 1fr)); }')
+    // «رجوع» سهم برك في التليفون (الكلمة لقارئ الشاشة)
+    expect(WIZ).toContain('<span className="sx-back-t">{wizard.back}</span>')
+    expect(CSS).toContain('.ds-c-wizard .sx-nav .wz-next { height: 50px; min-width: 0; }')
   })
 
-  it('في التليفون كلّ سؤال يدخل فوق الشريط، حتّى بالفرنسي (الحيوط، الإضافات، وين يوصل البناء)', () => {
-    // الأجوبة اللي تحتها سطر: واحد في السطر (في زوز أعمدة رقاق يطولو مرّتين)
-    expect(PARTS).toContain("size !== 'sm' && options.some((o) => o.s) ? ' sx-opts--rows' : ''")
-    expect(CSS).toMatch(/@media \(max-width: 640px\) \{[\s\S]*?\.sx-opts--rows \{ grid-template-columns: minmax\(0, 1fr\);/)
-    // «رجوع» سهم برك (الكلمة تبقى لقارئ الشاشة)، و«شوف التقدير المفصّل» ما يخرجش من البطاقة
-    expect(WIZ).toContain('<span className="sx-back-t">{wizard.back}</span>')
-    expect(WIZ).toContain('<span className="sx-back-t">{text.otherProject}</span>')
-    expect(CSS).toContain('.ds-c-wizard .sx-nav .wz-next { min-width: 0; }')
+  it('«التقدير المفصّل»: المجموع الكبير أوّلاً، الأجزاء سطور تتحلّ، الباقي مطوي، وفعل واحد «ابعث مطلبك توّا»', () => {
+    const house = VIEW.slice(VIEW.indexOf('const houseSheet = () =>'), VIEW.indexOf('const paySheet = () =>'))
+    expect(house).toContain('id="sim-headline"')
+    expect(house).toContain('sx-res-total')
+    expect(house.indexOf('id="sim-headline"')).toBeLessThan(house.indexOf('{lots.map((x, i) => lot('))
+    expect(house).toContain('id="sim-quick"')
+    expect(VIEW).toContain('<details key={name} className="lot sx-lot" id={id} open={noRate}>')
+    expect(house).toContain('<details className="sx-fold" id="sim-money">')
+    expect(house).toContain('<details className="sx-res-more">')
+    expect(house.match(/className="wz-next/g)).toHaveLength(1)
+    expect(house).not.toContain('nextFinish(')
+    expect(house).not.toContain('sim-pay-choices')
+    expect(CSS).toContain('.ds-c-wizard .sx-res-page .wz-hero .wz-chip { display: none; }')
   })
 })

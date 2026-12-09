@@ -303,20 +303,26 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     )
   }
   // amount = null: الركيزة موش في المرحلة («موش محسوب»)؛ ولّا (`noRate`) ثمن ما تنشرش بعد — بلا رقم
+  // سطر لكلّ جزء (owner 08/12/2026): الاسم، المبلغ، النسبة والخطّ الرقيق؛ ضغطة تحلّو على تفاصيلو (اسم … قيمة، في عمودين).
+  // القائمة بلا أثمان (السور) تبقى محلولة
   const lot = (i: number, name: string, sub: string, amount: number | null, total: number, lines: [string, ReactNode][], id?: string, noRate = false) => (
-    <section key={name} className="lot" aria-label={name} id={id}>
-      <div className="lot-head">
+    <details key={name} className="lot sx-lot" id={id} open={noRate}>
+      <summary className="lot-head">
         <span className="lot-n">0{i + 1}</span>
         <h3>
           {name}
           <small>{amount === null && !noRate ? L('موش محسوب في هالمرحلة', 'Non compté à cette étape') : sub}</small>
         </h3>
-        <b>{amount !== null ? <Dt v={amount} locale={locale} /> : noRate ? '—' : h.notIncluded}</b>
-      </div>
+        <b>
+          {amount !== null ? <Dt v={amount} locale={locale} /> : noRate ? '—' : h.notIncluded}
+          {amount !== null && total > 0 && <em className="sx-lot-pc">{Math.round((amount / total) * 100)} %</em>}
+        </b>
+        <span className="lot-bar">
+          <i style={v({ '--w': `${amount !== null && total > 0 ? ((amount / total) * 100).toFixed(1) : 0}%` })}></i>
+        </span>
+        <Ico id="chev" className="i sx-lot-chev" />
+      </summary>
       {amount !== null && <Words v={amount} locale={locale} className="ds-lot-words" />}
-      <div className="lot-bar">
-        <i style={v({ '--w': `${amount !== null && total > 0 ? ((amount / total) * 100).toFixed(1) : 0}%` })}></i>
-      </div>
       {lines.length > 0 && (
         <ul>
           {lines.map(([a, b], k) => (
@@ -327,7 +333,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
           ))}
         </ul>
       )}
-    </section>
+    </details>
   )
   const acts = (children: ReactNode) => <div className="sheet-acts">{children}</div>
   const editLink = (
@@ -336,6 +342,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
       {L('بدّل المعطيات', 'Modifier les données')}
     </Link>
   )
+  // «التالي: التشطيبات»: في المحلّ برك (اختيارية تحت «ابدا دراسة التهيئة»). الدار: فعل واحد «ابعث مطلبك توّا» (owner 08/12)
   const nextFinish = (id: string) =>
     choicesForm && (
       <button className="wz-next" type="submit" form="sim-choices" id={id}>
@@ -389,8 +396,13 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
       other.set('stage', x)
       return `${path}?${other.toString()}#resultat`
     }
+    // «التقدير المفصّل» صغير ونظيف (owner 08/12/2026: «looks awful, the way of listing»): المجموع أوّلاً، كبير، وحروفو في سطر؛
+    // الأداء، المدى، المدّة والمتر في سطر؛ الأجزاء الثلاثة سطور تتحلّ على تفاصيلها؛ الموادّ حبّات صغار؛ والباقي يتطوى.
+    // الحروف تحت كلّ مبلغ قاعدة (tests/amount-words.test.ts): تتطوى مع مبلغها، ما تطيحش.
+    const otherAmount = exactOther ?? otherTax(total, mode, vat)
+    const quantityRows = snap ? hasibaQuantityRows(snap, t).filter(([, value]) => /[1-9]/.test(value)) : []
     return (
-      <article className="wz-card sheet" aria-labelledby="sheet-title" id="resultat">
+      <article className="wz-card sheet sx-res" aria-labelledby="sheet-title" id="resultat">
         {head(`${L('التقدير المفصّل', 'L’estimation détaillée')} · ${w.kinds.construction}`, L('تقدير تقريبي حسب أسعار السوق في تونس', 'Estimation approximative aux prix du marché tunisien'), [
           [L('التاريخ', 'Date'), <bdi key="d" dir="ltr">{today}</bdi>],
           [L('المرحلة', 'Étape'), t.sim.stages[run.stage].name],
@@ -403,7 +415,71 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
           [L('الطوابق', 'Niveaux'), floorLabel(run.input.floors)],
         ])}
         <div className="sheet-layout">
-          <div>
+          <div className="sx-res-main">
+            <div className="sx-res-total" id="sim-headline">
+              <p className="sx-res-label">
+                {L('المجموع', 'Total')} · {taxLabel}
+              </p>
+              <p className="sx-res-num">
+                <Dt v={total} locale={locale} />
+              </p>
+              <Words v={total} locale={locale} />
+            </div>
+            <ul className="sx-res-row" id="sim-quick">
+              <li>
+                <small>
+                  {mode === 'ttc' ? t.sim.taxHt : t.sim.taxTtc} ({formatPercent(vat)})
+                </small>
+                <b>
+                  <Dt v={otherAmount} locale={locale} />
+                </b>
+              </li>
+              <li className="sx-res-range">
+                <small>{h.range}</small>
+                <b>
+                  <Dt v={run.result.low} locale={locale} /> – <Dt v={run.result.high} locale={locale} />
+                </b>
+              </li>
+              {snap && (
+                <li>
+                  <small>{h.duration}</small>
+                  <b>
+                    <bdi dir="ltr">
+                      {snap.months.min} – {snap.months.max}
+                    </bdi>{' '}
+                    {h.months}
+                  </b>
+                </li>
+              )}
+              <li>
+                <small>{t.sim.perM2}</small>
+                <b>
+                  <Dt v={run.result.perM2} locale={locale} />
+                </b>
+              </li>
+            </ul>
+            {quantityRows.length > 0 && (
+              <div className="sheet-box" id="h-result-quantities">
+                <h3>
+                  <Ico id="bricks" />
+                  {h.quantities}
+                </h3>
+                <ul className="qty-grid sx-chips">
+                  {quantityRows.map(([label, value, unit]) => (
+                    <li key={label}>
+                      {label}
+                      <b>
+                        <bdi>
+                          ≈ {value} {unit}
+                        </bdi>
+                      </b>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+          <div className="sx-res-side">
             {lots.map((x, i) => lot(i, x.name, x.sub, parts.includes(x.part) ? x.amount : null, total, x.lines, `sim-lot-${x.part}`))}
             {run.result.extras > 0 &&
               lot(
@@ -423,6 +499,11 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               )}
             {/* زايد: شنوّة داخل في المرحلة وشنوّة لا (لوطات الإدارة، /admin/lots) */}
             {stageLots.length > 0 && (
+              <details className="sx-fold">
+                <summary>
+                  {t.sim.includedTitle}
+                  <Ico id="chev" className="i" />
+                </summary>
               <div className="sheet-box" id="sim-included">
                 <h3>
                   <Ico id="stages" />
@@ -448,84 +529,75 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                   {taxLabel}. {t.sim.includedTaxNote}
                 </p>
               </div>
+              </details>
             )}
-          </div>
-          <div>
-            {totals(total, {
-              exactOther,
-              extra: (
-                <li className="ds-totals-note">
-                  <span>
-                    {t.sim.laborIncluded}
-                    {run.method && run.saving > 0 && (
-                      <span id="sim-saving">
-                        {' '}
-                        · {nameOf(locale, run.method)}: {t.build.cheaper} {formatPercent(run.method.discount_rate)} — {t.build.saving} <Dt v={run.saving} locale={locale} />
-                        <Words v={run.saving} locale={locale} dark />
-                      </span>
-                    )}
-                  </span>
-                </li>
-              ),
-            })}
-            <div className="sheet-box" id="sim-range">
-              <h3>
-                <Ico id="prices" />
-                {h.range}
-              </h3>
-              <p className="wz-hint">
-                {h.between} <b><Dt v={run.result.low} locale={locale} /></b> {h.and} <b><Dt v={run.result.high} locale={locale} /></b> {taxLabel}{L('، أي', ', soit')} <b><Dt v={run.result.perM2} locale={locale} /></b> {h.perM2}.
-              </p>
-              <Words v={run.result.low} locale={locale} />
-              <Words v={run.result.high} locale={locale} />
-              <Words v={run.result.perM2} locale={locale} />
-              {/* زايد (30/11/2026): نفس المدى والمتر بالأساس الآخر، بنسبة الأداء متاع الإدارة */}
-              <div id="sim-other-tax">
-                <p className="wz-hint" id="sim-other-range">
-                  <b>
-                    {mode === 'ttc' ? t.sim.taxHt : t.sim.taxTtc} ({t.sim.vatRate} {formatPercent(vat)}):
-                  </b>{' '}
-                  {t.sim.between} <b><Dt v={otherTax(run.result.low, mode, vat)} locale={locale} /></b> {t.sim.and} <b><Dt v={otherTax(run.result.high, mode, vat)} locale={locale} /></b>
-                </p>
-                <Words v={otherTax(run.result.low, mode, vat)} locale={locale} />
-                <Words v={otherTax(run.result.high, mode, vat)} locale={locale} />
-                <p className="wz-hint" id="sim-other-m2">
-                  {t.sim.perM2}: <b><Dt v={otherTax(run.result.perM2, mode, vat)} locale={locale} /></b>
-                </p>
-                <Words v={otherTax(run.result.perM2, mode, vat)} locale={locale} />
-              </div>
-            </div>
-            {snap && (
-              <div className="sheet-box" id="h-result-duration">
+            {/* المبالغ بالأداء وبلاش، بحروفها، والمدى والمدّة بتفاصيلهم */}
+            <details className="sx-fold" id="sim-money">
+              <summary>
+                {L('المبالغ بالتفصيل', 'Les montants en détail')}
+                <Ico id="chev" className="i" />
+              </summary>
+              {totals(total, {
+                exactOther,
+                extra: (
+                  <li className="ds-totals-note">
+                    <span>
+                      {t.sim.laborIncluded}
+                      {run.method && run.saving > 0 && (
+                        <span id="sim-saving">
+                          {' '}
+                          · {nameOf(locale, run.method)}: {t.build.cheaper} {formatPercent(run.method.discount_rate)} — {t.build.saving} <Dt v={run.saving} locale={locale} />
+                          <Words v={run.saving} locale={locale} dark />
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ),
+              })}
+              <div className="sheet-box" id="sim-range">
                 <h3>
-                  <Ico id="clock" />
-                  {h.duration}: <bdi dir="ltr">{snap.months.min} – {snap.months.max}</bdi> {h.months}
+                  <Ico id="prices" />
+                  {h.range}
                 </h3>
-                <p className="wz-hint">{h.durationNote}</p>
+                <p className="wz-hint">
+                  {h.between} <b><Dt v={run.result.low} locale={locale} /></b> {h.and} <b><Dt v={run.result.high} locale={locale} /></b> {taxLabel}{L('، أي', ', soit')} <b><Dt v={run.result.perM2} locale={locale} /></b> {h.perM2}.
+                </p>
+                <Words v={run.result.low} locale={locale} />
+                <Words v={run.result.high} locale={locale} />
+                <Words v={run.result.perM2} locale={locale} />
+                {/* زايد (30/11/2026): نفس المدى والمتر بالأساس الآخر، بنسبة الأداء متاع الإدارة */}
+                <div id="sim-other-tax">
+                  <p className="wz-hint" id="sim-other-range">
+                    <b>
+                      {mode === 'ttc' ? t.sim.taxHt : t.sim.taxTtc} ({t.sim.vatRate} {formatPercent(vat)}):
+                    </b>{' '}
+                    {t.sim.between} <b><Dt v={otherTax(run.result.low, mode, vat)} locale={locale} /></b> {t.sim.and} <b><Dt v={otherTax(run.result.high, mode, vat)} locale={locale} /></b>
+                  </p>
+                  <Words v={otherTax(run.result.low, mode, vat)} locale={locale} />
+                  <Words v={otherTax(run.result.high, mode, vat)} locale={locale} />
+                  <p className="wz-hint" id="sim-other-m2">
+                    {t.sim.perM2}: <b><Dt v={otherTax(run.result.perM2, mode, vat)} locale={locale} /></b>
+                  </p>
+                  <Words v={otherTax(run.result.perM2, mode, vat)} locale={locale} />
+                </div>
               </div>
-            )}
-            {snap && (
-              <div className="sheet-box" id="h-result-quantities">
-                <h3>
-                  <Ico id="bricks" />
-                  {h.quantities}
-                </h3>
-                <ul className="qty-grid">
-                  {hasibaQuantityRows(snap, t).map(([label, value, unit]) => (
-                    <li key={label}>
-                      {label}
-                      <b>
-                        <bdi>
-                          ≈ {value} {unit}
-                        </bdi>
-                      </b>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+              {snap && (
+                <div className="sheet-box" id="h-result-duration">
+                  <h3>
+                    <Ico id="clock" />
+                    {h.duration}: <bdi dir="ltr">{snap.months.min} – {snap.months.max}</bdi> {h.months}
+                  </h3>
+                  <p className="wz-hint">{h.durationNote}</p>
+                </div>
+              )}
+            </details>
             {/* زايد: نصيحة الجهة، و«كيفاش نخلّص؟» */}
             {advice && (
+              <details className="sx-fold">
+                <summary>
+                  {h.advice}
+                  <Ico id="chev" className="i" />
+                </summary>
               <div className="sheet-box" id="h-result-advice">
                 <h3>
                   <Ico id="bulb" />
@@ -533,8 +605,14 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                 </h3>
                 <p className="wz-hint">{advice}</p>
               </div>
+              </details>
             )}
             {plan && plan.total > 0 && (
+              <details className="sx-fold">
+                <summary>
+                  {t.pay.howToPay}
+                  <Ico id="chev" className="i" />
+                </summary>
               <div className="sheet-box" id="sim-pay-summary">
                 <h3>
                   <Ico id="finance" />
@@ -572,66 +650,75 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                   {t.pay.summaryMore} <Ico id="arrow" className="i" />
                 </Link>
               </div>
+              </details>
             )}
           </div>
         </div>
-        {sheetNote}
+        {/* فعل واحد: «ابعث مطلبك توّا» (التشطيبات تجي بعد ما يبعث، owner 08/12/2026) */}
         {acts(
           <>
             {editLink}
-            <Link className="wz-back" id="h-print" href={printHref}>
-              <Ico id="quote" />
-              {L('اطبع ولّا خبّي', 'Imprimer ou enregistrer en')} <bdi dir="ltr">PDF</bdi>
-            </Link>
             <Link className="wz-next wz-next--dark" id="sim-send" href={sendHref}>
               {j.sendNow}
               <ArrowSwap />
             </Link>
-            {nextFinish('sim-next')}
           </>
         )}
         {accountNote}
-        {/* زايد: كلّ ما كان تحت النتيجة — استشارة، واتساب، المراحل، «لبنة بلبنة»، المرحلة الأخرى، الحفظ، نوع آخر */}
-        <p className="ds-sim-links">
-          {snap && (
-            <>
-              <Link className="fin-link" id="h-consult" href={`${path}/consultation?${query.toString()}`}>
-                {h.consult} <Ico id="arrow" className="i" />
-              </Link>
-              <a className="fin-link" id="h-whatsapp" href={companyWhatsappHref(waText)} target="_blank" rel="noopener noreferrer">
-                {h.whatsapp} <Ico id="arrow" className="i" />
-              </a>
-              <Link className="fin-link" href={`/${locale}/etapes`}>
-                {h.phasesLink} <Ico id="arrow" className="i" />
-              </Link>
-              <Link className="fin-link" id="h-lbina" href={`/${locale}/brique-par-brique`}>
-                {t.lbina.fromCalc} <Ico id="arrow" className="i" />
-              </Link>
-            </>
-          )}
-          {otherStages.map((x) => (
-            <Link key={x} className="fin-link" href={stageHref(x)} id={`sim-other-stage-${x}`}>
-              {(j.otherStage as Record<string, string>)[x]} <Ico id="arrow" className="i" />
+        {sheetNote}
+        {/* زايد، مطويّ: الطباعة، استشارة، واتساب، المراحل، «لبنة بلبنة»، المرحلة الأخرى، الحفظ، نوع آخر */}
+        <details className="sx-res-more">
+          <summary>
+            {L('خيارات أخرى', 'Autres options')}
+            <Ico id="chev" className="i" />
+          </summary>
+          <p className="ds-sim-links">
+            <Link className="fin-link" id="h-print" href={printHref}>
+              <Ico id="quote" />
+              {L('اطبع ولّا خبّي', 'Imprimer ou enregistrer en')} <bdi dir="ltr">PDF</bdi>
             </Link>
-          ))}
-          <Link className="fin-link" id="sim-other-kind" href={startNew}>
-            {w.otherKind} <Ico id="arrow" className="i" />
-          </Link>
-        </p>
-        {citizen ? (
-          <form action={saveSimulationAction} className="ds-sim-links">
-            <input type="hidden" name="locale" value={locale} />
-            {[...query.entries()].map(([key, value]) => (
-              <input key={key} type="hidden" name={key} value={value} />
+          </p>
+          <p className="ds-sim-links">
+            {snap && (
+              <>
+                <Link className="fin-link" id="h-consult" href={`${path}/consultation?${query.toString()}`}>
+                  {h.consult} <Ico id="arrow" className="i" />
+                </Link>
+                <a className="fin-link" id="h-whatsapp" href={companyWhatsappHref(waText)} target="_blank" rel="noopener noreferrer">
+                  {h.whatsapp} <Ico id="arrow" className="i" />
+                </a>
+                <Link className="fin-link" href={`/${locale}/etapes`}>
+                  {h.phasesLink} <Ico id="arrow" className="i" />
+                </Link>
+                <Link className="fin-link" id="h-lbina" href={`/${locale}/brique-par-brique`}>
+                  {t.lbina.fromCalc} <Ico id="arrow" className="i" />
+                </Link>
+              </>
+            )}
+            {otherStages.map((x) => (
+              <Link key={x} className="fin-link" href={stageHref(x)} id={`sim-other-stage-${x}`}>
+                {(j.otherStage as Record<string, string>)[x]} <Ico id="arrow" className="i" />
+              </Link>
             ))}
-            <button id="sim-save" type="submit" name="then" value="" className="wz-back">
-              <Ico id="check" className="i" />
-              {t.sim.save}
-            </button>
-          </form>
-        ) : session ? (
-          <p className="est-note">{t.sim.staffNote}</p>
-        ) : null}
+            <Link className="fin-link" id="sim-other-kind" href={startNew}>
+              {w.otherKind} <Ico id="arrow" className="i" />
+            </Link>
+          </p>
+          {citizen ? (
+            <form action={saveSimulationAction} className="ds-sim-links">
+              <input type="hidden" name="locale" value={locale} />
+              {[...query.entries()].map(([key, value]) => (
+                <input key={key} type="hidden" name={key} value={value} />
+              ))}
+              <button id="sim-save" type="submit" name="then" value="" className="wz-back">
+                <Ico id="check" className="i" />
+                {t.sim.save}
+              </button>
+            </form>
+          ) : session ? (
+            <p className="est-note">{t.sim.staffNote}</p>
+          ) : null}
+        </details>
       </article>
     )
   }
@@ -772,12 +859,6 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               {j.sendNow}
               <ArrowSwap />
             </Link>
-            {choicesForm && (
-              <button className="wz-next" type="submit" form="sim-choices" id="sim-pay-choices">
-                {L('التالي: التشطيبات', 'Suivant : les finitions')}
-                <ArrowSwap />
-              </button>
-            )}
           </>
         )}
         {accountNote}
@@ -1000,8 +1081,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     <>
       <PublicHeader locale={locale} t={t} session={session} path="/simulateur" overlay />
       <div className="ds ds-c-start ds-c-wizard">
-        {/* المعطيات سؤال بسؤال (08/12/2026): الواجهة صغيرة، باش كلّ سؤال والتقدير يدخلو في شاشة */}
-        <main id="main" className={`wz-page${view === 'form' ? ' sx-page' : ''}`}>
+        {/* 7 خطوات (08/12/2026): الواجهة صغيرة وبلا شريط المراحل الثاني، باش الخطوة والتقدير يدخلو في شاشة؛ والتقدير المفصّل صغير زادة */}
+        <main id="main" className={`wz-page ${view === 'form' ? 'sx-page' : 'sx-res-page'}`}>
           <WzHero
             steps={heroSteps}
             stepsLabel={L('مراحل الطّلب', 'Les étapes de la demande')}

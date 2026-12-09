@@ -9,6 +9,8 @@ import Turnstile from '@/components/Turnstile'
 import { resendEstimateCodeAction, sendEstimateAction, verifyEstimateCodeAction, type SendEstimateState } from '@/lib/actions/send-estimate'
 import { SEND_MEMORY } from '@/lib/ds/house-calc'
 import { readWizard, writeWizard } from '@/lib/ds/wizard-memory'
+import { CODE_DIGITS } from '@/lib/sms'
+import { codeDigits, paintAfterTyping, telDigits } from '@/lib/typing'
 
 export type SheetWords = {
   title: string
@@ -78,6 +80,25 @@ export default function EstimateSendSheet({
   const [code, setCode] = useState<{ id: string; phone: string } | null>(null)
   const [error, setError] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
+  const codeBox = useRef<HTMLInputElement>(null)
+
+  // الكود في خانة وحدة (owner 08/12/2026: «when I type multiple numbers in one field it doesn't work»): أيّ سرعة، لصق
+  // («Code : 482 915»)، تعبئة من الرسالة، الأرقام العربية — يتنظّف بعد الكتيبة، موش وسطها (lib/typing.ts)
+  const asking = !!code
+  useEffect(() => {
+    const box = codeBox.current
+    if (!asking || !box) return
+    const stop = new AbortController()
+    paintAfterTyping(
+      box,
+      () => {
+        const v = codeDigits(box.value, CODE_DIGITS)
+        if (v !== box.value) box.value = v
+      },
+      { signal: stop.signal },
+    )
+    return () => stop.abort()
+  }, [asking])
 
   // اللي كتبو قبل (رقم معروف ← «ادخل» ← رجع): ما يعاودش يكتب
   useEffect(() => {
@@ -160,7 +181,7 @@ export default function EstimateSendSheet({
             <input type="hidden" name="code_id" value={code.id} />
             <label className="hc-f">
               <span>{words.code}</span>
-              <input className="hc-input hc-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={8} required dir="ltr" />
+              <input ref={codeBox} className="hc-input hc-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" autoCorrect="off" spellCheck={false} minLength={CODE_DIGITS} placeholder={'•'.repeat(CODE_DIGITS)} required dir="ltr" />
             </label>
             <button className="hc-go" type="submit" disabled={busy}>
               <span>{words.verify}</span>
@@ -202,7 +223,20 @@ export default function EstimateSendSheet({
               </label>
               <label className="hc-f">
                 <span>{words.phone}</span>
-                <input className="hc-input" name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="20 123 456" maxLength={16} required dir="ltr" value={fields.phone} onChange={(e) => edit({ phone: e.target.value })} />
+                <input
+                  className="hc-input"
+                  name="phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  placeholder="20 123 456"
+                  required
+                  dir="ltr"
+                  value={fields.phone}
+                  // «+216 98 123 456»، «٩٨١٢٣٤٥٦»: الأرقام الثمانية — كان موش وسط الكتيبة (lib/typing.ts)
+                  onChange={(e) => edit({ phone: (e.nativeEvent as InputEvent).isComposing ? e.target.value : telDigits(e.target.value) })}
+                  onBlur={(e) => edit({ phone: telDigits(e.target.value) })}
+                />
               </label>
             </>
           )}

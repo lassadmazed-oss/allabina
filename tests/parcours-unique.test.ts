@@ -113,9 +113,7 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
     expect(SIM).toContain("? { key, label: j.steps.estimate, state: view === 'form' ? 'todo' : 'on', href: view === 'pay' ? resultHref : null }")
     // الكاتالوج (choix.html، 07/12/2026) بلا شريط: الخطوة مكتوبة في بطاقة المشروع من نفس journeySteps
     expect(CATALOGUE).toContain("{steps.indexOf('choices') + 1}/{steps.length} · {j.steps.choices}")
-    // «اختياراتي» بلا الشريط (التشطيبات لكلّ مشروع، 08/12/2026): سطر المشروع في بلاصتو («DEM-00002 · فيلا · المنستير»)
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).not.toContain('JourneySteps')
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('<b id="cx-project-line">{placeLine(r)}</b>')
+    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('current="send"')
     // المحاكي لم يعد يحمل قاموس خطواته
     expect('steps' in (ar.works as Record<string, unknown>)).toBe(false)
   })
@@ -131,8 +129,9 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
     expect(SIM).toContain('<Link className="wz-back" id="sim-edit" href={editHref}>')
     expect(acts.indexOf('{editLink}')).toBeGreaterThan(0)
     expect(acts.indexOf('id="sim-send"')).toBeGreaterThan(acts.indexOf('{editLink}'))
-    expect(acts.indexOf('id="sim-send"')).toBeLessThan(acts.indexOf("{nextFinish('sim-next')}"))
-    expect(acts.indexOf('id="sim-other-kind"')).toBeGreaterThan(acts.indexOf("{nextFinish('sim-next')}"))
+    // صاحب المشروع (08/12/2026): فعل واحد «ابعث مطلبك توّا»، بلا «التالي: التشطيبات»؛ «نوع آخر» تحتو، في «روابط أخرى»
+    expect(acts).not.toContain('nextFinish(')
+    expect(acts.indexOf('id="sim-other-kind"')).toBeGreaterThan(acts.indexOf('id="sim-send"'))
     // «نوع آخر» = البداية ديما، موش «كمّل مشروعك» (V4، «المسار المسكّر»، lib/ds/journey-resume.ts)
     expect(SIM).toContain('<Link className="fin-link" id="sim-other-kind" href={startNew}>')
     // الكلمة اختارها صاحب المشروع (21/11/2026): «اختار التشطيبات» — على الزرّ، في الشريط، وفي طريق الصفحة الأولى

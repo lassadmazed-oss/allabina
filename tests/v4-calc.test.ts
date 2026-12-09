@@ -163,6 +163,17 @@ describe('الورقة «ابعثلنا» (عقد المدير)', () => {
     expect(SHEET).toContain('<Link href={profileHref}>{words.change}</Link>')
     expect(SHEET).toContain('{(!known || !known.governorate) && (')
   })
+
+  it('الكود والرقم يتنظّفو كيف خانات الدخول: أيّ سرعة، لصق، أرقام عربية (owner 08/12/2026، lib/typing.ts)', () => {
+    // الكود: خانة وحدة باسم «code» (الخادم يلمّ getAll('code'))، بلا maxLength (اللصق يتقصّ قبل ما يتنظّف)
+    expect(SHEET).toContain('<input ref={codeBox} className="hc-input hc-code" name="code"')
+    expect(SHEET).toContain('const v = codeDigits(box.value, CODE_DIGITS)')
+    expect(SHEET).toContain('paintAfterTyping(')
+    expect(SHEET).not.toMatch(/name="code"[^>]*maxLength/)
+    // الرقم: الأرقام الثمانية، موش وسط الكتيبة
+    expect(SHEET).toContain('(e.nativeEvent as InputEvent).isComposing ? e.target.value : telDigits(e.target.value)')
+    expect(SHEET).toContain('onBlur={(e) => edit({ phone: telDigits(e.target.value) })}')
+  })
 })
 
 describe('الكلام (lib/i18n/v4/public.ts)', () => {

@@ -52,12 +52,13 @@ describe('«طلبت الأشغال الكبرى، تعطيني كان الأش�
 
 describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد التقدير يبعث ويتعدّى', () => {
   it('«ابعث مطلبك توّا» أوّلاً، و«اختار التشطيبات قبل» اختيارية', () => {
-    // التصميم (07/12/2026): أزرار آخر «التقدير المفصّل» — «ابعث مطلبك توّا» (فحمي) قبل «التالي: التشطيبات»، والتشطيبات
-    // خطوة يتعدّاها (البعث موجود في الشريط فوق زادة)
+    // صاحب المشروع (08/12/2026): آخر «التقدير المفصّل» فيه فعل واحد كبير «ابعث مطلبك توّا» — «التالي: التشطيبات» نحّيناه
+    // (التشطيبات تقعد خطوة في الشريط فوق، اختيارية)
     const house = SIM.slice(SIM.indexOf('const houseSheet = () =>'), SIM.indexOf('const paySheet = () =>'))
     expect(house).toContain('{j.sendNow}')
     expect(house.indexOf('id="sim-send" href={sendHref}')).toBeGreaterThan(0)
-    expect(house.indexOf('id="sim-send" href={sendHref}')).toBeLessThan(house.indexOf("{nextFinish('sim-next')}"))
+    expect(house).not.toContain('nextFinish(')
+    expect(house.match(/className="wz-next/g)).toHaveLength(1)
     expect(SIM).toContain("{ key, label: j.steps[key as 'send'], state: 'todo', href: after ? sendHref : null }")
     expect(ar.journey.sendNow).toBe('ابعث مطلبك توّا')
     expect(ar.journey.choicesFirst).toBe('اختار التشطيبات قبل')
@@ -217,8 +218,7 @@ describe('«وصلنا مطلبك»: النتيجة في أعلى الشاشة،
     expect(MINE.indexOf('<div id="request-received"')).toBeGreaterThan(0)
     expect(MINE.indexOf('<div id="request-received"')).toBeLessThan(MINE.indexOf('<section className="cx-box cx-rq-now"'))
     // compact (owner, 08/12/2026): the summary once, in its fold, open while the request is new
-    // folded while the finishes question shows (finishes per project, 08/12/2026: one screen)
-    expect(MINE).toContain("{fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, open: fresh && !askFinishes, children: details })}")
+    expect(MINE).toContain("{fold({ id: 'request-recap', ai: 'blueprint', label: t.requests.details, open: fresh, children: details })}")
     expect(MINE.match(/children: details\b/g)).toHaveLength(1)
     for (const piece of ['{t.journey.stageWanted}', '{t.journey.hasArchitect}', '{t.build.label}', '{t.works.hasPlan}', '{t.space.attachedSimulation}']) expect(MINE, piece).toContain(piece)
     expect(ar.journey.receivedTitle).toBe('وصلنا مطلبك')

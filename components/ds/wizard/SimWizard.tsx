@@ -4,37 +4,41 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowSwap } from '@/components/ds/wizard/fields'
-import { Choices, NumberQ, PickList, StepBar, type SxOpt } from '@/components/ds/wizard/SimParts'
+import { Choices, NumberQ, PickList, Progress, Stepper, type SxOpt } from '@/components/ds/wizard/SimParts'
 import { Ic3d, Ico } from '@/components/ds/light'
 import { Dt, Words as BaseWords, fmt } from '@/components/ds/wizard/money'
 import { amountWords } from '@/lib/amount-words'
 import { LEVEL_LINK } from '@/lib/ds/house-calc'
+import { simFloors, simHasibaQuery, simLive, type SimHasibaState } from '@/lib/ds/sim-query'
 import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
 import { formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/lib/format'
-import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, TOGGLES, WALLS, computeHasiba, regionOf, type HasibaChoices, type HasibaParams } from '@/lib/hasiba'
+import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, WALLS, regionOf, type HasibaParams } from '@/lib/hasiba'
 import type { Dict, Locale } from '@/lib/i18n'
 import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, type HousingType, type Stage } from '@/lib/simulator'
 import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, type WorkKind } from '@/lib/work-kinds'
 
 /**
- * «المعطيات» في المحاكي، سؤال بسؤال (owner 08/12/2026، بعد ما حلّ الحاسبة الصغيرة: «I like the simple look, how it's stepped
- * in multiple steps, but where are all the rest of the questions, and where is the simulator on the side»):
+ * «المعطيات» في المحاكي: 7 خطوات (owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple,
+ * 3–5 questions, and the simulator starts at 0, cleanly, on the side»، ومن بعد «Yes, 7 steps»):
  *
- *   · كلّ سؤال متاع المحاكي في شاشة وحدو (زوز كي يمشيو مع بعضهم: الحيوط والأساسات)، ببطاقات كبار تتضغط، والمراحل فوق
- *     (المشروع · الهيكل · التجهيز · التشطيب) تتعبّى سؤال بسؤال، و«التالي» / «رجوع». حتّى سؤال ما طاح.
- *   · يبدا من الصفر: لا 120 م² ولا جواب مختار قبل ما يختار هو. التقدير 0 د.ت حتّى يكتب المساحة، ومن بعد يتبدّل مع كلّ جواب.
- *     السؤال اللي ما جاوبش عليه يتحسب بالاختيار العادي متاع الإدارة (params.defaults) — نفس ما كان المحاكي يحسب، فنفس
- *     الأجوبة تعطي نفس الرقم ونفس الرابط (tests/sim-steps.test.ts).
- *   · «نماذج مشاريع جاهزة» ولّات «ابدأ من نموذج جاهز»: اختيارية، تحت السؤال الأوّل، تعبّي الأجوبة وتمشي للسؤال اللي ما تجاوبش.
- *   · «التقدير الحيني» على جنب في الحاسوب (يقعد ثابت)؛ في التليفون شريط تحت بالمجموع، يتحلّ بضغطة على التفاصيل كاملة.
+ *   1 شنوّة تبني، ووين؟ (النوع، الولاية) · 2 قدّاش الكبر؟ (المساحة، الطوابق) · 3 الحيوط والأساسات · 4 كيفاش تتبنى؟ (الطريقة،
+ *   الخرسانة الجاهزة) · 5 السباكة والزيادات (الزيادات اختيارية) · 6 التشطيب (المستوى، الأرضيات) · 7 النوافذ، الأبواب، ووين يوصل.
+ *   حتّى سؤال من الخمسطاش ما طاح. خطّ رقيق واحد فوق («الخطوة 3 من 7»)، و«التالي» يستنّى أجوبة الخطوة.
+ *   · يبدا من الصفر: لا 120 م² ولا نوع ولا طوابق مختارة قبل ما يختار هو. التقدير 0 د.ت («جاوب وتشوف الثمن يكبر») حتّى
+ *     يكتب المساحة، ومن بعد يكبر مع كلّ جواب. اللي ما جاوبش عليه يتحسب بالاختيار العادي متاع الإدارة (params.defaults) —
+ *     نفس الأجوبة تعطي نفس الرابط ونفس الرقم (tests/sim-steps.test.ts).
+ *   · «ابدأ من نموذج»: رابط صغير في الخطوة الأولى، يحلّ النماذج الأربعة في ورقة؛ النموذج يعبّي الأجوبة ويمشي للخطوة الأخيرة.
+ *   · «التقدير الحيني»: على جنب في الحاسوب (ثابت)، صغير: المجموع، حروفو في سطر، المتر المربّع، والشريط الرقيق بالأجزاء
+ *     الثلاثة؛ الباقي (الأداء، المدى، المدّة، الأجزاء بمبالغها، الموادّ) تحت «التفاصيل». في التليفون شريط عايم تحت (المجموع
+ *     والمتر، يعدّ ويتنفّض كي يتبدّل) يحلّ التقدير الكامل؛ في الخطوة الأخيرة التقدير يبان كامل تحت الأسئلة والشريط يتخبّى.
  *
- * الحساب موش في المتصفّح برك: «شوف التقدير المفصّل» يكتب الأجوبة في العنوان والخادم يعاود يحسب (رقم من المتصفّح ما
- * يتصدّقش). الأجوبة تتحفظ في المتصفّح (lib/ds/wizard-memory.ts، 30 يوم) باش الرجوع ما يضيّعهاش.
- * المحاكي القديم (الحاسبة مسكّرة): نفس الأسئلة متاعو بلا رقم حيني. السور: الطول × ثمن المتر من الإدارة. التهيئة: بلا رقم.
+ * الحساب موش في المتصفّح برك: «شوف التقدير المفصّل» يكتب الأجوبة في العنوان والخادم يعاود يحسب. الأجوبة تتحفظ في المتصفّح
+ * (lib/ds/wizard-memory.ts، 30 يوم). المحاكي القديم (الحاسبة مسكّرة): نفس الأسئلة متاعو بلا رقم حيني. السور: الطول × ثمن
+ * المتر من الإدارة. التهيئة: بلا رقم.
  */
 
-type HState = HasibaChoices & { type: HousingType; wilaya: string; area: number; floors: number; method: string; stage: Stage }
+type HState = SimHasibaState
 type BState = { type: HousingType; area: number; floors: number; method: string; stage: Stage; opts: Record<string, string> }
 type Shop = { espace: string | null; surface: number | null }
 
@@ -93,10 +97,10 @@ const TYPE_IC: Record<HousingType, string> = { maison: 'house', villa: 'extensio
 /** المبالغ: components/ds/wizard/money.tsx — في الفحمي الحروف فاتحة */
 const Words = ({ v, locale }: { v: number; locale: Locale }) => <BaseWords v={v} locale={locale} dark />
 
-/** خطوة: سؤال (ولّا زوز)، مرحلتو، وجاوب ولّا لا. `free`: يتعدّى بلا جواب (الإضافات: «ولّا فوت») */
-type Step = { id: string; g: number; title: string; icon: string; hint?: ReactNode; done: boolean; free?: boolean; body: () => ReactNode; leave?: () => void }
+/** خطوة: زوز ولّا ثلاثة أسئلة، و«جاوب» كي يجاوب على الأسئلة اللي موش اختيارية. `free`: تتعدّى بلا جواب */
+type Step = { id: string; title: string; icon: string; hint?: ReactNode; done: boolean; free?: boolean; body: () => ReactNode; leave?: () => void }
 
-type Saved = { hs?: HState; bs?: BState; len?: number | null; shop?: Shop; got?: string[]; step?: number; reach?: number }
+type Saved = { hs?: HState; bs?: BState; len?: number | null; shop?: Shop; got?: string[]; step?: number }
 
 export default function SimWizard(props: SimWizardProps) {
   const { locale, kind, path, startHref, fresh, taxMode, vatRate, hasiba, basic, methods, stages, cloture, amenagement, text } = props
@@ -131,16 +135,17 @@ export default function SimWizard(props: SimWizardProps) {
   const mark = (...keys: string[]) => setGot((prev) => (keys.every((k) => prev.includes(k)) ? prev : [...prev, ...keys.filter((k) => !prev.includes(k))]))
   const unmark = (k: string) => setGot((prev) => prev.filter((y) => y !== k))
   const [step, setStep] = useState(0)
-  const [reach, setReach] = useState(fresh ? 0 : 99)
   const [dir, setDir] = useState(0)
   const [nudge, setNudge] = useState(false)
-  const [presetsOpen, setPresetsOpen] = useState(false)
+  const [models, setModels] = useState(false)
   const [sheet, setSheet] = useState(false)
+  const [more, setMore] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
-  // مفتاح جديد (08/12/2026): أجوبة المحاكي القديم (120 م² وكلّ شيء مختار) ما ترجعش كأنّها أجوبتو
-  const KEY = `alb-sim2-${kind}`
+  const modelsRef = useRef<HTMLDivElement>(null)
+  // المفتاح متاع الـ7 خطوات (alb-sim-*): خطوة محفوظة من المحاكي القديم (120 م² وكلّ شيء مختار، 14 سؤال) ما ترجعش
+  const KEY = `alb-sim-${kind}-7`
 
   // ── الذاكرة: الزائر يرجع يلقى أجوبتو (كان العنوان فارغ)
   const restored = useRef(false)
@@ -155,17 +160,17 @@ export default function SimWizard(props: SimWizardProps) {
     if (saved.len === null || typeof saved.len === 'number') setLen(saved.len)
     if (saved.shop) setShop(saved.shop)
     if (Array.isArray(saved.got)) setGot(saved.got.filter((k) => typeof k === 'string'))
-    if (typeof saved.reach === 'number') setReach(saved.reach)
     if (typeof saved.step === 'number' && saved.step >= 0) setStep(saved.step)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- مرّة وحدة، كي تتحلّ
   }, [])
   useEffect(() => {
-    if (restored.current) writeWizard<Saved>(KEY, { hs: hs ?? undefined, bs: bs ?? undefined, len, shop, got, step, reach })
-  }, [KEY, hs, bs, len, shop, got, step, reach])
+    if (restored.current) writeWizard<Saved>(KEY, { hs: hs ?? undefined, bs: bs ?? undefined, len, shop, got, step })
+  }, [KEY, hs, bs, len, shop, got, step])
 
   // ── الحساب الحيني: 0 حتّى يكتب المساحة
-  const floorsOf = (s: { type: HousingType; floors: number }) => (s.type === 'duplex' ? Math.max(2, s.floors) : s.floors)
-  const r = useMemo(() => (hasiba && hs && got.includes('area') ? computeHasiba({ ...hs, floors: floorsOf(hs), area: Math.min(Math.max(hs.area, AREA_MIN), AREA_MAX) }, hasiba.params, vatRate) : null), [hasiba, hs, got, vatRate])
+  const floorsOf = simFloors
+  // نفس الحساب ونفس الرابط اللي يعاود منو الخادم: lib/ds/sim-query.ts (tests/sim-steps.test.ts)
+  const r = useMemo(() => (hasiba && hs && got.includes('area') ? simLive(hs, hasiba.params, vatRate) : null), [hasiba, hs, got, vatRate])
   const parts = hs ? (STAGE_PARTS[hs.stage] as readonly string[]) : []
   const pillars = r
     ? ([
@@ -188,11 +193,12 @@ export default function SimWizard(props: SimWizardProps) {
   const taxLabel = main === 'ttc' ? sim.taxTtc : sim.taxHt
   const otherLabel = other === 'ttc' ? sim.taxTtc : sim.taxHt
   const vat = `${formatPercent(vatRate)}`.replace(/[⁦⁩]/g, '')
+  const perLabel = kind === 'cloture' ? L('للمتر الطولي', 'le mètre linéaire') : h.perM2
   /** فيه رقم حيني (الحاسبة الذكية، ولّا السور بثمن منشور) — 0 قبل ما يجاوب */
   const live = !!hasiba || (!!cloture && cloture.rate > 0)
   const hasNumber = !!r || clotureTotal !== null
 
-  // ── العدّ لين يوصل الرقم (countTo في wizard.js)
+  // ── العدّ لين يوصل الرقم، ونفضة صغيرة كي يتبدّل (بلا حركة كي يطلب المتصفّح أقلّ حركة)
   const [shown, setShown] = useState(total)
   const [pop, setPop] = useState(0)
   const shownRef = useRef(total)
@@ -225,37 +231,26 @@ export default function SimWizard(props: SimWizardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total, hasNumber])
 
-  // ── التفاصيل في التليفون: تتسكّر بـEscape، والتركيز يمشي لـ«سكّر»
+  // ── الورقات (التقدير في التليفون، النماذج): تتسكّر بـEscape، والتركيز يمشي ليها
   useEffect(() => {
-    if (!sheet) return
-    closeRef.current?.focus()
+    if (!sheet && !models) return
+    if (sheet) closeRef.current?.focus()
+    else modelsRef.current?.querySelector<HTMLButtonElement>('[data-preset]')?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSheet(false)
+      if (e.key === 'Escape') {
+        setSheet(false)
+        setModels(false)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sheet])
+  }, [sheet, models])
 
   // ── «شوف التقدير المفصّل»: نفس الأجوبة في العنوان، والخادم يعاود يحسب (رقم من المتصفّح ما يتصدّقش)
   const query = (): URLSearchParams => {
+    if (kind === 'construction' && hs) return simHasibaQuery(hs)
     const q = new URLSearchParams({ kind })
-    if (kind === 'construction' && hs) {
-      q.set('type', hs.type)
-      q.set('area', String(hs.area))
-      q.set('floors', String(floorsOf(hs)))
-      if (hs.method) q.set('method', hs.method)
-      q.set('stage', hs.stage)
-      q.set(HASIBA_KEYS.set, '1')
-      if (hs.wilaya) q.set(HASIBA_KEYS.wilaya, hs.wilaya)
-      q.set(HASIBA_KEYS.walls, hs.walls)
-      q.set(HASIBA_KEYS.foundation, hs.foundation)
-      q.set(HASIBA_KEYS.sanitary, hs.sanitary)
-      q.set(HASIBA_KEYS.standing, hs.standing)
-      q.set(HASIBA_KEYS.flooring, hs.flooring)
-      q.set(HASIBA_KEYS.alu, hs.alu)
-      q.set(HASIBA_KEYS.door, hs.door)
-      for (const tg of TOGGLES) q.set(HASIBA_KEYS[tg], hs[tg] ? '1' : '0')
-    } else if (kind === 'construction' && bs) {
+    if (kind === 'construction' && bs) {
       q.set('type', bs.type)
       q.set('area', String(bs.area))
       q.set('floors', String(floorsOf(bs)))
@@ -280,24 +275,15 @@ export default function SimWizard(props: SimWizardProps) {
     setLen(null)
     setShop({ espace: null, surface: null })
     setGot([])
-    setReach(0)
-    setPresetsOpen(false)
+    setModels(false)
+    setSheet(false)
+    setMore(false)
     setDir(-1)
     setStep(0)
   }
 
   // ── الخيارات
   const floorLabel = (n: number) => (n === 1 ? sim.floorGround : `${sim.floorPlus} ${n - 1}`)
-  // كيما الحاسبة الصغيرة: «أرضي»، «+1»… (الكبسولة صغيرة)، والاسم الكامل لقارئ الشاشة
-  const floorOpts: SxOpt[] = Array.from({ length: FLOORS_MAX }, (_, i) => ({
-    v: String(i + 1),
-    t: (
-      <>
-        <span aria-hidden="true">{i === 0 ? x.ground : <bdi dir="ltr">+{i}</bdi>}</span>
-        <span className="sr-only">{floorLabel(i + 1)}</span>
-      </>
-    ),
-  }))
   const typeOpts: SxOpt[] = HOUSING_TYPES.map((t) => ({ v: t, t: text.types[t], ic: TYPE_IC[t] }))
   const methodOpts: SxOpt[] = methods.map((m) => ({ v: m.code, t: m.name, s: m.summary || undefined, badge: m.badge ?? undefined }))
   const stageOpts: SxOpt[] = stages.map((s) => ({ v: s, t: sim.stages[s].name, s: sim.stages[s].hint }))
@@ -312,200 +298,209 @@ export default function SimWizard(props: SimWizardProps) {
   const T = 'sx-q-title'
   const areaQ = (value: number | null, onChange: (n: number | null) => void) => (
     <>
-      <NumberQ id="area" labelledBy={T} describedBy="sim-area-max" min={40} max={600} step={5} value={value} unit={text.sqm} placeholder={x.typeIn} hardMin={AREA_MIN} hardMax={AREA_MAX} onChange={onChange} />
+      <NumberQ id="area" label={x.q.area} describedBy="sim-area-max" min={40} max={600} step={5} value={value} unit={text.sqm} placeholder={x.typeIn} hardMin={AREA_MIN} hardMax={AREA_MAX} onChange={onChange} />
       <p className="sx-hint" id="sim-area-max">
         {x.hint.area} {sim.areaBig} <bdi>{formatQuantity(AREA_MAX)}</bdi> {text.sqm}.
       </p>
     </>
   )
+  const floorsQ = (s: { type: HousingType; floors: number }, onChange: (n: number) => void) => (
+    <Stepper id="floors" legend={x.q.floors} value={has('floors') ? floorsOf(s) : null} min={has('type') && s.type === 'duplex' ? 2 : 1} max={FLOORS_MAX} label={floorLabel} less={x.floorsLess} more={x.floorsMore} empty={x.floorsPick} onChange={onChange} />
+  )
   const methodQ = (value: string | null, onPick: (code: string) => void) => (
     <>
-      <Choices id="method" labelledBy={T} cols={2} options={methodOpts} value={value} onPick={onPick} />
+      <Choices id="method" legend={x.q.method} cols={2} dense options={methodOpts} value={value} onPick={onPick} />
       <p className="sx-hint sx-link">
         <Link href={`/${locale}/methodes`}>{text.compare}</Link>
       </p>
     </>
   )
+  const stageQ = (value: string | null, onPick: (s: string) => void, legend: string) => <Choices id="reach" name="stage" legend={legend} cols={Math.min(3, stageOpts.length)} dense options={stageOpts} value={value} onPick={onPick} />
 
-  // ── الأسئلة، بالترتيب
+  // ── الخطوات، بالترتيب
   const steps: Step[] = []
-  let groupNames: string[] = []
+  let applyPreset: ((set: Partial<HState>) => void) | null = null
   if (kind === 'construction' && hasiba && hs) {
     const params = hasiba.params
     const floorPrice = (f: (typeof FLOORINGS)[number]) => isolateNumbers(`${params.floor[`${f}Min`]} – ${params.floor[`${f}Max`]} ${h.dtPerM2}`)
     const region = hs.wilaya ? regionOf(params, hs.wilaya) : null
-    groupNames = [wizard.stepBase, wizard.stepStructure, wizard.stepEquip, wizard.stepFinish]
-    const applyPreset = (set: Partial<HState>) => {
+    applyPreset = (set: Partial<HState>) => {
       setHs((prev) => (prev ? { ...prev, ...set } : prev))
-      const now = [...new Set([...got, ...PRESET_KEYS])]
-      setGot(now)
-      setPresetsOpen(false)
-      // للسؤال اللي ما تجاوبش (الولاية في الأوّل)
-      const order = ['type', 'wilaya', 'area', 'floors', 'build', 'bpe', 'method', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door', 'stage']
-      const need: Record<string, string[]> = { build: ['walls', 'foundation'] }
-      const firstOpen = steps.findIndex((s) => order.includes(s.id) && !(need[s.id] ?? [s.id]).every((k) => now.includes(k) && (k !== 'wilaya' || !!hs.wilaya)))
-      const to = firstOpen < 0 ? steps.length - 1 : firstOpen
-      setReach((n) => Math.max(n, to))
+      setGot((prev) => [...new Set([...prev, ...PRESET_KEYS])])
+      setModels(false)
+      // النموذج يعبّي، ويمشي للخطوة الأخيرة (وين يوصل البناء يختارو هو)
       setDir(1)
-      setStep(to)
+      setStep(steps.length - 1)
     }
     steps.push(
       {
-        id: 'type',
-        g: 0,
-        title: x.q.type,
+        id: 'project',
+        title: x.s.project,
         icon: 'house',
-        done: has('type'),
+        done: has('type') && has('wilaya') && !!hs.wilaya,
         body: () => (
           <>
-            <Choices id="type" labelledBy={T} cols={5} options={typeOpts} value={has('type') ? hs.type : null} onPick={(t) => setH({ type: t as HousingType }, 'type')} />
-            <div className={`sx-presets${presetsOpen ? ' is-open' : ''}`}>
-              <button type="button" className="sx-presets-btn" id="sim-presets" aria-expanded={presetsOpen} aria-controls="sim-presets-list" onClick={() => setPresetsOpen((o) => !o)}>
-                <Ico id="star" className="i" />
-                {x.presets}
-                <Ico id="chev" className="i sx-chev" />
-              </button>
-              {presetsOpen && (
-                <div id="sim-presets-list" className="sx-presets-list">
-                  <p className="sx-hint">
-                    {x.presetsHint} {isolateNumbers(h.pricesUpdated.replace('{year}', String(params.pricesYear)))}
-                  </p>
-                  <div className="pres" role="group" aria-label={h.presetsTitle}>
-                    {PRESETS.map((p) => (
-                      <button key={p.id} type="button" className="pre" data-preset={p.id} onClick={() => applyPreset(p.set)}>
-                        <span className="pre-tag">{h.presets[p.id].tag}</span>
-                        <span className="pre-m">
-                          <bdi>{p.set.area}</bdi> <small>{text.sqm}</small>
-                        </span>
-                        <span className="pre-n">{h.presets[p.id].name}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </>
-        ),
-      },
-      {
-        id: 'wilaya',
-        g: 0,
-        title: x.q.wilaya,
-        icon: 'pin',
-        done: has('wilaya') && !!hs.wilaya,
-        body: () => (
-          <>
-            <PickList id="wilaya" labelledBy={T} value={has('wilaya') ? hs.wilaya : ''} options={hasiba.governorates} placeholder={h.wilayaPick} onChange={(w) => {
+            <Choices id="type" legend={x.q.type} cols={5} options={typeOpts} value={has('type') ? hs.type : null} onPick={(t) => setH({ type: t as HousingType }, 'type')} />
+            <PickList
+              id="wilaya"
+              label={x.q.wilaya}
+              value={has('wilaya') ? hs.wilaya : ''}
+              options={hasiba.governorates}
+              placeholder={h.wilayaPick}
+              onChange={(w) => {
                 if (w) setH({ wilaya: w }, 'wilaya')
                 else {
                   setH({ wilaya: '' })
                   unmark('wilaya')
                 }
-              }} />
+              }}
+            />
             {has('wilaya') && region && (
-              <p className="side-info ds-wz-advice sx-advice">
+              <p className="sx-advice" title={locale === 'fr' ? region.advice_fr : region.advice_ar}>
                 <Ico id="bulb" className="ico" />
-                <span>
-                  <b>{h.advice}</b>
-                  {locale === 'fr' ? region.advice_fr : region.advice_ar}
-                </span>
+                <span>{locale === 'fr' ? region.advice_fr : region.advice_ar}</span>
               </p>
             )}
+            <button type="button" className="sx-models-btn" id="sim-presets" aria-haspopup="dialog" aria-expanded={models} aria-controls="sim-presets-list" onClick={() => setModels(true)}>
+              <Ico id="star" className="i" />
+              {x.fromModel}
+            </button>
           </>
         ),
       },
-      { id: 'area', g: 0, title: x.q.area, icon: 'floor', done: has('area'), body: () => areaQ(has('area') ? hs.area : null, (n) => (n === null ? unmark('area') : setH({ area: n }, 'area'))) },
-      { id: 'floors', g: 0, title: x.q.floors, icon: 'crane', done: has('floors'), body: () => <Choices id="floors" labelledBy={T} cols={5} size="sm" options={floorOpts} value={has('floors') ? String(floorsOf(hs)) : null} onPick={(f) => setH({ floors: Number(f) }, 'floors')} /> },
+      {
+        id: 'size',
+        title: x.s.size,
+        icon: 'floor',
+        done: has('area') && has('floors'),
+        body: () => (
+          <>
+            {areaQ(has('area') ? hs.area : null, (n) => (n === null ? unmark('area') : setH({ area: n }, 'area')))}
+            {floorsQ(hs, (f) => setH({ floors: f }, 'floors'))}
+          </>
+        ),
+      },
       {
         id: 'build',
-        g: 1,
-        title: x.q.build,
+        title: x.s.build,
         icon: 'bricks',
         done: has('walls') && has('foundation'),
         body: () => (
           <>
-            <Choices id="walls" name={HASIBA_KEYS.walls} legend={h.walls} cols={2} options={WALLS.map((w) => ({ v: w, t: h.wallsOpts[w].name, s: h.wallsOpts[w].hint }))} value={has('walls') ? hs.walls : null} onPick={(w) => setH({ walls: w as HState['walls'] }, 'walls')} />
-            <Choices id="found" name={HASIBA_KEYS.foundation} legend={h.foundation} cols={2} options={FOUNDATIONS.map((f) => ({ v: f, t: h.foundationOpts[f].name, s: h.foundationOpts[f].hint }))} value={has('foundation') ? hs.foundation : null} onPick={(f) => setH({ foundation: f as HState['foundation'] }, 'foundation')} />
+            <Choices id="walls" name={HASIBA_KEYS.walls} legend={h.walls} cols={2} dense options={WALLS.map((w) => ({ v: w, t: h.wallsOpts[w].name, s: h.wallsOpts[w].hint }))} value={has('walls') ? hs.walls : null} onPick={(w) => setH({ walls: w as HState['walls'] }, 'walls')} />
+            <Choices id="found" name={HASIBA_KEYS.foundation} legend={h.foundation} cols={2} dense options={FOUNDATIONS.map((f) => ({ v: f, t: h.foundationOpts[f].name, s: h.foundationOpts[f].hint }))} value={has('foundation') ? hs.foundation : null} onPick={(f) => setH({ foundation: f as HState['foundation'] }, 'foundation')} />
           </>
         ),
       },
       {
-        id: 'bpe',
-        g: 1,
-        title: x.q.bpe,
-        icon: 'crane',
-        hint: h.toggles.bpe.hint,
-        done: has('bpe'),
+        id: 'method',
+        title: x.s.method,
+        icon: 'trowel',
+        hint: sim.laborIncluded,
+        done: (methodOpts.length === 0 || has('method')) && has('bpe'),
         body: () => (
-          <Choices
-            id="bpe"
-            name={HASIBA_KEYS.bpe}
-            labelledBy={T}
-            cols={2}
-            options={[
-              { v: '1', t: h.yes, s: h.bpe.name, badge: h.bpe.tag },
-              { v: '0', t: h.no },
-            ]}
-            value={has('bpe') ? (hs.bpe ? '1' : '0') : null}
-            onPick={(b) => setH({ bpe: b === '1' }, 'bpe')}
-          />
+          <>
+            {methodOpts.length > 0 && methodQ(has('method') ? hs.method : null, (m) => setH({ method: m }, 'method'))}
+            <Choices
+              id="bpe"
+              name={HASIBA_KEYS.bpe}
+              legend={x.q.bpe}
+              cols={2}
+              dense
+              options={[
+                { v: '1', t: h.yes, s: h.toggles.bpe.hint, badge: h.bpe.tag },
+                { v: '0', t: h.no },
+              ]}
+              value={has('bpe') ? (hs.bpe ? '1' : '0') : null}
+              onPick={(b) => setH({ bpe: b === '1' }, 'bpe')}
+            />
+          </>
         ),
-      }
-    )
-    if (methodOpts.length > 0) steps.push({ id: 'method', g: 1, title: x.q.method, icon: 'trowel', hint: sim.laborIncluded, done: has('method'), body: () => methodQ(has('method') ? hs.method : null, (m) => setH({ method: m }, 'method')) })
-    steps.push(
-      { id: 'sanitary', g: 2, title: x.q.sanitary, icon: 'bathtub', done: has('sanitary'), body: () => <Choices id="plumb" name={HASIBA_KEYS.sanitary} labelledBy={T} cols={2} options={SANITARY.map((s) => ({ v: s, t: h.sanitaryOpts[s].name, s: h.sanitaryOpts[s].hint }))} value={has('sanitary') ? hs.sanitary : null} onPick={(s) => setH({ sanitary: s as HState['sanitary'] }, 'sanitary')} /> },
+      },
       {
-        id: 'extras',
-        g: 2,
-        title: x.q.extras,
-        icon: 'toolbox',
-        hint: x.hint.extras,
-        done: has('extras'),
-        free: true,
-        // «ولّا فوت»: اللي ما علّمش عليه = لا (موش الاختيار العادي)
+        id: 'equip',
+        title: x.s.equip,
+        icon: 'bathtub',
+        done: has('sanitary'),
+        // الزيادات اختيارية: اللي ما علّمش عليها = لا (موش الاختيار العادي)
         leave: () => {
           if (!has('extras')) setH({ etanch: false, somfy: false, clim: false, solar: false }, 'extras')
         },
         body: () => (
-          <Choices
-            id="extras"
-            labelledBy={T}
-            cols={2}
-            options={EXTRAS.map((k) => ({ v: k, t: h.toggles[k].name, s: h.toggles[k].hint }))}
-            values={has('extras') ? EXTRAS.filter((k) => hs[k]) : []}
-            onPick={(k, on) => setH({ ...(has('extras') ? {} : { etanch: false, somfy: false, clim: false, solar: false }), [k]: on }, 'extras')}
-          />
+          <>
+            <Choices id="plumb" name={HASIBA_KEYS.sanitary} legend={x.q.sanitary} cols={2} dense options={SANITARY.map((s) => ({ v: s, t: h.sanitaryOpts[s].name, s: h.sanitaryOpts[s].hint }))} value={has('sanitary') ? hs.sanitary : null} onPick={(s) => setH({ sanitary: s as HState['sanitary'] }, 'sanitary')} />
+            <Choices
+              id="extras"
+              legend={x.q.extras}
+              optional={x.optional}
+              cols={2}
+              options={EXTRAS.map((k) => ({ v: k, t: h.toggles[k].name, s: h.toggles[k].hint }))}
+              values={has('extras') ? EXTRAS.filter((k) => hs[k]) : []}
+              onPick={(k, on) => setH({ ...(has('extras') ? {} : { etanch: false, somfy: false, clim: false, solar: false }), [k]: on }, 'extras')}
+            />
+          </>
         ),
       },
       {
-        id: 'standing',
-        g: 3,
-        title: x.q.standing,
+        id: 'finish',
+        title: x.s.finish,
         icon: 'palette',
         hint: x.hint.standing,
-        done: has('standing'),
-        // يختار معاه الأرضيات والنوافذ والأبواب (LEVEL_LINK، نفسها في «احسب داري») — وينجم يبدّلهم في الأسئلة الجاية
-        body: () => <Choices id="level" name={HASIBA_KEYS.standing} labelledBy={T} cols={3} options={STANDINGS.map((s) => ({ v: s, t: h.standingOpts[s].name, s: h.standingOpts[s].hint }))} value={has('standing') ? hs.standing : null} onPick={(s) => setH({ standing: s as HState['standing'], ...LEVEL_LINK[s as HState['standing']] }, 'standing', 'flooring', 'alu', 'door')} />,
+        done: has('standing') && has('flooring'),
+        body: () => (
+          <>
+            {/* يختار معاه الأرضيات والنوافذ والأبواب (LEVEL_LINK، نفسها في «احسب داري») — وينجم يبدّلهم */}
+            <Choices id="level" name={HASIBA_KEYS.standing} legend={x.q.standing} cols={3} dense options={STANDINGS.map((s) => ({ v: s, t: h.standingOpts[s].name, s: h.standingOpts[s].hint }))} value={has('standing') ? hs.standing : null} onPick={(s) => setH({ standing: s as HState['standing'], ...LEVEL_LINK[s as HState['standing']] }, 'standing', 'flooring', 'alu', 'door')} />
+            <Choices id="floor" name={HASIBA_KEYS.flooring} legend={x.q.flooring} cols={3} dense options={FLOORINGS.map((f) => ({ v: f, t: h.flooringOpts[f], s: floorPrice(f) }))} value={has('flooring') ? hs.flooring : null} onPick={(f) => setH({ flooring: f as HState['flooring'] }, 'flooring')} />
+          </>
+        ),
       },
-      { id: 'flooring', g: 3, title: x.q.flooring, icon: 'floor', hint: h.flooring, done: has('flooring'), body: () => <Choices id="floor" name={HASIBA_KEYS.flooring} labelledBy={T} cols={3} options={FLOORINGS.map((f) => ({ v: f, t: h.flooringOpts[f], s: floorPrice(f) }))} value={has('flooring') ? hs.flooring : null} onPick={(f) => setH({ flooring: f as HState['flooring'] }, 'flooring')} /> },
-      { id: 'alu', g: 3, title: x.q.alu, icon: 'extension', done: has('alu'), body: () => <Choices id="windows" name={HASIBA_KEYS.alu} labelledBy={T} cols={3} options={ALUS.map((a) => ({ v: a, t: h.aluOpts[a] }))} value={has('alu') ? hs.alu : null} onPick={(a) => setH({ alu: a as HState['alu'] }, 'alu')} /> },
-      { id: 'door', g: 3, title: x.q.door, icon: 'door', hint: h.door, done: has('door'), body: () => <Choices id="doors" name={HASIBA_KEYS.door} labelledBy={T} cols={3} options={DOORS.map((d) => ({ v: d, t: h.doorOpts[d] }))} value={has('door') ? hs.door : null} onPick={(d) => setH({ door: d as HState['door'] }, 'door')} /> }
+      {
+        id: 'end',
+        title: x.s.end,
+        icon: 'roadmap',
+        done: has('alu') && has('door') && (stages.length <= 1 || has('stage')),
+        body: () => (
+          <>
+            <Choices id="windows" name={HASIBA_KEYS.alu} legend={x.q.alu} cols={3} dense options={ALUS.map((a) => ({ v: a, t: x.short.alu[a], full: h.aluOpts[a] }))} value={has('alu') ? hs.alu : null} onPick={(a) => setH({ alu: a as HState['alu'] }, 'alu')} />
+            <Choices id="doors" name={HASIBA_KEYS.door} legend={x.q.door} cols={3} dense options={DOORS.map((d) => ({ v: d, t: x.short.door[d], full: h.doorOpts[d] }))} value={has('door') ? hs.door : null} onPick={(d) => setH({ door: d as HState['door'] }, 'door')} />
+            {stages.length > 1 && stageQ(has('stage') ? hs.stage : null, (s) => setH({ stage: s as Stage }, 'stage'), x.q.stage)}
+          </>
+        ),
+      }
     )
-    if (stages.length > 1) steps.push({ id: 'stage', g: 3, title: x.q.stage, icon: 'roadmap', hint: h.scopeHint, done: has('stage'), body: () => <Choices id="reach" name="stage" labelledBy={T} cols={3} options={stageOpts} value={has('stage') ? hs.stage : null} onPick={(s) => setH({ stage: s as Stage }, 'stage')} /> })
   } else if (kind === 'construction' && basic && bs) {
-    groupNames = [wizard.stepBase, wizard.stepStructure, sim.step4]
     steps.push(
-      { id: 'type', g: 0, title: x.q.type, icon: 'house', done: has('type'), body: () => <Choices id="type" labelledBy={T} cols={5} options={typeOpts} value={has('type') ? bs.type : null} onPick={(t) => setB({ type: t as HousingType }, 'type')} /> },
-      { id: 'area', g: 0, title: x.q.area, icon: 'floor', done: has('area'), body: () => areaQ(has('area') ? bs.area : null, (n) => (n === null ? unmark('area') : setB({ area: n }, 'area'))) },
-      { id: 'floors', g: 0, title: x.q.floors, icon: 'crane', done: has('floors'), body: () => <Choices id="floors" labelledBy={T} cols={5} size="sm" options={floorOpts} value={has('floors') ? String(floorsOf(bs)) : null} onPick={(f) => setB({ floors: Number(f) }, 'floors')} /> }
+      { id: 'project', title: x.s.project, icon: 'house', done: has('type'), body: () => <Choices id="type" legend={x.q.type} cols={5} options={typeOpts} value={has('type') ? bs.type : null} onPick={(t) => setB({ type: t as HousingType }, 'type')} /> },
+      {
+        id: 'size',
+        title: x.s.size,
+        icon: 'floor',
+        done: has('area') && has('floors'),
+        body: () => (
+          <>
+            {areaQ(has('area') ? bs.area : null, (n) => (n === null ? unmark('area') : setB({ area: n }, 'area')))}
+            {floorsQ(bs, (f) => setB({ floors: f }, 'floors'))}
+          </>
+        ),
+      },
+      {
+        id: 'method',
+        title: x.s.basicMethod,
+        icon: 'trowel',
+        hint: sim.laborIncluded,
+        done: (methodOpts.length === 0 || has('method')) && has('stage'),
+        body: () => (
+          <>
+            {methodOpts.length > 0 && methodQ(has('method') ? bs.method : null, (m) => setB({ method: m }, 'method'))}
+            {stageQ(has('stage') ? bs.stage : null, (s) => setB({ stage: s as Stage }, 'stage'), x.q.stageBasic)}
+          </>
+        ),
+      }
     )
-    if (methodOpts.length > 0) steps.push({ id: 'method', g: 1, title: x.q.method, icon: 'trowel', hint: sim.laborIncluded, done: has('method'), body: () => methodQ(has('method') ? bs.method : null, (m) => setB({ method: m }, 'method')) })
-    steps.push({ id: 'stage', g: 1, title: x.q.stageBasic, icon: 'roadmap', done: has('stage'), body: () => <Choices id="reach" name="stage" labelledBy={T} cols={stageOpts.length > 2 ? 3 : 2} options={stageOpts} value={has('stage') ? bs.stage : null} onPick={(s) => setB({ stage: s as Stage }, 'stage')} /> })
     if (basic.options.length > 0)
       steps.push({
         id: 'options',
-        g: 2,
         title: x.q.options,
         icon: 'toolbox',
         done: true,
@@ -516,21 +511,29 @@ export default function SimWizard(props: SimWizardProps) {
             {basic.options
               .filter((o) => o.input === 'count')
               .map((o) => (
-                <div key={o.code} className="sx-count">
-                  <p className="sx-legend" id={`opt-${o.code}-t`}>
-                    {o.name} <small>({sim.includedNote} {o.included})</small>
-                  </p>
-                  <NumberQ id={`opt-${o.code}`} labelledBy={`opt-${o.code}-t`} min={0} max={Math.max(o.max, 1)} step={1} value={Number(bs.opts[o.code] ?? o.included)} unit="" placeholder={String(o.included)} onChange={(n) => setB({ opts: { ...bs.opts, [o.code]: n === null ? '' : String(n) } }, 'opts')} />
-                </div>
+                <NumberQ
+                  key={o.code}
+                  id={`opt-${o.code}`}
+                  label={
+                    <>
+                      {o.name} <small>({sim.includedNote} {o.included})</small>
+                    </>
+                  }
+                  min={0}
+                  max={Math.max(o.max, 1)}
+                  step={1}
+                  value={Number(bs.opts[o.code] ?? o.included)}
+                  unit=""
+                  placeholder={String(o.included)}
+                  onChange={(n) => setB({ opts: { ...bs.opts, [o.code]: n === null ? '' : String(n) } }, 'opts')}
+                />
               ))}
           </>
         ),
       })
   } else if (kind === 'cloture') {
-    groupNames = [L('القياس', 'Mesures')]
     steps.push({
       id: 'len',
-      g: 0,
       title: x.q.length,
       icon: 'wall',
       hint: x.hint.length,
@@ -538,31 +541,43 @@ export default function SimWizard(props: SimWizardProps) {
       body: () => <NumberQ id="len" labelledBy={T} min={10} max={500} step={5} value={len} unit={L('م', 'm')} placeholder={x.typeIn} hardMin={CLOTURE_LENGTH.min} hardMax={CLOTURE_LENGTH.max} onChange={setLen} />,
     })
   } else if (kind === 'amenagement') {
-    groupNames = [wizard.stepSpace, wizard.stepSurface]
-    steps.push(
-      { id: 'espace', g: 0, title: x.q.espace, icon: 'shop', hint: L('كلّ نشاط عندو شبكاتو وتشطيباتو.', 'Chaque activité a ses réseaux et ses finitions.'), done: !!shop.espace, body: () => <Choices id="shop" name="espace" labelledBy={T} cols={3} options={SPACE_KINDS.map((s) => ({ v: s, t: text.spaces[s] }))} value={shop.espace} onPick={(s) => setShop((p) => ({ ...p, espace: s }))} /> },
-      { id: 'surface', g: 1, title: x.q.surface, icon: 'floor', done: shop.surface !== null, body: () => <NumberQ id="area" labelledBy={T} min={AMENAGEMENT_AREA.min} max={1000} step={5} value={shop.surface} unit={text.sqm} placeholder={x.typeIn} hardMin={AMENAGEMENT_AREA.min} hardMax={AMENAGEMENT_AREA.max} onChange={(n) => setShop((p) => ({ ...p, surface: n }))} /> }
-    )
+    steps.push({
+      id: 'shop',
+      title: x.s.shop,
+      icon: 'shop',
+      hint: L('كلّ نشاط عندو شبكاتو وتشطيباتو.', 'Chaque activité a ses réseaux et ses finitions.'),
+      done: !!shop.espace && shop.surface !== null,
+      body: () => (
+        <>
+          <Choices id="shop" name="espace" legend={x.q.espace} cols={4} options={SPACE_KINDS.map((s) => ({ v: s, t: text.spaces[s] }))} value={shop.espace} onPick={(s) => setShop((p) => ({ ...p, espace: s }))} />
+          <NumberQ id="area" label={x.q.surface} min={AMENAGEMENT_AREA.min} max={1000} step={5} value={shop.surface} unit={text.sqm} placeholder={x.typeIn} hardMin={AMENAGEMENT_AREA.min} hardMax={AMENAGEMENT_AREA.max} onChange={(n) => setShop((p) => ({ ...p, surface: n }))} />
+        </>
+      ),
+    })
   }
   const N = steps.length
   const at = Math.min(step, Math.max(0, N - 1))
   const cur = steps[at]
   const last = at === N - 1
-  const groups = groupNames.map((label, g) => ({ label, first: steps.findIndex((s) => s.g === g), count: steps.filter((s) => s.g === g).length })).filter((g) => g.count > 0)
+  /** الخطوة الأخيرة: في التليفون التقدير يبان كامل تحتها (النتيجة)، والشريط العايم يتخبّى */
+  const final = last
 
-  // ── التنقّل بين الأسئلة
-  const goStep = (i: number) => {
-    if (i === at || i < 0 || i >= N || i > reach) return
-    setDir(i > at ? 1 : -1)
-    setStep(i)
-    setNudge(false)
+  // ── التنقّل
+  const toTop = () => {
     const card = cardRef.current
     if (card) {
       const top = card.getBoundingClientRect().top
       if (top < 70) window.scrollTo({ top: window.scrollY + top - 90, behavior: reduce.current ? 'auto' : 'smooth' })
     }
   }
-  // السؤال الجديد يتقرا (قارئ الشاشة) من عنوانو — كان كي يتبدّل، موش كي تتحلّ الصفحة
+  const back = () => {
+    if (at === 0) return
+    setDir(-1)
+    setStep(at - 1)
+    setNudge(false)
+    toTop()
+  }
+  // الخطوة الجديدة تتقرا (قارئ الشاشة) من عنوانها — كان كي تتبدّل، موش كي تتحلّ الصفحة
   const moved = useRef(false)
   useEffect(() => {
     if (!moved.current) {
@@ -571,6 +586,9 @@ export default function SimWizard(props: SimWizardProps) {
     }
     titleRef.current?.focus({ preventScroll: true })
   }, [at])
+  useEffect(() => {
+    if (final) setSheet(false)
+  }, [final])
   const canNext = !!cur && (cur.done || !!cur.free)
   const next = () => {
     if (!cur) return
@@ -583,41 +601,52 @@ export default function SimWizard(props: SimWizardProps) {
       submit()
       return
     }
-    setReach((n) => Math.max(n, at + 1))
     setDir(1)
     setStep(at + 1)
     setNudge(false)
-    const card = cardRef.current
-    if (card) {
-      const top = card.getBoundingClientRect().top
-      if (top < 70) window.scrollTo({ top: window.scrollY + top - 90, behavior: reduce.current ? 'auto' : 'smooth' })
-    }
+    toTop()
   }
 
-  // ── التقدير (العمود الفحمي في الحاسوب، الورقة اللي تطلع من تحت في التليفون)
+  // ── التقدير
   const region = hasiba && hs && hs.wilaya ? regionOf(hasiba.params, hs.wilaya) : null
   const words = hasNumber ? amountWords(total, locale) : ''
   const q = r?.quantities
-  const quantities: [string, number, string][] =
+  // الموادّ اللي عندها قيمة برك (موش ستّة سطور فارغين)
+  const quantities: [string, number, string][] = (
     q && hs
-      ? [
+      ? ([
           [h.q.concrete, q.concreteM3, h.units.m3],
           [h.q.steel, q.steelTons, h.units.tons],
           [h.q.cement, q.cementBags, h.units.bags],
           [hs.walls === 'blocs' ? h.q.blocs : h.q.briques, q.wallUnits, h.units.pieces],
           [h.q.tiles, q.tilesM2, h.units.m2],
           [h.q.cales, q.cales, h.units.pieces],
-        ]
+        ] as [string, number, string][])
       : []
+  ).filter(([, n]) => Number.isFinite(n) && n > 0)
   const someLeft = !!hasiba && hasNumber && steps.some((st) => !st.done)
+  const brief =
+    kind === 'cloture' ? (
+      <>
+        <bdi dir="ltr">{len ?? '—'}</bdi> {text.mlUnit}
+      </>
+    ) : kind === 'amenagement' ? (
+      <>
+        {shop.espace ? text.spaces[shop.espace] : '—'} · <bdi dir="ltr">{shop.surface ?? '—'}</bdi> {text.sqm}
+      </>
+    ) : bs ? (
+      <>
+        {has('type') ? text.types[bs.type] : '—'} · <bdi dir="ltr">{has('area') ? bs.area : '—'}</bdi> {text.sqm}
+      </>
+    ) : null
 
   return (
     <>
-      <div className={`wz-grid sx${sheet ? ' is-sheet' : ''}`} data-grid="">
+      <div className={`wz-grid sx${sheet ? ' is-sheet' : ''}${final ? ' is-final' : ''}`} data-grid="">
         <div className="wz-main">
           <div className="wz-view" data-view="data">
             <div className="wz-card sx-card" ref={cardRef}>
-              {groups.length > 0 && <StepBar groups={groups} at={at} total={N} reach={reach} onGo={goStep} label={x.groups} word={x.progress} />}
+              {N > 1 && <Progress at={at} total={N} word={x.step} of={x.of} />}
               <form
                 className="wz-form"
                 data-form=""
@@ -640,7 +669,7 @@ export default function SimWizard(props: SimWizardProps) {
                         {cur.hint && <p className="sx-sub">{cur.hint}</p>}
                       </div>
                     </div>
-                    {cur.body()}
+                    <div className="sx-qs">{cur.body()}</div>
                   </div>
                 )}
                 <button type="submit" hidden tabIndex={-1} />
@@ -655,7 +684,7 @@ export default function SimWizard(props: SimWizardProps) {
                     <span className="sx-back-t">{text.otherProject}</span>
                   </Link>
                 ) : (
-                  <button className="wz-back" type="button" data-prev="" onClick={() => goStep(at - 1)}>
+                  <button className="wz-back" type="button" data-prev="" onClick={back}>
                     <Ico id="arrow" className="i" />
                     <span className="sx-back-t">{wizard.back}</span>
                   </button>
@@ -674,20 +703,20 @@ export default function SimWizard(props: SimWizardProps) {
             <h2 className="est-live" id="est-title">
               <i aria-hidden="true" />
               {live ? h.live : sim.summaryTitle}
+              {region && (
+                <span className="sx-est-region" data-e="region">
+                  {' · '}
+                  {locale === 'fr' ? region.label_fr : region.label_ar}
+                </span>
+              )}
             </h2>
-            {region && (
-              <span className="est-region">
-                <Ico id="pin" />
-                <span data-e="region">{locale === 'fr' ? region.label_fr : region.label_ar}</span>
-              </span>
-            )}
             <button type="button" className="sx-close" ref={closeRef} aria-label={x.close} onClick={() => setSheet(false)}>
               <Ico id="close" className="i" />
             </button>
           </div>
           <div className="sx-est-body">
             {live ? (
-              <>
+              <div className="sx-sum">
                 <p className="est-label">
                   {h.total} · {taxLabel}
                 </p>
@@ -698,72 +727,111 @@ export default function SimWizard(props: SimWizardProps) {
                   <small>{L('د.ت', 'DT')}</small>
                 </p>
                 {hasNumber ? (
-                  <p className="est-words" data-e="words">
+                  <p className="sx-words" data-e="words">
                     {words}
                   </p>
                 ) : (
-                  <p className="est-words sx-zero" data-e="zero">
+                  <p className="sx-words sx-zero" data-e="zero">
                     {kind === 'cloture' ? x.zeroCloture : x.zero}
                   </p>
                 )}
-              </>
-            ) : null}
-            {hasNumber ? (
-              <>
-                <p className="est-unit" data-e="unit">
-                  <Dt v={unit} locale={locale} /> {kind === 'cloture' ? L('للمتر الطولي', 'le mètre linéaire') : h.perM2}
-                </p>
-                <Words v={unit} locale={locale} />
-                <ul className="est-facts">
-                  <li>
-                    <Ico id="finance" />
-                    <span>
-                      {otherLabel} ({sim.vatRate} <bdi dir="ltr">{vat}</bdi>):{' '}
-                      <b data-e="ttc">
-                        <Dt v={totalOther} locale={locale} />
-                      </b>
-                      <Words v={totalOther} locale={locale} />
-                    </span>
-                  </li>
-                  {r && (
-                    <>
-                      <li>
-                        <Ico id="prices" />
-                        <span>
-                          {h.range}: {h.between}{' '}
-                          <b data-e="lo">
-                            <Dt v={total - margin} locale={locale} />
-                          </b>{' '}
-                          {h.and}{' '}
-                          <b data-e="hi">
-                            <Dt v={total + margin} locale={locale} />
-                          </b>
-                          <Words v={total - margin} locale={locale} />
-                          <Words v={total + margin} locale={locale} />
-                        </span>
-                      </li>
-                      <li>
-                        <Ico id="clock" />
-                        <span>
-                          {h.duration}:{' '}
-                          <b data-e="dur">
-                            <bdi dir="ltr">
-                              {r.months.min} – {r.months.max}
-                            </bdi>{' '}
-                            {h.months}
-                          </b>
-                        </span>
-                      </li>
-                    </>
-                  )}
-                </ul>
+                {hasNumber && (
+                  <p className="sx-unit" data-e="unit">
+                    <b>
+                      <Dt v={unit} locale={locale} />
+                    </b>{' '}
+                    {perLabel}
+                  </p>
+                )}
                 {r && (
-                  <div className="est-mix">
+                  <div className="sx-mix">
                     <div className="est-bar" data-e="bar" aria-hidden="true">
-                      {pillars.map((p, i) => (
-                        <span key={p.key} className={`c-${i + 1}`} style={{ flexGrow: parts.includes(p.part) ? Math.max(0.0001, p[main]) : 0 }} />
-                      ))}
+                      {/* الأجزاء اللي موش داخلة في المرحلة ما تتحطّش (حتّى خيط فارغ) */}
+                      {pillars.map((p, i) => (parts.includes(p.part) ? <span key={p.key} className={`c-${i + 1}`} style={{ flexGrow: Math.max(0.0001, p[main]) }} /> : null))}
                     </div>
+                    <ul className="sx-parts" data-e="parts">
+                      {pillars.map((p, i) => (
+                        <li key={p.key} className={parts.includes(p.part) ? undefined : 'is-off'}>
+                          <i className={`c-${i + 1}`} aria-hidden="true" />
+                          {x.parts[p.key]} <bdi dir="ltr">{parts.includes(p.part) ? `${share(p[main])} %` : '—'}</bdi>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ) : (
+              // المحلّ (بلا رقم)، السور بلا ثمن منشور، والمحاكي القديم: الأجوبة والملاحظة، والرقم في الشاشة الجاية
+              <div className="sx-sum">
+                <p className="sx-brief" data-e="brief">
+                  {brief}
+                </p>
+                {kind !== 'construction' && <p className="sx-words">{kind === 'cloture' ? text.clotureNoRate : text.amenagementNote}</p>}
+              </div>
+            )}
+            {hasNumber && (
+              <div className={`sx-more${more ? ' is-open' : ''}`}>
+                <button type="button" className="sx-more-btn" aria-expanded={more} aria-controls="sx-more" onClick={() => setMore((o) => !o)}>
+                  {x.details}
+                  <Ico id="chev" className="i" />
+                </button>
+                {/* «التفاصيل»: الأداء، المدى، المدّة، الأجزاء بمبالغها وحروفها، والموادّ */}
+                <div className="sx-more-body" id="sx-more" data-e="more">
+                  <ul className="est-facts">
+                    {/* المتر المربّع بحروفو، بعنوانو (موش سطر حروف وحدو تحت الشريط) */}
+                    <li>
+                      <Ico id="bricks" />
+                      <span>
+                        {perLabel}:{' '}
+                        <b>
+                          <Dt v={unit} locale={locale} />
+                        </b>
+                        <Words v={unit} locale={locale} />
+                      </span>
+                    </li>
+                    <li>
+                      <Ico id="finance" />
+                      <span>
+                        {otherLabel} ({sim.vatRate} <bdi dir="ltr">{vat}</bdi>):{' '}
+                        <b data-e="ttc">
+                          <Dt v={totalOther} locale={locale} />
+                        </b>
+                        <Words v={totalOther} locale={locale} />
+                      </span>
+                    </li>
+                    {r && (
+                      <>
+                        <li>
+                          <Ico id="prices" />
+                          <span>
+                            {h.range}: {h.between}{' '}
+                            <b data-e="lo">
+                              <Dt v={total - margin} locale={locale} />
+                            </b>{' '}
+                            {h.and}{' '}
+                            <b data-e="hi">
+                              <Dt v={total + margin} locale={locale} />
+                            </b>
+                            <Words v={total - margin} locale={locale} />
+                            <Words v={total + margin} locale={locale} />
+                          </span>
+                        </li>
+                        <li>
+                          <Ico id="clock" />
+                          <span>
+                            {h.duration}:{' '}
+                            <b data-e="dur">
+                              <bdi dir="ltr">
+                                {r.months.min} – {r.months.max}
+                              </bdi>{' '}
+                              {h.months}
+                            </b>
+                          </span>
+                        </li>
+                      </>
+                    )}
+                  </ul>
+                  {r && (
                     <ul className="est-lots" data-e="lots">
                       {pillars.map((p, i) => {
                         const on = parts.includes(p.part)
@@ -784,77 +852,27 @@ export default function SimWizard(props: SimWizardProps) {
                         )
                       })}
                     </ul>
-                  </div>
-                )}
-                {quantities.length > 0 && (
-                  <details className="est-qty">
-                    <summary>
-                      {h.quantities}
-                      <Ico id="chev" className="i" />
-                    </summary>
-                    <ul data-e="qty">
-                      {quantities.map(([label, n, u]) => (
-                        <li key={label}>
-                          {label}
-                          <b>
-                            <bdi>
-                              ≈ {formatNumber(n, Number.isInteger(n) ? 0 : 1)} {u}
-                            </bdi>
-                          </b>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-                {someLeft && <p className="est-note sx-standard">{x.standard}</p>}
-              </>
-            ) : (
-              !live && (
-                // المحلّ (بلا رقم)، السور بلا ثمن منشور، والمحاكي القديم: ملخّص الأجوبة والملاحظة، والرقم في الشاشة الجاية
-                <>
-                  <ul className="est-facts">
-                    {kind === 'construction' && bs && (
-                      <>
-                        <li>
-                          <Ico id="house" />
-                          <span>
-                            {has('type') ? text.types[bs.type] : '—'} · <bdi dir="ltr">{has('area') ? bs.area : '—'}</bdi> {text.sqm} · {has('floors') ? floorLabel(floorsOf(bs)) : '—'}
-                          </span>
-                        </li>
-                        {has('method') && bs.method && (
-                          <li>
-                            <Ico id="methods" />
-                            <span>{methods.find((m) => m.code === bs.method)?.name}</span>
+                  )}
+                  {quantities.length > 0 && (
+                    <div className="sx-qty">
+                      <p className="est-label">{h.quantities}</p>
+                      <ul data-e="qty">
+                        {quantities.map(([label, n, u]) => (
+                          <li key={label}>
+                            {label}
+                            <b>
+                              <bdi>
+                                ≈ {formatNumber(n, Number.isInteger(n) ? 0 : 1)} {u}
+                              </bdi>
+                            </b>
                           </li>
-                        )}
-                        {has('stage') && (
-                          <li>
-                            <Ico id="stages" />
-                            <span>{sim.stages[bs.stage].name}</span>
-                          </li>
-                        )}
-                      </>
-                    )}
-                    {kind === 'cloture' && (
-                      <li>
-                        <Ico id="wall" />
-                        <span>
-                          <bdi dir="ltr">{len ?? '—'}</bdi> {text.mlUnit}
-                        </span>
-                      </li>
-                    )}
-                    {kind === 'amenagement' && (
-                      <li>
-                        <Ico id="shop" />
-                        <span>
-                          {shop.espace ? text.spaces[shop.espace] : '—'} · <bdi dir="ltr">{shop.surface ?? '—'}</bdi> {text.sqm}
-                        </span>
-                      </li>
-                    )}
-                  </ul>
-                  {kind !== 'construction' && <p className="est-words">{kind === 'cloture' ? text.clotureNoRate : text.amenagementNote}</p>}
-                </>
-              )
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {someLeft && <p className="est-note sx-standard">{x.standard}</p>}
+                </div>
+              </div>
             )}
           </div>
           <div className="sx-est-foot">
@@ -875,42 +893,65 @@ export default function SimWizard(props: SimWizardProps) {
         </aside>
       </div>
 
-      {/* التليفون: المجموع ديما تحت؛ ضغطة تطلّع التفاصيل كاملة */}
-      <div className="sx-bar" data-bar="">
-        <span className="sx-bar-t">
-          <small>{live ? `${h.live} · ${taxLabel}` : sim.summaryTitle}</small>
-          {live ? (
-            <b>
-              <bdi dir="ltr" data-e="mini">
-                {fmt(shown)}
-              </bdi>{' '}
-              {L('د.ت', 'DT')}
-            </b>
-          ) : (
-            // بلا رقم (المحلّ، السور بلا ثمن منشور، المحاكي القديم): أجوبتو في سطر، موش شريط فارغ
-            <b className="sx-bar-sum" data-e="brief">
-              {kind === 'cloture' ? (
-                <>
-                  <bdi dir="ltr">{len ?? '—'}</bdi> {text.mlUnit}
-                </>
-              ) : kind === 'amenagement' ? (
-                <>
-                  {shop.espace ? text.spaces[shop.espace] : '—'} · <bdi dir="ltr">{shop.surface ?? '—'}</bdi> {text.sqm}
-                </>
-              ) : bs ? (
-                <>
-                  {has('type') ? text.types[bs.type] : '—'} · <bdi dir="ltr">{has('area') ? bs.area : '—'}</bdi> {text.sqm}
-                </>
-              ) : null}
-            </b>
-          )}
-        </span>
-        <button type="button" className="sx-bar-open" aria-controls="est" aria-expanded={sheet} onClick={() => setSheet(true)}>
-          {x.details}
-          <Ico id="chev" className="i" />
+      {/* التليفون: شريط عايم تحت (المجموع والمتر)، ضغطة تطلّع التقدير كامل؛ في الخطوة الأخيرة يتخبّى (التقدير تحت الأسئلة) */}
+      {!final && (
+        <button type="button" className="sx-bar" data-bar="" aria-controls="est" aria-expanded={sheet} onClick={() => setSheet(true)}>
+          <span className="sx-bar-t">
+            <small>{live ? `${h.live} · ${taxLabel}` : sim.summaryTitle}</small>
+            {live ? (
+              <b className={`sx-bar-n${pop ? ' is-pop' : ''}`} key={pop}>
+                <bdi dir="ltr" data-e="mini">
+                  {fmt(shown)}
+                </bdi>{' '}
+                {L('د.ت', 'DT')}
+              </b>
+            ) : (
+              <b className="sx-bar-sum" data-e="brief">
+                {brief}
+              </b>
+            )}
+            {live && hasNumber && (
+              <small className="sx-bar-unit">
+                <bdi dir="ltr">{fmt(unit)}</bdi> {L('د.ت', 'DT')} {perLabel}
+              </small>
+            )}
+          </span>
+          <span className="sx-bar-open">
+            <span className="sr-only">{x.open}</span>
+            <Ico id="chev" className="i" />
+          </span>
         </button>
-      </div>
+      )}
       {sheet && <button type="button" className="sx-scrim" aria-label={x.close} onClick={() => setSheet(false)} />}
+
+      {/* «ابدأ من نموذج»: النماذج الأربعة في ورقة */}
+      {models && applyPreset && hasiba && (
+        <>
+          <button type="button" className="sx-scrim sx-scrim--models" aria-label={x.close} onClick={() => setModels(false)} />
+          <div className="sx-models" id="sim-presets-list" role="dialog" aria-modal="true" aria-labelledby="sx-models-t" ref={modelsRef}>
+            <div className="sx-models-head">
+              <h3 id="sx-models-t">{x.modelsTitle}</h3>
+              <button type="button" className="sx-close" aria-label={x.close} onClick={() => setModels(false)}>
+                <Ico id="close" className="i" />
+              </button>
+            </div>
+            <p className="sx-hint">
+              {x.modelsHint} {isolateNumbers(h.pricesUpdated.replace('{year}', String(hasiba.params.pricesYear)))}
+            </p>
+            <div className="pres" role="group" aria-label={h.presetsTitle}>
+              {PRESETS.map((p) => (
+                <button key={p.id} type="button" className="pre" data-preset={p.id} onClick={() => applyPreset?.(p.set)}>
+                  <span className="pre-tag">{h.presets[p.id].tag}</span>
+                  <span className="pre-m">
+                    <bdi>{p.set.area}</bdi> <small>{text.sqm}</small>
+                  </span>
+                  <span className="pre-n">{h.presets[p.id].name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </>
   )
 }
