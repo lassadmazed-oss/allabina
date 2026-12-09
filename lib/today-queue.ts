@@ -11,7 +11,7 @@ import { countPackFollowup } from '@/lib/partner-queries'
 import { countByStage } from '@/lib/pipeline-queries'
 import { countNewProApplications } from '@/lib/pro-queries'
 import { fileTabsFor, nextHrefOf, withContractPriced, type FileStep, type NextAction } from '@/lib/project-file'
-import { getFileSteps } from '@/lib/project-file-queries'
+import { FILE_EMBED, fileEmbedFilters, getFileStepsOf, type FileEmbed } from '@/lib/project-file-queries'
 import { countPendingEstimates, countPendingNeeds, countPendingPrices, countPendingRequests, countPendingResets, countPendingTransports } from '@/lib/queries'
 import { getSites } from '@/lib/site-queries'
 import { tunisToday } from '@/lib/sites'
@@ -108,23 +108,27 @@ export async function todayBoard(session: Session, t: Dict, locale: Locale): Pro
   const when = <T,>(ok: boolean, read: () => Promise<T>, none: T): Promise<T> => (ok ? read() : Promise.resolve(none))
   const today = tunisToday()
 
+  // المشاريع ومعطيات ملفّاتها في طلب واحد (السرعة، 09/12/2026، «الإدارة بطيئة برشا»: كانت القائمة، ثمّ رحلة لمعطيات
+  // الملفّات، ثمّ رحلة لآخر تقرير — توّا الطلب هذا، ورحلة وحدة زايدة كان فمّا ديفي يستنّى تأكيد الأسوام)
   const projectsRead = when(
     has('projects.read'),
     async () =>
       ((
-        await sb()
-          .from('projects')
-          .select('id, ref, name, status, created_at, contract_signed_on, contract_amount')
-          .is('deleted_at', null)
-          .neq('status', 'archived')
+        await fileEmbedFilters(
+          sb()
+            .from('projects')
+            .select(`id, ref, name, status, created_at, contract_signed_on, contract_amount, ${FILE_EMBED}`)
+            .is('deleted_at', null)
+            .neq('status', 'archived')
+        )
           .order('created_at', { ascending: false })
           .limit(200)
-      ).data ?? []) as { id: string; ref: string; name: string; status: string; created_at: string; contract_signed_on: string | null; contract_amount: number | string | null }[],
+      ).data ?? []) as ({ id: string; ref: string; name: string; status: string; created_at: string; contract_signed_on: string | null; contract_amount: number | string | null } & FileEmbed)[],
     []
   )
   // الخطوة الجاية متاع كلّ ملفّ تبدا كي توصل قائمة المشاريع، موش كي يكمّل الكلّ (السرعة، 04/12/2026: كانت تستنّى
   // قائمة الحضائر — أربعة رحلات — وبعدها ثلاثة متاعها؛ توّا يمشيو مع بعضهم)
-  const stepsRead = projectsRead.then((list) => (list.length > 0 ? getFileSteps(list.map(withContractPriced)) : new Map<string, FileStep>()))
+  const stepsRead = projectsRead.then((list) => (list.length > 0 ? getFileStepsOf(list.map(withContractPriced)) : new Map<string, FileStep>()))
   // خلاص السبت (A1): الورشات الجارية اللي يخلّص فيها (فريقها وعندو «الخلاص»، ولّا المكتب، ولّا الكلّ) — كي توصل الورشات
   const sitesRead = when(has('sites.work'), () => getSites(session, today), [])
   const payRead = sitesRead.then((list) =>

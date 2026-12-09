@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { Skel, Stat, Stats } from '@/components/admin/kit'
 import { NowBody, PayLineView } from '@/components/admin/today/Now'
-import { getSaturdayPay, getTodayNumbers } from '@/components/admin/today/queries'
+import { getSaturdayPay, getTodayNumbers, type SaturdayPay, type TodayNumbers } from '@/components/admin/today/queries'
 import { requireStaff } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale, type Dict, type Locale } from '@/lib/i18n'
@@ -27,6 +27,13 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   const session = await requireStaff(locale)
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
+  // speed (09/12/2026, owner: "the admin is so so slow"): Saturday's pay and the folded numbers start with the list, not
+  // after it (they were one more round at the end). The pay is read for money people even when the list has it site by
+  // site (shown only when it doesn't); a read nobody waits for is caught so it can't fail the page.
+  const payRead = has('budgets.read') ? getSaturdayPay(tunisToday()) : null
+  const numbersRead = has('catalog.read') ? getTodayNumbers(has) : null
+  payRead?.catch(() => null)
+  numbersRead?.catch(() => null)
   // the list = lib/today-queue.ts (with origin/v1's A1 lines: Saturday's pay per site and the partners due today)
   const [board, follow] = await Promise.all([todayBoard(session, t, locale), has('suppliers.read') ? prospectsFollow() : Promise.resolve(null)])
   const tasks = board.tasks
@@ -44,18 +51,18 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
       locale={locale}
       searchIn={searchIn}
       pay={
-        has('budgets.read') && !payInList ? (
+        payRead && !payInList ? (
           <Suspense fallback={null}>
-            <PayLine t={t} base={base} />
+            <PayLine payRead={payRead} t={t} base={base} />
           </Suspense>
         ) : null
       }
       numbers={
-        has('catalog.read') ? (
+        numbersRead ? (
           <>
             {kpis}
             <Suspense fallback={<Skel h="5rem" />}>
-              <Numbers has={has} locale={locale} t={t} base={base} />
+              <Numbers numbersRead={numbersRead} locale={locale} t={t} base={base} />
             </Suspense>
           </>
         ) : board.awaiting !== null || board.sites || follow ? (
@@ -114,15 +121,15 @@ function Counters({ board, follow, locale, base }: { board: TodayBoard; follow: 
   )
 }
 
-/** Saturday's pay, all sites together (streams in) */
-async function PayLine({ t, base }: { t: Dict; base: string }) {
-  const pay = await getSaturdayPay(tunisToday())
+/** Saturday's pay, all sites together (streams in; its read starts with the list) */
+async function PayLine({ payRead, t, base }: { payRead: Promise<SaturdayPay>; t: Dict; base: string }) {
+  const pay = await payRead
   return <PayLineView pay={pay} t={t} href={`${base}/kashf`} />
 }
 
-/** the old dashboard numbers: clients by stage, catalogue, partners, open projects (folded, streamed) */
-async function Numbers({ has, locale, t, base }: { has: (p: string) => boolean; locale: Locale; t: Dict; base: string }) {
-  const n = await getTodayNumbers(has)
+/** the old dashboard numbers: clients by stage, catalogue, partners, open projects (folded, streamed; read from the start) */
+async function Numbers({ numbersRead, locale, t, base }: { numbersRead: Promise<TodayNumbers>; locale: Locale; t: Dict; base: string }) {
+  const n = await numbersRead
   return (
     <>
       {n.stages ? (

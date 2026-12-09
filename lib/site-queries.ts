@@ -84,36 +84,44 @@ export type SiteCard = {
  */
 export async function getSites(session: Session, today: string): Promise<SiteCard[]> {
   const all = session.permissions.has('sites.all')
+  const receives = session.permissions.has('sites.receive')
   // فريقه: حتّى لمن يدخل الحضائر الكلّ — تقارير حضيرة هو في فريقها ما تتحسبش عليه للمصادقة (28/11/2026).
-  // القصّة والفريق مع بعضهم (السرعة، 04/12/2026: كانو وحدة ورا وحدة)
-  const [{ data: storyRows }, { data: mine }] = await Promise.all([
-    sb().from('site_story_members').select('project_id, shift').eq('user_id', session.userId),
-    sb().from('project_members').select('project_id').eq('user_id', session.userId),
-  ])
-  const missions = new Map(((storyRows ?? []) as { project_id: string; shift: StoryShift }[]).map((m) => [m.project_id, m.shift]))
-  let ids: string[] | null = null
-  const memberOf = new Set((mine ?? []).map((m) => m.project_id as string))
-  if (!all) {
-    ids = [...new Set([...memberOf, ...missions.keys()])]
-    if (ids.length === 0) return []
+  const teamRead = siteTeam(session.userId)
+  // المشاريع وأرقامها. `ids` = null: الحضائر الكلّ — تتقرا مع الفريق في نفس الرحلة (السرعة، 09/12/2026: كانت الفريق،
+  // ثمّ المشاريع، ثمّ أرقامها). الأرقام تتحسب تحت بالمشروع، فاللي موش في القائمة ما يدخلش.
+  const read = (ids: string[] | null) => {
+    let query = sb().from('projects').select('id, ref, name, status').neq('status', 'archived')
+    if (ids) query = query.in('id', ids)
+    const progress = sb().from('project_phase_progress').select('project_id, phase_code, progress, projects!inner(status)').neq('projects.status', 'archived')
+    const todays = sb().from('site_reports').select('project_id, status').eq('report_date', today)
+    const tasks = sb().from('site_tasks').select('project_id').eq('assigned_to', session.userId).neq('status', 'done')
+    const waiting = sb().from('site_reports').select('project_id').eq('status', 'submitted')
+    const coming = receives ? sb().from('purchase_orders').select('project_id').in('status', [...ORDER_AWAITING]) : null
+    return Promise.all([
+      query.order('created_at', { ascending: false }).limit(200),
+      getPhases(),
+      ids ? progress.in('project_id', ids) : progress,
+      ids ? todays.in('project_id', ids) : todays,
+      ids ? tasks.in('project_id', ids) : tasks,
+      ids ? waiting.in('project_id', ids) : waiting,
+      coming ? (ids ? coming.in('project_id', ids) : coming) : Promise.resolve({ data: [] as { project_id: string }[] }),
+    ])
   }
 
-  let query = sb().from('projects').select('id, ref, name, status').neq('status', 'archived')
-  if (ids) query = query.in('id', ids)
-  const { data: projects } = await query.order('created_at', { ascending: false }).limit(200)
+  let team: SiteTeam
+  let reads: Awaited<ReturnType<typeof read>>
+  if (all) {
+    ;[team, reads] = await Promise.all([teamRead, read(null)])
+  } else {
+    team = await teamRead
+    const ids = [...new Set([...team.memberOf, ...team.missions.keys()])]
+    if (ids.length === 0) return []
+    reads = await read(ids)
+  }
+  const { missions, memberOf } = team
+  const [{ data: projects }, phases, { data: progress }, { data: todays }, { data: tasks }, { data: waiting }, { data: coming }] = reads
   const rows = (projects ?? []) as { id: string; ref: string; name: string; status: string }[]
   if (rows.length === 0) return []
-  const projectIds = rows.map((p) => p.id)
-
-  const receives = session.permissions.has('sites.receive')
-  const [phases, { data: progress }, { data: todays }, { data: tasks }, { data: waiting }, { data: coming }] = await Promise.all([
-    getPhases(),
-    sb().from('project_phase_progress').select('project_id, phase_code, progress').in('project_id', projectIds),
-    sb().from('site_reports').select('project_id, status').in('project_id', projectIds).eq('report_date', today),
-    sb().from('site_tasks').select('project_id').in('project_id', projectIds).eq('assigned_to', session.userId).neq('status', 'done'),
-    sb().from('site_reports').select('project_id').in('project_id', projectIds).eq('status', 'submitted'),
-    receives ? sb().from('purchase_orders').select('project_id').in('project_id', projectIds).in('status', [...ORDER_AWAITING]) : Promise.resolve({ data: [] as { project_id: string }[] }),
-  ])
 
   const count = (list: { project_id: string }[] | null, id: string) => (list ?? []).filter((x) => x.project_id === id).length
   return rows.map((p) => {
@@ -135,6 +143,21 @@ export async function getSites(session: Session, today: string): Promise<SiteCar
       member,
     }
   })
+}
+
+type SiteTeam = { missions: Map<string, StoryShift>; memberOf: Set<string> }
+
+/** الحضائر اللي صاحب الحساب في فريقها، واللي كُلّف بقصّتها (ووقته فيها) */
+async function siteTeam(userId: string): Promise<SiteTeam> {
+  // القصّة والفريق مع بعضهم (السرعة، 04/12/2026: كانو وحدة ورا وحدة)
+  const [{ data: storyRows }, { data: mine }] = await Promise.all([
+    sb().from('site_story_members').select('project_id, shift').eq('user_id', userId),
+    sb().from('project_members').select('project_id').eq('user_id', userId),
+  ])
+  return {
+    missions: new Map(((storyRows ?? []) as { project_id: string; shift: StoryShift }[]).map((m) => [m.project_id, m.shift])),
+    memberOf: new Set((mine ?? []).map((m) => m.project_id as string)),
+  }
 }
 
 /** تقارير مبعوثة تنتظر المصادقة — شارة القائمة ولوحة من يصادق */

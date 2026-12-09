@@ -60,7 +60,8 @@ describe('الصور: النسخة الصغيرة تتحفظ في التخزين
 describe('«اليوم»: أقلّ موجات للقاعدة', () => {
   it('الخطوة الجاية متاع الملفّات تبدا كي توصل قائمة المشاريع', () => {
     const q = read('lib/today-queue.ts')
-    expect(q).toContain('const stepsRead = projectsRead.then((list) => (list.length > 0 ? getFileSteps(list.map(withContractPriced)) : new Map<string, FileStep>()))')
+    // 09/12/2026 (tests/vitesse-touwa.test.ts): the files' facts come with the list itself (FILE_EMBED), so getFileStepsOf
+    expect(q).toContain('const stepsRead = projectsRead.then((list) => (list.length > 0 ? getFileStepsOf(list.map(withContractPriced)) : new Map<string, FileStep>()))')
     expect(q).toContain('      projectsRead,\n      stepsRead,')
     expect(q).not.toContain('await getFileSteps(projects)')
   })

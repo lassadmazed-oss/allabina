@@ -83,9 +83,12 @@ export type WorkerPayment = WorkerPaymentLine & {
 
 /** حضور كلّ خدّام (سطور التقارير المربوطة بيه) وتسبقاتو وخلاصو، في هذه الحضيرة */
 export async function getWorkerLedgers(projectId: string, workerId?: string): Promise<{ attendance: WorkerAttendance[]; payments: WorkerPayment[] }> {
-  const { data: reportData } = await sb().from('site_reports').select('id, report_date, status').eq('project_id', projectId).limit(2000)
-  const reports = new Map(((reportData ?? []) as { id: string; report_date: string; status: string }[]).map((r) => [r.id, r]))
-  let costs = sb().from('site_report_costs').select('id, report_id, worker_id, quantity, unit_amount, amount').not('worker_id', 'is', null)
+  // السطور مع تقاريرها في نفس الطلب (السرعة، 09/12/2026: كانت التقارير أوّلاً، ثمّ سطورها بـ`in report_id`)
+  let costs = sb()
+    .from('site_report_costs')
+    .select('id, report_id, worker_id, quantity, unit_amount, amount, site_reports!inner(report_date, status)')
+    .eq('site_reports.project_id', projectId)
+    .not('worker_id', 'is', null)
   if (workerId) costs = costs.eq('worker_id', workerId)
   let pays = sb()
     .from('site_worker_payments')
@@ -93,13 +96,14 @@ export async function getWorkerLedgers(projectId: string, workerId?: string): Pr
     .eq('project_id', projectId)
   if (workerId) pays = pays.eq('worker_id', workerId)
   const [{ data: costData }, { data: payData }] = await Promise.all([
-    reports.size > 0 ? costs.in('report_id', [...reports.keys()]).limit(5000) : Promise.resolve({ data: [] }),
+    costs.limit(5000),
     pays.order('paid_on', { ascending: false }).order('created_at', { ascending: false }).limit(2000),
   ])
-  type CostData = { id: string; report_id: string; worker_id: string; quantity: number | string; unit_amount: number | string; amount: number | string }
-  const attendance = ((costData ?? []) as CostData[])
+  type Report = { report_date: string; status: string }
+  type CostData = { id: string; report_id: string; worker_id: string; quantity: number | string; unit_amount: number | string; amount: number | string; site_reports: Report | Report[] | null }
+  const attendance = ((costData ?? []) as unknown as CostData[])
     .map((c) => {
-      const r = reports.get(c.report_id)
+      const r = Array.isArray(c.site_reports) ? c.site_reports[0] : c.site_reports
       return { id: c.id, worker_id: c.worker_id, report_date: r?.report_date ?? '', status: r?.status ?? 'draft', quantity: Number(c.quantity), unit_amount: Number(c.unit_amount), amount: Number(c.amount) }
     })
     .sort((a, b) => (a.report_date < b.report_date ? 1 : a.report_date > b.report_date ? -1 : 0))
