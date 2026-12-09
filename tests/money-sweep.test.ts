@@ -76,7 +76,7 @@ describe('the ledger (/admin/depenses)', () => {
 
   it('a direct expense is cancelled from the ledger itself, with its reason; a failed cancel reopens its sheet', () => {
     expect(LEDGER).toContain('const cancellable = (r: Row) => canCancel && !r.cancelled_at && !r.payment_id')
-    expect(LEDGER).toContain('<form action={cancelExpenseAction} className="grid gap-3">')
+    expect(LEDGER).toContain('<form id="expense-cancel-form" action={cancelExpenseAction} className="grid gap-3">')
     expect(LEDGER).toContain('<input type="hidden" name="back" value={`${here}?cancel=${toCancel.id}`} />')
     expect(LEDGER).toContain('defaultOpen={!!sp.err && !toCancel}')
     // the action accepts that way back, and nothing else of the query
@@ -116,5 +116,45 @@ describe('every flash says what happened', () => {
       for (const code of ['request_withdrawn', 'request_cancelled', 'order_cancelled', 'ad_hidden', 'ad_shown', 'expense_recorded', 'cancelled']) expect(t.msg[code], `${locale} msg ${code}`).toBeTruthy()
       for (const key of ['generalProject', 'generalShort', 'generalHint', 'pickProject', 'whatPh', 'more', 'newBadge', 'cancelTitle', 'cancelHint']) expect(t.expenses[key], `${locale} expenses.${key}`).toBeTruthy()
     }
+  })
+})
+
+describe('the expense form never fails silently (owner 09/12: «adding expenses doesn’t work at all»)', () => {
+  const FORM = read('components/ExpenseForm.tsx')
+  const FM = read('components/admin/kit/FieldMessages.tsx')
+
+  it('a stopped form writes its message under the field, opens the fold and takes the cursor there', () => {
+    expect(FM).toContain("form.addEventListener('invalid', onInvalid, true)")
+    expect(FM).toContain('event.preventDefault()')
+    expect(FM).toContain('details.open = true')
+    expect(FM).toContain("note.setAttribute('role', 'alert')")
+    expect(FM).toContain('field.focus()')
+    // and goes once the field is right
+    expect(FM).toMatch(/if \(!field\.name \|\| !field\.checkValidity\(\)\) return\s*document\.getElementById\(idOf\(field\.name\)\)\?\.remove\(\)/)
+  })
+
+  it('the expense form and its cancel sheet both carry it, with a message for each required field', () => {
+    expect(FORM).toContain('<FieldMessages messages={x.need} fallback={x.needAny} />')
+    expect(read('app/[locale]/admin/depenses/page.tsx')).toContain('<FieldMessages messages={{ reason: t.err.reason_required }} fallback={t.expenses.needAny} />')
+    for (const name of ['label', 'amount', 'vat_rate', 'expense_date', 'project_id']) expect(FORM, name).toMatch(new RegExp(`name="${name}"[^>]*required`))
+    for (const locale of ['ar', 'fr'] as const) {
+      const x = getDict(locale).expenses as unknown as Record<string, unknown> & { need: Record<string, string> }
+      for (const name of ['label', 'amount', 'vat_rate', 'expense_date', 'project_id']) expect(x.need[name], `${locale} need.${name}`).toBeTruthy()
+      expect(x.needAny, `${locale} needAny`).toBeTruthy()
+      expect(x.noProject, `${locale} noProject`).toBeTruthy()
+    }
+  })
+
+  it('an amount the action would refuse is stopped in the page, with its message', () => {
+    expect(FORM).toMatch(/id="exp-amount" name="amount"[^>]*pattern="/)
+    expect(FORM).toMatch(/id="exp-vat" name="vat_rate"[^>]*pattern="/)
+  })
+
+  it('no open project: the form says so and gives the ways out (general expense, or the files door)', () => {
+    expect(FORM).toMatch(/\(projects \?\? \[\]\)\.length === 0 \?[\s\S]*\{x\.noProject\}[\s\S]*href=\{`\/\$\{locale\}\/admin\/projets`\}/)
+  })
+
+  it('the office payment of the account statement starts on cash', () => {
+    expect(read('app/[locale]/admin/kashf/page.tsx')).toContain('<select id="kp-method" name="method" defaultValue="especes"')
   })
 })

@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { Field, btnPrimary } from '@/components/ui'
 import { recordExpenseAction } from '@/lib/actions/expenses'
 import { EXPENSE_KINDS } from '@/lib/budget'
@@ -30,9 +32,11 @@ export default function ExpenseForm({
 }) {
   const x = t.expenses
   return (
-    <form action={recordExpenseAction} className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
+    <form id="expense-form" action={recordExpenseAction} className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="back" value={back} />
+      {/* a missing or wrong field says so under itself, in words: never a form that silently does nothing */}
+      <FieldMessages messages={x.need} fallback={x.needAny} />
 
       {/* 1 · what */}
       <div className="col-span-2 @4xl:col-span-3">
@@ -55,7 +59,7 @@ export default function ExpenseForm({
       {/* 2 · how much — «يعطينا الهور TVA، والTVA يحسبها وحدو، ويعطينا المونطون تو تاكس» (18/11/2026) */}
       <div className="col-span-1 @4xl:col-span-2">
         <Field label={x.amount}>
-          <input id="exp-amount" name="amount" inputMode="decimal" dir="ltr" required placeholder="0,000" className="ui-input" />
+          <input id="exp-amount" name="amount" inputMode="decimal" dir="ltr" required pattern="\s*[0-9][0-9 .,]*\s*" placeholder="0,000" className="ui-input" />
         </Field>
       </div>
       <Field label={x.basis}>
@@ -65,7 +69,7 @@ export default function ExpenseForm({
         </select>
       </Field>
       <Field label={x.vatRate}>
-        <input id="exp-vat" name="vat_rate" inputMode="decimal" dir="ltr" required defaultValue="19" title={x.vatHint} className="ui-input" />
+        <input id="exp-vat" name="vat_rate" inputMode="decimal" dir="ltr" required pattern="\s*[0-9]+([.,][0-9]+)?\s*" defaultValue="19" title={x.vatHint} className="ui-input" />
       </Field>
 
       {/* 3 · when */}
@@ -107,7 +111,21 @@ export default function ExpenseForm({
           </select>
         </Field>
       </div>
-      {!projectId && <p className="col-span-2 -mt-1 text-xs leading-5 text-muted @4xl:col-span-4">{x.generalHint}</p>}
+      {!projectId && (
+        <p className="col-span-2 -mt-1 text-xs leading-5 text-muted @4xl:col-span-4">
+          {(projects ?? []).length === 0 ? (
+            // no open project to pick: say so, and the two ways out
+            <>
+              {x.noProject}{' '}
+              <Link href={`/${locale}/admin/projets`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                {x.openProjects}
+              </Link>
+            </>
+          ) : (
+            x.generalHint
+          )}
+        </p>
+      )}
 
       {/* the rest, folded: who was paid, the voucher's number */}
       <details id="exp-more" className="ak-fold col-span-2 mb-0 @4xl:col-span-4">

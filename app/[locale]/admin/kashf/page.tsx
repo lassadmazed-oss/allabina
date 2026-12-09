@@ -484,7 +484,7 @@ export default async function StatementPage({
                   <input id="kp-date" name="paid_on" type="date" dir="ltr" required max={today} defaultValue={today} className="ui-input min-h-11" />
                 </Field>
                 <Field label={k.method}>
-                  <select id="kp-method" name="method" defaultValue="virement" className="ui-input min-h-11">
+                  <select id="kp-method" name="method" defaultValue="especes" className="ui-input min-h-11">
                     {OFFICE_METHODS.map((m) => (
                       <option key={m} value={m}>
                         {methods[m]}

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import ExpenseForm from '@/components/ExpenseForm'
 import { cancelExpenseAction } from '@/lib/actions/expenses'
 import { Btn, Empty, Notice, PageHead, Sheet, Table, btn, type Col } from '@/components/admin/kit'
+import FieldMessages from '@/components/admin/kit/FieldMessages'
 import Fit from '@/components/admin/kit/Fit'
 import { Field, Pill, btnDanger } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
@@ -245,7 +246,8 @@ export default async function ExpensesPage({
           <p className="mb-3 text-xs leading-5 text-muted">
             {formatDate(toCancel.expense_date)} · {toCancel.projects?.name ?? t.expenses.generalShort} · {t.expenses.cancelHint}
           </p>
-          <form action={cancelExpenseAction} className="grid gap-3">
+          <form id="expense-cancel-form" action={cancelExpenseAction} className="grid gap-3">
+            <FieldMessages messages={{ reason: t.err.reason_required }} fallback={t.expenses.needAny} />
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="back" value={`${here}?cancel=${toCancel.id}`} />
             <input type="hidden" name="expense_id" value={toCancel.id} />

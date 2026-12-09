@@ -948,6 +948,16 @@ export const fr: Dict = {
     newBadge: 'Nouvelle',
     cancelTitle: 'Annuler la dépense',
     cancelHint: 'Une dépense ne s’efface pas : elle reste au journal, barrée, avec son motif.',
+    need: {
+      label: 'Écrivez l’objet de la dépense (2 lettres au moins) : par ex. « loyer du bureau ».',
+      amount: 'Écrivez le montant en chiffres (par ex. 120,500).',
+      vat_rate: 'Écrivez un taux de TVA entre 0 et 100 (0 si exonérée).',
+      expense_date: 'Choisissez la date : aujourd’hui ou avant.',
+      project_id: 'Choisissez le projet, ou « Sans projet (frais généraux) ».',
+    },
+    needAny: 'Complétez ce champ.',
+    noProject: 'Aucun projet ouvert : enregistrez-la « Sans projet (frais généraux) », ou ouvrez le projet dans « Dossiers ».',
+    openProjects: 'Dossiers',
     kinds: {
       materials: 'Matériaux',
       labor: 'Main-d’œuvre',
