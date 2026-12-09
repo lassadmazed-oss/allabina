@@ -222,7 +222,10 @@ describe('حافظة الواجهة العمومية', () => {
     expect(bar).toContain("document.addEventListener('pointerover', onOver, { passive: true })")
     expect(bar).toContain("document.addEventListener('touchstart', onTouch, { passive: true })")
     expect(bar).toContain("button.setAttribute('data-pending', 'true')")
-    expect(bar).toContain("if (headers.has('next-action')) promise.finally(() => window.setTimeout(finish, 400))")
+    // الجواب كامل (موش أوّل سطر منو) قبل ما الخيط يكمل والنموذج يتحلّ (صاحب المشروع 09/12/2026: «عملتها من قبل»)
+    expect(bar).toContain("if (headers.has('next-action')) {")
+    expect(bar).toContain('return response.clone().arrayBuffer()')
+    expect(bar).not.toContain("promise.finally(() => window.setTimeout(finish, 400))")
     expect(read('app/globals.css')).toContain("[data-pending='true'] {")
   })
 

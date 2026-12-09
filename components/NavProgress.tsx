@@ -65,6 +65,25 @@ function isActionForm(form: HTMLFormElement): boolean {
 
 const SCALE: Record<Phase, number> = { idle: 0, wait: 0, start: 0.12, crawl: 0.85, done: 1 }
 
+/**
+ * «حفظ» مقفول حتّى يجي الجواب كامل (صاحب المشروع 09/12/2026: «ساعات يقلّي عملتها من قبل»). قبل كان الزرّ يرجع
+ * يتضغط 400 جزء من الثانية بعد أوّل سطر من الجواب (موش كي توصل الصفحة الجديدة)، ولّا بعد 12 ثانية مهما صار:
+ * في لحظة ثقيلة الحالة القديمة تقعد ظاهرة، يعاود يضغط، والقاعدة تقول «تقرّر من قبل». توّا النموذج الكلّ يتقفل
+ * (كلّ أزرارو، وEntrée زادة) حتّى يتقرا الجواب كامل ويترسم، ولّا تتبدّل الصفحة؛ 90 ثانية أقصى حدّ.
+ */
+const LOCK_MAX_MS = 90_000
+/** نموذج بعملية من المتصفّح برك (ما يمشيش للخادم): ما فمّا شيء نستنّاوه */
+const LOCAL_ACTION_MS = 1_500
+/** العملية حوّلت لصفحة أخرى: نستنّاو الصفحة، وإذا ما تبدّلت (نفس الرابط) نحلّو بعد هذا */
+const REDIRECT_WAIT_MS = 5_000
+
+/** أزرار الإرسال متاع النموذج، واللي برّاه ومربوطة بيه (form="…") */
+function submitButtons(form: HTMLFormElement): HTMLElement[] {
+  const inside = [...form.querySelectorAll<HTMLElement>('button:not([type="button"]):not([type="reset"]), input[type="submit"]')]
+  const outside = form.id ? [...document.querySelectorAll<HTMLElement>(`button[form="${CSS.escape(form.id)}"], input[type="submit"][form="${CSS.escape(form.id)}"]`)] : []
+  return [...inside, ...outside]
+}
+
 export default function NavProgress() {
   const pathname = usePathname()
   const search = useSearchParams().toString()
@@ -73,6 +92,19 @@ export default function NavProgress() {
   const timers = useRef<number[]>([])
   const where = useRef(`${pathname}?${search}`)
   const pending = useRef<HTMLElement | null>(null)
+  const locks = useRef(new Set<HTMLFormElement>())
+
+  const unlock = () => {
+    for (const form of locks.current) {
+      delete form.dataset.busy
+      for (const button of submitButtons(form)) button.removeAttribute('data-pending')
+    }
+    locks.current.clear()
+  }
+  const lock = (form: HTMLFormElement) => {
+    form.dataset.busy = 'true'
+    locks.current.add(form)
+  }
 
   const clear = () => {
     for (const id of timers.current) window.clearTimeout(id)
@@ -151,6 +183,9 @@ export default function NavProgress() {
       }
     }
 
+    // عمليات الخادم اللي مازال جوابها ما وصلش كامل
+    let inflight = 0
+
     // ── «حفظ»: الخيط من الضغطة، والزرّ يضعف حتّى يجي الجواب
     const onSubmit = (event: SubmitEvent) => {
       const form = event.target as HTMLFormElement | null
@@ -160,23 +195,51 @@ export default function NavProgress() {
       if (event.defaultPrevented && !action) return
       begin()
       if (action) {
-        const button = (event.submitter as HTMLElement | null) ?? form.querySelector<HTMLElement>('button[type="submit"], button:not([type])')
-        if (button) {
-          // بعد ما React يقرا النموذج (الزرّ واسمو) — باش الضعف ما يأثّرش في اللي يتبعث
-          window.setTimeout(() => {
-            button.setAttribute('data-pending', 'true')
-            pending.current = button
-          }, 0)
-        }
+        lock(form)
+        // بعد ما React يقرا النموذج (الزرّ واسمو) — باش الضعف ما يأثّرش في اللي يتبعث. النموذج الكلّ، موش الزرّ وحدو
+        window.setTimeout(() => {
+          if (!form.dataset.busy) return
+          for (const button of submitButtons(form)) button.setAttribute('data-pending', 'true')
+        }, 0)
+        window.setTimeout(() => {
+          if (inflight === 0) unlock()
+        }, LOCAL_ACTION_MS)
+        window.setTimeout(() => {
+          if (form.dataset.busy) unlock()
+        }, LOCK_MAX_MS)
       }
     }
+    // نفس النموذج وهو يستنّى (ضغطة ثانية، Entrée): يتوقف قبل React
+    const onSubmitGuard = (event: SubmitEvent) => {
+      const form = event.target as HTMLFormElement | null
+      if (!form?.dataset.busy) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
 
-    // العملية كملت بلا ما تبدّل الصفحة (ما فمّاش redirect): نكمّلو الخيط كي يجي جوابها
+    // العملية كملت: الخيط يكمل والنموذج يتحلّ كي يتقرا الجواب كامل (موش أوّل سطر منو) ويترسم
     const realFetch = window.fetch
     const watched: typeof window.fetch = (input, init) => {
       const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
       const promise = realFetch(input, init)
-      if (headers.has('next-action')) promise.finally(() => window.setTimeout(finish, 400))
+      if (headers.has('next-action')) {
+        inflight += 1
+        let redirect = false
+        promise
+          .then((response) => {
+            redirect = response.headers.has('x-action-redirect')
+            return response.clone().arrayBuffer()
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            inflight = Math.max(0, inflight - 1)
+            window.setTimeout(() => {
+              finish()
+              // حوّلت لصفحة أخرى: تتحلّ كي توصل (الأثر متاع الرابط تحت)
+              if (inflight === 0) window.setTimeout(unlock, redirect ? REDIRECT_WAIT_MS : 0)
+            }, 400)
+          })
+      }
       return promise
     }
     window.fetch = watched
@@ -191,6 +254,7 @@ export default function NavProgress() {
     // قبل React: Link يوقف الضغطة (preventDefault) باش ينقل هو
     window.addEventListener('click', onClick, true)
     window.addEventListener('submit', onSubmit)
+    window.addEventListener('submit', onSubmitGuard, true)
     return () => {
       document.removeEventListener('pointerover', onOver)
       document.removeEventListener('touchstart', onTouch)
@@ -201,6 +265,7 @@ export default function NavProgress() {
       document.removeEventListener('focusin', onFocus)
       window.removeEventListener('click', onClick, true)
       window.removeEventListener('submit', onSubmit)
+      window.removeEventListener('submit', onSubmitGuard, true)
       if (window.fetch === watched) window.fetch = realFetch
       window.clearTimeout(hoverTimer)
       stopTouch()
@@ -225,6 +290,7 @@ export default function NavProgress() {
     if (now === where.current) return
     where.current = now
     finish()
+    unlock()
     if (!window.location.hash) {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior })
       window.requestAnimationFrame(() => {
