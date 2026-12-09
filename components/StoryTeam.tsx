@@ -41,7 +41,7 @@ export function StoryTeamCard({
   )
   return (
     // admin compact (09/12): one line with its count; the page puts it among its folds
-    <details id="equipe-histoire" className="ak-fold scroll-mt-24">
+    <details id="equipe-histoire" className="ak-fold scroll-mt-24 open:col-span-full">
       <summary>
         {s.title} (<span className="num">{members.length}</span>)
       </summary>

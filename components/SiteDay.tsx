@@ -308,7 +308,7 @@ function NeedItem({ need, locale, t, withSite = false, open = false, children }:
  */
 export function FoldOrCard({ fold, id, title, count, hint, children }: { fold: boolean; id: string; title: string; count: number; hint?: string; children: React.ReactNode }) {
   return fold ? (
-    <details id={id} className="ak-fold">
+    <details id={id} className="ak-fold open:col-span-2">
       <summary>
         {title} (<span className="num">{count}</span>)
       </summary>

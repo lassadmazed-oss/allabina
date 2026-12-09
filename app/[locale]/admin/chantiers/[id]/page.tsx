@@ -223,29 +223,29 @@ export default async function SitePage({
       </nav>
 
       {/* ── «استوديو التصميم» (A4، 07/12/2026): العمل اليومي للورشة — ثلاث بطاقات بلاصة قائمة طويلة ── */}
-      <div id="site-cards" className="mb-2 grid gap-2 @3xl:grid-cols-3">
-        <section id="site-card-pay" className="flex flex-col rounded-[22px] border-[1.5px] border-gold-light bg-surface p-3 shadow-xs">
-          <div className="mb-2 flex items-center justify-between gap-2 @3xl:mb-0">
+      <div id="site-cards" className="mb-2 grid grid-cols-3 gap-2">
+        <section id="site-card-pay" className="flex flex-col rounded-[22px] border-[1.5px] border-gold-light bg-surface p-3 shadow-xs @max-3xl:border-0 @max-3xl:bg-transparent @max-3xl:p-0 @max-3xl:shadow-none">
+          <div className="mb-2 flex items-center justify-between gap-2 @3xl:mb-0 @max-3xl:hidden">
             <h2 className="display text-base font-semibold text-ink">{es.card1Title}</h2>
             <Tag tone="gold">{es.card1Badge}</Tag>
           </div>
           <p className="mt-0.5 mb-2 hidden text-xs leading-5 text-muted @3xl:block">{es.card1Body}</p>
-          <Link href={canPayCard ? `${page}/khlas` : `${page}/rapport/${today}`} className={`${btnGold} mt-auto min-h-10 w-full text-sm`}>
+          <Link href={canPayCard ? `${page}/khlas` : `${page}/rapport/${today}`} className={`${btnGold} mt-auto min-h-10 w-full text-sm @max-3xl:px-2 @max-3xl:text-xs @max-3xl:leading-4`}>
             {canPayCard ? es.card1Go : es.card1Report}
           </Link>
         </section>
-        <section id="site-card-story" className="flex flex-col rounded-[22px] border border-line bg-surface p-3 shadow-xs">
-          <div className="mb-2 flex items-center justify-between gap-2 @3xl:mb-0">
+        <section id="site-card-story" className="flex flex-col rounded-[22px] border border-line bg-surface p-3 shadow-xs @max-3xl:border-0 @max-3xl:bg-transparent @max-3xl:p-0 @max-3xl:shadow-none">
+          <div className="mb-2 flex items-center justify-between gap-2 @3xl:mb-0 @max-3xl:hidden">
             <h2 className="display text-base font-semibold text-ink">{es.card2Title}</h2>
             <Tag tone="gray">{es.card2Badge}</Tag>
           </div>
           <p className="mt-0.5 mb-2 hidden text-xs leading-5 text-muted @3xl:block">{es.card2Body}</p>
-          <Link href={canStory ? `${page}/histoire` : fridayHref} className={`${btnPrimary} mt-auto min-h-10 w-full text-sm`}>
+          <Link href={canStory ? `${page}/histoire` : fridayHref} className={`${btnPrimary} mt-auto min-h-10 w-full text-sm @max-3xl:px-2 @max-3xl:text-xs @max-3xl:leading-4`}>
             {canStory ? es.card2Go : es.fridayGo}
           </Link>
         </section>
-        <section id="site-card-needs" className="flex flex-col rounded-[22px] border border-line bg-surface p-3 shadow-xs">
-          <div className="mb-2 flex items-center justify-between gap-2 @3xl:mb-0">
+        <section id="site-card-needs" className="flex flex-col rounded-[22px] border border-line bg-surface p-3 shadow-xs @max-3xl:border-0 @max-3xl:bg-transparent @max-3xl:p-0 @max-3xl:shadow-none">
+          <div className="mb-2 flex items-center justify-between gap-2 @3xl:mb-0 @max-3xl:hidden">
             <h2 className="display text-base font-semibold text-ink">{es.card3Title}</h2>
             <Tag tone="ok">{es.card3Badge}</Tag>
           </div>
@@ -259,7 +259,7 @@ export default async function SitePage({
               </>
             )}
           </p>
-          <a href={seesNeeds ? '#besoins' : '#taches'} className={`${btnGhost} mt-auto min-h-10 w-full text-sm`}>
+          <a href={seesNeeds ? '#besoins' : '#taches'} className={`${btnGhost} mt-auto min-h-10 w-full text-sm @max-3xl:px-2 @max-3xl:text-xs @max-3xl:leading-4`}>
             {seesNeeds ? es.card3Go : es.card3Tasks}
           </a>
         </section>
@@ -296,7 +296,7 @@ export default async function SitePage({
               </Link>
             </div>
           </div>
-          <div id="site-stages" className="mt-2">
+          <div id="site-stages" className="mt-2 @max-3xl:hidden">
             <ol aria-label={es.stagesTitle} className="grid gap-1" style={{ gridTemplateColumns: `repeat(${Math.max(1, phases.length)}, minmax(0, 1fr))` }}>
               {phases.map((ph, i) => {
                 const state = stage.done || i + 1 < stage.at ? 'done' : i + 1 === stage.at ? 'now' : 'later'
@@ -335,9 +335,9 @@ export default async function SitePage({
 
       {/* ── compact (owner 08/12): every list behind one line with its count; the chips above jump into them (the browser
           opens a fold when the link points inside it). The tasks open by themselves when one is the reader's. ── */}
-      <div className="ak-folds mt-2 items-start @4xl:grid-cols-2">
+      <div className="ak-folds ak-folds--tight mt-2 grid-flow-dense grid-cols-2 items-start">
         {/* ── تقرير الجمعة ومحضر التسليم ── */}
-        <details id="site-friday" className="ak-fold">
+        <details id="site-friday" className="ak-fold open:col-span-2">
           <summary>{es.friday}</summary>
           <div>
             <p className="text-xs leading-5 text-muted">{es.fridayHint}</p>
@@ -355,7 +355,7 @@ export default async function SitePage({
             </Link>
           </div>
         </details>
-        <details id="site-handover" className="ak-fold" open={!handover && canHandover}>
+        <details id="site-handover" className="ak-fold open:col-span-2" open={!handover && canHandover}>
           <summary>{es.handover}</summary>
           <div>
             <p className="mb-2 text-xs leading-5 text-muted">{handover ? fill(es.handoverDone, { date: formatDate(handover.handed_on) }) : canHandover ? es.handoverHint : es.handoverLater}</p>
@@ -374,7 +374,7 @@ export default async function SitePage({
         </details>
 
         {/* ── المهامّ ── */}
-        <details id="site-tasks" className="ak-fold" open={mine.length > 0}>
+        <details id="site-tasks" className="ak-fold open:col-span-2" open={mine.length > 0}>
           <summary>
             {t.chantier.tasksTitle} (<span className="num">{formatNumber(open.length)}</span>)
           </summary>
@@ -423,7 +423,7 @@ export default async function SitePage({
         </details>
 
         {/* ── المراحل ── */}
-        <details id="site-phases" className="ak-fold">
+        <details id="site-phases" className="ak-fold open:col-span-2">
           <summary>
             {t.chantier.phasesTitle} · <span className="num">{formatNumber(Math.round(overallProgress(phases, phaseRows)))} %</span>
           </summary>
@@ -454,7 +454,7 @@ export default async function SitePage({
         </details>
 
         {/* ── الفريق ── */}
-        <details id="site-team" className="ak-fold">
+        <details id="site-team" className="ak-fold open:col-span-2">
           <summary>
             {t.chantier.teamTitle} (<span className="num">{formatNumber(members.length)}</span>)
           </summary>
@@ -489,7 +489,7 @@ export default async function SitePage({
         {showGoods && <IncomingGoodsCard fold orders={orders} arrivals={arrivals} canReceive={canReceive} site={page} today={today} unitName={unitName} locale={locale} t={t} />}
 
         {/* ── التقارير ── */}
-        <details id="site-reports" className="ak-fold">
+        <details id="site-reports" className="ak-fold open:col-span-2">
           <summary>
             {t.chantier.reportsTitle} (<span className="num">{formatNumber(reports.length)}</span>)
           </summary>

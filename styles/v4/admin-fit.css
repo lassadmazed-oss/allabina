@@ -95,6 +95,13 @@
 .ak-folds > .ak-fold {
   margin-bottom: 0;
 }
+/* folds two by two on a phone too (the worksite page): lower rows, so a short title stays on one line */
+@container (max-width: 47.99rem) {
+  .ak-folds--tight > .ak-fold > summary {
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+}
 
 /* the search and the chips of a list on ONE row (wide screens); on a phone the chips go under the search */
 .ak-filterbar {

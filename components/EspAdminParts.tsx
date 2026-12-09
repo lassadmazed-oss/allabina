@@ -12,9 +12,9 @@ import { espAdmin } from '@/lib/i18n/esp-admin'
 export type Step = { key: string; label: string; state: StepState; href?: string }
 
 /** شريط خطوات: «✓ 1 المرحلة» تمّت (أخضر) · «2 عرض الباك» توّا (أصفر) · الباقي بعد (ورقي) */
-export function StepBar({ id, label, steps, stateLabel }: { id: string; label: string; steps: readonly Step[]; stateLabel: Record<StepState, string> }) {
+export function StepBar({ id, label, steps, stateLabel, className = 'mb-4' }: { id: string; label: string; steps: readonly Step[]; stateLabel: Record<StepState, string>; className?: string }) {
   return (
-    <ol id={id} aria-label={label} className="relative -mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1">
+    <ol id={id} aria-label={label} className={`relative -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 ${className}`}>
       {steps.map((s, i) => {
         const cls =
           s.state === 'done'

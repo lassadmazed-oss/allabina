@@ -233,14 +233,17 @@ describe('batch 5: the worksite pages (chantiers)', () => {
   it('the worksite page: state and next actions on top, every list one line with its count', () => {
     const src = page('chantiers/[id]')
     expect(src).not.toContain('<NextBanner')
-    expect(src).toContain('<details id="site-tasks" className="ak-fold" open={mine.length > 0}>')
-    for (const id of ['site-phases', 'site-team', 'site-reports']) expect(src).toContain(`<details id="${id}" className="ak-fold">`)
-    expect(src.indexOf('id="site-stages"')).toBeLessThan(src.indexOf('<div className="ak-folds mt-2 items-start @4xl:grid-cols-2">'))
+    // batch 8: two by two on every screen; an opened one takes the whole row
+    expect(src).toContain('<details id="site-tasks" className="ak-fold open:col-span-2" open={mine.length > 0}>')
+    for (const id of ['site-phases', 'site-team', 'site-reports']) expect(src).toContain(`<details id="${id}" className="ak-fold open:col-span-2">`)
+    // the three doors: three buttons side by side on a phone
+    expect(src).toContain('<div id="site-cards" className="mb-2 grid grid-cols-3 gap-2">')
+    expect(src.indexOf('id="site-stages"')).toBeLessThan(src.indexOf('<div className="ak-folds ak-folds--tight mt-2 grid-flow-dense grid-cols-2 items-start">'))
     // the stage strip lives in today's card: the current phase is said once
     expect(src.indexOf('id="site-stage-of"')).toBeLessThan(src.indexOf('id="site-stages"'))
     expect(src).not.toContain('t.chantier.phaseNow')
     expect(src).toContain("import '@/styles/v4/admin-fit.css'")
-    expect(src).toContain('<details id="site-handover" className="ak-fold" open={!handover && canHandover}>')
+    expect(src).toContain('<details id="site-handover" className="ak-fold open:col-span-2" open={!handover && canHandover}>')
     for (const card of ['<SiteNeedsCard fold ', '<SiteTransportsCard fold ', '<IncomingGoodsCard fold ']) expect(src).toContain(card)
     // the other pages keep the cards as they were
     const day = read('components/SiteDay.tsx')
@@ -261,9 +264,13 @@ describe('batch 6: story, pay and new task', () => {
   it('the story: photos | checks, one-line «add» tiles, the team and (once filled) the info behind one line each', () => {
     const src = page('chantiers/[id]/histoire')
     expect(src).toContain('<div className="grid items-start gap-3 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">')
-    expect(src).toContain(`<details id="story-info" className="ak-fold scroll-mt-4" open={steps.info !== 'done'}>`)
+    // batch 8 (manager 09/12): while the title form is open, the publish card and the photos are one-line rows too
+    expect(src).toContain("const infoOpen = !closed && steps.info !== 'done'")
+    expect(src).toContain('<details id="story-info" className="ak-fold scroll-mt-4 open:col-span-full" open={infoOpen}>')
+    expect(src).toContain('<details id="story-publish" className="ak-fold scroll-mt-4 open:col-span-full">')
+    expect(src).toContain('<details id="story-media" className="ak-fold scroll-mt-4 open:col-span-full" open={!infoOpen}>')
     expect(src).toContain('<Fit min={240} label={t.chantier.pickTitle}>')
-    expect(read('components/StoryTeam.tsx')).toContain('<details id="equipe-histoire" className="ak-fold scroll-mt-24">')
+    expect(read('components/StoryTeam.tsx')).toContain('<details id="equipe-histoire" className="ak-fold scroll-mt-24 open:col-span-full">')
   })
 
   it('the pay page: the crew in its own box; «record» and «add a worker» behind one line each', () => {
