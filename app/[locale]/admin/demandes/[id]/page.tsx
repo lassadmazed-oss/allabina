@@ -8,6 +8,7 @@ import RequestPathCard from '@/components/RequestPathCard'
 import { HousingStatusPill } from '@/components/status'
 import { Banner, Card, Empty, Field, Flash, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
 import { MoreItem, Sheet, SheetButton } from '@/components/admin/kit'
+import KeepFold from '@/components/admin/kit/KeepFold'
 import { FileStages } from '@/components/admin/projects/FileParts'
 import { FileHero, FileStory, FileWho } from '@/components/admin/projects/FileTop'
 import { requestPhoto } from '@/components/admin/projects/files'
@@ -93,14 +94,31 @@ export default async function HousingRequestPage({
   // السرعة (25/11/2026): كلّ ما يلزمو المعرّف برك يتقرا مع بعضو — كانت سبعة رحلات متتابعة.
   // المطلب جاء من «مشروعي»؟ لوحته كما رآها الحريف يوم بعثها، وآخر نسخة من ديفيها تبدا كيف توصل اللوحة.
   const boardRead = getBoardByRequest(id)
-  const [{ data: request }, { data: historyData }, { data: documentData }, staff, levels, { data: projectData }, methods, simulatorConfig, board, boardEstimate, offers] = await Promise.all([
-    sb()
-      .from('housing_requests')
-      .select(
-        '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name, status), housing_simulations(area_m2, floors, result, completion_stage, construction_method), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
-      )
-      .eq('id', id)
-      .maybeSingle(),
+  const requestRead = sb()
+    .from('housing_requests')
+    .select(
+      '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name, status), housing_simulations(area_m2, floors, result, completion_stage, construction_method), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
+    )
+    .eq('id', id)
+    .maybeSingle()
+  // السرعة (09/12/2026، تقرير السرعة #5): اللي يلزمو المطلب نفسو يبدا كي يوصل المطلب، مع باقي القراءات — كان جولتين
+  // بعدهم (الولاية متاع الحاسبة، ثمّ ميتريات المشروع وآخر ديفي). وإعدادات المحاكي (قرابة 8 طلبات) كان المطلب فيه تقدير برك.
+  const canSeeEstimates = has('estimates.read')
+  const simulationRead = requestRead.then(({ data }) => (data?.housing_simulations ?? null) as { result?: { hasiba?: HasibaSnapshot } } | null)
+  const configRead = simulationRead.then((s) => (s ? getSimulatorConfig() : null))
+  const governoratesRead = simulationRead.then((s) => (s?.result?.hasiba?.wilaya ? getGovernorates() : null))
+  // «من المطلب للديفي» (26/11/2026): وين وصل المطلب — ميتريات مشروعه وآخر ديفي (لمن يرى الديفيات)
+  const pathRead = requestRead.then(({ data }) => {
+    const linked = (data?.projects ?? null) as { id: string } | null
+    return linked && canSeeEstimates
+      ? Promise.all([
+          sb().from('metres').select('status').eq('project_id', linked.id),
+          sb().from('estimate_version_overview').select('id, ref, status').eq('project_id', linked.id).neq('status', 'archived').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+        ])
+      : null
+  })
+  const [{ data: request }, { data: historyData }, { data: documentData }, staff, levels, { data: projectData }, methods, simulatorConfig, board, boardEstimate, offers, governorates, pathRes] = await Promise.all([
+    requestRead,
     sb()
       .from('application_history')
       .select('id, kind, from_status, to_status, note, created_at, author:users!application_history_created_by_fkey(full_name)')
@@ -114,7 +132,7 @@ export default async function HousingRequestPage({
       ? sb().from('projects').select('id, ref, name').neq('status', 'archived').order('created_at', { ascending: false }).limit(200)
       : Promise.resolve({ data: [] }),
     getConstructionMethods(false),
-    getSimulatorConfig(),
+    configRead,
     boardRead,
     boardRead.then(async (b) =>
       b?.project.estimate_id
@@ -123,6 +141,8 @@ export default async function HousingRequestPage({
     ),
     // عرض الأشغال (21/11/2026): ما بُعث للحريف من ديفي مشروعه، وجوابه
     getOffersByRequest(id),
+    governoratesRead,
+    pathRead,
   ])
   if (!request) notFound()
 
@@ -134,10 +154,10 @@ export default async function HousingRequestPage({
   const stageName = simulation?.completion_stage ? ((t.sim.stages as Record<string, { name: string }>)[simulation.completion_stage]?.name ?? '') : ''
   const simulationMethod = simulation?.completion_stage ? (methods.find((m) => m.code === simulation.construction_method) ?? null) : null
   // «كيفاش نخلّص؟» عند الفريق (24/11/2026): نسبة التسبقة متاع اليوم
-  const advancePercent = simulation ? simulatorConfig.settings.advance_percent : 0
+  const advancePercent = simulation && simulatorConfig ? simulatorConfig.settings.advance_percent : 0
   // «الحاسبة الذكية» (05/12/2026): الولاية اللي اختارها فيها (موش ولاية المطلب)
   const hasibaSnap = simulation?.result?.hasiba ?? null
-  const hasibaWilaya = hasibaSnap?.wilaya ? wilayaPlace(await getGovernorates(), hasibaSnap.wilaya) : null
+  const hasibaWilaya = hasibaSnap?.wilaya && governorates ? wilayaPlace(governorates, hasibaSnap.wilaya) : null
   const offer = request.housing_offers as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const model = request.house_models as unknown as { id: string; ref: string; title_ar: string; title_fr: string } | null
   const history = (historyData ?? []) as unknown as History[]
@@ -152,16 +172,7 @@ export default async function HousingRequestPage({
   const steps = nextStatuses(status).filter((s) => !isDecision(s))
   const statusName = (s: string | null) => (s ? ((t.requests.status as Record<string, string>)[s] ?? s) : '')
 
-  // «من المطلب للديفي» (26/11/2026): وين وصل المطلب — ميتريات مشروعه وآخر ديفي (لمن يرى الديفيات)
-  const canSeeEstimates = has('estimates.read')
-  const pathRead =
-    project && canSeeEstimates
-      ? Promise.all([
-          sb().from('metres').select('status').eq('project_id', project.id),
-          sb().from('estimate_version_overview').select('id, ref, status').eq('project_id', project.id).neq('status', 'archived').order('created_at', { ascending: false }).limit(1).maybeSingle(),
-        ])
-      : null
-  const [metreRes, estimateRes] = pathRead ? await pathRead : [null, null]
+  const [metreRes, estimateRes] = pathRes ?? [null, null]
   const metreRows = (metreRes?.data ?? []) as { status: string }[]
   const path: RequestPath = {
     project,
@@ -206,6 +217,7 @@ export default async function HousingRequestPage({
         }
       />
       <Flash ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
       {/* السلّة (29/11/2026): «في السلّة» و«رجّع» (V4: «احذف المطلب…» is in «…») */}
       {deletedAt ? <TrashBar kind="request" id={request.id} deletedAt={deletedAt} canDelete={has('citizens.delete')} locale={locale} t={t} /> : null}
 
