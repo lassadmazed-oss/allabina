@@ -9,6 +9,7 @@ import { IncomingGoodsCard } from '@/components/SiteReception'
 import { ProjectStatusPill } from '@/components/status'
 import { Empty, Field, Pill, btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
 import { Notice, PageHead } from '@/components/admin/kit'
+import KeepFold from '@/components/admin/kit/KeepFold'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -49,11 +50,18 @@ export default async function SitePage({
   const t = getDict(locale)
   const session = await requireStaff(locale, 'sites.work')
   if (!isUuid(id)) notFound()
+  // السرعة (09/12/2026، تقرير السرعة #6): القراءات اللي ما تستنّاش الصلاحية تبدا مع فحصها — كانت تستنّاه. ما يتستعمل
+  // منها حتّى شيء، ولا يترسم، قبل ما يعدّي الفحص (المدير): تتستنّى في Promise.all تحت، بعد `if (!access)`.
+  // اللي ما يعدّيش يتلغى بلا ما يتقرا (`.catch` يخلّي خطأ قراءة متروكة ما يطيّحش الخادم)
+  const projectRead = getSiteProject(id)
+  const reportsRead = getReports(id, 30)
+  const early = Promise.all([projectRead, getPhases(), getPhaseRows(id), getMembers(id), getTasks(id), reportsRead, lastApprovedReport(id), getHandover(id)])
+  early.catch(() => undefined)
   const [access, mission] = await Promise.all([getSiteAccess(session, id), getStoryMission(session.userId, id)])
   if (!access) {
     // قصّة النجاح مهمّة وحدها (25/11/2026): من كُلّف بها وليس في فريق الأشغال لا يرى من الحضيرة غير مهمّته
     if (!mission) notFound()
-    const assigned = await getSiteProject(id)
+    const assigned = await projectRead
     if (!assigned) notFound()
     return <StoryMissionLanding project={{ name: assigned.name, ref: assigned.ref }} shift={mission} site={`/${locale}/admin/chantiers/${id}`} t={t} />
   }
@@ -74,17 +82,11 @@ export default async function SitePage({
   // «سجّل الاستلام» لمن أُعطي ذلك وحده.
   const showGoods = seesGoods(access)
   // السرعة (25/11/2026): كلّ ما في الصفحة يتقرا مع بعضو بعد ما عرفنا شنوّا يحقّلو — كانت ثمانية رحلات متتابعة.
-  // مصاريف التقارير وحدها تستنّى التقارير (تبدا كيف يوصلو، مع الباقي).
-  const reportsRead = getReports(id, 30)
+  // مصاريف التقارير وحدها تستنّى التقارير (تبدا كيف يوصلو، مع الباقي). اللي ما يستنّاش الصلاحية بدا فوق (early).
   // العهدة في أوّل الصفحة (30/11/2026): لمن يسيّر الحضيرة؛ «اطلب عهدة» لمن هو في فريقها
   const holdsFloat = access.costs && access.member
-  const [project, phases, phaseRows, members, tasks, reports, costs, needs, floats, transports, orders, arrivals, units, myRequests, approved, handover] = await Promise.all([
-    getSiteProject(id),
-    getPhases(),
-    getPhaseRows(id),
-    getMembers(id),
-    getTasks(id),
-    reportsRead,
+  const [[project, phases, phaseRows, members, tasks, reports, approved, handover], costs, needs, floats, transports, orders, arrivals, units, myRequests] = await Promise.all([
+    early,
     access.costs ? reportsRead.then((list) => getCosts(list.map((r) => r.id))) : Promise.resolve([]),
     seesNeeds ? getSiteNeeds(id) : Promise.resolve([]),
     access.costs ? getFloats(id) : Promise.resolve(new Map()),
@@ -93,9 +95,7 @@ export default async function SitePage({
     showGoods ? getSiteArrivals(id) : Promise.resolve([]),
     showGoods ? getAllUnits() : Promise.resolve([]),
     holdsFloat ? getAdvanceRequests(id, session.userId, 5) : Promise.resolve([]),
-    // «استوديو التصميم» (A4): آخر تقرير مصادق (تقرير الجمعة) ومحضر التسليم
-    lastApprovedReport(id),
-    getHandover(id),
+    // «استوديو التصميم» (A4): آخر تقرير مصادق (تقرير الجمعة) ومحضر التسليم — في early، فوق
   ])
   if (!project) notFound()
   const myFloat = floats.get(session.userId) ?? null
@@ -162,6 +162,7 @@ export default async function SitePage({
         }
       />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       {showFloat && (
         <MyFloatCard

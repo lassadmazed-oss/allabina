@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { TaskStatusPill } from '@/components/site'
 import { Card, Field, Pill, btnDanger, btnGhost, btnPrimary } from '@/components/ui'
 import { Notice, PageHead } from '@/components/admin/kit'
+import KeepFold from '@/components/admin/kit/KeepFold'
 import { assignSiteTaskAction, deleteSiteTaskAction, setSiteTaskStatusAction } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
 import { formatDate } from '@/lib/format'
@@ -33,10 +34,16 @@ export default async function SiteTaskPage({
   const t = getDict(locale)
   const session = await requireStaff(locale, 'sites.work')
   if (!isUuid(id) || !isUuid(taskId)) notFound()
+  // السرعة (09/12/2026، تقرير السرعة #6): الحضيرة والمهمّة والمراحل تبدا مع فحص الصلاحية — كانت تستنّاه. ما يتستعمل
+  // منها شيء قبل ما يعدّي الفحص (تتستنّى تحت، بعد `if (!access)`)؛ `.catch`: قراءة متروكة ما تطيّحش الخادم
+  const early = Promise.all([getSiteProject(id), getTask(id, taskId), getPhases(), getMembers(id)])
+  early.catch(() => undefined)
   const access = await getSiteAccess(session, id)
   if (!access) notFound()
 
-  const [project, task, phases, members] = await Promise.all([getSiteProject(id), getTask(id, taskId), getPhases(), access.tasks ? getMembers(id) : Promise.resolve([])])
+  const [project, task, phases, team] = await early
+  // الفريق لمن يوزّع المهامّ وحدو، كيما قبل
+  const members = access.tasks ? team : []
   if (!project) notFound()
   // مهمّة تنحّات (إشعار قديم يحلّها بالضبط): صفحة الحضيرة، والسبب فوق — موش «ما لقيناهاش»
   if (!task) redirect(withFlash(`/${locale}/admin/chantiers/${id}`, 'err', 'task_gone'))
@@ -58,6 +65,7 @@ export default async function SiteTaskPage({
     <>
       <PageHead title={title} sub={`${project.ref} · ${project.name}`} />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      <KeepFold />
 
       <Card>
         <div id="task-head" className="flex flex-wrap items-center gap-2">

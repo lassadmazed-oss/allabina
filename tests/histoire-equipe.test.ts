@@ -94,8 +94,15 @@ describe('القصّة وحدها تُفتح: ما عداها وراء باب ا
     const gate = page.slice(page.indexOf('if (!access) {'), page.indexOf('const canStory'))
     expect(gate).toContain('if (!mission) notFound()')
     expect(gate).toContain('return <StoryMissionLanding ')
-    // لا شيء من الحضيرة يُحمَّل قبل هذا الباب
-    expect(page.indexOf('getMembers(id)')).toBeGreaterThan(page.indexOf('const canStory'))
+    // لا شيء من الحضيرة يُستعمل قبل هذا الباب: القراءات تبدا مع الصلاحية (سرعة، 09/12)، ونتائجها ما تُنتظرش كان بعدو
+    expect(gate).not.toMatch(/early|members|reportsRead/)
+    // getMembers يتنادى مرّة، داخل early وحدو؛ وearly ما يتستنّى كان تحت الباب، ومنّو برك يجي `members`
+    expect(page.match(/getMembers\(/g)).toHaveLength(1)
+    expect(page).toContain('const early = Promise.all([projectRead, getPhases(), getPhaseRows(id), getMembers(id), ')
+    expect(page.match(/await early|early\.then|= early\b/g)).toBeNull()
+    expect(page.indexOf('const [[project, phases, phaseRows, members, ')).toBeGreaterThan(page.indexOf('const canStory'))
+    expect(page.indexOf('await Promise.all([\n    early,')).toBeGreaterThan(page.indexOf('const canStory'))
+    expect(page.indexOf('members')).toBeGreaterThan(page.indexOf('const canStory'))
     const landing = read('components/StoryTeam.tsx')
     const only = landing.slice(landing.indexOf('export function StoryMissionLanding'))
     for (const link of ['/histoire`', '/histoire/photos`', '/histoire/video`']) expect(only, link).toContain(link)

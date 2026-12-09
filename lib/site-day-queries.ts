@@ -321,20 +321,22 @@ export async function getAdvanceRequest(projectId: string, id: string): Promise<
 
 /** عهدة كلّ شخص على هذه الحضيرة: ما سُلّم له وما صرفه في تقاريره */
 export async function getFloats(projectId: string): Promise<Map<string, FloatState>> {
-  const [advances, { data: reportData }, { data: payData }, { data: returnData }] = await Promise.all([
+  // السرعة (09/12/2026، تقرير السرعة #6): سطور المصاريف مع حالة تقريرها في نفس الطلب (site_reports!inner، كيما
+  // getWorkerLedgers) — كانت التقارير أوّلاً، ثمّ سطورها بـ`in report_id` (جولة زايدة، وقائمة معرّفات حتّى 1000)
+  const [advances, { data: costData }, { data: payData }, { data: returnData }] = await Promise.all([
     getAdvances(projectId),
-    sb().from('site_reports').select('id, status').eq('project_id', projectId).limit(1000),
+    sb().from('site_report_costs').select('report_id, quantity, unit_amount, created_by, worker_id, site_reports!inner(status)').eq('site_reports.project_id', projectId).is('worker_id', null).limit(5000),
     // خلاص الخدّامة وتسبقاتهم (30/11/2026): يخرجو من عهدة اللي خلّص، نهار يتخلّصو — خلاص المكتب لا
     sb().from('site_worker_payments').select('amount, paid_by').eq('project_id', projectId).eq('source', 'float').is('cancelled_at', null).limit(5000),
     // الفلوس اللي رجّعها من عهدتو (كشف الحساب، 30/11/2026): تنقص من «تسلّم»
     sb().from('site_float_returns').select('amount, user_id').eq('project_id', projectId).is('cancelled_at', null).limit(2000),
   ])
-  const statusOf = new Map(((reportData ?? []) as { id: string; status: string }[]).map((r) => [r.id, r.status]))
-  const ids = [...statusOf.keys()]
-  const { data: costData } = ids.length > 0 ? await sb().from('site_report_costs').select('report_id, quantity, unit_amount, created_by, worker_id').in('report_id', ids).limit(5000) : { data: [] }
+  type CostRow = { report_id: string; quantity: number; unit_amount: number; created_by: string | null; worker_id: string | null; site_reports: { status: string } | null }
+  const costRows = (costData ?? []) as unknown as CostRow[]
+  const statusOf = new Map(costRows.map((c) => [c.report_id, c.site_reports?.status ?? '']))
   // سطر حضور خدّام (worker_id) يحسب قدّاش يستحقّ، موش فلوس خرجت: العهدة تنقص كي يتخلّص (السبت) ولّا ياخذ تسبقة.
   // السطور القدم بلا خدّام تقعد كيما كانت: تخلّصت نهارها.
-  const costs = ((costData ?? []) as { report_id: string; quantity: number; unit_amount: number; created_by: string | null; worker_id: string | null }[]).filter((c) => !c.worker_id)
+  const costs = costRows.filter((c) => !c.worker_id)
   const pays = ((payData ?? []) as { amount: number | string; paid_by: string }[]).map((p) => ({ amount: Number(p.amount), paid_by: p.paid_by }))
   const returns = ((returnData ?? []) as { amount: number | string; user_id: string }[]).map((r) => ({ amount: Number(r.amount), user_id: r.user_id }))
 
