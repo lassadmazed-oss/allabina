@@ -15,7 +15,8 @@ export default function FinishesButton({ locale, t, requestId, set, className, i
   const base = `/${locale}/citoyen`
   if (set) {
     return (
-      <Link href={set.status === 'sent' ? `${base}/projet?demande=${requestId}` : `${base}/projet`} className={className} id={id}>
+      // a cart: «اختياراتي» with the catalogue open over it — on his cart when it holds pieces (owner 09/12/2026, point 4)
+      <Link href={set.status === 'sent' ? `${base}/projet?demande=${requestId}` : `${base}/projet?catalogue=${set.pieces > 0 ? 'panier' : '1'}`} className={className} id={id}>
         {label}
       </Link>
     )

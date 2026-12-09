@@ -420,6 +420,19 @@ export const v4espacesAr = {
       empty: 'اختار قطعة وحدة على الأقلّ من الكاتالوج.',
       none: 'ما عندك حتّى مشروع ياخو تشطيبات.',
       title: 'اختياراتي',
+      // the catalogue inside the space, a sheet over «اختياراتي» (owner 09/12/2026, point 4): components/espaces/client/ShopSheet.tsx
+      shop: {
+        cart: 'سلّتي ({n})',
+        confirm: 'أكّد',
+        confirmNote: 'كلّ تبديل يتسجّل وحدو. «أكّد» يسكّر ويرجّعك لاختياراتك.',
+        emptyCart: 'سلّتك فارغة. اختار صنف من الفوق وزيد القطع اللي تعجبك.',
+        emptyCategory: 'حتّى قطعة في هذا الصنف توّا.',
+        less: 'نقّص',
+        more: 'زيد',
+        added: 'زِدناها لسلّتك',
+        removed: 'نحّيناها من سلّتك',
+        seeCart: 'شوف السلّة',
+      },
     },
     /** «مشروعي»: one card per project, its steps, and the popup (components/espaces/client/ProjectsHome.tsx) */
     home: {
@@ -955,6 +968,18 @@ export const v4espacesFr: typeof v4espacesAr = {
       empty: 'Choisissez au moins une pièce dans le catalogue.',
       none: 'Aucun de vos projets ne prend de finitions.',
       title: 'Mes choix',
+      shop: {
+        cart: 'Mon panier ({n})',
+        confirm: 'Valider',
+        confirmNote: 'Chaque changement est enregistré aussitôt. « Valider » ferme et vous ramène à vos choix.',
+        emptyCart: 'Votre panier est vide. Choisissez une catégorie en haut et ajoutez les pièces qui vous plaisent.',
+        emptyCategory: 'Aucune pièce dans cette catégorie pour l’instant.',
+        less: 'Moins',
+        more: 'Plus',
+        added: 'Ajouté à votre panier',
+        removed: 'Retiré de votre panier',
+        seeCart: 'Voir le panier',
+      },
     },
     home: {
       title: 'Mon projet',

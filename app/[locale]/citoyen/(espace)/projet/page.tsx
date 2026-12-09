@@ -1,13 +1,16 @@
 import Link from 'next/link'
-import { BoardHow, BoardSummary, BoardTiles } from '@/components/client/ChoicesBoard'
+import { BoardHow, BoardSummary, BoardTiles, categoryIcon } from '@/components/client/ChoicesBoard'
 import ProjectPicker, { ProjectLine, placeOf } from '@/components/client/ProjectPicker'
 import { Ai } from '@/components/espaces/Ai'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
+import { SHOP_ID, ShopBody, ShopOpen, type ShopTexts } from '@/components/espaces/client/ShopSheet'
 import SubmitOnce from '@/components/SubmitOnce'
 import { Flash } from '@/components/ui'
 import { chooseArchitectAction, pickProjectAction, saveBoardAction, sendBoardAction } from '@/lib/actions/board'
 import { requireCitizen } from '@/lib/auth'
 import { getMyBoard, getMySentBoardFor, myRequestChoices } from '@/lib/board-queries'
+import { getCatalogue } from '@/lib/choice-queries'
+import { articleIn } from '@/lib/french-text'
 import { HOUSING_TYPES } from '@/lib/citizens'
 import { getFinishRequests, type FinishRequest } from '@/lib/client-space'
 import { journeyStates } from '@/components/espaces/client/ProjectsHome'
@@ -51,7 +54,7 @@ export default async function MyProjectPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; modele?: string; nature?: string; demande?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; modele?: string; nature?: string; demande?: string; catalogue?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -94,6 +97,8 @@ export default async function MyProjectPage({
           ? 'pick'
           : 'board'
   const project = mode === 'sent' ? asked : mode === 'cart' ? tied : null
+  // picking stays in the space (owner 09/12/2026, point 4): a request's cart has the catalogue as a sheet over it
+  const catalogue = mode === 'cart' && board?.project.status === 'draft' ? await getCatalogue() : []
   const placeLine = (r: FinishRequest) => <ProjectLine r={r} place={placeOf(r, governorates, locale)} t={t} />
 
   const draft = board?.project.status === 'draft'
@@ -207,6 +212,51 @@ export default async function MyProjectPage({
     </form>
   )
 
+  const err = t.err as Record<string, string>
+  const shopTexts: ShopTexts = {
+    // the space's word is «سلّتي» (the catalogue's own page says «مشروعي»)
+    add: c.addToProject,
+    inProject: c.inProject,
+    pendingPick: t.basket.pendingPick,
+    added: fin.shop.added,
+    removed: fin.shop.removed,
+    seeCart: fin.shop.seeCart,
+    generic: err.generic,
+    errors: Object.fromEntries(['choice_client_only', 'not_found', 'article_gone', 'basket_full', 'project_missing'].map((code) => [code, err[code] ?? err.generic])),
+    cart: fin.shop.cart,
+    total: fin.total,
+    confirm: fin.shop.confirm,
+    confirmNote: fin.shop.confirmNote,
+    emptyCart: fin.shop.emptyCart,
+    emptyCategory: fin.shop.emptyCategory,
+    less: fin.shop.less,
+    more: fin.shop.more,
+    quantity: c.quantity,
+    remove: c.remove,
+    by: c.by,
+    units: c.unit,
+  }
+  /** the catalogue over the cart: its categories as tabs, the published pieces, his lines with the server's amounts */
+  const shopSheet = (view: NonNullable<typeof board>, r: FinishRequest) => (
+    <Sheet id={SHOP_ID} title={fin.pickMine} kicker={r.ref} closeLabel={t.v4espaces.frame.close} wide tall keepOnMove param={sp.catalogue ? 'catalogue' : undefined}>
+      <ShopBody
+        locale={locale}
+        back={`/${locale}/citoyen/projet`}
+        categories={view.categories
+          .filter((cat) => cat.is_active || view.lines.some((l) => l.category_code === cat.code))
+          .map((cat) => ({ code: cat.code, name: nameOf(locale, cat), icon: categoryIcon(cat.code) }))}
+        articles={catalogue.map((raw) => {
+          const a = articleIn(locale, raw)
+          return { id: a.article_id, ref: a.ref, category: a.category_code, name: a.name, company: a.company_name, cover: a.cover, price: a.price, mode: a.quantity_mode }
+        })}
+        lines={view.lines.map((l) => ({ id: l.article_id, name: l.name, category: l.category_code, cover: l.cover, quantity: l.quantity, mode: l.quantity_mode, amount: l.amount, available: l.available }))}
+        total={view.totals.choices}
+        start={sp.catalogue === 'panier' ? 'cart' : null}
+        texts={shopTexts}
+      />
+    </Sheet>
+  )
+
   /** the cart of one project, or the set sent with it (read-only) */
   const projectView = (view: NonNullable<typeof board>, r: FinishRequest, editable: boolean) => {
     const has = view.lines.some((l) => l.available)
@@ -264,7 +314,8 @@ export default async function MyProjectPage({
             <p className="cx-ch-hint">{t.err.details_required}</p>
           )}
         </BoardSummary>
-        <BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} />
+        <BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} shop={editable} />
+        {editable && shopSheet(view, r)}
         <div className="cx-rq-side cx-ch-side">
           <details id="board-share" className="cx-fold">
             <summary>
@@ -298,9 +349,15 @@ export default async function MyProjectPage({
       {/* on a phone with a board, «اختر» in each tile already opens the catalogue */}
       <header className={`cx-head cx-head--row cx-rq-head cx-ch-head${mode === 'cart' || (mode === 'board' && board && draft) ? ' is-board' : ''}`}>
         <h1>{x.pages.choices}</h1>
-        <Link href={`/${locale}/choix`} className="es-btn es-btn-sm es-btn-yellow cx-new">
-          {c.title}
-        </Link>
+        {mode === 'cart' && draft ? (
+          <ShopOpen className="es-btn es-btn-sm es-btn-yellow cx-new" id="cx-shop-open">
+            {fin.pickMine}
+          </ShopOpen>
+        ) : (
+          <Link href={`/${locale}/choix`} className="es-btn es-btn-sm es-btn-yellow cx-new">
+            {c.title}
+          </Link>
+        )}
       </header>
       <Flash ok={sp.ok} err={sp.err} t={t} />
       {(mode === 'board' || mode === 'cart') && board && draft && !board.project.details_confirmed && (

@@ -158,6 +158,22 @@ export async function chooseArticleAction(form: FormData): Promise<void> {
   redirect(withFlash(back, 'ok', 'choice_saved'))
 }
 
+/**
+ * The quantity in the in-space catalogue (owner 09/12/2026, point 4: «a simple cart: add, qty, remove, total, أكّد»,
+ * components/espaces/client/ShopSheet.tsx): the same pick as the board's form (lib/pick.ts: price and unit from the
+ * published catalogue, the quantity cleaned there), answered without a page change so the sheet stays open.
+ */
+export async function setPickQuantityAction(input: { locale: string; articleId: string; quantity: string }): Promise<{ ok: true } | { ok: false; err: string }> {
+  const locale = toLocale(input.locale)
+  const session = await requireCitizen(locale)
+  const articleId = String(input.articleId ?? '')
+  if (!isUuid(articleId)) return { ok: false, err: 'not_found' }
+  const err = await pickForCitizen(session.citizenId, articleId, String(input.quantity ?? ''))
+  if (err) return { ok: false, err: err === 'no_draft' ? 'generic' : err }
+  revalidatePath(`/${locale}/citoyen/projet`)
+  return { ok: true }
+}
+
 export async function removeChoiceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
@@ -220,7 +236,7 @@ export async function pickProjectAction(form: FormData): Promise<void> {
   const { data: sent } = await sb().from('client_projects').select('id').eq('citizen_id', session.citizenId).eq('request_id', requestId).eq('status', 'sent').limit(1).maybeSingle()
   if (sent) redirect(here)
   const draft = await getMyDraft(session.citizenId)
-  if (draft?.request_id === requestId) redirect(page)
+  if (draft?.request_id === requestId) redirect(`${page}?catalogue=1`)
   if (draft && str(form, 'confirm') !== '1') {
     const { count } = await sb().from('client_project_choices').select('article_id', { count: 'exact', head: true }).eq('project_id', draft.id)
     if ((count ?? 0) > 0) redirect(here)
@@ -245,7 +261,8 @@ export async function pickProjectAction(form: FormData): Promise<void> {
     }
   }
   revalidatePath(page)
-  redirect(page)
+  // «اختار حاجاتك»: his cart, with the catalogue open over it (owner 09/12/2026, point 4: picking stays in the space)
+  redirect(`${page}?catalogue=1`)
 }
 
 /** الحريف يطلب لقاء مع المعماري المختار مباشرة من ملفّ مطلبه */

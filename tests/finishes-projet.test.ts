@@ -126,7 +126,7 @@ describe('«اختياراتي» is the cart of one project', () => {
 
   it('«حدّث»: in the cart each piece’s quantity is updated on HIS draft, by the session', () => {
     expect(PAGE).toContain('projectView(board, project, true)')
-    expect(PAGE).toContain('<BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} />')
+    expect(PAGE).toContain('<BoardTiles lines={view.lines} categories={view.categories} locale={locale} t={t} editable={editable} shop={editable} />')
     const qty = BOARD.slice(BOARD.indexOf('<form action={chooseArticleAction} className="cx-ch-qty">'), BOARD.indexOf('<form action={removeChoiceAction}>'))
     expect(qty).toContain('name="quantity"')
     expect(qty).toContain('{c.update}')

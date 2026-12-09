@@ -30,6 +30,6 @@ describe('one button, its words from the request’s finishes', () => {
   it('«اختار حاجاتك» ties his cart to this request (pickProjectAction); the others open it, or the set he sent', () => {
     const button = read('components/espaces/client/FinishesButton.tsx')
     expect(button).toContain('<form action={pickProjectAction} className="cx-rq-pick">')
-    expect(button).toContain("set.status === 'sent' ? `${base}/projet?demande=${requestId}` : `${base}/projet`")
+    expect(button).toContain("set.status === 'sent' ? `${base}/projet?demande=${requestId}` : `${base}/projet?catalogue=${set.pieces > 0 ? 'panier' : '1'}`")
   })
 })

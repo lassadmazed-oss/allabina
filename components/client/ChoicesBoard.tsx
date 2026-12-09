@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import AmountWords from '@/components/AmountWords'
 import { Ai, type AiName } from '@/components/espaces/Ai'
+import { ShopOpen } from '@/components/espaces/client/ShopSheet'
 import { chooseArticleAction, removeChoiceAction } from '@/lib/actions/board'
 import type { BoardLine, BoardTotals } from '@/lib/board'
 import { articleSlug, type ChoiceCategory } from '@/lib/choices'
@@ -31,6 +32,9 @@ const ICONS: Record<string, AiName> = {
   mobilier: 'sofa',
   jardin: 'tree',
 }
+
+/** a category's 3D icon (the in-space catalogue's tabs too) */
+export const categoryIcon = (code: string): AiName => ICONS[code] ?? 'palette'
 
 type Common = { lines: BoardLine[]; categories: ChoiceCategory[]; locale: Locale; t: Dict }
 
@@ -100,7 +104,11 @@ export function BoardSummary({ lines, categories, totals, taxMode, locale, t, am
 }
 
 /** the chosen categories as small tiles (what, by whom, the amount, the quantity); the others as one row of chips */
-export function BoardTiles({ lines, categories, locale, t, editable }: Common & { editable: boolean }) {
+export function BoardTiles({ lines, categories, locale, t, editable, shop = false }: Common & {
+  editable: boolean
+  /** the catalogue is the sheet over the page (owner 09/12/2026, point 4: a request's cart): «بدّل» and the chips open it, no /choix */
+  shop?: boolean
+}) {
   const c = t.choices
   const shown = shownOf(categories, lines)
   const set = shown.filter((cat) => lines.some((l) => l.category_code === cat.code))
@@ -197,11 +205,16 @@ export function BoardTiles({ lines, categories, locale, t, editable }: Common & 
                 <li key={cat.code} className="cx-ch-cat" id={`board-cat-${cat.code}`}>
                   <div className="cx-ch-cat-top">
                     <b>{nameOf(locale, cat)}</b>
-                    {editable && (
-                      <Link href={`/${locale}/choix?categorie=${cat.code}`} className="cx-ch-go">
-                        {c.change}
-                      </Link>
-                    )}
+                    {editable &&
+                      (shop ? (
+                        <ShopOpen category={cat.code} className="cx-ch-go">
+                          {c.change}
+                        </ShopOpen>
+                      ) : (
+                        <Link href={`/${locale}/choix?categorie=${cat.code}`} className="cx-ch-go">
+                          {c.change}
+                        </Link>
+                      ))}
                   </div>
                   <p className="cx-ch-cat-sum">
                     {fill(t.v4espaces.cx.fin.line, { n: formatNumber(own.length), total: formatMoney(sum, locale) })}
@@ -218,7 +231,14 @@ export function BoardTiles({ lines, categories, locale, t, editable }: Common & 
             <small>{c.noChoice}</small>
             <ul>
               {empty.map((cat) =>
-                editable ? (
+                editable && shop ? (
+                  <li key={cat.code}>
+                    <ShopOpen category={cat.code} className="cx-ch-pick">
+                      <Ai name={categoryIcon(cat.code)} size={22} />
+                      {nameOf(locale, cat)}
+                    </ShopOpen>
+                  </li>
+                ) : editable ? (
                   <li key={cat.code}>
                     <Link href={`/${locale}/choix?categorie=${cat.code}`} className="cx-ch-pick">
                       <Ai name={ICONS[cat.code] ?? 'palette'} size={22} />

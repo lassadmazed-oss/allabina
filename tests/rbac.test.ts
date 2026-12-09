@@ -443,6 +443,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveBoardAction: 'requireCitizen(locale)',
       chooseArticleAction: 'requireCitizen(locale)',
       removeChoiceAction: 'requireCitizen(locale)',
+      setPickQuantityAction: 'requireCitizen(locale)',
       chooseArchitectAction: 'requireCitizen(locale)',
       sendBoardAction: 'requireCitizen(locale)',
       // التشطيبات لكلّ مشروع (08/12/2026): سلّته تولّي سلّة مطلب من مطالبه

@@ -34,6 +34,8 @@ export type PickTexts = {
 type Say = { tone: 'ok' | 'err'; text: string; cart: boolean }
 const SAY = 'alb:pick'
 const say = (detail: Say) => window.dispatchEvent(new CustomEvent<Say>(SAY, { detail }))
+/** the same small note from another control (the in-space catalogue's quantity, components/espaces/client/ShopSheet.tsx) */
+export const pickNote = (tone: 'ok' | 'err', text: string) => say({ tone, text, cart: false })
 
 type SheetApi = { open: (view: { url: string }) => void } | null | undefined
 

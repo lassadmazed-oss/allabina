@@ -26,12 +26,12 @@ function openDialog(id: string) {
   if (d && !d.open) d.showModal()
 }
 
-function useCloseOnMove(ref: React.RefObject<HTMLDialogElement | null>) {
+function useCloseOnMove(ref: React.RefObject<HTMLDialogElement | null>, on = true) {
   const pathname = usePathname()
   const search = useSearchParams().toString()
   useEffect(() => {
-    ref.current?.close()
-  }, [pathname, search, ref])
+    if (on) ref.current?.close()
+  }, [pathname, search, ref, on])
 }
 
 /** A button that opens a sheet of this page */
@@ -80,6 +80,7 @@ export function Sheet({
   wide = false,
   tall = false,
   param,
+  keepOnMove = false,
   children,
 }: {
   id: string
@@ -90,11 +91,16 @@ export function Sheet({
   tall?: boolean
   /** opened by the address: open on arrival, and closing removes `?<param>=` */
   param?: string
+  /**
+   * stays open when the address changes: a sheet with no link in it whose saves redraw the page (the in-space
+   * catalogue, owner 09/12/2026 point 4: after a server redirect, the page's own refresh rewrites the address)
+   */
+  keepOnMove?: boolean
   children: React.ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const router = useRouter()
-  useCloseOnMove(ref)
+  useCloseOnMove(ref, !keepOnMove)
   // after useCloseOnMove: on arrival the address opens it
   useEffect(() => {
     if (param) openDialog(id)
