@@ -28,6 +28,8 @@ export default function QuickWorkerMove({
     const kindEl = document.getElementById('rec-kind') as HTMLSelectElement | null
     const amountEl = document.getElementById('rec-amount') as HTMLInputElement | null
     const section = document.getElementById('record')
+    // the pay page folds the form behind one line (admin compact, 09/12): open it first
+    if (section instanceof HTMLDetailsElement) section.open = true
     if (workerEl) {
       workerEl.value = workerId
       workerEl.dispatchEvent(new Event('change', { bubbles: true }))

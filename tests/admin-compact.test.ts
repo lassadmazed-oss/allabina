@@ -256,3 +256,28 @@ describe('batch 5: the worksite pages (chantiers)', () => {
     expect(page('chantiers/[id]/dossier')).toContain('<div id="dossier-phases" className="mt-3 grid gap-2 @4xl:grid-cols-2">')
   })
 })
+
+describe('batch 6: story, pay and new task', () => {
+  it('the story: photos | checks, one-line «add» tiles, the team and (once filled) the info behind one line each', () => {
+    const src = page('chantiers/[id]/histoire')
+    expect(src).toContain('<div className="grid items-start gap-3 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">')
+    expect(src).toContain(`<details id="story-info" className="ak-fold scroll-mt-4" open={steps.info !== 'done'}>`)
+    expect(src).toContain('<Fit min={240} label={t.chantier.pickTitle}>')
+    expect(read('components/StoryTeam.tsx')).toContain('<details id="equipe-histoire" className="ak-fold scroll-mt-24">')
+  })
+
+  it('the pay page: the crew in its own box; «record» and «add a worker» behind one line each', () => {
+    const src = page('chantiers/[id]/khlas')
+    expect(src).toContain('<Fit min={240} label={p.forqaTitle}>')
+    expect(src).toContain('<details id="record" className="ak-fold scroll-mt-4">')
+    expect(src).toContain('<details id="worker-add" className="ak-fold" open={rows.length === 0}>')
+    // the quick «advance / pay the rest» buttons open the folded form before filling it
+    expect(read('components/QuickWorkerMove.tsx')).toContain('if (section instanceof HTMLDetailsElement) section.open = true')
+  })
+
+  it('a new task: each form in fewer rows on a wide screen', () => {
+    const src = page('chantiers/[id]/taches/nouvelle')
+    expect(src).toContain('@4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]')
+    expect(src).toContain('<div className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-3">')
+  })
+})

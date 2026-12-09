@@ -60,7 +60,7 @@ export default async function NewSiteTaskPage({
       <Notice ok={sp.ok} err={sp.err} t={t} />
 
       <Card title={c.loadTitle} hint={c.loadHint}>
-        <form action={loadPhaseTasksAction} className="grid gap-3 sm:grid-cols-2 sm:items-end">
+        <form action={loadPhaseTasksAction} className="grid gap-3 sm:grid-cols-2 sm:items-end @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           {hidden}
           <Field label={c.phase}>
             <select id="load-phase" name="phase_code" defaultValue={phase?.code ?? ''} required className="ui-input">
@@ -76,19 +76,24 @@ export default async function NewSiteTaskPage({
               {memberOptions}
             </select>
           </Field>
-          <button type="submit" className={`${btnGold} min-h-11 sm:col-span-2 sm:justify-self-start`}>
+          <button type="submit" className={`${btnGold} min-h-11 sm:col-span-2 sm:justify-self-start @4xl:col-span-1`}>
             {c.load}
           </button>
         </form>
       </Card>
 
-      <Card title={c.newTask} className="mt-4">
+      <Card title={c.newTask} className="mt-3">
         <form action={saveSiteTaskAction} className="grid gap-3">
           {hidden}
-          <Field label={c.taskTitle}>
-            <input id="task-title" name="title" required minLength={2} maxLength={160} className="ui-input" />
-          </Field>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @4xl:grid-cols-2">
+            <Field label={c.taskTitle}>
+              <input id="task-title" name="title" required minLength={2} maxLength={160} className="ui-input" />
+            </Field>
+            <Field label={c.taskDetails} optional={t.common.optional}>
+              <input id="task-details" name="details" maxLength={600} className="ui-input" />
+            </Field>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-3">
             <Field label={c.phase}>
               <select id="task-phase" name="phase_code" defaultValue={phase?.code ?? ''} className="ui-input">
                 <option value="">{c.anyPhase}</option>
@@ -102,15 +107,12 @@ export default async function NewSiteTaskPage({
             <Field label={c.due} optional={t.common.optional}>
               <input id="task-due" name="due_date" type="date" dir="ltr" className="ui-input" />
             </Field>
+            <Field label={c.assignee} optional={t.common.optional}>
+              <select id="task-assignee" name="assigned_to" defaultValue="" className="ui-input">
+                {memberOptions}
+              </select>
+            </Field>
           </div>
-          <Field label={c.assignee} optional={t.common.optional}>
-            <select id="task-assignee" name="assigned_to" defaultValue="" className="ui-input">
-              {memberOptions}
-            </select>
-          </Field>
-          <Field label={c.taskDetails} optional={t.common.optional}>
-            <input id="task-details" name="details" maxLength={600} className="ui-input" />
-          </Field>
           <button type="submit" className={`${btnPrimary} min-h-11 sm:justify-self-start`}>
             {c.addTask}
           </button>

@@ -40,8 +40,13 @@ export function StoryTeamCard({
     </>
   )
   return (
-    <div id="equipe-histoire" className="mb-5 scroll-mt-24">
-      <Card title={s.title} hint={s.hint}>
+    // admin compact (09/12): one line with its count; the page puts it among its folds
+    <details id="equipe-histoire" className="ak-fold scroll-mt-24">
+      <summary>
+        {s.title} (<span className="num">{members.length}</span>)
+      </summary>
+      <div>
+        <p className="mb-2 text-xs leading-5 text-muted">{s.hint}</p>
         {members.length === 0 ? (
           <Empty>{s.empty}</Empty>
         ) : (
@@ -74,9 +79,9 @@ export function StoryTeamCard({
 
         {canManage &&
           (free.length === 0 ? (
-            <p className="mt-4 border-t border-line pt-4 text-sm text-muted">{s.noCandidates}</p>
+            <p className="mt-3 border-t border-line pt-3 text-sm text-muted">{s.noCandidates}</p>
           ) : (
-            <form action={addStoryMemberAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <form action={addStoryMemberAction} className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
               {hidden}
               <Field label={s.who}>
                 <select id="story-member" name="user_id" required defaultValue="" className="ui-input">
@@ -104,8 +109,8 @@ export function StoryTeamCard({
               </button>
             </form>
           ))}
-      </Card>
-    </div>
+      </div>
+    </details>
   )
 }
 

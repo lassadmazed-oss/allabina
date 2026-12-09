@@ -5,6 +5,8 @@ import { ChefTabs, Tag } from '@/components/EspAdminParts'
 import QuickWorkerMove from '@/components/QuickWorkerMove'
 import { Card, Empty, Field, Pill, btnGhost, btnGold, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { Notice, PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
+import '@/styles/v4/admin-fit.css'
 import { addSiteWorkerAction, recordWorkerMoveAction } from '@/lib/actions/site-workers'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -219,7 +221,7 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
-      <nav aria-label={p.pickWeek} className="mb-4 flex gap-2 overflow-x-auto pb-1 text-sm">
+      <nav aria-label={p.pickWeek} className="mb-3 flex gap-2 overflow-x-auto pb-1 text-sm">
         {choices.map((s) => (
           <Link
             key={s}
@@ -232,16 +234,18 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
         ))}
       </nav>
 
-      <section id="pay-week" className="mb-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section id="pay-week" className="mb-3 rounded-2xl border border-line bg-surface p-3 sm:p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="v2-eyebrow text-xs font-semibold text-muted">
               {p.week}: {formatDate(weekStartOf(saturday))} ← {formatDate(saturday)}
             </p>
-            <p className="mt-1 text-sm text-ink">{p.totalDue}</p>
-            <p className="num display mt-1 text-2xl font-extrabold text-brand">{money(totals.left)}</p>
+            <p className="mt-0.5 text-sm text-ink">{p.totalDue}</p>
           </div>
-          {floatNow !== null && totals.left > 0 && shortfall === 0 && <Tag tone="ok">✓ {e.enough}</Tag>}
+          <div className="flex flex-wrap items-center gap-2">
+            {floatNow !== null && totals.left > 0 && shortfall === 0 && <Tag tone="ok">✓ {e.enough}</Tag>}
+            <p className="num display text-2xl font-extrabold text-brand">{money(totals.left)}</p>
+          </div>
         </div>
         {totals.pendingQuantity > 0 && (
           <p className="mt-2 text-xs font-semibold text-warn">
@@ -255,7 +259,7 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
           {rows.length === 0 ? (
             <Empty>{p.noWorkers}</Empty>
           ) : (
-            <>
+            <Fit min={240} label={p.forqaTitle}>
               {/* ── A5: بطاقات الخدّامة للهاتف — «+ أكونت» و«خلّص الباقي» كبار، واللي تخلّص «شوف كشف العامل» ── */}
               <ul id="forqa-cards" className="grid gap-3 md:hidden">
                 {rows.map(({ w, week, paid }) => {
@@ -409,104 +413,114 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
                   </tfoot>
                 </table>
               </div>
-            </>
+            </Fit>
           )}
         </Card>
       </section>
 
-      {(canPay || canOffice) && pickable.length > 0 && (
-        <section id="record" className="mt-5 scroll-mt-4">
-          <Card title={p.recordTitle} hint={p.recordHint}>
-            <form id="record-form" action={recordWorkerMoveAction} className="grid gap-3 sm:grid-cols-2">
-              {hidden}
-              <input type="hidden" name="week_end" value={saturday} />
-              <Field label={p.colWorker}>
-                <select id="rec-worker" name="worker_id" required defaultValue="" className="ui-input min-h-11">
-                  <option value="" disabled>
-                    {p.pickWorker}
-                  </option>
-                  {pickable.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name}
+      {/* ── compact (09/12): the two forms behind one line each; the quick buttons open «record» (QuickWorkerMove),
+          and «add a worker» opens by itself while the crew is empty ── */}
+      <div className="ak-folds mt-3">
+        {(canPay || canOffice) && pickable.length > 0 && (
+          <details id="record" className="ak-fold scroll-mt-4">
+            <summary>{p.recordTitle}</summary>
+            <div>
+              <p className="mb-2 text-xs leading-5 text-muted">{p.recordHint}</p>
+              <form id="record-form" action={recordWorkerMoveAction} className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-3">
+                {hidden}
+                <input type="hidden" name="week_end" value={saturday} />
+                <Field label={p.colWorker}>
+                  <select id="rec-worker" name="worker_id" required defaultValue="" className="ui-input min-h-11">
+                    <option value="" disabled>
+                      {p.pickWorker}
                     </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={p.kind}>
-                <select id="rec-kind" name="kind" defaultValue="advance" className="ui-input min-h-11">
-                  <option value="advance">{p.kindAdvanceSpent}</option>
-                  <option value="pay">{p.kindPayOut}</option>
-                </select>
-              </Field>
-              <Field label={p.amount}>
-                <input id="rec-amount" name="amount" required inputMode="decimal" dir="ltr" autoComplete="off" className={`${inputCls} num min-h-11`} />
-              </Field>
-              {canPay && canOffice ? (
-                <Field label={p.from}>
-                  <select id="rec-source" name="source" defaultValue="float" className="ui-input min-h-11">
-                    <option value="float">{p.fromFloat}</option>
-                    <option value="office">{p.fromOffice}</option>
+                    {pickable.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name}
+                      </option>
+                    ))}
                   </select>
                 </Field>
-              ) : (
-                <input type="hidden" name="source" value={canPay ? 'float' : 'office'} />
-              )}
-              {canOffice && (
-                <>
-                  <Field label={p.method}>
-                    <select id="rec-method" name="method" defaultValue="especes" className="ui-input min-h-11">
-                      {OFFICE_METHODS.map((m) => (
-                        <option key={m} value={m}>
-                          {methods[m] ?? m}
-                        </option>
-                      ))}
+                <Field label={p.kind}>
+                  <select id="rec-kind" name="kind" defaultValue="advance" className="ui-input min-h-11">
+                    <option value="advance">{p.kindAdvanceSpent}</option>
+                    <option value="pay">{p.kindPayOut}</option>
+                  </select>
+                </Field>
+                <Field label={p.amount}>
+                  <input id="rec-amount" name="amount" required inputMode="decimal" dir="ltr" autoComplete="off" className={`${inputCls} num min-h-11`} />
+                </Field>
+                {canPay && canOffice ? (
+                  <Field label={p.from}>
+                    <select id="rec-source" name="source" defaultValue="float" className="ui-input min-h-11">
+                      <option value="float">{p.fromFloat}</option>
+                      <option value="office">{p.fromOffice}</option>
                     </select>
                   </Field>
-                  <Field label={p.reference} optional={t.common.optional} hint={p.referenceHint}>
-                    <input id="rec-reference" name="reference" maxLength={60} dir="ltr" autoComplete="off" className={`${inputCls} min-h-11`} />
-                  </Field>
-                </>
-              )}
-              <div className="sm:col-span-2">
-                <button type="submit" className={`${btnPrimary} min-h-11`}>
-                  {p.record}
-                </button>
-              </div>
-            </form>
-          </Card>
-        </section>
-      )}
-
-      {access.pay && project.status !== 'archived' && (
-        <Card title={p.addTitle} hint={p.addHint} className="mt-5">
-          <form id="worker-new" action={addSiteWorkerAction} className="grid gap-3 sm:grid-cols-2">
-            {hidden}
-            <Field label={t.chantier.workerName}>
-              <input id="wn-name" name="worker_name" required minLength={2} maxLength={80} autoComplete="off" className={`${inputCls} min-h-11`} />
-            </Field>
-            <Field label={t.chantier.workerTrade}>
-              <select id="wn-trade" name="labor_category_id" required defaultValue={labor[0]?.id ?? ''} className="ui-input min-h-11">
-                {labor.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {nameOf(locale, x)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label={t.chantier.dayRate} hint={p.rateHint}>
-              <input id="wn-rate" name="rate" inputMode="decimal" dir="ltr" className={`${inputCls} num min-h-11`} />
-            </Field>
-            <Field label={p.phone} optional={t.common.optional}>
-              <input id="wn-phone" name="phone" inputMode="tel" dir="ltr" maxLength={20} className={`${inputCls} num min-h-11`} />
-            </Field>
-            <div className="sm:col-span-2">
-              <button type="submit" className={`${btnGhost} ${btnSmall} min-h-11`}>
-                {p.add}
-              </button>
+                ) : (
+                  <input type="hidden" name="source" value={canPay ? 'float' : 'office'} />
+                )}
+                {canOffice && (
+                  <>
+                    <Field label={p.method}>
+                      <select id="rec-method" name="method" defaultValue="especes" className="ui-input min-h-11">
+                        {OFFICE_METHODS.map((m) => (
+                          <option key={m} value={m}>
+                            {methods[m] ?? m}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label={p.reference} optional={t.common.optional} hint={p.referenceHint}>
+                      <input id="rec-reference" name="reference" maxLength={60} dir="ltr" autoComplete="off" className={`${inputCls} min-h-11`} />
+                    </Field>
+                  </>
+                )}
+                <div className="sm:col-span-2 @4xl:col-span-3">
+                  <button type="submit" className={`${btnPrimary} min-h-11`}>
+                    {p.record}
+                  </button>
+                </div>
+              </form>
             </div>
-          </form>
-        </Card>
-      )}
+          </details>
+        )}
+
+        {access.pay && project.status !== 'archived' && (
+          <details id="worker-add" className="ak-fold" open={rows.length === 0}>
+            <summary>{p.addTitle}</summary>
+            <div>
+              <p className="mb-2 text-xs leading-5 text-muted">{p.addHint}</p>
+              <form id="worker-new" action={addSiteWorkerAction} className="grid gap-3 sm:grid-cols-2 @4xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] @4xl:items-start">
+                {hidden}
+                <Field label={t.chantier.workerName}>
+                  <input id="wn-name" name="worker_name" required minLength={2} maxLength={80} autoComplete="off" className={`${inputCls} min-h-11`} />
+                </Field>
+                <Field label={t.chantier.workerTrade}>
+                  <select id="wn-trade" name="labor_category_id" required defaultValue={labor[0]?.id ?? ''} className="ui-input min-h-11">
+                    {labor.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {nameOf(locale, x)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t.chantier.dayRate} hint={p.rateHint}>
+                  <input id="wn-rate" name="rate" inputMode="decimal" dir="ltr" className={`${inputCls} num min-h-11`} />
+                </Field>
+                <Field label={p.phone} optional={t.common.optional}>
+                  <input id="wn-phone" name="phone" inputMode="tel" dir="ltr" maxLength={20} className={`${inputCls} num min-h-11`} />
+                </Field>
+                <div className="sm:col-span-2 @4xl:col-span-1 @4xl:pt-7">
+                  <button type="submit" className={`${btnGhost} ${btnSmall} min-h-11`}>
+                    {p.add}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </details>
+        )}
+      </div>
     </>
   )
 }
