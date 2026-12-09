@@ -9,6 +9,8 @@ export const v4publicAr = {
   login: {
     kick: 'ادخل لفضائك',
     chooseSub: 'حسابك عندو أكثر من فضاء. وين تحبّ تدخل توّا؟',
+    // «فضاءاتك» في كروت (صاحب المشروع، 09/12): شنوّة في كلّ فضاء، في سطر
+    spaceHints: { client: 'طلباتك ومشاريعك', company: 'العروض وشركتك', admin: 'خدمة الفريق' },
   },
 
   // الأبواب الأربعة (ما لقيناهاش، ممنوع، السلّة الفارغة)
@@ -153,6 +155,7 @@ export const v4publicFr: typeof v4publicAr = {
   login: {
     kick: 'Accédez à votre espace',
     chooseSub: 'Votre compte a plusieurs espaces. Où voulez-vous aller maintenant ?',
+    spaceHints: { client: 'Vos demandes et projets', company: 'Vos offres et votre société', admin: 'Le travail de l’équipe' },
   },
 
   doors: {

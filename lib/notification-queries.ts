@@ -66,10 +66,14 @@ export async function getMyNotifications(userId: string, t: Dict, locale: Locale
  * وحدو ما يخبّيش حاجة. فضاء وحيد ← حتّى رحلة.
  */
 export async function getUnreadElsewhere(userId: string, current: SpaceKey, spaces: readonly SpaceKey[]): Promise<Partial<Record<SpaceKey, number>>> {
-  const others = spaces.filter((s) => s !== current)
-  if (others.length === 0) return {}
+  return getUnreadBySpace(userId, spaces.filter((s) => s !== current))
+}
+
+/** «فضاءاتك» (09/12/2026): what is unread in each of these spaces — the chooser has no current space */
+export async function getUnreadBySpace(userId: string, spaces: readonly SpaceKey[]): Promise<Partial<Record<SpaceKey, number>>> {
+  if (spaces.length === 0) return {}
   const counts = await Promise.all(
-    others.map((s) =>
+    spaces.map((s) =>
       sb()
         .from('notifications')
         .select('id', { count: 'exact', head: true })
