@@ -368,12 +368,38 @@
 .ds-c-wizard .sx-res .sheet-acts .wz-back .i { display: none; }
 .ds-c-wizard .sx-res .sheet-note { margin-top: 10px; padding: 8px 12px; border-radius: 14px; font-size: 12px; line-height: 1.55; }
 .ds-c-wizard .sx-res .sheet-note .ico { width: 18px; height: 18px; }
-.sx-res-more { margin-top: 8px; }
-.sx-res-more > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 13.5px; color: var(--muted); list-style: none; cursor: pointer; }
-.sx-res-more > summary::-webkit-details-marker { display: none; }
-.sx-res-more > summary .i { width: 14px; height: 14px; transition: transform .3s var(--ease-out); }
-.sx-res-more[open] > summary .i { transform: rotate(180deg); }
-.ds-c-wizard .sx-res-more .ds-sim-links { margin-top: 4px; }
+/* after the result (owner 10/12/2026): no «خيارات أخرى» fold — three action buttons in a row, then «تحبّ تشوف زادة؟»
+   as tiles with the app's AI icons. No taller than the open fold was (AR 141 / FR 215 px at 1366, 386 / 448 at 375) */
+.ds-c-wizard .sx-next { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ds-c-wizard .sx-next-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ds-c-wizard .sx-next .sx-act { height: 42px; padding-inline: 16px; gap: 8px; font-size: 14.5px; white-space: nowrap; }
+.ds-c-wizard .sx-next .sx-act .i,
+.ds-c-wizard .sx-next .sx-act:hover .i { width: 18px; height: 18px; transform: none; }
+.ds-c-wizard .sx-act-form { display: contents; }
+.ds-c-wizard .sx-next-h { margin: 8px 0 5px; font-family: var(--font-head); font-size: 13.5px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+.ds-c-wizard .sx-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ds-c-wizard .sx-tile {
+  display: flex; align-items: center; gap: 10px; height: 100%; padding: 6px 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff;
+  color: var(--ink); text-decoration: none; transition: border-color .25s, box-shadow .3s, translate .3s var(--ease-out);
+}
+.ds-c-wizard .sx-tile:hover { border-color: var(--ink); box-shadow: 0 10px 24px -16px rgba(20, 23, 26, .45); translate: 0 -2px; }
+.ds-c-wizard .sx-tile:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ds-c-wizard .sx-tile-ic { flex: none; width: 36px; height: 36px; }
+.ds-c-wizard .sx-tile-t { display: grid; gap: 1px; min-width: 0; }
+.ds-c-wizard .sx-tile-t b { font-family: var(--font-head); font-size: 14px; font-weight: 600; line-height: 1.3; }
+.ds-c-wizard .sx-tile-t small { font-size: 12px; line-height: 1.35; color: var(--muted); }
+@media (max-width: 640px) {
+  /* phones: the gold action on its own row, WhatsApp and PDF side by side; tiles 2 per row, an odd last one full width */
+  .ds-c-wizard .sx-next-acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .ds-c-wizard .sx-next-acts > .wz-next { grid-column: 1 / -1; justify-content: center; }
+  .ds-c-wizard .sx-next .wz-back.sx-act { justify-content: center; gap: 6px; padding-inline: 8px; font-size: 14px; }
+  .ds-c-wizard .sx-tiles { grid-template-columns: 1fr 1fr; }
+  .ds-c-wizard .sx-tiles > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .ds-c-wizard .sx-tile { padding: 7px 9px; gap: 8px; }
+  .ds-c-wizard .sx-tile-t b { font-size: 13.5px; }
+  .ds-c-wizard .sx-tile-t small { font-size: 11.5px; }
+  .ds-c-wizard .sx-tile-ic { width: 32px; height: 32px; }
+}
 @media (max-width: 1023.98px) {
   .ds-c-wizard .sx-res .sheet-layout { grid-template-columns: minmax(0, 1fr); }
 }

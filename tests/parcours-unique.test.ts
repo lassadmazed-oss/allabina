@@ -133,9 +133,9 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
     expect(acts.indexOf('id="sim-send"')).toBeGreaterThan(acts.indexOf('{editLink}'))
     // صاحب المشروع (08/12/2026): فعل واحد «ابعث مطلبك توّا»، بلا «التالي: التشطيبات»؛ «نوع آخر» تحتو، في «روابط أخرى»
     expect(acts).not.toContain('nextFinish(')
-    expect(acts.indexOf('id="sim-other-kind"')).toBeGreaterThan(acts.indexOf('id="sim-send"'))
+    expect(acts.indexOf("'sim-other-kind'")).toBeGreaterThan(acts.indexOf('id="sim-send"'))
     // «نوع آخر» = البداية ديما، موش «كمّل مشروعك» (V4، «المسار المسكّر»، lib/ds/journey-resume.ts)
-    expect(SIM).toContain('<Link className="fin-link" id="sim-other-kind" href={startNew}>')
+    expect(SIM).toContain("{tile('kind', startNew, 'toolbox', w.otherKind, L('سور ولّا تهيئة', 'Clôture ou aménagement'), 'sim-other-kind')}")
     // الكلمة اختارها صاحب المشروع (21/11/2026): «اختار التشطيبات» — على الزرّ، في الشريط، وفي طريق الصفحة الأولى
     expect(ar.journey.nextChoices).toBe('اختار التشطيبات')
     expect(ar.journey.steps.choices).toBe('التشطيبات')

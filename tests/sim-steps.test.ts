@@ -213,8 +213,11 @@ describe('المحاكي في 7 خطوات', () => {
     expect(house).toContain('id="sim-quick"')
     expect(VIEW).toContain('<details key={name} className="lot sx-lot" id={id} open={noRate}>')
     expect(house).toContain('<details className="sx-fold" id="sim-money">')
-    expect(house).toContain('<details className="sx-res-more">')
-    expect(house.match(/className="wz-next/g)).toHaveLength(1)
+    // «خيارات أخرى» ما عادش مطويّة (صاحب المشروع 10/12/2026): «ابعث مطلبك توّا» يبقى الفعل الكبير (فحمي)، و«احجز استشارة» الذهبي في «sx-next» تحتو
+    expect(house).not.toContain('sx-res-more')
+    expect(house.match(/className="wz-next/g)).toHaveLength(2)
+    expect(house).toContain('<Link className="wz-next wz-next--dark" id="sim-send" href={sendHref}>')
+    expect(house.indexOf('<Link className="wz-next sx-act" id="h-consult"')).toBeGreaterThan(house.indexOf('id="sim-send"'))
     expect(house).not.toContain('nextFinish(')
     expect(house).not.toContain('sim-pay-choices')
     expect(CSS).toContain('.ds-c-wizard .sx-res-page .wz-hero .wz-chip { display: none; }')
@@ -222,7 +225,7 @@ describe('المحاكي في 7 خطوات', () => {
 
   it('التليفون، «التقدير المفصّل»: شريط عايم بالمجموع و«ابعث مطلبك توّا» (المدير 09/12/2026)', () => {
     const house = VIEW.slice(VIEW.indexOf('const houseSheet = () =>'), VIEW.indexOf('const clotureSheet = () =>'))
-    const bar = house.slice(house.indexOf('<div className="sx-res-bar" id="sim-send-bar">'), house.indexOf('{/* زايد، مطويّ'))
+    const bar = house.slice(house.indexOf('<div className="sx-res-bar" id="sim-send-bar">'), house.indexOf('{/* بعد النتيجة (صاحب المشروع 10/12/2026)'))
     expect(bar).toContain('<Dt v={total} locale={locale} />')
     expect(bar).toContain('<Link className="sx-res-bar-go" href={sendHref}>')
     expect(bar).toContain('{j.sendNow}')
@@ -233,5 +236,39 @@ describe('المحاكي في 7 خطوات', () => {
     expect(phone).toContain('.ds-c-wizard .sx-res-page .wz { padding-bottom: 92px; content-visibility: visible; contain-intrinsic-size: none; z-index: auto; }')
     // والمحلّ زادة بلا «التالي: التشطيبات»: التشطيبات بعد ما يتبعث المطلب
     expect(VIEW).not.toContain('التالي: التشطيبات')
+  })
+})
+
+describe('«خيارات أخرى» → always shown under the result (owner 10/12/2026)', () => {
+  const house = VIEW.slice(VIEW.indexOf('const houseSheet = () =>'), VIEW.indexOf('const paySheet = () =>'))
+  const block = house.slice(house.indexOf('<section className="sx-next" id="sx-next" aria-labelledby="sx-next-h">'), house.indexOf('</section>'))
+
+  it('no fold: three actions as the design system’s buttons, gold consult first, nothing removed', () => {
+    expect(block).not.toContain('<details')
+    const acts = block.slice(block.indexOf('<div className="sx-next-acts">'), block.indexOf('<h3 className="sx-next-h"'))
+    expect(acts.indexOf('id="h-consult"')).toBeLessThan(acts.indexOf('id="h-whatsapp"'))
+    expect(acts.indexOf('id="h-whatsapp"')).toBeLessThan(acts.indexOf('id="h-print"'))
+    expect(acts).toContain('<a className="wz-back sx-act" id="h-whatsapp" href={companyWhatsappHref(waText)} target="_blank" rel="noopener noreferrer" aria-label={h.whatsapp}>')
+    expect(acts).toContain("<Link className=\"wz-back sx-act\" id=\"h-print\" href={printHref} aria-label={L('اطبع ولّا خبّي PDF', 'Imprimer ou enregistrer en PDF')}>")
+    // the citizen's «احفظ» and the staff note stay
+    expect(acts).toContain('<button id="sim-save" type="submit" name="then" value="" className="wz-back sx-act">')
+    expect(block).toContain('{!citizen && session ? <p className="est-note">{t.sim.staffNote}</p> : null}')
+  })
+
+  it('«تحبّ تشوف زادة؟»: the five explore links as tiles with the app’s AI icons, AR + FR', () => {
+    expect(block).toContain("{L('تحبّ تشوف زادة؟', 'Envie d’en voir plus ?')}")
+    for (const id of ["'h-lbina'", '`sim-other-stage-${x}`', "'sim-other-kind'", '`/${locale}/etapes`']) expect(block).toContain(id)
+    expect(VIEW).toContain('<Ic3d name={icon} size={36} className="sx-tile-ic" />')
+    expect(block).not.toContain('<svg')
+    for (const icon of ["'roadmap'", "'bricks'", "'toolbox'", "icon: 'crane'", "icon: 'trowel'", "icon: 'key-gold'"]) expect(VIEW).toContain(icon)
+  })
+
+  it('compact: 4–5 tiles a row on a computer, 2 on a phone, the gold action alone on a phone row', () => {
+    expect(CSS).toContain('.ds-c-wizard .sx-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));')
+    const phone = CSS.slice(CSS.indexOf('/* phones: the gold action on its own row'))
+    expect(phone).toContain('.ds-c-wizard .sx-tiles { grid-template-columns: 1fr 1fr; }')
+    expect(phone).toContain('.ds-c-wizard .sx-next-acts > .wz-next { grid-column: 1 / -1; justify-content: center; }')
+    expect(phone).toContain('.ds-c-wizard .sx-tiles > li:last-child:nth-child(odd) { grid-column: 1 / -1; }')
+    expect(CSS).not.toContain('.sx-res-more')
   })
 })

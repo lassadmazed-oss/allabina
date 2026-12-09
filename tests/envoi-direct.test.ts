@@ -39,11 +39,13 @@ describe('«طلبت الأشغال الكبرى، تعطيني كان الأش�
     expect(SIM).not.toContain('t.sim.yourChoice')
     // التصميم (07/12/2026): المرحلة الأخرى رابط تحت «التقدير المفصّل» (houseSheet)
     expect(SIM).toContain('const otherStages = stages.filter((x) => x !== run.stage)')
-    expect(SIM).toContain('id={`sim-other-stage-${x}`}')
+    expect(SIM).toContain('`sim-other-stage-${x}`')
     // الرابط يحمل نفس الدار بالمرحلة الأخرى، ولا رقم يُكتب فيه
     expect(SIM).toContain("other.set('stage', x)")
-    const link = SIM.slice(SIM.indexOf('{otherStages.map((x) => ('), SIM.indexOf('id="sim-other-kind"'))
-    expect(link).toContain('{(j.otherStage as Record<string, string>)[x]}')
+    // owner 10/12/2026: the other stages are tiles under «تحبّ تشوف زادة؟» — a short name and what the stage holds
+    const link = SIM.slice(SIM.indexOf('{otherStages.map((x) => {'), SIM.indexOf("'sim-other-kind')}"))
+    expect(link).toContain('tile(x, stageHref(x), other.icon, L(other.title[0], other.title[1]), L(other.hint[0], other.hint[1]), `sim-other-stage-${x}`)')
+    for (const stage of PUBLIC_STAGES) expect(SIM).toContain(`  ${stage}: { icon: '`)
     expect(link).not.toContain('formatMoney(')
     expect(link).not.toContain('<Dt ')
     for (const dict of [ar, fr]) for (const stage of PUBLIC_STAGES) expect(dict.journey.otherStage[stage], stage).toBeTruthy()
@@ -58,7 +60,9 @@ describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد 
     expect(house).toContain('{j.sendNow}')
     expect(house.indexOf('id="sim-send" href={sendHref}')).toBeGreaterThan(0)
     expect(house).not.toContain('nextFinish(')
-    expect(house.match(/className="wz-next/g)).toHaveLength(1)
+    // owner 10/12/2026: «احجز استشارة» is a gold button in «sx-next» under the result; above it, one big action stays
+    const above = house.slice(0, house.indexOf('<section className="sx-next"'))
+    expect(above.match(/className="wz-next/g)).toHaveLength(1)
     expect(SIM).toContain("{ key, label: j.steps[key as 'send'], state: 'todo', href: after ? sendHref : null }")
     expect(ar.journey.sendNow).toBe('ابعث مطلبك توّا')
     expect(ar.journey.choicesFirst).toBe('اختار التشطيبات قبل')

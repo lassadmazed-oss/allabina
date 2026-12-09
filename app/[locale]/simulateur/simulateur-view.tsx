@@ -58,6 +58,13 @@ const KIND_IC: Record<WorkKind, string> = { construction: 'house', cloture: 'wal
  */
 export type SimulatorQuery = Record<string, string | string[] | undefined>
 
+/** «تحبّ تشوف زادة؟» (owner 10/12/2026): the other stages as tiles — a short name, and what the stage holds */
+const STAGE_TILES = {
+  gros_oeuvre: { icon: 'crane', title: ['الأشغال الكبرى وحدها', 'Le gros œuvre seul'], hint: ['الأساسات، الهيكل والسقف', 'Fondations, structure, toiture'] },
+  semi_fini: { icon: 'trowel', title: ['بالنصف جاهز', 'En semi-fini'], hint: ['زيد اللّيقة والماء والضوء', '+ enduits, eau et électricité'] },
+  fini: { icon: 'key-gold', title: ['الدار كاملة', 'La maison finie'], hint: ['بالأرضيات والدهن والنجارة', 'Sols, peinture, menuiserie'] },
+} as const satisfies Record<string, { icon: string; title: readonly [string, string]; hint: readonly [string, string] }>
+
 export default async function SimulatorView({ locale, sp, known }: { locale: Locale; sp: SimulatorQuery; known?: Session | null }) {
   const t = getDict(locale)
   const L = pick(locale)
@@ -368,6 +375,17 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
       : undefined
     const advice = snap ? (locale === 'fr' ? regionOf(hasiba.params, snap.wilaya).advice_fr : regionOf(hasiba.params, snap.wilaya).advice_ar) : ''
     const otherStages = stages.filter((x) => x !== run.stage)
+    const tile = (key: string, href: string, icon: string, title: string, hint: string, id?: string) => (
+      <li key={key}>
+        <Link className="sx-tile" id={id} href={href}>
+          <Ic3d name={icon} size={36} className="sx-tile-ic" />
+          <span className="sx-tile-t">
+            <b>{title}</b>
+            <small>{hint}</small>
+          </span>
+        </Link>
+      </li>
+    )
     const stageHref = (x: string) => {
       const other = new URLSearchParams(query)
       other.set('stage', x)
@@ -658,59 +676,56 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
             <ArrowSwap />
           </Link>
         </div>
-        {/* زايد، مطويّ: الطباعة، استشارة، واتساب، المراحل، «لبنة بلبنة»، المرحلة الأخرى، الحفظ، نوع آخر */}
-        <details className="sx-res-more">
-          <summary>
-            {L('خيارات أخرى', 'Autres options')}
-            <Ico id="chev" className="i" />
-          </summary>
-          <p className="ds-sim-links">
-            <Link className="fin-link" id="h-print" href={printHref}>
-              <Ico id="quote" />
-              {L('اطبع ولّا خبّي', 'Imprimer ou enregistrer en')} <bdi dir="ltr">PDF</bdi>
-            </Link>
-          </p>
-          <p className="ds-sim-links">
+        {/* بعد النتيجة (صاحب المشروع 10/12/2026): ما عادش «خيارات أخرى» مطويّة — ثلاث أفعال أزرار، والاستكشاف مربّعات بأيقوناتها */}
+        <section className="sx-next" id="sx-next" aria-labelledby="sx-next-h">
+          <div className="sx-next-acts">
             {snap && (
               <>
-                <Link className="fin-link" id="h-consult" href={`${path}/consultation?${query.toString()}`}>
-                  {h.consult} <Ico id="arrow" className="i" />
+                <Link className="wz-next sx-act" id="h-consult" href={`${path}/consultation?${query.toString()}`}>
+                  <Ico id="headset" className="i" />
+                  {h.consult}
                 </Link>
-                <a className="fin-link" id="h-whatsapp" href={companyWhatsappHref(waText)} target="_blank" rel="noopener noreferrer">
-                  {h.whatsapp} <Ico id="arrow" className="i" />
+                <a className="wz-back sx-act" id="h-whatsapp" href={companyWhatsappHref(waText)} target="_blank" rel="noopener noreferrer" aria-label={h.whatsapp}>
+                  <Ico id="chat" className="i" />
+                  {L('واتساب', 'WhatsApp')}
                 </a>
-                <Link className="fin-link" href={`/${locale}/etapes`}>
-                  {h.phasesLink} <Ico id="arrow" className="i" />
-                </Link>
-                <Link className="fin-link" id="h-lbina" href={`/${locale}/brique-par-brique`}>
-                  {t.lbina.fromCalc} <Ico id="arrow" className="i" />
-                </Link>
               </>
             )}
-            {otherStages.map((x) => (
-              <Link key={x} className="fin-link" href={stageHref(x)} id={`sim-other-stage-${x}`}>
-                {(j.otherStage as Record<string, string>)[x]} <Ico id="arrow" className="i" />
-              </Link>
-            ))}
-            <Link className="fin-link" id="sim-other-kind" href={startNew}>
-              {w.otherKind} <Ico id="arrow" className="i" />
+            <Link className="wz-back sx-act" id="h-print" href={printHref} aria-label={L('اطبع ولّا خبّي PDF', 'Imprimer ou enregistrer en PDF')}>
+              <Ico id="quote" className="i" />
+              {L('اطبع', 'Imprimer')} · <bdi dir="ltr">PDF</bdi>
             </Link>
-          </p>
-          {citizen ? (
-            <form action={saveSimulationAction} className="ds-sim-links">
-              <input type="hidden" name="locale" value={locale} />
-              {[...query.entries()].map(([key, value]) => (
-                <input key={key} type="hidden" name={key} value={value} />
-              ))}
-              <button id="sim-save" type="submit" name="then" value="" className="wz-back">
-                <Ico id="check" className="i" />
-                {t.sim.save}
-              </button>
-            </form>
-          ) : session ? (
-            <p className="est-note">{t.sim.staffNote}</p>
-          ) : null}
-        </details>
+            {citizen && (
+              <form action={saveSimulationAction} className="sx-act-form">
+                <input type="hidden" name="locale" value={locale} />
+                {[...query.entries()].map(([key, value]) => (
+                  <input key={key} type="hidden" name={key} value={value} />
+                ))}
+                <button id="sim-save" type="submit" name="then" value="" className="wz-back sx-act">
+                  <Ico id="check" className="i" />
+                  {t.sim.save}
+                </button>
+              </form>
+            )}
+          </div>
+          <h3 className="sx-next-h" id="sx-next-h">
+            {L('تحبّ تشوف زادة؟', 'Envie d’en voir plus ?')}
+          </h3>
+          <ul className="sx-tiles">
+            {snap && (
+              <>
+                {tile('etapes', `/${locale}/etapes`, 'roadmap', L('مراحل البناء', 'Les étapes'), L('من البلان للمفتاح', 'Du plan aux clés'))}
+                {tile('lbina', `/${locale}/brique-par-brique`, 'bricks', L('لبنة بلبنة', 'Brique par brique'), L('ابنيها مرحلة بمرحلة', 'Construire pas à pas'), 'h-lbina')}
+              </>
+            )}
+            {otherStages.map((x) => {
+              const other = STAGE_TILES[x as keyof typeof STAGE_TILES]
+              return other ? tile(x, stageHref(x), other.icon, L(other.title[0], other.title[1]), L(other.hint[0], other.hint[1]), `sim-other-stage-${x}`) : null
+            })}
+            {tile('kind', startNew, 'toolbox', w.otherKind, L('سور ولّا تهيئة', 'Clôture ou aménagement'), 'sim-other-kind')}
+          </ul>
+          {!citizen && session ? <p className="est-note">{t.sim.staffNote}</p> : null}
+        </section>
       </article>
     )
   }
