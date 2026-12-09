@@ -429,3 +429,16 @@ describe('the three calculators’ settings (manager 09/12/2026: lbina, hasiba, 
     expect(src).toContain('<form key={x.code} action={saveConstructionMethodAction}')
   })
 })
+
+describe('montage (manager 09/12/2026, the last part-A pages)', () => {
+  it('no lede; the feedback folded with its count, open again after its actions; the projects scroll in their own box', () => {
+    const src = page('montage')
+    expect(src).toContain('<PageHead title={m.title} />')
+    expect(src).not.toContain('lede=')
+    expect(src).toContain("<details className=\"ak-fold mb-3\" open={sp.ok === 'saved' || sp.err === 'invalid'}>")
+    expect(src).toContain('<span className="num text-muted"> ({formatNumber(feedbacks.length)})</span>')
+    expect(src).toContain('<Fit min={260} label={m.title}>')
+    // the feedback's actions come back to the page with ?ok=saved (or ?err=invalid), with no hash
+    expect(read('lib/actions/iqtirahi.ts')).toContain('redirect(`/${locale}/admin/montage?ok=saved`)')
+  })
+})

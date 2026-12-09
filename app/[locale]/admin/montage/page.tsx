@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import Icon from '@/components/Icon'
 import MetaLinkCard from '@/components/MetaLinkCard'
-import { Card, Empty, Flash, PageHeader, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
+import { Empty, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
+import { Notice, PageHead } from '@/components/admin/kit'
+import Fit from '@/components/admin/kit/Fit'
 import { dayLabel } from '@/components/site'
 import { updateIqtirahiStatusAction } from '@/lib/actions/iqtirahi'
 import { requireStaff } from '@/lib/auth'
@@ -34,18 +36,26 @@ export default async function MontagePage({ params, searchParams }: { params: Pr
   const ready = metaReady()
   const q = t.iqtirahi
 
+  // admin compact (manager 09/12/2026, «admin compact»): no lede; the Meta link (its state) first, the clients' feedback
+  // folded behind one line with its count (open again after «published» / «archived», which come back with ?ok=saved),
+  // the projects' cards scroll inside their own box. Look only: same queries, actions and ids.
   return (
     <>
-      <PageHeader title={m.title} lede={m.lede} />
-      <Flash ok={sp.ok} err={sp.err} t={t} />
+      <PageHead title={m.title} />
+      <Notice ok={sp.ok} err={sp.err} t={t} />
 
       {/* ── الربط مع فيسبوك وإنستغرام (25/11/2026، «i want a full link»): مرّة وحدة، ومن بعد كلّ فيديو بضغطة ── */}
-      <MetaLinkCard locale={locale} t={t} meta={meta} ready={ready} className="mb-5" />
+      <MetaLinkCard locale={locale} t={t} meta={meta} ready={ready} className="mb-3" />
 
       {/* ── شهادات وتقييمات الحرفاء («اقتراحي») الجاهزة للمونتاج والسوشيال ميديا ── */}
       {feedbacks.length > 0 && (
-        <div id="montage-iqtirahi" className="mb-5">
-        <Card title={q.montageTitle} hint={q.montageLede}>
+        <details className="ak-fold mb-3" open={sp.ok === 'saved' || sp.err === 'invalid'}>
+          <summary>
+            {q.montageTitle}
+            <span className="num text-muted"> ({formatNumber(feedbacks.length)})</span>
+          </summary>
+          <div id="montage-iqtirahi">
+          <p className="mb-3 text-xs leading-6 text-muted">{q.montageLede}</p>
           <ul className="grid gap-3 sm:grid-cols-2">
             {feedbacks.map((fb) => {
               const playUrl = fb.video_path ? feedbackPlay.get(fb.video_path) : undefined
@@ -97,13 +107,14 @@ export default async function MontagePage({ params, searchParams }: { params: Pr
               )
             })}
           </ul>
-        </Card>
-        </div>
+          </div>
+        </details>
       )}
 
       {projects.length === 0 ? (
         <Empty>{m.empty}</Empty>
       ) : (
+        <Fit min={260} label={m.title}>
         <ul id="montage-projects" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {projects.map((p) => (
             <li key={p.id}>
@@ -153,6 +164,7 @@ export default async function MontagePage({ params, searchParams }: { params: Pr
             </li>
           ))}
         </ul>
+        </Fit>
       )}
     </>
   )
