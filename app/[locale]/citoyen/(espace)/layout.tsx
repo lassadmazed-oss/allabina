@@ -4,7 +4,7 @@ import { requireCitizen, spaceLinks, spacesOf } from '@/lib/auth'
 import { displayPhone, isOpenRequest } from '@/lib/citizens'
 import { myCartLine } from '@/lib/board-queries'
 import { getClientRequests } from '@/lib/client-space'
-import { formatMoney, formatNumber } from '@/lib/format'
+import { countForm, formatMoney, formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
@@ -63,7 +63,7 @@ export default async function CitizenLayout({
       ai: 'upload',
       count: { value: missing, hot: true, label: fill(x.hints.documents, { n: formatNumber(missing) }) },
     },
-    { href: `${base}/projet`, label: x.pages.choices, short: x.tabs.choices, hint: cart ? fill(x.hints.choices, { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) }) : x.hints.noChoices, ai: 'sofa' },
+    { href: `${base}/projet`, label: x.pages.choices, short: x.tabs.choices, hint: cart ? fill(countForm(locale, cart.pieces, x.fin.choices), { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) }) : x.hints.noChoices, ai: 'sofa' },
     { href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', menu: true },
   ]
 

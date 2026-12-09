@@ -384,7 +384,6 @@ export const v4espacesAr = {
     hints: {
       projects: '{n} في المتابعة',
       noProject: 'ابدأ مشروعك',
-      choices: '{n} قطعة · {total}',
       noChoices: 'اختار التشطيبات',
       settings: 'اسمك، تليفونك، كلمة السرّ',
       documents: '{n} ناقصة',
@@ -403,7 +402,6 @@ export const v4espacesAr = {
       pickMine: 'اختار حاجاتك',
       changeMine: 'بدّل اختياراتك',
       seeMine: 'شوف اختياراتك',
-      line: '{n} قطعة · {total}',
       /** how many CHOICES and what they come to (manager 09/12/2026: «1 قطعة» beside «360 م²» read as a contradiction); lib/format.ts countForm */
       choices: { one: 'اختيار واحد · {total}', two: 'زوز اختيارات · {total}', few: '{n} اختيارات · {total}', many: '{n} اختيار · {total}' },
       sent: 'بُعثت',
@@ -939,7 +937,6 @@ export const v4espacesFr: typeof v4espacesAr = {
     hints: {
       projects: '{n} en cours',
       noProject: 'Lancez votre projet',
-      choices: '{n} pièce(s) · {total}',
       noChoices: 'Choisissez vos finitions',
       settings: 'Nom, téléphone, mot de passe',
       documents: '{n} manquant(s)',
@@ -956,7 +953,6 @@ export const v4espacesFr: typeof v4espacesAr = {
       pickMine: 'Choisir vos articles',
       changeMine: 'Modifier vos choix',
       seeMine: 'Voir vos choix',
-      line: '{n} pièce(s) · {total}',
       choices: { one: '{n} choix · {total}', two: '{n} choix · {total}', few: '{n} choix · {total}', many: '{n} choix · {total}' },
       sent: 'Envoyés',
       cart: 'Dans votre panier',

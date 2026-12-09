@@ -8,7 +8,7 @@ import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { pickProjectAction } from '@/lib/actions/board'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { finishesOpen, type RequestChoices } from '@/lib/finishes'
-import { currencyLabel, formatDate, formatMoney, formatNumber } from '@/lib/format'
+import { countForm, currencyLabel, formatDate, formatMoney, formatNumber } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import type { NotificationLine } from '@/lib/notifications'
@@ -281,7 +281,7 @@ function FinishesEntry({ locale, t, base, card: c, set }: { locale: Locale; t: D
       <Ai name="sofa" size={22} />
       {set && set.pieces > 0 ? (
         <span>
-          {fill(fin.line, { n: formatNumber(set.pieces), total: formatMoney(set.amount, locale) })}
+          {fill(countForm(locale, set.pieces, fin.choices), { n: formatNumber(set.pieces), total: formatMoney(set.amount, locale) })}
           <small>{set.status === 'sent' ? fin.sent : fin.cart}</small>
         </span>
       ) : (
