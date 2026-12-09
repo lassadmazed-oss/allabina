@@ -297,7 +297,7 @@ export async function crewBoard(projectId: string, userId: string) {
       )
       return { worker: w, today: todayLines.filter((a) => a.worker_id === w.id).reduce((s, a) => s + a.quantity, 0), week, payable: week.paid > 0 ? 0 : payableOf(week) }
     })
-  const float = floats.get(userId) ?? { given: 0, spent: 0, pending: 0, left: 0 }
+  const float = floats.get(userId) ?? { given: 0, returned: 0, spent: 0, pending: 0, left: 0 }
   const due = Math.round(rows.reduce((s, r) => s + r.payable * 1000, 0)) / 1000
   const { count: requests } = await sb().from('site_advance_requests').select('id', { count: 'exact', head: true }).eq('project_id', projectId).eq('user_id', userId).eq('status', 'pending')
   return { rows, float, due, missing: Math.max(0, Math.round((due - float.left) * 1000) / 1000), saturday, report: (report as { id: string; ref: string; status: string } | null) ?? null, requestPending: (requests ?? 0) > 0 }

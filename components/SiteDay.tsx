@@ -679,6 +679,11 @@ function FloatFigures({ state, leftLabel, overLabel, locale, t }: { state: Float
           {formatMoney(state.given, locale)}
           <AmountWords amount={state.given} locale={locale} />
         </dd>
+        {state.returned > 0 && (
+          <dd className="mt-1 text-xs text-muted">
+            {f.returned}: <span className="num">{formatMoney(state.returned, locale)}</span>
+          </dd>
+        )}
       </div>
       <div className={cell}>
         <dt className="text-xs font-semibold text-muted">{f.spent}</dt>
@@ -765,6 +770,15 @@ export function MyFloatCard({
               <AmountWords amount={state.given} locale={locale} />
             </dd>
           </div>
+          {state.returned > 0 && (
+            <div>
+              <dt className="text-xs text-muted">{f.returned}</dt>
+              <dd className="num text-sm font-semibold text-ink">
+                {formatMoney(state.returned, locale)}
+                <AmountWords amount={state.returned} locale={locale} />
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-xs text-muted">{f.spent}</dt>
             <dd className="num text-sm font-semibold text-ink">

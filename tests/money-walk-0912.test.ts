@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { getDict } from '@/lib/i18n'
 import { monthsText } from '@/lib/lbina-text'
+import { floatState } from '@/lib/sites'
 
 /**
  * Money walk, end to end (manager 09/12/2026: every money path whole on :3302 — expense → analytics, request →
@@ -68,5 +69,24 @@ describe('F2 · «بلا مشروع» greys the lot on the expense form', () => 
     expect(off.startsWith("'use client'")).toBe(true)
     expect(off).toContain('field.disabled = off')
     expect(off).toContain("if (off) field.value = ''")
+  })
+})
+
+describe('F6 · an advance: «تسلّم» is what he received; what he gave back shows on its own', () => {
+  it('600 received, 250 returned: received 600, returned 250, 350 left — as the account statement says', () => {
+    expect(floatState([600], [], [], [250])).toEqual({ given: 600, returned: 250, spent: 0, pending: 0, left: 350 })
+    expect(floatState([500], [120], [30], [50]).left).toBe(300)
+    expect(floatState([100], [], []).returned).toBe(0)
+  })
+  it('getFloats hands the returns apart, and each place that shows «تسلّم» shows «رجّع» under it', () => {
+    const q = read('lib/site-day-queries.ts')
+    expect(q).toMatch(/returns\.filter\(\(r\) => r\.user_id === user\)\.map\(\(r\) => r\.amount\)\s*\)/)
+    expect(q).not.toMatch(/-r\.amount/)
+    expect(read('components/SiteDay.tsx').match(/state\.returned > 0/g)?.length).toBe(2)
+    expect(read('app/[locale]/admin/projets/[id]/ahda/page.tsx')).toMatch(/s\.returned > 0[\s\S]{0,160}f\.returned/)
+  })
+  it('the words, Arabic and French (the statement’s own)', () => {
+    expect(getDict('ar').chantier.float.returned).toBe('رجّع')
+    expect(getDict('fr').chantier.float.returned).toBe('Rendu')
   })
 })

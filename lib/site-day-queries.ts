@@ -328,7 +328,7 @@ export async function getFloats(projectId: string): Promise<Map<string, FloatSta
     sb().from('site_report_costs').select('report_id, quantity, unit_amount, created_by, worker_id, site_reports!inner(status)').eq('site_reports.project_id', projectId).is('worker_id', null).limit(5000),
     // خلاص الخدّامة وتسبقاتهم (30/11/2026): يخرجو من عهدة اللي خلّص، نهار يتخلّصو — خلاص المكتب لا
     sb().from('site_worker_payments').select('amount, paid_by').eq('project_id', projectId).eq('source', 'float').is('cancelled_at', null).limit(5000),
-    // الفلوس اللي رجّعها من عهدتو (كشف الحساب، 30/11/2026): تنقص من «تسلّم»
+    // الفلوس اللي رجّعها من عهدتو (كشف الحساب، 30/11/2026): تنقص من الباقي، وتبان وحدها (09/12: «تسلّم» يقعد كامل)
     sb().from('site_float_returns').select('amount, user_id').eq('project_id', projectId).is('cancelled_at', null).limit(2000),
   ])
   type CostRow = { report_id: string; quantity: number; unit_amount: number; created_by: string | null; worker_id: string | null; site_reports: { status: string } | null }
@@ -348,9 +348,10 @@ export async function getFloats(projectId: string): Promise<Map<string, FloatSta
     out.set(
       user,
       floatState(
-        [...advances.filter((a) => a.user_id === user && !a.cancelled_at).map((a) => a.amount), ...returns.filter((r) => r.user_id === user).map((r) => -r.amount)],
+        advances.filter((a) => a.user_id === user && !a.cancelled_at).map((a) => a.amount),
         [...mine.filter((c) => statusOf.get(c.report_id) !== 'draft').map(amount), ...pays.filter((p) => p.paid_by === user).map((p) => p.amount)],
-        mine.filter((c) => statusOf.get(c.report_id) === 'draft').map(amount)
+        mine.filter((c) => statusOf.get(c.report_id) === 'draft').map(amount),
+        returns.filter((r) => r.user_id === user).map((r) => r.amount)
       )
     )
   }

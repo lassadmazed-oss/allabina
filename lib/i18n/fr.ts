@@ -4654,6 +4654,7 @@ export const fr: Dict = {
       title: 'Avances',
       hint: 'L’argent remis à celui qui mène le chantier, et ce qu’il en a dépensé dans ses rapports. Une dépense saisie dans un rapport pas encore envoyé est déjà déduite du reste.',
       given: 'Remis',
+      returned: 'Rendu',
       spent: 'Dépensé',
       pending: 'Saisi, pas encore envoyé',
       left: 'Reste chez lui',

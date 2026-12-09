@@ -134,11 +134,11 @@ describe('طلب السلعة: رئيس المشروع يبعث، ومن يصا�
 
 describe('العهدة: ما سُلّم له، ما صرفه، وما بقي عنده', () => {
   it('الحساب بالملّيم، والمسودّة تنقص من الباقي من أوّل ما تتكتب (30/11)', () => {
-    expect(floatState([500, 300], [120.5, 79.5], [40])).toEqual({ given: 800, spent: 200, pending: 40, left: 560 })
-    expect(floatState([0.1, 0.2], [0.3], [])).toEqual({ given: 0.3, spent: 0.3, pending: 0, left: 0 })
+    expect(floatState([500, 300], [120.5, 79.5], [40])).toEqual({ given: 800, returned: 0, spent: 200, pending: 40, left: 560 })
+    expect(floatState([0.1, 0.2], [0.3], [])).toEqual({ given: 0.3, returned: 0, spent: 0.3, pending: 0, left: 0 })
     // صرف أكثر ممّا سُلّم له: السالب يُعرض كما هو
     expect(floatState([100], [130], []).left).toBe(-30)
-    expect(floatState([], [], [])).toEqual({ given: 0, spent: 0, pending: 0, left: 0 })
+    expect(floatState([], [], [])).toEqual({ given: 0, returned: 0, spent: 0, pending: 0, left: 0 })
   })
 
   it('يسجّلها من يسجّل المصاريف، لعضوٍ في فريق الحضيرة، ولا تُمحى (تُلغى بسبب)', () => {

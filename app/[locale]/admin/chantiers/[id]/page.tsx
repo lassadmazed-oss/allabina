@@ -166,7 +166,7 @@ export default async function SitePage({
 
       {showFloat && (
         <MyFloatCard
-          state={myFloat ?? { given: 0, spent: 0, pending: 0, left: 0 }}
+          state={myFloat ?? { given: 0, returned: 0, spent: 0, pending: 0, left: 0 }}
           pending={myPending}
           requestHref={holdsFloat && project.status !== 'archived' ? `${page}/ahda` : null}
           statementHref={access.pay || access.validator || access.all ? `${page}/kashf` : null}

@@ -109,7 +109,8 @@ describe('العهدة: خلاص المكتب ما يخرجش منها، وال�
     const floats = QUERIES.slice(QUERIES.indexOf('export async function getFloats('), QUERIES.indexOf('\n}\n', QUERIES.indexOf('export async function getFloats(')))
     expect(floats).toContain(".eq('source', 'float')")
     expect(floats).toContain(".from('site_float_returns').select('amount, user_id')")
-    expect(floats).toContain('...returns.filter((r) => r.user_id === user).map((r) => -r.amount)')
+    // 09/12 (جولة الفلوس): الرجوع يمشي وحدو لـfloatState وينقص من الباقي، موش من «تسلّم»
+    expect(floats).toContain('returns.filter((r) => r.user_id === user).map((r) => r.amount)')
   })
 })
 

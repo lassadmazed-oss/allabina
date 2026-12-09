@@ -32,7 +32,7 @@ const SITE_DAY = read('components/SiteDay.tsx')
 describe('العهدة تنقص من أوّل ما يكتب المصروف', () => {
   it('500 تسلّم، 20 مكتوبة في مسودّة ← 480 في عهدتو', () => {
     expect(floatState([500], [], [20]).left).toBe(480)
-    expect(floatState([500], [15], [5])).toEqual({ given: 500, spent: 15, pending: 5, left: 480 })
+    expect(floatState([500], [15], [5])).toEqual({ given: 500, returned: 0, spent: 15, pending: 5, left: 480 })
   })
 
   it('الكارطة في أوّل صفحة الحضيرة (قبل القائمة متاع الأقسام)، لمن يسيّر الحضيرة', () => {

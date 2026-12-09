@@ -365,7 +365,7 @@ export const seesTransports = (access: Pick<SiteAccess, 'transport' | 'expenses'
 export const ADVANCE_METHODS = ['especes', 'virement', 'cheque'] as const
 export const isAdvanceMethod = (v: string): boolean => (ADVANCE_METHODS as readonly string[]).includes(v)
 
-export type FloatState = { given: number; spent: number; pending: number; left: number }
+export type FloatState = { given: number; returned: number; spent: number; pending: number; left: number }
 
 /**
  * العهدة: ما سُلّم له، ما صرفه (سطوره في تقارير مبعوثة أو مصادَق عليها)، ما كتبه في مسودّة ولم يُبعث
@@ -374,13 +374,17 @@ export type FloatState = { given: number; spent: number; pending: number; left: 
  * الباقي ينقص من أوّل ما يكتب المصروف، حتّى قبل ما يبعث التقرير (30/11/2026، صاحب المشروع: «كيف يصرف حاجة منها
  * تنقص … عنده 500 دينار خرج منها 20 دينار يولي عنده 480 دينار في الكاس نتاعو»). المكتوب في مسودّة يقعد يتعرض وحدو
  * («منها مازال ما تبعثش»)، وكي تنحّيه الإدارة ولّا يتنحّى من المسودّة، يرجع للباقي.
+ *
+ * اللي رجّعو من عهدتو يتعدّ وحدو (09/12/2026، جولة الفلوس): «تسلّم» يقعد اللي تسلّمو كامل، كيما كشف الحساب
+ * (floatStatement)، والرجوع ينقص من الباقي — موش من «تسلّم» (كان يبان 350 تحت عهدة بـ600).
  */
-export function floatState(given: readonly number[], spent: readonly number[], pending: readonly number[]): FloatState {
+export function floatState(given: readonly number[], spent: readonly number[], pending: readonly number[], returned: readonly number[] = []): FloatState {
   const sum = (xs: readonly number[]) => xs.reduce((s, x) => s + millimes(x), 0)
   const g = sum(given)
+  const r = sum(returned)
   const s = sum(spent)
   const p = sum(pending)
-  return { given: dinars(g), spent: dinars(s), pending: dinars(p), left: dinars(g - s - p) }
+  return { given: dinars(g), returned: dinars(r), spent: dinars(s), pending: dinars(p), left: dinars(g - r - s - p) }
 }
 
 export const ADVANCE_REQUEST_STATUSES = ['pending', 'given', 'refused', 'cancelled'] as const

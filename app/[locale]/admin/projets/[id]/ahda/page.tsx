@@ -172,6 +172,11 @@ export default async function GiveFloatPage({
                     <div>
                       <dt className="text-xs text-muted">{f.given}</dt>
                       <dd className="num font-semibold text-ink">{money(s.given)}</dd>
+                      {s.returned > 0 && (
+                        <dd className="text-xs text-muted">
+                          {f.returned}: <span className="num">{money(s.returned)}</span>
+                        </dd>
+                      )}
                     </div>
                     <div>
                       <dt className="text-xs text-muted">{f.spent}</dt>

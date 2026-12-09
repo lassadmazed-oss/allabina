@@ -46,7 +46,7 @@ export default async function AdvanceRequestDecisionPage({
 
   const f = t.chantier.float
   const status = f.requestStatus as Record<string, string>
-  const state = floats.get(request.user_id) ?? { given: 0, spent: 0, pending: 0, left: 0 }
+  const state = floats.get(request.user_id) ?? { given: 0, returned: 0, spent: 0, pending: 0, left: 0 }
   const open = request.status === 'pending' && project.status !== 'archived'
   const decimal = (v: number) => String(v).replace('.', ',')
   const hidden = (

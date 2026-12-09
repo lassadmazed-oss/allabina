@@ -45,7 +45,7 @@ export default async function SiteAdvanceRequestPage({
   const siteBase = `/${locale}/admin/chantiers/${id}`
   const parsedHint = sp.montant ? parseDecimal(sp.montant) : null
   const prefillAmount = parsedHint !== null && parsedHint > 0 && parsedHint <= 10000000 ? String(parsedHint).replace('.', ',') : ''
-  const state = floats.get(session.userId) ?? { given: 0, spent: 0, pending: 0, left: 0 }
+  const state = floats.get(session.userId) ?? { given: 0, returned: 0, spent: 0, pending: 0, left: 0 }
   const pending = requests.find((r) => r.status === 'pending') ?? null
   const status = f.requestStatus as Record<string, string>
   const hidden = (
