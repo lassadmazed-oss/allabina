@@ -23,7 +23,9 @@ const PROJECT = read('app/[locale]/projet/page.tsx')
 const PICKS = read('components/PendingPicks.tsx')
 const ACTIONS = read('lib/actions/phone-code.ts')
 const ADMIN = read('app/[locale]/admin/sms/page.tsx')
-const GATE = 'if ((await getSmsSettings()).gate_estimate) redirect(clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null))'
+// the door (gateDoor, lib/actions/basket.ts, 09/12/2026): the same for the form and for the button that stays on the page
+const GATE = 'return clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null)'
+const CALL = 'const door = await gateDoor(back, locale)'
 
 /**
  * «اربطو بمفتاح التقدير» — صاحب المشروع، 24/11/2026، جواباً على «يبقى مفتاح ثالث وحدو ولّا نربطو بمفتاح
@@ -53,16 +55,23 @@ describe('مفتاح واحد مع التقدير', () => {
 
 describe('«زيد لمشروعي» للزائر: القطعة تُحفظ، ثمّ الباب', () => {
   it('بعد فحص القطعة في الكاتالوج وحفظها، وقبل «حُفظ اختيارك»', () => {
-    expect(PICK).toContain(GATE)
-    expect(PICK.indexOf('getCatalogueByIds([articleId])')).toBeLessThan(PICK.indexOf(GATE))
-    expect(PICK.indexOf('await writeBasket(ids)')).toBeLessThan(PICK.indexOf(GATE))
-    expect(PICK.indexOf(GATE)).toBeLessThan(PICK.indexOf("redirect(withFlash(back, 'ok', 'choice_saved'))"))
+    expect(BASKET).toContain('if (!(await getSmsSettings()).gate_estimate) return null')
+    expect(BASKET).toContain(GATE)
+    expect(PICK).toContain(CALL)
+    // checked in the catalogue and saved (lib/pick.ts) before the door, «حُفظ اختيارك» after it
+    const core = read('lib/pick.ts')
+    const visitor = core.slice(core.indexOf('export async function pickForVisitor'))
+    expect(visitor.indexOf('getCatalogueByIds([articleId])')).toBeLessThan(visitor.indexOf('await writeBasket(ids)'))
+    expect(PICK.indexOf('await pickForVisitor(articleId)')).toBeLessThan(PICK.indexOf(CALL))
+    expect(PICK.indexOf(CALL)).toBeLessThan(PICK.indexOf("redirect(withFlash(back, 'ok', 'choice_saved'))"))
+    // the button that stays on the page: the door after the pick, for a visitor only (opened in the site's sheet)
+    expect(BASKET).toContain("const door = !citizenId && on ? await gateDoor(safeBack(String(input.back ?? ''), locale), locale) : null")
   })
 
   it('الحريف يختار في لوحته بلا باب، والإدارة والشريك يُرَدّان قبله', () => {
     expect(PICK.indexOf("if (session?.citizenId) return chooseArticleAction(form)")).toBeGreaterThan(-1)
-    expect(PICK.indexOf("if (session?.citizenId) return chooseArticleAction(form)")).toBeLessThan(PICK.indexOf(GATE))
-    expect(PICK.indexOf('choice_client_only')).toBeLessThan(PICK.indexOf(GATE))
+    expect(PICK.indexOf("if (session?.citizenId) return chooseArticleAction(form)")).toBeLessThan(PICK.indexOf(CALL))
+    expect(PICK.indexOf('choice_client_only')).toBeLessThan(PICK.indexOf(CALL))
   })
 
   it('العنوان يحمل وجهة من الموقع وحدها: لا قطعة، لا اسم، لا رقم', () => {
@@ -130,7 +139,9 @@ describe('الباب يعرض ما اختاره، وبعد الكود يُقال
     expect(article).toContain('pendingPick: t.basket.pendingPick')
     const list = read('app/[locale]/choix/choix-view.tsx')
     expect(list).toContain('const needAccount = !session && sms.gate_estimate')
-    expect(list).toContain('(needAccount ? t.basket.pendingPick : k.inProject)')
+    expect(list).toContain('needAccount={needAccount} texts={pickTexts}')
+    expect(list).toContain('pendingPick: t.basket.pendingPick,')
+    expect(read('components/ds/choix/PickToggle.tsx')).toContain('(needAccount ? texts.pendingPick : texts.inProject)')
   })
 })
 

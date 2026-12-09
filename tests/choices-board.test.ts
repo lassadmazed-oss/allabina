@@ -159,11 +159,14 @@ describe('«مشروعي»: ما لا اختيار فيه + اختياراته',
     }
     const choose = bodyOf(actions, 'chooseArticleAction')
     // السلّة تُفتح بأوّل اختيار (19/11/2026): تُقرأ من الجلسة أو تُنشأ لصاحب الجلسة — لا لغيره
-    expect(choose).toContain('ensureDraft(session.citizenId)')
+    // the pick itself in lib/pick.ts (09/12/2026, the catalogue's button that stays on the page uses it too)
+    expect(choose).toContain("pickForCitizen(session.citizenId, articleId, form.get('quantity'))")
+    const core = readFileSync('lib/pick.ts', 'utf8')
+    expect(core).toContain('ensureDraft(citizenId)')
     // بمعطيات مقترحة غير مؤكَّدة — أو بداره هو إن حملها من التقدير (مسار واحد، 21/11/2026)
     // فتح اللوحة خارج ملفّ العمليات منذ 23/11/2026 (lib/board-draft.ts): لا يُصدَّر من ملفّ 'use server'
     expect(readFileSync('lib/board-draft.ts', 'utf8')).toMatch(/async function ensureDraft\(citizenId: string\)[\s\S]*?getMyDraft\(citizenId\)[\s\S]*?\{ \.\.\.BASKET_DEFAULTS, details_confirmed: false \}[\s\S]*?insert\(\{ \.\.\.start, citizen_id: citizenId \}\)/)
-    expect(choose).toContain('getCatalogueByIds([articleId])')
+    expect(core).toContain('getCatalogueByIds([articleId])')
     expect(bodyOf(actions, 'chooseArchitectAction')).toContain("eq('trade', 'architecte')")
     // لا معرّف مشروع في عنوان صفحته
     expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('getMyBoard(session.citizenId)')

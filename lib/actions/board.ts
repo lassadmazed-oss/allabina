@@ -11,7 +11,7 @@ import { getMyBoard, getMyDraft } from '@/lib/board-queries'
 import { getCatalogueByIds } from '@/lib/choice-queries'
 import { pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
-import { cleanQuantity, defaultQuantity } from '@/lib/choices'
+import { defaultQuantity } from '@/lib/choices'
 import { cartHouseOf, finishesOpen } from '@/lib/finishes'
 import { isHousingType } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
@@ -27,6 +27,7 @@ import { BUDGET_MAX } from '@/lib/work-kinds'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 import { notifyStaffExcept } from '@/lib/notify-user'
 import { parseWantedStart } from '@/lib/wanted-start'
+import { pickForCitizen, unpickForCitizen } from '@/lib/pick'
 
 /**
  * «مشروعي» — لوحة الحريف (المرحلة 3 من وجهة صاحب المشروع، 18/11/2026).
@@ -148,16 +149,10 @@ export async function chooseArticleAction(form: FormData): Promise<void> {
 
   const articleId = str(form, 'article_id')
   if (!isUuid(articleId)) redirect(withFlash(back, 'err', 'not_found'))
-  const draft = await ensureDraft(session.citizenId)
-  if (!draft) redirect(withFlash(board, 'err', 'generic'))
-
-  // الثمن والوحدة من الكاتالوج المنشور، لا من النموذج
-  const [article] = await getCatalogueByIds([articleId])
-  if (!article) redirect(withFlash(back, 'err', 'article_gone'))
-
-  const quantity = cleanQuantity(article.quantity_mode, form.get('quantity'), defaultQuantity(article, draft.area_m2))
-  const { error } = await sb().from('client_project_choices').upsert({ project_id: draft.id, article_id: articleId, quantity }, { onConflict: 'project_id,article_id' })
-  if (error) redirect(withFlash(back, 'err', 'generic'))
+  // الثمن والوحدة من الكاتالوج المنشور، لا من النموذج (lib/pick.ts: the same pick as the catalogue's button that stays put)
+  const err = await pickForCitizen(session.citizenId, articleId, form.get('quantity'))
+  if (err === 'no_draft') redirect(withFlash(board, 'err', 'generic'))
+  if (err) redirect(withFlash(back, 'err', err))
 
   revalidatePath(board)
   redirect(withFlash(back, 'ok', 'choice_saved'))
@@ -169,11 +164,8 @@ export async function removeChoiceAction(form: FormData): Promise<void> {
   const page = `/${locale}/citoyen/projet`
   const articleId = str(form, 'article_id')
   if (!isUuid(articleId)) redirect(withFlash(page, 'err', 'not_found'))
-  const draft = await getMyDraft(session.citizenId)
-  if (!draft) redirect(withFlash(page, 'err', 'project_missing'))
-
-  const { error } = await sb().from('client_project_choices').delete().eq('project_id', draft.id).eq('article_id', articleId)
-  if (error) redirect(withFlash(page, 'err', 'generic'))
+  const err = await unpickForCitizen(session.citizenId, articleId)
+  if (err) redirect(withFlash(page, 'err', err))
   revalidatePath(page)
   // من «مشروعي» في الكاتالوج: يرجع لنفس الصفحة (`back`)؛ بلاش ← لوحته كيف قبل
   redirect(withFlash(backTo(form, locale), 'ok', 'choice_removed'))
