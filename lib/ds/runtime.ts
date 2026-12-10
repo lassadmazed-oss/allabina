@@ -557,6 +557,19 @@ export function runDesign() {
         }, '0px 0px -60px 0px');
       });
     }
+    /* ---------- «قصص النجاح» (10/12/2026): a phone's row of stories comes in whole; the photo fade runs only on screen ---------- */
+    const storyRow = $('#nijah-cards');
+    if (storyRow && 'IntersectionObserver' in window) {
+      const storyCards = [...storyRow.children];
+      // phones: the cards sit in one row that slides sideways; they come in together with the row, so a card peeking or
+      // slid into view is never blank (alone, each would wait for 15 % of itself). Computers: each card on its own, as before
+      watch(storyRow, (v) => {
+        if (v && storyRow.scrollWidth > storyRow.clientWidth + 4) storyCards.forEach((li) => li.classList.add('is-in'));
+      }, '0px 0px -10% 0px');
+      // the fade (styles/v4/home-stories.css) pauses while its card is off screen, the row's own scroll included
+      if (!reduce) storyCards.forEach((li) => watch(li, (v) => li.classList.toggle('is-on', v)));
+    }
+
     // the strip drifts on its own in a seamless loop: the copy of the shots after the real ones (.pnf-dup, aria-hidden,
     // same images) shows only while it drifts, and one full set later it starts over unseen. It stops under the finger,
     // the mouse or the keyboard and drifts again 4 s after (as components/LoopTrack.tsx); not off screen, not in a hidden

@@ -55,6 +55,9 @@
 .anim-ready :where(.ds) .nj-grid > .is-in .nj-ph--2 .nj-x1 { animation: nj-x2 10s ease-in-out var(--cd, 0s) infinite; }
 .anim-ready :where(.ds) .nj-grid > .is-in .nj-ph--3 .nj-x1 { animation: nj-x3 15s ease-in-out var(--cd, 0s) infinite; }
 .anim-ready :where(.ds) .nj-grid > .is-in .nj-ph--3 .nj-x2 { animation: nj-x3 15s ease-in-out calc(var(--cd, 0s) + 5s) infinite; }
+/* the fade runs only while its card is on screen (lib/ds/runtime.ts sets .is-on, the row's own scroll included): a phone's
+   battery doesn't pay for cards nobody sees; it goes on from where it stopped */
+.anim-ready :where(.ds) .nj-grid > li:not(.is-on) .nj-ph > .nj-x { animation-play-state: paused; }
 /* الأرقام: خيط بيناتهم يترسم */
 .anim-ready :where(.ds) .nj-stats[data-animate] > li + li { border-inline-start-color: transparent; position: relative; }
 .anim-ready :where(.ds) .nj-stats[data-animate] > li + li::before { content: ''; position: absolute; inset-block: 14px; inset-inline-start: -1px; width: 1px; background: var(--line); transform: scaleY(0); transition: transform .9s var(--ease-out) .25s; }

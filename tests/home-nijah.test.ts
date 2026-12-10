@@ -93,6 +93,13 @@ describe('home «قصص النجاح»: the animations', () => {
     expect(CSS).toMatch(/:where\(\.ds\) \.nj-card:hover \{ translate: 0 -6px;/)
   })
 
+  // the manager, 10/12/2026: «the cross-fade STOPS when the card leaves the view» and «a card that peeks into view must never show blank»
+  it('the fade pauses off screen (the row’s own scroll included); a phone’s row comes in whole, so a peeking card is never blank', () => {
+    expect(CSS).toContain('.anim-ready :where(.ds) .nj-grid > li:not(.is-on) .nj-ph > .nj-x { animation-play-state: paused; }')
+    expect(RUN).toContain('if (!reduce) storyCards.forEach((li) => watch(li, (v) => li.classList.toggle(\'is-on\', v)));')
+    expect(RUN).toContain('if (v && storyRow.scrollWidth > storyRow.clientWidth + 4) storyCards.forEach((li) => li.classList.add(\'is-in\'));')
+  })
+
   it('«less motion»: no change of photo, no zoom, no lift', () => {
     expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.nj-ph > \.nj-x \{ display: none; \}/)
     expect(CSS).toContain('  :where(.ds) .nj-card:hover, :where(.ds) .nj-card:active { translate: none; }')
