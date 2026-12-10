@@ -1,4 +1,5 @@
 import AmountWords from '@/components/AmountWords'
+import SubmitOnce from '@/components/SubmitOnce'
 import { Card, Empty, Field, btnDanger, btnGhost, btnSmall } from '@/components/ui'
 import { addClientPaymentAction, cancelClientPaymentAction } from '@/lib/actions/projects'
 import { PAYMENT_METHODS, paymentsStatement, type InstallmentIn, type PaymentIn } from '@/lib/client-space-calc'
@@ -91,6 +92,8 @@ export default function ClientPaymentsCard({
           <form action={addClientPaymentAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-3">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="project_id" value={projectId} />
+            {/* one payment per form (manager 10/12/2026): a new key each time the page is drawn; sent twice, it records once */}
+            <input type="hidden" name="request_key" value={crypto.randomUUID()} />
             <Field label={d.receiptAmount}>
               <input id="pay-amount" name="amount" required inputMode="decimal" dir="ltr" maxLength={20} className="ui-input" />
             </Field>
@@ -120,9 +123,9 @@ export default function ClientPaymentsCard({
               <input id="pay-ref" name="reference" maxLength={80} dir="auto" className="ui-input" />
             </Field>
             <div className="flex items-end">
-              <button id="pay-add" type="submit" className={btnGhost}>
+              <SubmitOnce id="pay-add" className={btnGhost} pendingLabel={t.common.sending}>
                 {d.receiptAdd}
-              </button>
+              </SubmitOnce>
             </div>
           </form>
         )}

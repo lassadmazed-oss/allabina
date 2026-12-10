@@ -130,7 +130,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   // الدخول بكود SMS (23/11/2026): طلب الكود، «عاود ابعث» والتثبّت عمومية — الزائر ما عندوش حساب بعد. محروسة
   // بخانة للروبوتات وبحدود الأكواد (tests/sms-code.test.ts)
   // resetByEmailAction · resetByAgentAction (استرجاع كلمة السرّ، 23/11/2026): قبل الهويّة كطلب الاسترجاع نفسه؛ الرمز
-  // يمشي وحده للإيميل المسجّل في الحساب فقط — محروستان في tests/recuperation.test.ts
+  // يمشي وحده للإيميل المسجّل في الحساب فقط — محروستان في tests/recuperation.test.ts. resetBySmsAction («كود SMS على
+  // نمرتي»، 10/12/2026): نفس الشيء، والكود يمشي برسالة للرقم اللي يدخل بيه الحساب برك — tests/reset-all-accounts-1012.test.ts
   // confirmPartnerEmailAction · resendPartnerConfirmAction (تأكيد إيميل الشريك، 24/11/2026): قبل الهويّة — الشريك ما
   // يدخل حتّى يأكّد. الأولى مفتاحها الرابط (32 بايت، بصمة، مرّة، يومين)، والثانية محدودة ونفس الجواب لكلّ إيميل —
   // محروستان في tests/confirmation-email.test.ts
@@ -139,7 +140,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   // sendEstimateAction · verifyEstimateCodeAction · resendEstimateCodeAction («ابعثلنا» من التقدير بلا كلمة سرّ، V4
   // 07/12/2026): قبل الهويّة كالتسجيل — خانة للروبوتات، Turnstile، حدّ الجهاز، والكود يثبت الرقم كي يكون محلول.
   // داخل حسابو: requireCitizen وملفّو هو. محروسة في tests/v4-send-estimate.test.ts
-  const PUBLIC = ['sendEstimateAction', 'verifyEstimateCodeAction', 'resendEstimateCodeAction', 'requestPhoneCodeAction', 'resendPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'togglePickAction', 'resetByEmailAction', 'resetByAgentAction', 'confirmPartnerEmailAction', 'resendPartnerConfirmAction', 'bookConsultationAction']
+  const PUBLIC = ['sendEstimateAction', 'verifyEstimateCodeAction', 'resendEstimateCodeAction', 'requestPhoneCodeAction', 'resendPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'resetBySmsAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'togglePickAction', 'resetByEmailAction', 'resetByAgentAction', 'confirmPartnerEmailAction', 'resendPartnerConfirmAction', 'bookConsultationAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً

@@ -18,7 +18,13 @@ const db = {
   password_reset_requests: [] as Row[],
   // «ادخل» يعدّ مهام الحريف (فارغة هنا)
   user_tasks: [] as Row[],
+  // الأجهزة المعروفة (باب الكود ينساهم كي يثبت الرقم لأوّل مرّة)
+  citizen_devices: [] as Row[],
 }
+// ── رسائل الـSMS: نفس العقد متاع lib/phone-codes.ts (requestCode / getPendingCode / verifyCode)
+type Sms = { id: string; phone: string; code: string; used_at: string | null }
+const sms: Sms[] = []
+const smsState = { flow: 'live' as 'live' | null, refuse: null as string | null }
 type Mail = { kind: string; to: string; citizenId: string | null; supplierId: string | null; secret: string }
 const mails: Mail[] = []
 const confirmed: string[] = []
@@ -41,7 +47,7 @@ class Redirect extends Error {
 class Q {
   private filters: ((r: Row) => boolean)[] = []
   private max = Infinity
-  private mode: 'select' | 'update' | 'insert' = 'select'
+  private mode: 'select' | 'update' | 'insert' | 'delete' = 'select'
   private patch: Row = {}
   private added: Row[] = []
   private cols = ''
@@ -58,6 +64,10 @@ class Q {
   update(patch: Row) {
     this.mode = 'update'
     this.patch = patch
+    return this
+  }
+  delete() {
+    this.mode = 'delete'
     return this
   }
   insert(row: Row) {
@@ -111,6 +121,10 @@ class Q {
       for (const r of hit) Object.assign(r, this.patch)
       return hit
     }
+    if (this.mode === 'delete') {
+      for (const r of hit) this.rows.splice(this.rows.indexOf(r), 1)
+      return hit
+    }
     return hit.slice(0, this.max).map((r) => this.shape(r))
   }
   /** طلب «نسيت» مع ملفّ الحريف ولغة حسابو (getResetRequest) */
@@ -159,7 +173,23 @@ vi.mock('@/lib/citizen-devices', () => ({ deviceToken: async () => null, isKnown
 vi.mock('@/lib/signed-in-hint', () => ({ markSignedIn: async () => {} }))
 vi.mock('@/lib/audit', () => ({ audit: async () => {} }))
 vi.mock('@/lib/notify-emails', () => ({ flushNotificationEmails: async () => {} }))
-vi.mock('@/lib/phone-codes', () => ({ codeFlow: async () => null }))
+vi.mock('@/lib/phone-codes', () => ({
+  codeFlow: async () => smsState.flow,
+  requestCode: async (input: { phone: string }) => {
+    if (smsState.refuse) return { ok: false, error: smsState.refuse }
+    const row = { id: randomUUID(), phone: input.phone, code: String(100000 + sms.length * 7331).slice(-6), used_at: null }
+    sms.push(row)
+    return { ok: true, id: row.id }
+  },
+  getPendingCode: async (id: string) => sms.find((x) => x.id === id) ?? null,
+  verifyCode: async (id: string, code: string) => {
+    const row = sms.find((x) => x.id === id && !x.used_at)
+    if (!row || row.code !== code) return null
+    row.used_at = new Date().toISOString()
+    return row
+  },
+  devCodeFor: async () => null,
+}))
 vi.mock('@/lib/simulator-data', () => ({}))
 vi.mock('@/lib/storage', () => ({}))
 vi.mock('@/lib/large-files', () => ({}))
@@ -248,7 +278,7 @@ vi.mock('@/lib/supabase', () => ({
   }),
 }))
 
-const { requestPasswordResetAction, resetByEmailAction, redeemCodeAction } = await import('@/lib/actions/citizen-portal')
+const { requestPasswordResetAction, resetByEmailAction, resetBySmsAction, redeemCodeAction } = await import('@/lib/actions/citizen-portal')
 const { loginAction } = await import('@/lib/actions/auth')
 const { phoneAlias } = await import('@/lib/citizens')
 
@@ -307,13 +337,16 @@ beforeEach(() => {
   for (const k of Object.keys(db) as (keyof typeof db)[]) db[k].length = 0
   mails.length = 0
   codes.length = 0
+  sms.length = 0
+  smsState.flow = 'live'
+  smsState.refuse = null
   confirmed.length = 0
   // حريف تعمل بالرقم: الدخول اسم مستعار، والجيميل على ملفّو
   person({ id: 'u-client', kind: 'citizen', login: phoneAlias('20111222'), usersEmail: phoneAlias('20111222'), name: 'Client One' })
-  db.citizens.push({ id: 'c-client', user_id: 'u-client', phone: '20111222', email: 'client.one@gmail.com', full_name: 'Client One' })
+  db.citizens.push({ id: 'c-client', user_id: 'u-client', phone: '20111222', email: 'client.one@gmail.com', full_name: 'Client One', phone_verified_at: '2026-12-09T09:00:00Z' })
   // شركة تسجّلت بالرقم: ملفّ حريف بلا إيميل، والجيميل على ملفّ الشركة
   person({ id: 'u-company', kind: 'supplier', login: phoneAlias('20333444'), usersEmail: null, name: 'Company One', locale: 'fr' })
-  db.citizens.push({ id: 'c-company', user_id: 'u-company', phone: '20333444', email: null, full_name: 'Company One' })
+  db.citizens.push({ id: 'c-company', user_id: 'u-company', phone: '20333444', email: null, full_name: 'Company One', phone_verified_at: '2026-12-09T09:30:00Z' })
   db.suppliers.push({ id: 's-company', user_id: 'u-company', phone: '20333444', email: 'company.one@gmail.com', email_confirmed_at: '2026-12-09T10:00:00Z' })
   // مهندس تسجّل بالإيميل: بلا ملفّ حريف، الرقم على ملفّ الشركة («74 000 000» كيما الملفّات القديمة)
   person({ id: 'u-archi', kind: 'supplier', login: 'archi.one@gmail.com', usersEmail: 'archi.one@gmail.com', name: 'Archi One' })
@@ -322,7 +355,7 @@ beforeEach(() => {
   person({ id: 'u-staff', kind: 'staff', login: 'staff.one@allabina.site', usersEmail: 'staff.one@allabina.site', name: 'Staff One' })
   // عضو فريق جا من حساب بالرقم: الجيميل على ملفّ الحريف متاعو
   person({ id: 'u-staff2', kind: 'staff', login: phoneAlias('20555666'), usersEmail: phoneAlias('20555666'), name: 'Staff Two' })
-  db.citizens.push({ id: 'c-staff2', user_id: 'u-staff2', phone: '20555666', email: 'staff.two@gmail.com', full_name: 'Staff Two' })
+  db.citizens.push({ id: 'c-staff2', user_id: 'u-staff2', phone: '20555666', email: 'staff.two@gmail.com', full_name: 'Staff Two', phone_verified_at: '2026-12-01T09:00:00Z' })
 })
 
 afterEach(() => {
@@ -482,5 +515,77 @@ describe('ما يتبعث شيء، ونفس الشاشة', () => {
     ;(db.users.find((u) => u.id === 'u-company') as Row).status = 'suspended'
     await ask('company.one@gmail.com')
     expect(mails).toHaveLength(0)
+  })
+})
+
+describe('«كود SMS على نمرتي» (الدخول بالكود محلول)', () => {
+  /** كتب الرقم، ثمّ «كود SMS»: يرجّع العنوان ومعرّف طلب الكود */
+  const askBySms = async (phone: string): Promise<{ url: string; smsId: string }> => {
+    const id = new URL(await ask(phone), 'https://x').searchParams.get('demande') ?? ''
+    const url = await run(() => resetBySmsAction(formOf({ demande: id })))
+    return { url, smsId: new URL(url, 'https://x').searchParams.get('sms') ?? '' }
+  }
+  const redeemSms = (phone: string, smsId: string, code: string, password: string) =>
+    run(() => redeemCodeAction({}, formOf({ phone, sms: smsId, code, password, password2: password })))
+  const codeOf = (smsId: string): string => sms.find((x) => x.id === smsId)?.code ?? 'none'
+
+  it('حريف: كود على نمرتو، والكلمة الجديدة تخدم بالرقم وبالجيميل', async () => {
+    const { url, smsId } = await askBySms('20 111 222')
+    expect(url).toMatch(/^\/ar\/citoyen\/mot-de-passe\?demande=[0-9a-f-]{36}&etape=sms&sms=[0-9a-f-]{36}$/)
+    expect(sms).toHaveLength(1)
+    expect(sms[0].phone).toBe('20111222')
+    expect(mails).toHaveLength(0)
+    expect(await redeemSms('20111222', smsId, codeOf(smsId), NEW)).toBe('/ar/citoyen?ok=password_set')
+    expect(await login('20111222', NEW)).toBe('u-client')
+    expect(await login('client.one@gmail.com', NEW)).toBe('u-client')
+    expect(db.password_reset_requests[0].status).toBe('handled')
+  })
+
+  it('شركة تسجّلت بالرقم: لصفحة الشركة، وتدخل بالرقم وبالجيميل', async () => {
+    const { smsId } = await askBySms('20333444')
+    expect(await redeemSms('20333444', smsId, codeOf(smsId), NEW)).toBe('/ar/fournisseur/entreprise?ok=password_set')
+    expect(await login('20333444', NEW)).toBe('u-company')
+    expect(await login('company.one@gmail.com', NEW)).toBe('u-company')
+  })
+
+  it('رقم يثبت لأوّل مرّة: كيما باب الكود، الإيميل اللي ما ثبتش يتنحّى ويتقالو', async () => {
+    const file = db.citizens.find((c) => c.id === 'c-client') as Row
+    file.phone_verified_at = null
+    db.citizen_devices.push({ citizen_id: 'c-client', token_hash: 'old-device' })
+    const { smsId } = await askBySms('20111222')
+    expect(await redeemSms('20111222', smsId, codeOf(smsId), NEW)).toBe('/ar/citoyen?ok=welcome_email_removed')
+    expect(file.email).toBeNull()
+    expect(file.phone_verified_at).toBeTruthy()
+    expect(db.citizen_devices).toHaveLength(0)
+    expect(await login('20111222', NEW)).toBe('u-client')
+  })
+
+  it('كلمة قصيرة ولّا مختلفة: الكود ما يتستهلكش؛ كود غالط ولّا رقم آخر: لا شيء يتبدّل', async () => {
+    const { smsId } = await askBySms('20111222')
+    expect(await run(() => redeemCodeAction({}, formOf({ phone: '20111222', sms: smsId, code: codeOf(smsId), password: 'short', password2: 'short' })))).toBe('state:password_short')
+    expect(await redeemSms('20111222', smsId, '000000', NEW)).toBe('state:account_code_invalid')
+    expect(await redeemSms('20333444', smsId, codeOf(smsId), NEW)).toBe('state:account_code_invalid')
+    expect(await login('20111222', OLD)).toBe('u-client')
+    expect(await redeemSms('20111222', smsId, codeOf(smsId), NEW)).toBe('/ar/citoyen?ok=password_set')
+    // مرّة واحدة
+    expect(await redeemSms('20111222', smsId, codeOf(smsId), 'another-pass-1')).toBe('state:account_code_invalid')
+  })
+
+  it('فريق، حساب يدخل بالإيميل، ولّا رقم بلا حساب: ما تخرج حتّى رسالة، ونفس الشاشة', async () => {
+    for (const phone of ['20555666', '74000000', '29999999']) {
+      const { url, smsId } = await askBySms(phone)
+      expect(url, phone).toContain('&etape=sms&sms=')
+      expect(await redeemSms(phone, smsId, '123456', STAFF_NEW), phone).toBe('state:account_code_invalid')
+    }
+    expect(sms).toHaveLength(0)
+  })
+
+  it('حدود الأكواد تتقال، والدخول بالكود مسكّر: لا رسالة', async () => {
+    smsState.refuse = 'code_wait'
+    expect((await askBySms('20111222')).url).toMatch(/\?demande=[0-9a-f-]{36}&err=code_wait$/)
+    smsState.refuse = null
+    smsState.flow = null
+    expect((await askBySms('20111222')).url).toMatch(/\?demande=[0-9a-f-]{36}&err=code_unavailable$/)
+    expect(sms).toHaveLength(0)
   })
 })

@@ -16,7 +16,8 @@ export const EMAIL_CODE_TTL_MINUTES = 60
 export const EMAIL_SENDS_PER_REQUEST = 3
 export const EMAIL_RESEND_GAP_SECONDS = 60
 
-export const RESET_STEPS = ['choix', 'email', 'agent', 'code'] as const
+// «sms» (10/12/2026): كود في رسالة على الرقم، كان الدخول بالكود محلول والرقم متاع حساب يدخل بيه (lib/reset-sms.ts)
+export const RESET_STEPS = ['choix', 'email', 'agent', 'code', 'sms'] as const
 export type ResetStep = (typeof RESET_STEPS)[number]
 export const isResetStep = (v: string): v is ResetStep => (RESET_STEPS as readonly string[]).includes(v)
 

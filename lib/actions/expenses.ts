@@ -165,6 +165,9 @@ export async function recordPaymentAction(form: FormData): Promise<void> {
   if (!paidOn) redirect(withFlash(page, 'err', 'date_bad'))
   if (amount === null || amount <= 0 || amount > MAX) redirect(withFlash(page, 'err', 'amount_invalid'))
   if (!isPaymentMethod(method)) redirect(withFlash(page, 'err', 'method_required'))
+  // one payment per form (manager 10/12/2026): the form's one-time key (20270417120000_payment_once.sql); a double click
+  // or a re-sent form finds its payment already there, records nothing and tells nothing
+  const requestKey = isUuid(str(form, 'request_key')) ? str(form, 'request_key') : null
 
   const { data, error } = await sb().rpc('record_payment', {
     p_invoice: invoiceId,
@@ -174,7 +177,9 @@ export async function recordPaymentAction(form: FormData): Promise<void> {
     p_reference: opt(form, 'reference'),
     p_note: opt(form, 'note'),
     p_actor: actor.userId,
+    p_request: requestKey,
   })
+  if (error && requestKey && (error.message.includes('already recorded') || error.code === '23505')) redirect(withFlash(page, 'ok', 'payment_recorded'))
   if (error) redirect(withFlash(page, 'err', error.message.includes('exceeds') ? 'payment_exceeds' : dbFlash('expenses', error)))
 
   await audit(actor, 'expense.payment', 'payment', String(data), { after: { invoice_id: invoiceId, amount, method } })

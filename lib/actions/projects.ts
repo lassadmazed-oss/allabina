@@ -302,8 +302,12 @@ export async function addClientPaymentAction(form: FormData): Promise<void> {
   if (!project || project.status === 'archived') redirect(withFlash(base, 'err', 'not_found'))
   if (installmentId && !installment) redirect(back('err', 'not_found'))
 
-  const row = { project_id: projectId, installment_id: installmentId, amount: Math.round(amount * 1000) / 1000, paid_on: paidOn, method, reference, created_by: actor.userId }
+  // one payment per form (manager 10/12/2026): the form's one-time key, unique on the payment
+  // (20270417120000_payment_once.sql); a double click or a re-sent form finds it taken, records nothing and tells nothing
+  const requestKey = isUuid(str(form, 'request_key')) ? str(form, 'request_key') : null
+  const row = { project_id: projectId, installment_id: installmentId, amount: Math.round(amount * 1000) / 1000, paid_on: paidOn, method, reference, created_by: actor.userId, request_key: requestKey }
   const { data, error } = await sb().from('client_payments').insert(row).select('id').single()
+  if (error?.code === '23505' && requestKey) redirect(back('ok', 'payment_added'))
   if (error || !data) redirect(back('err', 'generic'))
 
   await audit(actor, 'project.payment_add', 'project', projectId, { after: { payment: data.id, installment: installmentId, amount: row.amount, paid_on: paidOn, method, reference } })

@@ -28,8 +28,9 @@ export type PhoneLogin = { ok: true; citizenId: string; created: boolean; emailR
  *   - الأجهزة المعروفة تتنسى (ما عادش «جهاز دخل قبل» يبعث رمز لإيميل جديد)، والرموز اللي ما تستعملتش تبطل؛
  *   - الإيميل المكتوب قبل ما يثبت الرقم يتنحّى: رمز الاسترجاع يمشيلو وحدو، فما يتخلّاش لغيره. صاحبه يزيدو من «معطياتي».
  * والرقم يتسجّل ثابت. `emailRemoved`: الإيميل تنحّى، ويتقالو. أيّ خطأ يوقف الدخول.
+ * نفس الشيء كي يرجّع كلمة سرّو بكود SMS من «نسيتها؟» (lib/reset-sms.ts، 10/12/2026).
  */
-async function takeBack(userId: string, citizenId: string): Promise<{ ok: boolean; emailRemoved: boolean }> {
+export async function takeBack(userId: string, citizenId: string): Promise<{ ok: boolean; emailRemoved: boolean }> {
   const { error } = await sb().auth.admin.updateUserById(userId, { password: randomBytes(32).toString('base64url') })
   if (error) return { ok: false, emailRemoved: false }
   await sb().from('citizen_devices').delete().eq('citizen_id', citizenId)

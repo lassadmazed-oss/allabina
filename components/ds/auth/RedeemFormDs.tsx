@@ -27,6 +27,7 @@ export type RedeemTexts = {
  * تستنّى الزرّ. `x.digit` («الرقم {i} من {n}») ما عادش يُستعمل.
  *
  * `identifier`: الحريف بتليفونو، الشريك والفريق بإيميل دخولهم، ولّا الزوز («بالتليفون / بالإيميل») كي ما نعرفوش.
+ * `sms`: معرّف طلب كود الرسالة («كود SMS على نمرتي»، 10/12/2026) — الكود ستّة أرقام، يتثبّت منه مع الرقم.
  */
 export default function RedeemFormDs({
   locale,
@@ -35,6 +36,7 @@ export default function RedeemFormDs({
   errors,
   icons,
   digits = 8,
+  sms,
 }: {
   locale: string
   identifier: 'phone' | 'email' | 'either'
@@ -42,6 +44,7 @@ export default function RedeemFormDs({
   errors: Record<string, string>
   icons: { mail: React.ReactNode; key: React.ReactNode }
   digits?: number
+  sms?: string
 }) {
   const [state, action] = useActionState<RedeemState, FormData>(redeemCodeAction, {})
   const typed = state.phone ?? ''
@@ -50,6 +53,7 @@ export default function RedeemFormDs({
   return (
     <form className="ax-form" data-form="redeem" action={action}>
       <input type="hidden" name="locale" value={locale} />
+      {sms && <input type="hidden" name="sms" value={sms} />}
       {state.error && (
         <p id="rc-error" className="ax-alert ax-alert--bad" role="alert">
           {errors[state.error] ?? errors.generic}

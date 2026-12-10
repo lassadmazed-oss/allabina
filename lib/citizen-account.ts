@@ -19,9 +19,17 @@ export const PASSWORD_LIMITS = { min: 8, max: 72 } as const
  * يُنهي جلسة الفحص وحدها، لا جلسات الحريف.
  */
 export async function passwordMatches(phone: string, password: string): Promise<'ok' | 'wrong' | 'busy'> {
-  if (!password || password.length > 200) return 'wrong'
+  return loginPasswordMatches(phoneAlias(phone), password)
+}
+
+/**
+ * The same check for any account, by its sign-in e-mail as the auth server holds it: a phone's alias (a client, a company
+ * that signed up by phone) or a real e-mail (the team, the older partners). «حسابي» in every space (lib/actions/my-account.ts)
+ */
+export async function loginPasswordMatches(loginEmail: string, password: string): Promise<'ok' | 'wrong' | 'busy'> {
+  if (!loginEmail || !password || password.length > 200) return 'wrong'
   const probe = createClient(process.env.SUPABASE_URL ?? '', process.env.SUPABASE_PUBLISHABLE_KEY ?? '', { auth: { persistSession: false, autoRefreshToken: false } })
-  const { data, error } = await probe.auth.signInWithPassword({ email: phoneAlias(phone), password })
+  const { data, error } = await probe.auth.signInWithPassword({ email: loginEmail, password })
   // the sign-in limit (Supabase: so many tries per 5 minutes) is not a wrong password: the client is told to wait
   if (error?.status === 429) return 'busy'
   if (error || !data.session) return 'wrong'
