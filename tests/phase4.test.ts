@@ -383,7 +383,9 @@ describe('استرجاع كلمة السرّ: رمزٌ يمليه عون، لا 
     // (بعدها شرح العملية الموالية: نقطع عنده)
     expect(request.slice(0, request.indexOf('\n/**')).trimEnd().endsWith('redirect(done)\n}')).toBe(true)
     const redeem = bodyOf(PORTAL, 'redeemCodeAction')
-    expect(redeem).toMatch(/if \(!citizen\) return \{ error: 'account_code_invalid'/)
+    // رقم بلا ملفّ حريف: شركة ولّا مهندس بالرقم هذا (10/12/2026)، وإلّا نفس جواب الرمز الخاطئ
+    expect(redeem).toContain('if (!citizen) return redeemAccountCode(')
+    expect(PORTAL.slice(PORTAL.indexOf('async function redeemAccountCode('))).toMatch(/if \(!account\) return \{ error: 'account_code_invalid'/)
     expect(redeem).toMatch(/if \(!checked\.ok\) return \{ error: 'account_code_invalid'/)
   })
 

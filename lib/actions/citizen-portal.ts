@@ -7,7 +7,8 @@ import { redirect } from 'next/navigation'
 import { checkCode, checkUserCode, spendCode, spendUserCode } from '@/lib/account-codes'
 import { isEmail } from '@/lib/email-core'
 import { decideEmail, isAccountIdentifier, normalizeEmail, sameEmail } from '@/lib/password-reset'
-import { askAgent, emailAccountCode, emailResetCode, getResetRequest } from '@/lib/reset-flow'
+import { askAgent, emailAccountCode, emailResetCode, emailUserCode, getResetRequest } from '@/lib/reset-flow'
+import { resetAccountForEmail, resetAccountForPhone, resetAccountOf } from '@/lib/reset-accounts'
 import { deviceToken, isKnownDevice, rememberDevice } from '@/lib/citizen-devices'
 import { audit } from '@/lib/audit'
 import { adoptVisitorBasket, sendDraftWithRequest } from '@/lib/board-draft'
@@ -152,17 +153,19 @@ export async function requestPasswordResetAction(form: FormData): Promise<void> 
   // السبام (24/11/2026): حدّ لكلّ جهاز وسقف للنهار، قبل أيّ قراءة — نفس الجواب لكلّ رقم، معروف ولّا لا
   const slot = await takeFormSlot('password_reset')
   if (slot !== 'ok') redirect(withFlash(page, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
-  // شريك ولّا عضو فريق: يدخل بإيميلو، والرمز يمشيلو على إيميل الدخول (resetAccountByEmail، أسفله)
+  // كتب إيميل (حريف، شركة، مهندس ولّا فريق): الرمز يمشيلو على الإيميل كيما هو مكتوب على حسابو (resetAccountByEmail، أسفله)
   if (isAccountIdentifier(str(form, 'phone'))) return resetAccountByEmail(page, str(form, 'phone'))
   const phone = normalizePhone(str(form, 'phone'))
   if (!phone) redirect(withFlash(page, 'err', 'phone_invalid'))
 
   let id: string = randomUUID()
   const { data: citizen } = await sb().from('citizens').select('id').eq('phone', phone).maybeSingle()
-  if (citizen) {
+  // شركة ولّا مهندس بلا ملفّ حريف (تسجّل بالإيميل، والرقم على ملفّ الشركة): نفس الطلب بلا ملفّ — الرمز لإيميل حسابو
+  const company = citizen ? null : await resetAccountForPhone(phone)
+  if (citizen || company) {
     // طلبٌ معلَّق واحد لكلّ رقم: إعادة الإرسال لا تملأ القائمة
     const { data: pending } = await sb().from('password_reset_requests').select('id').eq('phone', phone).eq('status', 'pending').order('created_at', { ascending: false }).limit(1).maybeSingle()
-    const { data: created } = pending ? { data: pending } : await sb().from('password_reset_requests').insert({ phone, citizen_id: citizen.id }).select('id').single()
+    const { data: created } = pending ? { data: pending } : await sb().from('password_reset_requests').insert({ phone, citizen_id: citizen?.id ?? null }).select('id').single()
     if (created?.id) id = created.id as string
   }
   const done = `${page}?demande=${id}`
@@ -192,15 +195,31 @@ export async function resetByEmailAction(form: FormData): Promise<void> {
   after(async () => {
     try {
       const request = await getResetRequest(id)
-      // طلب غير موجود أو عولج (ورقم بلا ملفّ لا طلب له): لا شيء يُبعث
-      if (!request || request.status !== 'pending' || !request.citizen) return
+      // طلب غير موجود أو عولج (ورقم بلا ملفّ ولا شركة لا طلب له): لا شيء يُبعث
+      if (!request || request.status !== 'pending') return
+      if (!request.citizen) {
+        // شركة ولّا مهندس بلا ملفّ حريف: الرمز يمشي كان الإيميل المكتوب مكتوب على حسابو (ملفّ الشركة ولّا الدخول)،
+        // ويتكتب مع الرقم. القائمة متاع الفريق فيها ملفّات الحرفاء برك: ما فمّاش عون، ورقم الشركة تحت الشاشة
+        const account = await resetAccountForPhone(request.phone)
+        const outcome = account ? await emailUserCode(account, email, 'phone') : 'none'
+        await sb()
+          .from('password_reset_requests')
+          .update(outcome === 'sent' ? { channel: 'email', email, code_sent_at: new Date().toISOString(), code_sends: request.code_sends + 1 } : { channel: 'email', email })
+          .eq('id', id)
+          .eq('status', 'pending')
+        return
+      }
       const knownDevice = await isKnownDevice(request.citizen.id, token)
-      const decision = decideEmail({ accountEmail: request.citizen.email, typedEmail: email, knownDevice, sends: request.code_sends, lastSentAt: request.code_sent_at, now: Date.now() })
+      // الإيميل المسجّل: اللي على ملفّ الحريف، ولّا إيميل حقيقي آخر على نفس الحساب (ملفّ الشركة، إيميل الدخول) كي
+      // يكون هو اللي تكتب — الشركة اللي تسجّلت بالرقم ينجّم يكون إيميلها على ملفّ الشركة برك
+      const owner = request.citizen.userId ? await resetAccountOf(request.citizen.userId) : null
+      const accountEmail = owner?.emails.find((e) => sameEmail(e, email)) ?? request.citizen.email
+      const decision = decideEmail({ accountEmail, typedEmail: email, knownDevice, sends: request.code_sends, lastSentAt: request.code_sent_at, now: Date.now() })
       if (decision === 'wait') return
       let sent = false
       if (decision === 'send' || decision === 'send_new') {
         // المسجّل يأخذ رمزه على عنوان الحساب؛ والجديد — من جهاز معروف، لحساب بلا إيميل — على ما كتبه
-        const to = decision === 'send' ? (request.citizen.email as string) : email
+        const to = decision === 'send' ? (accountEmail as string) : email
         sent = (await emailResetCode(request.citizen, to, request.citizen.locale, null)) === 'sent'
         if (sent) await sb().from('password_reset_requests').update({ channel: 'email', email, code_sent_at: new Date().toISOString(), code_sends: request.code_sends + 1 }).eq('id', id).eq('status', 'pending')
       }
@@ -248,11 +267,11 @@ export type RedeemState = {
   phone?: string
 }
 
-// ───────────────────────────────────────────────── حسابات الشركاء والفريق («إيه، زيدهم»، 23/11/2026)
+// ───────────────────────────────────────────────── رمز على إيميل الحساب («إيه، زيدهم» 23/11، كلّ الحسابات 10/12/2026)
 
 /**
- * الشريك وعضو الفريق يدخلو بإيميلهم: الرمز يمشي لإيميل الدخول نفسه (lib/reset-flow.ts)، لا عنوان آخر.
- * نفس الشاشة لإيميل بحساب ولّا بلاش، والبعث بعد الردّ: الصفحة لا تكشف أيّ إيميل عندو حساب.
+ * كتب إيميل — حريف، شركة، مهندس ولّا فريق: الرمز يمشي للإيميل كيما هو مكتوب على حسابو (lib/reset-flow.ts)، عمرو ما
+ * يمشي للاسم المستعار متاع الرقم. نفس الشاشة لإيميل بحساب ولّا بلاش، والبعث بعد الردّ: الصفحة لا تكشف أيّ إيميل عندو حساب.
  */
 async function resetAccountByEmail(page: string, typed: string): Promise<never> {
   const email = normalizeEmail(typed)
@@ -268,41 +287,47 @@ async function resetAccountByEmail(page: string, typed: string): Promise<never> 
 }
 
 /**
- * رمز الإيميل + كلمة سرّ جديدة لحساب شريك ولّا فريق. الرمز يتثبّت منه قبل قاعدة الطول (12 حرف للفريق):
- * الطول ما يكشفش من هو عضو فريق، ورمز صحيح مع كلمة قصيرة يبقى صالح. يُستهلك قبل التبديل، مرّة واحدة.
+ * رمز الإيميل + كلمة سرّ جديدة لحساب (حريف، شركة، مهندس ولّا فريق)، لقيناه من اللي كتبو: الإيميل (المكتوب على الحساب)،
+ * ولّا الرقم متاع شركة بلا ملفّ حريف — نفس الطريقة اللي لقيناه بيها وقت بعثنا الرمز (lib/reset-accounts.ts).
+ * الرمز يتثبّت منه قبل قاعدة الطول (12 حرف للفريق): الطول ما يكشفش من هو عضو فريق، ورمز صحيح مع كلمة قصيرة يبقى
+ * صالح. يُستهلك قبل التبديل، مرّة واحدة. الكلمة الجديدة على الحساب نفسو: تخدم بالرقم وبالإيميل.
  */
-async function redeemAccountCode(locale: Locale, rawEmail: string, code: string, password: string, password2: string): Promise<RedeemState> {
-  const email = normalizeEmail(rawEmail)
-  if (!isEmail(email)) return { error: 'email_invalid', phone: rawEmail }
-  if (password.length < PASSWORD_MIN) return { error: 'password_short', phone: rawEmail }
-  if (password !== password2) return { error: 'password_mismatch', phone: rawEmail }
+async function redeemAccountCode(locale: Locale, raw: string, code: string, password: string, password2: string): Promise<RedeemState> {
+  const byMail = isAccountIdentifier(raw)
+  const email = byMail ? normalizeEmail(raw) : null
+  const phone = byMail ? null : normalizePhone(raw)
+  if (email !== null && !isEmail(email)) return { error: 'email_invalid', phone: raw }
+  if (!byMail && !phone) return { error: 'phone_invalid', phone: raw }
+  if (password.length < PASSWORD_MIN) return { error: 'password_short', phone: raw }
+  if (password !== password2) return { error: 'password_mismatch', phone: raw }
 
-  // إيميل بلا حساب، حساب موقوف، ورمز خاطئ: نفس الجواب
-  const { data } = await sb().from('users').select('id, kind, full_name').eq('email', email).in('kind', ['staff', 'supplier']).eq('status', 'active').limit(2)
-  const rows = (data ?? []) as { id: string; kind: 'staff' | 'supplier'; full_name: string }[]
-  if (rows.length !== 1) return { error: 'account_code_invalid', phone: rawEmail }
-  const user = rows[0]
-  const codeRow = await checkUserCode(user.id, code)
-  if (!codeRow) return { error: 'account_code_invalid', phone: rawEmail }
-  if (user.kind === 'staff' && password.length < STAFF_PASSWORD_MIN) return { error: 'password_short_staff', phone: rawEmail }
-  if (!(await spendUserCode(codeRow))) return { error: 'account_code_invalid', phone: rawEmail }
+  // إيميل ولّا رقم بلا حساب، حساب موقوف، ورمز خاطئ: نفس الجواب
+  const account = email !== null ? await resetAccountForEmail(email) : await resetAccountForPhone(phone as string)
+  if (!account) return { error: 'account_code_invalid', phone: raw }
+  const codeRow = await checkUserCode(account.userId, code)
+  if (!codeRow) return { error: 'account_code_invalid', phone: raw }
+  if (account.kind === 'staff' && password.length < STAFF_PASSWORD_MIN) return { error: 'password_short_staff', phone: raw }
+  if (!(await spendUserCode(codeRow))) return { error: 'account_code_invalid', phone: raw }
 
-  // شريك ما أكّدش إيميلو: الرمز وصلو على نفس إيميل الدخول — هذا تأكيد، والكلمة الجديدة تعوّض اللي
+  // شريك ما أكّدش إيميلو: الرمز وصلو على إيميل مكتوب على حسابو — هذا تأكيد، والكلمة الجديدة تعوّض اللي
   // تكتبت وقت التسجيل (تأكيد الإيميل، 24/11/2026)
-  if (user.kind === 'supplier') {
-    const { data: partner } = await sb().from('suppliers').select('id').eq('user_id', user.id).maybeSingle()
-    if (partner) await confirmPartnerAccount(partner.id as string, { welcome: true })
-  }
+  if (account.kind === 'supplier' && account.supplierId) await confirmPartnerAccount(account.supplierId, { welcome: true })
 
   // كلمة اختارها هو: تُنهي صفة «مؤقّتة» إن كانت
-  const { error } = await sb().auth.admin.updateUserById(user.id, { password, app_metadata: { temp_password: false } })
-  if (error) return { error: 'generic', phone: rawEmail }
-  await audit({ userId: user.id, fullName: user.full_name }, 'user.password_reset', 'user', user.id)
+  const { error } = await sb().auth.admin.updateUserById(account.userId, { password, app_metadata: { temp_password: false } })
+  if (error) return { error: 'generic', phone: raw }
+  await audit({ userId: account.userId, fullName: account.fullName }, 'user.password_reset', 'user', account.userId)
+  // طلبات «نسيت» المعلّقة متاعو تتسكّر (ملفّ الحريف، ولّا رقم الشركة)
+  const handled = { status: 'handled', handled_at: new Date().toISOString() }
+  if (account.citizenId) await sb().from('password_reset_requests').update(handled).eq('citizen_id', account.citizenId).eq('status', 'pending')
+  if (phone) await sb().from('password_reset_requests').update(handled).eq('phone', phone).eq('status', 'pending')
 
+  // الجلسة بإيميل الدخول كيما هو عند خادم التوثيق: الاسم المستعار للحساب اللي تعمل بالرقم، وإلّا إيميلو
+  const login = (await sb().auth.admin.getUserById(account.userId)).data.user?.email ?? null
   const client = await authClient()
-  const { error: signInError } = await client.auth.signInWithPassword({ email, password })
-  if (!signInError) await markSignedIn()
-  redirect(withFlash(user.kind === 'staff' ? `/${locale}/admin/compte` : `/${locale}/fournisseur/entreprise`, 'ok', 'password_set'))
+  const signedIn = login ? !(await client.auth.signInWithPassword({ email: login, password })).error : false
+  if (signedIn) await markSignedIn()
+  redirect(withFlash(account.kind === 'staff' ? `/${locale}/admin/compte` : account.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/citoyen`, 'ok', 'password_set'))
 }
 
 /** الرمز الذي أملاه العون + كلمة سرّ جديدة. به يُفعَّل حساب ملفٍّ فتحته الإدارة، أو تُسترجَع كلمة منسيّة. */
@@ -322,15 +347,15 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   const slot = await takeFormSlot('password_reset')
   if (slot !== 'ok') return { error: slot === 'busy' ? 'form_busy' : 'form_too_many', phone: rawPhone }
 
-  // شريك ولّا عضو فريق: الرمز وصلو على إيميل دخوله
+  // كتب إيميل: الرمز وصلو على إيميل مكتوب على حسابو
   if (isAccountIdentifier(rawPhone)) return redeemAccountCode(locale, rawPhone, code, password, String(form.get('password2') ?? ''))
   if (!phone) return { error: 'phone_invalid', phone: rawPhone }
   if (password.length < PASSWORD_MIN) return { error: 'password_short', phone: rawPhone }
   if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', phone: rawPhone }
 
-  // رقم غير معروف ورمز خاطئ: نفس الجواب
   const { data: citizen } = await sb().from('citizens').select('id, user_id, full_name, email').eq('phone', phone).maybeSingle()
-  if (!citizen) return { error: 'account_code_invalid', phone: rawPhone }
+  // رقم بلا ملفّ حريف: شركة ولّا مهندس (الرمز وصلو على إيميل حسابو)، ولّا رقم غير معروف — نفس الجواب مع الرمز الخاطئ
+  if (!citizen) return redeemAccountCode(locale, rawPhone, code, password, String(form.get('password2') ?? ''))
   const checked = await checkCode(citizen.id as string, code)
   if (!checked.ok) return { error: 'account_code_invalid', phone: rawPhone }
 
@@ -355,8 +380,10 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
 
   // الرمز وصلو على إيميل واستعملو: الصندوق صندوقو — يتسجّل في ملفّو. العنوان هو اللي تحفظ مع الرمز وقت
   // مشى (من جهاز معروف لحساب بلا إيميل، ولّا عون تأكّد بالتليفون)، موش اللي مكتوب في الطلب توّا: الطلب ينجم
-  // يكتب فيه أيّ واحد يعرف الرقم (السيكيوريتي، 24/11/2026).
-  if (checked.sentTo && !sameEmail(citizen.email as string | null, checked.sentTo)) {
+  // يكتب فيه أيّ واحد يعرف الرقم (السيكيوريتي، 24/11/2026). إيميل الملفّ ما يتبدّلش بإيميل آخر مكتوب على نفس
+  // الحساب (ملفّ الشركة، الدخول): الزوز متاعو، والاثنين يدخل بيهم (10/12/2026)
+  const otherFileEmail = Boolean(citizen.email) && Boolean(userId && (await resetAccountOf(userId))?.emails.some((e) => sameEmail(e, checked.sentTo)))
+  if (checked.sentTo && !sameEmail(citizen.email as string | null, checked.sentTo) && !otherFileEmail) {
     await sb().from('citizens').update({ email: checked.sentTo }).eq('id', citizen.id)
   }
 

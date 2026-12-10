@@ -72,10 +72,12 @@ describe('القاعدة: الرمز يمشي وحده للإيميل المسج
 
   it('العملية تبعث للإيميل المسجّل في الحساب — لا لما كُتب في النموذج', () => {
     const body = bodyOf(PORTAL, 'resetByEmailAction')
-    expect(body).toContain('decideEmail({ accountEmail: request.citizen.email, typedEmail: email,')
+    // المسجّل: إيميل حقيقي على نفس الحساب يطابق المكتوب (ملفّ الحريف، ملفّ الشركة، الدخول)، وإلّا إيميل ملفّ الحريف (10/12/2026)
+    expect(body).toContain('const accountEmail = owner?.emails.find((e) => sameEmail(e, email)) ?? request.citizen.email')
+    expect(body).toContain('decideEmail({ accountEmail, typedEmail: email,')
     expect(body).toContain("if (decision === 'send' || decision === 'send_new') {")
     // المسجّل على عنوان الحساب؛ المكتوب لا يصل إلى دالّة البعث إلّا بقرار «send_new» (جهاز معروف، حساب بلا إيميل)
-    expect(body).toContain("const to = decision === 'send' ? (request.citizen.email as string) : email")
+    expect(body).toContain("const to = decision === 'send' ? (accountEmail as string) : email")
     expect(body).toContain('emailResetCode(request.citizen, to, request.citizen.locale, null)')
     expect(body.match(/emailResetCode\(/g)?.length).toBe(1)
     // الكعكة تُقرأ قبل الردّ، وتُفحص مع ملفّ هذا الطلب وحده
@@ -152,7 +154,7 @@ describe('«نحبّ حلّ أسرع»: الجهاز المعروف', () => {
 
   it('الإيميل يتسجّل في الملفّ كي يستعمل الرمز — العنوان اللي تحفظ مع الرمز، موش اللي في الطلب', () => {
     const redeem = bodyOf(PORTAL, 'redeemCodeAction')
-    const adopt = 'if (checked.sentTo && !sameEmail(citizen.email as string | null, checked.sentTo)) {'
+    const adopt = 'if (checked.sentTo && !sameEmail(citizen.email as string | null, checked.sentTo) && !otherFileEmail) {'
     expect(redeem).toContain(adopt)
     expect(redeem).toContain(".update({ email: checked.sentTo }).eq('id', citizen.id)")
     // الطلب ينجم يكتب فيه أيّ واحد يعرف الرقم: ما يُقرأش منه الإيميل (السيكيوريتي، 24/11/2026)
@@ -184,8 +186,10 @@ describe('الصفحة لا تكشف من له ملفّ ولا أيّ إيميل
   it('رقم بلا ملفّ: معرّف عشوائي، نفس الشاشات، ولا سطر في القاعدة', () => {
     const request = bodyOf(PORTAL, 'requestPasswordResetAction')
     expect(request).toContain('let id: string = randomUUID()')
-    expect(request).toContain("insert({ phone, citizen_id: citizen.id })")
-    expect(request.indexOf('if (citizen) {')).toBeLessThan(request.indexOf('.insert('))
+    // شركة ولّا مهندس بلا ملفّ حريف والرقم على ملفّ الشركة: طلب بلا ملفّ (10/12/2026)؛ رقم بلا حتّى حساب: لا سطر
+    expect(request).toContain('const company = citizen ? null : await resetAccountForPhone(phone)')
+    expect(request).toContain('insert({ phone, citizen_id: citizen?.id ?? null })')
+    expect(request.indexOf('if (citizen || company) {')).toBeLessThan(request.indexOf('.insert('))
   })
 
   it('الصفحة لا تقرأ الطلب ولا الحريف: لا رقم ولا إيميل يُعرض منها', () => {
@@ -295,7 +299,7 @@ describe('الترحيل والنصوص', () => {
 
 describe('«إيه، زيدهم»: الشركاء والفريق برمز على إيميل الدخول', () => {
   const CODES = read('lib/account-codes.ts')
-  const account = FLOW.slice(FLOW.indexOf('export async function emailAccountCode('), FLOW.indexOf('export async function askAgent('))
+  const account = FLOW.slice(FLOW.indexOf('export async function emailUserCode('), FLOW.indexOf('export async function askAgent('))
   const helperOf = (name: string): string => {
     const start = PORTAL.indexOf(`async function ${name}(`)
     expect(start, name).toBeGreaterThan(-1)
@@ -311,17 +315,20 @@ describe('«إيه، زيدهم»: الشركاء والفريق برمز على
     expect(redeem.indexOf('if (isAccountIdentifier(rawPhone)) return redeemAccountCode(')).toBeLessThan(redeem.indexOf("if (!phone) return { error: 'phone_invalid'"))
   })
 
-  it('الرمز يمشي لإيميل الدخول المسجَّل نفسه، لحساب مفعَّل من نوع شريك ولّا فريق فقط', () => {
-    expect(account).toContain(".eq('email', typedEmail).in('kind', ['staff', 'supplier']).eq('status', 'active').limit(2)")
-    expect(account).toContain("if (rows.length !== 1) return 'none'")
-    expect(account).toContain('to: user.email,')
-    expect(account).not.toMatch(/to: typedEmail/)
+  it('الرمز يمشي لإيميل حقيقي مكتوب على الحساب، لحساب مفعَّل (كلّ الأنواع من 10/12/2026)', () => {
+    // الحساب من إيميل الدخول ولّا ملفّ الحريف ولّا ملفّ الشركة (lib/reset-accounts.ts)، موقوف: لا
+    expect(account).toContain("const to = account.emails.find((e) => sameEmail(e, typed))")
+    expect(account).toContain("if (!to) return 'none'")
+    expect(account).toMatch(/\n    to,\n/)
+    expect(account).not.toMatch(/to: typed/)
+    expect(FLOW).toContain('const account = await resetAccountForEmail(typedEmail)')
+    expect(FLOW).toContain("if (!account) return 'none'")
     // نسخة السجلّ بلا أرقام، والإيميل اللي ما خرجش يُبطل رمزه
-    expect(account).toContain('data: { company: user.full_name, notice: notice(HIDDEN_CODE) },')
-    expect(account).toContain('secretData: { company: user.full_name, notice: notice(spacedCode(issued.code)) },')
-    expect(account).toContain("if (outcome !== 'sent') await cancelUserCodes(user.id)")
-    expect(account).toContain('issueUserCode(user.id, EMAIL_CODE_TTL_MINUTES)')
-    expect(account).toContain("next: [s.resetMailNextAccount,")
+    expect(account).toContain('data: { company: account.fullName, notice: notice(HIDDEN_CODE) },')
+    expect(account).toContain('secretData: { company: account.fullName, notice: notice(spacedCode(issued.code)) },')
+    expect(account).toContain("if (outcome !== 'sent') await cancelUserCodes(account.userId)")
+    expect(account).toContain('issueUserCode(account.userId, EMAIL_CODE_TTL_MINUTES)')
+    expect(account).toContain("next: [via === 'email' ? s.resetMailNextAccount : s.resetMailNext,")
   })
 
   it('حدّ الإعادة: ثلاثة رموز في الساعة، وبينها دقيقة', () => {
@@ -354,10 +361,10 @@ describe('«إيه، زيدهم»: الشركاء والفريق برمز على
     expect(check).toContain('await claimAttempt({ userId })')
     expect(check).not.toContain('used_at:')
     const redeem = helperOf('redeemAccountCode')
-    expect(redeem.indexOf('checkUserCode(user.id, code)')).toBeLessThan(redeem.indexOf('STAFF_PASSWORD_MIN'))
+    expect(redeem.indexOf('checkUserCode(account.userId, code)')).toBeLessThan(redeem.indexOf('STAFF_PASSWORD_MIN'))
     expect(redeem.indexOf('STAFF_PASSWORD_MIN')).toBeLessThan(redeem.indexOf('spendUserCode(codeRow)'))
     expect(redeem.indexOf('spendUserCode(codeRow)')).toBeLessThan(redeem.indexOf('updateUserById('))
-    expect(redeem).toContain("if (rows.length !== 1) return { error: 'account_code_invalid'")
+    expect(redeem).toContain("if (!account) return { error: 'account_code_invalid'")
     expect(redeem).toContain('app_metadata: { temp_password: false }')
     expect(redeem).not.toContain('rememberDevice(')
   })

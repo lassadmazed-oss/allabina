@@ -5,7 +5,8 @@ import { sendSecretEmail, siteUrl, type SendOutcome } from '@/lib/emails'
 import type { EmailData } from '@/lib/email-templates'
 import { ltr } from '@/lib/format'
 import { getDict, type Locale } from '@/lib/i18n'
-import { EMAIL_CODE_TTL_MINUTES, HIDDEN_CODE, decideAccountCode, spacedCode } from '@/lib/password-reset'
+import { EMAIL_CODE_TTL_MINUTES, HIDDEN_CODE, decideAccountCode, sameEmail, spacedCode } from '@/lib/password-reset'
+import { resetAccountForEmail, type ResetAccount } from '@/lib/reset-accounts'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -24,15 +25,15 @@ export type ResetRequest = {
   code_sends: number
   agent_asked_at: string | null
   created_at: string
-  citizen: { id: string; full_name: string; email: string | null; locale: Locale } | null
+  citizen: { id: string; userId: string | null; full_name: string; email: string | null; locale: Locale } | null
 }
 
-const REQUEST = 'id, phone, status, channel, email, code_sent_at, code_sends, agent_asked_at, created_at, citizens(id, full_name, email, users!citizens_user_id_fkey(locale))'
+const REQUEST = 'id, phone, status, channel, email, code_sent_at, code_sends, agent_asked_at, created_at, citizens(id, user_id, full_name, email, users!citizens_user_id_fkey(locale))'
 
 export async function getResetRequest(id: string): Promise<ResetRequest | null> {
   const { data } = await sb().from('password_reset_requests').select(REQUEST).eq('id', id).maybeSingle()
   if (!data) return null
-  const row = data as unknown as Omit<ResetRequest, 'citizen'> & { citizens: { id: string; full_name: string; email: string | null; users: { locale?: string } | null } | null }
+  const row = data as unknown as Omit<ResetRequest, 'citizen'> & { citizens: { id: string; user_id: string | null; full_name: string; email: string | null; users: { locale?: string } | null } | null }
   const c = row.citizens
   return {
     id: row.id,
@@ -44,7 +45,7 @@ export async function getResetRequest(id: string): Promise<ResetRequest | null> 
     code_sends: Number(row.code_sends),
     agent_asked_at: row.agent_asked_at,
     created_at: row.created_at,
-    citizen: c ? { id: c.id, full_name: c.full_name, email: c.email, locale: c.users?.locale === 'fr' ? 'fr' : 'ar' } : null,
+    citizen: c ? { id: c.id, userId: c.user_id ?? null, full_name: c.full_name, email: c.email, locale: c.users?.locale === 'fr' ? 'fr' : 'ar' } : null,
   }
 }
 
@@ -83,22 +84,21 @@ export async function emailResetCode(citizen: { id: string; full_name: string },
 }
 
 /**
- * الشركاء والفريق («إيه، زيدهم»، 23/11/2026): حساب **مفعَّل** من نوع شريك أو فريق، إيميل دخوله هو اللي
- * تكتب، يوصله رمز قصير الأجل على نفس الإيميل — لا عنوان آخر أبداً. إيميل بلا حساب، حساب موقوف، ولّا
- * حريف (الحرفاء يدخلو بالتليفون): لا شيء يُبعث، والصفحة جاوبت نفس الجواب. يُنادى بعد الردّ (`after`).
+ * رمز لحساب — حريف، شركة، مهندس ولّا فريق — على إيميل **حقيقي مكتوب على الحساب** (الدخول، ملفّ الحريف، ملفّ الشركة):
+ * `typed` لازم يكون واحد منهم، والرمز يمشي للإيميل كيما هو مكتوب في الملفّ، لا المكتوب، وعمرو ما يمشي للاسم المستعار
+ * متاع الرقم (lib/reset-accounts.ts → realEmail). ثلاثة رموز في الساعة وبينها دقيقة. الإيميل اللي ما خرجش يُبطل رمزه.
+ * `via`: كتب إيميلو في الخطوة الأولى (الرمز يتكتب مع الإيميل)، ولّا رقمو (الرمز يتكتب مع الرقم).
  */
-export async function emailAccountCode(typedEmail: string): Promise<SendOutcome | 'none' | 'wait' | 'limit'> {
-  const { data } = await sb().from('users').select('id, kind, full_name, email, locale').eq('email', typedEmail).in('kind', ['staff', 'supplier']).eq('status', 'active').limit(2)
-  const rows = (data ?? []) as { id: string; kind: 'staff' | 'supplier'; full_name: string; email: string; locale: string }[]
-  if (rows.length !== 1) return 'none'
-  const user = rows[0]
-  const recent = await recentUserCodes(user.id)
+export async function emailUserCode(account: ResetAccount, typed: string, via: 'email' | 'phone'): Promise<SendOutcome | 'none' | 'wait' | 'limit'> {
+  const to = account.emails.find((e) => sameEmail(e, typed))
+  if (!to) return 'none'
+  const recent = await recentUserCodes(account.userId)
   const decision = decideAccountCode({ sentInHour: recent.count, lastSentAt: recent.last, now: Date.now() })
   if (decision !== 'send') return decision
 
-  const issued = await issueUserCode(user.id, EMAIL_CODE_TTL_MINUTES)
+  const issued = await issueUserCode(account.userId, EMAIL_CODE_TTL_MINUTES)
   if (!issued) return 'failed'
-  const locale: Locale = user.locale === 'fr' ? 'fr' : 'ar'
+  const locale = account.locale
   const s = getDict(locale).space
   const notice = (code: string): EmailData['notice'] => ({
     subject: s.resetMailSubject,
@@ -107,23 +107,33 @@ export async function emailAccountCode(typedEmail: string): Promise<SendOutcome 
       [s.resetMailCode, ltr(code)],
       [s.resetMailValid, s.resetMailValidFor],
     ],
-    next: [s.resetMailNextAccount, `${s.resetMailNotYou} ${ltr(companyPhoneLabel())}`],
+    next: [via === 'email' ? s.resetMailNextAccount : s.resetMailNext, `${s.resetMailNotYou} ${ltr(companyPhoneLabel())}`],
     link: [s.resetMailLink, `${siteUrl()}/${locale}/citoyen/mot-de-passe`],
   })
-  const { data: supplier } = user.kind === 'supplier' ? await sb().from('suppliers').select('id').eq('user_id', user.id).maybeSingle() : { data: null }
   const outcome = await sendSecretEmail({
-    kind: user.kind === 'staff' ? 'notify.team' : 'notify.partner',
-    // إيميل الدخول المسجَّل نفسه، لا المكتوب
-    to: user.email,
-    toName: user.full_name,
-    supplierId: (supplier?.id as string | undefined) ?? null,
+    kind: account.kind === 'staff' ? 'notify.team' : account.kind === 'supplier' ? 'notify.partner' : 'notify.client',
+    to,
+    toName: account.fullName,
+    supplierId: account.kind === 'supplier' ? account.supplierId : null,
+    citizenId: account.kind === 'citizen' ? account.citizenId : null,
     locale,
     actorId: null,
-    data: { company: user.full_name, notice: notice(HIDDEN_CODE) },
-    secretData: { company: user.full_name, notice: notice(spacedCode(issued.code)) },
+    data: { company: account.fullName, notice: notice(HIDDEN_CODE) },
+    secretData: { company: account.fullName, notice: notice(spacedCode(issued.code)) },
   })
-  if (outcome !== 'sent') await cancelUserCodes(user.id)
+  if (outcome !== 'sent') await cancelUserCodes(account.userId)
   return outcome
+}
+
+/**
+ * كتب إيميل في الخطوة الأولى (المدير، 10/12/2026: «the person can type his phone OR his Gmail»): الحساب اللي الإيميل
+ * هذا مكتوب عليه — إيميل الدخول، ولّا ملفّ الحريف، ولّا ملفّ الشركة/المهندس — يوصلو الرمز عليه. إيميل بلا حساب ولّا
+ * حساب موقوف: لا شيء يُبعث، والصفحة جاوبت نفس الجواب. يُنادى بعد الردّ (`after`).
+ */
+export async function emailAccountCode(typedEmail: string): Promise<SendOutcome | 'none' | 'wait' | 'limit'> {
+  const account = await resetAccountForEmail(typedEmail)
+  if (!account) return 'none'
+  return emailUserCode(account, typedEmail, 'email')
 }
 
 /**
