@@ -1,5 +1,5 @@
-import { Fold, SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
-import { Banner, Card, Empty, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
+import { Fold, NoSite, SitePicker, TacheFlash, TaskEmpty, TaskHead } from '@/components/tache/Parts'
+import { Banner, Card, Pill, btnGhost, btnGold, btnSmall } from '@/components/ui'
 import { tacheWeeklyDecideAction, tacheWeeklySendAction } from '@/lib/actions/taches'
 import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
@@ -119,7 +119,7 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
         <>
           <SitePicker sites={sites} current={site?.id ?? null} href={here} w={w} />
           {!site || !board ? (
-            <Empty>{w.site.none}</Empty>
+            <NoSite w={w} />
           ) : (
             <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.4fr_1fr]">
               <Card title={`${x.week} — ${formatDate(board.weekEnd)}`} hint={sites.length > 1 ? undefined : `${site.name} · ${ltr(site.ref)}`}>
@@ -162,7 +162,7 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
                         {x.photos} <span className="font-normal text-faint">({x.max})</span>
                       </legend>
                       {board.photos.length === 0 ? (
-                        <p className="text-xs text-muted">{x.photosNone}</p>
+                        <TaskEmpty small icon="upload" title={x.photosNone} />
                       ) : (
                         // on a phone one line of photos that scrolls sideways
                         <ul id="t6-photos" className="flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-6 sm:overflow-visible sm:pb-0 [&>li]:w-16 [&>li]:shrink-0 sm:[&>li]:w-auto">
@@ -193,7 +193,7 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
               </Card>
 
               <Fold id="t6-history" title={x.history} count={board.history.length}>
-                {board.history.length === 0 ? <p className="text-sm text-muted">—</p> : <ul className="grid gap-3 lg:max-h-[28rem] lg:overflow-y-auto">{board.history.map((r) => reportCard(r, false))}</ul>}
+                {board.history.length === 0 ? <TaskEmpty small icon="flag" title={x.historyNone} /> : <ul className="grid gap-3 lg:max-h-[28rem] lg:overflow-y-auto">{board.history.map((r) => reportCard(r, false))}</ul>}
               </Fold>
             </div>
           )}
@@ -201,9 +201,7 @@ export default async function TacheWeeklyPage({ params, searchParams }: { params
       )}
 
       {!writes && pending.length === 0 && (
-        <Empty>
-          {x.toValidate}: <span className="num">0</span>
-        </Empty>
+        <TaskEmpty id="t6-empty" icon="medal" title={x.validateNone} text={x.validateNoneText} />
       )}
       <PhotoViewer />
     </>

@@ -1,6 +1,6 @@
 import FieldUpload from '@/components/tache/FieldUpload'
-import { SitePicker, Steps, TacheFlash, TaskHead } from '@/components/tache/Parts'
-import { Card, Empty } from '@/components/ui'
+import { NoSite, SitePicker, Steps, TacheFlash, TaskEmpty, TaskHead } from '@/components/tache/Parts'
+import { Card } from '@/components/ui'
 import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
 import { photoLink, photoMeta } from '@/lib/photo-view'
@@ -60,7 +60,7 @@ export default async function TachePhotoPage({
       <SitePicker sites={sites} current={site?.id ?? null} href={here} w={w} />
 
       {!site ? (
-        <Empty>{w.site.none}</Empty>
+        <NoSite w={w} />
       ) : (
         <div className="grid gap-3 sm:gap-4">
           {/* the picker above already shows the chosen site: its heading only when there is no picker (one site) */}
@@ -79,7 +79,7 @@ export default async function TachePhotoPage({
 
           <Card title={x.sentTitle}>
             {today.length === 0 ? (
-              <p className="text-sm text-muted">{x.sentNone}</p>
+              <TaskEmpty small icon="upload" title={x.sentNone} />
             ) : (
               <>
                 <p id="tache-photo-today" className="mb-3 text-sm font-semibold text-ink">

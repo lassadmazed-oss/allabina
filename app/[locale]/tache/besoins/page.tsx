@@ -1,5 +1,5 @@
-import { Fold, SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
-import { Card, Empty, Pill, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { Fold, NoSite, SitePicker, TacheFlash, TaskEmpty, TaskHead } from '@/components/tache/Parts'
+import { Card, Pill, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tacheNeedAction, tacheNeedArrivedAction } from '@/lib/actions/taches'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -44,7 +44,7 @@ export default async function TacheNeedsPage({ params, searchParams }: { params:
       <SitePicker sites={sites} current={site?.id ?? null} href={here} w={w} />
 
       {!site ? (
-        <Empty>{w.site.none}</Empty>
+        <NoSite w={w} />
       ) : (
         // compact (09/12/2026): the form on one screen, the requests folded on a phone under their count
         <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1fr_1.3fr]">
@@ -108,7 +108,7 @@ export default async function TacheNeedsPage({ params, searchParams }: { params:
 
           <Fold id="t5-needs-fold" title={x.list} count={needs.length}>
             {needs.length === 0 ? (
-              <p className="text-sm text-muted">{x.none}</p>
+              <TaskEmpty small icon="bricks" title={x.none} />
             ) : (
               <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 lg:max-h-[30rem] lg:overflow-y-auto">
                 <table id="t5-needs" className="w-full min-w-[34rem] border-collapse">

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Amount, Fold, Steps, TacheFlash, TaskHead } from '@/components/tache/Parts'
+import { Amount, Fold, Steps, TacheFlash, TaskEmpty, TaskHead } from '@/components/tache/Parts'
 import { Card, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tachePackOfferAction, tacheProspectCreateAction, tacheVisitResultAction } from '@/lib/actions/taches'
 import { displayPhone } from '@/lib/citizens'
@@ -97,7 +97,7 @@ export default async function TacheCommercialPage({
             </form>
             {!sp.q && found.length > 0 && <p className="mb-2 text-xs font-semibold text-muted">{x.recent}</p>}
             {found.length === 0 ? (
-              <p className="text-sm text-muted">{x.noneFound}</p>
+              <TaskEmpty small icon="magnifier" title={x.noneFound} />
             ) : (
               <ul id="t3-results" className="grid gap-2 max-sm:max-h-[11rem] max-sm:overflow-y-auto lg:max-h-[22rem] lg:overflow-y-auto">
                 {found.map((p) => (

@@ -12,7 +12,8 @@ const ar = {
   oneTask: 'مهمّة واحدة واضحة فقط',
   nTasks: 'مهام مخصّصة لك',
   hubLede: 'كلّ مهمّة في شاشة صافية وحدها. اضغط على المهمّة وابدا.',
-  noTasks: 'ما عندك حتّى مهمّة توّا. المدير يعطيك مهامك من «المهام بالكعبة».',
+  noTasks: 'ما عندك حتّى مهمّة توّا',
+  noTasksText: 'المدير يعطيك مهامك من «المهام بالكعبة»، وكلّ مهمّة تظهرلك هنا بطاقة.',
   director: 'إنت المدير: المهام الثمانية الكلّ عندك، على الورشات الكلّ.',
   allMyTasks: 'كلّ مهامي',
   admin: 'الإدارة',
@@ -32,7 +33,8 @@ const ar = {
   site: {
     label: 'الورشة',
     pick: 'اختار الورشة',
-    none: 'ما عندك حتّى ورشة مفتوحة في هذي المهمّة. المدير يختارها في «المهام بالكعبة».',
+    none: 'ما عندك حتّى ورشة في هذي المهمّة',
+    noneText: 'المدير يختار ورشاتك في «المهام بالكعبة»: كي يزيدلك ورشة، تظهر هنا.',
     all: 'الورشات الكلّ',
   },
 
@@ -278,6 +280,9 @@ const ar = {
     returnIt: 'رجّعو للتصحيح',
     reason: 'السبب (يشوفو اللي كتبو)',
     history: 'تقارير الجمعة اللي فاتت',
+    historyNone: 'تقاريرك المبعوثة يتسجّلو هنا.',
+    validateNone: 'ما فمّاش تقرير يستنّى المصادقة',
+    validateNoneText: 'تقارير الجمعة متاع الورشات توصل هنا كيف يبعثوها.',
     clientTitle: 'تقارير الجمعة',
     clientStage: 'المرحلة',
   },
@@ -285,7 +290,8 @@ const ar = {
   // ───────────── T7
   t7: {
     urgent: 'طلبات موادّ عاجلة من الورشات',
-    none: 'ما فمّاش حتّى طلب مادّة يستنّى.',
+    none: 'ما فمّاش حتّى طلب مادّة يستنّى',
+    noneText: 'كي ورشة تطلب سمنت ولّا حديد ولّا رمل، الطلب يوصل هنا: تقارن السوم وتكموندي.',
     colSite: 'الورشة والطلب',
     colBest: 'أحسن شريك وسوم',
     colStatus: 'الحالة',
@@ -324,7 +330,8 @@ const ar = {
   t8: {
     steps: ['استلام البلان', 'تعمير المتري والكمّيات', 'تسليم للمدير'],
     files: 'ملفّات تستنّى المتري والديفي',
-    none: 'ما فمّاش حتّى ملفّ يستنّى المتري.',
+    none: 'ما فمّاش حتّى ملفّ يستنّى المتري',
+    noneText: 'كي الإدارة تحلّ متري لمشروع، يوصل هنا ببلانو واختيارات الحريف باش تعمّر الكمّيات.',
     plan: 'افتح البلان',
     noPlan: 'ما فمّاش بلان مرفوع.',
     choices: 'اختيارات الحريف من الكاتالوج',
@@ -432,7 +439,8 @@ const fr: EquipeDict = {
   oneTask: 'Une seule tâche, claire',
   nTasks: 'tâches pour vous',
   hubLede: 'Chaque tâche a son écran, seule. Touchez la tâche et commencez.',
-  noTasks: 'Aucune tâche pour l’instant. Le directeur vous les donne depuis « Tâches à la carte ».',
+  noTasks: 'Aucune tâche pour l’instant',
+  noTasksText: 'Le directeur vous les donne depuis « Tâches à la carte » : chacune apparaît ici en carte.',
   director: 'Vous êtes le directeur : les huit tâches sont à vous, sur tous les chantiers.',
   allMyTasks: 'Toutes mes tâches',
   admin: 'Administration',
@@ -452,7 +460,8 @@ const fr: EquipeDict = {
   site: {
     label: 'Chantier',
     pick: 'Choisir le chantier',
-    none: 'Aucun chantier ouvert pour cette tâche. Le directeur le choisit dans « Tâches à la carte ».',
+    none: 'Aucun chantier pour cette tâche',
+    noneText: 'Le directeur choisit vos chantiers dans « Tâches à la carte » : dès qu’il en ajoute un, il apparaît ici.',
     all: 'Tous les chantiers',
   },
 
@@ -691,13 +700,17 @@ const fr: EquipeDict = {
     returnIt: 'Renvoyer pour correction',
     reason: 'Motif (visible par l’auteur)',
     history: 'Rapports du vendredi précédents',
+    historyNone: 'Vos rapports envoyés s’inscrivent ici.',
+    validateNone: 'Aucun rapport à valider',
+    validateNoneText: 'Les rapports du vendredi des chantiers arrivent ici dès leur envoi.',
     clientTitle: 'Rapports du vendredi',
     clientStage: 'Étape',
   },
 
   t7: {
     urgent: 'Demandes de matériaux des chantiers',
-    none: 'Aucune demande de matériau en attente.',
+    none: 'Aucune demande de matériau en attente',
+    noneText: 'Quand un chantier demande du ciment, du fer ou du sable, la demande arrive ici : vous comparez les prix et commandez.',
     colSite: 'Chantier et demande',
     colBest: 'Meilleur partenaire et prix',
     colStatus: 'État',
@@ -735,7 +748,8 @@ const fr: EquipeDict = {
   t8: {
     steps: ['Réception du plan', 'Métré et quantités', 'Remise au directeur'],
     files: 'Dossiers en attente de métré et devis',
-    none: 'Aucun dossier en attente de métré.',
+    none: 'Aucun dossier en attente de métré',
+    noneText: 'Quand l’administration ouvre un métré pour un projet, il arrive ici avec son plan et les choix du client, pour remplir les quantités.',
     plan: 'Ouvrir le plan',
     noPlan: 'Aucun plan chargé.',
     choices: 'Choix du client dans le catalogue',

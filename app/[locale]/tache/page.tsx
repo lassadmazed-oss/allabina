@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import TaskCards from '@/components/tache/TaskCards'
-import { TacheFlash } from '@/components/tache/Parts'
-import { Banner, Empty } from '@/components/ui'
+import { TacheFlash, TaskEmpty } from '@/components/tache/Parts'
+import { Banner } from '@/components/ui'
 import { getDict, toLocale } from '@/lib/i18n'
 import { equipeDict } from '@/lib/i18n/esp-equipe'
 import { isDirector, myTaches } from '@/lib/tache'
@@ -53,7 +53,7 @@ export default async function TacheHubPage({ params, searchParams }: { params: P
         </div>
       )}
 
-      {mine.length === 0 ? <Empty>{w.noTasks}</Empty> : <TaskCards defs={mine} words={w} locale={locale} counts={counts} />}
+      {mine.length === 0 ? <TaskEmpty id="tache-empty" icon="toolbox" title={w.noTasks} text={w.noTasksText} /> : <TaskCards defs={mine} words={w} locale={locale} counts={counts} />}
     </>
   )
 }

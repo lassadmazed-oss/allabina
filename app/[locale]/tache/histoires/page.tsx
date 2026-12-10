@@ -1,6 +1,6 @@
 import CopyText from '@/components/tache/CopyText'
-import { Fold, SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
-import { Empty, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { Fold, NoSite, SitePicker, TacheFlash, TaskEmpty, TaskHead } from '@/components/tache/Parts'
+import { Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tacheFeedbackAction, tacheStoryMediaAction, tacheStoryPublishAction, tacheStorySaveAction, tacheStorySendAction } from '@/lib/actions/taches'
 import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
@@ -74,11 +74,11 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="grid content-start gap-3 sm:gap-4">
           {!site ? (
-            <Empty>{w.site.none}</Empty>
+            <NoSite w={w} />
           ) : (
             <Fold id="tache-story-media-fold" title={sites.length > 1 ? x.siteMedia : `${x.siteMedia} — ${site.name}`} count={media.length} hint={sites.length > 1 ? undefined : ltr(site.ref)}>
               {media.length === 0 ? (
-                <p className="text-sm text-muted">{x.siteMediaNone}</p>
+                <TaskEmpty small icon="upload" title={x.siteMediaNone} />
               ) : (
                 <ul id="tache-story-media" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:max-h-[24rem] lg:overflow-y-auto">
                   {media.map((m) => (
@@ -117,7 +117,7 @@ export default async function TacheStoriesPage({ params, searchParams }: { param
 
           <Fold id="tache-feedback-fold" title={x.clients} count={feedback.length}>
             {feedback.length === 0 ? (
-              <p className="text-sm text-muted">{x.clientsNone}</p>
+              <TaskEmpty small icon="megaphone" title={x.clientsNone} />
             ) : (
               <ul id="tache-feedback" className="grid gap-3 lg:max-h-[18rem] lg:overflow-y-auto">
                 {feedback.map((f) => (

@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { Amount, Steps, TacheFlash, TaskHead } from '@/components/tache/Parts'
-import { Banner, Card, Empty, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { Amount, Steps, TacheFlash, TaskEmpty, TaskHead } from '@/components/tache/Parts'
+import { Banner, Card, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tacheMetreAddAction, tacheMetrePasteAction, tacheMetreQtyAction, tacheMetreSendAction } from '@/lib/actions/taches'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -35,10 +35,10 @@ export default async function TacheDevisPage({ params, searchParams }: { params:
         <TaskHead code="T8" title={w.tasks.devis.label} lede={w.tasks.devis.desc} />
         <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
         <Steps steps={x.steps} at={0} />
-        <Card title={x.files}>
-          {files.length === 0 ? (
-            <Empty>{x.none}</Empty>
-          ) : (
+        {files.length === 0 ? (
+          <TaskEmpty id="t8-empty" icon="calculator" title={x.none} text={x.noneText} />
+        ) : (
+          <Card title={x.files}>
             <ul id="t8-files" className="grid gap-2 sm:grid-cols-2">
               {files.map((f) => (
                 <li key={f.id}>
@@ -57,8 +57,8 @@ export default async function TacheDevisPage({ params, searchParams }: { params:
                 </li>
               ))}
             </ul>
-          )}
-        </Card>
+          </Card>
+        )}
       </>
     )
   }
@@ -79,7 +79,7 @@ export default async function TacheDevisPage({ params, searchParams }: { params:
         <div className="grid content-start gap-4">
           <Card title={x.plan}>
             {plans.length === 0 ? (
-              <p className="text-sm text-muted">{x.noPlan}</p>
+              <TaskEmpty small icon="blueprint" title={x.noPlan} />
             ) : (
               <ul id="t8-plans" className="grid gap-2">
                 {plans.map((p) => (
@@ -94,7 +94,7 @@ export default async function TacheDevisPage({ params, searchParams }: { params:
           </Card>
           <Card title={x.choices}>
             {choices.length === 0 ? (
-              <p className="text-sm text-muted">{x.noChoices}</p>
+              <TaskEmpty small icon="palette" title={x.noChoices} />
             ) : (
               <ul id="t8-choices" className="grid gap-1.5 text-sm">
                 {choices.map((c) => (

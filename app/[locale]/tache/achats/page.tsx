@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { Amount, TacheFlash, TaskHead } from '@/components/tache/Parts'
-import { Banner, Card, Empty, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { Amount, TacheFlash, TaskEmpty, TaskHead } from '@/components/tache/Parts'
+import { Banner, Card, Pill, btnDanger, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tacheNeedRefuseAction, tacheOrderAction, tacheTruckAction } from '@/lib/actions/taches'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -136,7 +136,7 @@ export default async function TachePurchasesPage({
           <div className="grid gap-4">
             {noQty && <Banner tone="warn">{x.qtyMissing}</Banner>}
             <Card title={x.offersTitle}>
-              {offers.length === 0 && <p className="mb-3 text-sm text-muted">{x.noOffers}</p>}
+              {offers.length === 0 && <TaskEmpty small icon="pricetag" title={x.noOffers} className="mb-3" />}
               {(offers.length > 0 || reference) && (
                 <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
                   <table id="t7-offers" className="w-full min-w-[36rem] border-collapse">
@@ -248,10 +248,10 @@ export default async function TachePurchasesPage({
     <>
       <TaskHead code="T7" title={w.tasks.achats.label} lede={w.tasks.achats.desc} />
       <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
-      <Card title={x.urgent}>
-        {queue.length === 0 ? (
-          <Empty>{x.none}</Empty>
-        ) : (
+      {queue.length === 0 ? (
+        <TaskEmpty id="t7-empty" icon="bricks" title={x.none} text={x.noneText} />
+      ) : (
+        <Card title={x.urgent}>
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <table id="t7-queue" className="w-full min-w-[42rem] border-collapse">
               <thead>
@@ -319,8 +319,8 @@ export default async function TachePurchasesPage({
               </tbody>
             </table>
           </div>
-        )}
-      </Card>
+        </Card>
+      )}
     </>
   )
 }

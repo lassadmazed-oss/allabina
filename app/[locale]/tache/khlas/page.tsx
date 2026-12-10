@@ -1,6 +1,6 @@
 import Link from 'next/link'
-import { Amount, SitePicker, TacheFlash, TaskHead } from '@/components/tache/Parts'
-import { Banner, Card, Empty, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
+import { Amount, NoSite, SitePicker, TacheFlash, TaskEmpty, TaskHead } from '@/components/tache/Parts'
+import { Banner, Card, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tacheAdvanceAction, tacheAttendanceAction, tacheAttendanceSendAction, tacheFloatRequestAction, tachePayAction } from '@/lib/actions/taches'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -108,7 +108,7 @@ export default async function TacheCrewPage({
       <SitePicker sites={sites} current={site?.id ?? null} href={here} w={w} />
 
       {!site || !board ? (
-        <Empty>{w.site.none}</Empty>
+        <NoSite w={w} />
       ) : (
         // compact (09/12/2026): the two sums side by side on a phone, the site named once (in the picker)
         <div className="grid gap-3 sm:gap-4">
@@ -158,7 +158,7 @@ export default async function TacheCrewPage({
 
           <Card title={sites.length > 1 ? `${x.workers} · ${formatDate(tunisToday())}` : `${site.name} · ${formatDate(tunisToday())}`} hint={sites.length > 1 ? undefined : ltr(site.ref)}>
             {board.rows.length === 0 ? (
-              <p className="text-sm text-muted">{x.noWorkers}</p>
+              <TaskEmpty small icon="hardhat" title={x.noWorkers} />
             ) : (
               <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
                 <table id="t4-workers" className="w-full min-w-[40rem] border-collapse">

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
+import { Ai, type AiName } from '@/components/espaces/Ai'
 import { Banner } from '@/components/ui'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { EquipeDict } from '@/lib/i18n/esp-equipe'
@@ -122,6 +123,31 @@ export function Fold({
     </details>
   )
 }
+
+/**
+ * nothing here yet (empty states, manager 10/12/2026): a 3D icon of the design set, what is missing, then who or what
+ * fills it. A page's own: centred inside a dashed line, in place of its box; `small`: one quiet row inside its box.
+ */
+export function TaskEmpty({ icon, title, text, id, small, className = '' }: { icon: AiName; title: string; text?: string; id?: string; small?: boolean; className?: string }) {
+  if (small)
+    return (
+      // 40px on one line: the box stays on its screen (the old words-only line was 20px)
+      <p id={id} data-empty="" className={`flex items-center gap-2.5 rounded-[12px] bg-ground px-3 py-1.5 text-sm leading-5 text-ink-soft ${className}`}>
+        <Ai name={icon} size={28} />
+        <span className="min-w-0">{title}</span>
+      </p>
+    )
+  return (
+    <section id={id} data-empty="" className={`grid justify-items-center gap-1 rounded-[22px] border-[1.5px] border-dashed border-line-strong bg-white/60 px-5 py-6 text-center sm:py-8 ${className}`}>
+      <Ai name={icon} size={72} />
+      <h2 className="display mt-2 text-base font-bold text-ink sm:text-lg">{title}</h2>
+      {text && <p className="max-w-md text-sm leading-6 text-muted">{text}</p>}
+    </section>
+  )
+}
+
+/** the task has no site for this person yet: the director gives them (T1, T2, T4, T5, T6) */
+export const NoSite = ({ w }: { w: EquipeDict }) => <TaskEmpty id="tache-no-site" icon="site-mini" title={w.site.none} text={w.site.noneText} />
 
 /** رأس الشاشة: رمز المهمّة واسمها، وسطر صغير تحتو */
 export function TaskHead({ code, title, lede, children }: { code: string; title: string; lede?: string; children?: React.ReactNode }) {
