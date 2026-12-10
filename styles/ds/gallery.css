@@ -182,3 +182,11 @@ html.gv-lock { overflow: hidden; scrollbar-gutter: stable; background: #0C0D10; 
   :where(.ds-c-gallery) .gv-top, :where(.ds-c-gallery) .gv-strip, :where(.ds-c-gallery) .gv-nav, :where(.ds-c-gallery) .gv-amb, :where(.ds-c-gallery) .gv-amb img, :where(.ds-c-gallery) .gv-img, :where(.ds-c-gallery) .gv-th, :where(.ds-c-gallery) .gv-prog i { transition: none !important; }
   :where(.ds-c-gallery) .gv-spin { animation-duration: 2s; }
 }
+
+/* fixed rows (10/12/2026): without days (.gv-days is display:none — a house model's or a partner's photos) the stage
+   fell into the «auto» row, the photo took its own height, and on a computer the popup scrolled by the overflow (top
+   bar off screen, the page showing under the strip). Each part keeps its own row, with days or without */
+:where(.ds-c-gallery) .gv-top { grid-row: 1; }
+:where(.ds-c-gallery) .gv-days { grid-row: 2; }
+:where(.ds-c-gallery) .gv-stage { grid-row: 3; }
+:where(.ds-c-gallery) .gv-strip { grid-row: 4; }

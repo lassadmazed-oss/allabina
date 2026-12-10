@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { photoLink, photoMeta } from '@/lib/photo-view'
+import { galleryLink, photoLink, photoMeta } from '@/lib/photo-view'
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const VIEWER = read('components/PhotoViewer.tsx')
@@ -100,5 +100,21 @@ describe('the shared photo viewer (owner 10/12/2026: «a clean popup, and I can 
       expect(src, page).toContain("<a {...photoLink(image.id, { kind: 'model', caption: kinds[image.kind] ?? image.kind, meta: model.ref })}")
       expect(src, page).toContain('{model.images.length > 0 && <PhotoViewer />}')
     }
+  })
+
+  it('(c) the PUBLIC house model page uses the public viewer, loaded only when a photo is touched (manager 10/12/2026)', () => {
+    expect(galleryLink('h1', 'model', ' الواجهة ')).toEqual({ href: '/api/files/model/h1', 'data-pg': '/api/files/model/h1?w=1280', 'data-pg-thumb': '/api/files/model/h1?w=320', 'data-pg-cap': 'الواجهة' })
+    const page = read('app/[locale]/modeles/[slug]/page.tsx')
+    expect(page.match(/<a \{\.\.\.galleryLink\((hero|image)\.id, 'model', kinds\[(hero|image)\.kind\] \?\? (hero|image)\.kind\)\} target="_blank" rel="noopener">/g)).toHaveLength(3)
+    expect(page).toContain('{(hero || plans.length > 0 || views.length > 0) && <PublicPhotos title={title} />}')
+    const runtime = read('components/PublicPhotos.tsx')
+    // the public viewer's code and CSS come with the first hover / focus / tap, never in the page's own bundle
+    expect(runtime).toContain("const load = (): Promise<Gallery> => (loading ??= import('@/components/ds/gallery/gallery'))")
+    expect(runtime).not.toMatch(/^import .*ds\/gallery/m)
+    expect(runtime).toContain('void loading?.then((g) => g.closeGallery())')
+    // without days the photo keeps the flexible row (it overflowed on a computer, 10/12)
+    const css = read('styles/ds/gallery.css')
+    expect(css).toContain(':where(.ds-c-gallery) .gv-stage { grid-row: 3; }')
+    expect(css).toContain(':where(.ds-c-gallery) .gv-strip { grid-row: 4; }')
   })
 })

@@ -33,6 +33,20 @@ export function photoLink(id: string | number, info: PhotoLinkInfo = {}) {
   }
 }
 
+/**
+ * A photo on a PUBLIC page (manager 10/12/2026): the public viewer (components/ds/gallery, the design's gv- one) opens
+ * it, through components/PublicPhotos.tsx; the href stays the file. 1280 for the photo, 320 for its thumbnail.
+ */
+export function galleryLink(id: string | number, kind: PhotoFileKind, cap?: string | null) {
+  const url = `/api/files/${kind}/${id}`
+  return {
+    href: url,
+    'data-pg': sizedFile(url, 1280),
+    'data-pg-thumb': sizedFile(url, 320),
+    'data-pg-cap': cap?.trim() || undefined,
+  }
+}
+
 /** «who · when · which report», the parts we have, in that order */
 export const photoMeta = (...parts: (string | null | undefined | false)[]): string =>
   parts.filter((p): p is string => typeof p === 'string' && p.trim() !== '').join(' · ')

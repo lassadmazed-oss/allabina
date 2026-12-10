@@ -5,6 +5,7 @@ import { CitizenLink, CitizenOrVisitor } from '@/components/HeaderAccount'
 import { MethodChip, MethodLink, MethodPanel, MethodProvider } from '@/components/ModelMethods'
 import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
+import PublicPhotos from '@/components/PublicPhotos'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
 import { pickMethod } from '@/lib/construction'
 import { formatMoney, formatPercentDrop, formatQuantity } from '@/lib/format'
@@ -15,6 +16,7 @@ import { modelDescription, pageSeo } from '@/lib/seo'
 import { partnerSlug } from '@/lib/partners'
 import { getSimulatorConfig, readyStages, runSimulation } from '@/lib/simulator-data'
 import { fileImage } from '@/lib/file-image'
+import { galleryLink } from '@/lib/photo-view'
 import { publicHasiba, publicMethods, publicModel, publicVisibleByIds } from '@/lib/public-cache'
 import { regionSpread } from '@/lib/hasiba'
 
@@ -133,7 +135,8 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
           <div className="min-w-0">
             {hero && (
               <figure className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-                <a href={`/api/files/model/${hero.id}`} target="_blank" rel="noopener">
+                {/* the public viewer over the page, not the file in a new tab (manager, 10/12) */}
+                <a {...galleryLink(hero.id, 'model', kinds[hero.kind] ?? hero.kind)} target="_blank" rel="noopener">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img {...fileImage(`/api/files/model/${hero.id}`, 'wide')} alt={`${title} — ${kinds[hero.kind] ?? hero.kind}`} className="w-full object-cover" />
                 </a>
@@ -144,7 +147,7 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
               <div className="mt-5 grid gap-5 sm:grid-cols-2">
                 {plans.map((image) => (
                   <figure key={image.id} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
-                    <a href={`/api/files/model/${image.id}`} target="_blank" rel="noopener">
+                    <a {...galleryLink(image.id, 'model', kinds[image.kind] ?? image.kind)} target="_blank" rel="noopener">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img {...fileImage(`/api/files/model/${image.id}`, 'half')} alt={`${title} — ${kinds[image.kind] ?? image.kind}`} loading="lazy" className="w-full object-contain" />
                     </a>
@@ -155,13 +158,14 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
             )}
             {views.map((image) => (
               <figure key={image.id} className="mt-5 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
-                <a href={`/api/files/model/${image.id}`} target="_blank" rel="noopener">
+                <a {...galleryLink(image.id, 'model', kinds[image.kind] ?? image.kind)} target="_blank" rel="noopener">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img {...fileImage(`/api/files/model/${image.id}`, 'half')} alt={`${title} — ${kinds[image.kind] ?? image.kind}`} loading="lazy" className="w-full object-cover" />
                 </a>
                 <figcaption className="px-4 py-2 text-xs font-semibold text-muted">{kinds[image.kind] ?? image.kind}</figcaption>
               </figure>
             ))}
+            {(hero || plans.length > 0 || views.length > 0) && <PublicPhotos title={title} />}
           </div>
 
           <MethodProvider codes={codes} defaultCode={defaultCode}>
