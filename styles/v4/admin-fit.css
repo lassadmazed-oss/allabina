@@ -176,3 +176,42 @@
   z-index: 1;
   background: var(--color-canvas);
 }
+
+/* the pack invoices on a phone (manager 10/12/2026, FR at 375): «Enregistrer le paiement» fits its card (the card's
+   width, two lines if it must); the month, the search and «Filtrer» on one row; the totals lower — the list box below
+   gets the room (app/[locale]/admin/factures/page.tsx) */
+@container (max-width: 40rem) {
+  .ak-fit--duo .aa-inv-pay {
+    width: 100%;
+    justify-content: center;
+    padding-inline: 8px;
+    font-size: 0.8rem;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+  .ak-head:has(#invoice-filter) {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  #invoice-filter .aa-filter-sel {
+    flex: 0 1 auto;
+  }
+  #invoice-filter .aa-filter-in {
+    flex: 1 1 5rem;
+  }
+  #invoice-sums {
+    grid-auto-columns: minmax(8.5rem, 58%);
+    margin-bottom: 8px;
+  }
+  #invoice-sums > div {
+    padding: 6px 10px;
+  }
+  #invoice-sums dd.num {
+    margin-top: 0;
+  }
+  #invoice-sums [data-words] {
+    font-size: 0.62rem;
+    line-height: 1.3;
+  }
+}

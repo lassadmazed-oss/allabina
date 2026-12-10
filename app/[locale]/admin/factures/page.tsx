@@ -230,7 +230,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
                             {i.payment_method ? ` · ${methods[i.payment_method] ?? i.payment_method}` : ''}
                           </span>
                         )}
-                        <Link href={`${base}/${i.id}`} className={`${btn(i.status === 'issued' ? 'primary' : 'line', 'sm')} whitespace-nowrap`}>
+                        <Link href={`${base}/${i.id}`} className={`${btn(i.status === 'issued' ? 'primary' : 'line', 'sm')} aa-inv-pay whitespace-nowrap`}>
                           {i.status === 'issued' ? p.markPaid : s.open}
                         </Link>
                       </span>
