@@ -416,13 +416,6 @@ html:has(dialog[open]) {
 .rail::-webkit-scrollbar {
   display: none;
 }
-/* سطر يتسحب بالصبع بلا شريط تمرير (الصفحة الأولى على الهاتف، 25/11/2026): أبواب «من أين تبدأ؟» والمعماريين */
-.swipe-row {
-  scrollbar-width: none;
-}
-.swipe-row::-webkit-scrollbar {
-  display: none;
-}
 .rail > * {
   flex: 0 0 78%;
   scroll-snap-align: start;
@@ -1037,82 +1030,6 @@ ol.steps > li > .num {
    الأرقام والروابط؛ الشكل وحدو. «شنوّة لازم تعمل توّا» ولّات البطاقة الداكنة متاع «شنوّة يستنّى قرار اليوم؟»، وكلّ
    سطر فيها كيما «قائمة العمل»؛ مراحل الحرفاء والأرقام مربّعات النموذج.
    ══════════════════════════════════════════════════════════════════════════════════════════════ */
-.space-shell section.dash-today {
-  position: relative;
-  overflow: hidden;
-  border: 0;
-  border-radius: 18px;
-  background:
-    radial-gradient(ellipse 60% 90% at 0% 0%, rgb(228 175 102 / 0.12), transparent 70%),
-    linear-gradient(135deg, #1a4049 0%, #12313c 55%, #0e2830 100%);
-  color: #fff;
-  padding: 1.35rem 1.15rem 1.3rem;
-  box-shadow: 0 12px 40px rgb(25 57 58 / 0.16);
-}
-@media (min-width: 640px) {
-  .space-shell section.dash-today {
-    padding: 1.9rem 1.9rem 1.75rem;
-  }
-}
-/* العنوان: خطّ عنبري قصير فوقو، أبيض وكبير */
-.space-shell section.dash-today > div:first-child {
-  margin-bottom: 1.15rem;
-}
-.space-shell section.dash-today > div:first-child h2 {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  color: #fff;
-  font-size: clamp(1.35rem, 2.6vw, 1.95rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-.space-shell section.dash-today > div:first-child h2::before {
-  content: '';
-  width: 17px;
-  height: 2px;
-  background: #e4af66;
-}
-.space-shell section.dash-today > p {
-  color: rgb(255 255 255 / 0.8);
-}
-/* كلّ سطر: رقعة فاتحة على الداكن، الإيكونة عنبرية، والرقم في حبّة */
-.space-shell section.dash-today #dashboard-todo {
-  gap: 0.6rem;
-}
-.space-shell section.dash-today #dashboard-todo a {
-  min-height: 3.6rem;
-  border-color: rgb(255 255 255 / 0.13);
-  border-radius: var(--radius-lg);
-  background: rgb(255 255 255 / 0.055);
-  color: #fff;
-  transition:
-    border-color 0.2s,
-    background-color 0.2s;
-}
-.space-shell section.dash-today #dashboard-todo a:hover {
-  border-color: #e4af66;
-  background: rgb(255 255 255 / 0.1);
-}
-.space-shell section.dash-today #dashboard-todo a > span:first-child {
-  font-weight: 600;
-  line-height: 1.5;
-}
-.space-shell section.dash-today #dashboard-todo a svg {
-  flex: none;
-  color: #f0c894;
-}
-.space-shell section.dash-today #dashboard-todo a > .num {
-  flex: none;
-  min-width: 2.6rem;
-  border-radius: 999px;
-  background: #e4af66;
-  padding: 0.1rem 0.75rem;
-  color: #1f261e;
-  font-size: 1.05rem;
-  text-align: center;
-}
 
 /* الحرفاء مرحلة بمرحلة: مربّعات رملية، الرقم ثقيل */
 #dashboard-pipeline a {
@@ -1450,28 +1367,7 @@ ol.steps > li > .num {
 :not(.space-shell) > header.app-bar details ul {
   color: var(--color-ink);
 }
-.brand-word {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.brand-word .display {
-  line-height: 1.3;
-  letter-spacing: 0;
-}
-.brand-latin {
-  display: block;
-  margin-top: 0.1rem;
-  font-size: 0.6rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.16em;
-  color: rgb(255 255 255 / 0.88);
-}
 @media (min-width: 1024px) {
-  .brand-latin {
-    font-size: 0.68rem;
-  }
   :not(.space-shell) > header.app-bar nav > a:not([class*='bg-']),
   :not(.space-shell) > header.app-bar nav summary {
     color: rgb(255 255 255 / 0.82);
@@ -1567,25 +1463,6 @@ ol.steps > li > .num {
     box-shadow: inset 1px 0 0 rgb(246 194 37 / 0.3);
   }
 }
-.space-shell section.dash-today {
-  background:
-    radial-gradient(ellipse 60% 90% at 0% 0%, rgb(246 194 37 / 0.1), transparent 70%),
-    linear-gradient(135deg, #2b3035 0%, #1b1f22 55%, #121518 100%);
-  box-shadow: 0 12px 40px rgb(18 21 24 / 0.2);
-}
-.space-shell section.dash-today > div:first-child h2::before {
-  background: var(--color-gold-light);
-}
-.space-shell section.dash-today #dashboard-todo a:hover {
-  border-color: var(--color-gold-light);
-}
-.space-shell section.dash-today #dashboard-todo a svg {
-  color: var(--color-gold-light);
-}
-.space-shell section.dash-today #dashboard-todo a > .num {
-  background: var(--color-gold-light);
-  color: var(--color-ink);
-}
 
 /* ══════════════════════════════════════════════════════════════════════════════════════════════
    الهويّة الصفراء، الجزء الثاني (05/12/2026) — «ابدا بالخطوة 1 و2 … الديزاين انتي تمشي وتصلحو» بعد ما شاف ملفّ
@@ -1593,23 +1470,6 @@ ol.steps > li > .num {
    اختيار بعلامة، شريط المساحة، أمثلة، ملخّص فحمي جنب النموذج، والتقدير في بطاقة فحمية بشريط التوزيع.
    الأرقام كلّها من الإعدادات (lib/simulator-data.ts)، لا من الملفّ.
    ══════════════════════════════════════════════════════════════════════════════════════════════ */
-
-/* ── رقم الشركة في رأس الحاسوب: حبّة شفّافة، الأيقونة صفراء ── */
-:not(.space-shell) > header.app-bar a.header-phone {
-  border: 1px solid rgb(255 255 255 / 0.16);
-  background: rgb(255 255 255 / 0.05);
-  color: #fff;
-}
-:not(.space-shell) > header.app-bar a.header-phone:hover {
-  border-color: rgb(255 255 255 / 0.4);
-  background: rgb(255 255 255 / 0.12);
-}
-:not(.space-shell) > header.app-bar a.header-phone::after {
-  display: none;
-}
-a.header-phone svg {
-  color: var(--color-gold-light);
-}
 
 /* ── شبكة البلان: خطوط رقيقة على خلفية الصفحات العمومية، تبان وين ما تغطّيهاش البطاقات ── */
 body > div:not(.space-shell):has(> header.app-bar) {
@@ -2707,18 +2567,6 @@ body > div:not(.space-shell):has(> header.app-bar) {
 .stat-gold {
   background: linear-gradient(transparent 62%, rgb(246 195 36 / 0.75) 62% 92%, transparent 92%);
   padding-inline: 0.06em;
-}
-
-/* ── «شنوّة لازم تعمل توّا»: البطاقة الفحمية كيما .dd-feature / .m-dark ── */
-.space-shell section.dash-today {
-  border-radius: 26px;
-  background:
-    radial-gradient(60% 90% at 0% 100%, rgb(246 195 36 / 0.16), transparent 70%),
-    linear-gradient(155deg, #14171a 0%, #23282d 100%);
-  box-shadow: 0 30px 60px -36px rgb(20 23 26 / 0.6);
-}
-.space-shell section.dash-today #dashboard-todo a {
-  border-radius: 16px;
 }
 
 /* ── الخانات: المربّعات والدوائر صفراء بعلامة فحمية (auth.css .ax-cb)، وزرّ الملفّ حبّة ── */

@@ -92,3 +92,18 @@ describe('section D, .calc-*: the HomeDesk calculator band, out of globals.css',
     expect(GLOBALS).toMatch(/^\.hero-hl \{/m)
   })
 })
+
+describe('section E: rules for classes no code writes any more, removed from globals.css', () => {
+  it('no rule needs .dash-today, .header-phone, .brand-word, .brand-latin or .swipe-row (outside :is()/:not())', () => {
+    for (const name of ['dash-today', 'header-phone', 'brand-word', 'brand-latin', 'swipe-row']) {
+      expect(GLOBALS).not.toMatch(new RegExp(`^\\s*[^:\\n{}]*\\.${name}\\b[^\\n]*[,{]\\s*$`, 'm'))
+    }
+  })
+
+  it('the section banners above them stay, with the live rules they introduce', () => {
+    expect(GLOBALS).toContain('التصوّر الثاني، المرحلة الثالثة (01/12/2026)')
+    expect(GLOBALS).toMatch(/^#dashboard-pipeline a \{/m)
+    expect(GLOBALS).toContain('الهويّة الصفراء، الجزء الثاني (05/12/2026)')
+    expect(GLOBALS).toContain('body > div:not(.space-shell):has(> header.app-bar) {')
+  })
+})
