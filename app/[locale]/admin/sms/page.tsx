@@ -4,12 +4,12 @@ import Fit from '@/components/admin/kit/Fit'
 import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { saveSmsSettingsAction } from '@/lib/actions/phone-code'
 import { requireStaff } from '@/lib/auth'
-import { displayPhone } from '@/lib/citizens'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import { codeFlow, getSmsSettings } from '@/lib/phone-codes'
-import { smsEnvAllows } from '@/lib/sms'
+import { CODE_MAX_ATTEMPTS, maskPhone, smsEnvAllows } from '@/lib/sms'
+import { LOG_LAG_MS, codeOfLog, fateOf, type CodeFate, type LoggedCode } from '@/lib/sms-log'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -23,8 +23,26 @@ type LogRow = {
   segments: number
   sender: string | null
   error: string | null
+  provider_ref: string | null
   created_at: string
 }
+
+/** «آخر الرسائل» (manager 10/12/2026): the WinSMS reference and what became of each code, in the page's own words */
+const LOG_WORDS = {
+  ar: {
+    ref: 'مرجع WinSMS',
+    code: 'الكود',
+    fates: { in: 'دخل بيه', waiting: 'يستنّى', unused: 'ما تكتبش', locked: 'تسكّر (5 غلطات)', replaced: 'عوّضو كود آخر' },
+  },
+  fr: {
+    ref: 'Réf. WinSMS',
+    code: 'Le code',
+    fates: { in: 'Connecté', waiting: 'En attente', unused: 'Jamais saisi', locked: 'Bloqué (5 erreurs)', replaced: 'Remplacé' },
+  },
+} satisfies Record<'ar' | 'fr', { ref: string; code: string; fates: Record<CodeFate, string> }>
+
+/** the hour in Tunis, under the date: a delivery problem is read in minutes */
+const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit', hour12: false })
 
 /**
  * الرسائل القصيرة — «كلّ شيء بارامترابل»: الدخول بالكود مفتوح أو مسكّر، الباب قبل التقدير وقبل الاختيار، اسم المرسل
@@ -54,11 +72,21 @@ export default async function SmsPage({
     sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'failed').gte('created_at', monthStart),
     sb()
       .from('sms_log')
-      .select('id, phone, status, segments, sender, error, created_at')
+      .select('id, phone, status, segments, sender, error, provider_ref, created_at')
       .order('created_at', { ascending: false })
-      .limit(40),
+      .limit(20),
   ])
   const log = (logData ?? []) as LogRow[]
+  // each SMS's code (lib/sms-log.ts): the codes of these phones from just before the oldest line on (newer ones too)
+  const phones = [...new Set(log.map((r) => r.phone))]
+  const since = log.length ? new Date(Date.parse(log[log.length - 1].created_at) - LOG_LAG_MS).toISOString() : null
+  const { data: codeData } =
+    phones.length && since
+      ? await sb().from('phone_codes').select('phone, created_at, used_at, expires_at, attempts').in('phone', phones).gte('created_at', since)
+      : { data: [] }
+  const codes = (codeData ?? []) as LoggedCode[]
+  const now = Date.now()
+  const w = LOG_WORDS[locale]
   // المفتاح والإذن من البيئة: يُقال هل هما موجودان، ولا يُعرض منهما شيء
   const envReady = smsEnvAllows(process.env)
   const numberField = (
@@ -101,20 +129,32 @@ export default async function SmsPage({
     { key: 'when', label: s.logWhen, phone: 'meta', width: '8rem' },
     { key: 'phone', label: s.phone, phone: 'title', width: '10rem' },
     { key: 'status', label: s.logStatus, phone: 'meta', width: '9rem' },
-    { key: 'sender', label: s.sender, phone: 'meta', width: '8rem' },
+    { key: 'code', label: w.code, phone: 'meta', width: '9rem' },
+    { key: 'ref', label: w.ref, phone: 'sub', width: '9rem' },
     { key: 'note', label: s.logNote, phone: 'sub' },
   ]
-  const logRows = log.map((row) => ({
-    key: String(row.id),
-    tone: row.status === 'failed' ? ('warn' as const) : undefined,
-    cells: {
-      when: <span className="text-muted">{formatDate(row.created_at)}</span>,
-      phone: <span className="num">{ltr(displayPhone(row.phone))}</span>,
-      status: (s.statuses as Record<string, string>)[row.status] ?? row.status,
-      sender: <span className="text-muted">{row.sender ?? ''}</span>,
-      note: <span className="text-xs text-muted">{row.status === 'failed' ? (row.error ?? '') : ''}</span>,
-    },
-  }))
+  const logRows = log.map((row) => {
+    const code = row.status === 'failed' ? null : codeOfLog(row, codes)
+    const fate = code ? fateOf(code, codes, now, CODE_MAX_ATTEMPTS) : null
+    return {
+      key: String(row.id),
+      tone: row.status === 'failed' || fate === 'unused' || fate === 'locked' ? ('warn' as const) : undefined,
+      cells: {
+        when: (
+          <span className="text-muted">
+            {formatDate(row.created_at)} <span className="num">{ltr(clock.format(new Date(row.created_at)))}</span>
+          </span>
+        ),
+        // the number masked (first two, last three digits), as on the code screen
+        phone: <span className="num">{ltr(maskPhone(row.phone))}</span>,
+        status: (s.statuses as Record<string, string>)[row.status] ?? row.status,
+        code: fate ? <span id={`sms-fate-${row.id}`} data-fate={fate}>{w.fates[fate]}</span> : <span className="text-muted">—</span>,
+        // WinSMS's reference, for a message that went out only: on a development machine this field holds the code itself
+        ref: <span className="num text-xs text-muted">{row.status === 'sent' && row.provider_ref ? ltr(row.provider_ref) : ''}</span>,
+        note: <span className="text-xs text-muted">{row.status === 'failed' ? (row.error ?? '') : ''}</span>,
+      },
+    }
+  })
 
   return (
     <>
