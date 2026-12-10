@@ -205,6 +205,14 @@ export default function NavProgress() {
           if (!form.dataset.busy) return
           for (const button of submitButtons(form)) button.setAttribute('data-pending', 'true')
         }, 0)
+        // الصفحة رفضت الإرسال هي (preventDefault بلا ما تبعث للخادم، مثلاً ورقة «أكمل إيميلك» ولّا AuthRuntime): ما تبدا
+        // حتّى عملية، فالقفل يتحلّ في إطارين عوض 1.5 ثانية — باش ضغطة صحيحة بعدها فوراً ما تتضيّعش (QA 10/12، #8).
+        // عملية حقيقية تبعث fetch (next-action) من قبل، فيولّي inflight أكبر من صفر: هاذيكا ما تتحلّش.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (form.dataset.busy && inflight === 0) unlock()
+          }),
+        )
         window.setTimeout(() => {
           if (inflight === 0) unlock()
         }, LOCAL_ACTION_MS)
