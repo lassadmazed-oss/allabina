@@ -1,6 +1,6 @@
 import { after } from 'next/server'
 import { getSession, type Session } from '@/lib/auth'
-import { cdnCache } from '@/lib/cdn-cache'
+import { SITE_PUBLIC_CACHE, cdnCache } from '@/lib/cdn-cache'
 import { isImageWidth, type ImageWidth } from '@/lib/file-image'
 import { isFinancialDocument } from '@/lib/citizens'
 import { SERVE_DIRECT_ABOVE, extensionOf, opensInBrowser, type FileMime, type UploadKind } from '@/lib/files'
@@ -199,7 +199,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     const stored = firstRead('site', media.storage_path, mime, want)
     // الصورة ما تتبدّلش تحت نفس المعرّف: الخاصّة تتحفظ في تليفون صاحبها نهار (كانت عشر دقايق، وكلّ رجوع للتقرير
     // يعاود يطلب التصاور الكلّ) — كيما تصاور الكاتالوج
-    return imageResponse('site', media.storage_path, mime, `chantier-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=86400' : 'private, max-age=86400, immutable', want, stored)
+    return imageResponse('site', media.storage_path, mime, `chantier-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? SITE_PUBLIC_CACHE : 'private, max-age=86400, immutable', want, stored)
   }
 
   const session = await getSession()

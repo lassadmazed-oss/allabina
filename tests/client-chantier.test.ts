@@ -88,7 +88,8 @@ describe('الطريق للصفحة والتصاور', () => {
     expect(site).toContain('if (!team && !client) return notFound()')
     // تصويرة الحريف ما تتخبّاش في الكاش العمومي
     // (تتحفظ في تليفون صاحبها برك، نهار — السرعة، 03/12/2026)
-    expect(site).toContain("published ? 'public, max-age=86400' : 'private, max-age=86400, immutable'")
+    // المنشورة: المتصفّح أسبوع والـCDN نهار (السرعة S3، 10/12/2026)
+    expect(site).toContain("published ? SITE_PUBLIC_CACHE : 'private, max-age=86400, immutable'")
   })
 
   it('الفيديو المرفوع: رابط موقّع قصير، يتولّد بعد ما ثبتنا اللي المشروع مشروعُه', () => {

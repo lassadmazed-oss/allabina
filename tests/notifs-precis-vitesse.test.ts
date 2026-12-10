@@ -98,7 +98,7 @@ describe('السرعة', () => {
 
   it('تصاور الحضيرة: تتخزّن نهار في التلفون، والتثبّت والقراية مع بعضهم', () => {
     const files = read('app/api/files/[kind]/[id]/route.ts')
-    expect(files).toContain("published ? 'public, max-age=86400' : 'private, max-age=86400, immutable'")
+    expect(files).toContain("published ? SITE_PUBLIC_CACHE : 'private, max-age=86400, immutable'")
     expect(files).not.toContain("'private, max-age=600'")
   })
 

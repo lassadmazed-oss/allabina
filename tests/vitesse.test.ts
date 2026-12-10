@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { cdnCache } from '@/lib/cdn-cache'
+import { SITE_PUBLIC_CACHE, cdnCache } from '@/lib/cdn-cache'
 import { getDict } from '@/lib/i18n'
 
 /**
@@ -21,6 +21,8 @@ describe('الصور العمومية تتحفظ في الـCDN', () => {
     expect(cdnCache('public, max-age=86400')).toBe('public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400')
     expect(cdnCache('public, max-age=604800, immutable')).toBe('public, max-age=604800, immutable, s-maxage=604800, stale-while-revalidate=604800')
     expect(cdnCache('private, no-store')).toBe('private, no-store')
+    // مدّة الـCDN مكتوبة وحدها (صور القصص، S3): ما تتبدّلش ولا تتعاود
+    expect(cdnCache('public, max-age=604800, immutable, s-maxage=86400, stale-while-revalidate=86400')).toBe('public, max-age=604800, immutable, s-maxage=86400, stale-while-revalidate=86400')
     expect(cdnCache('private, max-age=86400, immutable')).toBe('private, max-age=86400, immutable')
     expect(cdnCache('private, max-age=600')).toBe('private, max-age=600')
   })
@@ -29,6 +31,9 @@ describe('الصور العمومية تتحفظ في الـCDN', () => {
     const route = read('app/api/files/[kind]/[id]/route.ts')
     expect(route).toContain("'Cache-Control': cdnCache(cache),")
     expect(route).not.toMatch(/s-maxage/)
+    // صور القصص المنشورة (السرعة S3، 10/12/2026): المتصفّح أسبوع، الـCDN نهار — المدّتين هنا في lib/cdn-cache.ts
+    expect(SITE_PUBLIC_CACHE).toBe('public, max-age=604800, immutable, s-maxage=86400, stale-while-revalidate=86400')
+    expect(cdnCache(SITE_PUBLIC_CACHE)).toBe(SITE_PUBLIC_CACHE)
   })
 })
 
