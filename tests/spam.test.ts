@@ -98,7 +98,8 @@ describe('كلّ فورم عمومي', () => {
     expect(login.indexOf("takeFormSlot('login_id'")).toBeLessThan(login.indexOf('signInWithPassword('))
     expect(login).toContain("return { error: 'too_many', email }")
     expect(read('components/ds/auth/LoginFormDs.tsx')).toMatch(/state\.error === 'too_many' \? \(\s+x\.tooMany\s+\)/)
-    expect(read('app/[locale]/connexion/page.tsx')).toContain('tooMany: t.auth.tooMany,')
+    // الشاشتين في LoginViews (السرعة #4، 10/12/2026): الصفحة الحيّة ونسختها المخبّية connexion/porte يستعملوها
+    expect(read('components/ds/auth/LoginViews.tsx')).toContain('tooMany: t.auth.tooMany,')
   })
 
   it('الخانة المخبّية للروبوت في فورمات التسجيل، والسيرفر يقراها', () => {

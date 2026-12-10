@@ -24,7 +24,7 @@ export const FLASH_PARAMS = ['ok', 'err', 'envoye', 'mail', 'unknown', 'noqty'] 
 const SUCCESS_PARAMS = ['ok', 'envoye', 'mail']
 
 /** صفحات الدخول والتسجيل: بلا رأس، ولا يُرجَع إليها بعد الدخول («فضاءاتك» بعد الدخول، 08/12/2026: نفس الباب) */
-export const AUTH_PATHS = ['/connexion', '/connexion/espaces', '/citoyen/entrer', '/citoyen/entrer/code', '/citoyen/entrer/email', '/citoyen/inscription', '/citoyen/mot-de-passe', '/fournisseur/inscription', '/fournisseur/inscription/verifier', '/fournisseur/confirmer']
+export const AUTH_PATHS = ['/connexion', '/connexion/porte', '/connexion/espaces', '/citoyen/entrer', '/citoyen/entrer/code', '/citoyen/entrer/email', '/citoyen/inscription', '/citoyen/mot-de-passe', '/fournisseur/inscription', '/fournisseur/inscription/verifier', '/fournisseur/confirmer']
 /** «ممنوع» و«حسابك تسكّر» (الإعدادات، 08/12/2026): لا يُرجَع إليها أبداً */
 const NEVER_PATHS = ['/interdit', '/citoyen/au-revoir']
 /** صفحات بلا رأس ولا هيكل: فلاشها يُرسم فوقها وحده (components/BackArrow.tsx، `BareBack`) */
@@ -77,6 +77,8 @@ const PARENTS: [pattern: string, parent: string][] = [
   ['/citoyen/au-revoir', ''],
   // «فضاءاتك» (08/12/2026): «رجوع للموقع» يرجّع للموقع، موش لصفحة الدخول (هو داخل أصلاً)
   ['/connexion/espaces', ''],
+  // «ادخل» المخبّية (السرعة #4، 10/12/2026): تتحضّر تحت /connexion/porte والمتصفّح يقرا /connexion — نفس الأمّ، نفس الرسم
+  ['/connexion/porte', ''],
   ['/citoyen/entrer', ''],
   ['/citoyen/inscription', ''],
   ['/fournisseur/inscription', ''],

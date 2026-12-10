@@ -100,7 +100,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
   const isOwnPicks = (f: string) => f.replace(/\\/g, '/') === 'app/api/projet/mine/route.ts'
   // /api/introuvable (أوديت 04/12/2026): صفحة 404 ثابتة للروبوات، ما تقرا حتّى شيء — حارسها في tests/bots-404.test.ts
   const isBots404 = (f: string) => f.replace(/\\/g, '/') === 'app/api/introuvable/route.ts'
-  const routes = all.filter((f) => !isCron(f) && !isVersion(f) && !isOwnAccount(f) && !isOwnPicks(f) && !isBots404(f))
+  // /api/code-door («ادخل» المخبّية، السرعة #4، 10/12/2026): «ادخل بكود SMS» مفتوح ولّا لا — نعم/لا برك، نفس الفحص اللي
+  // كانت الصفحة تعملو لكلّ زائر، ما يقرا شيء من الطلب — حارسو في tests/speed-login-door.test.ts
+  const isCodeDoor = (f: string) => f.replace(/\\/g, '/') === 'app/api/code-door/route.ts'
+  const routes = all.filter((f) => !isCron(f) && !isVersion(f) && !isOwnAccount(f) && !isOwnPicks(f) && !isBots404(f) && !isCodeDoor(f))
   const crons = all.filter(isCron)
 
   it('كلّ مسار API يفحص الجلسة قبل أيّ قراءة', () => {

@@ -74,7 +74,8 @@ describe('مساحة اللمس `tap`', () => {
     expect(read('styles/ds-b4.css')).toMatch(/@media \(pointer: coarse\) \{[^}]*\.ct-topic-acts a[^}]*height: 44px/)
     // الدخول = connexion.html (07/12/2026): «نسيتها؟» رابط .ax-link (يحلّ الشاشة هنا، وبلا سكريبت صفحة الاسترجاع)،
     // و«بالتليفون / بالإيميل» خيارين (ax-seg) بطولهم في التصميم. باللمس: الروابط الصغار والعين 44 px (ds-b4.css)
-    expect(read('app/[locale]/connexion/page.tsx')).toContain('forgotHref={`/${locale}/citoyen/mot-de-passe`}')
+    // الشاشتين في LoginViews (السرعة #4، 10/12/2026): الصفحة الحيّة ونسختها المخبّية connexion/porte يستعملوها
+    expect(read('components/ds/auth/LoginViews.tsx')).toContain('forgotHref={`/${locale}/citoyen/mot-de-passe`}')
     expect(read('components/ds/auth/LoginFormDs.tsx')).toContain('<a className="ax-link" href={forgotHref} data-go="reset">')
     expect(read('components/ds/auth/LoginFormDs.tsx')).toContain('<div className="ax-seg" role="radiogroup" aria-label={x.by}>')
     const touch = read('styles/ds-b4.css')

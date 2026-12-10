@@ -209,7 +209,8 @@ describe('الأبواب', () => {
     expect(DOOR).toContain('if (!(await codeFlow())) redirect(clientDoor(locale, next, false))')
     // وباب التسجيل القديم يحوّل للجديد كي يكون الكود مفتوحاً: كلّ رابط قديم يوصل، بنفس الوجهة
     expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain("if (await codeFlow()) redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))")
-    expect(read('app/[locale]/connexion/page.tsx')).toContain('<Link id="login-code" href={clientDoor(locale, typeof next === \'string\' ? next : \'\', true)}')
+    // الشاشتين في LoginViews (السرعة #4، 10/12/2026): الصفحة الحيّة ونسختها المخبّية connexion/porte يستعملوها
+    expect(read('components/ds/auth/LoginViews.tsx')).toContain('<Link id="login-code" href={clientDoor(locale, typeof next === \'string\' ? next : \'\', true)}')
   })
 
   it('قبل التقدير: الزائر وحده، بإعداد من الإدارة — ولا رقم يُعرض قبل الدخول', () => {

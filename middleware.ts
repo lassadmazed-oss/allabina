@@ -23,6 +23,8 @@ import { isWorkKind } from './lib/work-kinds'
 
 const LOCALES = ['ar', 'fr']
 const PROTECTED = /^\/(ar|fr)\/(admin|fournisseur|citoyen|connexion|tache)(\/|$)/
+/** جهاز التطوير: «ادخل» يقعد الصفحة الحيّة بأزرار حسابات التجربة (lib/dev-login.ts) — موش النسخة المخبّية */
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/i
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -115,6 +117,19 @@ function cachedTwin(request: NextRequest, signedIn: boolean): URL | null {
     url.pathname = `/${locale}/${path}`
     if (drop) url.searchParams.delete(drop)
     return url
+  }
+  // «ادخل» (السرعة #4، المدير 10/12/2026): الزائر بلا جلسة ← «/connexion/porte» المخبّية؛ «next» يتقرا في المتصفّح.
+  // صاحب الجلسة («أنت داخل بـ…»)، جهاز التطوير، ?dev=… والعمليات (POST) يقعدو على الصفحة الحيّة
+  if (page === 'connexion') {
+    const plain = [...params.keys()].every((k) => k === 'next' || outside(k))
+    // الجهاز من رأس Host كيما lib/dev-login.ts (اللي يقرّر أزرار التجربة): Next على جهاز (next start/dev) يبني
+    // nextUrl بـlocalhost ديما، وVercel يعطي الدومان الحقيقي في الزوز
+    const host = (request.headers.get('host') ?? request.nextUrl.host).trim().toLowerCase().replace(/:\d+$/, '')
+    if (signedIn || request.method !== 'GET' || !plain || LOCAL_HOST.test(host)) return null
+    // نسخة وحدة في الـCDN: الطلب للنسخة بلا «?…» (العنوان في المتصفّح يقعد بـ«next»، والصفحة تقراه منّو)
+    const door = to('connexion/porte')
+    door.search = ''
+    return door
   }
   if (page === 'modeles') {
     const band = params.get('s')

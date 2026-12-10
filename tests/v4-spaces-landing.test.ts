@@ -14,7 +14,8 @@ describe('V4 الدخول: «ادخل لفضائك» و«فضاءاتك»', () =
     expect(v4publicAr.login.kick).toBe('ادخل لفضائك')
     expect(v4publicFr.login.kick).toBe('Accédez à votre espace')
     expect(Object.keys(v4publicFr.login).sort()).toEqual(Object.keys(v4publicAr.login).sort())
-    const page = read('app/[locale]/connexion/page.tsx')
+    // الشاشتين في LoginViews (السرعة #4، 10/12/2026): الصفحة الحيّة ونسختها المخبّية connexion/porte يستعملوها
+    const page = read('components/ds/auth/LoginViews.tsx')
     expect(page).toContain('{t.v4public.login.kick}')
     // الكلام الظاهر (موش الملاحظات): ما عادش «فضاء الحريف» للكلّ
     expect(page.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')).not.toMatch(/فضاء الحريف|Espace client/)

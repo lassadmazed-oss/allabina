@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react'
 import AxSubmit from '@/components/ds/auth/AxSubmit'
+import { NextFromUrl } from '@/components/ds/auth/DoorClient'
 import type { LoginState } from '@/lib/actions/auth'
 import { loginRememberAction } from '@/lib/ds/login-action'
 import { iconHref } from '@/components/ds/sprite-url'
@@ -36,7 +37,7 @@ export type LoginTexts = {
  * «خلّيني داخل في الجهاز هذا» (V4، 07/12/2026) كيما التصميم، محلولة افتراضياً: تنحّيها = الجلسة تتمسح كي يسكّر
  * المتصفّح (lib/ds/login-action.ts). `remember_shown` يقول للخادم اللي الخانة كانت قدّامو (خانة منحّية ما تتبعثش).
  */
-export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { locale: string; next?: string; forgotHref: string; x: LoginTexts; icons: { mail: React.ReactNode; key: React.ReactNode } }) {
+export default function LoginFormDs({ locale, next, nextFromUrl = false, forgotHref, x, icons }: { locale: string; next?: string; nextFromUrl?: boolean; forgotHref: string; x: LoginTexts; icons: { mail: React.ReactNode; key: React.ReactNode } }) {
   const [state, action] = useActionState<LoginState, FormData>(loginRememberAction, {})
   // رجع بغلطة بعد ما دخل بالإيميل: الإيميل يقعد هو المحلول
   const byMail = (state.email ?? '').includes('@')
@@ -62,6 +63,8 @@ export default function LoginFormDs({ locale, next, forgotHref, x, icons }: { lo
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="remember_shown" value="1" />
       {next && <input type="hidden" name="next" value={next} />}
+      {/* النسخة المخبّية (connexion/porte، السرعة #4): «next» من العنوان في المتصفّح، والخادم يفحصو كيما قبل */}
+      {nextFromUrl && <NextFromUrl />}
       <div className="ax-seg" role="radiogroup" aria-label={x.by}>
         <span className="ax-seg-thumb" aria-hidden="true"></span>
         <label>

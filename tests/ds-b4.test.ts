@@ -95,6 +95,8 @@ describe('الصفحات العمومية: مخبّية، بلا جلسة، وب
 
 describe('الدخول (connexion.html): نفس الخلفية، نفس الحماية', () => {
   const page = read(PAGES.login)
+  // الشاشتين في LoginViews (السرعة #4، 10/12/2026): الصفحة الحيّة ونسختها المخبّية connexion/porte يستعملوها
+  const views = read(`${AUTH}/LoginViews.tsx`)
 
   it('loginAction كيما قبل: الوجهة في خانة مخفيّة والخادم يتثبّت منها، والغلطات الأربعة', () => {
     expect(LOGIN_FORM).toContain("import type { LoginState } from '@/lib/actions/auth'")
@@ -114,15 +116,16 @@ describe('الدخول (connexion.html): نفس الخلفية، نفس الحم
 
   it('«ادخل بكود SMS» كي يكون الكود محلول برك؛ «نسيتها؟» للاسترجاع الحقيقي بـTurnstile', () => {
     expect(page).toContain('const withCode = (await codeFlow()) !== null')
-    expect(page).toMatch(/\{withCode && \(/)
+    expect(views).toMatch(/\{withCode && \(/)
     // «نسيتها؟»: الرقم ولّا الإيميل — نفس الفورمولار هنا وفي أوّل /citoyen/mot-de-passe (ResetRequestFormDs)
-    expect(page).toContain('<ResetRequestFormDs locale={locale} />')
+    expect(views).toContain('<ResetRequestFormDs locale={locale} />')
     const reset = read(`${AUTH}/ResetRequestFormDs.tsx`)
     expect(reset).toContain('<form className="ax-form" data-form="reset" action={requestPasswordResetAction}>')
     expect(reset.match(/<Turnstile \/>/g)).toHaveLength(1)
     expect(page).not.toContain('<Turnstile />')
+    expect(views).not.toContain('<Turnstile />')
     // بلا سكريبت: «نسيتها؟» صفحة الاسترجاع؛ بالسكريبت: الشاشة هنا
-    expect(page).toContain('forgotHref={`/${locale}/citoyen/mot-de-passe`}')
+    expect(views).toContain('forgotHref={`/${locale}/citoyen/mot-de-passe`}')
   })
 
   it('الفلاش الطاير متاع الرجوع يتخبّى في إطار التصميم (رجوع واحد)', () => {
