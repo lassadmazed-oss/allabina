@@ -83,7 +83,7 @@ export type SmsSettings = {
   daily_cap: number
 }
 
-export const SMS_DEFAULTS: SmsSettings = { enabled: false, gate_estimate: false, sender: 'MAZED', code_ttl_minutes: 10, per_phone_hour: 3, per_phone_day: 6, per_ip_hour: 10, daily_cap: 100 }
+export const SMS_DEFAULTS: SmsSettings = { enabled: false, gate_estimate: false, sender: 'AL LABINA', code_ttl_minutes: 10, per_phone_hour: 3, per_phone_day: 6, per_ip_hour: 10, daily_cap: 100 }
 
 export const SENDER_PATTERN = /^[A-Za-z0-9 ]{3,11}$/
 

@@ -78,8 +78,8 @@ describe('كلّ رسالة بالفلوس', () => {
     expect(reserve).toContain("select count(*) into v_today from phone_codes where created_at >= now() - interval '1 day';")
   })
 
-  it('اسم المرسل من الإعدادات: «MAZED» اليوم، واسم اللَّبنة كي يصادق عليه المزوّد', () => {
-    expect(SMS_DEFAULTS.sender).toBe('MAZED')
+  it('اسم المرسل الافتراضي = «AL LABINA» (نفس اللي محطوط حيّ ومقبول عند WinSMS)؛ عمود القاعدة مازال MAZED تاريخيًّا', () => {
+    expect(SMS_DEFAULTS.sender).toBe('AL LABINA')
     expect(SQL).toContain("sender text not null default 'MAZED' check (sender ~ '^[A-Za-z0-9 ]{3,11}$'),")
     for (const ok of ['MAZED', 'AL LABINA', 'ALLABINA']) expect(SENDER_PATTERN.test(ok), ok).toBe(true)
     for (const bad of ['اللبنة', 'AB', 'TROP LONG NOM', 'A-B']) expect(SENDER_PATTERN.test(bad), bad).toBe(false)
