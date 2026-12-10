@@ -223,8 +223,11 @@ export type ProspectCard = {
   next_step: string | null
   next_step_on: string | null
   last_contact_at: string | null
+  /** رابط الدعوة (يتحضّر كي يختار الباك): الشركة تحلّ حسابها منّو */
+  invite_token: string | null
+  supplier_id: string | null
 }
-const PROSPECT = 'id, ref, company_name, trade, phone, status, offered_pack, next_step, next_step_on, last_contact_at'
+const PROSPECT = 'id, ref, company_name, trade, phone, status, offered_pack, next_step, next_step_on, last_contact_at, invite_token, supplier_id'
 
 /** البحث بالاسم ولّا بالنومرو؛ بلا بحث: شركاتي الأخيرة */
 export async function findProspects(q: string, userId: string): Promise<ProspectCard[]> {

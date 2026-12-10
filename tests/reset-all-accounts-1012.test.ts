@@ -18,6 +18,8 @@ const db = {
   password_reset_requests: [] as Row[],
   // «ادخل» يعدّ مهام الحريف (فارغة هنا)
   user_tasks: [] as Row[],
+  // الفريق بعد «ادخل» (staffStart، لوحة Prospection 10/12): العون التجاري وحدو يوصل للوحة؛ فارغة هنا ← /admin
+  user_roles: [] as Row[],
 }
 type Mail = { kind: string; to: string; citizenId: string | null; supplierId: string | null; secret: string }
 const mails: Mail[] = []

@@ -82,13 +82,28 @@ export async function getProspectContacts(prospectId: string): Promise<ProspectC
   return ((data ?? []) as unknown as Row[]).map(({ users, ...r }) => ({ ...r, author: users?.full_name ?? null }))
 }
 
-/** شكون ينجّم يكون «المسؤول» على جهة: موظّف مفعَّل عندو متابعة الشركاء (بدورو ولّا بعلامة زيدتلو) */
+/**
+ * شكون ينجّم يكون «المسؤول» على جهة: موظّف مفعَّل عندو متابعة الشركاء (بدورو ولّا بعلامة زيدتلو)، ولّا عون تجاري:
+ * دور «عون تجاري» ولّا مهمّة «عرض الشركات» (لوحة «Prospection»، 10/12/2026: «نعطيوه أسامي متاع شركات يمشي لهم»).
+ * صاحب المهمّة ينجّم يكون حساب عادي (مهام برك): يلقى شركاتو في باب «عرض الشركات».
+ */
 export async function getProspectOwners(): Promise<{ id: string; full_name: string }[]> {
-  const { data: allowed } = await sb().from('user_effective_permissions').select('user_id').eq('permission_code', 'suppliers.followup')
-  const ids = [...new Set((allowed ?? []).map((r) => r.user_id as string))]
-  if (ids.length === 0) return []
-  const { data } = await sb().from('users').select('id, full_name').eq('kind', 'staff').eq('status', 'active').in('id', ids).order('full_name')
-  return (data ?? []) as { id: string; full_name: string }[]
+  const [{ data: allowed }, { data: role }, { data: tasks }] = await Promise.all([
+    sb().from('user_effective_permissions').select('user_id').eq('permission_code', 'suppliers.followup'),
+    sb().from('roles').select('id').eq('code', 'agent_commercial').maybeSingle(),
+    sb().from('user_tasks').select('user_id').eq('task', 'commercial'),
+  ])
+  const { data: agents } = role ? await sb().from('user_roles').select('user_id').eq('role_id', role.id) : { data: [] }
+  const staffIds = [...new Set([...(allowed ?? []), ...(agents ?? [])].map((r) => r.user_id as string))]
+  const taskIds = [...new Set((tasks ?? []).map((r) => r.user_id as string))]
+  if (staffIds.length === 0 && taskIds.length === 0) return []
+  const [{ data: staff }, { data: doers }] = await Promise.all([
+    staffIds.length ? sb().from('users').select('id, full_name').eq('kind', 'staff').eq('status', 'active').in('id', staffIds) : Promise.resolve({ data: [] }),
+    taskIds.length ? sb().from('users').select('id, full_name').eq('status', 'active').in('id', taskIds) : Promise.resolve({ data: [] }),
+  ])
+  const byId = new Map<string, { id: string; full_name: string }>()
+  for (const u of [...(staff ?? []), ...(doers ?? [])] as { id: string; full_name: string }[]) byId.set(u.id, u)
+  return [...byId.values()].sort((a, b) => (a.full_name ?? '').localeCompare(b.full_name ?? ''))
 }
 
 /** باش نقارنو جهة جديدة بكلّ اللي عندنا: الجهات والشركاء المسجّلين */

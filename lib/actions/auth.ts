@@ -25,6 +25,7 @@ import { humanCheck } from '@/lib/turnstile'
 import { branchDraftsFrom, signupBranchCap, type BranchDraft } from '@/lib/branch-drafts'
 import { saveSignupBranches } from '@/lib/signup-branches'
 import { markSignedIn } from '@/lib/signed-in-hint'
+import { staffStart } from '@/lib/prospection-board-queries'
 
 /**
  * الدخول والخروج وتسجيل المزوّد.
@@ -141,7 +142,7 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
 
   redirect(
     profile.kind === 'staff'
-      ? `/${locale}/admin`
+      ? await staffStart(data.user.id, locale)
       : profile.kind === 'supplier'
         ? `/${locale}/fournisseur`
         : citizenNext(asked, locale)
@@ -197,7 +198,7 @@ export async function devLoginAction(form: FormData): Promise<void> {
   await markSignedIn()
 
   const { data: profile } = await sb().from('users').select('kind').eq('id', data.user.id).maybeSingle()
-  redirect(profile?.kind === 'staff' ? `/${locale}/admin` : profile?.kind === 'supplier' ? `/${locale}/fournisseur` : `/${locale}/citoyen`)
+  redirect(profile?.kind === 'staff' ? await staffStart(data.user.id, locale) : profile?.kind === 'supplier' ? `/${locale}/fournisseur` : `/${locale}/citoyen`)
 }
 
 // ───────────────────────────────────────── تسجيل مزوّد (§2.3)

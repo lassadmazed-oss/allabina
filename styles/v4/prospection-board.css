@@ -1,0 +1,287 @@
+/* «Prospection» كيما مزاد (10/12/2026): components/admin/prospection/ProspectionBoard.tsx. Prefix `apz-`.
+   Uses the admin kit tokens (--ak-*). One screen: on a computer the four columns side by side, each scrolling inside;
+   on a phone one column at a time behind its chip. Logical properties only (RTL first). */
+
+.apz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.apz-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-block: 10px 8px;
+}
+
+/* the column chips: phone and tablet only */
+.apz-coltabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-block-end: 8px;
+}
+.apz-coltabs::-webkit-scrollbar {
+  display: none;
+}
+.apz-coltab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding-inline: 12px;
+  border: 1.5px solid var(--ak-line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ak-ink);
+  text-decoration: none;
+}
+.apz-coltab[aria-current='true'] {
+  border-color: var(--ak-ink);
+  background: var(--ak-ink);
+  color: #fff;
+}
+
+.apz-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.apz-col {
+  display: none;
+  min-width: 0;
+}
+.apz-col.is-on {
+  display: flex;
+  flex-direction: column;
+}
+/* a phone: the column's chip already says its name and count */
+.apz-colhead {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ak-muted);
+}
+
+.apz-cards {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.apz-card {
+  display: grid;
+  gap: 3px;
+  padding: 9px 12px;
+  border: 1px solid var(--ak-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ak-ink);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.apz-card:hover,
+.apz-card:focus-visible {
+  border-color: var(--ak-ink);
+}
+.apz-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.apz-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--ak-muted);
+}
+.apz-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-block-start: 2px;
+}
+.apz-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding-inline: 8px;
+  border: 1px solid var(--ak-line);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ak-muted);
+}
+.apz-tag.is-warn {
+  border-color: transparent;
+  background: var(--ak-warn-bg);
+  color: var(--ak-warn);
+}
+.apz-tag.is-ok {
+  border-color: transparent;
+  background: var(--ak-ok-bg);
+  color: var(--ak-ok);
+}
+.apz-tag.is-bad {
+  border-color: transparent;
+  background: var(--ak-bad-bg);
+  color: var(--ak-bad);
+}
+.apz-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ak-faint);
+}
+
+.apz-empty {
+  margin: 0;
+  padding: 18px 12px;
+  border: 1px dashed var(--ak-line-2);
+  border-radius: 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ak-muted);
+}
+.apz-hidden,
+.apz-note {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  color: var(--ak-muted);
+}
+
+.apz-closed {
+  margin-block-start: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--ak-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.apz-closed > summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ak-muted);
+}
+.apz-closed-cards {
+  margin-block-start: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+/* the team's figures (in the sheet) */
+.apz-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.apz-figures > div {
+  padding: 8px 10px;
+  border: 1px solid var(--ak-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.apz-figures dt {
+  font-size: 11.5px;
+  color: var(--ak-muted);
+}
+.apz-figures dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.apz-team {
+  overflow-x: auto;
+  border: 1px solid var(--ak-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.apz-team table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.apz-team th,
+.apz-team td {
+  padding: 8px 12px;
+  border-block-end: 1px solid var(--ak-line);
+  text-align: start;
+}
+.apz-team thead th {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ak-muted);
+}
+.apz-team tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+/* a computer: the four columns side by side, each scrolling inside so the page stays one screen */
+@media (min-width: 1024px) {
+  .apz-coltabs {
+    display: none;
+  }
+  .apz-board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .apz-col {
+    display: flex;
+    flex-direction: column;
+  }
+  .apz-colhead {
+    display: flex;
+  }
+  .apz-cards {
+    max-height: max(200px, calc(100dvh - 440px));
+    overflow-y: auto;
+    padding-inline-end: 2px;
+    scrollbar-width: thin;
+  }
+  .apz-closed-cards {
+    max-height: 260px;
+  }
+}
+
+@media (max-width: 480px) {
+  .apz-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* a phone: the head's three buttons wrap under the title instead of pushing the page wider than the screen */
+@media (max-width: 640px) {
+  .ak-head-row:has(.apz-actions) {
+    flex-wrap: wrap;
+  }
+  .ak-head-act:has(.apz-actions) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .apz-actions {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+  .apz-actions > .ak-btn {
+    flex: 1 1 auto;
+  }
+}

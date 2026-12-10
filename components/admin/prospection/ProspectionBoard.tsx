@@ -1,0 +1,271 @@
+import Link from 'next/link'
+import { Btn, Chips, MoreItem, PageHead, Sheet, Stat, Stats } from '@/components/admin/kit'
+import type { Session } from '@/lib/auth'
+import { displayPhone } from '@/lib/citizens'
+import { formatDate, formatNumber, ltr } from '@/lib/format'
+import type { Locale } from '@/lib/i18n'
+import { prospectionBoardDict } from '@/lib/i18n/prospection-board'
+import {
+  BOARD_COLUMNS,
+  DAILY_VISITS,
+  PER_COLUMN,
+  RANGES,
+  buildBoard,
+  figuresOf,
+  inGroup,
+  isBoardGroup,
+  isDue,
+  isRange,
+  rangeStart,
+  teamLines,
+  type BoardColumn,
+  type BoardGroup,
+  type BoardRow,
+  type Range,
+} from '@/lib/prospection-board'
+import { getBoardEvents, getBoardRows } from '@/lib/prospection-board-queries'
+import { getGovernorates } from '@/lib/queries'
+import { tunisToday } from '@/lib/sites'
+import { scopeOf } from '@/lib/tache'
+import { getOwnerNames } from '@/components/admin/areas/partners/data'
+import '@/styles/v4/prospection-board.css'
+
+export type BoardParams = { moi?: string; type?: string; col?: string; periode?: string }
+
+/**
+ * لوحة «Prospection» كيما مزاد (10/12/2026). العون التجاري (بلا «يتابع الشركاء») يشوف شركاتو برك ديما، و5 في «نزوروها»؛
+ * المدير يشوف الكلّ («الكلّ / متاعي») وحصيلة كلّ عون. البطاقة تحلّ باب «عرض الشركات» (الديمو، الباك، الواتساب، النتيجة)
+ * لصاحب المهمّة، ولّا ملفّ الشريك للمدير. قراية برك: ما فمّا حتّى فورم هنا.
+ */
+export default async function ProspectionBoard({ locale, session, sp }: { locale: Locale; session: Session; sp: BoardParams }) {
+  const d = prospectionBoardDict(locale)
+  const base = `/${locale}/admin/prospection`
+  const today = tunisToday()
+  const everyone = session.permissions.has('suppliers.followup')
+  const onlyMine = !everyone || sp.moi === '1'
+  const group: BoardGroup = isBoardGroup(sp.type) ? sp.type : 'all'
+  const range: Range = isRange(sp.periode) ? sp.periode : 'day'
+  const visitsDoor = scopeOf(session, 'commercial') !== null
+  const col: BoardColumn = (BOARD_COLUMNS as readonly string[]).includes(sp.col ?? '') ? (sp.col as BoardColumn) : 'visit'
+
+  const [allRows, todayEvents, rangeEvents, governorates] = await Promise.all([
+    getBoardRows(onlyMine ? session.userId : null),
+    getBoardEvents(today),
+    range === 'day' ? Promise.resolve(null) : getBoardEvents(rangeStart(range, today)),
+    getGovernorates(),
+  ])
+  const rows = allRows.filter((r) => inGroup(r.trade, group))
+  // العون التجاري: 5 في «نزوروها»؛ المدير حتّى وهو على «متاعي» يشوف الكلّ
+  const board = buildBoard(rows, today, everyone ? PER_COLUMN : DAILY_VISITS)
+  const cards = onlyMine ? new Set(allRows.map((r) => r.id)) : null
+  const day = figuresOf(todayEvents, cards, onlyMine ? session.userId : undefined)
+
+  const owners = new Map(allRows.map((r) => [r.id, r.owner_id]))
+  const lines = everyone && !onlyMine ? teamLines(rangeEvents ?? todayEvents, owners) : []
+  const mineLine = figuresOf(rangeEvents ?? todayEvents, cards, onlyMine ? session.userId : undefined)
+  const names = everyone ? await getOwnerNames([...allRows.map((r) => r.owner_id ?? ''), ...lines.map((l) => l.userId)]) : new Map<string, string>()
+  const govName = new Map(governorates.map((g) => [g.code, locale === 'fr' ? g.name_fr : g.name_ar]))
+
+  const n = (v: number) => formatNumber(v)
+  const fill = (s: string, v: number) => s.replace('{n}', n(v))
+  const href = (over: Partial<Record<keyof BoardParams, string | null>>) => {
+    const q = new URLSearchParams()
+    const next = { moi: everyone && onlyMine ? '1' : null, type: group === 'all' ? null : group, col: col === 'visit' ? null : col, periode: range === 'day' ? null : range, ...over }
+    for (const [k, v] of Object.entries(next)) if (v) q.set(k, v)
+    const s = q.toString()
+    return s ? `${base}?${s}` : base
+  }
+  const cardHref = (r: BoardRow) => (visitsDoor && !everyone ? `/${locale}/tache/commercial?p=${r.id}` : `${base}/${encodeURIComponent(r.ref)}`)
+  const left = Math.max(0, DAILY_VISITS - day.visits)
+
+  const card = (r: BoardRow) => {
+    const due = isDue(r, today)
+    const where = r.governorate_code ? govName.get(r.governorate_code) : null
+    return (
+      <li key={r.id}>
+        <Link href={cardHref(r)} className="apz-card" prefetch={false}>
+          <span className="apz-name">
+            <bdi>{r.company_name}</bdi>
+          </span>
+          <span className="apz-meta num">
+            {ltr(r.ref)}
+            {r.phone ? ` · ${ltr(displayPhone(r.phone))}` : ''}
+            {where ? ` · ${where}` : ''}
+          </span>
+          {(due || !r.phone || r.status === 'review' || r.status === 'active' || r.status === 'postponed' || r.status === 'refused') && (
+            <span className="apz-tags">
+              {due && <span className="apz-tag is-warn">{d.tags.due}</span>}
+              {!r.phone && <span className="apz-tag is-bad">{d.tags.noPhone}</span>}
+              {r.status === 'review' && <span className="apz-tag is-warn">{d.tags.review}</span>}
+              {r.status === 'active' && <span className="apz-tag is-ok">{d.tags.active}</span>}
+              {r.status === 'postponed' && <span className="apz-tag">{d.tags.postponed}</span>}
+              {r.status === 'refused' && <span className="apz-tag is-bad">{d.tags.refused}</span>}
+            </span>
+          )}
+          <span className="apz-foot">
+            {everyone ? <span>{r.owner_id ? names.get(r.owner_id) || '—' : d.unassigned}</span> : <span />}
+            <span className="num">{formatDate(r.stage_changed_at ?? r.created_at)}</span>
+          </span>
+        </Link>
+      </li>
+    )
+  }
+
+  const sheetId = 'apz-team'
+  const teamTitle = onlyMine ? d.team.mine : d.team.title
+
+  return (
+    <>
+      <PageHead
+        kicker={d.eyebrow}
+        title={d.title}
+        sub={d.sub}
+        action={
+          <span className="apz-actions">
+            <Btn sheet={sheetId} kind="line" ai="roadmap">
+              {teamTitle}
+            </Btn>
+            <Btn href={`${base}/presentation`} kind="line" ai="megaphone">
+              {d.demo}
+            </Btn>
+            {visitsDoor && (
+              <Btn href={`/${locale}/tache/commercial#t3-name`} kind="gold" ai="factory">
+                {d.newCompany}
+              </Btn>
+            )}
+          </span>
+        }
+        more={
+          <>
+            {everyone && <MoreItem href={`/${locale}/admin/fournisseurs`} ai="handshake" label={d.partners} hint={d.partnersHint} />}
+            <MoreItem href={`${base}/rapport`} ai="calculator" label={d.report} hint={d.reportHint} />
+          </>
+        }
+        moreLabel={d.more}
+        closeLabel={d.close}
+      />
+
+      <Stats label={d.title}>
+        <Stat
+          value={onlyMine ? `${n(day.visits)} / ${n(DAILY_VISITS)}` : n(day.visits)}
+          label={d.tiles.visits}
+          hint={onlyMine ? (left === 0 ? d.tiles.reached : fill(d.tiles.left, left)) : d.tiles.team}
+          ai="factory"
+          tone={onlyMine && left > 0 ? 'gold' : undefined}
+        />
+        <Stat value={n(day.yes)} label={d.tiles.yes} ai="handshake" />
+        <Stat value={n(day.accounts)} label={d.tiles.accounts} ai="shop" />
+        <Stat value={n(board.due)} label={d.tiles.due} hint={board.due > 0 ? d.tiles.dueHint : undefined} ai="stopwatch" tone={board.due > 0 ? 'warn' : undefined} />
+      </Stats>
+
+      <div className="apz-filters">
+        {everyone && (
+          <Chips
+            label={d.title}
+            items={[
+              { href: href({ moi: null }), label: d.who.all, on: !onlyMine },
+              { href: href({ moi: '1' }), label: d.who.mine, on: onlyMine },
+            ]}
+          />
+        )}
+        <Chips
+          label={d.eyebrow}
+          items={(['all', 'suppliers', 'architects'] as const).map((g) => ({ href: href({ type: g === 'all' ? null : g }), label: d.groups[g], on: g === group }))}
+        />
+      </div>
+
+      {/* on a phone one column at a time (the chips), on a computer the four side by side */}
+      <nav className="apz-coltabs" aria-label={d.title}>
+        {BOARD_COLUMNS.map((c) => (
+          <Link key={c} href={href({ col: c === 'visit' ? null : c })} scroll={false} aria-current={c === col ? 'true' : undefined} className="apz-coltab">
+            {d.columns[c]} <span className="num">{n(board.totals[c])}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <div id="apz-board" className="apz-board">
+        {BOARD_COLUMNS.map((c) => {
+          const shown = board.columns[c]
+          const hidden = board.totals[c] - shown.length
+          return (
+            <section key={c} className={`apz-col${c === col ? ' is-on' : ''}`} aria-label={d.columns[c]} data-col={c}>
+              <h2 className="apz-colhead">
+                <span>{d.columns[c]}</span>
+                <span className="num">{n(board.totals[c])}</span>
+              </h2>
+              {shown.length === 0 ? (
+                <p className="apz-empty">{d.empty[c]}</p>
+              ) : (
+                <ul className="apz-cards">{shown.map(card)}</ul>
+              )}
+              {hidden > 0 && <p className="apz-hidden">{c === 'visit' && !everyone ? d.fiveOnly : fill(d.moreHidden, hidden)}</p>}
+            </section>
+          )
+        })}
+      </div>
+
+      {!visitsDoor && !everyone && <p className="apz-note">{d.noTask}</p>}
+
+      {board.closed.length > 0 && (
+        <details className="apz-closed">
+          <summary>{fill(d.closed, board.closed.length)}</summary>
+          <ul className="apz-cards apz-closed-cards">{board.closed.map(card)}</ul>
+        </details>
+      )}
+
+      <Sheet id={sheetId} title={teamTitle} closeLabel={d.close} size="wide" defaultOpen={!!sp.periode}>
+        <Chips
+          label={teamTitle}
+          items={RANGES.map((r) => ({ href: href({ periode: r }), label: d.team.ranges[r], on: r === range }))}
+        />
+        <dl className="apz-figures">
+          {(
+            [
+              ['visits', mineLine.visits],
+              ['yes', mineLine.yes],
+              ['accounts', mineLine.accounts],
+              ['refused', mineLine.refused],
+            ] as const
+          ).map(([k, v]) => (
+            <div key={k}>
+              <dt>{d.team[k]}</dt>
+              <dd className="num">{n(v)}</dd>
+            </div>
+          ))}
+        </dl>
+        {everyone && !onlyMine && (
+          lines.length === 0 ? (
+            <p className="apz-empty">{d.team.empty}</p>
+          ) : (
+            <div className="apz-team">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{d.team.member}</th>
+                    <th scope="col">{d.team.visits}</th>
+                    <th scope="col">{d.team.yes}</th>
+                    <th scope="col">{d.team.accounts}</th>
+                    <th scope="col">{d.team.refused}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((l) => (
+                    <tr key={l.userId}>
+                      <th scope="row">
+                        <bdi>{names.get(l.userId) || '—'}</bdi>
+                      </th>
+                      <td className="num">{n(l.visits)}</td>
+                      <td className="num">{n(l.yes)}</td>
+                      <td className="num">{n(l.accounts)}</td>
+                      <td className="num">{n(l.refused)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        )}
+      </Sheet>
+    </>
+  )
+}

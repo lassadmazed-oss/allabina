@@ -1,5 +1,6 @@
 'use server'
 
+import { randomBytes } from 'node:crypto'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -12,6 +13,7 @@ import { METRE_LIMITS, parsePastedMetre, parseQuantity } from '@/lib/metres'
 import { notifyStaffExcept, notifyStoryMedia, notifyUser } from '@/lib/notify-user'
 import { PIPELINE, findDuplicates } from '@/lib/prospects'
 import { getDuplicateCandidates } from '@/lib/prospect-queries'
+import { getGovernorates } from '@/lib/queries'
 import { revalidatePath, revalidatePublic } from '@/lib/revalidate'
 import { getSiteOrder, getWorker, getWorkerLedgers } from '@/lib/site-day-queries'
 import { getLaborChoices, getPhaseRows, getPhases } from '@/lib/site-queries'
@@ -412,6 +414,9 @@ export async function tacheProspectCreateAction(form: FormData): Promise<void> {
   const phone = normalizePhone(str(form, 'phone'))
   if (!phone) fail(back, 'phone_invalid')
   const trade = str(form, 'trade') === 'architecte' ? 'architecte' : 'fournisseur'
+  // الولاية اختيارية (لوحة «Prospection»، 10/12/2026): كود من القائمة برك، غيرو يتنسى
+  const wanted = str(form, 'governorate_code')
+  const governorate = wanted && (await getGovernorates()).some((g) => g.code === wanted) ? wanted : null
 
   const dup = findDuplicates({ name, phone, email: null }, await getDuplicateCandidates())
   const prospect = dup.find((d) => d.kind === 'prospect')
@@ -424,6 +429,7 @@ export async function tacheProspectCreateAction(form: FormData): Promise<void> {
       company_name: name.slice(0, 160),
       trade,
       phone,
+      governorate_code: governorate,
       source: equipeDict(locale).tasks.commercial.label.slice(0, 160),
       owner_id: session.userId,
       created_by: session.userId,
@@ -432,7 +438,7 @@ export async function tacheProspectCreateAction(form: FormData): Promise<void> {
     .select('id, ref')
     .single()
   if (error || !row) fail(back, 'generic')
-  await audit(session, 'prospect.create', 'partner_prospect', row!.id as string, { after: { ref: row!.ref, company_name: name, trade, via: 'tache' } })
+  await audit(session, 'prospect.create', 'partner_prospect', row!.id as string, { after: { ref: row!.ref, company_name: name, trade, governorate, via: 'tache' } })
   revalidatePath(`/${locale}/admin/prospection`)
   done(page(locale, 'commercial', { p: row!.id as string }), 'prospect_created')
 }
@@ -446,12 +452,18 @@ export async function tachePackOfferAction(form: FormData): Promise<void> {
   const back = page(locale, 'commercial', { p: isUuid(id) ? id : null })
   if (!isUuid(id)) fail(page(locale, 'commercial'), 'not_found')
   const [{ data: prospect }, { data: pack }] = await Promise.all([
-    sb().from('partner_prospects').select('id, ref').eq('id', id).maybeSingle(),
+    sb().from('partner_prospects').select('id, ref, invite_token, supplier_id').eq('id', id).maybeSingle(),
     sb().from('packs').select('code').eq('code', code).eq('is_active', true).eq('is_free', false).maybeSingle(),
   ])
   if (!prospect) fail(page(locale, 'commercial'), 'not_found')
   if (!pack) fail(back, 'pack_invalid')
-  const { error } = await sb().from('partner_prospects').update({ offered_pack: code, offered_at: new Date().toISOString(), offered_by: session.userId, updated_by: session.userId }).eq('id', id)
+  // رابط الدعوة في الواتساب (لوحة «Prospection»، 10/12/2026: «مش يعملوا هما الكونت»): الشركة تحلّ حسابها منّو والبطاقة
+  // تتربط وحدها. نفس الرابط اللي يحضّرو «الدعوة للفضاء»، أمّا المرحلة ما تتبدّلش هنا: اختيار باك موش «إيه».
+  const token = prospect!.supplier_id ? null : ((prospect!.invite_token as string | null) ?? randomBytes(18).toString('base64url'))
+  const { error } = await sb()
+    .from('partner_prospects')
+    .update({ offered_pack: code, offered_at: new Date().toISOString(), offered_by: session.userId, updated_by: session.userId, ...(token && !prospect!.invite_token ? { invite_token: token } : {}) })
+    .eq('id', id)
   if (error) fail(back, 'generic')
   await audit(session, 'prospect.pack_offer', 'partner_prospect', id, { after: { ref: prospect!.ref, pack: code } })
   done(page(locale, 'commercial', { p: id, pack: code }), 'pack_offered', '#whatsapp')

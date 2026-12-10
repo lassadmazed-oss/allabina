@@ -44,7 +44,8 @@ describe('V4 الدخول: «ادخل لفضائك» و«فضاءاتك»', () =
     const pick = "if (asked === '' && (await spaceCount(data.user.id, profile.kind)) > 1) redirect(`/${locale}/connexion/espaces`)"
     expect(login).toContain("const asked = String(form.get('next') ?? '')")
     expect(login).toContain(pick)
-    expect(login.indexOf(pick)).toBeLessThan(login.indexOf("profile.kind === 'staff'\n      ? `/${locale}/admin`"))
+    // لوحة Prospection (10/12): الفريق يوصل لـ/admin، والعون التجاري وحدو للوحة (staffStart)
+    expect(login.indexOf(pick)).toBeLessThan(login.indexOf("profile.kind === 'staff'\n      ? await staffStart(data.user.id, locale)"))
     // الدمج مع النسخة الحيّة (08/12): «فضاءاتك» قبل تحويل الحساب اللي عندو مهام لـ/tache (فضاء واحد فقط يوصل لهنا)
     expect(login.indexOf(pick)).toBeLessThan(login.indexOf('redirect(`/${locale}/tache`)'))
     // بعد التثبّتات الكلّ (موقوف، إيميل ما تأكّدش) وبعد سلّة الزائر

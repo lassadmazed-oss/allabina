@@ -26,7 +26,8 @@ export const DOOR_HOME: Record<Door, string> = {
   today: '',
   files: '/projets',
   sites: '/chantiers',
-  partners: '/prospection',
+  // «الشركاء» يحلّ لوحة الشركاء (V4) كيما قبل: /prospection ولّات لوحة «Prospection» كيما مزاد (10/12/2026)
+  partners: '/fournisseurs',
   finance: '/finances',
 }
 

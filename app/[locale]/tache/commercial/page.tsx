@@ -8,6 +8,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { equipeDict } from '@/lib/i18n/esp-equipe'
 import { whatsappNumber } from '@/lib/prospects'
+import { getGovernorates } from '@/lib/queries'
 import { SITE_URL } from '@/lib/seo'
 import { tunisToday } from '@/lib/sites'
 import { VISIT_RESULTS, deckPath, pitchPdfPath } from '@/lib/tache'
@@ -38,7 +39,12 @@ export default async function TacheCommercialPage({
   const { session } = await requireTask(locale, 'commercial')
   const base = `/${locale}/tache/commercial`
   const prospect = sp.p && isUuid(sp.p) ? await prospectCard(sp.p) : null
-  const [found, packs, visits] = await Promise.all([prospect ? Promise.resolve([]) : findProspects(sp.q ?? '', session.userId), packChoices(), visitsToday(session.userId)])
+  const [found, packs, visits, governorates] = await Promise.all([
+    prospect ? Promise.resolve([]) : findProspects(sp.q ?? '', session.userId),
+    packChoices(),
+    visitsToday(session.userId),
+    prospect ? Promise.resolve([]) : getGovernorates(),
+  ])
 
   const architect = prospect?.trade === 'architecte' || prospect?.trade === 'architecteinterieur'
   const audience = architect ? 'architectes' : 'fournisseurs'
@@ -55,6 +61,8 @@ export default async function TacheCommercialPage({
         `${x.msgDeck}: ${SITE_URL}${deck}`,
         `${x.msgPdf}: ${SITE_URL}${pdf}`,
         `${x.msgPackLink}: ${SITE_URL}/${locale}/packs`,
+        // رابط الدعوة (10/12/2026): يتحضّر كي يختار الباك؛ الشركة تحلّ حسابها منّو والبطاقة تتربط وحدها
+        prospect.invite_token && !prospect.supplier_id ? `${x.msgSignup}: ${SITE_URL}/${locale}/fournisseur/inscription?invitation=${prospect.invite_token}` : null,
       ]
         .filter(Boolean)
         .join('\n')
@@ -143,6 +151,17 @@ export default async function TacheCommercialPage({
                   </label>
                 ))}
               </fieldset>
+              <label className="grid gap-1.5 font-display text-[0.8125rem] font-medium text-ink">
+                {x.governorate}
+                <select id="t3-governorate" name="governorate_code" defaultValue="" className="ui-input">
+                  <option value="">{x.governorateAny}</option>
+                  {governorates.map((g) => (
+                    <option key={g.code} value={g.code}>
+                      {locale === 'fr' ? g.name_fr : g.name_ar}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <button id="t3-create" type="submit" className={btnGold}>
                 {x.create}
               </button>
@@ -162,9 +181,17 @@ export default async function TacheCommercialPage({
                   {prospect.phone ? ` · ${ltr(displayPhone(prospect.phone))}` : ''}
                 </p>
               </div>
-              <Link href={base} className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-white/25 px-3 font-display text-xs font-medium text-white hover:bg-white/10 sm:min-h-10 sm:px-4">
-                {x.change}
-              </Link>
+              <span className="flex shrink-0 flex-wrap justify-end gap-2">
+                {/* the Prospection board (10/12/2026): its cards open this door, so after the visit he goes back to it in one tap */}
+                {session.permissions.has('suppliers.read') ? (
+                  <Link href={`/${locale}/admin/prospection`} className="inline-flex min-h-9 items-center rounded-full bg-white px-3 font-display text-xs font-semibold text-black hover:bg-white/90 sm:min-h-10 sm:px-4">
+                    {x.board}
+                  </Link>
+                ) : null}
+                <Link href={base} className="inline-flex min-h-9 items-center rounded-full border border-white/25 px-3 font-display text-xs font-medium text-white hover:bg-white/10 sm:min-h-10 sm:px-4">
+                  {x.change}
+                </Link>
+              </span>
             </div>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-white/80 max-sm:hidden sm:mt-3">{x.facingHint}</p>
             <div className="mt-3 grid grid-cols-[1fr_auto] gap-2 sm:mt-4 sm:flex sm:flex-wrap">
