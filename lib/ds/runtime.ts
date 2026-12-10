@@ -533,6 +533,77 @@ export function runDesign() {
       }, '0px 0px -80px 0px');
     }
 
+    /* ---------- «شركاؤنا» (10/12/2026): each family's number counts up as its row comes in; the work strip drifts ---------- */
+    // the number keeps its width (min-width in ch, tabular digits: styles/v4/home-families.css), so nothing moves (CLS 0)
+    const shuraka = $('#shuraka');
+    if (shuraka && !reduce && 'IntersectionObserver' in window) {
+      $$('.pnf-fam', shuraka).forEach((fam) => {
+        const el = $('[data-count]', fam);
+        const to = el ? Number(el.dataset.count) || 0 : 0;
+        if (!el || to < 2) return;
+        const final = el.textContent;
+        const r = fam.getBoundingClientRect();
+        if (r.top < window.innerHeight && r.bottom > 0) return; // already on screen: no flash back to 0
+        el.textContent = '0';
+        let started = false;
+        watch(fam, (v) => {
+          if (!v || started) return;
+          started = true;
+          const t0 = performance.now() + 250;
+          const step = (now) => {
+            const p = Math.min(1, Math.max(0, (now - t0) / 900));
+            el.textContent = p < 1 ? String(Math.round(to * (1 - Math.pow(1 - p, 3)))) : final;
+            if (p < 1) T.raf(step);
+          };
+          T.raf(step);
+        }, '0px 0px -60px 0px');
+      });
+    }
+    // the strip drifts slowly to its end and back (no copies, no new images); it stops under the finger or the mouse and
+    // drifts again 4 s after (as components/LoopTrack.tsx); not off screen, not in a hidden tab, not for «less motion»
+    const workStrip = $('#shuraka-work');
+    if (workStrip && !reduce) {
+      const rtl = getComputedStyle(workStrip).direction === 'rtl';
+      let seen = false;
+      let held = false;
+      let x = 0;
+      let dir = 1;
+      let last = 0;
+      let raf = 0;
+      let resume = 0;
+      const tick = (now) => {
+        raf = 0;
+        const dt = Math.min(0.05, (now - (last || now)) / 1000);
+        last = now;
+        const max = workStrip.scrollWidth - workStrip.clientWidth;
+        if (max > 8) {
+          x += dir * 22 * dt;
+          if (x >= max) { x = max; dir = -1; } else if (x <= 0) { x = 0; dir = 1; }
+          workStrip.scrollLeft = rtl ? -Math.round(x) : Math.round(x);
+        }
+        if (seen && !held && !document.hidden) raf = T.raf(tick);
+      };
+      const run = () => {
+        if (raf || !seen || held || document.hidden) return;
+        workStrip.classList.add('is-drift');
+        x = Math.abs(workStrip.scrollLeft);
+        last = 0;
+        raf = T.raf(tick);
+      };
+      const hold = () => { held = true; clearTimeout(resume); };
+      const letGo = () => { clearTimeout(resume); resume = T.timeout(() => { held = false; run(); }, 4000); };
+      workStrip.addEventListener('pointerenter', hold, L());
+      workStrip.addEventListener('pointerdown', hold, L());
+      workStrip.addEventListener('focusin', hold, L());
+      workStrip.addEventListener('wheel', () => { hold(); letGo(); }, L({ passive: true }));
+      workStrip.addEventListener('pointerleave', letGo, L());
+      workStrip.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') letGo(); }, L());
+      workStrip.addEventListener('pointercancel', letGo, L());
+      workStrip.addEventListener('focusout', letGo, L());
+      document.addEventListener('visibilitychange', run, L());
+      watch(workStrip, (v) => { seen = v; run(); });
+    }
+
     /* ---------- projects: each card leans toward the cursor, with a soft light on it ---------- */
     if (motion) {
       $$('.pj-card').forEach((card) => {

@@ -97,9 +97,9 @@ describe('العائلات (صاحب المشروع 10/12/2026: «separate the p
   it('قسم لكلّ عائلة واحد تحت الآخر (10/12: «HERE TRY TO SEPARATE SECTIONS»، بلا أزرار): العنوان بالأيقونة والعدد والسطر، و«شوف الكلّ (N)» ← قسمها في /partenaires', () => {
     expect(existsSync('components/ds/home/ShurakaTabs.tsx')).toBe(false)
     expect(CARD).not.toMatch(/role="tab|ShurakaTabs/)
-    expect(CARD).toContain('<div key={f.key} className="pnf-fam" id={`shuraka-${f.key}`}>')
+    expect(CARD).toContain('<div key={f.key} className="pnf-fam" id={`shuraka-${f.key}`} data-animate>')
     expect(CARD).toContain('<Ic3d name={FAMILY_ICON[f.key]} size={34} />')
-    expect(CARD).toContain('{w.families[f.key]} <span className="pnf-n num">{f.count}</span>')
+    expect(CARD).toContain("<span className=\"pnf-n num\" style={v({ '--nd': String(f.count).length })}>\n                    <span data-count={f.count}>{f.count}</span>")
     expect(CARD).toContain('<p>{w.familyLines[f.key]}</p>')
     expect(CARD).toContain("<SeeFamily href={to(`/partenaires#famille-${f.key}`)} text={x.familyAll.replace('{n}', String(f.total))} />")
     expect(CARD).toContain('<ul className="pn-grid pnf-row">')
@@ -172,7 +172,7 @@ describe('الصفحة الأولى: «شركاؤنا» القسم الثاني'
 describe('البطاقة كيما التصميم (#shuraka)', () => {
   it('البطاقة ← صفحة الشريك؛ «كلّ الشركاء» ← /partenaires؛ «عندك شركة؟» ← /pro', () => {
     expect(CARD).toContain("href={to(`/partenaires/${partnerSlug(c.ref)}`)}")
-    expect(CARD).toContain('<Link className="pn-all pn-all--solid" href={to(\'/partenaires\')}>')
+    expect(CARD).toContain('<Link className="pn-all pn-all--solid" href={to(\'/partenaires\')} data-up')
     expect(CARD).toContain('<Link className="pn-card pn-card--join" href={to(\'/pro\')}>')
     // صاحب المشروع (08/12، عبر الوكيل 4): «عندك شركة؟» ولّى شريط في الآخر بزرّ ذهبي
     expect(CARD).toContain('<Link className="pn-banner-btn" href={to(\'/pro\')}>')
@@ -189,7 +189,18 @@ describe('البطاقة كيما التصميم (#shuraka)', () => {
   it('أقلّ من 4 في عائلة ← بطاقة «عندك شركة؟» معاهم؛ والشريط في آخر القسم ديما', () => {
     expect(CARD).toMatch(/\{f\.cards\.length < HOME_PARTNERS_MIN && \(\s*<li data-up[^>]*>\s*<Link className="pn-card pn-card--join"/)
     expect(CARD).not.toContain('pn-foot')
-    expect(CARD).toMatch(/\)\}\s+\{\/\*[^*]*\*\/\}\s+<aside className="pn-banner" aria-labelledby="pn-banner-t" data-up>/)
+    expect(CARD).toMatch(/\)\}\s+\{\/\*[^*]*\*\/\}\s+<aside className="pn-banner" aria-labelledby="pn-banner-t" data-animate>/)
+  })
+
+  it('the animations (10/12/2026): per part, a count-up that keeps its width, a hairline that draws, a strip that drifts; none for «less motion»', () => {
+    const RUN = read('lib/ds/runtime.ts')
+    for (const part of ['<div className="pn-head" data-animate>', '<div className="pnf-work" data-animate>', '<div className="pnf-fam-head" data-up>']) expect(CARD).toContain(part)
+    expect(FAM_CSS).toContain(':where(.ds) .pnf-n > [data-count] { display: inline-block; min-width: calc(var(--nd, 1) * 1ch); text-align: center; font-variant-numeric: tabular-nums; }')
+    expect(FAM_CSS).toContain('.anim-ready :where(.ds) .pnf-fam + .pnf-fam[data-animate].is-in::before { transform: none; }')
+    expect(FAM_CSS).toContain(':where(.ds) .pnf-strip.is-drift { scroll-snap-type: none; }')
+    expect(RUN).toContain("const shuraka = $('#shuraka');\n    if (shuraka && !reduce && 'IntersectionObserver' in window) {")
+    expect(RUN).toContain("const workStrip = $('#shuraka-work');\n    if (workStrip && !reduce) {")
+    expect(RUN).toContain('}, 4000);')
   })
 
   it('أربعة في السطر في الحاسوب (صفّ وحيد لكلّ عائلة)', () => {

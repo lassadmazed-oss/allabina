@@ -170,6 +170,6 @@ describe('المورّدون بعد الفريق وأعماله، والقائم
     expect(HEADER).toContain("{ href: to('/partenaires'), label: L('الشركاء', t.partners.nav), icon: 'handshake' },")
     expect(HEADER).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer/maison')}>")
     // وفي الصفحة الأولى: «كلّ الشركاء» في رأس «شركاؤنا» (07/12/2026)، زرّ فحمي باين (08/12)
-    expect(read('components/ds/home/HomeShuraka.tsx')).toContain("<Link className=\"pn-all pn-all--solid\" href={to('/partenaires')}>")
+    expect(read('components/ds/home/HomeShuraka.tsx')).toContain("<Link className=\"pn-all pn-all--solid\" href={to('/partenaires')} data-up")
   })
 })

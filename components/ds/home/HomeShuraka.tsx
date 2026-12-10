@@ -65,18 +65,23 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
   const to = (p: string) => `/${locale}${p}`
   const tradeName = (trade: string) => (isTrade(trade) ? t.partners.trades[trade] : trade)
   return (
-    <section className="pn" id="shuraka" aria-labelledby="pn-title" data-animate>
+    <section className="pn" id="shuraka" aria-labelledby="pn-title">
       <div className="container">
-        <div className="pn-head">
+        {/* each part comes in when IT reaches the screen (10/12/2026: per part, not the whole tall section at once) */}
+        <div className="pn-head" data-animate>
           <div>
-            <p className="pn-kicker">
+            <p className="pn-kicker" data-up>
               <span aria-hidden="true"></span>
               {x.kicker}
             </p>
-            <h2 id="pn-title">{x.title}</h2>
-            <p className="pn-lead">{x.lead}</p>
+            <h2 id="pn-title" data-up style={v({ '--d': '.06s' })}>
+              {x.title}
+            </h2>
+            <p className="pn-lead" data-up style={v({ '--d': '.12s' })}>
+              {x.lead}
+            </p>
           </div>
-          <Link className="pn-all pn-all--solid" href={to('/partenaires')}>
+          <Link className="pn-all pn-all--solid" href={to('/partenaires')} data-up style={v({ '--d': '.18s' })}>
             <span>{x.all}</span>
             <span className="pn-all-ic" aria-hidden="true">
               <Ico id="arrow" className="i" />
@@ -84,14 +89,17 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
           </Link>
         </div>
         {families.map((f) => (
-          <div key={f.key} className="pnf-fam" id={`shuraka-${f.key}`}>
-            <div className="pnf-fam-head">
+          <div key={f.key} className="pnf-fam" id={`shuraka-${f.key}`} data-animate>
+            <div className="pnf-fam-head" data-up>
               <span className="pnf-fam-ic" aria-hidden="true">
                 <Ic3d name={FAMILY_ICON[f.key]} size={34} />
               </span>
               <div className="pnf-fam-t">
                 <h3>
-                  {w.families[f.key]} <span className="pnf-n num">{f.count}</span>
+                  {w.families[f.key]}{' '}
+                  <span className="pnf-n num" style={v({ '--nd': String(f.count).length })}>
+                    <span data-count={f.count}>{f.count}</span>
+                  </span>
                 </h3>
                 <p>{w.familyLines[f.key]}</p>
               </div>
@@ -101,7 +109,7 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
               {f.cards.map((c, i) => {
                 const word = latinWord(c.name)
                 return (
-                  <li key={c.id} data-up style={v({ '--d': `${Math.min(i, 7) * 0.07}s` })}>
+                  <li key={c.id} data-up style={v({ '--d': `${0.08 + Math.min(i, 7) * 0.08}s` })}>
                     <Link className={`pn-card${c.featured ? ' pn-card--star' : ''}`} href={to(`/partenaires/${partnerSlug(c.ref)}`)}>
                       <span className={`pn-ph${c.photo ? '' : ' pn-ph--art'}`}>
                         {c.photo ? (
@@ -148,7 +156,7 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
                 )
               })}
               {f.cards.length < HOME_PARTNERS_MIN && (
-                <li data-up style={v({ '--d': `${Math.min(f.cards.length, 7) * 0.07}s` })}>
+                <li data-up style={v({ '--d': `${0.08 + Math.min(f.cards.length, 7) * 0.08}s` })}>
                   <Link className="pn-card pn-card--join" href={to('/pro')}>
                     <span className="pn-join-ic">
                       <Ic3d name="handshake" size={72} />
@@ -164,11 +172,14 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
           </div>
         ))}
         {work.length >= HOME_WORK_MIN && (
-          <div className="pnf-work">
-            <h3 className="pnf-work-t">{w.work}</h3>
+          <div className="pnf-work" data-animate>
+            <h3 className="pnf-work-t" data-up>
+              {w.work}
+            </h3>
+            {/* it drifts slowly to its end and back, and stops under the finger or the mouse (lib/ds/runtime.ts) */}
             <ul className="pnf-strip" id="shuraka-work">
-              {work.map((s) => (
-                <li key={s.id}>
+              {work.map((s, i) => (
+                <li key={s.id} data-up style={v({ '--d': `${0.06 + Math.min(i, 6) * 0.06}s` })}>
                   <Link className="pnf-shot" href={to(`/partenaires/${partnerSlug(s.ref)}`)}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- تتقرا من /api/files بعد فحص الظهور */}
                     <img {...fileImage(s.src, 'card', WORK_SIZES)} width={640} height={480} alt="" loading="lazy" decoding="async" />
@@ -183,11 +194,11 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
           </div>
         )}
         {/* «عندك شركة؟»: كان رابط مسطّر تحت البطاقات، ولّى شريط يفسّر شنوّة تاخذ الشركة (نفس وعد /pro) */}
-        <aside className="pn-banner" aria-labelledby="pn-banner-t" data-up>
-          <span className="pn-banner-ic" aria-hidden="true">
+        <aside className="pn-banner" aria-labelledby="pn-banner-t" data-animate>
+          <span className="pn-banner-ic" aria-hidden="true" data-up>
             <Ic3d name="handshake" size={88} />
           </span>
-          <div className="pn-banner-copy">
+          <div className="pn-banner-copy" data-up style={v({ '--d': '.08s' })}>
             <h3 id="pn-banner-t">{x.join}</h3>
             <p>{x.bannerText}</p>
             <ul>
@@ -199,7 +210,7 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
               ))}
             </ul>
           </div>
-          <div className="pn-banner-go">
+          <div className="pn-banner-go" data-up style={v({ '--d': '.16s' })}>
             <Link className="pn-banner-btn" href={to('/pro')}>
               <span>{x.bannerCta}</span>
               <span className="pn-banner-btn-ic" aria-hidden="true">
