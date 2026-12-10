@@ -272,6 +272,7 @@ export const fr: Dict = {
     rfqDeclineSubmit: 'Décliner la demande',
     rfqMessages: 'Échanges avec l’équipe',
     rfqTeamReply: 'Réponse de l’équipe',
+    rfqMyMessage: 'Mon message',
     rfqReplyPlaceholder: 'Votre réponse au fournisseur…',
     rfqSendReply: 'Envoyer la réponse',
     rfqRouteAlternative: 'Orienté vers un fournisseur alternatif',

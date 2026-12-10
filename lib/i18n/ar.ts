@@ -280,6 +280,8 @@ export const ar = {
     rfqDeclineSubmit: 'نعتذر على الطلب',
     rfqMessages: 'تواصل مع الفريق',
     rfqTeamReply: 'ردّ الفريق',
+    // رسالة المزوّد في طلب السوم (كانت تطلع «عرضي» وهي سؤال، 10/12/2026)
+    rfqMyMessage: 'رسالتي',
     rfqReplyPlaceholder: 'اكتب ردّك للمزوّد…',
     rfqSendReply: 'ابعث الردّ',
     rfqRouteAlternative: 'وجّه الطلب لمزوّد بديل',

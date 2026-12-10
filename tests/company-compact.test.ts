@@ -251,6 +251,9 @@ describe('company compact — the pages no commit had touched since 08/12 (manag
     // «your answer» and the messages in one fold, open right after a question (the action lands on #rfq-details)
     expect(src).toContain(`<details id="rfq-actions" className="cs-fold is-wide-open scroll-mt-4" open={sp.ok === 'rfq_details_sent'}>`)
     expect(src).toContain('<ul id="rfq-details" className="cs-mission-msgs cs-rfq-msgs scroll-mt-4">')
+    // the supplier's own message is «my message», not «my offer» (sweep on :3302, 10/12/2026)
+    expect(src).toContain("{msg.sender_kind === 'team' ? n.rfqTeamReply : n.rfqMyMessage} ·")
+    expect(src).not.toContain('t.portal.quoteTitle} ·')
   })
 
   it('an order (supplier): the state and the dates on the head\'s line; the lines, the total and the terms on one card, as rows', () => {

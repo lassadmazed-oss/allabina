@@ -218,7 +218,7 @@ export default async function SupplierRfqPage({
                     {messages.map((msg) => (
                       <li key={msg.id} className={msg.sender_kind === 'team' ? 'is-team' : undefined}>
                         <span>
-                          {msg.sender_kind === 'team' ? n.rfqTeamReply : t.portal.quoteTitle} · <span className="num">{formatDate(msg.created_at)}</span>
+                          {msg.sender_kind === 'team' ? n.rfqTeamReply : n.rfqMyMessage} · <span className="num">{formatDate(msg.created_at)}</span>
                         </span>
                         <p dir="auto">{msg.body}</p>
                       </li>
