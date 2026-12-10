@@ -66,7 +66,7 @@ export default async function CitizenSignupPage({
           locale={locale}
           next={next}
           governorates={governorates}
-          errors={errsOf(t, ['citizen_name', 'phone_invalid', 'zone_required', 'email_invalid', 'password_short', 'password_mismatch', 'phone_known', 'form_too_many', 'form_busy', 'human_check'])}
+          errors={errsOf(t, ['citizen_name', 'phone_invalid', 'zone_required', 'email_required', 'email_invalid', 'password_short', 'password_mismatch', 'phone_known', 'form_too_many', 'form_busy', 'human_check'])}
           icons={{ key: <Ic3d name="key" size={24} eager />, mail: <Ic3d name="mail" size={24} />, pin: <Ic3d name="pin" size={24} eager /> }}
           x={{
             first: L('الاسم', 'Prénom'),
@@ -79,10 +79,9 @@ export default async function CitizenSignupPage({
             govTitle: L('وين باش تبني؟', 'Où allez-vous construire ?'),
             password: L('كلمة السرّ', 'Mot de passe'),
             password2: t.space.password2,
-            more: L('زيد إيميل', 'Ajouter un e-mail'),
-            moreHint: L('(اختياري، عليه يوصلك الديفي)', '(facultatif, le devis vous y arrive)'),
             email: L('الإيميل', 'E-mail'),
-            emailHint: t.notify.emailHint,
+            // required (owner 10/12/2026): the hint without «you can add it later»
+            emailHint: t.sms.emailHint,
             submit: L('أنشئ حسابي', 'Créer mon compte'),
             knownLink: L('ادخل', 'Entrer'),
           }}
@@ -119,7 +118,8 @@ async function OpenClientSpace({ locale, session, next }: { locale: Locale; sess
     fullName: session.fullName,
     phone: loginPhone ?? ((me?.phone as string | null) || (company?.phone as string | null) || ''),
     governorate: (company?.governorate_code as string | null) ?? '',
-    email: (company?.email as string | null) || (me?.email as string | null) || '',
+    // his own e-mail, never the phone alias of the login (…@….invalid)
+    email: [company?.email, me?.email].map((e) => String(e ?? '').trim()).find((e) => e && !e.endsWith('.invalid')) ?? '',
   }
 
   return (
@@ -142,7 +142,7 @@ async function OpenClientSpace({ locale, session, next }: { locale: Locale; sess
           governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
           prefill={prefill}
           phoneLocked={!!loginPhone}
-          errors={errsOf(t, ['citizen_name', 'phone_invalid', 'phone_known', 'zone_required', 'email_invalid', 'form_too_many', 'form_busy'])}
+          errors={errsOf(t, ['citizen_name', 'phone_invalid', 'phone_known', 'zone_required', 'email_required', 'email_invalid', 'form_too_many', 'form_busy'])}
           icons={{ mail: <Ic3d name="mail" size={24} />, pin: <Ic3d name="pin" size={24} eager />, avatar: <Ic3d name="avatar" size={24} eager /> }}
           x={{
             fullName: t.citizens.fullName,
@@ -151,8 +151,8 @@ async function OpenClientSpace({ locale, session, next }: { locale: Locale; sess
             phoneLockedHint: t.space.linkPhoneLocked,
             governorate: t.citizens.governorate,
             govTitle: L('وين باش تبني؟', 'Où allez-vous construire ?'),
-            email: `${t.citizens.email} (${t.common.optional})`,
-            emailHint: t.notify.emailHint,
+            email: t.citizens.email,
+            emailHint: t.sms.emailHint,
             submit: t.space.linkSubmit,
           }}
         />

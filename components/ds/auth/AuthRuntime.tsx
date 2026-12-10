@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { installPicker } from '@/lib/ds/picker'
+import { emailSuggestion } from '@/lib/email-check'
 import { codeDigits, onlyDigits, paintAfterTyping, telDigits, telSpaced } from '@/lib/typing'
 
 /** كلام السكريبت بلغة الصفحة (العربية متاع auth.js كيما هي) */
@@ -13,6 +14,7 @@ const M = {
     telBad: 'النمرة فيها 8 أرقام، كيما 20 123 456.',
     mail0: 'اكتب الإيميل متاعك.',
     mailBad: 'الإيميل هذا موش صحيح، ثبّت فيه.',
+    mailFix: (s: string) => `تقصد \u2066${s}\u2069؟ ثبّت فيه.`,
     pass0: 'اختار كلمة سرّ.',
     passShort: 'كلمة السرّ لازمها 8 حروف على الأقل.',
     passLong: 'كلمة السرّ طويلة برشا: 72 حرف على الأكثر.',
@@ -37,6 +39,7 @@ const M = {
     telBad: 'Le numéro a 8 chiffres, comme 20 123 456.',
     mail0: 'Saisissez votre e-mail.',
     mailBad: 'Cet e-mail n’est pas valide, vérifiez-le.',
+    mailFix: (s: string) => `Vouliez-vous dire ${s} ?`,
     pass0: 'Choisissez un mot de passe.',
     passShort: 'Le mot de passe doit avoir au moins 8 caractères.',
     passLong: 'Mot de passe trop long : 72 caractères au plus.',
@@ -369,6 +372,11 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
       const v = el.value.trim()
       return !v ? (optional ? '' : W.mail0) : okMail(v) ? '' : W.mailBad
     }
+    // the e-mail of a new account (owner 10/12/2026: required at every sign-up): «ali@gmial.com» → «ali@gmail.com ?»
+    const newMail = (el: Field) => {
+      const fix = emailSuggestion(el.value.trim().toLowerCase())
+      return mailMsg(el) || (fix ? W.mailFix(fix) : '')
+    }
     // الكود (6) ولّا الرمز (8) في خانتو الوحدة: ناقص رقم ولّا أكثر → «اكتب الـN أرقام»
     const codeMsg = (form: HTMLFormElement): [Element | null, string] => {
       const box = form.querySelector<HTMLInputElement>('[data-codebox]')
@@ -414,7 +422,7 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
           [gov, gov?.value ? '' : W.wilaya],
           [pass, !pass ? '' : pass.value.length > 72 ? W.passLong : pass.value.length >= 8 ? '' : pass.value ? W.passShort : W.pass0],
           [E('password2'), againMsg(form)],
-          [mail, !mail || mail.closest('[hidden]') || (mail as HTMLInputElement).disabled ? '' : mailMsg(mail, true)],
+          [mail, !mail || mail.closest('[hidden]') || (mail as HTMLInputElement).disabled ? '' : newMail(mail)],
           [terms, terms?.checked ? '' : W.terms],
         ])
       },
@@ -430,7 +438,7 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
           [form.elements.namedItem('password2') as Field | null, againMsg(form)],
         ])
       },
-      // «افتح فضاء الحريف» في نفس الحساب: الاسم، الرقم (ثابت كي يدخل بيه)، الولاية، والإيميل اختياري
+      // «افتح فضاء الحريف» في نفس الحساب: الاسم، الرقم (ثابت كي يدخل بيه)، الولاية، والإيميل (لازم، 10/12/2026)
       link: (form) => {
         const E = (n: string) => form.elements.namedItem(n) as Field | null
         const phone = E('phone') as HTMLInputElement | null
@@ -439,10 +447,10 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
           [E('full_name'), (E('full_name')?.value.trim().length ?? 0) >= 2 ? '' : W.fullName],
           [phone, !phone || phone.readOnly ? '' : telMsg(phone)],
           [E('governorate_code'), E('governorate_code')?.value ? '' : W.wilaya],
-          [mail, mail ? mailMsg(mail, true) : ''],
+          [mail, mail ? newMail(mail) : ''],
         ])
       },
-      // «سجّل شركتك» (الشريك): الشركة، الصنف كي يكون مزوّد، المسؤول، الرقم، الإيميل اختياري، كلمة السرّ مرّتين؛
+      // «سجّل شركتك» (الشريك): الشركة، الصنف كي يكون مزوّد، المسؤول، الرقم، الإيميل (لازم، 10/12/2026)، كلمة السرّ مرّتين؛
       // الفروع (BranchFields) بلا خانة غلطة: الخانة الأولى تتثبّت بكلام المتصفّح، والخادم يعاود يثبّت
       company: (form) => {
         const E = (n: string) => form.elements.namedItem(n) as Field | null
@@ -453,7 +461,7 @@ export default function AuthRuntime({ fr }: { fr: boolean }) {
           [E('category'), E('category')?.value ? '' : W.category],
           [E('contact'), (E('contact')?.value.trim().length ?? 0) >= 2 ? '' : W.fullName],
           [E('phone'), E('phone') ? telMsg(E('phone')!) : ''],
-          [mail, mail ? mailMsg(mail, true) : ''],
+          [mail, mail ? newMail(mail) : ''],
           [pass, !pass ? '' : pass.value.length > 72 ? W.passLong : pass.value.length >= 8 ? '' : pass.value ? W.passShort : W.pass0],
           [E('password2'), againMsg(form)],
         ])

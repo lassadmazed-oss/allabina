@@ -18,6 +18,7 @@ import { getProspectBranches, getProspectByInvite } from '@/lib/prospect-queries
 import { SIGNUP_BRANCHES, signupBranchCap } from '@/lib/branch-drafts'
 import { packMoney, packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { signupDefaultsOf } from '@/lib/prospects'
+import { personEmail } from '@/lib/person-email'
 import { getGovernorates } from '@/lib/queries'
 import { clientDoor } from '@/lib/sms'
 import { companySignupPath } from '@/lib/spaces'
@@ -154,7 +155,8 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
           prefill: {
             company: invited?.company_name ?? '',
             contact: invited?.contact_name ?? session.fullName,
-            email: invited?.email ?? '',
+            // required (owner 10/12/2026): the invitation's, else the one he already gave (one e-mail for all his spaces)
+            email: invited?.email || (await personEmail(session.userId)) || '',
             phone: invited?.phone ?? ((me?.phone as string | null | undefined) ?? ''),
             governorate: invited?.governorate_code ?? '',
             branches: invitedBranches,
@@ -206,7 +208,7 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
           defaultTrade={defaultTrade}
           categories={categories}
           defaultCategory={defaultCategory}
-          errors={errsOf(t, ['company_required', 'name_required', 'phone_invalid', 'email_invalid', 'password_short', 'password_mismatch', 'branch_label', 'human_check', 'form_too_many', 'form_busy', 'phone_known'])}
+          errors={errsOf(t, ['company_required', 'name_required', 'phone_invalid', 'email_required', 'email_invalid', 'password_short', 'password_mismatch', 'branch_label', 'human_check', 'form_too_many', 'form_busy', 'phone_known'])}
           invitation={invited ? sp.invitation : undefined}
           prefill={
             invited

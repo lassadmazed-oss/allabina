@@ -2855,6 +2855,7 @@ export const fr: Dict = {
     weekly_no_manager: 'Aucun directeur général au compte actif.',
     weekly_not_sent: 'Le rapport est enregistré dans « E-mails » mais n’est pas parti : l’e-mail n’est pas configuré ou le directeur n’a pas d’adresse.',
     email_invalid: 'E-mail invalide.',
+    email_required: 'Écrivez votre e-mail : vos factures et les nouvelles de votre compte y arrivent.',
     email_taken: 'Cet e-mail possède déjà un compte.',
     terms_required: 'Acceptez la politique de confidentialité pour créer votre compte.',
     reject_reason_required: 'Écrivez le motif : le partenaire le lit dans son espace.',

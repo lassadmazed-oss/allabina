@@ -5,7 +5,7 @@ import type { Dict, Locale } from '@/lib/i18n'
 import Turnstile from '@/components/Turnstile'
 
 /**
- * «ادخل برقمك» — الاسم والرقم (والإيميل اختياري)، ثمّ كود SMS (23/11/2026: «نطلبو منه اسمه ورقم التليفون،
+ * «ادخل برقمك» — الاسم والرقم والإيميل (لازم من 10/12/2026، صاحب المشروع)، ثمّ كود SMS (23/11/2026: «نطلبو منه اسمه ورقم التليفون،
  * والميل اختياري»). نفس النموذج في صفحة الباب وفي المحاكي قبل ما يخرج التقدير. بلا جافاسكريبت.
  * الوجهة تمشي معه في خانة مخفيّة؛ الاسم والرقم لا يمشيان في أيّ عنوان.
  *
@@ -96,8 +96,8 @@ export default function PhoneDoor({
         </>
       ) : (
         <>
-          <Field label={s.email} hint={s.emailHint} optional={t.common.optional}>
-            <input id={`${idPrefix}-email`} name="email" type="email" dir="ltr" maxLength={254} autoComplete="email" className="ui-input" />
+          <Field label={s.email} hint={s.emailHint}>
+            <input id={`${idPrefix}-email`} name="email" type="email" dir="ltr" required maxLength={254} autoComplete="email" className="ui-input" />
           </Field>
           <button id={`${idPrefix}-submit`} type="submit" className={`${btnGold} min-h-12 w-full text-base`}>
             {submit ?? s.sendCode}

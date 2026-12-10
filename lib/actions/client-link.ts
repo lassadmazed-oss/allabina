@@ -5,7 +5,8 @@ import { audit } from '@/lib/audit'
 import { requireSession } from '@/lib/auth'
 import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone, phoneOfAlias } from '@/lib/citizens'
-import { EMAIL_MAX, citizenNext, isEmailAddress, str, withFlash } from '@/lib/form'
+import { signupEmailError } from '@/lib/email-check'
+import { EMAIL_MAX, citizenNext, str, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
@@ -21,7 +22,7 @@ import { sb } from '@/lib/supabase'
  */
 
 export type ClientLinkState = {
-  error?: 'citizen_name' | 'phone_invalid' | 'phone_known' | 'zone_required' | 'email_invalid' | 'form_too_many' | 'form_busy' | 'generic'
+  error?: 'citizen_name' | 'phone_invalid' | 'phone_known' | 'zone_required' | 'email_required' | 'email_invalid' | 'form_too_many' | 'form_busy' | 'generic'
   values?: { fullName: string; phone: string; governorate: string; email: string }
 }
 
@@ -46,7 +47,9 @@ export async function openClientSpaceAction(_prev: ClientLinkState, form: FormDa
   if (values.fullName.length < 2) return { error: 'citizen_name', values }
   if (!phone) return { error: 'phone_invalid', values }
   if (!values.governorate) return { error: 'zone_required', values }
-  if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }
+  // the e-mail is required (owner 10/12/2026: «make it NECESSARY, even at the account creation phase»)
+  const mailError = signupEmailError(values.email)
+  if (mailError) return { error: mailError, values }
   // خانة ما يشوفهاش حدّ: روبوت (نفس قفل تسجيل الحريف)، ونفس الحدّ
   if (str(form, 'company_url') !== '') return { error: 'generic', values }
   const slot = await takeFormSlot('citizen_signup')

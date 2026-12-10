@@ -66,7 +66,7 @@ export default function ClientLinkFormDs({
       </div>
       <TelField id="kl-phone" label={x.phone} hint={phoneLocked ? x.phoneLockedHint : x.phoneHint} autoComplete="tel" readOnly={phoneLocked} defaultValue={v.phone} />
       <GovField id="kl-gov" name="governorate_code" label={x.governorate} title={x.govTitle} icon={icons.pin} governorates={governorates} defaultValue={v.governorate} />
-      <MailField id="kl-email" label={x.email} icon={icons.mail} hint={x.emailHint} defaultValue={v.email} />
+      <MailField id="kl-email" label={x.email} icon={icons.mail} hint={x.emailHint} defaultValue={v.email} required />
       <AxSubmit id="kl-submit" label={x.submit} kind="signup" />
     </form>
   )

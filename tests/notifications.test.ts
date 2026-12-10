@@ -177,10 +177,11 @@ describe('الشاشات', () => {
     expect(read('app/[locale]/layout.tsx')).toContain('<UploadLimit message={getDict(locale).notify.uploadTooBig} />')
   })
 
-  it('الحريف: الإيميل اختياري عند التسجيل، وصالح إن كُتب', () => {
+  it('الحريف: الإيميل لازم عند التسجيل (10/12/2026)، وصالح', () => {
     const src = read('lib/actions/citizen-portal.ts')
-    // isEmailAddress: 254 حرف على الأكثر قبل النمط (السيكيوريتي، 24/11/2026)
-    expect(src).toContain("if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }")
+    // signupEmailError → isEmailAddress: 254 حرف على الأكثر قبل النمط (السيكيوريتي، 24/11/2026)
+    expect(src).toContain('const mailError = signupEmailError(values.email)')
+    expect(src).toContain('if (mailError) return { error: mailError, values }')
     expect(src).toContain('email: values.email || null')
   })
 })

@@ -21,7 +21,6 @@ const DOMAIN_FIXES: Record<string, string> = {
   'gmail.con': 'gmail.com',
   'gmail.cm': 'gmail.com',
   'gmail.om': 'gmail.com',
-  'gmail.fr': 'gmail.com',
   'hotmial.com': 'hotmail.com',
   'hotmal.com': 'hotmail.com',
   'hotmai.com': 'hotmail.com',
@@ -48,3 +47,9 @@ export type EmailProblem = 'email_required' | 'email_invalid' | 'email_typo'
 /** what is wrong with a cleaned e-mail, or null: empty, not an address, or a known slip in its domain */
 export const emailProblem = (v: string): EmailProblem | null =>
   !v ? 'email_required' : !isEmailAddress(v) ? 'email_invalid' : emailSuggestion(v) ? 'email_typo' : null
+
+/** a sign-up's server answer (t.err words): empty → email_required; malformed or a slip the form already pointed at → email_invalid */
+export const signupEmailError = (v: string): 'email_required' | 'email_invalid' | null => {
+  const p = emailProblem(v)
+  return p === 'email_typo' ? 'email_invalid' : p
+}

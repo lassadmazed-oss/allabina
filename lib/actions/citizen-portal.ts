@@ -22,6 +22,7 @@ import {
   phoneAlias,
 } from '@/lib/citizens'
 import { parseDecimal } from '@/lib/format'
+import { signupEmailError } from '@/lib/email-check'
 import { citizenNext, isEmailAddress, isUuid, opt, str, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale, type Locale } from '@/lib/i18n'
@@ -70,7 +71,7 @@ async function createCitizenUser(fullName: string, phone: string, password: stri
 // ───────────────────────────────────────────────── التسجيل
 
 export type CitizenSignupState = {
-  error?: 'citizen_name' | 'phone_invalid' | 'zone_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'phone_known' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
+  error?: 'citizen_name' | 'phone_invalid' | 'zone_required' | 'email_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'phone_known' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
   values?: { fullName: string; phone: string; governorate: string; email: string }
 }
 
@@ -91,8 +92,9 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
   if (values.fullName.length < 2) return { error: 'citizen_name', values }
   if (!phone) return { error: 'phone_invalid', values }
   if (!values.governorate) return { error: 'zone_required', values }
-  // الإيميل اختياري: فارغ مقبول، ومكتوب لازم يكون صالح
-  if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }
+  // the e-mail is required (owner 10/12/2026: «make it NECESSARY, even at the account creation phase»)
+  const mailError = signupEmailError(values.email)
+  if (mailError) return { error: mailError, values }
   if (password.length < PASSWORD_MIN) return { error: 'password_short', values }
   if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', values }
 

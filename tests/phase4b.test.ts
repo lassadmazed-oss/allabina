@@ -165,8 +165,8 @@ describe('ملفّ المواطن: «المختصر المفيد» عند الإ
     expect(names).toEqual(['first', 'governorate_code', 'last', 'locale', 'next', 'password2'])
     expect(signup).toContain('<TelField id="cs-phone"')
     expect(signup).toContain('<PassField id="cs-password" ')
-    // والإيميل اختياري (صاحب المشروع، 21/11/2026: «إيميل الحريف: خانة اختيارية وقت التسجيل»)
-    expect(signup).toMatch(/<MailField id="cs-email"(?![^>]*required)[^>]*\/>/)
+    // والإيميل لازم (صاحب المشروع، 10/12/2026: «make it NECESSARY, even at the account creation phase»؛ قبل: اختياري، 21/11)
+    expect(signup).toMatch(/<MailField id="cs-email"[^>]* required \/>/)
     expect(signup).toContain('<BotField />')
   })
 

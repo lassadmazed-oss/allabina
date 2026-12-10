@@ -114,9 +114,10 @@ describe('«سجّل شركتك» وهو داخل', () => {
     // بلا كلمة سرّ ولا إيميل دخول
     const form = read('components/CompanyWizard.tsx')
     expect(form).not.toMatch(/name="password"/)
-    // إيميل الشركة اختياري، مطوي تحت «زيد إيميل الشركة»
-    expect(form).toContain('id="cw-email" name="email" type="email"')
-    expect(form).toContain('<span>{labels.email}</span> {optional}')
+    // الإيميل لازم وظاهر (صاحب المشروع، 10/12/2026: «make it NECESSARY, even at the account creation phase»)
+    expect(form).toContain('id="cw-email" name="email" type="email" dir="ltr" required')
+    expect(form).not.toContain('{labels.email}</span> {optional}')
+    expect(form).not.toContain('cw-email-add')
   })
 
   it('الشركة تتربط بالحساب اللي هو داخل بيه، تستنّى التفعيل، والفريق يتنبّه', () => {
@@ -269,11 +270,10 @@ describe('«سجّل شركتك» للزائر بالرقم', () => {
     expect(fail).toContain('sb().auth.admin.deleteUser(userId)')
   })
 
-  it('الاستمارة: الرقم لازم، الإيميل اختياري، كلمة السرّ مرّتين', () => {
+  it('الاستمارة: الرقم لازم، الإيميل لازم (10/12/2026)، كلمة السرّ مرّتين', () => {
     const form = read('components/SignupForm.tsx')
     expect(form).toContain('<input id="su-phone" name="phone" type="tel" dir="ltr" required')
-    expect(form).toContain('<input id="su-email" name="email" type="email" dir="ltr" maxLength={254}')
-    expect(form).not.toMatch(/id="su-email"[^>]*required/)
+    expect(form).toContain('<input id="su-email" name="email" type="email" dir="ltr" required maxLength={254}')
     expect(form).toContain('id="su-password2" name="password2"')
     expect(signup).toContain("if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', values }")
   })

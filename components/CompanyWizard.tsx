@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, useEffect, useRef, useState, type ReactNode } from 'react'
+import { emailSuggestion } from '@/lib/email-check'
 import { linkCompanyAction, type CompanyLinkState } from '@/lib/actions/company-link'
 import { MAX_BATCH_BYTES, shrink } from '@/lib/photo-shrink'
 import BranchFields, { type BranchWords } from '@/components/BranchFields'
@@ -120,7 +121,6 @@ export default function CompanyWizard({
   const [contact, setContact] = useState(v.contact ?? myName)
   const [gov, setGov] = useState(v.governorate ?? '')
   const [editContact, setEditContact] = useState(false)
-  const [showMail, setShowMail] = useState(!!v.email)
   const [kindErr, setKindErr] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const steps = useRef<(HTMLFieldSetElement | null)[]>([])
@@ -185,7 +185,13 @@ export default function CompanyWizard({
       if (f.name === 'company' && value.length < 2) msg = L('اكتب اسم الشركة.', 'Écrivez le nom de l’entreprise.')
       else if (f.name === 'category' && !value) msg = L('اختار الصنف متاعك.', 'Choisissez votre catégorie.')
       else if (f.name === 'contact' && value.length < 2) msg = L('اكتب اسم المسؤول.', 'Écrivez le nom du responsable.')
-      else if (f.name === 'email' && value && !OK_MAIL.test(value)) msg = L('الإيميل هذا موش صحيح، ثبّت فيه.', 'Cet e-mail n’est pas valide.')
+      // required (owner 10/12/2026); «ali@gmial.com» → «ali@gmail.com ?»
+      else if (f.name === 'email' && !value) msg = L('اكتب الإيميل متاعك.', 'Écrivez votre e-mail.')
+      else if (f.name === 'email' && !OK_MAIL.test(value)) msg = L('الإيميل هذا موش صحيح، ثبّت فيه.', 'Cet e-mail n’est pas valide.')
+      else if (f.name === 'email' && emailSuggestion(value.toLowerCase())) {
+        const fix = emailSuggestion(value.toLowerCase())
+        msg = L(`تقصد \u2066${fix}\u2069؟ ثبّت فيه.`, `Vouliez-vous dire ${fix} ?`)
+      }
       else if (!f.checkValidity()) msg = f.validationMessage
       if (msg) {
         if (f.name === 'contact') setEditContact(true)
@@ -442,20 +448,20 @@ export default function CompanyWizard({
             </div>
             <AxErr id="cw-contact-err" />
           </div>
-          <div className="ax-f cw-fold" hidden={!showMail}>
+          <div className="ax-f">
             <label className="ax-l" htmlFor="cw-email">
-              <span>{labels.email}</span> {optional}
+              <span>{labels.email}</span>
             </label>
             <div className="ax-box" dir="ltr">
               <span className="ax-ic">
                 <Ic3d name="mail" size={24} />
               </span>
-              <input className="ax-in" id="cw-email" name="email" type="email" dir="ltr" maxLength={254} inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="nom@exemple.com" defaultValue={v.email ?? ''} aria-describedby="cw-email-err" />
+              <input className="ax-in" id="cw-email" name="email" type="email" dir="ltr" required maxLength={254} inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="nom@exemple.com" defaultValue={v.email ?? ''} aria-describedby="cw-email-err" />
               <AxOk />
             </div>
             <AxErr id="cw-email-err" />
           </div>
-          {(!editContact || !showMail) && (
+          {!editContact && (
             <div className="cw-more">
               {!editContact && (
                 <button type="button" id="cw-contact-edit" className="cw-line" onClick={() => setEditContact(true)}>
@@ -464,13 +470,6 @@ export default function CompanyWizard({
                     {labels.contact}: <bdi>{contact || '—'}</bdi>
                   </span>
                   <em>{L('بدّل', 'Modifier')}</em>
-                </button>
-              )}
-              {!showMail && (
-                <button type="button" id="cw-email-add" className="cw-line" onClick={() => setShowMail(true)}>
-                  <Ic3d name="mail" size={28} />
-                  <span>{L('زيد إيميل الشركة', 'Ajouter l’e-mail de l’entreprise')}</span>
-                  <em>+</em>
                 </button>
               )}
             </div>

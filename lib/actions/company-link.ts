@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireSession } from '@/lib/auth'
 import { emailPackRequested, emailPartnerSignup } from '@/lib/emails'
-import { EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
+import { signupEmailError } from '@/lib/email-check'
+import { EMAIL_MAX, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { getPackSettings } from '@/lib/partner-queries'
@@ -34,7 +35,7 @@ import { saveSignupBranches } from '@/lib/signup-branches'
  */
 
 export type CompanyLinkState = {
-  error?: 'company_required' | 'name_required' | 'email_invalid' | 'file_type' | 'file_too_big' | 'branch_label' | 'form_too_many' | 'form_busy' | 'generic'
+  error?: 'company_required' | 'name_required' | 'email_required' | 'email_invalid' | 'file_type' | 'file_too_big' | 'branch_label' | 'form_too_many' | 'form_busy' | 'generic'
   values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string; branches?: BranchDraft[] }
 }
 
@@ -57,7 +58,9 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
   }
   if (values.company.length < 2) return { error: 'company_required', values }
   if (values.contact.length < 2) return { error: 'name_required', values }
-  if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }
+  // the e-mail is required (owner 10/12/2026: «make it NECESSARY, even at the account creation phase»)
+  const mailError = signupEmailError(values.email)
+  if (mailError) return { error: mailError, values }
   if (branchDraftsFrom(form).error) return { error: 'branch_label', values }
   // خانة ما يشوفهاش حدّ: روبوت (نفس قفل التسجيل العادي)
   if (String(form.get('company_url') ?? '') !== '') return { error: 'generic', values }

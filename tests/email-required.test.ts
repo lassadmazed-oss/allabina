@@ -37,6 +37,49 @@ describe('the shared e-mail rules', () => {
   })
 })
 
+describe('required at every sign-up', () => {
+  it('a sign-up server says email_required or email_invalid (a slip the form showed is invalid)', async () => {
+    const { signupEmailError } = await import('@/lib/email-check')
+    expect(signupEmailError('')).toBe('email_required')
+    expect(signupEmailError('ali@')).toBe('email_invalid')
+    expect(signupEmailError('ali@gmial.com')).toBe('email_invalid')
+    expect(signupEmailError('ali@gmail.com')).toBeNull()
+  })
+  it('the forms show the e-mail, required, never under «+ add an e-mail» nor «(optional)»', () => {
+    expect(read('components/ds/auth/SignupFormDs.tsx')).toContain('id="door-email" name="email" type="email" inputMode="email" dir="ltr" required')
+    expect(read('components/ds/auth/SignupFormDs.tsx')).not.toContain('door-mail-f')
+    expect(read('components/ds/auth/SignupPassFormDs.tsx')).toMatch(/<MailField id="cs-email"[^>]* required \/>/)
+    expect(read('components/ds/auth/SignupPassFormDs.tsx')).not.toContain('cs-mail-f')
+    expect(read('components/ds/auth/ClientLinkFormDs.tsx')).toMatch(/<MailField id="kl-email"[^>]* required \/>/)
+    expect(read('components/SignupForm.tsx')).toContain('id="su-email" name="email" type="email" dir="ltr" required')
+    expect(read('components/CompanyWizard.tsx')).toContain('id="cw-email" name="email" type="email" dir="ltr" required')
+    expect(read('components/PhoneDoor.tsx')).toContain('name="email" type="email" dir="ltr" required')
+    const page = read('app/[locale]/citoyen/inscription/page.tsx')
+    expect(page).not.toContain('t.common.optional')
+    expect(page).not.toContain('t.notify.emailHint')
+  })
+  it('the browser check: required, and a slip shows the address meant', () => {
+    const rt = read('components/ds/auth/AuthRuntime.tsx')
+    expect(rt).not.toContain('mailMsg(mail, true)')
+    expect(rt).toContain("return mailMsg(el) || (fix ? W.mailFix(fix) : '')")
+    expect(rt.match(/newMail\(mail\)/g)).toHaveLength(3)
+  })
+  it('the servers refuse an empty e-mail (the logged-out company form is lib/actions/auth.ts, the manager’s)', () => {
+    for (const file of ['lib/actions/citizen-portal.ts', 'lib/actions/client-link.ts', 'lib/actions/company-link.ts']) {
+      const src = read(file)
+      expect(src, file).toContain('const mailError = signupEmailError(values.email)')
+      expect(src, file).toContain('if (mailError) return { error: mailError, values }')
+    }
+    expect(read('lib/actions/phone-code.ts')).toContain("if (mailError) redirect(withFlash(door, 'err', mailError))")
+  })
+  it('the wizard starts with the e-mail he already gave; the words exist in both languages', async () => {
+    expect(read('app/[locale]/fournisseur/inscription/page.tsx')).toContain("email: invited?.email || (await personEmail(session.userId)) || '',")
+    const { getDict } = await import('@/lib/i18n')
+    expect(getDict('ar').err.email_required).toBeTruthy()
+    expect(getDict('fr').err.email_required).toBeTruthy()
+  })
+})
+
 describe('the forced sheet', () => {
   it('reads one e-mail across the client file and the company, and fills every empty one', () => {
     const lib = read('lib/person-email.ts')
@@ -45,7 +88,8 @@ describe('the forced sheet', () => {
     expect(lib).toContain("sb().from('citizens').update({ email }).eq('user_id', userId).is('deleted_at', null).or(empty)")
     expect(lib).toContain("sb().from('suppliers').update({ email }).eq('user_id', userId).or(empty)")
     const action = read('lib/actions/person-email.ts')
-    expect(action).toContain("if (!session || session.kind === 'staff') return { error: 'generic' }")
+    expect(action).toContain('const session = await requireSession(locale)')
+    expect(action).toContain("if (session.kind === 'staff') return { error: 'generic' }")
     expect(action).toContain('const problem = emailProblem(email)')
     expect(action).not.toMatch(/taken|already/i)
   })

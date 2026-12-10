@@ -6,6 +6,7 @@ import { audit } from '@/lib/audit'
 import { requireCitizen, requireStaff } from '@/lib/auth'
 import { adoptVisitorBasket } from '@/lib/board-draft'
 import { normalizePhone } from '@/lib/citizens'
+import { signupEmailError } from '@/lib/email-check'
 import { citizenNext, isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { clearDoorSignup, keepDoorSignup, readDoorSignup } from '@/lib/door-signup'
@@ -43,7 +44,9 @@ export async function requestPhoneCodeAction(form: FormData): Promise<void> {
   const email = str(form, 'email').toLowerCase()
   if (fullName.length < 2) redirect(withFlash(door, 'err', 'your_name_required'))
   if (!phone) redirect(withFlash(door, 'err', 'phone_invalid'))
-  if (email && !isEmailAddress(email)) redirect(withFlash(door, 'err', 'email_invalid'))
+  // required (owner 10/12/2026: «make it NECESSARY, even at the account creation phase»)
+  const mailError = signupEmailError(email)
+  if (mailError) redirect(withFlash(door, 'err', mailError))
   // «أنشئ حسابك» على طريقة مزاد (03/12/2026): كلمة السرّ (8 على الأقلّ)، الولاية، والموافقة — قبل ما يخرج أيّ كود
   const full = str(form, 'door') === 'full'
   const password = full ? String(form.get('password') ?? '') : ''

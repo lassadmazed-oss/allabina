@@ -210,13 +210,13 @@ export default function SignupForm({
       </div>
       <div className="ax-f">
         <label className="ax-l" htmlFor="su-email">
-          {labels.email} {optional}
+          {labels.email}
         </label>
         <div className="ax-box" dir="ltr">
           <span className="ax-ic">
             <Ic3d name="mail" size={24} />
           </span>
-          <input id="su-email" name="email" type="email" dir="ltr" maxLength={254} className="ax-in" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="nom@exemple.com" defaultValue={v?.email ?? ''} data-mail aria-describedby="su-email-err" />
+          <input id="su-email" name="email" type="email" dir="ltr" required maxLength={254} className="ax-in" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="nom@exemple.com" defaultValue={v?.email ?? ''} data-mail aria-describedby="su-email-err" />
           <AxOk />
         </div>
         <AxErr id="su-email-err" />

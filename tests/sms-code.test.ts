@@ -150,10 +150,10 @@ describe('الكود مفتاح حساب', () => {
 })
 
 describe('الحساب من أوّل لحظة', () => {
-  it('الاسم والرقم واجبان، والإيميل اختياري', () => {
+  it('الاسم والرقم والإيميل واجبين (الإيميل من 10/12/2026)', () => {
     expect(FORM).toContain('name="full_name" required')
     expect(FORM).toContain('name="phone" type="tel" inputMode="numeric" dir="ltr" required')
-    expect(FORM).not.toMatch(/name="email"[^>]*required/)
+    expect(FORM).toMatch(/name="email" type="email" dir="ltr" required/)
     // «أنشئ حسابك» على طريقة مزاد (03/12/2026): كلمة السرّ والولاية والموافقة في النموذج الكامل برك — المحاكي يقعد قصير
     expect(FORM).toContain('{full ? (')
     expect(FORM.indexOf('name="password"')).toBeGreaterThan(FORM.indexOf('{full ? ('))

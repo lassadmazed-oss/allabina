@@ -1,8 +1,9 @@
 'use server'
 
 import { audit } from '@/lib/audit'
-import { getSession } from '@/lib/auth'
+import { requireSession } from '@/lib/auth'
 import { cleanEmail, emailProblem, emailSuggestion, type EmailProblem } from '@/lib/email-check'
+import { toLocale } from '@/lib/i18n'
 import { fillPersonEmail, personEmail } from '@/lib/person-email'
 
 export type PersonEmailState = { ok?: boolean; error?: EmailProblem | 'generic'; email?: string; suggestion?: string }
@@ -12,8 +13,9 @@ export type PersonEmailState = { ok?: boolean; error?: EmailProblem | 'generic';
  * again»): the e-mail goes on every file of the person that has none (client, company). The team never sees the sheet.
  */
 export async function savePersonEmailAction(_prev: PersonEmailState, form: FormData): Promise<PersonEmailState> {
-  const session = await getSession()
-  if (!session || session.kind === 'staff') return { error: 'generic' }
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSession(locale)
+  if (session.kind === 'staff') return { error: 'generic' }
   const email = cleanEmail(form.get('email'))
   const problem = emailProblem(email)
   if (problem) return { error: problem, email, suggestion: emailSuggestion(email) ?? undefined }

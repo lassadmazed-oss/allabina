@@ -18,8 +18,6 @@ export type SignupPassTexts = {
   govTitle: string
   password: string
   password2: string
-  more: string
-  moreHint: string
   email: string
   emailHint: string
   submit: string
@@ -97,13 +95,8 @@ export default function SignupPassFormDs({
       <GovField id="cs-gov" name="governorate_code" label={x.governorate} title={x.govTitle} icon={icons.pin} governorates={governorates} defaultValue={v?.governorate ?? ''} />
       <PassField id="cs-password" label={x.password} icon={icons.key} fr={fr} strength />
       <PassField id="cs-password2" name="password2" label={x.password2} icon={icons.key} fr={fr} />
-      <button className="ax-more" type="button" data-more aria-expanded={v?.email ? 'true' : 'false'} aria-controls="cs-mail-f">
-        <span aria-hidden="true">+</span>
-        {x.more} <small>{x.moreHint}</small>
-      </button>
-      <div id="cs-mail-f" hidden={!v?.email}>
-        <MailField id="cs-email" label={x.email} icon={icons.mail} hint={x.emailHint} defaultValue={v?.email ?? ''} />
-      </div>
+      {/* required (owner 10/12/2026: «make it NECESSARY, even at the account creation phase») */}
+      <MailField id="cs-email" label={x.email} icon={icons.mail} hint={x.emailHint} defaultValue={v?.email ?? ''} required />
       <AxSubmit id="cs-submit" label={x.submit} kind="signup" />
       <Turnstile />
     </form>

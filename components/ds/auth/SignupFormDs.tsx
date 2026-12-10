@@ -145,24 +145,19 @@ export default function SignupFormDs({ locale, next, governorates }: { locale: L
         </p>
         {err('door-password-err')}
       </div>
-      <button className="ax-more" type="button" data-more aria-expanded="false" aria-controls="door-mail-f">
-        <span aria-hidden="true">+</span>
-        {L('زيد إيميل', 'Ajouter un e-mail')} <small>{L('(اختياري، عليه يوصلك الديفي)', '(facultatif, le devis vous y arrive)')}</small>
-      </button>
-      <div id="door-mail-f" hidden>
-        <div className="ax-f">
-          <label className="ax-l" htmlFor="door-email">
-            {L('الإيميل', 'E-mail')}
-          </label>
-          <div className="ax-box" dir="ltr">
-            <span className="ax-ic">
-              <Ic3d name="mail" size={24} />
-            </span>
-            <input className="ax-in" id="door-email" name="email" type="email" inputMode="email" dir="ltr" maxLength={254} autoComplete="email" placeholder="nom@exemple.com" data-mail aria-describedby="door-email-err" />
-            {ok}
-          </div>
-          {err('door-email-err')}
+      {/* required (owner 10/12/2026: «make it NECESSARY, even at the account creation phase») */}
+      <div className="ax-f">
+        <label className="ax-l" htmlFor="door-email">
+          {L('الإيميل', 'E-mail')}
+        </label>
+        <div className="ax-box" dir="ltr">
+          <span className="ax-ic">
+            <Ic3d name="mail" size={24} />
+          </span>
+          <input className="ax-in" id="door-email" name="email" type="email" inputMode="email" dir="ltr" required maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="nom@exemple.com" data-mail aria-describedby="door-email-err" />
+          {ok}
         </div>
+        {err('door-email-err')}
       </div>
       <div className="ax-f">
         <label className="ax-check">
