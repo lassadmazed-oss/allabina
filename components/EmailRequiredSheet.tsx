@@ -39,11 +39,16 @@ export default function EmailRequiredSheet({ locale, initial = '' }: { locale: L
   const problem = local ?? (state.error && state.email === clean ? state.error : null)
   const message = hint ? null : problem === 'email_required' ? w.required : problem === 'email_invalid' ? w.invalid : problem === 'generic' ? w.generic : null
 
-  const submit = (form: FormData) => {
-    const p = emailProblem(cleanEmail(form.get('email')))
+  // checked BEFORE any submit: a refused tap fires none. Every submit of a form with a server action locks it for
+  // components/NavProgress.tsx (1.5 s when nothing is sent), so a refused submit made the next good tap vanish
+  // (QA 10/12/2026: «Oui, celui-ci» then «Enregistrer» within a second did nothing). Only a good e-mail submits.
+  const save = () => {
+    const form = ref.current?.querySelector('form')
+    if (!form) return
+    const p = emailProblem(cleanEmail(new FormData(form).get('email')))
     setLocal(p)
     if (p) return ref.current?.querySelector<HTMLInputElement>('#er-email')?.focus()
-    action(form)
+    form.requestSubmit()
   }
 
   return (
@@ -57,7 +62,7 @@ export default function EmailRequiredSheet({ locale, initial = '' }: { locale: L
         if (!done.current) ref.current?.showModal()
       }}
     >
-      <form action={submit} className="er-card" noValidate>
+      <form action={action} className="er-card" noValidate>
         <input type="hidden" name="locale" value={locale} />
         {/* eslint-disable-next-line @next/next/no-img-element -- the design's 3D icon */}
         <img className="er-ic" src="/ds/icons/ai/mail-128.webp" width={56} height={56} alt="" />
@@ -83,6 +88,12 @@ export default function EmailRequiredSheet({ locale, initial = '' }: { locale: L
               setValue(e.target.value)
               setLocal(null)
             }}
+            onKeyDown={(e) => {
+              // Entrée: the same check as the button, never a refused submit
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              save()
+            }}
             aria-invalid={message ? true : undefined}
             aria-describedby="er-msg"
           />
@@ -102,7 +113,7 @@ export default function EmailRequiredSheet({ locale, initial = '' }: { locale: L
             </p>
           ) : null}
         </div>
-        <button id="er-save" type="submit" className="es-btn es-btn-ink er-go" disabled={pending}>
+        <button id="er-save" type="button" onClick={save} className="es-btn es-btn-ink er-go" disabled={pending}>
           {pending ? w.saving : w.submit}
         </button>
         <small className="er-shared">{w.shared}</small>
