@@ -1,0 +1,161 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+/**
+ * «الجيميل ما يخدمش» (صاحب المشروع، 10/12/2026): الحساب اللي تعمل بالرقم إيميل دخولو اسم مستعار (phoneAlias)،
+ * والجيميل مكتوب على الملفّ برك — «ادخل بالإيميل» كان يقول «غالط» ديما. loginAction يلقى الحساب من إيميل الملفّ
+ * (حريف ولّا شركة) ويجرّب كلمة السرّ عليه. الشخص الواحد = إيميل واحد لفضاءاتو الكلّ.
+ */
+
+type User = { id: string; email: string; password: string }
+const db = {
+  auth: [] as User[],
+  citizens: [] as { id: string; user_id: string; email: string | null }[],
+  suppliers: [] as { id: string; user_id: string; email: string | null; email_confirmed_at: string | null }[],
+  users: {} as Record<string, { kind: string; status: string }>,
+}
+const tries: string[] = []
+
+class Redirect extends Error {
+  constructor(public url: string) {
+    super(`redirect ${url}`)
+  }
+}
+
+type Row = Record<string, unknown>
+class Q {
+  private filters: ((r: Row) => boolean)[] = []
+  private max = Infinity
+  private head = false
+  constructor(private rows: Row[], opts?: { head?: boolean }) {
+    this.head = !!opts?.head
+  }
+  eq(col: string, v: unknown) {
+    this.filters.push((r) => r[col] === v)
+    return this
+  }
+  ilike(col: string, pattern: string) {
+    const plain = pattern.replace(/\\(.)/g, '$1').toLowerCase()
+    this.filters.push((r) => String(r[col] ?? '').toLowerCase() === plain)
+    return this
+  }
+  not(col: string, _op: string, _v: null) {
+    this.filters.push((r) => r[col] !== null && r[col] !== undefined)
+    return this
+  }
+  limit(n: number) {
+    this.max = n
+    return this
+  }
+  private result() {
+    return this.rows.filter((r) => this.filters.every((f) => f(r))).slice(0, this.max)
+  }
+  async maybeSingle() {
+    return { data: this.result()[0] ?? null, error: null }
+  }
+  then<T>(ok: (v: { data: Row[] | null; count: number | null; error: null }) => T) {
+    const rows = this.result()
+    return Promise.resolve(ok({ data: this.head ? null : rows, count: rows.length, error: null }))
+  }
+}
+
+const tableRows = (t: string): Row[] =>
+  t === 'citizens' ? db.citizens : t === 'suppliers' ? db.suppliers : t === 'users' ? Object.entries(db.users).map(([id, u]) => ({ id, ...u })) : []
+
+vi.mock('server-only', () => ({}))
+vi.mock('react', async (orig) => ({ ...(await orig<typeof import('react')>()), cache: <F,>(f: F) => f }))
+vi.mock('next/headers', () => ({
+  headers: async () => new Headers({ host: 'www.allabina.site' }),
+  cookies: async () => ({ get: () => undefined, set: () => {}, delete: () => {} }),
+}))
+vi.mock('next/navigation', () => ({
+  redirect: (url: string) => {
+    throw new Redirect(url)
+  },
+}))
+vi.mock('@/lib/form-limits', () => ({ takeFormSlot: async () => 'ok', keyHash: (s: string) => s, clientIpHash: async () => 'ip' }))
+vi.mock('@/lib/board-draft', () => ({ adoptVisitorBasket: async () => 0 }))
+vi.mock('@/lib/citizen-devices', () => ({ rememberDevice: async () => {} }))
+vi.mock('@/lib/emails', () => ({ emailPartnerSignup: async () => {}, siteUrl: () => 'https://www.allabina.site' }))
+vi.mock('@/lib/audit', () => ({ audit: async () => {} }))
+vi.mock('@/lib/supabase', () => ({
+  authClient: async () => ({
+    auth: {
+      signInWithPassword: async ({ email, password }: { email: string; password: string }) => {
+        tries.push(email)
+        const u = db.auth.find((x) => x.email === email && x.password === password)
+        return u ? { data: { user: { id: u.id } }, error: null } : { data: { user: null }, error: { code: 'invalid_credentials', message: 'Invalid login credentials' } }
+      },
+      signOut: async () => ({ error: null }),
+    },
+  }),
+  sb: () => ({
+    from: (t: string) => ({ select: (_c?: string, o?: { head?: boolean }) => new Q(tableRows(t), o) }),
+    auth: { admin: { getUserById: async (id: string) => ({ data: { user: db.auth.find((u) => u.id === id) ?? null }, error: null }) } },
+  }),
+}))
+
+const { loginAction } = await import('@/lib/actions/auth')
+const { phoneAlias } = await import('@/lib/citizens')
+
+const login = async (email: string, password: string): Promise<string> => {
+  const form = new FormData()
+  form.set('locale', 'ar')
+  form.set('email', email)
+  form.set('password', password)
+  try {
+    const state = await loginAction({}, form)
+    return `state:${state.error ?? 'none'}`
+  } catch (e) {
+    if (e instanceof Redirect) return e.url
+    throw e
+  }
+}
+
+beforeEach(() => {
+  tries.length = 0
+  db.auth = [
+    { id: 'u-client', email: phoneAlias('98124111'), password: 'secret123' },
+    { id: 'u-staff', email: 'equipe@allabina.site', password: 'staffpass1' },
+    { id: 'u-company', email: phoneAlias('22333444'), password: 'company99' },
+  ]
+  db.citizens = [{ id: 'c1', user_id: 'u-client', email: 'safwen.test@gmail.com' }]
+  db.suppliers = [{ id: 's1', user_id: 'u-company', email: 'Atelier_Nour@Gmail.com', email_confirmed_at: '2026-12-09T10:00:00Z' }]
+  db.users = { 'u-client': { kind: 'citizen', status: 'active' }, 'u-staff': { kind: 'staff', status: 'active' }, 'u-company': { kind: 'supplier', status: 'active' } }
+})
+
+describe('ادخل بالجيميل — الحساب اللي تعمل بالرقم', () => {
+  it('الجيميل المكتوب على ملفّ الحريف + كلمة السرّ الصحيحة ← يدخل', async () => {
+    expect(await login('Safwen.Test@gmail.com ', 'secret123')).toBe('/ar/citoyen')
+    // جرّب الإيميل كيما هو، ومن بعد إيميل الدخول متاع الحساب (الاسم المستعار)
+    expect(tries).toEqual(['safwen.test@gmail.com', phoneAlias('98124111')])
+  })
+
+  it('الشركة: نفس الشيء من إيميل الشركة، والحروف الكبيرة و«_» ما يغلطوش', async () => {
+    expect(await login('atelier_nour@gmail.com', 'company99')).toBe('/ar/fournisseur')
+  })
+
+  it('كلمة سرّ غالطة ← «غالط»، كيما قبل (ما نقولوش إذا الإيميل موجود)', async () => {
+    expect(await login('safwen.test@gmail.com', 'wrongpass1')).toBe('state:wrong')
+    expect(await login('nobody@gmail.com', 'secret123')).toBe('state:wrong')
+  })
+
+  it('«_» في الإيميل يتقرا حرفياً: ما يلقاش حساب آخر', async () => {
+    expect(await login('atelierxnour@gmail.com', 'company99')).toBe('state:wrong')
+  })
+
+  it('الفريق (إيميل دخول حقيقي) والدخول بالرقم ما تبدّلوش', async () => {
+    expect(await login('equipe@allabina.site', 'staffpass1')).toBe('/ar/admin')
+    expect(tries).toEqual(['equipe@allabina.site'])
+    tries.length = 0
+    expect(await login('98 124 111', 'secret123')).toBe('/ar/citoyen')
+    expect(tries).toEqual([phoneAlias('98124111')])
+  })
+
+  it('الشخص الواحد = إيميل واحد: نفس الجيميل على حسابين، كلمة السرّ تختار', async () => {
+    db.suppliers.push({ id: 's2', user_id: 'u-client', email: 'safwen.test@gmail.com', email_confirmed_at: '2026-12-10T10:00:00Z' })
+    db.auth.push({ id: 'u-other', email: phoneAlias('55666777'), password: 'otherpass1' })
+    db.citizens.push({ id: 'c2', user_id: 'u-other', email: 'safwen.test@gmail.com' })
+    db.users['u-other'] = { kind: 'citizen', status: 'active' }
+    expect(await login('safwen.test@gmail.com', 'otherpass1')).toBe('/ar/citoyen')
+  })
+})
