@@ -14,6 +14,7 @@ import {
   type UploadKind,
 } from '@/lib/files'
 import { IMAGE_WIDTHS, type ImageWidth } from '@/lib/file-image'
+import { cleanPhoto } from '@/lib/photo-clean'
 import { photoMeta, type PhotoMeta } from '@/lib/photo-meta'
 import { sb } from '@/lib/supabase'
 import { isPlainXlsx } from '@/lib/xlsx-rows'
@@ -111,6 +112,9 @@ export async function storeUpload(
   if (!checked.ok) return checked
   // Excel: نفتحو فهرس الأرشيف — بلا ماكرو
   if (checked.mime === XLSX_MIME && !isPlainXlsx(Buffer.from(bytes))) return { ok: false, error: 'file_type' }
+  // صور الحضائر: بلا GPS ولا EXIF، وفي 1600 بكسل على الأكثر (lib/photo-clean.ts، السرعة U2)
+  const body = kind === 'site' ? await cleanPhoto(bytes, checked.mime) : bytes
+  if (!body) return { ok: false, error: 'file_type' }
 
   try {
     await ensureBucket(kind)
@@ -120,7 +124,7 @@ export async function storeUpload(
   }
 
   const path = `${randomUUID()}.${checked.extension}`
-  const { error } = await sb().storage.from(BUCKET[kind]).upload(path, bytes, {
+  const { error } = await sb().storage.from(BUCKET[kind]).upload(path, body, {
     contentType: checked.mime,
     upsert: false,
   })
@@ -128,7 +132,7 @@ export async function storeUpload(
     console.error('storage upload', kind, error.message)
     return { ok: false, error: 'generic' }
   }
-  if (kind === 'site') return { ok: true, file: { path, mime: checked.mime, size: bytes.length, meta: await photoMeta(bytes) } }
+  if (kind === 'site') return { ok: true, file: { path, mime: checked.mime, size: body.length, meta: await photoMeta(body) } }
   return { ok: true, file: { path, mime: checked.mime, size: bytes.length } }
 }
 
