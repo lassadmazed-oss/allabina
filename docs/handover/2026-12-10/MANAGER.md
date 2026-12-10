@@ -128,6 +128,20 @@ Priority order as the owner left it. Each line says who had it on this computer;
 | 6 | Photos: U3 (variants made once at upload, WebP+AVIF), S1 exact `sizes` from width/height, /partenaires page weight (HTML 173→251 KB) | planned | agent 5 |
 | 7 | Workers' pay SMS (not asked yet by the owner) | not started | — |
 
+### Found by the QA walk after the handover (agent 4, 10/12 ~15:10, local DB)
+
+Today's features walked together: client/company with no e-mail → forced sheet → spaces (PASS), pack page wording
+(PASS), client payment + pack invoice paid → one payment row, `payment.client` / `payment.pack` outbox rows, one
+payment SMS when SMS is on (PASS), admin page search (PASS), /admin/sms (PARTIAL). Fixed and pushed: `4f2e9829`
+(a refused «Enregistrer» on the e-mail sheet followed by a good one within ~1 s did nothing). Left for here:
+
+| # | Issue | Fix suggested |
+|---|---|---|
+| 8 | `components/NavProgress.tsx`: when a page refuses a submit itself (`preventDefault`) on a server-action form, the form still locks for 1.5 s, and a good tap in that time is dropped silently (also possible on the sign-up forms of `AuthRuntime`). | No lock when `event.defaultPrevented`, or unlock at once when no next-action request starts. |
+| 9 | `/admin/sms` (`app/[locale]/admin/sms/page.tsx`): doesn't read `sms_log.template`, so a payment SMS looks like a lost code («—»); the «24 h N / 100» box counts payment SMS too (the real daily cap, `codeFlow → codesToday`, counts codes only); a payment SMS sent just after a code to the same number can show that code's fate. | Select `template`, show the kind, match codes only for `template='code'`, count only codes in the box. |
+| 10 | `lib/sms.ts` `SMS_DEFAULTS.sender` is `'MAZED'` (the other project's sender). Live has an `sms_settings` row with «AL LABINA», so live is fine; the default only shows when that row is missing (local DBs show MAZED). | Default to «AL LABINA». |
+| 11 | The branch `wip/2026-12-10` (agent 2's «code by SMS» reset) turns 2 tests red until it is finished: `tests/turnstile.test.ts` (4 widgets on /citoyen/mot-de-passe, expected 3) and `tests/v4-signed-in-hint.test.ts` (`lib/actions/citizen-portal.ts`). | Finish the piece and update those pins with it. |
+
 ### Ready-to-send briefs
 
 **Admin speed (top after e-mails).** *Owner: «when I click a button, open something or route between pages it's
