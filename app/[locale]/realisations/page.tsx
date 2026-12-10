@@ -124,8 +124,9 @@ export default async function StoriesPage({ params }: { params: Promise<{ locale
                     <div className="rl-track" data-loop={r === 0 ? '24' : '20'} data-dir={r === 0 ? '1' : '-1'}>
                       {row.map((p, i) => (
                         <figure className="rl-ph" key={`${p.id}-${i}`}>
+                          {/* أوّل 3 في الصفّ الأوّل يتشافو قبل البقيّة، ومنهم أكبر صورة في أوّل الشاشة (LCP): يتطلبو قبل (السرعة S4) */}
                           {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسختها 320 كيما التصميم */}
-                          <img src={sizedFile(`/api/files/site/${p.id}`, 320)} width={320} height={427} alt="" decoding="async" fetchPriority="low" loading="eager" />
+                          <img src={sizedFile(`/api/files/site/${p.id}`, 320)} width={320} height={427} alt="" decoding="async" fetchPriority={r === 0 && i < 3 ? 'high' : 'low'} loading="eager" />
                           <figcaption>{dayMonth(p.taken_on)}</figcaption>
                         </figure>
                       ))}
