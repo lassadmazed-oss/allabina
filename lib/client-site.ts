@@ -1,4 +1,5 @@
 import 'server-only'
+import { liveProjectId, REQUEST_PROJECT, type WithRequestProject } from '@/lib/client-bin'
 import type { Media } from '@/lib/site-queries'
 import { sb } from '@/lib/supabase'
 
@@ -30,10 +31,15 @@ export type ClientReport = {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 
-/** المشروع مشروعُه: عندو مطلب مربوط بيه */
+/** المشروع مشروعُه: عندو مطلب مربوط بيه — and neither is in the bin (manager 10/12/2026, lib/client-bin.ts) */
 export async function citizenOwnsProject(citizenId: string, projectId: string): Promise<boolean> {
-  const { data } = await sb().from('housing_requests').select('id').eq('citizen_id', citizenId).eq('project_id', projectId).limit(1)
-  return (data ?? []).length > 0
+  const { data } = await sb()
+    .from('housing_requests')
+    .select(`id, project_id, ${REQUEST_PROJECT}`)
+    .eq('citizen_id', citizenId)
+    .eq('project_id', projectId)
+    .is('deleted_at', null)
+  return ((data ?? []) as unknown as WithRequestProject[]).some((r) => liveProjectId(r) === projectId)
 }
 
 /** تقرير الجمعة (T6، 07/12/2026): صورة مختارة في تقرير جمعة مصادق عليه في مشروعو */

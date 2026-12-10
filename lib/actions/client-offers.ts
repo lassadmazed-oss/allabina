@@ -5,6 +5,7 @@ import { revalidatePath } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireCitizen, requireStaff } from '@/lib/auth'
+import { getOfferForCitizen } from '@/lib/client-offer-queries'
 import { OFFER_NOTE_MIN, OFFER_TEXT_MAX, offerError, parseDurationDays, parseValidUntil } from '@/lib/client-offers'
 import { isUuid, opt, str, todayIso, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
@@ -88,6 +89,8 @@ export async function respondClientOfferAction(form: FormData): Promise<void> {
   const accept = str(form, 'decision') === 'accept'
   const note = opt(form, 'note')?.slice(0, OFFER_TEXT_MAX) ?? null
   if (!accept && (!note || note.length < OFFER_NOTE_MIN)) redirect(withFlash(`${page}?etape=remarques`, 'err', 'offer_note_required'))
+  // his own offer, and not hanging off a binned request or project (an open page from before the bin): «not found»
+  if (!(await getOfferForCitizen(offerId, requestId, session.citizenId))) redirect(withFlash(home, 'err', 'not_found'))
 
   const { error } = await sb().rpc('respond_client_offer', {
     p_offer: offerId,

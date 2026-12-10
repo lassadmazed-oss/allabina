@@ -253,13 +253,15 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     if (!asStaff && !asOwner) return notFound()
     const { data: doc } = await sb()
       .from('application_documents')
-      .select('id, kind, storage_path, mime, size_bytes, housing_requests(citizen_id)')
+      .select('id, kind, storage_path, mime, size_bytes, housing_requests(citizen_id, deleted_at)')
       .eq('id', id)
       .maybeSingle()
     if (!doc) return notFound()
-    const owner = (doc.housing_requests as unknown as { citizen_id: string } | null)?.citizen_id
+    const request = doc.housing_requests as unknown as { citizen_id: string; deleted_at: string | null } | null
+    const owner = request?.citizen_id
     if (!asStaff) {
-      if (owner !== session.citizenId) return notFound()
+      // a binned request's papers are gone for him, as the request is (manager 10/12/2026, lib/client-bin.ts)
+      if (owner !== session.citizenId || request?.deleted_at) return notFound()
     } else if (owner !== session.citizenId && isFinancialDocument(doc.kind) && !session.permissions.has('citizens.finance')) {
       return notFound()
     }

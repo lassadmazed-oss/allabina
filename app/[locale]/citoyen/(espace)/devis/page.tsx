@@ -5,7 +5,7 @@ import { journeyWords } from '@/components/espaces/client/ProjectsHome'
 import { getProjectCards } from '@/components/espaces/client/projects'
 import { requireCitizen } from '@/lib/auth'
 import { convertTax, versionTotals } from '@/lib/calc'
-import { getOffersByRequest } from '@/lib/client-offer-queries'
+import { getOffersForClient } from '@/lib/client-offer-queries'
 import { canRespond } from '@/lib/client-offers'
 import { monthsOf, offerSections } from '@/lib/client-space-calc'
 import { loadVersion } from '@/lib/estimates'
@@ -40,7 +40,7 @@ export default async function ClientDevisPage({ params, searchParams }: { params
   // else the newest — the same story as «مشروعي»: its contract, its offer, its next step
   const cards = await getProjectCards(session.citizenId)
   const request = cards.find((c) => c.id === sp.demande) ?? cards.find((c) => c.projectId) ?? cards[0] ?? null
-  const offer = request ? ((await getOffersByRequest(request.id))[0] ?? null) : null
+  const offer = request ? ((await getOffersForClient(request.id))[0] ?? null) : null
   const loaded = offer ? await loadVersion(offer.version_id) : null
 
   const quote: DevisViewProps['quote'] =

@@ -18,12 +18,12 @@ export type OfferRow = {
   responded_at: string | null
   response_note: string | null
   closed_at: string | null
-  version: { id: string; version_no: number; status: string; estimate: { ref: string; title: string } | null } | null
-  request: { id: string; ref: string; citizen_id: string; citizen: { full_name: string } | null } | null
+  version: { id: string; version_no: number; status: string; estimate: { ref: string; title: string; project?: { deleted_at: string | null } | null } | null } | null
+  request: { id: string; ref: string; citizen_id: string; deleted_at?: string | null; citizen: { full_name: string } | null } | null
 }
 
 const SELECT =
-  'id, ref, request_id, version_id, status, amount_ht, valid_until, duration_days, advance_percent, message, sent_at, responded_at, response_note, closed_at, version:estimate_versions(id, version_no, status, estimate:cost_estimates(ref, title)), request:housing_requests!inner(id, ref, citizen_id, deleted_at, citizen:citizens(full_name))'
+  'id, ref, request_id, version_id, status, amount_ht, valid_until, duration_days, advance_percent, message, sent_at, responded_at, response_note, closed_at, version:estimate_versions(id, version_no, status, estimate:cost_estimates(ref, title, project:projects(deleted_at))), request:housing_requests!inner(id, ref, citizen_id, deleted_at, citizen:citizens(full_name))'
 
 const rows = (data: unknown): OfferRow[] =>
   ((data ?? []) as OfferRow[]).map((o) => ({
@@ -33,10 +33,22 @@ const rows = (data: unknown): OfferRow[] =>
     advance_percent: o.advance_percent === null || o.advance_percent === undefined ? null : Number(o.advance_percent),
   }))
 
+/**
+ * An offer the CLIENT may see (manager 10/12/2026): neither its request nor its quote's project is in the bin. A binned
+ * request or project hides everything that hangs off it from him — its offer page is «not found», its lists skip it,
+ * and an answer to it is refused. The team's screens keep their own rules.
+ */
+export const offerShown = (o: Pick<OfferRow, 'request' | 'version'>): boolean => !o.request?.deleted_at && !o.version?.estimate?.project?.deleted_at
+
 /** عروض مطلب، الأحدث أوّلاً */
 export async function getOffersByRequest(requestId: string): Promise<OfferRow[]> {
   const { data } = await sb().from('client_offers').select(SELECT).eq('request_id', requestId).order('sent_at', { ascending: false })
   return rows(data)
+}
+
+/** عروض مطلب كما يراها الحريف: بلا ما في السلّة (offerShown) */
+export async function getOffersForClient(requestId: string): Promise<OfferRow[]> {
+  return (await getOffersByRequest(requestId)).filter(offerShown)
 }
 
 /** عروض إصدار ديفي (لأيّ مطلب كانت) */
@@ -59,7 +71,7 @@ export async function getOffersByVersions(versionIds: readonly string[]): Promis
 export async function getOfferForCitizen(offerId: string, requestId: string, citizenId: string): Promise<OfferRow | null> {
   const { data } = await sb().from('client_offers').select(SELECT).eq('id', offerId).eq('request_id', requestId).maybeSingle()
   const offer = data ? rows([data])[0] : null
-  if (!offer || offer.request?.citizen_id !== citizenId) return null
+  if (!offer || offer.request?.citizen_id !== citizenId || !offerShown(offer)) return null
   return offer
 }
 

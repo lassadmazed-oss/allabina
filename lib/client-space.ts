@@ -1,5 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
+import { liveProjectId, REQUEST_PROJECT, type WithRequestProject } from '@/lib/client-bin'
 import { finishesOpen } from '@/lib/finishes'
 import { contractAmounts } from '@/lib/project-card'
 import { getPhases, type Phase } from '@/lib/site-queries'
@@ -39,15 +40,15 @@ export type ClientOverview = {
   statement: Statement | null
 }
 
-/** مطالب الحريف، الأحدث أوّلاً */
+/** مطالب الحريف، الأحدث أوّلاً — a binned request is gone, a binned project counts as none (lib/client-bin.ts) */
 export const getClientRequests = cache(async (citizenId: string): Promise<ClientRequest[]> => {
   const { data } = await sb()
     .from('housing_requests')
-    .select('id, ref, status, project_id, created_at')
+    .select(`id, ref, status, project_id, created_at, ${REQUEST_PROJECT}`)
     .eq('citizen_id', citizenId)
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
-  return (data ?? []) as ClientRequest[]
+  return ((data ?? []) as unknown as (ClientRequest & WithRequestProject)[]).map((r) => ({ id: r.id, ref: r.ref, status: r.status, created_at: r.created_at, project_id: liveProjectId(r) }))
 })
 
 /** «مطلبي»: آخر واحد مربوط بمشروع، وإلّا الأخير */
@@ -58,6 +59,7 @@ async function projectOf(projectId: string): Promise<ClientProject | null> {
     .from('projects')
     .select('id, ref, name, status, contract_amount, contract_tax_mode, contract_vat_rate, contract_signed_on, contract_ref')
     .eq('id', projectId)
+    .is('deleted_at', null)
     .maybeSingle()
   if (!data) return null
   const contract = contractAmounts({

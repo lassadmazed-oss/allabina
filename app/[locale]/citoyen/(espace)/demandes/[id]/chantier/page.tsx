@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import ClientReports from '@/components/client/ClientReports'
 import { Empty, PageHeader, btnPrimary } from '@/components/ui'
 import { requireCitizen } from '@/lib/auth'
+import { liveProjectId, REQUEST_PROJECT } from '@/lib/client-bin'
 import { getClientReports } from '@/lib/client-site'
 import { COMPANY } from '@/lib/company'
 import { ltr } from '@/lib/format'
@@ -38,10 +39,12 @@ export default async function ClientSitePage({
   const session = await requireCitizen(locale)
   if (!isUuid(id)) notFound()
 
-  const { data: request } = await sb().from('housing_requests').select('id, ref, project_id').eq('id', id).eq('citizen_id', session.citizenId).maybeSingle()
-  if (!request?.project_id) notFound()
+  // the bin (manager 10/12/2026): a binned request, or a binned project, has no worksite for him (lib/client-bin.ts)
+  const { data: request } = await sb().from('housing_requests').select(`id, ref, project_id, ${REQUEST_PROJECT}`).eq('id', id).eq('citizen_id', session.citizenId).is('deleted_at', null).maybeSingle()
+  const projectId = request ? liveProjectId(request) : null
+  if (!request || !projectId) notFound()
 
-  const [{ reports, more }, phases] = await Promise.all([getClientReports(request.project_id as string, avant), getPhases()])
+  const [{ reports, more }, phases] = await Promise.all([getClientReports(projectId, avant), getPhases()])
   const links = await videoLinks(reports.flatMap((r) => r.media.filter((m) => m.kind === 'video' && m.storage_path).map((m) => m.storage_path as string)))
   const base = `/${locale}/citoyen/demandes/${id}/chantier`
   const subject = `${x.mailSubject} ${request.ref}`

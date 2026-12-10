@@ -40,6 +40,7 @@ export default async function ComplementPage({
     .select('id, ref, status, details_requested_at, details_note')
     .eq('id', id)
     .eq('citizen_id', session.citizenId)
+    .is('deleted_at', null)
     .maybeSingle()
   if (!request) notFound()
   // لم تُطلب، أو المطلب أُغلق: لا نموذج

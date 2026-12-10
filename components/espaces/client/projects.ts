@@ -1,6 +1,7 @@
 import 'server-only'
 import { STAGE_BAR } from '@/components/espaces/homes'
 import { convertTax } from '@/lib/calc'
+import { liveProjectId, REQUEST_PROJECT, type WithRequestProject } from '@/lib/client-bin'
 import { projectChiefsOf, type ProjectLead } from '@/lib/client-space'
 import { withContractPriced, type FileStage } from '@/lib/project-file'
 import { FILE_EMBED, fileEmbedFilters, getFileStepsOf, type FileEmbed } from '@/lib/project-file-queries'
@@ -123,7 +124,7 @@ type ProjectRow = {
  * read, same embed), else the project's technical lead (`lead`, embedded here).
  */
 const PROJECT_COLUMNS = `id, ref, contract_ref, status, created_at, contract_signed_on, contract_amount, contract_tax_mode, contract_vat_rate, lead:users!projects_technical_lead_id_fkey(full_name, phone), seen:site_reports(id, report_date, site_report_entries(body), site_media(count)), ${FILE_EMBED}`
-type OfferRow = { id: string; ref: string; request_id: string; status: string; amount_ht: number; duration_days: number | null; sent_at: string; valid_until: string | null; version: { vat_rate: number } | null }
+type OfferRow = { id: string; ref: string; request_id: string; status: string; amount_ht: number; duration_days: number | null; sent_at: string; valid_until: string | null; version: { vat_rate: number; estimate?: { project?: { deleted_at: string | null } | null } | null } | null }
 type ReplyRow = { request_id: string; reply_price: number | null; reply_days: number | null; replied_at: string | null; supplier: { company_name: string } | null }
 
 const num = (v: unknown): number | null => (v === null || v === undefined || v === '' ? null : Number(v))
@@ -132,11 +133,12 @@ const num = (v: unknown): number | null => (v === null || v === undefined || v =
 export async function getProjectCards(citizenId: string): Promise<ProjectCard[]> {
   const { data } = await sb()
     .from('housing_requests')
-    .select('id, ref, status, project_id, created_at, housing_type, work_kind, linear_meters, space_kind, city, governorate_code, desired_area_m2, floors, budget_amount, simulation_id, model_id, has_plan, has_architect, architect_id, wanted_start, description')
+    .select(`id, ref, status, project_id, created_at, housing_type, work_kind, linear_meters, space_kind, city, governorate_code, desired_area_m2, floors, budget_amount, simulation_id, model_id, has_plan, has_architect, architect_id, wanted_start, description, ${REQUEST_PROJECT}`)
     .eq('citizen_id', citizenId)
     .is('deleted_at', null)
     .order('created_at', { ascending: false })
-  const requests = (data ?? []) as RequestRow[]
+  // a binned project counts as none: no contract, no lead, no news, no step from it (lib/client-bin.ts)
+  const requests = ((data ?? []) as unknown as (RequestRow & WithRequestProject)[]).map(({ request_project, ...r }): RequestRow => ({ ...r, project_id: liveProjectId({ project_id: r.project_id, request_project }) }))
   if (requests.length === 0) return []
   const rids = requests.map((r) => r.id)
   const missingP = missingDocuments(citizenId)
@@ -156,7 +158,7 @@ export async function getProjectCards(citizenId: string): Promise<ProjectCard[]>
       : Promise.resolve({ data: [] }),
     sb()
       .from('client_offers')
-      .select('id, ref, request_id, status, amount_ht, duration_days, sent_at, valid_until, version:estimate_versions(vat_rate)')
+      .select('id, ref, request_id, status, amount_ht, duration_days, sent_at, valid_until, version:estimate_versions(vat_rate, estimate:cost_estimates(project:projects!cost_estimates_project_id_fkey(deleted_at)))')
       .in('request_id', rids)
       .order('sent_at', { ascending: false }),
     // a partner's price on the request (V4, «جاك ردّ على مطلبك»): the client already got it in a notification
@@ -189,7 +191,8 @@ export async function getProjectCards(citizenId: string): Promise<ProjectCard[]>
 
   const [steps, missing] = await Promise.all([getFileStepsOf(projects.map((p) => withContractPriced(p))), missingP])
 
-  const offers = ((offerData ?? []) as unknown as OfferRow[]).map((o) => ({ ...o, amount_ht: Number(o.amount_ht), duration_days: num(o.duration_days) }))
+  // an offer whose quote hangs off a binned project is gone with it (offerShown, lib/client-offer-queries.ts)
+  const offers = ((offerData ?? []) as unknown as OfferRow[]).filter((o) => !o.version?.estimate?.project?.deleted_at).map((o) => ({ ...o, amount_ht: Number(o.amount_ht), duration_days: num(o.duration_days) }))
   const replies = (replyData ?? []) as unknown as ReplyRow[]
   const projectOf = new Map(projects.map((p) => [p.id, p]))
 

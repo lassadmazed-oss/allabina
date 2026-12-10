@@ -41,10 +41,11 @@ describe('شنوّة يوصل للحريف', () => {
   })
 
   it('المشروع مشروعُه: مطلب بمعرّفو وبملفّ صاحب الجلسة، ومربوط بمشروع', () => {
-    expect(lib).toContain(".eq('citizen_id', citizenId).eq('project_id', projectId)")
+    // and neither in the bin (manager 10/12/2026, tests/client-bin-1012.test.ts)
+    expect(lib).toMatch(/\.eq\('citizen_id', citizenId\)\s*\.eq\('project_id', projectId\)/)
     expect(page).toContain('requireCitizen(locale)')
     expect(page).toContain(".eq('id', id).eq('citizen_id', session.citizenId)")
-    expect(page).toContain('if (!request?.project_id) notFound()')
+    expect(page).toContain('if (!request || !projectId) notFound()')
   })
 })
 
@@ -74,7 +75,8 @@ describe('يتفرّج برك، وملاحظاتو بالإيميل', () => {
 describe('الطريق للصفحة والتصاور', () => {
   it('صفحة المطلب: بطاقة «حضيرتك» متى المطلب مربوط بمشروع', () => {
     expect(request).toContain('architect_id, project_id')
-    expect(request).toContain('request.project_id ? clientSiteSummary(request.project_id as string) : Promise.resolve(null)')
+    // its project, unless in the bin (lib/client-bin.ts liveProjectId)
+    expect(request).toContain('projectId ? clientSiteSummary(projectId) : Promise.resolve(null)')
     expect(request).toContain('href={`/${locale}/citoyen/demandes/${id}/chantier`}')
     expect(request).toContain('id="client-site"')
   })

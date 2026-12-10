@@ -17,7 +17,8 @@ import { getFinishRequests } from '@/lib/client-space'
 import { finishesOpen } from '@/lib/finishes'
 import { requireCitizen } from '@/lib/auth'
 import { APPLICATION_DOCUMENT_KINDS, FAMILY_FINANCE_FILE, citizenCanUpload, citizenVisibleHistory, type HistoryRow } from '@/lib/citizens'
-import { getOffersByRequest } from '@/lib/client-offer-queries'
+import { liveProjectId, REQUEST_PROJECT } from '@/lib/client-bin'
+import { getOffersForClient } from '@/lib/client-offer-queries'
 import { clientSiteSummary } from '@/lib/client-site'
 import { OFFER_HISTORY_KINDS } from '@/lib/client-offers'
 import { getConstructionMethods } from '@/lib/construction-queries'
@@ -70,11 +71,14 @@ export default async function MyRequestPage({
 
   const { data: request } = await sb()
     .from('housing_requests')
-    .select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at, budget_amount, city, floors, has_plan, has_architect, architect_id, project_id')
+    .select(`id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, desired_area_m2, finishing_level_code, description, status, decision_note, decided_at, simulation_id, created_at, details_requested_at, details_note, details_submitted_at, budget_amount, city, floors, has_plan, has_architect, architect_id, project_id, ${REQUEST_PROJECT}`)
     .eq('id', id)
     .eq('citizen_id', session.citizenId)
+    // the bin (manager 10/12/2026): a binned request is «not found», a binned project counts as none (lib/client-bin.ts)
+    .is('deleted_at', null)
     .maybeSingle()
   if (!request) notFound()
+  const projectId = liveProjectId(request)
 
   // المطلب مطلبُه (فُحص أعلاه): الباقي، وعروض الأشغال معاه، في رحلة وحدة (السرعة، 25/11/2026)
   const [{ data: historyData }, { data: documentData }, governorates, { data: simulation }, methods, { data: architect }, { data: sentBoard }, offers, siteSummary, { count: askedCount }, choicesBy, finishReqs, cards] = await Promise.all([
@@ -90,9 +94,9 @@ export default async function MyRequestPage({
     // the newest set he sent (he may send them again after «بدّل اختياراتك», 09/12/2026; the older ones are history)
     sb().from('client_projects').select('sent_snapshot').eq('request_id', id).eq('citizen_id', session.citizenId).eq('status', 'sent').order('sent_at', { ascending: false }).limit(1).maybeSingle(),
     // عرض الأشغال (21/11/2026): المطلب مطلبُه، فعروضه عروضُه — الأحدث أوّلاً
-    getOffersByRequest(id),
+    getOffersForClient(id),
     // «حضيرتك» (29/11/2026): المطلب مربوط بمشروع → كم تقرير صادقت عليه الإدارة
-    request.project_id ? clientSiteSummary(request.project_id as string) : Promise.resolve(null),
+    projectId ? clientSiteSummary(projectId) : Promise.resolve(null),
     // «وثائقي» (08/12/2026): the papers the team still waits for on this request
     sb().from('document_asks').select('id', { count: 'exact', head: true }).eq('request_id', id).in('status', ['open', 'refused']),
     // finishes per project (owner 08/12/2026): this request's finishes, and his other projects for «لأيّا مشروع؟»
