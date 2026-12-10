@@ -2,10 +2,13 @@ import Link from 'next/link'
 import { HousingStatusPill } from '@/components/status'
 import { Chips, Empty, Notice, PageHead, Table, withParam, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import SearchChip from '@/components/admin/SearchChip'
+import { searchIds, searchedIds } from '@/lib/admin-search-queries'
 import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/citizens'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { adminSearchText } from '@/lib/i18n/v4/admin-search'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
 
@@ -30,7 +33,7 @@ export default async function HousingRequestsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ status?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ status?: string; q?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -45,6 +48,9 @@ export default async function HousingRequestsPage({
     // السلّة (29/11/2026): المطلب المحذوف ما يبانش هنا
     .is('deleted_at', null)
   if (status) query = query.eq('status', status)
+  // «بحث: …» (manager 10/12/2026): what the admin search box finds for requests — code, client's name or phone, city
+  const found = await searchIds(session, locale, 'request', sp.q)
+  if (found) query = query.in('id', searchedIds(found))
 
   const { data } = await query.order('created_at', { ascending: false }).limit(300)
   const rows = (data ?? []) as unknown as Row[]
@@ -74,13 +80,16 @@ export default async function HousingRequestsPage({
           ) : undefined
         }
       >
-        <Chips
-          label={t.common.status}
-          items={[
-            { href: withParam(path, sp, 'status', ''), label: t.requests.anyStatus, on: !status },
-            ...REQUEST_STATUSES.map((s) => ({ href: withParam(path, sp, 'status', s), label: t.requests.status[s], on: status === s })),
-          ]}
-        />
+        <div className={found ? 'ak-qline' : undefined}>
+          {found && <SearchChip text={found.text} clear={withParam(path, sp, 'q', '')} w={adminSearchText(locale)} />}
+          <Chips
+            label={t.common.status}
+            items={[
+              { href: withParam(path, sp, 'status', ''), label: t.requests.anyStatus, on: !status },
+              ...REQUEST_STATUSES.map((s) => ({ href: withParam(path, sp, 'status', s), label: t.requests.status[s], on: status === s })),
+            ]}
+          />
+        </div>
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
 

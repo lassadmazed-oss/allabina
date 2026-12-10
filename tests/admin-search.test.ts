@@ -140,7 +140,10 @@ describe('admin search · groups, rights, «شوف الكلّ», recent', () => 
   })
   it('«شوف الكلّ» opens the list already searched, only where the list reads ?q=', () => {
     expect(seeAllHref('project', '/ar/admin', 'فيلا صفاقس')).toBe('/ar/admin/projets?q=%D9%81%D9%8A%D9%84%D8%A7%20%D8%B5%D9%81%D8%A7%D9%82%D8%B3')
-    expect(seeAllHref('order', '/ar/admin', 'x')).toBeNull()
+    expect(seeAllHref('order', '/ar/admin', 'x')).toBe('/ar/admin/achats?list=orders&q=x')
+    // no list of their own: workers (each site's page), the clients' offers (their request) → «زيد» in the box
+    expect(seeAllHref('worker', '/ar/admin', 'x')).toBeNull()
+    expect(seeAllHref('offer', '/ar/admin', 'x')).toBeNull()
     const lists: Record<string, string> = {
       projets: 'components/admin/projects/queries.ts',
       citoyens: 'app/[locale]/admin/citoyens/page.tsx',
@@ -148,6 +151,8 @@ describe('admin search · groups, rights, «شوف الكلّ», recent', () => 
       factures: 'app/[locale]/admin/factures/page.tsx',
       materiaux: 'app/[locale]/admin/materiaux/page.tsx',
       fournisseurs: 'components/admin/areas/partners/PartnersBoard.tsx',
+      demandes: 'app/[locale]/admin/demandes/page.tsx',
+      achats: 'app/[locale]/admin/achats/page.tsx',
     }
     for (const kind of SEARCH_KINDS) {
       const href = seeAllHref(kind, '/ar/admin', 'x')
@@ -226,7 +231,7 @@ describe('admin search · wired in the frame, rights first, no page taller', () 
     expect(box).toContain('aria-activedescendant=')
   })
   it('what the browser walk found (10/12): «شوف الكلّ» only past five; codes and phones left to right; the bar empty after a pick', () => {
-    expect(reads).toContain('seeAll: more ? seeAllHref(kind, c.a, q) : null')
+    expect(reads).toContain('seeAll: more ? seeAllHref(kind, a, q) : null')
     // «+216 29 000 001» typed in the Arabic page keeps its order
     expect(box).toMatch(/dir=\{q && !\/\[\\u0590-\\u08FF\]\/\.test\(q\) \? 'ltr' : undefined\}/)
     expect(box).toMatch(/const opened = \([^)]*\) => \{\s*remember\([^]*?setQ\(''\)\s*run\(''\)/)
@@ -244,5 +249,46 @@ describe('admin search · wired in the frame, rights first, no page taller', () 
     }
     expect(ar.none).toContain('{q}')
     expect(fr.none).toContain('{q}')
+  })
+})
+
+describe('admin search · the lists read ?q= with the box’s own matching (manager 10/12/2026)', () => {
+  const reads = readFileSync('lib/admin-search-queries.ts', 'utf8')
+  const css = readFileSync('styles/v4/admin-search.css', 'utf8')
+  const chip = readFileSync('components/admin/SearchChip.tsx', 'utf8')
+  it('searchIds: one kind, the same readers and right, at most LIST_MAX ids; one letter or nothing → no filter', () => {
+    expect(reads).toContain('export const LIST_MAX = 100')
+    expect(reads).toContain("export async function searchIds(session: Session, locale: Locale, kind: SearchKind, raw: unknown): Promise<ListSearch | null> {")
+    expect(reads).toContain('if (!text || !searchable(p)) return null')
+    expect(reads).toContain('const may = (k: SearchKind) => k === kind && session.permissions.has(SEARCH_RIGHT[k])')
+    expect(reads).toContain('const readers = await prepare(session, locale, p, LIST_MAX, may)')
+    // the box uses the very same readers
+    expect(reads).toContain('const readers = await prepare(session, locale, p, only ? EXPAND : READ, may)')
+    // found nothing → an id no row has, never «in.()»
+    expect(reads).toContain("export const searchedIds = (found: ListSearch): string[] => (found.ids.size ? [...found.ids] : [NO_ID])")
+  })
+  it('the chip: «بحث: …» in the filters’ own row, its × back to the list without it; nothing taller', () => {
+    expect(chip).toContain('aria-label={`${w.chipClear}: ${text}`}')
+    expect(chip).toMatch(/<Link href=\{clear\} scroll=\{false\} className="ak-chip ak-chip--q"/)
+    expect(css).toMatch(/\.ak-qline \{\s*display: flex;\s*align-items: center;/)
+    expect(css).toMatch(/\.ak-chip\.ak-chip--q \{[^}]*background: var\(--ak-yellow\);/)
+  })
+  it('requests: the ids the search finds, the chip beside the status chips, the statuses keep the search', () => {
+    const page = readFileSync('app/[locale]/admin/demandes/page.tsx', 'utf8')
+    expect(page).toContain("const found = await searchIds(session, locale, 'request', sp.q)")
+    expect(page).toContain("if (found) query = query.in('id', searchedIds(found))")
+    expect(page).toMatch(/<div className=\{found \? 'ak-qline' : undefined\}>\s*\{found && <SearchChip text=\{found\.text\} clear=\{withParam\(path, sp, 'q', ''\)\}/)
+    // the status chips are built from sp: q stays
+    expect(page).toContain("withParam(path, sp, 'status', s)")
+  })
+  it('purchases: both tabs searched (their counts too); the status form keeps it; «waiting» is not searched', () => {
+    const page = readFileSync('app/[locale]/admin/achats/page.tsx', 'utf8')
+    expect(page).toContain("searchIds(session, locale, 'purchase', sp.q),")
+    expect(page).toContain("searchIds(session, locale, 'order', sp.q),")
+    expect(page).toContain("if (foundRequests) requestQuery = requestQuery.in('id', searchedIds(foundRequests))")
+    expect(page).toContain("if (foundOrders) orderQuery = orderQuery.in('id', searchedIds(foundOrders))")
+    expect(page).toContain("sp.list === 'requests' || status || searched ? 'requests'")
+    expect(page).toContain('{searched && <input type="hidden" name="q" value={searched.text} />}')
+    expect(page).toContain("withParam(here, { ...sp, status: undefined, q: undefined }, 'list', null)")
   })
 })

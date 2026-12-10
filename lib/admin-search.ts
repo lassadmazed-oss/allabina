@@ -236,8 +236,14 @@ export function seeAllHref(kind: SearchKind, base: string, q: string): string | 
     prospect: 'fournisseurs',
     invoice: 'factures',
     material: 'materiaux',
+    // the lists that read ?q= through searchIds (manager 10/12/2026): the box's own matching
+    request: 'demandes',
+    purchase: 'achats?list=requests',
+    order: 'achats?list=orders',
   }
-  return page[kind] ? `${base}/${page[kind]}?q=${encodeURIComponent(q.trim())}` : null
+  // workers (on each site's page) and the clients' offers (on their request) have no list: «زيد» in the box
+  const to = page[kind]
+  return to ? `${base}/${to}${to.includes('?') ? '&' : '?'}q=${encodeURIComponent(q.trim())}` : null
 }
 
 export type RecentItem = { kind: SearchKind; href: string; title: string; code: string | null; sub: string }

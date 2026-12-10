@@ -23,6 +23,9 @@ const AR = {
   failed: 'البحث ما خدمش. عاود بعد لحظة.',
   seeAll: 'شوف الكلّ',
   more: 'زيد',
+  // a list searched from the box: «بحث: تجربه» as a chip; × takes it off
+  chip: 'بحث:',
+  chipClear: 'امسح البحث',
   keys: '↑ ↓ تختار · Enter تحلّ · Esc تسكّر',
   // «{n}»: the number of results shown
   count: '{n} نتيجة',
@@ -69,6 +72,8 @@ const FR: Texts = {
   failed: 'La recherche a échoué. Réessayez dans un instant.',
   seeAll: 'Tout voir',
   more: 'Plus',
+  chip: 'Recherche :',
+  chipClear: 'Effacer la recherche',
   keys: '↑ ↓ choisir · Entrée ouvrir · Échap fermer',
   count: '{n} résultats',
   groups: {

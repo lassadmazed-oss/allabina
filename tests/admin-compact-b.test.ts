@@ -150,7 +150,8 @@ describe('batch B3: purchases (requests, orders, the printable order)', () => {
     const src = page('achats')
     expect(src).not.toContain('lede=')
     // the sites' needs and transports waiting a decision open first (the notifications lead to #besoins / #transports)
-    expect(src).toContain("const list = sp.list === 'orders' ? 'orders' : sp.list === 'requests' || status ? 'requests' : pendingCount > 0 ? 'pending' : 'requests'")
+    // a search from the admin box (?q=, 10/12/2026) opens the requests too
+    expect(src).toContain("const list = sp.list === 'orders' ? 'orders' : sp.list === 'requests' || status || searched ? 'requests' : pendingCount > 0 ? 'pending' : 'requests'")
     expect(src).toMatch(/<Fit className="aa-pending-fit" label=\{t\.chantier\.needs\.pendingAll\}>\s*\{pendingNeeds\.length > 0 && <PendingNeedsCard/)
     expect(src).toContain('<input type="hidden" name="list" value="requests" />')
     // three tabs slide in their row instead of widening a phone's page
@@ -158,7 +159,8 @@ describe('batch B3: purchases (requests, orders, the printable order)', () => {
     // a link to an anchor inside a box (a notification to #transports) shows it once the box has its height
     const fit = readFileSync('components/admin/kit/Fit.tsx', 'utf8')
     expect(fit).toContain("if (target && box.contains(target)) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }))")
-    expect(src).toMatch(/<div className="ak-filterbar">\s*<Tabs items=\{tabs\}/)
+    // the tabs first on the filter row (after «بحث: …» when the list is searched, in one line with it)
+    expect(src).toMatch(/<div className="ak-filterbar">\s*\{searched \? \(\s*<div className="ak-qline">\s*<SearchChip [^]*?<Tabs items=\{tabs\} [^]*?\) : \(\s*<Tabs items=\{tabs\}/)
     expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={t.purchases.requests}>')
     expect(src).toContain('<Fit className="ak-fit--card ak-fit--duo" label={t.purchases.orders}>')
   })

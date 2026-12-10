@@ -62,6 +62,10 @@
   color: var(--ak-ink);
   outline: none;
 }
+/* the field's own ring (focus-within above) shows the focus: no second square ring from the site-wide input rule */
+.ak-gs-in:focus-visible {
+  box-shadow: none;
+}
 .ak-gs-in::placeholder {
   color: var(--ak-faint);
 }
@@ -312,6 +316,51 @@
 }
 .ak-gs--sheet .ak-gs-hit {
   min-height: 52px;
+}
+
+/* ── a list searched from the box (components/admin/SearchChip.tsx): «بحث: …» first in the filters' own row ── */
+/* two classes: the kit's .ak-chip (white) loads after this file */
+.ak-chip.ak-chip--q {
+  flex: none;
+  max-width: min(16rem, 60vw);
+  background: var(--ak-yellow);
+  border-color: var(--ak-ink);
+  color: var(--ak-ink);
+  text-decoration: none;
+}
+.ak-chip.ak-chip--q:hover {
+  background: #fff;
+}
+.ak-chip-q-t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ak-chip-q-i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+/* the chip and a row of chips side by side: one line, the chips scroll as before */
+.ak-qline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ak-qline > :not(.ak-chip--q) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* in a filter row (tabs and a form), the line takes the tabs' place */
+.ak-filterbar > .ak-qline {
+  flex: 999 1 18rem;
+}
+@media (max-width: 767px) {
+  .ak-chip.ak-chip--q {
+    max-width: 42vw;
+  }
 }
 
 @media print {

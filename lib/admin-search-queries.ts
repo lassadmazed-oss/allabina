@@ -459,12 +459,8 @@ function governorates(): Promise<Gov[]> {
  * Search what this account may read. `only`: one group, read further («زيد»). Each group only if its right is held;
  * a group that fails comes back empty and the others still answer.
  */
-export async function searchAdmin(session: Session, locale: Locale, q: string, only?: SearchKind): Promise<SearchResult> {
-  const started = performance.now()
-  const p = parseQuery(q)
-  const may = (k: SearchKind) => (!only || only === k) && session.permissions.has(SEARCH_RIGHT[k])
-  if (!searchable(p) || !SEARCH_KINDS.some(may)) return { q, groups: [], ms: 0 }
-
+/** the search's context and one reader per group, for one text (the box and the lists' «بحث: …» share them) */
+async function prepare(session: Session, locale: Locale, p: ParsedQuery, limit: number, may: (k: SearchKind) => boolean): Promise<Record<SearchKind, () => Promise<SearchHit[]>>> {
   const t = getDict(locale)
   const s = adminSearchText(locale)
   const govs = await governorates()
@@ -476,7 +472,7 @@ export async function searchAdmin(session: Session, locale: Locale, q: string, o
     t,
     s,
     a: `/${locale}/admin`,
-    limit: only ? EXPAND : READ,
+    limit,
     session,
     gov: (code) => (code ? (govNames.get(code) ?? null) : null) ?? '',
     govCodes: (word) => ([...word].length < 3 ? [] : folded.filter((g) => g.keys.some((k) => k.includes(word))).map((g) => g.code)),
@@ -485,7 +481,7 @@ export async function searchAdmin(session: Session, locale: Locale, q: string, o
   // the client and partner names, read once: their own group and the requests, offers, invoices they lead to
   const citizens = may('client') || may('request') || may('offer') ? citizensRead(c) : null
   const partners = may('supplier') || may('invoice') ? suppliersRead(c) : null
-  const readers: Record<SearchKind, () => Promise<SearchHit[]>> = {
+  return {
     project: () => projects(c),
     client: () => clients(c, citizens),
     request: () => requests(c, citizens),
@@ -502,19 +498,55 @@ export async function searchAdmin(session: Session, locale: Locale, q: string, o
     material: () => materials(c),
     mission: () => missions(c),
   }
+}
+
+export async function searchAdmin(session: Session, locale: Locale, q: string, only?: SearchKind): Promise<SearchResult> {
+  const started = performance.now()
+  const p = parseQuery(q)
+  const may = (k: SearchKind) => (!only || only === k) && session.permissions.has(SEARCH_RIGHT[k])
+  if (!searchable(p) || !SEARCH_KINDS.some(may)) return { q, groups: [], ms: 0 }
+
+  const readers = await prepare(session, locale, p, only ? EXPAND : READ, may)
   const kinds = SEARCH_KINDS.filter(may)
   const found = await Promise.all(kinds.map((k) => readers[k]().catch(() => [] as SearchHit[])))
 
+  const s = adminSearchText(locale)
+  const a = `/${locale}/admin`
   const show = only ? EXPAND : GROUP_SHOW
   const groups = kinds
     .map((kind, i): SearchGroup => {
       const ranked = [...found[i]].sort((x, y) => y.score - x.score)
       const more = ranked.length > show
       // «شوف الكلّ» only when there is more than the five shown
-      return { kind, label: s.groups[kind], hits: ranked.slice(0, show), more, seeAll: more ? seeAllHref(kind, c.a, q) : null }
+      return { kind, label: s.groups[kind], hits: ranked.slice(0, show), more, seeAll: more ? seeAllHref(kind, a, q) : null }
     })
     .filter((g) => g.hits.length > 0)
     // the group of the best result first; equal ones in the usual order
     .sort((x, y) => (y.hits[0]?.score ?? 0) - (x.hits[0]?.score ?? 0) || SEARCH_KINDS.indexOf(x.kind) - SEARCH_KINDS.indexOf(y.kind))
   return { q, groups, ms: Math.round(performance.now() - started) }
 }
+
+/** a list's «بحث: …» reads this many at most: their ids go in the list's own read */
+export const LIST_MAX = 100
+/** an id no row has: «.in('id', …)» when the search found nothing */
+const NO_ID = '00000000-0000-0000-0000-000000000000'
+export type ListSearch = { text: string; ids: ReadonlySet<string> }
+
+/**
+ * The lists' «بحث: …» (manager 10/12/2026: «شوف الكلّ» lands on a filtered list): what the box finds for one kind, with
+ * the same matching, the same links (a client's name finds their requests) and the same right, as the ids the list's own
+ * read keeps. null: no text, or nothing in it to look for (one letter) — the list is not filtered.
+ */
+export async function searchIds(session: Session, locale: Locale, kind: SearchKind, raw: unknown): Promise<ListSearch | null> {
+  const text = typeof raw === 'string' ? raw.trim().slice(0, 80) : ''
+  const p = parseQuery(text)
+  if (!text || !searchable(p)) return null
+  const may = (k: SearchKind) => k === kind && session.permissions.has(SEARCH_RIGHT[k])
+  if (!may(kind)) return { text, ids: new Set() }
+  const readers = await prepare(session, locale, p, LIST_MAX, may)
+  const hits = await readers[kind]().catch(() => [] as SearchHit[])
+  return { text, ids: new Set(hits.map((h) => h.id)) }
+}
+
+/** the ids for «.in('id', …)»: never an empty list */
+export const searchedIds = (found: ListSearch): string[] => (found.ids.size ? [...found.ids] : [NO_ID])

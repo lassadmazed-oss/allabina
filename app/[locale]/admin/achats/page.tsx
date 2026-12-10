@@ -2,13 +2,16 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { Empty, Notice, PageHead, Table, Tabs, withParam, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
+import SearchChip from '@/components/admin/SearchChip'
 import { OrderStatusPill, RequestStatusPill } from '@/components/gestion'
 import { PendingNeedsCard, PendingTransportsCard } from '@/components/SiteDay'
 import { btnGhost } from '@/components/ui'
+import { searchIds, searchedIds } from '@/lib/admin-search-queries'
 import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/budget'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { adminSearchText } from '@/lib/i18n/v4/admin-search'
 import { getPendingNeeds, getPendingTransports } from '@/lib/site-day-queries'
 import { sb } from '@/lib/supabase'
 
@@ -46,27 +49,33 @@ export default async function PurchasesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ status?: string; list?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ status?: string; list?: string; q?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
   const session = await requireStaff(locale, 'purchases.read')
   // طلبات سلعة من الحضائر تنتظر القرار (24/11/2026)، وطلبات النقلة (25/11/2026)
-  const [pendingNeeds, pendingTransports] = await Promise.all([getPendingNeeds(), getPendingTransports()])
+  // «بحث: …» (manager 10/12/2026): what the admin search box finds, for each of the two lists
+  const [pendingNeeds, pendingTransports, foundRequests, foundOrders] = await Promise.all([
+    getPendingNeeds(),
+    getPendingTransports(),
+    searchIds(session, locale, 'purchase', sp.q),
+    searchIds(session, locale, 'order', sp.q),
+  ])
+  const searched = foundRequests ?? foundOrders
   const base = `/${locale}/admin`
   const status = sp.status && (REQUEST_STATUSES as readonly string[]).includes(sp.status) ? sp.status : ''
 
   let requestQuery = sb().from('purchase_requests').select('id, ref, reason, status, needed_by, estimated_amount, created_at, projects(id, ref, name)')
   if (status) requestQuery = requestQuery.eq('status', status)
+  if (foundRequests) requestQuery = requestQuery.in('id', searchedIds(foundRequests))
+  let orderQuery = sb().from('purchase_order_overview').select('id, ref, status, supplier_name, project_id, project_name, total_ttc, invoiced_ttc, paid, created_at')
+  if (foundOrders) orderQuery = orderQuery.in('id', searchedIds(foundOrders))
 
   const [{ data: requestData }, { data: orderData }] = await Promise.all([
     requestQuery.order('created_at', { ascending: false }).limit(200),
-    sb()
-      .from('purchase_order_overview')
-      .select('id, ref, status, supplier_name, project_id, project_name, total_ttc, invoiced_ttc, paid, created_at')
-      .order('created_at', { ascending: false })
-      .limit(200),
+    orderQuery.order('created_at', { ascending: false }).limit(200),
   ])
   const requests = (requestData ?? []) as unknown as RequestRow[]
   const orders = (orderData ?? []) as OrderRow[]
@@ -75,11 +84,11 @@ export default async function PurchasesPage({
   // filter on the tabs' row; no lede. What waits a decision from the sites (needs, transports) is a tab of its own, open
   // first while it holds anything: the notifications and the decisions lead to #besoins / #transports on this page
   const pendingCount = pendingNeeds.length + pendingTransports.length
-  const list = sp.list === 'orders' ? 'orders' : sp.list === 'requests' || status ? 'requests' : pendingCount > 0 ? 'pending' : 'requests'
+  const list = sp.list === 'orders' ? 'orders' : sp.list === 'requests' || status || searched ? 'requests' : pendingCount > 0 ? 'pending' : 'requests'
   const here = `${base}/achats`
   const tabs = [
     ...(pendingCount > 0
-      ? [{ href: withParam(here, { ...sp, status: undefined }, 'list', null), label: t.chantier.needs.pendingAll, count: pendingCount, on: list === 'pending', id: 'purchases-tab-pending' }]
+      ? [{ href: withParam(here, { ...sp, status: undefined, q: undefined }, 'list', null), label: t.chantier.needs.pendingAll, count: pendingCount, on: list === 'pending', id: 'purchases-tab-pending' }]
       : []),
     { href: withParam(here, sp, 'list', pendingCount > 0 ? 'requests' : null), label: t.purchases.requests, count: requests.length, on: list === 'requests', id: 'purchases-tab-requests' },
     { href: withParam(here, sp, 'list', 'orders'), label: t.purchases.orders, count: orders.length, on: list === 'orders', id: 'purchases-tab-orders' },
@@ -172,10 +181,18 @@ export default async function PurchasesPage({
     <>
       <PageHead title={t.purchases.title}>
         <div className="ak-filterbar">
-          <Tabs items={tabs} label={t.purchases.title} />
+          {searched ? (
+            <div className="ak-qline">
+              <SearchChip text={searched.text} clear={withParam(here, sp, 'q', '')} w={adminSearchText(locale)} />
+              <Tabs items={tabs} label={t.purchases.title} />
+            </div>
+          ) : (
+            <Tabs items={tabs} label={t.purchases.title} />
+          )}
           {list === 'requests' && (
             <form id="purchases-filter" className="aa-filter" role="search">
               <input type="hidden" name="list" value="requests" />
+              {searched && <input type="hidden" name="q" value={searched.text} />}
               <select id="f-status" name="status" defaultValue={status} aria-label={t.common.status} className="ui-input aa-filter-sel">
                 <option value="">{t.common.all}</option>
                 {REQUEST_STATUSES.map((s) => (
