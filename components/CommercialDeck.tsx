@@ -29,28 +29,31 @@ const PDF_URL: Record<Locale, Record<DeckAudience, string>> = {
   },
 }
 
+/** the page shot in the deck's language: the Arabic set is /pitch/<name>.webp, the French one /pitch/fr/<name>.webp */
+const shotOf = (image: string, locale: Locale): string => (locale === 'fr' ? image.replace(/^\/pitch\//, '/pitch/fr/') : image)
+
 const SLIDE_META: Record<DeckAudience, readonly SlideMeta[]> = {
   supplier: [
     { image: '/pitch/home.webp', path: '', urlLabel: 'allabina.site' },
     { image: '/pitch/choix.webp', path: '/choix', urlLabel: 'allabina.site/choix' },
     { image: '/pitch/partenaires.webp', path: '/partenaires', urlLabel: 'allabina.site/partenaires' },
-    { image: '/pitch/packs.webp', path: '/fournisseur/inscription', urlLabel: 'allabina.site/fournisseur/inscription' },
-    { image: '/pitch/simulateur.webp', path: '/simulateur', urlLabel: 'allabina.site/simulateur' },
+    { image: '/pitch/inscription.webp', path: '/fournisseur/inscription', urlLabel: 'allabina.site/fournisseur/inscription' },
+    { image: '/pitch/simulateur.webp', path: '/simulateur?kind=construction', urlLabel: 'allabina.site/simulateur' },
     { image: '/pitch/packs.webp', path: '/packs', urlLabel: 'allabina.site/packs' },
   ],
   architect: [
     { image: '/pitch/commencer.webp', path: '/commencer', urlLabel: 'allabina.site/commencer' },
     { image: '/pitch/architectes.webp', path: '/architectes', urlLabel: 'allabina.site/architectes' },
     { image: '/pitch/modeles.webp', path: '/modeles', urlLabel: 'allabina.site/modeles' },
-    { image: '/pitch/partenaires.webp', path: '/fournisseur/inscription', urlLabel: 'allabina.site/fournisseur/inscription' },
-    { image: '/pitch/packs.webp', path: '/packs?metier=architecte', urlLabel: 'allabina.site/packs' },
+    { image: '/pitch/inscription-architecte.webp', path: '/fournisseur/inscription?metier=architecte', urlLabel: 'allabina.site/fournisseur/inscription' },
+    { image: '/pitch/packs-architecte.webp', path: '/packs?metier=architecte', urlLabel: 'allabina.site/packs' },
   ],
   client: [
     { image: '/pitch/commencer.webp', path: '/commencer', urlLabel: 'allabina.site/commencer' },
-    { image: '/pitch/simulateur.webp', path: '/simulateur', urlLabel: 'allabina.site/simulateur' },
+    { image: '/pitch/simulateur.webp', path: '/simulateur?kind=construction', urlLabel: 'allabina.site/simulateur' },
     { image: '/pitch/lbina.webp', path: '/brique-par-brique', urlLabel: 'allabina.site/brique-par-brique' },
     { image: '/pitch/choix.webp', path: '/choix', urlLabel: 'allabina.site/choix' },
-    { image: '/pitch/home.webp', path: '/commencer', urlLabel: 'allabina.site/commencer' },
+    { image: '/pitch/chantier.webp', path: '/citoyen/chantier', urlLabel: 'allabina.site/citoyen/chantier' },
   ],
 }
 
@@ -245,7 +248,7 @@ export default function CommercialDeck({
 
                 <div className="relative bg-canvas">
                   <img
-                    src={meta.image}
+                    src={shotOf(meta.image, locale)}
                     width={1200}
                     height={750}
                     alt={slide.title}
@@ -272,7 +275,7 @@ export default function CommercialDeck({
                       }`}
                     >
                       <img
-                        src={thumb.image}
+                        src={shotOf(thumb.image, locale)}
                         width={1200}
                         height={750}
                         alt=""

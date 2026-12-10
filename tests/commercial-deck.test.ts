@@ -12,11 +12,14 @@ describe('العرض التقديمي المرئي للكوميرسيال (شا�
   it('كلّ صور الشاشات المذكورة موجودة فعلاً في public/pitch/', () => {
     const paths = [...DECK_SRC.matchAll(/image:\s*'(\/pitch\/[^']+)'/g)].map((m) => m[1]!)
     expect(paths.length).toBeGreaterThanOrEqual(16)
-    for (const rel of new Set(paths)) {
+    // each shot in both languages: /pitch/<name>.webp (AR) and /pitch/fr/<name>.webp (FR), 1200×750 (manager 10/12)
+    for (const rel of new Set(paths.flatMap((p) => [p, p.replace(/^\/pitch\//, '/pitch/fr/')]))) {
       const full = join(process.cwd(), 'public', rel.replace(/^\//, ''))
       expect(existsSync(full), rel).toBe(true)
       expect(statSync(full).size, rel).toBeGreaterThan(5_000)
     }
+    expect(DECK_SRC).toContain("src={shotOf(meta.image, locale)}")
+    expect(DECK_SRC).toContain("src={shotOf(thumb.image, locale)}")
   })
 
   it('العروض الثلاثة (المزوّدين · المعماريين · الحريف) متطابقة بالعربية والفرنسية', () => {
