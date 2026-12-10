@@ -1,8 +1,10 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import CopyText from '@/components/CopyText'
 import { SheetMailResult } from '@/components/MailHistory'
 import { Btn, Card, Choice, Ic3d, btn, Facts, Field, FormActions, FormGrid, Grid, Input, MoreItem, Notice, PageHead, Pill, Select, Sheet, Steps, Submit, Textarea, type Tone } from '@/components/admin/kit'
 import { addProspectContactAction, inviteProspectAction, setProspectStageAction } from '@/lib/actions/prospects'
+import { restorePartnersAction } from '@/lib/actions/corbeille'
 import { rejectSupplierAction, setSupplierStatusAction, verifySupplierAction } from '@/lib/actions/suppliers'
 import type { Session } from '@/lib/auth'
 import AmountWords from '@/components/AmountWords'
@@ -235,6 +237,10 @@ export default async function PartnerFile({
       ))}
       {id && session.permissions.has('suppliers.email') ? <MoreItem href={`${base}/fournisseurs/${id}/email`} ai="mail" label={w.more.write} hint={w.more.writeHint} /> : null}
       {account ? <MoreItem href={pitchHref} ai="megaphone" label={t.admin3.commercial.openPitch} /> : null}
+      {/* سلّة الشركاء (09/12/2026): «احذف الشريك» يحلّ شاشة التأكيد بيه وحدو */}
+      {id && account && !account.deleted_at && has('suppliers.delete') ? (
+        <MoreItem href={`${base}/fournisseurs/supprimer?ids=${id}`} ai="toolbox" label={t.trash.partners.deletePartner} hint={t.trash.partners.deletePartnerHint} />
+      ) : null}
       {/* the account's controls: confirm its details, suspend it, or refuse it with a reason */}
       {canApprove && id ? (
         <MoreItem label={w.account}>
@@ -320,7 +326,7 @@ export default async function PartnerFile({
         title={name}
         sub={[...[account?.ref, prospect?.ref].filter(Boolean).map((r) => ltr(r as string)), tradeName, govName(gov)].filter(Boolean).join(' · ')}
         back={{ href: boardHref(locale), label: w.back }}
-        action={main}
+        action={account?.deleted_at ? undefined : main}
         more={more}
         moreLabel={v.more}
         closeLabel={v.close}
@@ -340,6 +346,24 @@ export default async function PartnerFile({
 
       <SheetMailResult mail={sp.mail} t={t} />
       <Notice ok={sp.ok} err={sp.err} t={t} />
+      {/* في السلّة (09/12/2026): «رجّع»، و«امسح نهائيًا…» من «المحذوفات» */}
+      {id && typeof account?.deleted_at === 'string' ? (
+        <div id="partner-in-trash" className="ak-notice ak-notice--bad">
+          {t.trash.partners.inTrash} <span className="num">{formatDate(account.deleted_at)}</span>
+          {has('suppliers.delete') ? (
+            <form action={restorePartnersAction} className="mt-2 flex flex-wrap gap-2">
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="ids" value={id} />
+              <button id="partner-restore" type="submit" className={btn('line', 'sm')}>
+                <span>{t.trash.restore}</span>
+              </button>
+              <Link href={`${base}/corbeille/partenaires?ids=${id}`} className={btn('danger', 'sm')}>
+                <span>{t.trash.purge}</span>
+              </Link>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
 
       <Steps steps={steps} label={f.label} words={v.kit} />
 

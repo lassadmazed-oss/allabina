@@ -234,6 +234,8 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
             {canManage ? <MoreItem href={`${base}/prospection/import`} ai="upload" label={w.more.import} hint={w.more.importHint} /> : null}
             {canFile ? <MoreItem href={withParam(path, params, 'open', 'new-partner')} ai="key" label={w.more.direct} hint={w.more.directHint} /> : null}
             {has('projects.read') ? <MoreItem href={`${base}/prestataires`} ai="magnifier" label={w.more.labs} hint={w.more.labsHint} /> : null}
+            {/* سلّة الشركاء (09/12/2026): تختار برشا شركاء وتحطّهم في السلّة */}
+            {has('suppliers.delete') ? <MoreItem href={`${base}/fournisseurs/supprimer`} ai="toolbox" label={t.trash.partners.pickTitle} hint={t.trash.partners.deletePartnerHint} /> : null}
           </>
         }
         moreLabel={v.more}

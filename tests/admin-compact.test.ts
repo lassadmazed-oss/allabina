@@ -328,7 +328,8 @@ describe('admin compact, batch 9 (09/12/2026): the project form, the bin, the ca
     const bin = read('app/[locale]/admin/corbeille/page.tsx')
     expect(bin).toContain('<PageHead title={x.title} />')
     expect(bin).toContain('<details id={id} className="ak-fold open:col-span-full" open={n > 0}>')
-    expect(bin.match(/<Fit min=\{200\}/g)).toHaveLength(3)
+    // + الشركاء في السلّة (09/12/2026)
+    expect(bin.match(/<Fit min=\{200\}/g)).toHaveLength(4)
   })
   it('the cash given: the form on one row on a computer, the holders in their own box', () => {
     const give = read('app/[locale]/admin/projets/[id]/ahda/page.tsx')
