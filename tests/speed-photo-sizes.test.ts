@@ -83,12 +83,15 @@ describe('U1: وين تتحسب، والهجرة', () => {
     expect(sql).toContain("create index if not exists site_media_unsized_idx on site_media (created_at) where kind = 'photo' and blur is null;")
   })
 
-  it('الصور القديمة: 25 في المرّة، الأجدد قبل، وملفّ ما يتقراش ما يتعاودش', () => {
+  it('الصور القديمة: حتّى 100 في المرّة وفي ~40 ثانية، الأجدد قبل، وملفّ ما يتقراش ما يتعاودش', () => {
     const fill = read('lib/photo-backfill.ts')
-    expect(fill).toContain('export const BACKFILL_BATCH = 25')
+    // مرّة في النهار (المدير 10/12: 96 صورة في الموقع، ما نخلّصوش 144 طلب في النهار بلاش): حتّى 100، في ~40 ثانية
+    expect(fill).toContain('export const BACKFILL_BATCH = 100')
+    expect(fill).toContain('export const BACKFILL_BUDGET_MS = 40_000')
+    expect(fill).toContain('if (Date.now() - started > BACKFILL_BUDGET_MS) return { sized, unreadable, more: true }')
     expect(fill).toContain(".is('blur', null)")
     expect(fill).toContain(".order('created_at', { ascending: false })")
     expect(fill).toContain("update(meta ?? { width: null, height: null, blur: '' })")
-    expect(JSON.parse(read('vercel.json')).crons).toContainEqual({ path: '/api/cron/photo-sizes', schedule: '*/10 * * * *' })
+    expect(JSON.parse(read('vercel.json')).crons).toContainEqual({ path: '/api/cron/photo-sizes', schedule: '30 3 * * *' })
   })
 })
