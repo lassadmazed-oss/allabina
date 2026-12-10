@@ -193,7 +193,7 @@ export default async function StaffPositionsPage({
                         </div>
                       </>
                     ) : (
-                      <PositionCard position={p} reportsTo={p.reports_to ? title(posById.get(p.reports_to)) : null} d={d} />
+                      <PositionCard locale={locale} position={p} reportsTo={p.reports_to ? title(posById.get(p.reports_to)) : null} d={d} />
                     )}
                   </div>
                 </details>

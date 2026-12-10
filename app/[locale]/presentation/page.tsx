@@ -88,7 +88,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
       icon: 'palette',
       title: L('تختار', 'Vous choisissez'),
       body: L('المواد والتشطيب بالصورة والسوم من عند الشركاء، والمعماري اللي يعجبك.', 'Matériaux et finitions en photo et au prix des partenaires, et l’architecte qui vous plaît.'),
-      go: { href: to('/choix'), label: L('حلّ الكتالوغ', 'Ouvrir le catalogue') },
+      go: { href: to('/choix'), label: L('حلّ الكاتالوج', 'Ouvrir le catalogue') },
     },
     {
       img: '/ds/images/px/chantier-hero-480.webp',
@@ -549,7 +549,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                     </span>
                     <figcaption>
                       <Ic3d name="shop" size={64} />
-                      {L('منتجات شركاءنا في الكتالوغ', 'Les produits de nos partenaires au catalogue')}
+                      {L('منتجات شركاءنا في الكاتالوج', 'Les produits de nos partenaires au catalogue')}
                     </figcaption>
                   </figure>
                   <div className="ap-for-side">

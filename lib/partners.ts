@@ -189,7 +189,7 @@ export type Pack = {
   sells_annual: boolean
   /** جمهور الباك: مزوّدين (وشركات وبنوك)، معماريين (ومعماريين داخليين)، أو الكلّ */
   audience?: PackAudienceGroup
-  /** سعة المزوّد: عدد الكاتالوغات، صور كلّ منتوج، والمشاريع المرجعية */
+  /** سعة المزوّد: عدد الكاتالوجات، صور كلّ منتوج، والمشاريع المرجعية */
   max_catalogs?: number
   max_article_photos?: number
   max_ref_projects?: number

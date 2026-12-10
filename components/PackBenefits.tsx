@@ -5,7 +5,7 @@ import { isUnlimited, type Pack, type PackAudience } from '@/lib/partners'
 
 /**
  * ما يعطيه الباك — بلغة من يقرؤه («باش ما نضيّعو حدّ»، صاحب المشروع، 19/11/2026)،
- * ومطوّر بالسعات الجديدة (كاتالوغات، صور/منتوج، مشاريع مرجعية؛ ومجموعات ومشاريع ملفّ أعمال المعماري)
+ * ومطوّر بالسعات الجديدة (كاتالوجات، صور/منتوج، مشاريع مرجعية؛ ومجموعات ومشاريع ملفّ أعمال المعماري)
  * والخدمة الواضحة داخل ملفّ المشروع.
  */
 export default function PackBenefits({ pack, audience, t, dense = false, locale, welcomed = true, year = false }: { pack: Pack; audience: PackAudience; t: Dict; dense?: boolean; locale?: Locale; /** false: the partner already had a subscription, the welcome months are not his */ welcomed?: boolean; /** the yearly plan: the year paid and the months on top, a branch more for the year (10/12/2026) */ year?: boolean }) {

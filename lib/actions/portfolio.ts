@@ -22,7 +22,7 @@ import { fileOf, removeStored, storeUpload } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 
 /**
- * عمليات ملفّ أعمال المعماري (مجموعات ومشاريع بدور المعماري) وكاتالوغات ومشاريع المزوّد المرجعية.
+ * عمليات ملفّ أعمال المعماري (مجموعات ومشاريع بدور المعماري) وكاتالوجات ومشاريع المزوّد المرجعية.
  * معرّف الشركة من الجلسة دائماً، وكلّ سقف يُفحص من الباك الجاري قبل الإدخال.
  */
 
@@ -89,7 +89,7 @@ export async function deleteCollectionAction(form: FormData): Promise<void> {
   redirect(withFlash(page, 'ok', 'deleted'))
 }
 
-// ─────────────────────────────────────────── كاتالوغات المزوّد
+// ─────────────────────────────────────────── كاتالوجات المزوّد
 
 export async function createCatalogAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))

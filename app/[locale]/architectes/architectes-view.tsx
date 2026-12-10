@@ -6,6 +6,7 @@ import type { Session } from '@/lib/auth'
 import { companyWhatsappHref } from '@/lib/company'
 import { sizedFile } from '@/lib/file-image'
 import { partnerIn } from '@/lib/french-text'
+import { yearsWord } from '@/lib/format'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { isExampleName } from '@/lib/opening'
 import { taglineOf } from '@/lib/partner-profile'
@@ -294,7 +295,7 @@ export default async function ArchitectsView({ locale, sp, session }: { locale: 
                             )}
                             {x.experience_years !== null && (
                               <span>
-                                <b>{x.experience_years}</b> {L('سنة خبرة', 'ans d’expérience')}
+                                <b>{x.experience_years}</b> {yearsWord(locale, x.experience_years)} {L('خبرة', 'd’expérience')}
                               </span>
                             )}
                           </p>

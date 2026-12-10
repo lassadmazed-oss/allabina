@@ -206,7 +206,8 @@ export const v4espacesAr = {
     /** a bank shows its place, not «its work» (10/12/2026) */
     photosBank: 'تصاور مؤسّستي',
     addPhotos: 'زيد تصاور',
-    atOnce: 'تنجم تختار حتى {n} تصاور في مرّة.',
+    // {n} is PHOTOS_AT_ONCE (12): «12 تصويرة», never «12 تصاور» (10/12/2026)
+    atOnce: 'تنجم تختار حتى {n} تصويرة في مرّة.',
     captionAll: 'وصف (يتحطّ للتصاور الكلّ)',
     noPhotos: 'مازال ما ثمّاش تصاور. التصاور الحقيقية هي اللي تجيب الحرفاء.',
     items: '{n} من منتوجاتك منشورة في صفحتك',

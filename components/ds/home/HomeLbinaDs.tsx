@@ -163,7 +163,7 @@ export default function HomeLbinaDs({ locale, params }: { locale: Locale; params
                 <b dir="ltr">
                   <span data-hw-done>{done}</span> / {LBINA_STAGES}
                 </b>{' '}
-                {L('مراحل مكتملة', 'étapes terminées')}
+                {L('مرحلة مكتملة', 'étapes terminées')}
               </p>
             </div>
             <ol className="hw-bricks" aria-hidden="true">
@@ -366,7 +366,7 @@ export function HomeLbinaPromo({ locale, params }: { locale: Locale; params: Lbi
                 <b className="lb-num" dir="ltr">
                   <span data-count={plan.unlocked}>{plan.unlocked}</span> / {LBINA_STAGES}
                 </b>
-                <span>{L('مراحل مكتملة', 'étapes terminées')}</span>
+                <span>{L('مرحلة مكتملة', 'étapes terminées')}</span>
               </span>
             </div>
           </div>

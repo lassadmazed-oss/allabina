@@ -139,7 +139,7 @@ export default async function StaffFilePage({
           </div>
         </Card>
         <Card title={`${d.card}${position ? ` · ${title(position)}` : ''}`}>
-          <PositionCard position={position} reportsTo={position?.reports_to ? title(posById.get(position.reports_to)) : null} d={d} />
+          <PositionCard locale={locale} position={position} reportsTo={position?.reports_to ? title(posById.get(position.reports_to)) : null} d={d} />
         </Card>
       </Grid>
 

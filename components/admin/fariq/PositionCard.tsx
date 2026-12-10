@@ -1,5 +1,6 @@
 import { linesOf } from '@/lib/fariq'
-import { ltr } from '@/lib/format'
+import { ltr, yearsWord } from '@/lib/format'
+import type { Locale } from '@/lib/i18n'
 import type { FariqDict } from '@/lib/i18n/fariq'
 
 type CardPosition = { duties: string | null; skills: string | null; experience_years: number | null; criteria: string | null }
@@ -8,7 +9,7 @@ type CardPosition = { duties: string | null; skills: string | null; experience_y
  * بطاقة المنصب كيما يقراها الموظّف والإدارة: المهام، المهارات، الخبرة المطلوبة، معايير التقييم، ولمن يرجع بالنظر
  * (كرّاس «فريق اللّبنة»: «بطاقة المنصب تضبط القسم والمسؤول والمهام والمهارات والخبرة المطلوبة ومعايير التقييم»).
  */
-export default function PositionCard({ position, reportsTo, d }: { position: CardPosition | undefined; reportsTo: string | null; d: FariqDict }) {
+export default function PositionCard({ locale, position, reportsTo, d }: { locale: Locale; position: CardPosition | undefined; reportsTo: string | null; d: FariqDict }) {
   if (!position) return <p className="text-sm text-muted">—</p>
   const blocks = [
     { key: 'duties', label: d.duties, lines: linesOf(position.duties) },
@@ -33,7 +34,7 @@ export default function PositionCard({ position, reportsTo, d }: { position: Car
             <div>
               <dt>{d.experience}</dt>
               <dd>
-                <span className="num">{ltr(String(years))}</span> {d.years}
+                <span className="num">{ltr(String(years))}</span> {yearsWord(locale, years)}
               </dd>
             </div>
           ) : null}

@@ -86,3 +86,19 @@ describe('the public pages of a bank and an architect', () => {
     expect(page).toContain("L('مكتب تجريبي حضّرتو اللّبنة، باش تشوف كيفاش تبان صفحة المعماري.'")
   })
 })
+
+describe('more counts found by the page scan (10/12/2026)', () => {
+  it('«3 شركاء», «x / 20 مرحلة مكتملة», «7 سنوات خبرة», «12 تصويرة»', () => {
+    expect(read('components/ds/home/HomeShuraka.tsx')).toContain("total <= 10 ? 'شركاء في اللَّبنة' : 'شريك في اللَّبنة'")
+    const lbina = read('components/ds/home/HomeLbinaDs.tsx')
+    expect(lbina).toContain("L('مرحلة مكتملة', 'étapes terminées')")
+    expect(lbina).not.toContain("L('مراحل مكتملة'")
+    expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain("{yearsWord(locale, x.experience_years)} {L('خبرة', 'd’expérience')}")
+    expect(read('components/admin/fariq/PositionCard.tsx')).toContain('{yearsWord(locale, years)}')
+    expect(getDict('ar').v4espaces.page.atOnce).toBe('تنجم تختار حتى {n} تصويرة في مرّة.')
+  })
+
+  it('one spelling: «كاتالوج», never «كاتالوغ»', () => {
+    for (const p of ['lib/i18n/ar.ts', 'lib/i18n/esp-partenaire.ts', 'app/[locale]/presentation/page.tsx']) expect(read(p)).not.toMatch(/كاتالوغ|كتالوغ/)
+  })
+})

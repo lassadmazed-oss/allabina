@@ -100,7 +100,8 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
                     {total}
                   </span>
                 </b>
-                <span>{locale === 'fr' ? 'partenaires sur AL LABINA' : 'شريك في اللَّبنة'}</span>
+                {/* «3 شركاء», «12 شريك» (10/12/2026: it read «3 شريك») */}
+                <span>{locale === 'fr' ? 'partenaires sur AL LABINA' : total <= 10 ? 'شركاء في اللَّبنة' : 'شريك في اللَّبنة'}</span>
               </p>
             )}
           </div>
