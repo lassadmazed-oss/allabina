@@ -43,6 +43,9 @@ export function senderOf(config: { from: EmailAddress }, message: Pick<EmailMess
 /** نفس نطاق عنوان الصندوق؟ للشاشة: تنبّه قبل ما يُحفظ عنوان ما يخرجش */
 export const sameDomain = (a: string, b: string): boolean => isEmail(a) && isEmail(b) && domainOf(a) === domainOf(b)
 
+/** رأس List-Unsubscribe (RFC 2369): يرفع الثقة عند Gmail/Outlook ويقلّل الـspam. mailto للصندوق المُرسِل، بلا مسار جديد. */
+export const listUnsubscribe = (sender: EmailAddress): string => `<mailto:${sender.email}?subject=unsubscribe>`
+
 /** الاسم الذي يراه الشريك بجانب العنوان حين لا يُكتب اسم في EMAIL_FROM: «الميل يجيه من اللَّبنة» */
 export const DEFAULT_SENDER_NAME = 'اللَّبنة — AL LABINA'
 
@@ -106,6 +109,7 @@ export function smtpMail(config: SmtpEmailConfig, message: EmailMessage) {
     subject: message.subject,
     text: message.text,
     html: message.html,
+    headers: { 'List-Unsubscribe': listUnsubscribe(from) },
     ...(replyTo ? { replyTo } : {}),
   }
 }
@@ -130,6 +134,7 @@ export function buildRequest(config: ApiEmailConfig, message: EmailMessage): Ema
           subject: message.subject,
           html: message.html,
           text: message.text,
+          headers: { 'List-Unsubscribe': listUnsubscribe(sender) },
           ...(replyTo ? { reply_to: replyTo } : {}),
         }),
       },
@@ -146,6 +151,7 @@ export function buildRequest(config: ApiEmailConfig, message: EmailMessage): Ema
         subject: message.subject,
         htmlContent: message.html,
         textContent: message.text,
+        headers: { 'List-Unsubscribe': listUnsubscribe(sender) },
         ...(replyTo ? { replyTo: { email: replyTo } } : {}),
       }),
     },

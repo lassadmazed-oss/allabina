@@ -145,6 +145,7 @@ describe('النقل: المزوّد من البيئة، والمفتاح في �
       subject: 'موضوع',
       htmlContent: '<p>نصّ</p>',
       textContent: 'نصّ',
+      headers: { 'List-Unsubscribe': '<mailto:contact@allabina.site?subject=unsubscribe>' },
       replyTo: { email: 'equipe@allabina.site' },
     })
     expect(providerMessageId('brevo', { messageId: '<abc@smtp>' })).toBe('<abc@smtp>')
@@ -154,7 +155,7 @@ describe('النقل: المزوّد من البيئة، والمفتاح في �
     const { url, init } = buildRequest(config('resend'), { ...message, replyTo: null })
     expect(url).toBe('https://api.resend.com/emails')
     expect(init.headers.Authorization).toBe('Bearer test-key-not-real')
-    expect(JSON.parse(init.body)).toEqual({ from: 'AL LABINA <contact@allabina.site>', to: ['a@b.tn'], subject: 'موضوع', html: '<p>نصّ</p>', text: 'نصّ' })
+    expect(JSON.parse(init.body)).toEqual({ from: 'AL LABINA <contact@allabina.site>', to: ['a@b.tn'], subject: 'موضوع', html: '<p>نصّ</p>', text: 'نصّ', headers: { 'List-Unsubscribe': '<mailto:contact@allabina.site?subject=unsubscribe>' } })
     expect(providerMessageId('resend', { id: 're_123' })).toBe('re_123')
     expect(providerMessageId('resend', null)).toBeNull()
   })
@@ -208,7 +209,7 @@ describe('البعث من صندوق البريد (SMTP)', () => {
   })
 
   it('الرسالة: من الصندوق باسمه، إلى صاحبها باسمه، بنصّيها — وكلمة السرّ ليست فيها', () => {
-    expect(smtpMail(smtp, message)).toEqual({ from: { name: 'اللَّبنة', address: 'contact@allabina.site' }, to: { name: 'شركة', address: 'a@b.tn' }, subject: 'موضوع', text: 'نصّ', html: '<p>نصّ</p>' })
+    expect(smtpMail(smtp, message)).toEqual({ from: { name: 'اللَّبنة', address: 'contact@allabina.site' }, to: { name: 'شركة', address: 'a@b.tn' }, subject: 'موضوع', text: 'نصّ', html: '<p>نصّ</p>', headers: { 'List-Unsubscribe': '<mailto:contact@allabina.site?subject=unsubscribe>' } })
     expect(smtpMail(smtp, { ...message, to: { email: 'a@b.tn' }, replyTo: 'equipe@allabina.site' })).toMatchObject({ to: 'a@b.tn', replyTo: 'equipe@allabina.site' })
     expect(JSON.stringify(smtpMail(smtp, message))).not.toContain('mot-de-passe-de-test')
   })
