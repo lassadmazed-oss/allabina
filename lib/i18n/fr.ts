@@ -6793,7 +6793,7 @@ export const fr: Dict = {
                 value: 'Une vraie vitrine digitale à partager par lien sur WhatsApp à vos clients.',
                 points: [
                   'Filtrage rapide par métier et par gouvernorat.',
-                  'Les packs supérieurs apparaissent en tête de l’annuaire avec le badge « Mis en avant ».',
+                  'Le pack Premium apparaît en tête de l’annuaire avec le badge « À la une ».',
                   'Une page dédiée regroupant vos réalisations, articles, horaires et localisation.',
                 ],
                 steps: [],
@@ -6810,8 +6810,8 @@ export const fr: Dict = {
                 ],
                 steps: [
                   'Créez votre fiche société : nom, métier, gouvernorat, logo et téléphone.',
-                  'Ajoutez vos articles en une ligne : photo + nom + prix + unité.',
-                  'Choisissez votre pack et publiez : visible aussitôt dans l’annuaire et le catalogue.',
+                  'Ajoutez vos articles dans votre espace : photo + nom + prix + unité.',
+                  'Choisissez votre pack : l’équipe AL LABINA vérifie, ouvre votre page et vous appelle.',
                 ],
               },
               {
@@ -6832,7 +6832,7 @@ export const fr: Dict = {
                 subtitle: 'Du pack Essentiel au Premium avec articles illimités et bannière d’accueil, au mois ou à l’année avec remise.',
                 value: 'Un investissement maîtrisé pour relier votre showroom aux chantiers partout en Tunisie.',
                 points: [
-                  'Tarifs transparents avec remise sur l’abonnement annuel.',
+                  'Tarifs transparents : jusqu’à 4 mois offerts au 1er abonnement, remise sur l’annuel.',
                   'Option d’espaces publicitaires et bannières sur les pages clés.',
                   'Envoi immédiat du pack et du lien d’inscription par WhatsApp.',
                 ],
@@ -6904,7 +6904,7 @@ export const fr: Dict = {
                 value: 'Une présence continue auprès des particuliers et professionnels qui construisent.',
                 points: [
                   'Formules dédiées architecte et architecte d’intérieur.',
-                  'Remise avantageuse sur l’engagement annuel.',
+                  'Profil gratuit pour démarrer, Studio Al Labina en option.',
                   'Envoi direct de l’offre et du lien d’inscription sur WhatsApp.',
                 ],
                 steps: [],

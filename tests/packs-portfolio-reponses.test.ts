@@ -121,7 +121,8 @@ describe('المرحلة 1 — الباكات، ملفّ الأعمال، كات
     expect(read('app/[locale]/admin/achats/[id]/page.tsx')).toContain('importQuoteToDevisAction')
     expect(read('public/presentations/fournisseurs.html')).toContain('2 catalogues · 25 produits')
     expect(read('public/presentations/fournisseurs.html')).toContain('5 catalogues · 120 produits')
-    expect(read('public/presentations/fournisseurs.html')).toContain('12 catalogues · produits illimités')
+    // owner's pack rules (10/12): Premium = catalogues, products and photos unlimited
+    expect(read('public/presentations/fournisseurs.html')).toContain('Catalogues et produits illimités')
     expect(read('public/presentations/architectes.html')).toContain('Profil gratuit')
     expect(read('public/presentations/architectes.html')).toContain('Studio Al Labina')
   })
