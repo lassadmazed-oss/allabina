@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { createPortal } from 'react-dom'
 import Icon from '@/components/Icon'
 import '@/styles/v4/photo-viewer.css'
 
@@ -188,7 +189,9 @@ export default function PhotoViewer() {
   if (!mine) return null
   const p = open ? photos[index] : null
 
-  return (
+  // straight into <body> (10/12/2026): mounted inside a closed <details> fold (the material page), the popup opened
+  // but was never drawn; no ancestor's fold, overflow or transform can touch it there
+  return createPortal(
     <dialog
       ref={dialog}
       className="pvw"
@@ -265,6 +268,7 @@ export default function PhotoViewer() {
           )}
         </>
       )}
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }

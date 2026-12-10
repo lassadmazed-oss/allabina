@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import DocumentLink from '@/components/DocumentLink'
+import PhotoViewer from '@/components/PhotoViewer'
 import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { deleteSpecAction, saveSpecAction } from '@/lib/actions/catalog'
@@ -15,6 +16,7 @@ import { formatDate, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { POSITIVE_RULE } from '@/lib/input-rules'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { fileImage } from '@/lib/file-image'
+import { photoLink } from '@/lib/photo-view'
 import type { Unit } from '@/lib/queries'
 
 /**
@@ -45,10 +47,11 @@ export function MaterialPhotos({ locale, t, materialId, canManage, photos }: Com
       {photos.length === 0 ? (
         <Empty>{t.materials.noPhotos}</Empty>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-pv-group>
           {photos.map((p) => (
             <li key={p.id} className={`overflow-hidden rounded-lg border ${p.is_primary ? 'border-gold-light' : 'border-line'}`}>
-              <a href={`/api/files/photo/${p.id}`} target="_blank" rel="noopener" className="block bg-surface-2">
+              {/* manager 10/12/2026: the shared viewer over the page, not the file in a new tab */}
+              <a {...photoLink(p.id, { kind: 'photo', meta: p.is_primary ? t.materials.primaryPhoto : null })} target="_blank" rel="noopener" className="block bg-surface-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img {...fileImage(`/api/files/photo/${p.id}`, 'small')} alt={t.materials.photoAlt} loading="lazy" className="aspect-square w-full object-cover" />
               </a>
@@ -87,6 +90,7 @@ export function MaterialPhotos({ locale, t, materialId, canManage, photos }: Com
           </button>
         </form>
       )}
+      {photos.length > 0 && <PhotoViewer />}
     </Card>
   )
 }

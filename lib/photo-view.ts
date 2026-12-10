@@ -13,12 +13,16 @@ export type PhotoLinkInfo = {
   caption?: string | null
   /** who, when, and the report it belongs to — one line under the caption */
   meta?: string | null
+  /** which stored files: the worksite's (default), a material's, a house model's (manager 10/12/2026) */
+  kind?: PhotoFileKind
 }
+
+export type PhotoFileKind = 'site' | 'photo' | 'model'
 
 export const PHOTO_VIEW_WIDTHS = [640, 960, 1280] as const
 
-export function photoLink(id: string, info: PhotoLinkInfo = {}) {
-  const url = `/api/files/site/${id}`
+export function photoLink(id: string | number, info: PhotoLinkInfo = {}) {
+  const url = `/api/files/${info.kind ?? 'site'}/${id}`
   return {
     href: url,
     'data-pv': sizedFile(url, 1280),

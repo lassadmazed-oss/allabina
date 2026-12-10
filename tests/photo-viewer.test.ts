@@ -16,11 +16,17 @@ describe('the shared photo viewer (owner 10/12/2026: «a clean popup, and I can 
     expect(l['data-pv-caption']).toBe('الحيط')
     expect(photoLink('abc')['data-pv-caption']).toBeUndefined()
     expect(photoMeta('علي', null, '', false, 'RAP-00007')).toBe('علي · RAP-00007')
+    // other stored photos (manager 10/12): a material's, a house model's
+    expect(photoLink(7, { kind: 'photo' })['data-pv-thumb']).toBe('/api/files/photo/7?w=160')
+    expect(photoLink('m1', { kind: 'model' }).href).toBe('/api/files/model/m1')
   })
 
   it('over the page: a modal, the page locked behind it, one viewer however many are mounted', () => {
     expect(VIEWER).toContain("'use client'")
     expect(VIEWER).toContain('d.showModal()')
+    // in <body>: mounted inside a closed fold it opened without being drawn (the material page, 10/12)
+    expect(VIEWER).toContain('return createPortal(')
+    expect(VIEWER).toContain('    </dialog>,\n    document.body,\n  )')
     expect(VIEWER).toContain("html.style.overflow = 'hidden'")
     expect(VIEWER).toContain('if (owner) return')
     expect(VIEWER).toContain("const scope = a.closest('[data-pv-group]') ?? a.closest('main') ?? document.body")
@@ -84,5 +90,9 @@ describe('the shared photo viewer (owner 10/12/2026: «a clean popup, and I can 
       expect(src, file).toContain('<PhotoViewer />')
     }
     expect(read('app/[locale]/admin/chantiers/[id]/histoire/page.tsx')).toContain('<a key={m.id} {...photoLink(m.id,')
+    // (a) the material photos (admin/materiaux/[id])
+    const materials = read('components/MaterialSections.tsx')
+    expect(materials).toContain("<a {...photoLink(p.id, { kind: 'photo', meta: p.is_primary ? t.materials.primaryPhoto : null })}")
+    expect(materials).toContain('{photos.length > 0 && <PhotoViewer />}')
   })
 })
