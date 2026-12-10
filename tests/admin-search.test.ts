@@ -153,6 +153,9 @@ describe('admin search · groups, rights, «شوف الكلّ», recent', () => 
       fournisseurs: 'components/admin/areas/partners/PartnersBoard.tsx',
       demandes: 'app/[locale]/admin/demandes/page.tsx',
       achats: 'app/[locale]/admin/achats/page.tsx',
+      depenses: 'app/[locale]/admin/depenses/page.tsx',
+      missions: 'app/[locale]/admin/missions/page.tsx',
+      utilisateurs: 'app/[locale]/admin/utilisateurs/page.tsx',
     }
     for (const kind of SEARCH_KINDS) {
       const href = seeAllHref(kind, '/ar/admin', 'x')
@@ -290,5 +293,23 @@ describe('admin search · the lists read ?q= with the box’s own matching (mana
     expect(page).toContain("sp.list === 'requests' || status || searched ? 'requests'")
     expect(page).toContain('{searched && <input type="hidden" name="q" value={searched.text} />}')
     expect(page).toContain("withParam(here, { ...sp, status: undefined, q: undefined }, 'list', null)")
+  })
+  it('expenses, missions, the team: the same ids; the chip beside their own filters; the rest of the page as it is', () => {
+    const exp = readFileSync('app/[locale]/admin/depenses/page.tsx', 'utf8')
+    expect(exp).toContain("const found = await searchIds(session, locale, 'expense', sp.q)")
+    expect(exp).toContain("if (found) query = query.in('id', searchedIds(found))")
+    expect(exp).toContain('{found && <input type="hidden" name="q" value={found.text} />}')
+    expect(exp).toContain('{found && <SearchChip text={found.text} clear={projectHref} w={adminSearchText(locale)} />}')
+    const mis = readFileSync('app/[locale]/admin/missions/page.tsx', 'utf8')
+    expect(mis).toContain("searchIds(session, locale, 'mission', sp.q)])")
+    expect(mis).toContain('const missions = found ? listed.filter((x) => found.ids.has(x.id)) : listed')
+    // the status chips keep the search; the chip's × drops it only
+    expect(mis).toContain('projet: project, q: found?.text, ...over')
+    expect(mis).toContain('clear={q({ q: undefined })}')
+    const team = readFileSync('app/[locale]/admin/utilisateurs/page.tsx', 'utf8')
+    expect(team).toContain("const searched = await searchIds(session, locale, 'staff', sp.q)")
+    expect(team).toContain('const users = searched ? team.filter((u) => searched.ids.has(u.id)) : team')
+    // a filter form beside the chip stays on one line
+    expect(readFileSync('styles/v4/admin-search.css', 'utf8')).toMatch(/\.ak-qline > \.aa-filter \{\s*flex-wrap: nowrap;/)
   })
 })

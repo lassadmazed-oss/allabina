@@ -3,9 +3,12 @@ import { Empty, Field, Pill, btnPrimary } from '@/components/ui'
 import { Btn, Chips, Notice, PageHead, Sheet } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { createMissionAction } from '@/lib/actions/missions'
+import SearchChip from '@/components/admin/SearchChip'
+import { searchIds } from '@/lib/admin-search-queries'
 import { requireStaff } from '@/lib/auth'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { adminSearchText } from '@/lib/i18n/v4/admin-search'
 import { getArchitects, getMissionPartners, getMissionProjects, getMissions, getProjectsForMissions } from '@/lib/mission-queries'
 import { MISSION_KINDS, MISSION_STATUSES, MISSION_TONE, isMissionStatus } from '@/lib/missions'
 import { isTrade } from '@/lib/partners'
@@ -24,7 +27,7 @@ export default async function MissionsPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; statut?: string; architecte?: string; projet?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; statut?: string; architecte?: string; projet?: string; q?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -37,7 +40,9 @@ export default async function MissionsPage({
   const architect = uuid(sp.architecte)
   const project = uuid(sp.projet)
 
-  const missions = await getMissions({ supplierId: architect, projectId: project })
+  // «بحث: …» (manager 10/12/2026): what the admin search box finds for missions — code, title — among this list
+  const [listed, found] = await Promise.all([getMissions({ supplierId: architect, projectId: project }), searchIds(session, locale, 'mission', sp.q)])
+  const missions = found ? listed.filter((x) => found.ids.has(x.id)) : listed
   const [projects, partners, architects, openProjects] = await Promise.all([
     getMissionProjects(missions.map((x) => x.project_id)),
     getMissionPartners(missions.map((x) => x.supplier_id)),
@@ -50,7 +55,7 @@ export default async function MissionsPage({
   const path = `/${locale}/admin/missions`
   const q = (over: Record<string, string | undefined>) => {
     const s = new URLSearchParams()
-    for (const [k, v] of Object.entries({ statut: status, architecte: architect, projet: project, ...over })) if (v) s.set(k, v)
+    for (const [k, v] of Object.entries({ statut: status, architecte: architect, projet: project, q: found?.text, ...over })) if (v) s.set(k, v)
     const str = s.toString()
     return str ? `${path}?${str}` : path
   }
@@ -70,7 +75,8 @@ export default async function MissionsPage({
           ) : undefined
         }
       >
-        <div id="mission-statuses">
+        <div id="mission-statuses" className={found ? 'ak-qline' : undefined}>
+          {found && <SearchChip text={found.text} clear={q({ q: undefined })} w={adminSearchText(locale)} />}
           <Chips
             label={m.title}
             items={[

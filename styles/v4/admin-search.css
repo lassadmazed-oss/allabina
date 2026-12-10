@@ -353,6 +353,13 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+/* a filter form beside the chip (the expenses' project): one line, its select gives way */
+.ak-qline > .aa-filter {
+  flex-wrap: nowrap;
+}
+.ak-qline > .aa-filter .aa-filter-sel {
+  min-width: 0;
+}
 /* in a filter row (tabs and a form), the line takes the tabs' place */
 .ak-filterbar > .ak-qline {
   flex: 999 1 18rem;

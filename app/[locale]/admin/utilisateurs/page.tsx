@@ -10,12 +10,15 @@ import BringIntoView from '@/components/admin/kit/BringIntoView'
 import KeepFold from '@/components/admin/kit/KeepFold'
 import KeepAnswers from '@/components/KeepAnswers'
 import { createStaffAction, resetRolePermissionsAction, setRolePermissionsAction } from '@/lib/actions/users'
+import SearchChip from '@/components/admin/SearchChip'
+import { searchIds } from '@/lib/admin-search-queries'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone, normalizePhone } from '@/lib/citizens'
 import { cellOf, matrixOrder, type CellState } from '@/lib/esp-admin'
 import { formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { espAdmin } from '@/lib/i18n/esp-admin'
+import { adminSearchText } from '@/lib/i18n/v4/admin-search'
 import { LOCKED_PERMISSIONS, RETIRED_PERMISSIONS, effectivePermissions, isEditableRole } from '@/lib/rbac'
 import { TEAM_SECTIONS, presetOf } from '@/lib/rights'
 import { sb } from '@/lib/supabase'
@@ -41,7 +44,7 @@ export default async function UsersPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; tel?: string; open?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; tel?: string; open?: string; q?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -64,7 +67,10 @@ export default async function UsersPage({
   const roles = (roleData ?? []) as unknown as Role[]
   const staffRoles = roles.filter((r) => r.kind === 'staff')
   const permissions = (permData ?? []) as Permission[]
-  const users = (userData ?? []) as unknown as StaffUser[]
+  // «بحث: …» (manager 10/12/2026): what the admin search box finds for the team — name, e-mail, phone; the rest of the page as it is
+  const searched = await searchIds(session, locale, 'staff', sp.q)
+  const team = (userData ?? []) as unknown as StaffUser[]
+  const users = searched ? team.filter((u) => searched.ids.has(u.id)) : team
   const label = (p: Permission) => (locale === 'fr' ? p.label_fr : p.label_ar)
   const fileOf = (u: StaffUser) => (Array.isArray(u.citizens) ? (u.citizens[0] ?? null) : u.citizens)
   const ta = t.teamAccess
@@ -152,18 +158,21 @@ export default async function UsersPage({
           </Btn>
         }
       >
-        <nav className="ak-chips" aria-label={t.users.title}>
-          <ul>
-            {jumps.map((j) => (
-              <li key={j.href}>
-                <a href={j.href} className="ak-chip">
-                  {j.label}
-                  {j.count !== undefined && <span className="num"> ({formatNumber(j.count)})</span>}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className={searched ? 'ak-qline' : undefined}>
+          {searched && <SearchChip text={searched.text} clear={`/${locale}/admin/utilisateurs`} w={adminSearchText(locale)} />}
+          <nav className="ak-chips" aria-label={t.users.title}>
+            <ul>
+              {jumps.map((j) => (
+                <li key={j.href}>
+                  <a href={j.href} className="ak-chip">
+                    {j.label}
+                    {j.count !== undefined && <span className="num"> ({formatNumber(j.count)})</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </PageHead>
       <Notice ok={sp.ok} err={staffRefused ? undefined : sp.err} t={t} />
       <KeepFold />

@@ -5,7 +5,9 @@ import { cancelExpenseAction } from '@/lib/actions/expenses'
 import { Btn, Empty, Notice, PageHead, Sheet, Table, btn, type Col } from '@/components/admin/kit'
 import FieldMessages from '@/components/admin/kit/FieldMessages'
 import Fit from '@/components/admin/kit/Fit'
+import SearchChip from '@/components/admin/SearchChip'
 import { Field, Pill, btnDanger } from '@/components/ui'
+import { searchIds, searchedIds } from '@/lib/admin-search-queries'
 import { requireStaff } from '@/lib/auth'
 import { getLots } from '@/lib/estimates'
 import { sumTax } from '@/lib/budget'
@@ -13,6 +15,7 @@ import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getExpenseAmounts } from '@/lib/gestion'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { adminSearchText } from '@/lib/i18n/v4/admin-search'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -45,7 +48,7 @@ export default async function ExpensesPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ project?: string; new?: string; cancel?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ project?: string; q?: string; new?: string; cancel?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -63,6 +66,9 @@ export default async function ExpensesPage({
     .select('id, ref, project_id, work_category_id, kind, label, amount, expense_date, payee, source, payment_id, cancelled_at, cancel_reason, projects(ref, name)')
   if (projectId) query = query.eq('project_id', projectId)
   if (general) query = query.is('project_id', null)
+  // «بحث: …» (manager 10/12/2026): what the admin search box finds for expenses — code, label, payee, note
+  const found = await searchIds(session, locale, 'expense', sp.q)
+  if (found) query = query.in('id', searchedIds(found))
 
   const [{ data }, { data: projectData }, lots] = await Promise.all([
     query.order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(300),
@@ -85,7 +91,8 @@ export default async function ExpensesPage({
 
   const NEW_SHEET = 'expense-new'
   const CANCEL_SHEET = 'expense-cancel'
-  const closeHref = projectId || general ? `${here}?project=${projectId || 'general'}` : here
+  const projectHref = projectId || general ? `${here}?project=${projectId || 'general'}` : here
+  const closeHref = found ? `${projectHref}${projectHref === here ? '?' : '&'}q=${encodeURIComponent(found.text)}` : projectHref
   // compact (owner 08/12/2026): the kit's table; on a phone 2 cards per row with the label, the amount, the state and the date
   const cols: Col[] = [
     { key: 'date', label: t.common.date, num: true, phone: 'meta' },
@@ -112,20 +119,24 @@ export default async function ExpensesPage({
           ) : undefined
         }
       >
-        <form className="aa-filter">
-          <select id="f-project" name="project" defaultValue={general ? 'general' : projectId} aria-label={t.estimates.project} className="aa-filter-sel aa-filter-sel--wide">
-            <option value="">{t.expenses.anyProject}</option>
-            <option value="general">{t.expenses.generalShort}</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {`${p.ref} — ${p.name}`}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className={btn('line', 'sm')}>
-            {t.common.filter}
-          </button>
-        </form>
+        <div className={found ? 'ak-qline' : undefined}>
+          {found && <SearchChip text={found.text} clear={projectHref} w={adminSearchText(locale)} />}
+          <form className="aa-filter">
+            {found && <input type="hidden" name="q" value={found.text} />}
+            <select id="f-project" name="project" defaultValue={general ? 'general' : projectId} aria-label={t.estimates.project} className="aa-filter-sel aa-filter-sel--wide">
+              <option value="">{t.expenses.anyProject}</option>
+              <option value="general">{t.expenses.generalShort}</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {`${p.ref} — ${p.name}`}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className={btn('line', 'sm')}>
+              {t.common.filter}
+            </button>
+          </form>
+        </div>
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
 

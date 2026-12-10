@@ -240,6 +240,9 @@ export function seeAllHref(kind: SearchKind, base: string, q: string): string | 
     request: 'demandes',
     purchase: 'achats?list=requests',
     order: 'achats?list=orders',
+    expense: 'depenses',
+    mission: 'missions',
+    staff: 'utilisateurs',
   }
   // workers (on each site's page) and the clients' offers (on their request) have no list: «زيد» in the box
   const to = page[kind]
