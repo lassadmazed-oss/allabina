@@ -49,3 +49,13 @@ export async function phoneUsedElsewhere(phone: string, userId: string): Promise
   ])
   return (account ?? []).length > 0 || (file ?? []).length > 0
 }
+
+/**
+ * إيميل دخول مستعمل في حساب آخر (users.email). `ilike` يضيّق بلا حسّاسية لحالة الأحرف، والمقارنة النهائية بالتطبيع
+ * (ilike يعدّ `_` و`%` حروف بدل، فنعاودو نتثبّتو بالضبط). الطبقة القاطعة هي auth نفسها كي يتبدّل مفتاح الدخول.
+ */
+export async function emailUsedElsewhere(email: string, userId: string): Promise<boolean> {
+  const norm = email.trim().toLowerCase()
+  const { data } = await sb().from('users').select('id, email').ilike('email', email).neq('id', userId).limit(5)
+  return (data ?? []).some((r: { email: string | null }) => (r.email ?? '').trim().toLowerCase() === norm)
+}

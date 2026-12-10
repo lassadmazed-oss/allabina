@@ -80,8 +80,10 @@ describe('الصفحة: معطياتي · كلمة السرّ · بيانات ا
     expect(page).toContain('action={setMyAccountPasswordAction}')
   })
 
-  it('مفتاح الدخول للعرض برك (readOnly)، وبيانات الشركة روابط للصفحات الموجودة', () => {
-    expect(page).toContain('readOnly')
+  it('مفتاح الدخول يتبدّل (نمرة ولّا إيميل)، وبيانات الشركة روابط للصفحات الموجودة', () => {
+    // ما عادش للعرض برك: النمرة في كارتها والإيميل في كارتو
+    expect(page).toContain('id="email"')
+    expect(page).toContain('id="phone"')
     expect(page).toContain('/entreprise')
     expect(page).toContain('/vitrine')
   })
@@ -129,5 +131,61 @@ describe('تبديل النمرة: كود SMS، نفس مسار الحريف', (
     expect(page).toContain('<Turnstile />')
     expect(page).toContain('name="phone"')
     expect(page).toContain('name="code"')
+  })
+})
+
+describe('تبديل الإيميل (= مفتاح الدخول): كود يمشي للإيميل الجديد', () => {
+  it('الطلب: requireSupplier، إيميل صحيح/جديد + الكلمة الحالية + موش مستعمل، كلّهم قبل ما الكود يخرج', () => {
+    const body = actions.slice(actions.indexOf('export async function requestMyEmailChangeAction'))
+    const head = body.slice(0, body.indexOf('export async function resendMyEmailChangeAction'))
+    expect(head).toContain('await requireSupplier(locale)')
+    const valid = head.indexOf('isEmailAddress(')
+    const pw = head.indexOf('loginPasswordMatches')
+    const free = head.indexOf('emailUsedElsewhere(')
+    const send = head.indexOf('emailChangeCode(')
+    for (const gate of [valid, pw, free]) {
+      expect(gate).toBeGreaterThan(-1)
+      expect(gate).toBeLessThan(send) // كلّ الفحوصات قبل ما الكود يخرج للإيميل
+    }
+    expect(head).not.toMatch(/form\.get\(\s*['"](user|userId|id)['"]/)
+  })
+
+  it('التأكيد: الكود يتثبّت قبل تبديل مفتاح الدخول، تراجع إن فشل users، والرمز يتعدّى بعد النجاح + تنبيه للقديم', () => {
+    const body = actions.slice(actions.indexOf('export async function confirmMyEmailChangeAction'))
+    const check = body.indexOf('checkUserEmailCode(')
+    const swap = body.indexOf('updateUserById(session.userId, { email: claimed.newEmail')
+    const spend = body.indexOf('spendUserCode(claimed.rowId)')
+    expect(check).toBeGreaterThan(-1)
+    expect(swap).toBeGreaterThan(check) // الكود يتثبّت قبل ما يتبدّل مفتاح الدخول
+    expect(spend).toBeGreaterThan(swap) // الرمز يتعدّى كان بعد نجاح التبديل
+    expect(body).toContain("from('users').update({ email: claimed.newEmail })")
+    expect(body).toContain('updateUserById(session.userId, { email: oldEmail') // التراجع للقديم
+    expect(body).toContain('emailChangeAlertOld(') // تنبيه للإيميل القديم
+    expect(body).toContain("audit(session, 'user.email_change'")
+    expect(body).not.toMatch(/form\.get\(\s*['"](user|userId|id)['"]/)
+  })
+
+  it('الكود يمشي للإيميل الجديد ولا يُكتب في سجلّ الإيميلات (sendSecretEmail)، والتنبيه للقديم رسالة عاديّة', () => {
+    const lib = read('lib/email-change.ts')
+    expect(lib).toContain('sendSecretEmail(')
+    expect(lib).toContain('to: newEmail')
+    expect(lib).toContain('secretData:')
+    expect(lib).toContain('emailChangeAlertOld')
+    expect(lib).toContain('to: oldEmail')
+  })
+
+  it('الصفحة: فورمولارات الإيميل الأربعة + خانتَا الإيميل والكود، كان لحساب يدخل بالإيميل', () => {
+    for (const a of ['requestMyEmailChangeAction', 'resendMyEmailChangeAction', 'cancelMyEmailChangeAction', 'confirmMyEmailChangeAction']) {
+      expect(page, a).toContain(`action={${a}}`)
+    }
+    expect(page).toContain('name="email"')
+    expect(page).toContain('!login.byPhone && (') // الكارت كان للحسابات اللي تدخل بالإيميل
+  })
+
+  it('الميقراسيون: purpose جديد email_change في account_codes، إضافة محضة', () => {
+    const sql = read('supabase/migrations/20270418090000_email_change_purpose.sql')
+    expect(sql).toContain("purpose in ('activation', 'reset', 'email_change')")
+    expect(sql).toContain('drop constraint if exists') // idempotent
+    expect(sql).not.toMatch(/drop column|delete from|truncate/i) // ما تخسّرش شيء
   })
 })

@@ -4,13 +4,18 @@ import { iconHref } from '@/components/ds/sprite-url'
 import { Ai, type AiName } from '@/components/espaces/Ai'
 import SettingsRuntime from '@/components/espaces/client/SettingsRuntime'
 import {
+  cancelMyEmailChangeAction,
   cancelMyPhoneChangeAction,
+  confirmMyEmailChangeAction,
   confirmMyPhoneChangeAction,
+  requestMyEmailChangeAction,
   requestMyPhoneChangeAction,
+  resendMyEmailChangeAction,
   resendMyPhoneChangeAction,
   saveMyAccountNameAction,
   setMyAccountPasswordAction,
 } from '@/lib/actions/my-account'
+import { pendingUserEmailChange } from '@/lib/account-codes'
 import { requireSupplier } from '@/lib/auth'
 import { PASSWORD_LIMITS, readPhoneChange } from '@/lib/citizen-account'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
@@ -26,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: settingsText(toLocale((await params).locale)).title }
 }
 
-const PARTS = ['details', 'password', 'phone'] as const
+const PARTS = ['details', 'password', 'phone', 'email'] as const
 type Part = (typeof PARTS)[number]
 const isPart = (v: unknown): v is Part => typeof v === 'string' && (PARTS as readonly string[]).includes(v)
 
@@ -35,8 +40,8 @@ const isPart = (v: unknown): v is Part => typeof v === 'string' && (PARTS as rea
  * كلمة السرّ، الإيميل، النمرة، والمعطيات، كيما الحريف، نظيف». نفس شكل إعدادات الحريف (.cst): معطياتي · كلمة السرّ ·
  * بيانات الشركة. الأفعال من lib/actions/my-account.ts، والحساب من الجلسة ديما (requireSupplier).
  *
- * هالشريحة: الاسم، كلمة السرّ، والنمرة (بكود SMS، نفس مسار الحريف). إيميل الدخول يبان للعرض برك — تبديلو شريحة جاية
- * (يحتاج purpose جديد في account_codes = ميقراسيون + قالب إيميل).
+ * هالشريحة: الاسم، كلمة السرّ، النمرة (بكود SMS)، والإيميل (= مفتاح الدخول، بكود يمشي للإيميل الجديد وتنبيه للقديم).
+ * حساب يدخل بالتليفون يبدّل نمرتو؛ حساب يدخل بالإيميل يبدّل إيميلو. الأفعال من lib/actions/my-account.ts.
  */
 export default async function CompanyAccountPage({
   params,
@@ -62,7 +67,10 @@ export default async function CompanyAccountPage({
   // نفس حساب الحريف: الكود اللي مازال حيّ لهالطلب، ومنّو «نستنّى الكود» (ولّا وفى وقتو، ولّا جهاز تطوير)
   const pending = kept ? await getPendingCode(kept.codeId) : null
   const waiting = kept && pending && !pending.used_at && pending.phone === kept.phone ? { phone: kept.phone, expired: new Date(pending.expires_at).getTime() < Date.now(), dev: await devCodeFor(pending) } : null
-  const open: Part | null = isPart(sp.in) ? sp.in : waiting ? 'phone' : null
+  // الإيميل: الطلب الحيّ (لحساب يدخل بالإيميل برك)، ومنّو «نستنّى الكود اللي وصل للإيميل الجديد»
+  const emailPending = login.byPhone ? null : await pendingUserEmailChange(session.userId)
+  const emailWaiting = emailPending ? { newEmail: emailPending.newEmail, expired: new Date(emailPending.expiresAt).getTime() < Date.now() } : null
+  const open: Part | null = isPart(sp.in) ? sp.in : waiting ? 'phone' : emailWaiting ? 'email' : null
   const flash = flashOf(x, t, sp)
   const base = `/${locale}/fournisseur`
 
@@ -92,21 +100,7 @@ export default async function CompanyAccountPage({
                 </label>
                 <input className="cst-in" id="st-name" name="full_name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={fullName} />
               </div>
-              {/* إيميل الدخول للعرض برك (تبديلو «كلّمنا»، شريحة جاية). حساب بالتليفون: نمرتو تتبدّل من قسم «نمرة التليفون» تحت */}
-              {!login.byPhone && (
-                <div className="cst-f">
-                  <label className="cst-l" htmlFor="st-login">
-                    {L('إيميل الدخول', 'E-mail de connexion')}
-                  </label>
-                  <input className="cst-in" id="st-login" dir="ltr" value={login.realEmail ?? ''} readOnly disabled />
-                  <p className="cst-hint">
-                    {L('باش تبدّل إيميل الدخول،', 'Pour changer l’e-mail de connexion,')}{' '}
-                    <a className="cst-link" href={companyPhoneHref()}>
-                      {L('كلّمنا', 'contactez-nous')} <b dir="ltr" className="num">{companyPhoneLabel()}</b>
-                    </a>
-                  </p>
-                </div>
-              )}
+              {/* مفتاح الدخول: الإيميل في قسم «إيميل الدخول» تحت (لحساب بالإيميل)، والنمرة في «نمرة التليفون» (لحساب بالتليفون) */}
               <div className="cst-acts">
                 <button type="submit" className="es-btn es-btn-ink" id="details-save">
                   {x.details.save}
@@ -225,6 +219,72 @@ export default async function CompanyAccountPage({
               </div>
             )}
           </Row>
+
+          {/* ── إيميل الدخول (كود يمشي للإيميل الجديد) — للحسابات اللي تدخل بالإيميل ── */}
+          {!login.byPhone && (
+            <Row id="email" icon="mail" title={x.email.title} summary={login.realEmail ?? ''} open={open === 'email'}>
+              <Note part="email" />
+              {emailWaiting ? (
+                <div className="cst-code" id="email-code">
+                  <p className="cst-say">
+                    {x.email.sentTo}{' '}
+                    <bdi dir="ltr" className="num">
+                      {emailWaiting.newEmail}
+                    </bdi>
+                  </p>
+                  {emailWaiting.expired && <p className="cst-note is-bad">{x.email.expired}</p>}
+                  <form action={confirmMyEmailChangeAction} className="cst-form" id="email-code-form">
+                    <input type="hidden" name="locale" value={locale} />
+                    <div className="cst-f">
+                      <label className="cst-l" htmlFor="st-email-code">
+                        {x.email.code}
+                      </label>
+                      <input className="cst-in cst-otp num" id="st-email-code" name="code" type="text" dir="ltr" inputMode="numeric" autoComplete="one-time-code" required placeholder="••••••••" />
+                    </div>
+                    <div className="cst-acts">
+                      <button type="submit" className="es-btn es-btn-ink" id="email-code-confirm">
+                        {x.email.confirm}
+                      </button>
+                      <button type="submit" form="email-cancel" className="es-btn es-btn-ghost" id="email-cancel-btn">
+                        {x.email.cancel}
+                      </button>
+                    </div>
+                  </form>
+                  <form action={resendMyEmailChangeAction} className="cst-resend" id="email-resend">
+                    <input type="hidden" name="locale" value={locale} />
+                    <span>{x.email.notReceived}</span>{' '}
+                    <button type="submit" className="cst-link" id="email-resend-btn">
+                      {x.email.resend}
+                    </button>
+                  </form>
+                  <form action={cancelMyEmailChangeAction} id="email-cancel">
+                    <input type="hidden" name="locale" value={locale} />
+                  </form>
+                </div>
+              ) : (
+                <form action={requestMyEmailChangeAction} className="cst-form" id="email-form">
+                  <input type="hidden" name="locale" value={locale} />
+                  <div className="cst-pair">
+                    <div className="cst-f">
+                      <label className="cst-l" htmlFor="st-email">
+                        {x.email.fresh}
+                      </label>
+                      <input className="cst-in" id="st-email" name="email" type="email" dir="ltr" required autoComplete="email" maxLength={254} placeholder="esm@example.com" aria-describedby="st-email-hint" />
+                    </div>
+                    <Pass id="email-current" name="current" label={x.email.current} show={x.password.show} auto="current-password" />
+                  </div>
+                  <p className="cst-hint" id="st-email-hint">
+                    {x.email.lede}
+                  </p>
+                  <div className="cst-acts">
+                    <button type="submit" className="es-btn es-btn-ink" id="email-send">
+                      {x.email.send}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </Row>
+          )}
         </div>
 
         {/* ── بيانات الشركة: روابط للصفحات الموجودة ── */}

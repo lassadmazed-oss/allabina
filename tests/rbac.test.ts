@@ -345,6 +345,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       resendMyPhoneChangeAction: 'requireSupplier(locale)',
       cancelMyPhoneChangeAction: 'requireSupplier(locale)',
       confirmMyPhoneChangeAction: 'requireSupplier(locale)',
+      requestMyEmailChangeAction: 'requireSupplier(locale)',
+      resendMyEmailChangeAction: 'requireSupplier(locale)',
+      cancelMyEmailChangeAction: 'requireSupplier(locale)',
+      confirmMyEmailChangeAction: 'requireSupplier(locale)',
       // الشركاء والباكات (المرحلة 1 من وجهة 18/11/2026)
       savePackAction: "requireStaff(locale, 'suppliers.packs')",
       savePackSettingsAction: "requireStaff(locale, 'suppliers.packs')",

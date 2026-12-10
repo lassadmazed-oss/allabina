@@ -165,3 +165,47 @@ export async function spendUserCode(rowId: string): Promise<boolean> {
     .maybeSingle()
   return Boolean(used)
 }
+
+// ───────────────────────────────────────────────── تبديل إيميل الدخول (10/12/2026)
+//
+// نفس رمز الحساب، أما purpose='email_change' والإيميل **الجديد** محفوظ في sent_to: الرمز يمشي للإيميل الجديد، وكي
+// يتثبّت منّو نعرفو لوين نبدّلو مفتاح الدخول. رمز جديد يُبطل ما قبله (استرجاع ولّا تبديل)، فما يبقى كان واحد حيّ.
+
+/** رمز تبديل إيميل لحساب (شريك/مهندس): purpose='email_change'، والإيميل الجديد محفوظ في sent_to. يرجع الرمز مرّة */
+export async function issueUserEmailCode(userId: string, newEmail: string, ttlMinutes: number): Promise<{ code: string; expiresAt: string } | null> {
+  const code = String(randomInt(0, 100_000_000)).padStart(8, '0')
+  const now = new Date()
+  const expiresAt = new Date(now.getTime() + ttlMinutes * 60_000).toISOString()
+  await sb().from('account_codes').update({ used_at: now.toISOString() }).eq('user_id', userId).is('used_at', null)
+  const { error } = await sb().from('account_codes').insert({ user_id: userId, purpose: 'email_change', code_hash: userHashOf(userId, code), expires_at: expiresAt, created_by: null, sent_to: newEmail })
+  if (error) return null
+  return { code, expiresAt }
+}
+
+/**
+ * يتثبّت من رمز تبديل الإيميل بلا استهلاك (كلّ محاولة تُحسب قبل المقارنة). purpose لازم 'email_change' وsent_to موجود:
+ * رمز استرجاع ما ينفعش لتبديل الإيميل. يُستهلك بـ`spendUserCode` بعد ما يتبدّل مفتاح الدخول بنجاح.
+ */
+export async function checkUserEmailCode(userId: string, code: string): Promise<{ rowId: string; newEmail: string } | null> {
+  const row = await claimAttempt({ userId })
+  if (!row) return null
+  if (row.claimed_purpose !== 'email_change' || !row.claimed_sent_to) return null
+  if (!/^\d{8}$/.test(code) || !sameHash(row.claimed_hash, userHashOf(userId, code))) return null
+  return { rowId: row.claimed_id, newEmail: row.claimed_sent_to }
+}
+
+/** الطلب الحيّ لتبديل الإيميل (غير مستعمل): الإيميل الجديد ومتى يفوت — لتسيير الكارت. قراءة محضة، ما تحسبش محاولة */
+export async function pendingUserEmailChange(userId: string): Promise<{ newEmail: string; expiresAt: string } | null> {
+  const { data } = await sb()
+    .from('account_codes')
+    .select('sent_to, expires_at')
+    .eq('user_id', userId)
+    .eq('purpose', 'email_change')
+    .is('used_at', null)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const row = data as { sent_to: string | null; expires_at: string } | null
+  if (!row || !row.sent_to) return null
+  return { newEmail: row.sent_to, expiresAt: row.expires_at }
+}
