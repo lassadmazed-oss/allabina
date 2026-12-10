@@ -93,11 +93,12 @@ describe('«عندك شي مقرّ آخر؟»', () => {
   })
 
   it('الزوز استمارات يسألو، للشركات والبنوك برك، والفعلين يكتبو الفروع بعد الشركة', () => {
-    for (const file of ['components/SignupForm.tsx', 'components/CompanyWizard.tsx']) expect(read(file), file).toMatch(/\{tradeHasBranches\(kind\) && <BranchFields /)
+    for (const file of ['components/SignupForm.tsx', 'components/CompanyWizard.tsx']) expect(read(file), file).toMatch(/\{tradeHasBranches\(kind\) && \(?\s*<BranchFields/)
     for (const file of ['lib/actions/auth.ts', 'lib/actions/company-link.ts']) {
       const src = read(file)
       expect(src, file).toContain("if (branchDraftsFrom(form).error) return { error: 'branch_label', values }")
-      expect(src, file).toContain('await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches)')
+      // as many as the pack chosen takes (10/12/2026; signup-branches-pack.test.ts)
+      expect(src, file).toContain('await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches.slice(0, ')
     }
     expect(read('lib/signup-branches.ts')).toContain('if (!tradeHasBranches(trade) || drafts.length === 0) return')
   })

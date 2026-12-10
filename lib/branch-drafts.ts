@@ -7,6 +7,17 @@ import { BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, cleanLine } from '@/lib/partner-p
 
 export const SIGNUP_BRANCHES = 3
 
+/**
+ * How many branches a sign-up may write, by the pack chosen (owner via manager 10/12/2026: «sign-up follows the same rule
+ * as add an agency»): none without a pack or on a pack that takes none (essentiel: the main place only); the pack's
+ * included ones; all SIGNUP_BRANCHES when it bills each one more (pro, premium — the rest from «فروعك»). As branchAllowed.
+ */
+export function signupBranchCap(pack: { is_free?: boolean | null; branches_included?: number | null; branch_monthly_price?: number | null } | null | undefined): number {
+  if (!pack || pack.is_free) return 0
+  if (Number(pack.branch_monthly_price ?? 0) > 0) return SIGNUP_BRANCHES
+  return Math.min(SIGNUP_BRANCHES, Math.max(0, Number(pack.branches_included ?? 0)))
+}
+
 export type BranchDraft = { label: string; governorate: string; address: string }
 
 /**

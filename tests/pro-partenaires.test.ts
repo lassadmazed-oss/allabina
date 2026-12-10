@@ -57,7 +57,8 @@ describe('«افتح شركتك» في ثلاث خطوات', () => {
 
   it('ما تتعدّاش لخطوة كان اللي قبلها صحيحة؛ وغلطة من الخادم ترجّعك للخطوة اللي فيها الخانة', () => {
     expect(WIZARD).toContain('if (to > step) for (let n = step; n < to; n++) if (!checkStep(n as Step)) return move(n as Step)')
-    expect(WIZARD).toContain('for (const n of [1, 2] as Step[]) if (!checkStep(n)) return move(n)')
+    // step 3 too since the branches sit under the pack (10/12/2026)
+    expect(WIZARD).toContain('for (const n of [1, 2, 3] as Step[]) if (!checkStep(n)) return move(n)')
     expect(WIZARD).toContain('const to = state.error ? STEP_OF_ERROR[state.error] : undefined')
   })
 
@@ -72,7 +73,7 @@ describe('«افتح شركتك» في ثلاث خطوات', () => {
 
   it('الحفظ: الشركة تستنّى التفعيل، والباك المختار يولّي مطلب باك بنفس أقفال «اشتراكي»', () => {
     expect(ACTION).toContain("status: 'pending',")
-    expect(ACTION).toContain(".from('packs').select('code, is_free, trades, sells_monthly, sells_annual').eq('code', packCode).eq('is_active', true)")
+    expect(ACTION).toContain(".from('packs').select('code, is_free, trades, sells_monthly, sells_annual, branches_included, branch_monthly_price').eq('code', packCode).eq('is_active', true)")
     expect(ACTION).toContain('if (row && !row.is_free && packFits({ trades: (row.trades as string[] | null) ?? null }, trade)) {')
     expect(ACTION).toContain('requested_pack: packCode, requested_period: period, pack_requested_at: new Date().toISOString()')
     expect(ACTION).toContain("await audit(session, 'pack.request', 'supplier', supplier.id as string, { after: { pack: packCode, period } })")

@@ -35,7 +35,7 @@ describe('«افتح شركتك»: الشعار وصورة الغلاف', () => 
   })
 
   it('غلطة من الخادم ترجّع للخطوة اللي فيها الخانة (الصورة للأخيرة، الشركة والفروع للثانية)', () => {
-    expect(WIZARD).toContain("const STEP_OF_ERROR: Record<string, Step> = { company_required: 2, name_required: 2, email_invalid: 2, branch_label: 2, file_type: 3, file_too_big: 3 }")
+    expect(WIZARD).toContain("const STEP_OF_ERROR: Record<string, Step> = { company_required: 2, name_required: 2, email_invalid: 2, branch_label: 3, file_type: 3, file_too_big: 3 }")
     expect(ACTION).toContain("'email_invalid' | 'file_type' | 'file_too_big' |")
   })
 

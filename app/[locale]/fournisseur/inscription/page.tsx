@@ -15,7 +15,8 @@ import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries
 import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, isSupplierCategory, isTrade, packAudience, packFitsAudience, packPeriods, photoAllowance, signupKindOf } from '@/lib/partners'
 import { codeFlow } from '@/lib/phone-codes'
 import { getProspectBranches, getProspectByInvite } from '@/lib/prospect-queries'
-import { SIGNUP_BRANCHES } from '@/lib/branch-drafts'
+import { SIGNUP_BRANCHES, signupBranchCap } from '@/lib/branch-drafts'
+import { packMoney, packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { signupDefaultsOf } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 import { clientDoor } from '@/lib/sms'
@@ -62,7 +63,8 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
   const [governorates, { data: me }, allPacks, offer, settings] = await Promise.all([
     getGovernorates(),
     session ? sb().from('users').select('phone').eq('id', session.userId).maybeSingle() : Promise.resolve({ data: null }),
-    session ? getPacks() : Promise.resolve([]),
+    // the visitor too: his form names the packs that take branches (10/12/2026)
+    getPacks(),
     getLaunchOffer(),
     getPackSettings(),
   ])
@@ -97,7 +99,17 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
       perks: Object.fromEntries(
         SIGNUP_KINDS.filter((k) => packFitsAudience(pack, packAudience(k))).map((k) => [k, <PackBenefits key={k} pack={pack} audience={packAudience(k)} t={t} dense locale={locale} />]),
       ),
+      // the branches at sign-up follow the pack (owner via manager 10/12/2026), as «add a branch»
+      branchCap: signupBranchCap(pack),
+      branchesIncluded: pack.branches_included ?? 0,
+      branchPrice: (pack.branch_monthly_price ?? 0) > 0 ? packMoney(locale)(pack.branch_monthly_price as number) : null,
     }))
+  // no pack at the visitor's sign-up: the main place only, and the packs that take branches
+  const branchPackNames = allPacks
+    .filter((pack) => !pack.is_free && pack.audience !== 'architect' && signupBranchCap(pack) > 0)
+    .map((pack) => nameOf(locale, pack))
+    .join(' / ')
+  const branchLater = branchPackNames ? packOfferText(locale).signupLater(branchPackNames) : null
   if (session) {
     const s = t.proSpace
     return (
@@ -203,6 +215,7 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
           }
           governorates={govs}
           branchWords={branchWords}
+          branchLater={branchLater}
         />
         <p className="ax-swap">
           {t.portal.haveAccount}{' '}

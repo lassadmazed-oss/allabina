@@ -20,7 +20,7 @@ import { clientDoor } from '@/lib/sms'
 import { companySignupPath } from '@/lib/spaces'
 import { authClient, sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
-import { branchDraftsFrom, type BranchDraft } from '@/lib/branch-drafts'
+import { branchDraftsFrom, signupBranchCap, type BranchDraft } from '@/lib/branch-drafts'
 import { saveSignupBranches } from '@/lib/signup-branches'
 import { markSignedIn } from '@/lib/signed-in-hint'
 
@@ -264,8 +264,9 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   const actor = { userId, fullName: values.contact }
   await audit(actor, 'citizen.signup', 'citizen', citizen.id as string, { after: { ref: citizen.ref, by: 'company_signup' } })
   await audit(actor, 'supplier.signup', 'supplier', supplier.id as string, { after: { ref: supplier.ref, company_name: values.company, by: 'phone' } })
-  // الفروع اللي كتبها (04/12/2026): تتكتب في «فروعك» — للشركات والبنوك برك
-  await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches)
+  // الفروع اللي كتبها (04/12/2026): تتكتب في «فروعك» — للشركات والبنوك برك. From 10/12/2026 they follow the pack, as
+  // «add a branch»: this sign-up has none, so the main place only; he adds them from «فروعك» with a pack that takes them
+  await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches.slice(0, signupBranchCap(null)))
   // من رابط الدعوة (الـCRM، 25/11/2026): البطاقة متاع الجهة تتربط بالحساب وحدها
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
   // رابط الإحالة الشخصي (فضاء الشريك P5، 07/12/2026): «جات من عند فلان»

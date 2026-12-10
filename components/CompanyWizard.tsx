@@ -9,6 +9,7 @@ import { AxErr, AxOk } from '@/components/ds/auth/fields'
 import { Ic3d, pick } from '@/components/ds/light'
 import type { BranchDraft } from '@/lib/branch-drafts'
 import { tradeHasBranches } from '@/lib/partners'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { OWN_SIZE_ATTRIBUTE } from '@/components/UploadLimit'
 
 export type WizardPack = {
@@ -21,13 +22,17 @@ export type WizardPack = {
   price: ReactNode
   /** شنوّا يعطي، لكلّ نشاط يصلحلو (PackBenefits) — النشاط اللي ما يصلحلوش ما عندوش */
   perks: Record<string, ReactNode>
+  /** its branches here (signupBranchCap), the ones it includes, and one more's monthly price as written («30 د.ت»), null = none billed */
+  branchCap: number
+  branchesIncluded: number
+  branchPrice: string | null
 }
 
 type Step = 1 | 2 | 3
 type Photo = { file: File; url: string }
 
 /** غلطة من الخادم ← الخطوة اللي فيها الخانة */
-const STEP_OF_ERROR: Record<string, Step> = { company_required: 2, name_required: 2, email_invalid: 2, branch_label: 2, file_type: 3, file_too_big: 3 }
+const STEP_OF_ERROR: Record<string, Step> = { company_required: 2, name_required: 2, email_invalid: 2, branch_label: 3, file_type: 3, file_too_big: 3 }
 const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp'
 /** الشعار يتبعث كيف ما هو كان صغير (PNG بخلفية شفّافة تقعد شفّافة)؛ وإلّا يتصغّر كيما الغلاف */
 const LOGO_AS_IS_BYTES = 1_000_000
@@ -129,6 +134,15 @@ export default function CompanyWizard({
   const [period, setPeriod] = useState<'month' | 'year'>('month')
   const periods = chosen?.periods ?? []
   const shownPeriod = periods.includes(period) ? period : (periods[0] ?? 'month')
+  // the branches follow the pack chosen (owner via manager 10/12/2026: «sign-up follows the same rule as add an agency»):
+  // asked under the pack, its price said before any is written; no pack, or one that takes none = the main place only
+  const po = packOfferText(fr ? 'fr' : 'ar')
+  const branchPacks = fitting.filter((p) => p.branchCap > 0).map((p) => p.name).join(' / ')
+  const branchClosed = !branchPacks ? null : chosen ? po.signupClosed(chosen.name, branchPacks) : po.signupLater(branchPacks)
+  const branchCost = (n: number): string | null => {
+    const extra = chosen?.branchPrice ? Math.max(0, n - chosen.branchesIncluded) : 0
+    return extra > 0 && chosen?.branchPrice ? po.branchesBilled(extra, chosen.branchPrice) : null
+  }
 
   // نشاط آخر (ولّا أوّل نشاط): الباك المختار ما يصلحلوش؟ يرجع للمقترح
   useEffect(() => {
@@ -146,7 +160,8 @@ export default function CompanyWizard({
   const bad = (el: HTMLElement, msg: string) => {
     const f = el.closest<HTMLElement>('.ax-f')
     const out = f?.querySelector<HTMLElement>('.ax-err > span')
-    if (!f || !out) return
+    // a field without the login frame (the branches): the browser's own words
+    if (!f || !out) return void (el as HTMLInputElement).reportValidity?.()
     out.textContent = msg
     el.setAttribute('aria-invalid', 'true')
     f.classList.remove('is-shake')
@@ -233,7 +248,7 @@ export default function CompanyWizard({
   const submit = (form: FormData) => {
     // الصورة مازالت تتصغّر: نستنّاوها، وإلّا تتبعث الشركة بلاش بيها
     if (preparing) return
-    for (const n of [1, 2] as Step[]) if (!checkStep(n)) return move(n)
+    for (const n of [1, 2, 3] as Step[]) if (!checkStep(n)) return move(n)
     if (logo) form.set('logo', logo.file)
     if (cover && coverAllowed) form.set('cover', cover.file)
     action(form)
@@ -460,8 +475,6 @@ export default function CompanyWizard({
               )}
             </div>
           )}
-          {/* الفروع للشركات والبنوك برك (04/12/2026) */}
-          {tradeHasBranches(kind) && <BranchFields key={JSON.stringify(v.branches ?? [])} governorates={governorates} initial={v.branches ?? []} w={branchWords} />}
           <div className="cw-nav">
             <button type="button" id="cw-back-2" className="ax-ghost" onClick={() => move(1)}>
               {labels.back}
@@ -576,6 +589,20 @@ export default function CompanyWizard({
               </details>
             )}
           </div>
+
+          {/* الفروع للشركات والبنوك برك (04/12/2026)، تحت الباك: كم وبقدّاش حسب الباك المختار (10/12/2026) */}
+          {tradeHasBranches(kind) && (
+            <BranchFields
+              key={JSON.stringify(v.branches ?? [])}
+              governorates={governorates}
+              initial={v.branches ?? []}
+              w={branchWords}
+              max={chosen?.branchCap ?? 0}
+              rule={chosen ? po.branches(chosen.branchesIncluded, chosen.branchPrice) : null}
+              closed={branchClosed}
+              cost={branchCost}
+            />
+          )}
 
           <p className="cw-free">
             <svg className="i" aria-hidden="true">

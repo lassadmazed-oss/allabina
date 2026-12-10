@@ -26,6 +26,12 @@ export type PackOfferText = {
   branchesClosed: (packs: string) => string
   /** the partner's places page: one more is billed */
   branchesPaid: (price: string) => string
+  /** sign-up: the pack chosen takes no branch */
+  signupClosed: (pack: string, packs: string) => string
+  /** sign-up with no pack yet: the branches come with a pack, from the space */
+  signupLater: (packs: string) => string
+  /** sign-up: the branches written beyond the pack's, and their price */
+  branchesBilled: (n: number, price: string) => string
   /** unlimited perk lines */
   photosUnlimited: string
   catalogsUnlimited: string
@@ -41,6 +47,8 @@ export type PackOfferText = {
 
 const freeAr = (n: number): string => (n === 1 ? 'شهر مجّاني' : n === 2 ? 'شهرين مجّانيين' : n <= 10 ? `${n} أشهر مجّانية` : `${n} شهر مجّاني`)
 const blashAr = (n: number): string => (n === 1 ? 'شهر بلاش' : n === 2 ? 'شهرين بلاش' : n <= 10 ? `${n} أشهر بلاش` : `${n} شهر بلاش`)
+/** «الباك الأساسي» (the Arabic names carry their article), «باك برو» */
+const packAr = (name: string): string => (name.startsWith('ال') ? `الباك ${name}` : `باك ${name}`)
 const branchesAr = (n: number): string => (n === 1 ? 'فرع' : n === 2 ? 'زوز فروع' : n <= 10 ? `${n} فروع` : `${n} فرع`)
 
 const AR: PackOfferText = {
@@ -58,6 +66,9 @@ const AR: PackOfferText = {
         : null,
   branchesClosed: (packs) => `باكك فيه مقرّك برك. باش تزيد فرع، بدّل لـ${packs}.`,
   branchesPaid: (price) => `الفرع الزايد بـ${price} في الشهر، يتحسب في الفاتورة الجاية.`,
+  signupClosed: (pack, packs) => `${packAr(pack)} فيه مقرّك برك. باش تزيد فروعك الأخرى، اختار ${packAr(packs)}.`,
+  signupLater: (packs) => `فروعك الأخرى تزيدهم من فضاءك، مع ${packAr(packs)}.`,
+  branchesBilled: (n, price) => (n === 1 ? `فرع زايد على الباك: ${price} في الشهر` : `${branchesAr(n)} زايدين على الباك: ${price} في الشهر على كلّ فرع`),
   photosUnlimited: 'تصاورك بلا حدود',
   catalogsUnlimited: 'كاتالوجاتك بلا حدود',
   articlePhotosUnlimited: 'تصاور بلا حدود لكلّ قطعة',
@@ -84,6 +95,9 @@ const FR: PackOfferText = {
         : null,
   branchesClosed: (packs) => `Votre pack comprend votre siège seulement. Pour ajouter une agence, passez à ${packs}.`,
   branchesPaid: (price) => `Une agence en plus : ${price} par mois, sur la prochaine facture.`,
+  signupClosed: (pack, packs) => `Le pack ${pack} comprend votre siège seulement. Pour vos autres agences, choisissez ${packs}.`,
+  signupLater: (packs) => `Vos autres agences s’ajoutent depuis votre espace, avec le pack ${packs}.`,
+  branchesBilled: (n, price) => (n === 1 ? `1 agence en plus du pack : ${price} par mois` : `${n} agences en plus du pack : ${price} par mois chacune`),
   photosUnlimited: 'Vos photos sans limite',
   catalogsUnlimited: 'Vos catalogues sans limite',
   articlePhotosUnlimited: 'Photos sans limite par article',
@@ -97,6 +111,12 @@ const FR: PackOfferText = {
 
 export const packOfferText = (locale: Locale): PackOfferText => (locale === 'fr' ? FR : AR)
 
+/** a price inside a sentence, as /packs writes it («30 د.ت») */
+export const packMoney =
+  (locale: Locale) =>
+  (n: number): string =>
+    `${formatNumber(n, Number.isInteger(n) ? 0 : 3)} ${currencyLabel(locale)}`
+
 /**
  * The lines a pack's card adds under its price: the welcome months, its branches, its unlimited photos and catalogues.
  * A price is written as /packs writes it inside a sentence («30 د.ت»). A free pack has no welcome months.
@@ -104,7 +124,7 @@ export const packOfferText = (locale: Locale): PackOfferText => (locale === 'fr'
 export function packOfferLines(
   locale: Locale,
   pack: { is_free?: boolean; welcome_free_months?: number; branches_included?: number; branch_monthly_price?: number | null; max_photos?: number; max_catalogs?: number },
-  money: (n: number) => string = (n) => `${formatNumber(n, Number.isInteger(n) ? 0 : 3)} ${currencyLabel(locale)}`
+  money: (n: number) => string = packMoney(locale)
 ): string[] {
   const o = packOfferText(locale)
   const welcome = pack.is_free ? 0 : (pack.welcome_free_months ?? 0)

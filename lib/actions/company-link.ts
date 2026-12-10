@@ -13,7 +13,7 @@ import { linkInvitedSignup } from '@/lib/prospect-invite'
 import { adoptReferral } from '@/lib/esp-partenaire-referral'
 import { fileOf, removeStored, storeUpload, type Stored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
-import { branchDraftsFrom, type BranchDraft } from '@/lib/branch-drafts'
+import { branchDraftsFrom, signupBranchCap, type BranchDraft } from '@/lib/branch-drafts'
 import { saveSignupBranches } from '@/lib/signup-branches'
 
 /**
@@ -146,10 +146,13 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
   // «افتح شركتك» في زوز خطوات (03/12/2026، على طريقة مزاد): الباك المختار في الخطوة الثانية يولّي مطلب باك، كيما
   // «اشتراكي» في فضاء الشركة — نفس الأقفال: باك فعّال، موش المجّاني، يصلح لنشاطو، وبطريقة يتباع بيها.
   const packCode = field('pack_code', 40)
+  // the branches written follow the pack chosen (owner via manager 10/12/2026, as «add a branch»): none without one
+  let branchCap = 0
   if (packCode) {
     const trade = tradeForKind(values.trade, values.category)
-    const { data: row } = await sb().from('packs').select('code, is_free, trades, sells_monthly, sells_annual').eq('code', packCode).eq('is_active', true).maybeSingle()
+    const { data: row } = await sb().from('packs').select('code, is_free, trades, sells_monthly, sells_annual, branches_included, branch_monthly_price').eq('code', packCode).eq('is_active', true).maybeSingle()
     if (row && !row.is_free && packFits({ trades: (row.trades as string[] | null) ?? null }, trade)) {
+      branchCap = signupBranchCap({ is_free: false, branches_included: row.branches_included as number | null, branch_monthly_price: row.branch_monthly_price as number | null })
       const offered = packPeriods({ is_free: false, sells_monthly: row.sells_monthly !== false, sells_annual: row.sells_annual !== false })
       const asked = field('period', 10)
       const period = isPeriod(asked) && offered.includes(asked) ? asked : offered[0]
@@ -162,8 +165,8 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
       }
     }
   }
-  // الفروع اللي كتبها (04/12/2026): تتكتب في «فروعك» — للشركات والبنوك برك
-  await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches)
+  // الفروع اللي كتبها (04/12/2026): تتكتب في «فروعك» — للشركات والبنوك برك، كم ياخذ الباك المختار
+  await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches.slice(0, branchCap))
   const invitation = field('invitation', 40)
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
   // رابط الإحالة الشخصي (فضاء الشريك P5، 07/12/2026): «جات من عند فلان»

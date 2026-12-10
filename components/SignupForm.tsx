@@ -31,6 +31,7 @@ export default function SignupForm({
   prefill,
   loginHref,
   branchWords,
+  branchLater = null,
 }: {
   locale: string
   labels: {
@@ -65,6 +66,8 @@ export default function SignupForm({
   loginHref: string
   /** «عندك شي مقرّ آخر؟» (04/12/2026) */
   branchWords: BranchWords
+  /** no pack at this sign-up: the main place only, and this line says which packs take branches (10/12/2026) */
+  branchLater?: string | null
 }) {
   const [state, action] = useActionState<SignupState, FormData>(supplierSignupAction, {})
   const v: Partial<NonNullable<SignupState['values']>> | undefined = state.values ?? prefill
@@ -219,7 +222,7 @@ export default function SignupForm({
         <AxErr id="su-email-err" />
       </div>
       {/* الفروع للشركات والبنوك برك (04/12/2026) */}
-      {tradeHasBranches(kind) && <BranchFields key={again} governorates={governorates} initial={v?.branches ?? []} w={branchWords} />}
+      {tradeHasBranches(kind) && <BranchFields key={again} governorates={governorates} initial={v?.branches ?? []} w={branchWords} max={0} closed={branchLater} />}
       <PassField id="su-password" label={labels.password} icon={<Ic3d name="key" size={24} />} fr={fr} strength />
       <PassField id="su-password2" name="password2" label={labels.password2} icon={<Ic3d name="key" size={24} />} fr={fr} />
       <AxSubmit id="su-submit" label={labels.submit} kind="signup" />
