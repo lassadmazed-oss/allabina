@@ -2,6 +2,7 @@ import type { IconName } from '@/components/Icon'
 import type { NavItem } from '@/components/NavLinks'
 import type { EspPartenaire } from '@/lib/i18n/esp-partenaire'
 import type { PartnerSpace } from '@/lib/partners'
+import { fillText } from '@/lib/format'
 
 /**
  * فضاء الشريك والمعماري كيما «استوديو التصميم» بالضبط (صاحب المشروع، 07/12/2026: «اعملهم بالضبط … موش التصميم،
@@ -127,7 +128,7 @@ export function completionOf(input: CompletionInput, base: string): Completion {
 export function hintOf(step: CompletionStep, input: Pick<CompletionInput, 'space' | 'trade' | 'items'>, h: EspPartenaire['dash']['hints']): string {
   if (step.key !== 'items') return h[step.key]
   if (input.space === 'architect') return input.trade === 'architecte' ? h.models : h.portfolio
-  return input.items === 0 ? h.itemsFirst : h.itemsMore.replace('{n}', String(step.need ?? 1))
+  return input.items === 0 ? h.itemsFirst : fillText(h.itemsMore, { n: String(step.need ?? 1) })
 }
 
 // ───────────────────────────────────────────────── الخطوات الثلاثة (P2)

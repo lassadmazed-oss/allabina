@@ -1,3 +1,4 @@
+import { fillText } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
 
 /**
@@ -57,7 +58,7 @@ const AR = {
   invoice: 'خلاص فواتير',
   noPayee: 'بلا اسم',
   open: 'افتح القائمة: {what}',
-  listOf: '{n} مصروف · {sum}',
+  listOf: '{n} {n|مصروف|مصاريف} · {sum}',
   listCap: 'أوّل {n} برك هنا؛ الكلّ في ملفّ CSV.',
   close: 'سكّر',
   csvHead: {
@@ -150,4 +151,5 @@ export const expenseAnalytics = (locale: Locale): Dict => (locale === 'fr' ? FR 
 export const EXPENSE_ANALYTICS = { ar: AR, fr: FR }
 
 /** `{key}` → value */
-export const fillIn = (text: string, values: Record<string, string | number>): string => text.replace(/\{(\w+)\}/g, (all, k: string) => (k in values ? String(values[k]) : all))
+/** {…} and the {n|مفرد|جمع} counted nouns, as everywhere (lib/format) */
+export const fillIn = (text: string, values: Record<string, string | number>): string => fillText(text, values)

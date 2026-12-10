@@ -10,7 +10,7 @@ import type { Session } from '@/lib/auth'
 import AmountWords from '@/components/AmountWords'
 import { siteUrl } from '@/lib/emails'
 import { deckFor, deckHref, deckPdf, pitchMessage } from '@/lib/esp-admin'
-import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
+import { fillText, formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { fill } from '@/lib/lbina-text'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -147,7 +147,7 @@ export default async function PartnerFile({
   const sellsState =
     account && partner ? (
       <>
-        {products ? w.products.replace('{n}', formatNumber(products)) : w.sellsNone} ·{' '}
+        {products ? fillText(w.products, { n: formatNumber(products) }) : w.sellsNone} ·{' '}
         <span className="num" dir="ltr">
           {formatNumber(items.filter((i) => i.ok).length)}/{formatNumber(items.length)}
         </span>
@@ -549,7 +549,7 @@ export default async function PartnerFile({
             <>
               <Facts
                 items={[
-                  { label: w.more.products, value: products ? w.products.replace('{n}', formatNumber(products)) : w.sellsNone, href: `${here}?open=products` },
+                  { label: w.more.products, value: products ? fillText(w.products, { n: formatNumber(products) }) : w.sellsNone, href: `${here}?open=products` },
                   {
                     label: t.suppliers.leadsCount,
                     value: leads ? (

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
-import { formatPercent } from '@/lib/format'
+import { arCount, formatPercent } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
 import { LBINA_STAGES, checkpointCount, lbinaPlan, stageNo, type LbinaParams, type LbinaStage } from '@/lib/lbina'
 import '@/styles/v4/home-lbina.css'
@@ -225,7 +225,7 @@ export default function HomeLbinaDs({ locale, params }: { locale: Locale; params
                     <b data-hw-cost>{nb(cost)}</b> <small>{dt}</small>
                   </p>
                   <p className="hw-price-x">
-                    {L(`${formatPercent(next.pct)} من كلفة الدار · حوالي ${next.days} أيّام خدمة`, `${formatPercent(next.pct)} du coût de la maison · environ ${next.days} jours de travail`)}
+                    {L(`${formatPercent(next.pct)} من كلفة الدار · حوالي ${next.days} ${arCount(next.days, 'يوم', 'أيّام')} خدمة`, `${formatPercent(next.pct)} du coût de la maison · environ ${next.days} jours de travail`)}
                   </p>
                   <AmountWords amount={cost} locale={locale} className="ds-words ds-words--dark" />
                 </div>
@@ -340,7 +340,7 @@ export function HomeLbinaPromo({ locale, params }: { locale: Locale; params: Lbi
           style={v({ '--delay': '.15s' })}
           role="img"
           aria-label={L(
-            `مثال: بـ ${nb(plan.cash)} دينار تكمّل ${plan.unlocked} مراحل من ${LBINA_STAGES}، والمشروع فيه ${stops} محطات توقف آمنة`,
+            `مثال: بـ ${nb(plan.cash)} دينار تكمّل ${plan.unlocked} ${arCount(plan.unlocked, 'مرحلة', 'مراحل')} من ${LBINA_STAGES}، والمشروع فيه ${stops} ${arCount(stops, 'محطّة توقّف آمنة', 'محطّات توقّف آمنة')}`,
             `Exemple : avec ${nb(plan.cash)} DT vous terminez ${plan.unlocked} étapes sur ${LBINA_STAGES}, et le projet compte ${stops} arrêts sûrs`
           )}
         >

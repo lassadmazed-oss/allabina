@@ -95,7 +95,7 @@ describe('more counts found by the page scan (10/12/2026)', () => {
     expect(lbina).not.toContain("L('مراحل مكتملة'")
     expect(read('app/[locale]/architectes/architectes-view.tsx')).toContain("{yearsWord(locale, x.experience_years)} {L('خبرة', 'd’expérience')}")
     expect(read('components/admin/fariq/PositionCard.tsx')).toContain('{yearsWord(locale, years)}')
-    expect(getDict('ar').v4espaces.page.atOnce).toBe('تنجم تختار حتى {n} تصويرة في مرّة.')
+    expect(getDict('ar').v4espaces.page.atOnce).toBe('تنجم تختار حتى {n} {n|تصويرة|تصاور} في مرّة.')
   })
 
   it('one spelling: «كاتالوج», never «كاتالوغ»', () => {

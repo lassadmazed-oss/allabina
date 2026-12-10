@@ -11,6 +11,7 @@ import { foldPages, inAdmin, loadVisits, matchPages, pageOfPath, saveVisit, type
 import { parseQuery, pushRecent, readRecent, searchable, type RecentItem, type SearchKind } from '@/lib/admin-search'
 import type { SearchGroup, SearchHit, SearchResult } from '@/lib/admin-search-queries'
 import type { AdminSearchText } from '@/lib/i18n/v4/admin-search'
+import { fillText } from '@/lib/format'
 
 /**
  * The admin search (owner 10/12/2026: «a search bar in all the pages in the admin … very smart and useful»).
@@ -364,7 +365,7 @@ function SearchBox({ variant, locale, w, who, pages, onDone }: Props & { pages: 
       {isOpen ? (
         <div className="ak-gs-panel">
           <p className="sr-only" aria-live="polite">
-            {state.kind === 'busy' ? w.searching : state.kind === 'done' || pageRows.length > 0 ? w.count.replace('{n}', String(rows.length)) : ''}
+            {state.kind === 'busy' ? w.searching : state.kind === 'done' || pageRows.length > 0 ? fillText(w.count, { n: String(rows.length) }) : ''}
           </p>
           <div id={listId} role="listbox" aria-label={w.label} className={`ak-gs-groups${state.kind === 'busy' && !showRecent ? ' is-busy' : ''}`}>
             {pageRows.length > 0 ? (

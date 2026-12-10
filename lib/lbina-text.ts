@@ -1,4 +1,4 @@
-import { formatNumber, isolateNumbers } from '@/lib/format'
+import { fillText, formatNumber, isolateNumbers } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { LBINA_STAGES, stageNo, type LbinaParams, type LbinaPlan, type LbinaStage } from '@/lib/lbina'
 
@@ -9,8 +9,8 @@ import { LBINA_STAGES, stageNo, type LbinaParams, type LbinaPlan, type LbinaStag
 
 type Vars = Record<string, string | number>
 
-/** يعبّي {…} في نصّ القاموس */
-export const fill = (template: string, vars: Vars = {}): string => template.replace(/\{(\w+)\}/g, (whole, key: string) => (key in vars ? String(vars[key]) : whole))
+/** يعبّي {…} في نصّ القاموس، و`{n|مفرد|جمع}` حسب الرقم (`fillText` في lib/format) */
+export const fill = (template: string, vars: Vars = {}): string => fillText(template, vars)
 
 /**
  * للعرض: أرقام النصّ نفسو تتعزل قبل («100%»، «المرحلة 1»)، وبعدها تتعبّى القيم — والقيم الرقمية تجي معزولة من

@@ -143,7 +143,7 @@ describe('Today: the Saturday pay card fills its own placeholders (withN only fi
     const page = read('components/admin/today/Now.tsx')
     expect(page).not.toContain('withN(w.pay')
     expect(page).toContain("w.pay.replace('{date}', formatDate(pay.saturday))")
-    expect(page).toContain("w.payWho.replace('{w}', formatNumber(pay.workers)).replace('{s}', formatNumber(pay.sites))")
+    expect(page).toContain('fillText(w.payWho, { w: formatNumber(pay.workers), s: formatNumber(pay.sites) })')
     // every other {x} placeholder in the admin texts is {n} (withN) or filled by name where it is used
     const texts = read('lib/i18n/v4/admin.ts')
     const named = [...new Set([...texts.matchAll(/\{([a-z]+)\}/g)].map((m) => m[1]))].sort()

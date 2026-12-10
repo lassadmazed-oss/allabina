@@ -5,6 +5,7 @@ import { PHOTOS_AT_ONCE, type PartnerState } from '@/app/[locale]/fournisseur/_l
 import { HOURS_MAX } from '@/lib/partner-profile'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Governorate } from '@/lib/queries'
+import { fillText } from '@/lib/format'
 
 /** The sheets of the three onboarding steps (ids below); any screen of the partner space can open them */
 export const STEP_SHEET = { details: 'step-details', place: 'step-place', work: 'step-work' } as const
@@ -126,7 +127,7 @@ export default function StepSheets({
                 <span>{f.photos}</span>
                 <input className="es-input" type="file" name="photos" accept="image/png,image/jpeg,image/webp" multiple required />
                 <small>
-                  {f.photosHint} {f.left.replace('{n}', String(Math.min(room, PHOTOS_AT_ONCE)))}
+                  {f.photosHint} {fillText(f.left, { n: String(Math.min(room, PHOTOS_AT_ONCE)) })}
                 </small>
               </label>
               <label className="es-field">

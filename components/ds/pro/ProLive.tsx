@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Reac
 import AmountWords from '@/components/AmountWords'
 import { SupplierLink } from '@/components/HeaderAccount'
 import { Ic3d, Ico, pick, v } from '@/components/ds/light'
-import { currencyLabel, formatNumber } from '@/lib/format'
+import { arCount, currencyLabel, formatNumber } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
 import { PRO_TRADES, type ProPack, type ProPic, type ProTrade } from '@/components/ds/pro/pro-data'
 import { iconHref } from '@/components/ds/sprite-url'
@@ -79,7 +79,7 @@ export default function ProLive({
     fournisseur: {
       h: L('قطعهم وأسوامهم', 'Articles et prix'),
       add: (p) => [L('تزادت لـ«مشروعي»', 'Ajouté à « Mon projet »'), L(`${p.title}، تدخل في الديفي متاع الحريف`, `${p.title}, dans le devis du client`)],
-      req: (n) => [L('طلب جديد', 'Nouvelle demande'), L(`حريف يحبّ عرض سوم على ${n > 2 ? `${n} قطع` : 'قطعك'}`, `Un client veut un prix pour ${n > 2 ? `${n} articles` : 'vos articles'}`)],
+      req: (n) => [L('طلب جديد', 'Nouvelle demande'), L(`حريف يحبّ عرض سوم على ${n > 2 ? `${n} ${arCount(n, 'قطعة', 'قطع')}` : 'قطعك'}`, `Un client veut un prix pour ${n > 2 ? `${n} articles` : 'vos articles'}`)],
     },
     architecte: {
       h: L('تصاميمهم', 'Leurs plans'),

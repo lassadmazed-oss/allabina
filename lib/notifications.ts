@@ -1,4 +1,4 @@
-import { formatDate, formatMoney } from '@/lib/format'
+import { fillText, formatDate, formatMoney } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 
 /**
@@ -330,7 +330,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       const company = str(p.company)
       if (company) text = `${text}: ${company}`
       if (typeof p.price === 'number') text = `${text} — ${formatMoney(p.price, locale as Locale)}`
-      if (typeof p.delay_days === 'number') text = `${text} · ${k.lead_replied_days.replace('{n}', String(p.delay_days))}`
+      if (typeof p.delay_days === 'number') text = `${text} · ${fillText(k.lead_replied_days, { n: String(p.delay_days) })}`
       break
     }
     // V4 (09/12/2026): الحريف بعث اختيارات التشطيبات لمطلبه (20270412090000_v4_notif_choices_sent.sql)

@@ -5,7 +5,7 @@ import PageTabs from '@/components/espaces/partner/PageTabs'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { removeMyZoneAction, saveMyCategoriesAction, saveMyZoneAction } from '@/lib/actions/portal'
 import { requireSupplier } from '@/lib/auth'
-import { formatNumber } from '@/lib/format'
+import { fillText, formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getCategories, getGovernorates } from '@/lib/queries'
 import { getScope } from '@/lib/supplier-scope'
@@ -115,7 +115,7 @@ export default async function CompanyFilePage({ params, searchParams }: { params
               </span>
               <span className="es-row-txt">
                 <b>{w.scope}</b>
-                <small>{w.scopeLine.replace('{c}', formatNumber(sold)).replace('{z}', formatNumber(scope.zones.length))}</small>
+                <small>{fillText(w.scopeLine, { c: formatNumber(sold), z: formatNumber(scope.zones.length) })}</small>
               </span>
             </SheetOpen>
           </div>

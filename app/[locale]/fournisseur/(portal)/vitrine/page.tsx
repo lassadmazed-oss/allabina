@@ -16,7 +16,7 @@ import { requireSupplier } from '@/lib/auth'
 import { getMyArticles } from '@/lib/choice-queries'
 import { companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
 import { fileImage } from '@/lib/file-image'
-import { formatDate, formatNumber, ltr } from '@/lib/format'
+import { fillText, formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { fill, tpl } from '@/lib/lbina-text'
 import { isPaymentPref, pageStateOf, recommendPack } from '@/lib/partner-page'
@@ -347,7 +347,7 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
             <span>{w.addPhotos}</span>
             <input className="es-input" type="file" name="photos" accept="image/png,image/jpeg,image/webp" multiple required />
             <small className="es-words">
-              {w.atOnce.replace('{n}', formatNumber(PHOTOS_AT_ONCE))} · {quota}
+              {fillText(w.atOnce, { n: formatNumber(PHOTOS_AT_ONCE) })} · {quota}
             </small>
           </label>
           <label className="es-field">

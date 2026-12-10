@@ -81,7 +81,7 @@ describe('one word per state, and who holds the move', () => {
   it('the words exist in both languages, key for key', () => {
     const flat = (o: object, p = ''): string[] => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v, `${p}${k}.`) : [`${p}${k}`]))
     expect(flat(fr.v4espaces.cx.journey).sort()).toEqual(flat(ar.v4espaces.cx.journey).sort())
-    expect(ar.v4espaces.cx.journey.papers).toBe('ناقصينك {n} وثائق')
+    expect(ar.v4espaces.cx.journey.papers).toBe('ناقصينك {n} {n|وثيقة|وثائق}')
   })
 })
 

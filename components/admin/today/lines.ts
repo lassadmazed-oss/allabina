@@ -1,4 +1,5 @@
 import type { Bucket, Team, TodayTask } from '@/lib/today-queue'
+import { fillText } from '@/lib/format'
 
 /**
  * «توّا» (order F, owner 07/12/2026: "10 or 100 times easier"): how one line of the work list reads. Pure, so tests call it.
@@ -56,7 +57,7 @@ export function sinceLabel(days: number | null, w: { today: string; yesterday: s
   if (days === null) return null
   if (days === 0) return w.today
   if (days === 1) return w.yesterday
-  return w.days.replace('{n}', String(days))
+  return fillText(w.days, { n: String(days) })
 }
 
 /** what is mine to do now (for approval first, then to do), and what waits on someone else (folded) */

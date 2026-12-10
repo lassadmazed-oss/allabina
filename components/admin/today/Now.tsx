@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { btn, Count, Empty, Ic3d, Search } from '@/components/admin/kit'
-import { formatDate, formatNumber } from '@/lib/format'
+import { fillText, formatDate, formatNumber } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { TodayTask } from '@/lib/today-queue'
 import { LATE_DAYS, TEAM_AI, daysSince, lineText, lineVerb, sinceLabel, splitNow } from './lines'
@@ -134,7 +134,7 @@ export function PayLineView({ pay, t, href }: { pay: { saturday: string; workers
             <b>
               <span>{w.pay.replace('{date}', formatDate(pay.saturday))}</span>
             </b>
-            <small>{w.payWho.replace('{w}', formatNumber(pay.workers)).replace('{s}', formatNumber(pay.sites))}</small>
+            <small>{fillText(w.payWho, { w: formatNumber(pay.workers), s: formatNumber(pay.sites) })}</small>
           </span>
           <span className={btn('line', 'sm')}>{t.v4admin.now.see}</span>
         </Link>

@@ -8,7 +8,7 @@ import LeadList from '@/components/espaces/partner/LeadList'
 import PageTabs from '@/components/espaces/partner/PageTabs'
 import RequestsTabs from '@/components/espaces/partner/RequestsTabs'
 import type { PartnerLead } from '@/components/espaces/server/leads'
-import { formatDate } from '@/lib/format'
+import { fillText, formatDate } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import type { Unit } from '@/lib/queries'
 
@@ -181,7 +181,7 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
       case 'catalogue':
         return (
           <>
-            <DoorHead title={k.title} lead={k.quota.replace('{n}', '8').replace('{max}', '25')}>
+            <DoorHead title={k.title} lead={fillText(k.quota, { n: '8', max: '25' })}>
               <button type="button" className="es-btn es-btn-yellow es-btn-sm">
                 {k.add}
               </button>
@@ -216,7 +216,7 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
               <section>
                 <div className="es-sec-h">
                   <h2>
-                    {t.choices.photos} <span className="es-words">{k.photosOf.replace('{n}', '3').replace('{max}', '4')}</span>
+                    {t.choices.photos} <span className="es-words">{fillText(k.photosOf, { n: '3', max: '4' })}</span>
                   </h2>
                   <button type="button" className="es-btn es-btn-yellow es-btn-sm">
                     {k.addPhoto}
@@ -389,7 +389,7 @@ export default async function PartnerMock({ params, searchParams }: { params: Pr
               </form>
             </section>
             <div className="es-rows content-start">
-              <Row href="#" icon="pin" title={v.company.scope} sub={v.company.scopeLine.replace('{c}', '3').replace('{z}', '5')} />
+              <Row href="#" icon="pin" title={v.company.scope} sub={fillText(v.company.scopeLine, { c: '3', z: '5' })} />
             </div>
             </div>
           </>

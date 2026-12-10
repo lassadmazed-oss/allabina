@@ -53,7 +53,7 @@ export const v4adminAr = {
     searchLabel: 'لوّج',
     today: 'اليوم',
     yesterday: 'البارح',
-    days: '{n} أيّام',
+    days: '{n} {n|يوم|أيّام}',
     see: 'شوف',
     /** what a line is about, ≤ 3 words (the shared dashboard titles are sentences): by file step, site line or count */
     what: {
@@ -145,7 +145,7 @@ export const v4adminAr = {
     waitHint: 'عند حدّ آخر',
     counters: 'قائمة الخدمة',
     pay: 'خلاص السبت {date}',
-    payWho: '{w} خدّام في {s} حضائر',
+    payWho: '{w} {w|خدّام|خدّامة} في {s} {s|حضيرة|حضائر}',
     payEarned: 'مستحقّ هالأسبوع (أيّام مصادق عليها)',
     payPaid: 'تخلّص منو',
     payPending: 'أيّام تستنّى المصادقة',
@@ -163,7 +163,7 @@ export const v4adminAr = {
   },
   /** «المشاريع»: the projects list (photo cards) */
   projects: {
-    count: '{n} مشروع',
+    count: '{n} {n|مشروع|مشاريع}',
     open: 'جارية',
     done: 'تسلّمت',
     archived: 'الأرشيف',
@@ -260,7 +260,7 @@ export const v4adminAr = {
     page: 'الصفحة {n}',
     prev: 'اللي قبل',
     next: 'اللي بعد',
-    rows: '{n} سطر',
+    rows: '{n} {n|سطر|أسطر}',
   },
 }
 

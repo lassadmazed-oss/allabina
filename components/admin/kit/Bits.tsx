@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import type { Dict, Locale } from '@/lib/i18n'
-import { formatMoney } from '@/lib/format'
+import { fillText, formatMoney } from '@/lib/format'
 import { SheetButton } from './Sheet'
 
 /** Small shared pieces of the admin kit (server components unless said otherwise). */
@@ -194,4 +194,5 @@ export function Pager({ page, hasNext, hrefOf, words }: { page: number; hasNext:
 }
 
 /** `{n}` in a kit text → the number */
-export const withN = (text: string, n: number | string): string => text.replace('{n}', String(n))
+/** {n} and its counted noun {n|مفرد|جمع} (10/12/2026) */
+export const withN = (text: string, n: number | string): string => fillText(text, { n })

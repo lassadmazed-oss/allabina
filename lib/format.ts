@@ -133,9 +133,37 @@ export const isolateNumbers = (text: string): string =>
     return ltr(run) + match.slice(run.length)
   })
 
+/**
+ * The Arabic counted noun (Saif 10/12/2026, «اعمل التصليح الكبير متاع الأعداد»): from 3 to 10 the plural («5 تصاور»),
+ * otherwise the singular («12 تصويرة», «1 تصويرة», «0 تصويرة»). In a dictionary text it is written `{n|تصويرة|تصاور}`
+ * and `fill()` picks the form from the number given for `{n}`.
+ */
+export function arCount(n: number, one: string, many: string): string {
+  return n >= 3 && n <= 10 ? many : one
+}
+
 /** The word after a number of years: «5 سنوات», «15 سنة» (3 to 10 take the plural), «1 an» / «5 ans» (10/12/2026:
  *  the loan length read «5 سنة»). */
 export function yearsWord(locale: Locale, n: number): string {
   if (locale === 'fr') return n > 1 ? 'ans' : 'an'
-  return n >= 3 && n <= 10 ? 'سنوات' : 'سنة'
+  return arCount(n, 'سنة', 'سنوات')
 }
+
+/** the whole number a value stands for: «12», «⁦1 234⁩» (isolates and thousands spaces dropped); null for «∞», «—», «12,5»… */
+const countOf = (value: string | number): number | null => {
+  const digits = String(value).replace(/[\u2066-\u2069\u00A0\u202F\s]/g, '')
+  return /^\d+$/.test(digits) ? Number(digits) : null
+}
+
+/**
+ * يعبّي {…} في نصّ القاموس. `{n|مفرد|جمع}` يختار الكلمة حسب الرقم اللي تعطى لـ{n}: من 3 لـ10 الجمع، والباقي المفرد
+ * («{n} {n|تصويرة|تصاور}» → «5 تصاور»، «12 تصويرة»). قيمة موش رقم («∞») تاخذ المفرد.
+ */
+export const fillText = (template: string, vars: Record<string, string | number> = {}): string =>
+  template
+    .replace(/\{(\w+)\|([^|{}]+)\|([^|{}]+)\}/g, (whole, key: string, one: string, many: string) => {
+      if (!(key in vars)) return whole
+      const n = countOf(vars[key])
+      return n === null ? one : arCount(n, one, many)
+    })
+    .replace(/\{(\w+)\}/g, (whole, key: string) => (key in vars ? String(vars[key]) : whole))

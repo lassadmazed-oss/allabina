@@ -8,7 +8,7 @@ import { requireSupplier } from '@/lib/auth'
 import { getArticleMedia, getChoiceCategories, getMyArticle } from '@/lib/choice-queries'
 import { MAX_ARTICLE_PHOTOS, articleSlug } from '@/lib/choices'
 import { fileImage } from '@/lib/file-image'
-import { formatNumber, ltr } from '@/lib/format'
+import { fillText, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { itemNextState } from '@/lib/esp-partenaire'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -97,7 +97,7 @@ export default async function MyArticlePage({
         <section aria-labelledby="article-photos-title">
           <div className="es-sec-h">
             <h2 id="article-photos-title">
-              {c.photos} <span className="es-words">{k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', limitText(maxPhotos, '∞', formatNumber))}</span>
+              {c.photos} <span className="es-words">{fillText(k.photosOf, { n: formatNumber(media.length), max: limitText(maxPhotos, '∞', formatNumber) })}</span>
             </h2>
             {media.length < maxPhotos && (
               <SheetOpen target={ADD_PHOTO} className="es-btn es-btn-yellow es-btn-sm">
@@ -258,7 +258,7 @@ export default async function MyArticlePage({
       </div>
 
       {media.length < maxPhotos && (
-        <Sheet id={ADD_PHOTO} title={k.addPhoto} kicker={k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', limitText(maxPhotos, '∞', formatNumber))} closeLabel={v.frame.close}>
+        <Sheet id={ADD_PHOTO} title={k.addPhoto} kicker={fillText(k.photosOf, { n: formatNumber(media.length), max: limitText(maxPhotos, '∞', formatNumber) })} closeLabel={v.frame.close}>
           <form action={uploadArticlePhotoAction} className="es-form" id="article-add-photo">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="article_id" value={article.id} />

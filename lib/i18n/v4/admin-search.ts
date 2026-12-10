@@ -31,7 +31,7 @@ const AR = {
   chipClear: 'امسح البحث',
   keys: '↑ ↓ تختار · Enter تحلّ · Esc تسكّر',
   // «{n}»: the number of results shown
-  count: '{n} نتيجة',
+  count: '{n} {n|نتيجة|نتائج}',
   groups: {
     project: 'المشاريع',
     client: 'الحرفاء',

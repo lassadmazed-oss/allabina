@@ -26,7 +26,9 @@ describe('lead_replied', () => {
 
   it('reads as one line: company, price, delay', () => {
     expect(notificationLine(row({ company: 'Béton Sfax', price: 12500, delay_days: 10 }), ar, 'ar').text)
-      .toMatch(/^جاك ردّ على مطلبك: Béton Sfax — .*12.?500.* · المدّة 10 يوم$/)
+      .toMatch(/^جاك ردّ على مطلبك: Béton Sfax — .*12.?500.* · المدّة 10 أيّام$/)
+    // 11 and more: the singular (10/12/2026)
+    expect(notificationLine(row({ company: 'Béton Sfax', price: 12500, delay_days: 12 }), ar, 'ar').text).toMatch(/ · المدّة 12 يوم$/)
     expect(notificationLine(row({ company: 'Béton Sfax', price: 12500, delay_days: 10 }), fr, 'fr').text)
       .toMatch(/^Réponse à votre demande: Béton Sfax — .*12.?500.* · délai 10 jours$/)
   })

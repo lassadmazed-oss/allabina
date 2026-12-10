@@ -160,7 +160,7 @@ describe('P1 لوحة الانطلاق: النسبة والخطوة الجاية
   it('القطع: الهدف ثلاثة (ولّا حدّ الباك كان أصغر)، والتلميح يقول قدّاش باقي', () => {
     const c = completionOf({ ...full, items: 1 }, BASE)
     expect(c.next).toMatchObject({ key: 'items', href: `${BASE}/articles`, need: 2 })
-    expect(hintOf(c.next!, { ...full, items: 1 }, ep('ar').dash.hints)).toBe(ep('ar').dash.hints.itemsMore.replace('{n}', '2'))
+    expect(hintOf(c.next!, { ...full, items: 1 }, ep('ar').dash.hints)).toBe('زيد 2 قطعة بالصورة والسوم باش يكمل كاتالوجك.')
     expect(completionOf({ ...full, items: 1, itemsAllowed: 1 }, BASE).next).toBeNull()
     expect(hintOf({ key: 'items', done: false, href: '', need: 3 }, { ...full, items: 0 }, ep('ar').dash.hints)).toBe(ep('ar').dash.hints.itemsFirst)
   })

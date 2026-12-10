@@ -6,7 +6,7 @@ import { quickDraftItemAction, quickItemAction } from '@/lib/actions/esp-partena
 import { createCatalogAction, deleteCatalogAction } from '@/lib/actions/portfolio'
 import { requireSupplier } from '@/lib/auth'
 import { coversOf, getChoiceCategories, getMyArticles } from '@/lib/choice-queries'
-import { formatNumber } from '@/lib/format'
+import { fillText, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { getRunningPack } from '@/lib/partner-queries'
@@ -66,7 +66,7 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
   const full = c.items >= c.itemsMax
   const category = (code: string) => categories.find((x) => x.code === code)
   const maxCatalogs = catalogAllowance(pack)
-  const quota = k.quota.replace('{n}', formatNumber(c.items)).replace('{max}', isUnlimited(c.itemsMax) ? '∞' : formatNumber(c.itemsMax))
+  const quota = fillText(k.quota, { n: formatNumber(c.items), max: isUnlimited(c.itemsMax) ? '∞' : formatNumber(c.itemsMax) })
   const href = (s: State) => (s === 'all' ? base : `${base}?etat=${s}`)
 
   return (
