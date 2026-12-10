@@ -75,6 +75,9 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
     projectPhotos: p.max_project_photos ?? 0,
     service: (locale === 'fr' ? p.service_fr || p.service_ar : p.service_ar || p.service_fr) || null,
     priceOnRequest: p.price_on_request === true,
+    welcomeMonths: p.welcome_free_months ?? 0,
+    branchesIncluded: p.branches_included ?? 0,
+    branchPrice: p.branch_monthly_price ?? null,
   }))
   // «عام كامل −…»: أكبر تخفيض للعام بين الباكات (التخفيض العامّ، ولّا ثمن العام المكتوب أقلّ من 12 شهر). ما يتعلنش كان موجب
   const offs = packs.filter((p) => !p.isFree && !p.priceOnRequest && p.monthly > 0 && p.year !== null).map((p) => 1 - (p.year as number) / (p.monthly * 12))
@@ -109,7 +112,8 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
             annualRate={settings.annual_discount_rate}
             yearOff={yearOff}
             launch={launchOpen(offer) ? { rate: offer.rate, months: offer.months, left: launchLeft(offer) } : null}
-            branch={settings.branch_monthly_price !== null && settings.branch_monthly_price > 0 ? { included: settings.branches_included, price: settings.branch_monthly_price } : null}
+            // the branches are per pack now (owner 10/12/2026): each pack's own line in its perks, not one footer for all
+            branch={null}
             notes={{ architect: t.partners.bArchOptionalSub, interior: t.partners.bArchOptionalSub }}
           />
 

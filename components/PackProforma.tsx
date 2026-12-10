@@ -3,6 +3,7 @@ import { BrandLogo } from '@/components/Brand'
 import { sellerOf } from '@/lib/company'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { monthsText } from '@/lib/lbina-text'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { PaymentPref } from '@/lib/partner-page'
 import type { PackSettings } from '@/lib/partner-queries'
@@ -50,6 +51,9 @@ export default function PackProforma({
   const k = t.safhati
   const seller = sellerOf(settings, locale)
   const rs = withholdingOf(quote.ttc, settings.withholding_rate, settings.withholding_threshold)
+  const o = packOfferText(locale)
+  // the welcome months' line: «0,000» needs no words (AmountWords draws none for 0)
+  const zero = formatMoney(0, locale)
 
   return (
     <article id="proforma" className="print-doc mx-auto max-w-3xl min-w-0 rounded-xl border border-line bg-white p-4 sm:p-10">
@@ -153,6 +157,20 @@ export default function PackProforma({
                 {formatMoney(quote.branches, locale)}
                 <AmountWords amount={quote.branches} locale={locale} />
               </td>
+            </tr>
+          )}
+          {/* owner 10/12/2026: the welcome months, a line at 0 — «they pay one month and they get the 2 or 3 or 4 free» */}
+          {quote.freeMonths > 0 && (
+            <tr id="proforma-welcome">
+              <td className={cell}>
+                <span className="font-semibold">{o.invoiceFree(quote.freeMonths)}</span>
+                <span className="block text-xs text-muted">{o.invoiceFreeNote}</span>
+              </td>
+              <td className={`${cell} num`}>
+                {monthsText(t.lbina, quote.freeMonths)}
+              </td>
+              <td className={`${cell} num`}>{zero}</td>
+              <td className={`${cell} num text-end`}>{zero}</td>
             </tr>
           )}
         </tbody>

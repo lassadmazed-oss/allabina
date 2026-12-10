@@ -72,12 +72,13 @@ describe('السوم: الباك فيه المقرّ وفرع، والزايد �
 
   it('الإدارة تكتب السوم، وقبول الباك والفاتورة يبيّنو السطر بحروفو', () => {
     expect(read('app/[locale]/admin/packs/page.tsx')).toContain('name="branch_monthly_price"')
-    expect(read('lib/actions/partners.ts')).toContain('branch_monthly_price: branchPrice,')
+    // per pack since 10/12/2026 (owner): the pack editor writes it
+    expect(read('lib/actions/partners.ts')).toContain('branches_included: branchesIncluded, branch_monthly_price: branchPrice')
     const approve = read('components/ApproveRequestForm.tsx')
     expect(approve).toContain('<AmountWords amount={quote.branches} locale={locale} />')
     const invoice = read('components/PackInvoice.tsx')
     expect(invoice).toContain('<AmountWords amount={invoice.branches_amount} locale={locale} />')
-    expect(read('components/PartnerPackCard.tsx')).toContain('<AmountWords amount={branchMonthly} locale={locale} />')
+    expect(read('components/PartnerPackCard.tsx')).toContain('<AmountWords amount={b.monthly} locale={locale} />')
   })
 })
 

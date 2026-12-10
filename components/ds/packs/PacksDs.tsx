@@ -6,6 +6,7 @@ import { SupplierLink } from '@/components/HeaderAccount'
 import { ArrowSwap, Ic3d, Ico, fmt, money } from '@/components/ds/packs/bits'
 import { perkRows, photosWord, projectsWord } from '@/components/ds/packs/perks'
 import type { Locale } from '@/lib/i18n'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { isUnlimited, packFitsAudience, quoteSubscription, type PackAudience, type PackAudienceGroup } from '@/lib/partners'
 import { iconHref } from '@/components/ds/sprite-url'
 
@@ -48,6 +49,10 @@ export type DsPack = {
   service: string | null
   /** «سعر يُثبّت بعد التجربة»: بلا ثمن، بلا فاتورة */
   priceOnRequest: boolean
+  /** owner 10/12/2026: months offered on the first subscription; the branches in the pack and each one more a month */
+  welcomeMonths?: number
+  branchesIncluded?: number
+  branchPrice?: number | null
 }
 export type FanPic = { src: string; cap: string }
 export type PacksDsProps = {
@@ -212,7 +217,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
 
   // الفاتورة: نفس حساب القاعدة (quoteSubscription) — شهر ولّا عام، عرض الانطلاق ولّا تخفيض العام (الأكبر)
   const months = yearOn && pack?.sellsAnnual ? 12 : 1
-  const quote = pack && !pack.isFree && !pack.priceOnRequest ? quoteSubscription(pack.monthly, months, 0, launch ? { rate: launch.rate, months: launch.months } : null, annualRate, pack.sellsAnnual ? pack.annualPrice : null) : null
+  const quote = pack && !pack.isFree && !pack.priceOnRequest ? quoteSubscription(pack.monthly, months, 0, launch ? { rate: launch.rate, months: launch.months } : null, annualRate, pack.sellsAnnual ? pack.annualPrice : null, null, pack.welcomeMonths ?? 0) : null
 
   // في التليفون: كلّ مربّع في سطرو، والباك المحلول تحت سطر المربّع المختار (ds-b2/packs.css)
   const n = packs.length
@@ -332,6 +337,9 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                   max_projects: p.projects,
                   max_project_photos: p.projectPhotos,
                   service_ar: p.service,
+                  welcome_free_months: p.welcomeMonths,
+                  branches_included: p.branchesIncluded,
+                  branch_monthly_price: p.branchPrice,
                 },
                 aud,
                 locale,
@@ -427,8 +435,9 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                           <i key={c} className={r < shots ? 'on' : undefined} style={{ '--r': r } as CSSProperties} />
                         ))}
                         <span className="pa-mosaic-t">
-                          <b>{shots}</b>
-                          <span>{archPf ? projectsWord(shots, locale) : photosWord(shots, locale)}</span>
+                          {/* an unlimited pack (Infinity, lib/pack-limits.ts): ∞, and the plural word */}
+                          <b>{Number.isFinite(shots) ? shots : '∞'}</b>
+                          <span>{archPf ? projectsWord(Number.isFinite(shots) ? shots : 5, locale) : photosWord(Number.isFinite(shots) ? shots : 5, locale)}</span>
                         </span>
                       </div>
                     )}
@@ -570,6 +579,15 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                     <dt>{L('المدّة', 'Durée')}</dt>
                     <dd data-inv-bill>{months === 12 ? L('عام كامل (12 شهر)', 'Année complète (12 mois)') : L('شهر', 'Un mois')}</dd>
                   </div>
+                  {/* owner 10/12/2026: the welcome months of a first subscription, at 0 */}
+                  {quote && quote.freeMonths > 0 && (
+                    <div className="pa-inv-off" data-inv-free>
+                      <dt>{packOfferText(locale).freeMonths(quote.freeMonths)}</dt>
+                      <dd>
+                        <bdi>{fmt(0)}</bdi> {cur}
+                      </dd>
+                    </div>
+                  )}
                   {quote && quote.discount > 0 && (
                     <div className="pa-inv-off" data-inv-off>
                       <dt>{quote.kind === 'launch' ? L('عرض الانطلاق', 'Offre de lancement') : L('تخفيض العام', 'Remise annuelle')}</dt>

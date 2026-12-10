@@ -122,7 +122,7 @@ describe('company compact — batch 2', () => {
     expect(src).toContain('<DoorHead title={e.choiceTitle} lead={e.choiceLede} />')
     expect(src).toContain('<details className="cs-perks is-wide-open mt-2">')
     // the same benefits and the same request form: the pack, the period (two chips), the button
-    expect(src).toContain('<PackBenefits pack={pack} audience={audience} t={t} dense />')
+    expect(src).toContain('<PackBenefits pack={pack} audience={audience} t={t} dense locale={locale} welcomed={welcomed} />')
     expect(src).toContain('<fieldset className="cs-periods">')
     expect(src).toContain('type="radio" name="period" value={period} defaultChecked={index === 0}')
     expect(css).toContain('@media (max-width: 1023.98px) {\n  .es-company #pack-choices {\n    display: flex;')

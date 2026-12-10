@@ -65,8 +65,8 @@ describe('عرض الانطلاق: «أوّل 100 شركة» — والشروط 
 describe('الفاتورة: تخرج مع الاشتراك، بثلاثة أرقام، ولا تتبدّل', () => {
   it('نفس حساب القاعدة: التخفيض على الأشهر الأولى، والأداء على ما بعده', () => {
     // 119 × 12 = 1 428 · تخفيض 50 % على 3 أشهر = 178,500 · دون أداء 1 249,500 · أداء 19 % = 237,405
-    expect(quoteSubscription(119, 12, 19, { rate: 50, months: 3 })).toEqual({ full: 1428, discount: 178.5, branches: 0, ht: 1249.5, vat: 237.405, ttc: 1486.905, discountMonths: 3, kind: 'launch' })
-    expect(quoteSubscription(59, 1, 19, null)).toEqual({ full: 59, discount: 0, branches: 0, ht: 59, vat: 11.21, ttc: 70.21, discountMonths: 0, kind: null })
+    expect(quoteSubscription(119, 12, 19, { rate: 50, months: 3 })).toEqual({ freeMonths: 0, full: 1428, discount: 178.5, branches: 0, ht: 1249.5, vat: 237.405, ttc: 1486.905, discountMonths: 3, kind: 'launch' })
+    expect(quoteSubscription(59, 1, 19, null)).toEqual({ freeMonths: 0, full: 59, discount: 0, branches: 0, ht: 59, vat: 11.21, ttc: 70.21, discountMonths: 0, kind: null })
     // مدّة أقصر من أشهر العرض: التخفيض على ما اشتُرك فيه فقط
     expect(quoteSubscription(199, 2, 19, { rate: 25, months: 6 }).discountMonths).toBe(2)
     for (const months of SUBSCRIPTION_MONTHS) {

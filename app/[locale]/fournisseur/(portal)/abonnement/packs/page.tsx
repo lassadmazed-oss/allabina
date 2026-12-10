@@ -47,6 +47,8 @@ export default async function PackChoicePage({ params, searchParams }: { params:
   const audience = packAudience(trade)
   const packs = allPacks.filter((x) => packFits(x, trade))
   const firstTime = subscriptions.length === 0
+  // owner 10/12/2026: the welcome months are for a first paid subscription (none before but cancelled ones)
+  const welcomed = subscriptions.every((s) => s.status === 'cancelled')
   // the running pack says so; a pack paid for that starts later says when (09/12/2026), instead of «ask for it»
   const today = todayIso()
   const next = subscriptions.filter((x) => x.status === 'active' && x.starts_on > today).sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0] ?? null
@@ -102,7 +104,7 @@ export default async function PackChoicePage({ params, searchParams }: { params:
                 <span className="cs-perks-head">{e.choicePerks}</span>
                 <span className="cs-perks-all">{e.choicePerksAll}</span>
               </summary>
-              <PackBenefits pack={pack} audience={audience} t={t} dense />
+              <PackBenefits pack={pack} audience={audience} t={t} dense locale={locale} welcomed={welcomed} />
             </details>
             <div className="mt-auto pt-3">
               {pack.is_free ? null : next?.pack_code === pack.code ? (

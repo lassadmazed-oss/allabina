@@ -5,9 +5,11 @@ import { useState } from 'react'
 import { btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
-import { quoteSubscription } from '@/lib/partners'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
+import { packBranches, quoteSubscription } from '@/lib/partners'
 
-export type ApprovePack = { code: string; name: string; monthly: number; annual: number | null; sellsMonthly: boolean }
+/** owner 10/12/2026: each pack its welcome months and its own branches (included, then so much a month; null = none more) */
+export type ApprovePack = { code: string; name: string; monthly: number; annual: number | null; sellsMonthly: boolean; welcome?: number; branchesIncluded?: number; branchPrice?: number | null }
 
 type Words = {
   pack: string
@@ -46,7 +48,8 @@ export default function ApproveRequestForm({
   vatRate,
   launch,
   annualRate,
-  branches,
+  branchCount,
+  firstPaid,
   running = null,
   w,
 }: {
@@ -63,8 +66,10 @@ export default function ApproveRequestForm({
   /** عرض الانطلاق إذا يخصّو (أوّل اشتراك، والأماكن ما وفاتش) */
   launch: { rate: number; months: number } | null
   annualRate: number
-  /** الفروع الزايدة على الباك وسوم الواحد في الشهر (04/12/2026)؛ null = ما ثمّاش */
-  branches: { count: number; monthlyPrice: number } | null
+  /** the partner's branches beyond the main place (0 for the architects); the chosen pack decides what is billed */
+  branchCount: number
+  /** none but cancelled subscriptions before: the chosen pack's welcome months are his */
+  firstPaid: boolean
   w: Words
 }) {
   const [code, setCode] = useState(packs.some((x) => x.code === defaults.pack) ? defaults.pack : (packs[0]?.code ?? ''))
@@ -76,7 +81,10 @@ export default function ApproveRequestForm({
   const options: readonly number[] = pack && !pack.sellsMonthly ? YEARS : MONTHS
   // المدّة اللي ما تتباعش بيها (باك بالعام فقط): ترجع لعام
   const chosen = options.includes(months) ? months : 12
-  const quote = pack ? quoteSubscription(pack.monthly, chosen, vatRate, launch, annualRate, pack.annual, branches) : null
+  // owner 10/12/2026: the chosen pack's own branches (per month) and its welcome months, as subscribe_partner
+  const branches = pack ? packBranches({ branches_included: pack.branchesIncluded ?? 0, branch_monthly_price: pack.branchPrice ?? null }, branchCount) : null
+  const quote = pack ? quoteSubscription(pack.monthly, chosen, vatRate, launch, annualRate, pack.annual, branches, firstPaid ? (pack.welcome ?? 0) : 0) : null
+  const o = packOfferText(locale)
   const money = (n: number) => formatMoney(n, locale)
 
   if (packs.length === 0) return null
@@ -163,6 +171,12 @@ export default function ApproveRequestForm({
                   <dd className="basis-full text-end">
                     <AmountWords amount={quote.branches} locale={locale} />
                   </dd>
+                </div>
+              )}
+              {quote.freeMonths > 0 && (
+                <div id="quote-welcome" className="flex flex-wrap items-baseline justify-between gap-x-3 text-ok">
+                  <dt className="min-w-0">{o.invoiceFree(quote.freeMonths)}</dt>
+                  <dd className="num shrink-0">{money(0)}</dd>
                 </div>
               )}
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">

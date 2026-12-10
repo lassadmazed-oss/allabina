@@ -11,6 +11,7 @@ import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { fill } from '@/lib/lbina-text'
+import { packOfferLines } from '@/lib/i18n/v4/pack-offer'
 import { getPackSettings, getPacks } from '@/lib/partner-queries'
 import { packFits, periodPrice, type Pack } from '@/lib/partners'
 import { getProspectByRef } from '@/lib/prospect-queries'
@@ -115,6 +116,12 @@ export default async function ProspectPackPage({ params, searchParams }: { param
                         )}
                       </div>
                     )}
+                    {/* owner 10/12/2026: the welcome months, the agencies and the unlimited photos, as /packs says them */}
+                    {packOfferLines(locale, p).map((line) => (
+                      <p key={line} className="text-xs leading-5 text-ink-soft" data-offer>
+                        {line}
+                      </p>
+                    ))}
                     <div className="mt-auto pt-1">
                       {on ? (
                         <Tag tone="ok">✓ {pp.chosen}</Tag>

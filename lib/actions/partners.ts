@@ -15,8 +15,8 @@ import { dbFlash } from '@/lib/db-flash'
 import { takeFormSlot } from '@/lib/form-limits'
 import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason } from '@/lib/partners'
+import { getPackSettings, getPacks, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
+import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -44,6 +44,9 @@ const whole = (form: FormData, key: string, min: number, max: number): number | 
   const n = Number.parseInt(str(form, key), 10)
   return Number.isFinite(n) && n >= min && n <= max ? n : null
 }
+/** a pack limit (owner 10/12/2026): blank = unlimited (NULL in the packs table); a whole number in range; undefined = bad */
+const limitField = (form: FormData, key: string, min: number, max: number): number | null | undefined =>
+  str(form, key) === '' ? null : (whole(form, key, min, max) ?? undefined)
 const rate = (form: FormData, key: string): number | null => {
   const n = parseDecimal(str(form, key) || '0')
   return n === null || n < 0 || n > 100 ? null : n
@@ -95,20 +98,34 @@ export async function savePackAction(form: FormData): Promise<void> {
   const nameAr = str(form, 'name_ar')
   const nameFr = str(form, 'name_fr')
   const price = parseDecimal(str(form, 'monthly_price'))
-  const photos = whole(form, 'max_photos', 0, 500)
-  const articles = whole(form, 'max_articles', 0, 5000)
-  const catalogs = form.has('max_catalogs') ? whole(form, 'max_catalogs', 0, 200) : null
-  const articlePhotos = form.has('max_article_photos') ? whole(form, 'max_article_photos', 1, 30) : null
+  // the four limits a pack may lift: blank = unlimited (owner 10/12/2026, «PACK 299: … UNLIMITED»)
+  const photos = limitField(form, 'max_photos', 0, 500)
+  const articles = limitField(form, 'max_articles', 0, 5000)
+  const hasCatalogs = form.has('max_catalogs')
+  const catalogs = hasCatalogs ? limitField(form, 'max_catalogs', 0, 200) : null
+  const hasArticlePhotos = form.has('max_article_photos')
+  const articlePhotos = hasArticlePhotos ? limitField(form, 'max_article_photos', 1, 30) : null
+  // the welcome months, and the branches per pack (owner 10/12/2026): a branch more = so much a month, blank = none more
+  const hasWelcome = form.has('welcome_free_months')
+  const welcome = hasWelcome ? whole(form, 'welcome_free_months', 0, 12) : null
+  const hasBranches = form.has('branches_included')
+  const branchesIncluded = hasBranches ? whole(form, 'branches_included', 0, 20) : null
+  const branchPriceRaw = str(form, 'branch_monthly_price')
+  const branchPrice = branchPriceRaw ? parseDecimal(branchPriceRaw) : null
+  const branchPriceBad = branchPriceRaw !== '' && (branchPrice === null || branchPrice < 0 || branchPrice > 100000)
   const refProjects = form.has('max_ref_projects') ? whole(form, 'max_ref_projects', 0, 200) : null
   const collections = form.has('max_collections') ? whole(form, 'max_collections', 0, 50) : null
   const projects = form.has('max_projects') ? whole(form, 'max_projects', 0, 200) : null
   const projectPhotos = form.has('max_project_photos') ? whole(form, 'max_project_photos', 1, 50) : null
   if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(back, 'err', 'name_required'))
   if (price === null || price < 0 || price > 100_000) redirect(withFlash(back, 'err', 'amount_invalid'))
-  if (photos === null || articles === null) redirect(withFlash(back, 'err', 'quantity_invalid'))
+  if (photos === undefined || articles === undefined) redirect(withFlash(back, 'err', 'quantity_invalid'))
   if (
-    (form.has('max_catalogs') && catalogs === null) ||
-    (form.has('max_article_photos') && articlePhotos === null) ||
+    (hasCatalogs && catalogs === undefined) ||
+    (hasArticlePhotos && articlePhotos === undefined) ||
+    (hasWelcome && welcome === null) ||
+    (hasBranches && branchesIncluded === null) ||
+    branchPriceBad ||
     (form.has('max_ref_projects') && refProjects === null) ||
     (form.has('max_collections') && collections === null) ||
     (form.has('max_projects') && projects === null) ||
@@ -117,7 +134,7 @@ export async function savePackAction(form: FormData): Promise<void> {
     redirect(withFlash(back, 'err', 'quantity_invalid'))
   }
 
-  const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, is_free, is_active, trades, audience, price_on_request').eq('code', code).maybeSingle()
+  const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, max_catalogs, max_article_photos, welcome_free_months, branches_included, branch_monthly_price, is_free, is_active, trades, audience, price_on_request').eq('code', code).maybeSingle()
   if (!before) redirect(withFlash(back, 'err', 'not_found'))
   const priceOnRequest = !before.is_free && str(form, 'price_on_request') === 'on'
   const periods = periodFields(form, price, !!before.is_free || priceOnRequest)
@@ -139,8 +156,11 @@ export async function savePackAction(form: FormData): Promise<void> {
     price_on_request: priceOnRequest,
     max_photos: photos,
     max_articles: articles,
-    ...(catalogs !== null ? { max_catalogs: catalogs } : {}),
-    ...(articlePhotos !== null ? { max_article_photos: articlePhotos } : {}),
+    ...(hasCatalogs ? { max_catalogs: catalogs } : {}),
+    ...(hasArticlePhotos ? { max_article_photos: articlePhotos } : {}),
+    // the free level takes no subscription: no welcome months
+    ...(hasWelcome ? { welcome_free_months: before.is_free ? 0 : welcome } : {}),
+    ...(hasBranches ? { branches_included: branchesIncluded, branch_monthly_price: branchPrice } : {}),
     ...(refProjects !== null ? { max_ref_projects: refProjects } : {}),
     ...(collections !== null ? { max_collections: collections } : {}),
     ...(projects !== null ? { max_projects: projects } : {}),
@@ -251,12 +271,8 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   const withholding = rate(form, 'withholding_rate')
   const thresholdRaw = parseDecimal(str(form, 'withholding_threshold') || '0')
   const threshold = thresholdRaw !== null && thresholdRaw >= 0 && thresholdRaw <= 1000000 ? thresholdRaw : null
-  // الفروع (04/12/2026): كم فرع في الباك مع المقرّ، وسوم كلّ فرع زايد في الشهر (فارغ = بلاش)
-  const branchesIncluded = whole(form, 'branches_included', 0, 20)
-  const branchPriceRaw = str(form, 'branch_monthly_price')
-  const branchPrice = branchPriceRaw ? parseDecimal(branchPriceRaw) : null
-  const branchPriceBad = branchPriceRaw !== '' && (branchPrice === null || branchPrice < 0 || branchPrice > 100000)
-  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null || threshold === null || branchesIncluded === null || branchPriceBad)
+  // الفروع: في كلّ باك وحدو من 10/12/2026 (صاحب المشروع، savePackAction) — الإعدادات ما عادش تكتبهم
+  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null || threshold === null)
     redirect(withFlash(back, 'err', 'quantity_invalid'))
   if (discount === null || vat === null || annual === null || withholding === null) redirect(withFlash(back, 'err', 'rate_invalid'))
   // بريد الفريق: فارغ أو عنوان صالح
@@ -274,8 +290,6 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
     free_photos: freePhotos,
     withholding_rate: withholding,
     withholding_threshold: threshold,
-    branches_included: branchesIncluded,
-    branch_monthly_price: branchPrice,
     emails_enabled: str(form, 'emails_enabled') === 'on',
     team_email: teamEmail || null,
     seller_name: opt(form, 'seller_name'),
@@ -485,14 +499,15 @@ export async function startSubscriptionNowAction(form: FormData): Promise<void> 
   const id = str(form, 'subscription_id')
   if (!isUuid(id)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
 
-  const { data: sub } = await sb().from('partner_subscriptions').select('id, supplier_id, pack_code, status, starts_on, ends_on, months').eq('id', id).maybeSingle()
+  const { data: sub } = await sb().from('partner_subscriptions').select('id, supplier_id, pack_code, status, starts_on, ends_on, months, free_months').eq('id', id).maybeSingle()
   if (!sub) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
   const page = `/${locale}/admin/fournisseurs/${sub.supplier_id}`
   if (ownCompany(actor, sub.supplier_id)) redirect(withFlash(page, 'err', 'own_company'))
   const today = todayIso()
   if (sub.status !== 'active' || sub.starts_on <= today) redirect(withFlash(page, 'err', 'generic'))
 
-  const ends = addMonthsIso(today, Number(sub.months))
+  // the welcome months stay his when it starts sooner (owner 10/12/2026): the paid months, then the free ones
+  const ends = addMonthsIso(today, Number(sub.months) + Number(sub.free_months ?? 0))
   const { data: others } = await sb().from('partner_subscriptions').select('id, pack_code, starts_on, ends_on, status').eq('supplier_id', sub.supplier_id).eq('status', 'active').neq('id', id)
   const rows = (others ?? []) as { id: string; pack_code: string; starts_on: string; ends_on: string; status: string }[]
   const running = rows.find((x) => isRunning(x, today))
@@ -759,6 +774,9 @@ export async function addPartnerBranchAction(form: FormData): Promise<void> {
   if (!tradeHasBranches(me?.trade as string | undefined)) redirect(at(withFlash(page, 'err', 'branches_trade')))
   const { count } = await sb().from('partner_branches').select('id', { count: 'exact', head: true }).eq('supplier_id', session.supplierId)
   if ((count ?? 0) >= BRANCHES_MAX) redirect(at(withFlash(page, 'err', 'branches_full')))
+  // owner 10/12/2026: the branches follow the running pack — within the ones it includes, or it bills each one more a month
+  const [running, packs] = await Promise.all([getRunningPack(session.supplierId), getPacks(false)])
+  if (!branchState(packs, running?.pack_code, count ?? 0).can) redirect(at(withFlash(page, 'err', 'branches_pack')))
 
   const { error } = await sb()
     .from('partner_branches')

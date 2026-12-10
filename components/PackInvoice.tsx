@@ -1,6 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { monthsText } from '@/lib/lbina-text'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { BrandLogo } from '@/components/Brand'
 import { sellerOf } from '@/lib/company'
 import type { Dict, Locale } from '@/lib/i18n'
@@ -19,6 +20,9 @@ const head = 'border-b-2 border-brand/30 px-2 py-1.5 text-start text-xs font-sem
  */
 export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoice: PackInvoice; settings: PackSettings; locale: Locale; t: Dict }) {
   const p = t.partners
+  const o = packOfferText(locale)
+  // the welcome months' line: «0,000» needs no words (AmountWords draws none for 0)
+  const zero = formatMoney(0, locale)
   const packName = locale === 'ar' ? invoice.pack_name_ar : invoice.pack_name_fr
   const full = Math.round(invoice.monthly_price * invoice.months * 1000) / 1000
   const sub = invoice.partner_subscriptions
@@ -144,6 +148,20 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
               <AmountWords amount={invoice.branch_monthly_price} locale={locale} /></td>
               <td className={`${cell} num text-end`}>{formatMoney(invoice.branches_amount, locale)}
               <AmountWords amount={invoice.branches_amount} locale={locale} /></td>
+            </tr>
+          )}
+          {/* owner 10/12/2026: the welcome months, a line at 0 — «they pay one month and they get the 2 or 3 or 4 free» */}
+          {(invoice.free_months ?? 0) > 0 && (
+            <tr id="invoice-welcome">
+              <td className={cell}>
+                <span className="font-semibold">{o.invoiceFree((invoice.free_months ?? 0))}</span>
+                <span className="block text-xs text-muted">{o.invoiceFreeNote}</span>
+              </td>
+              <td className={`${cell} num`}>
+                {monthsText(t.lbina, invoice.free_months ?? 0)}
+              </td>
+              <td className={`${cell} num`}>{zero}</td>
+              <td className={`${cell} num text-end`}>{zero}</td>
             </tr>
           )}
         </tbody>

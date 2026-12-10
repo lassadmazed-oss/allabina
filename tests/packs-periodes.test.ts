@@ -44,7 +44,7 @@ describe('الباك بالشهر ولّا بالعام', () => {
 
   it('ثمن العام المكتوب يتطبّق على السنين الكاملة، ويغلب النسبة العامّة', () => {
     // 59 للشهر، 600 للعام: 708 − 108
-    expect(quoteSubscription(59, 12, 19, null, 0, 600)).toEqual({ full: 708, discount: 108, branches: 0, ht: 600, vat: 114, ttc: 714, discountMonths: 12, kind: 'annual' })
+    expect(quoteSubscription(59, 12, 19, null, 0, 600)).toEqual({ freeMonths: 0, full: 708, discount: 108, branches: 0, ht: 600, vat: 114, ttc: 714, discountMonths: 12, kind: 'annual' })
     expect(quoteSubscription(59, 24, 19, null, 0, 600).ht).toBe(1200)
     // النسبة العامّة مكتوبة زادة: ثمن الباك هو اللي يتطبّق
     expect(quoteSubscription(59, 12, 19, null, 50, 600).ht).toBe(600)
@@ -141,7 +141,7 @@ describe('طلبات الباكات: «اوكي هذايا» في نقرة', () 
     expect(page.indexOf('id="suivi"')).toBeLessThan(page.indexOf('id="running-subscriptions"'))
     expect(page).toContain('approve: pending ? s.approveActivate : s.approve,')
     // المعاينة بنفس حساب القاعدة
-    expect(read('components/ApproveRequestForm.tsx')).toContain('quoteSubscription(pack.monthly, chosen, vatRate, launch, annualRate, pack.annual, branches)')
+    expect(read('components/ApproveRequestForm.tsx')).toContain('quoteSubscription(pack.monthly, chosen, vatRate, launch, annualRate, pack.annual, branches, firstPaid ? (pack.welcome ?? 0) : 0)')
     // الإشعار والإيميل يحلّو نفس الشاشة
     expect(SQL).toContain("'/admin/abonnements');")
     expect(read('lib/email-templates.ts')).toContain('links: [[w.linkRequests, `${base}/admin/abonnements`]],')

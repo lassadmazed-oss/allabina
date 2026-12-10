@@ -7,6 +7,7 @@ import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { sizedFile } from '@/lib/file-image'
 import { currencyLabel, formatNumber, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { coverOf } from '@/lib/models'
 import { isTrade, isUnlimited, launchLeft, launchOpen, packAudience, packFitsAudience, packPeriods, periodPrice, type Trade } from '@/lib/partners'
 import { publicCatalogue, publicDirectory, publicLaunchOffer, publicModels, publicPackSettings, publicPacks, publicPartner } from '@/lib/public-cache'
@@ -152,9 +153,15 @@ export default async function ProDs({ locale }: { locale: Locale }) {
           name: nameOf(locale, p),
           monthly: p.sells_monthly ? p.monthly_price : null,
           year: p.sells_annual ? periodPrice(p, 'year', settings.annual_discount_rate) : null,
-          photos: p.max_photos,
+          photos: Number.isFinite(p.max_photos) ? p.max_photos : -1,
           pieces: isUnlimited(p.max_articles) ? -1 : p.max_articles,
           featured: p.featured,
+          extras: [
+            ...((p.welcome_free_months ?? 0) > 0 ? [packOfferText(locale).welcome(p.welcome_free_months ?? 0)] : []),
+            ...(k === 'fournisseur' || k === 'banque'
+              ? [packOfferText(locale).branches(p.branches_included ?? 0, (p.branch_monthly_price ?? 0) > 0 ? `${formatNumber(p.branch_monthly_price ?? 0, Number.isInteger(p.branch_monthly_price ?? 0) ? 0 : 3)} ${currencyLabel(locale)}` : null)].filter((x): x is string => !!x)
+              : []),
+          ],
         })),
     ]),
   ) as Record<ProTrade, ProPack[]>

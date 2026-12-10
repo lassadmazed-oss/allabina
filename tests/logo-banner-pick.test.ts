@@ -96,9 +96,9 @@ describe('the invoices on a phone: one row each, no sideways scroll', () => {
     expect(SUB).toContain("const due = i.status === 'cancelled' || !rs ? i.amount_ttc : rs.net")
   })
 
-  it('the full table (HT, VAT, withholding, net, in words) from 1280 px; rows below', () => {
+  it('the full table (HT, VAT, withholding, net, in words) from 1600 px; rows below (manager 10/12/2026: 1366–1536 laptops keep the rows)', () => {
     expect(SUB.indexOf('<ul id="my-invoice-rows"')).toBeLessThan(SUB.indexOf('<table id="my-invoices">'))
     expect(CSS).toContain('.es-company #invoices-fold .table-wrap {\n  display: none;\n}')
-    expect(CSS).toMatch(/@media \(min-width: 1280px\) \{\n {2}\.es-company #my-invoice-rows \{\n {4}display: none;/)
+    expect(CSS).toMatch(/@media \(min-width: 1600px\) \{\n {2}\.es-company #my-invoice-rows \{\n {4}display: none;/)
   })
 })

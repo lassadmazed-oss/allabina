@@ -19,6 +19,8 @@ import { pageStateOf } from '@/lib/partner-page'
 import { getPacks, getPartnerMedia } from '@/lib/partner-queries'
 import { packFits, partnerSlug } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
+import { limitText } from '@/lib/pack-limits'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: ep(toLocale((await params).locale)).page.steps.s3 }
@@ -74,7 +76,7 @@ export default async function PartnerPageStepThree({ params, searchParams }: { p
             <p className="text-xs leading-6 text-muted">{k.photos.coverHint}</p>
           </div>
           <p id="photos-quota" className={`safhati-quota ${atLimit ? 'is-full' : ''}`}>
-            {k.photos.quota}: <span className="num font-extrabold">{ltr(`${formatQuantity(media.length)} / ${formatQuantity(allowed)}`)}</span>
+            {k.photos.quota}: <span className="num font-extrabold">{ltr(`${formatQuantity(media.length)} / ${limitText(allowed, '∞', formatQuantity)}`)}</span>
             {!st.pack && <span className="font-normal"> ({k.photos.beforePack})</span>}
           </p>
         </div>
@@ -132,7 +134,7 @@ export default async function PartnerPageStepThree({ params, searchParams }: { p
           <div id="photos-upsell" className="safhati-upsell">
             <div className="min-w-0">
               <p className="text-sm font-extrabold text-ink">{tpl(k.photos.upsellTitle, { n: formatNumber(allowed) })}</p>
-              <p className="text-xs leading-6 text-ink-soft">{tpl(k.photos.upsellText, { list: bigger.map((x) => formatNumber(x.max_photos)).join(` ${k.photos.or} `) })}</p>
+              <p className="text-xs leading-6 text-ink-soft">{tpl(k.photos.upsellText, { list: bigger.map((x) => limitText(x.max_photos, packOfferText(locale).unlimited, formatNumber)).join(` ${k.photos.or} `) })}</p>
             </div>
             <Link href={`${base}/abonnement/packs`} className={`${btnPrimary} ${btnSmall} shrink-0`}>
               {d.morePhotos}

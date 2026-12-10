@@ -17,6 +17,7 @@ import { partnerSpaceOf, refProjectAllowance } from '@/lib/partners'
 import { getPartnerProjects } from '@/lib/portfolio-queries'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
+import { limitText } from '@/lib/pack-limits'
 
 const ADD = 'ref-project-add-sheet'
 
@@ -125,7 +126,7 @@ export default async function SupplierReferenceProjectsPage({
                   <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
                     {t.partners.addPhoto}{' '}
                     <span className="num" dir="ltr">
-                      ({formatQuantity(proj.photos.length)}/{formatQuantity(maxPhotos)})
+                      ({formatQuantity(proj.photos.length)}/{limitText(maxPhotos, '∞', formatQuantity)})
                     </span>
                   </button>
                 </form>

@@ -13,6 +13,7 @@ import { getRunningPack } from '@/lib/partner-queries'
 import { catalogAllowance, isUnlimited } from '@/lib/partners'
 import { getSupplierCatalogs } from '@/lib/portfolio-queries'
 import { getPartnerState } from '../../_lib/state'
+import { limitText } from '@/lib/pack-limits'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).v4espaces.catalogue.title }
@@ -193,7 +194,7 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
       {/* named catalogues: a side trip */}
       <Sheet id={COLLECTIONS} title={k.collections} kicker={k.collectionsHint} closeLabel={v.frame.close}>
         <p className="es-words mb-3">
-          {formatNumber(catalogs.length)} / {formatNumber(maxCatalogs)}
+          {formatNumber(catalogs.length)} / {limitText(maxCatalogs, '∞', formatNumber)}
         </p>
         {catalogs.length > 0 && (
           <ul id="supplier-catalogs" className="es-rows mb-4">

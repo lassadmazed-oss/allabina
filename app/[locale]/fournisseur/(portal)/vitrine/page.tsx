@@ -22,12 +22,14 @@ import { fill, tpl } from '@/lib/lbina-text'
 import { isPaymentPref, pageStateOf, recommendPack } from '@/lib/partner-page'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, TAGS_MAX, TAG_MAX, TAG_MIN } from '@/lib/partner-profile'
 import { getLaunchOffer, getMyLogo, getPackSettings, getPacks, getPartnerBranches, getPartnerMedia, getRequestedPayments, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isPeriod, isSupplierCategory, launchLeft, launchOpen, packAudience, packFits, packPeriods, partnerSlug, partnerSpaceOf, photoAllowance, signupKindOf, tradeHasBranches, tradeLocked } from '@/lib/partners'
+import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isPeriod, isSupplierCategory, launchLeft, launchOpen, packAudience, packFits, packPeriods, partnerSlug, partnerSpaceOf, photoAllowance, signupKindOf, tradeHasBranches, tradeLocked, branchState } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 import { addWorkPhotosAction } from '../../_lib/actions'
 import { PHOTOS_AT_ONCE } from '../../_lib/state'
+import { limitText } from '@/lib/pack-limits'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).v4espaces.page.title }
@@ -105,6 +107,9 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
 
   // the packs offered to this trade, cheapest first; the free one isn't asked for
   const offered = allPacks.filter((x) => x.is_active && !x.is_free && packFits(x, trade)).sort((a, b) => a.monthly_price - b.monthly_price)
+  // owner 10/12/2026: the branches follow the running pack — the ones it includes, then so much a month (or none more)
+  const bs = branchState(allPacks, pack?.pack_code, branches.length)
+  const po = packOfferText(locale)
   const requested = offered.find((x) => x.code === supplier?.requested_pack) ?? null
   const requestedPeriod = isPeriod(supplier?.requested_period as string | null) ? (supplier?.requested_period as 'month' | 'year') : null
   const requestedPayment = payments.get(session.supplierId)
@@ -115,6 +120,8 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
   // a running pack: the dialog shows only bigger packs (upgrade); without one: all
   const choices = pack && !pack.is_free ? biggerPhotos : offered
   const firstTime = subscriptions.length === 0
+  // owner 10/12/2026: the welcome months are for a first paid subscription (none before but cancelled ones)
+  const welcomed = subscriptions.every((s) => s.status === 'cancelled')
   const state = pageStateOf({ visible, requested: !!supplier?.requested_pack })
   const canPublish = !pack && !requested && choices.length > 0
 
@@ -127,13 +134,13 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
       featured: x.featured,
       month: periods.includes('month') ? <PackChoicePrice pack={x} period="month" annualRate={packSettings.annual_discount_rate} locale={locale} t={t} /> : null,
       year: periods.includes('year') ? <PackChoicePrice pack={x} period="year" annualRate={packSettings.annual_discount_rate} locale={locale} t={t} /> : null,
-      perks: <PackBenefits pack={x} audience={audience} t={t} dense />,
+      perks: <PackBenefits pack={x} audience={audience} t={t} dense locale={locale} welcomed={welcomed} />,
     }
   })
   const firstChoice = options.find((x) => x.code === requested?.code) ?? options.find((x) => x.code === fit) ?? options[0]
   const cycleLabel = (period: 'month' | 'year' | null) => (period === 'year' ? k.packs.byYear : k.packs.byMonth)
   const names = { company: company || w.title }
-  const quota = `${formatNumber(media.length)} / ${formatNumber(allowed)}`
+  const quota = `${formatNumber(media.length)} / ${limitText(allowed, '∞', formatNumber)}`
   // the banner on the public page: the first work photo
   const cover = media[0] ?? null
   const hidden = <input type="hidden" name="locale" value={locale} />
@@ -554,10 +561,20 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
 
       {tradeHasBranches(supplier?.trade) && (
         <Sheet id={BRANCH} title={f.branchesTitle} kicker={f.branchesLede} closeLabel={v.frame.close}>
-          {/* the pack holds the main office and the counted branches; more go on the next pack invoice */}
-          {packSettings.branch_monthly_price !== null && packSettings.branch_monthly_price > 0 && (
+          {/* the pack holds the main office and its own branches; more (if it takes them) go on the next pack invoice */}
+          {bs.pack && ((bs.pack.branches_included ?? 0) > 0 || (bs.pack.branch_monthly_price ?? 0) > 0) && (
             <p id="branches-price" className="es-note mb-3">
-              {f.branchesIncluded}: <span className="num">{formatNumber(packSettings.branches_included)}</span> · {f.branchExtraPrice}: <Money amount={packSettings.branch_monthly_price} locale={locale} /> {f.branchNextInvoice}
+              {f.branchesIncluded}: <span className="num">{formatNumber(bs.pack.branches_included ?? 0)}</span>
+              {(bs.pack.branch_monthly_price ?? 0) > 0 && (
+                <>
+                  {' '}· {f.branchExtraPrice}: <Money amount={bs.pack.branch_monthly_price ?? 0} locale={locale} /> {f.branchNextInvoice}
+                </>
+              )}
+            </p>
+          )}
+          {!bs.can && bs.others.length > 0 && (
+            <p id="branches-closed" className="es-note mb-3">
+              {po.branchesClosed(bs.others.map((x) => nameOf(locale, x)).join(locale === 'fr' ? ' / ' : ' / '))}
             </p>
           )}
           {branches.length > 0 && (
@@ -579,7 +596,7 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
               ))}
             </ul>
           )}
-          {branches.length < BRANCHES_MAX && (
+          {branches.length < BRANCHES_MAX && bs.can && (
           <form action={addPartnerBranchAction} className="es-form">
             {hidden}
             <label className="es-field">

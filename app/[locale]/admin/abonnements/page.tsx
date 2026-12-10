@@ -12,7 +12,8 @@ import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getBranchCounts, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getRequestedPayments, getRunningSubscriptions, type FollowupRow } from '@/lib/partner-queries'
 import { isPaymentPref } from '@/lib/partner-page'
-import { FOLLOWUP_KINDS, annualPriceFor, daysBetween, extraBranches, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel, proposedStart, tradeHasBranches, upgradesNow } from '@/lib/partners'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
+import { FOLLOWUP_KINDS, annualPriceFor, daysBetween, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel, proposedStart, tradeHasBranches, upgradesNow } from '@/lib/partners'
 import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -52,8 +53,8 @@ export default async function PackRequestsPage({ params, searchParams }: { param
   const requests = followup.filter((r) => r.kind === 'requested')
   // الفروع الزايدة لكلّ طلب (04/12/2026): نفس حساب الفاتورة
   const branchCounts = await getBranchCounts(requests.map((r) => r.id))
-  const extraOf = (r: FollowupRow) =>
-    tradeHasBranches(r.trade) ? extraBranches(branchCounts.get(r.id) ?? 0, settings.branches_included, settings.branch_monthly_price) : 0
+  // owner 10/12/2026: the branches are billed per pack — the form gets the count, each pack its price
+  const branchesOf = (r: FollowupRow) => (tradeHasBranches(r.trade) ? (branchCounts.get(r.id) ?? 0) : 0)
   const others = FOLLOWUP_KINDS.filter((k) => k !== 'requested')
 
   const since = (iso: string | null) => {
@@ -157,10 +158,13 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                 const offered = packs.filter((x) => x.is_active && !x.is_free && packFits(x, r.trade))
                 const choices: ApprovePack[] = offered.map((x) => ({
                   code: x.code,
-                  name: `${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${s.perYear}` : ''}`,
+                  name: `${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${s.perYear}` : ''}${r.firstPaid && (x.welcome_free_months ?? 0) > 0 ? ` · ${packOfferText(locale).welcomeTag(x.welcome_free_months ?? 0)}` : ''}`,
                   monthly: x.monthly_price,
                   annual: annualPriceFor(x),
                   sellsMonthly: x.sells_monthly,
+                  welcome: x.welcome_free_months ?? 0,
+                  branchesIncluded: x.branches_included ?? 0,
+                  branchPrice: x.branch_monthly_price ?? null,
                 }))
                 const period = isPeriod(r.requested_period) ? r.requested_period : null
                 const pending = r.status === 'pending'
@@ -212,7 +216,8 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                             vatRate={settings.vat_rate}
                             launch={r.firstTime && launchOpen(offer) ? { rate: offer.rate, months: offer.months } : null}
                             annualRate={settings.annual_discount_rate}
-                            branches={extraOf(r) > 0 && settings.branch_monthly_price ? { count: extraOf(r), monthlyPrice: settings.branch_monthly_price } : null}
+                            branchCount={branchesOf(r)}
+                            firstPaid={r.firstPaid}
                             w={{
                               pack: p.pack,
                               startsOn: p.startsOn,

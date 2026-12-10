@@ -40,7 +40,7 @@ describe('«باكات الشركاء» = packs.html', () => {
     // الجمهور يفرز (المعماري ما يشوفش باكات المزوّد)، و«Bureau» المطفي ما يجيش: publicPacks ← getPacks() بالمفعّلين برك
     expect(VIEW).toContain('audience: p.audience,')
     expect(DS).toContain('all.filter((p) => packFitsAudience(p, aud))')
-    expect(read('lib/public-cache.ts')).toContain("export const publicPacks = kept('packs', () => getPacks())")
+    expect(read('lib/public-cache.ts')).toContain("const keptPacks = kept('packs', () => getPacks())")
     expect(read('lib/partner-queries.ts')).toMatch(/getPacks = cache\(async \(activeOnly = true\)[\s\S]{0,600}if \(activeOnly\) query = query\.eq\('is_active', true\)/)
     // الحدود: المزوّد (كاتالوجات، تصاور كلّ قطعة، مشاريع مرجعية، طلبات التسعيرة) والمعماري (مشاريع، تصاور كلّ مشروع، مجموعات)
     for (const k of ['pack.max_catalogs', 'pack.max_article_photos', 'pack.max_ref_projects', 'pack.max_projects', 'pack.max_project_photos', 'pack.max_collections']) expect(PERKS).toContain(k)

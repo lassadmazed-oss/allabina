@@ -300,7 +300,7 @@ describe('الشاشة', () => {
     expect(page).toContain('const session = await requireSupplier(locale)')
     expect(page).toContain(".eq('id', session.supplierId)")
     expect(page).not.toMatch(/searchParams|params\.id|\[id\]/)
-    expect(page).toContain('quoteSubscription(pack.monthly_price, months, settings.vat_rate, launch, settings.annual_discount_rate, annualPriceFor(pack), branches)')
+    expect(page).toContain('quoteSubscription(pack.monthly_price, months, settings.vat_rate, launch, settings.annual_discount_rate, annualPriceFor(pack), branches, welcomeMonths(pack, subscriptions))')
     const doc = read('components/PackProforma.tsx')
     expect(doc).toContain('className="print-doc ')
     expect(doc).toContain('{k.proforma.note}')

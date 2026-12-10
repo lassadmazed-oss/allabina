@@ -16,8 +16,9 @@ import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { fill } from '@/lib/lbina-text'
 import { pageStateOf } from '@/lib/partner-page'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX } from '@/lib/partner-profile'
-import { getPackSettings, getPartnerBranches } from '@/lib/partner-queries'
-import { partnerSlug, tradeHasBranches } from '@/lib/partners'
+import { getPacks, getPartnerBranches } from '@/lib/partner-queries'
+import { branchState, partnerSlug, tradeHasBranches } from '@/lib/partners'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -46,13 +47,16 @@ export default async function PartnerPageStepTwo({ params, searchParams }: { par
   const session = await requireSupplier(locale)
   const base = `/${locale}/fournisseur`
 
-  const [st, { data: supplier }, governorates, branches, packSettings] = await Promise.all([
+  const [st, { data: supplier }, governorates, branches, allPacks] = await Promise.all([
     getPartnerState(session.supplierId, base),
     sb().from('suppliers').select('trade, address, lat, lng, opening_hours, maps_url, zones, mission_types, availability').eq('id', session.supplierId).maybeSingle(),
     getGovernorates(),
     getPartnerBranches(session.supplierId),
-    getPackSettings(),
+    getPacks(false),
   ])
+  // owner 10/12/2026: the branches follow the running pack — the ones it includes, then so much a month (or none more)
+  const bs = branchState(allPacks, st.pack?.pack_code, branches.length)
+  const po = packOfferText(locale)
   const trade = (supplier?.trade as string | undefined) ?? null
   const takesMissions = trade === 'architecte' || trade === 'architecteinterieur'
   const myZones = new Set((supplier?.zones as string[] | undefined) ?? [])
@@ -158,7 +162,7 @@ export default async function PartnerPageStepTwo({ params, searchParams }: { par
             <h2 className="display text-base font-bold text-ink">
               {f.branchesTitle} <small className="num font-normal text-muted">({formatNumber(branches.length)})</small>
             </h2>
-            {branches.length < BRANCHES_MAX && (
+            {branches.length < BRANCHES_MAX && bs.can && (
               <SheetOpen target={BRANCH} id="branch-add-open" className="es-btn es-btn-ink es-btn-sm">
                 {f.branchAdd}
               </SheetOpen>
@@ -199,15 +203,24 @@ export default async function PartnerPageStepTwo({ params, searchParams }: { par
           )}
         </section>
       )}
-      {tradeHasBranches(trade) && branches.length < BRANCHES_MAX && (
+      {tradeHasBranches(trade) && !bs.can && bs.others.length > 0 && (
+        <p id="branches-closed" className="mt-3 rounded-[14px] bg-ground px-3 py-2 text-xs leading-6 text-ink-soft">
+          {po.branchesClosed(bs.others.map((x) => nameOf(locale, x)).join(' / '))}
+        </p>
+      )}
+      {tradeHasBranches(trade) && branches.length < BRANCHES_MAX && bs.can && (
         <Sheet id={BRANCH} title={f.branchesTitle} kicker={f.branchesLede} closeLabel={t.v4espaces.frame.close}>
           {/* السوم: الباك فيه المقرّ الرئيسي والفروع المحسوبة؛ الزايد يتزاد في فاتورة الباك الجاية */}
-          {packSettings.branch_monthly_price !== null && packSettings.branch_monthly_price > 0 && (
+          {bs.pack && ((bs.pack.branches_included ?? 0) > 0 || (bs.pack.branch_monthly_price ?? 0) > 0) && (
             <p id="branches-price" className="mb-3 rounded-[14px] bg-ground px-3 py-2 text-xs leading-6 text-ink-soft">
-              {f.branchesIncluded}: <span className="num font-semibold text-ink">{formatQuantity(packSettings.branches_included)}</span> · {f.branchExtraPrice}:{' '}
-              <span className="num font-semibold text-ink">{formatMoney(packSettings.branch_monthly_price, locale)}</span>
-              <AmountWords amount={packSettings.branch_monthly_price} locale={locale} />
-              {f.branchNextInvoice}
+              {f.branchesIncluded}: <span className="num font-semibold text-ink">{formatQuantity(bs.pack.branches_included ?? 0)}</span>
+              {(bs.pack.branch_monthly_price ?? 0) > 0 && (
+                <>
+                  {' '}· {f.branchExtraPrice}: <span className="num font-semibold text-ink">{formatMoney(bs.pack.branch_monthly_price ?? 0, locale)}</span>
+                  <AmountWords amount={bs.pack.branch_monthly_price ?? 0} locale={locale} />
+                  {f.branchNextInvoice}
+                </>
+              )}
             </p>
           )}
           <StayForm name="branch" stay={stayEspaceAction} action={addPartnerBranchAction} reset className="grid gap-3 sm:grid-cols-2">

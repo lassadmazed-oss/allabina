@@ -7,7 +7,7 @@ import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { isPaymentPref } from '@/lib/partner-page'
 import { getBranchCounts, getLaunchOffer, getPackSettings, getPacks, getRequestedPayments, getSubscriptions } from '@/lib/partner-queries'
-import { annualPriceFor, extraBranches, isPeriod, launchOpen, packFits, periodMonths, quoteSubscription, tradeHasBranches } from '@/lib/partners'
+import { annualPriceFor, isPeriod, launchOpen, packBranches, packFits, periodMonths, quoteSubscription, tradeHasBranches, welcomeMonths } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -56,9 +56,9 @@ export default async function PackProformaPage({ params }: { params: Promise<{ l
   // والفروع الزايدة على الباك
   const months = periodMonths(isPeriod(supplier.requested_period as string | null) ? (supplier.requested_period as 'month' | 'year') : null)
   const launch = subscriptions.length === 0 && launchOpen(offer) ? { rate: offer.rate, months: offer.months } : null
-  const extra = tradeHasBranches(trade) ? extraBranches(branchCounts.get(session.supplierId) ?? 0, settings.branches_included, settings.branch_monthly_price) : 0
-  const branches = extra > 0 && settings.branch_monthly_price ? { count: extra, monthlyPrice: settings.branch_monthly_price } : null
-  const quote = quoteSubscription(pack.monthly_price, months, settings.vat_rate, launch, settings.annual_discount_rate, annualPriceFor(pack), branches)
+  // owner 10/12/2026: the pack's own branches (per month), and its welcome months on a first subscription
+  const branches = tradeHasBranches(trade) ? packBranches(pack, branchCounts.get(session.supplierId) ?? 0) : null
+  const quote = quoteSubscription(pack.monthly_price, months, settings.vat_rate, launch, settings.annual_discount_rate, annualPriceFor(pack), branches, welcomeMonths(pack, subscriptions))
   const payment = payments.get(session.supplierId)
 
   return (

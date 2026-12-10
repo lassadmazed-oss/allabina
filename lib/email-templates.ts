@@ -1,5 +1,6 @@
 import { amountWords } from '@/lib/amount-words'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 
 /**
  * الإيميل — النصوص. كلّ رسالة تحمل ملخّصاً كاملاً لما تتحدّث عنه (الشركة، الباك، التواريخ،
@@ -54,6 +55,8 @@ export type EmailData = {
   startsOn?: string
   endsOn?: string
   months?: number
+  /** owner 10/12/2026: the welcome months of a first subscription, after the paid ones, at 0 */
+  freeMonths?: number
   invoiceRef?: string
   discount?: number
   amountHt?: number
@@ -336,6 +339,7 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
           ...pair(w.pack, d.pack),
           ...(d.startsOn && d.endsOn ? ([[w.period, `${w.from} ${formatDate(d.startsOn)} ${w.to} ${formatDate(d.endsOn)}`]] as [string, string][]) : []),
           ...(d.months !== undefined ? ([[w.months, formatQuantity(d.months)]] as [string, string][]) : []),
+          ...(d.freeMonths ? [cash(packOfferText(locale).invoiceFree(d.freeMonths), 0, locale)] : []),
           ...pair(w.invoice, d.invoiceRef),
           ...(d.discount ? [cash(w.discount, d.discount, locale)] : []),
           cash(w.ht, d.amountHt, locale),

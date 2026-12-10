@@ -74,7 +74,8 @@ describe('pack upgrade at once: the server', () => {
   it('«Démarrer aujourd’hui»: a waiting pack starts today for its length; not a renewal of the running pack', () => {
     const start = ACTIONS.slice(ACTIONS.indexOf('export async function startSubscriptionNowAction('), ACTIONS.indexOf('export async function markPackInvoicePaidAction('))
     expect(start).toContain("requireStaff(locale, 'suppliers.subscribe')")
-    expect(start).toContain('const ends = addMonthsIso(today, Number(sub.months))')
+    // the welcome months stay his (owner 10/12/2026)
+    expect(start).toContain('const ends = addMonthsIso(today, Number(sub.months) + Number(sub.free_months ?? 0))')
     expect(start).toContain("running?.pack_code === sub.pack_code")
     expect(start).toContain('makeRoom(sub.supplier_id, sub.pack_code, today, actor.userId)')
     expect(start).toContain(".update({ starts_on: today, ends_on: ends })")

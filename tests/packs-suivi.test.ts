@@ -171,7 +171,7 @@ describe('مستويات وأثمان جديدة: يكتبها صاحب المش
   it('الاشتراك السنوي: تخفيضه على المدّة كلّها، ولا يُجمع مع عرض الانطلاق — الأكبر وحده', () => {
     expect(ANNUAL_MONTHS).toBe(12)
     // 119 × 12 = 1 428 · سنوي 10 % = 142,800
-    expect(quoteSubscription(119, 12, 19, null, 10)).toEqual({ full: 1428, discount: 142.8, branches: 0, ht: 1285.2, vat: 244.188, ttc: 1529.388, discountMonths: 12, kind: 'annual' })
+    expect(quoteSubscription(119, 12, 19, null, 10)).toEqual({ freeMonths: 0, full: 1428, discount: 142.8, branches: 0, ht: 1285.2, vat: 244.188, ttc: 1529.388, discountMonths: 12, kind: 'annual' })
     // أقلّ من عام: لا تخفيض سنوي
     expect(quoteSubscription(119, 6, 19, null, 10).discount).toBe(0)
     expect(quoteSubscription(119, 6, 19, null, 10).kind).toBeNull()

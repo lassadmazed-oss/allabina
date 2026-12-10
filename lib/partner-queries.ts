@@ -2,6 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { todayIso } from '@/lib/form'
 import { FREE_ARTICLES } from '@/lib/choices'
+import { limitOf, queryLimit, readLimits } from '@/lib/pack-limits'
 import { FREE_PHOTOS, followupOf, isRunning, isSpecialty, isTrade, packFits, renewalOf, tradeHasBranches, type FollowupKind, type LaunchOffer, type Pack, type Renewal, type Trade } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
@@ -15,7 +16,7 @@ const num = (v: unknown): number => Number(v ?? 0)
 export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
   let query = sb()
     .from('packs')
-    .select('code, name_ar, name_fr, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner, audience, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos, service_ar, service_fr, price_on_request')
+    .select('code, name_ar, name_fr, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner, audience, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos, service_ar, service_fr, price_on_request, welcome_free_months, branches_included, branch_monthly_price')
     .order('sort')
   if (activeOnly) query = query.eq('is_active', true)
   const { data } = await query
@@ -29,8 +30,15 @@ export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
     trades: p.trades && p.trades.length > 0 ? p.trades : null,
     has_banner: !!p.has_banner,
     audience: p.audience ?? 'supplier',
-    max_catalogs: num(p.max_catalogs),
-    max_article_photos: p.max_article_photos == null ? 4 : num(p.max_article_photos),
+    // the four limits a pack may lift: NULL = unlimited → Infinity (lib/pack-limits.ts, owner 10/12/2026)
+    max_photos: limitOf(p.max_photos),
+    max_articles: limitOf(p.max_articles),
+    max_catalogs: limitOf(p.max_catalogs),
+    max_article_photos: limitOf(p.max_article_photos),
+    // owner 10/12/2026: the welcome months, and the pack's own branches (null price = none more)
+    welcome_free_months: num(p.welcome_free_months),
+    branches_included: num(p.branches_included),
+    branch_monthly_price: p.branch_monthly_price === null || p.branch_monthly_price === undefined ? null : num(p.branch_monthly_price),
     max_ref_projects: num(p.max_ref_projects),
     max_collections: num(p.max_collections),
     max_projects: num(p.max_projects),
@@ -210,7 +218,8 @@ function withPlace<T extends Partial<Pick<PartnerCard, 'lat' | 'lng' | 'perk_lab
   const lng = coord(row.lng)
   const both = lat !== null && lng !== null
   return {
-    ...row,
+    // a pack's limits: NULL = unlimited → Infinity (lib/pack-limits.ts)
+    ...readLimits(row),
     lat: both ? lat : null,
     lng: both ? lng : null,
     perk_label: row.perk_label ?? null,
@@ -281,7 +290,8 @@ export async function getGalleryHeads(supplierIds: readonly string[], per = 2): 
 /** صور الشريك (غير صور القطع والمشاريع). `limit`: ما يسمح به باكه — الزائد محفوظ ولا يُعرض */
 export async function getPartnerMedia(supplierId: string, limit?: number): Promise<PartnerMedia[]> {
   let query = sb().from('partner_media').select('id, caption, sort').eq('supplier_id', supplierId).is('article_id', null).is('project_id', null).eq('is_logo', false).order('sort').order('created_at')
-  if (limit !== undefined) query = query.limit(limit)
+  const n = queryLimit(limit) // an unlimited pack (Infinity): all of them
+  if (n !== undefined) query = query.limit(n)
   const { data } = await query
   return (data ?? []) as PartnerMedia[]
 }
@@ -292,6 +302,8 @@ export type Subscription = {
   starts_on: string
   ends_on: string
   months: number
+  /** owner 10/12/2026: the welcome months, after the paid ones (ends_on counts them) */
+  free_months: number
   monthly_price: number
   launch_offer: boolean
   discount_rate: number
@@ -306,10 +318,10 @@ export type Subscription = {
 export async function getSubscriptions(supplierId: string): Promise<Subscription[]> {
   const { data } = await sb()
     .from('partner_subscriptions')
-    .select('id, pack_code, starts_on, ends_on, months, monthly_price, launch_offer, discount_rate, discount_months, annual_price, status, cancel_reason, created_at')
+    .select('id, pack_code, starts_on, ends_on, months, free_months, monthly_price, launch_offer, discount_rate, discount_months, annual_price, status, cancel_reason, created_at')
     .eq('supplier_id', supplierId)
     .order('starts_on', { ascending: false })
-  return ((data ?? []) as Subscription[]).map((s) => ({ ...s, monthly_price: num(s.monthly_price), discount_rate: num(s.discount_rate), annual_price: s.annual_price === null ? null : num(s.annual_price) }))
+  return ((data ?? []) as Subscription[]).map((s) => ({ ...s, free_months: num(s.free_months), monthly_price: num(s.monthly_price), discount_rate: num(s.discount_rate), annual_price: s.annual_price === null ? null : num(s.annual_price) }))
 }
 
 export type PackInvoice = {
@@ -321,6 +333,8 @@ export type PackInvoice = {
   pack_name_ar: string
   pack_name_fr: string
   months: number
+  /** owner 10/12/2026: the welcome months, a line at 0 on the paper (toInvoice always sets it) */
+  free_months?: number
   monthly_price: number
   discount_amount: number
   /** الفروع الزايدة على الباك (04/12/2026): العدد، سوم الواحد في الشهر، والمبلغ */
@@ -341,10 +355,11 @@ export type PackInvoice = {
 }
 
 const INVOICE =
-  'id, ref, subscription_id, supplier_id, issued_on, pack_name_ar, pack_name_fr, months, monthly_price, discount_amount, extra_branches, branch_monthly_price, branches_amount, amount_ht, vat_rate, amount_vat, amount_ttc, status, paid_on, payment_method, payment_note, cancel_reason'
+  'id, ref, subscription_id, supplier_id, issued_on, pack_name_ar, pack_name_fr, months, free_months, monthly_price, discount_amount, extra_branches, branch_monthly_price, branches_amount, amount_ht, vat_rate, amount_vat, amount_ttc, status, paid_on, payment_method, payment_note, cancel_reason'
 
 const toInvoice = (r: PackInvoice): PackInvoice => ({
   ...r,
+  free_months: num(r.free_months),
   monthly_price: num(r.monthly_price),
   discount_amount: num(r.discount_amount),
   extra_branches: num(r.extra_branches),
@@ -495,7 +510,8 @@ export async function getRunningPack(supplierId: string): Promise<RunningPack | 
     .select('pack_code, max_photos, max_articles, ends_on, is_free, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos')
     .eq('supplier_id', supplierId)
     .maybeSingle()
-  return (data as RunningPack | null) ?? null
+  // a pack's limits: NULL = unlimited → Infinity (lib/pack-limits.ts)
+  return data ? readLimits(data as RunningPack) : null
 }
 
 // ───────────────────────────────────────────────── المتابعة: حتّى لا يُنسى أحد
@@ -524,6 +540,8 @@ export type FollowupRow = {
   status: string
   /** ما عندو حتى اشتراك قبل: عرض الانطلاق يخصّو */
   firstTime: boolean
+  /** owner 10/12/2026: none but cancelled ones before — the welcome months are his (welcomeMonths) */
+  firstPaid: boolean
   kind: FollowupKind
   /** نهاية ما يغطّيه اشتراكه (ending / requested) أو آخر نهاية (ended) */
   date: string | null
@@ -557,13 +575,13 @@ function buildFollowup([{ data: supplierData }, { data: subData }, { data: noteD
   for (const n of (noteData ?? []) as { supplier_id: string; note: string; created_at: string }[]) if (!notes.has(n.supplier_id)) notes.set(n.supplier_id, { note: n.note, created_at: n.created_at })
 
   const today = todayIso()
-  type Supplier = Omit<FollowupRow, 'kind' | 'date' | 'pack_code' | 'lastNote' | 'firstTime'>
+  type Supplier = Omit<FollowupRow, 'kind' | 'date' | 'pack_code' | 'lastNote' | 'firstTime' | 'firstPaid'>
   const rows: FollowupRow[] = []
   for (const sup of (supplierData ?? []) as Supplier[]) {
     const mine = subs.get(sup.id) ?? []
     const state = followupOf(sup, mine, today, noticeDays)
     if (!state) continue
-    rows.push({ ...sup, firstTime: mine.length === 0, kind: state.kind, date: state.date, pack_code: mine.find((x) => isRunning(x, today))?.pack_code ?? null, lastNote: notes.get(sup.id) ?? null })
+    rows.push({ ...sup, firstTime: mine.length === 0, firstPaid: mine.every((x) => x.status === 'cancelled'), kind: state.kind, date: state.date, pack_code: mine.find((x) => isRunning(x, today))?.pack_code ?? null, lastNote: notes.get(sup.id) ?? null })
   }
   return rows
 }

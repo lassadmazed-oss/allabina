@@ -7,7 +7,8 @@ import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/l
 import { todayIso } from '@/lib/form'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { getBranchCounts, getFollowups, getInvoices, getLaunchOffer, getPackSettings, getPacks, getSubscriptions } from '@/lib/partner-queries'
-import { SUBSCRIPTION_MONTHS, TRADES, extraBranches, isPeriod, isRunning, launchLeft, launchOpen, packFits, partnerSlug, periodMonths, proposedStart, replacedOf, tradeHasBranches, upgradesNow } from '@/lib/partners'
+import { isPeriod, isRunning, launchLeft, launchOpen, packBranches, packFits, partnerSlug, periodMonths, proposedStart, replacedOf, SUBSCRIPTION_MONTHS, tradeHasBranches, TRADES, upgradesNow } from '@/lib/partners'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 
 /**
  * بطاقة «الباك والاشتراك» في صفحة الشريك عند الإدارة.
@@ -36,15 +37,22 @@ export default async function PartnerPackCard({
     getFollowups(supplier.id),
     getBranchCounts([supplier.id]),
   ])
-  // الفروع الزايدة على الباك (04/12/2026): تتزاد في الفاتورة اللي تخرج من هنا
-  const extra = tradeHasBranches(supplier.trade) ? extraBranches(branchCounts.get(supplier.id) ?? 0, settings.branches_included, settings.branch_monthly_price) : 0
-  const branchMonthly = extra > 0 && settings.branch_monthly_price ? Math.round(extra * settings.branch_monthly_price * 1000) / 1000 : 0
+  // الفروع الزايدة على الباك (04/12/2026): تتزاد في الفاتورة اللي تخرج من هنا — per pack since 10/12/2026 (owner)
+  const branchCount = tradeHasBranches(supplier.trade) ? (branchCounts.get(supplier.id) ?? 0) : 0
+  const o = packOfferText(locale)
+  // owner 10/12/2026: the welcome months, on a first subscription (none but cancelled ones before)
+  const firstPaid = subscriptions.every((s) => s.status === 'cancelled')
   const p = t.partners
   const today = todayIso()
   const running = subscriptions.find((s) => isRunning(s, today)) ?? null
   const packName = (code: string) => nameOf(locale, packs.find((x) => x.code === code)) || code
   // يُشترك في باكٍ مدفوع، معروضٍ لمهنة هذا الشريك. المجّاني لا اشتراك فيه: يُعطى بلا طلب.
   const active = packs.filter((x) => x.is_active && !x.is_free && packFits(x, supplier.trade))
+  // each pack bills its own branches: the select cannot follow the choice, so the hint names each pack's monthly cost
+  const billed = active.flatMap((x) => {
+    const b = packBranches(x, branchCount)
+    return b ? [{ pack: x, count: b.count, monthly: Math.round(b.count * b.monthlyPrice * 1000) / 1000 }] : []
+  })
   const firstTime = subscriptions.length === 0
   const invoiceOf = (subscriptionId: string) => invoices.find((i) => i.subscription_id === subscriptionId)
   // a pack an upgrade replaced (09/12/2026): «Remplacé par le pack Premium le 09/12/2026» under its pill
@@ -126,7 +134,7 @@ export default async function PartnerPackCard({
                     <select id="sub-pack" name="pack_code" required defaultValue={supplier.requested_pack ?? active[0]?.code} className="ui-input">
                       {active.map((x) => (
                         <option key={x.code} value={x.code}>
-                          {`${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${t.subs.perYear}` : ''}`}
+                          {`${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${t.subs.perYear}` : ''}${firstPaid && (x.welcome_free_months ?? 0) > 0 ? ` · ${o.welcomeTag(x.welcome_free_months ?? 0)}` : ''}`}
                         </option>
                       ))}
                     </select>
@@ -151,10 +159,15 @@ export default async function PartnerPackCard({
                     {p.replacesHint.replace('{old}', packName(running.pack_code)).replace('{date}', formatDate(start))}
                   </p>
                 )}
-                {branchMonthly > 0 && (
+                {billed.length > 0 && (
                   <p id="sub-branches" className="text-xs font-semibold text-ink-soft sm:col-span-3">
-                    {p.branchesLine}: <span className="num">{formatQuantity(extra)}</span> · <span className="num">{formatMoney(branchMonthly, locale)}</span> {p.perMonth}
-                    <AmountWords amount={branchMonthly} locale={locale} />
+                    {p.branchesLine}:{' '}
+                    {billed.map((b) => (
+                      <span key={b.pack.code} className="block">
+                        <bdi>{nameOf(locale, b.pack)}</bdi>: <span className="num">{formatQuantity(b.count)}</span> · <span className="num">{formatMoney(b.monthly, locale)}</span> {p.perMonth}
+                        <AmountWords amount={b.monthly} locale={locale} />
+                      </span>
+                    ))}
                   </p>
                 )}
                 {firstTime && launchOpen(offer) && (

@@ -1,4 +1,6 @@
 import type { Locale } from '@/lib/i18n'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
+import { currencyLabel, formatNumber } from '@/lib/format'
 import { isUnlimited, type Pack, type PackAudience } from '@/lib/partners'
 
 /**
@@ -13,7 +15,7 @@ import { isUnlimited, type Pack, type PackAudience } from '@/lib/partners'
 /** `lead`: كلمة بالغامق قبل السطر («الخدمة المضافة:») */
 export type PerkRow = { ic: string; t: string; href?: string; top?: boolean; lead?: string }
 export type PerkPack = Pick<Pack, 'max_photos' | 'max_articles' | 'shows_phone' | 'has_banner' | 'featured'> &
-  Partial<Pick<Pack, 'max_catalogs' | 'max_article_photos' | 'max_ref_projects' | 'max_collections' | 'max_projects' | 'max_project_photos' | 'service_ar' | 'service_fr'>>
+  Partial<Pick<Pack, 'max_catalogs' | 'max_article_photos' | 'max_ref_projects' | 'max_collections' | 'max_projects' | 'max_project_photos' | 'service_ar' | 'service_fr' | 'welcome_free_months' | 'branches_included' | 'branch_monthly_price'>>
 
 /** العدّ بالتونسي: 1 تصويرة، 2 تصويرتين، 3–10 تصاور، 11 وفوق تصويرة */
 const count = (n: number, one: string, two: string, few: string, many: string): string => (n === 1 ? `${n} ${one}` : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`)
@@ -31,7 +33,11 @@ export const projectsWord = (n: number, locale: Locale): string => (locale === '
 export function perkRows(pack: PerkPack, audience: PackAudience, locale: Locale): PerkRow[] {
   const L = (ar: string, fr: string) => (locale === 'fr' ? fr : ar)
   const rows: PerkRow[] = []
+  const o = packOfferText(locale)
   const photos = pack.max_photos
+  // owner 10/12/2026: the welcome months first — «they pay one month and they get the 2 or 3 or 4 free»
+  const welcome = pack.welcome_free_months ?? 0
+  if (welcome > 0) rows.push({ ic: 'medal', t: o.welcome(welcome), top: true })
   const arch = audience === 'architect' || audience === 'interior'
   // صفحة المهنة
   if (audience === 'architect') rows.push({ ic: 'addressbook', t: L('بلاصتك في «اختار معماريك» باختصاصاتك', 'Votre place dans « Choisissez votre architecte », avec vos spécialités'), href: '/architectes' })
@@ -47,7 +53,9 @@ export function perkRows(pack: PerkPack, audience: PackAudience, locale: Locale)
     if (cols > 0) rows.push({ ic: 'compass', t: L(`حتّى ${collectionsAr(cols)} تجمع فيها أعمالك`, `Jusqu’à ${frN(cols, 'collection', 'collections')} pour classer vos projets`) })
   }
   // الصور
-  if (photos > 0 && !(arch && projects > 0)) {
+  // «PACK 299: catalog and post images UNLIMITED» (Infinity: lib/pack-limits.ts)
+  if (!Number.isFinite(photos) && !(arch && projects > 0)) rows.push({ ic: 'palette', t: o.photosUnlimited })
+  else if (photos > 0 && !(arch && projects > 0)) {
     const fr = `Jusqu’à ${photos} photo${photos > 1 ? 's' : ''}`
     if (audience === 'catalogue') rows.push({ ic: 'palette', t: L(`حتّى ${photosAr(photos)} من خدمتك`, `${fr} de votre travail`) })
     else if (audience === 'bank') rows.push({ ic: 'palette', t: L(`حتّى ${photosAr(photos)} لمؤسّستك`, `${fr} de votre établissement`) })
@@ -55,7 +63,8 @@ export function perkRows(pack: PerkPack, audience: PackAudience, locale: Locale)
   }
   // الكاتالوج (المزوّد برك)
   const catalogs = pack.max_catalogs ?? 0
-  if (audience === 'catalogue' && catalogs > 0) rows.push({ ic: 'addressbook', t: L(`حتّى ${catalogsAr(catalogs)} تقسم فيهم قطعك`, `Jusqu’à ${frN(catalogs, 'catalogue', 'catalogues')} pour ranger vos articles`) })
+  if (audience === 'catalogue' && !Number.isFinite(catalogs)) rows.push({ ic: 'addressbook', t: o.catalogsUnlimited })
+  else if (audience === 'catalogue' && catalogs > 0) rows.push({ ic: 'addressbook', t: L(`حتّى ${catalogsAr(catalogs)} تقسم فيهم قطعك`, `Jusqu’à ${frN(catalogs, 'catalogue', 'catalogues')} pour ranger vos articles`) })
   if (audience === 'catalogue' && pack.max_articles > 0) {
     const n = pack.max_articles
     rows.push({
@@ -64,11 +73,18 @@ export function perkRows(pack: PerkPack, audience: PackAudience, locale: Locale)
       href: '/choix',
     })
     const per = pack.max_article_photos ?? 0
-    if (per > 0) rows.push({ ic: 'upload', t: L(`حتّى ${photosAr(per)} لكلّ قطعة`, `Jusqu’à ${frN(per, 'photo', 'photos')} par article`) })
+    if (!Number.isFinite(per)) rows.push({ ic: 'upload', t: o.articlePhotosUnlimited })
+    else if (per > 0) rows.push({ ic: 'upload', t: L(`حتّى ${photosAr(per)} لكلّ قطعة`, `Jusqu’à ${frN(per, 'photo', 'photos')} par article`) })
     rows.push({ ic: 'house', t: L('الحريف يزيد قطعك لـ«مشروعي» وتدخل في الديفي متاعو', 'Le client ajoute vos articles à « Mon projet » et ils entrent dans son devis') })
   }
   const refs = pack.max_ref_projects ?? 0
   if (audience === 'catalogue' && refs > 0) rows.push({ ic: 'crane', t: L(`حتّى ${projectsAr(refs)} مرجعية في صفحتك (توريد ولّا توريد وتركيب)`, `Jusqu’à ${frN(refs, 'projet de référence', 'projets de référence')} sur votre page (fourniture ou pose)`) })
+  // الفروع (owner 10/12/2026): per pack — the main place, the ones included, each one more per month
+  if (audience === 'catalogue' || audience === 'bank') {
+    const price = pack.branch_monthly_price ?? null
+    const line = o.branches(pack.branches_included ?? 0, price !== null && price > 0 ? `${formatNumber(price, Number.isInteger(price) ? 0 : 3)} ${currencyLabel(locale)}` : null)
+    if (line) rows.push({ ic: 'shop', t: line })
+  }
   // طلبات التسعيرة: في الباكات الكلّ
   if (audience === 'catalogue') rows.push({ ic: 'pricetag', t: L('طلبات التسعيرة توصلك وتجاوب عليها: عرض، تفاصيل، بديل ولّا اعتذار', 'Les demandes de prix vous arrivent et vous y répondez : offre, détails, alternative ou refus') })
   if (audience === 'architect') rows.push({ ic: 'blueprint', t: L('تصاميمك في معرض النماذج، بإسمك وشعارك', 'Vos conceptions dans la galerie des modèles, à votre nom et avec votre logo'), href: '/modeles' })

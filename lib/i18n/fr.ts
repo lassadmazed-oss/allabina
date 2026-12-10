@@ -2773,6 +2773,7 @@ export const fr: Dict = {
     branch_label: 'Indiquez le nom de l’agence.',
     branches_full: 'Vous avez déjà vingt agences. Retirez-en une pour en ajouter.',
     branches_trade: 'Les agences sont réservées aux entreprises et aux banques.',
+    branches_pack: 'Votre pack ne prend pas d’agence en plus. Changez de pack pour en ajouter une.',
     choice_client_only: 'Le choix est réservé aux clients. Déconnectez-vous et entrez avec un compte client.',
     basket_full: 'Votre panier est plein. Retirez un article, ou créez votre compte pour continuer.',
     project_missing: 'Commencez d’abord votre projet : indiquez la surface et les étages.',

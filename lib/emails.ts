@@ -304,7 +304,7 @@ export async function emailPackRequested(supplierId: string, packCode: string, p
 export async function emailPackSubscribed(invoiceId: string, actorId: string): Promise<void> {
   const { data } = await sb()
     .from('pack_invoices')
-    .select('id, ref, supplier_id, pack_name_ar, pack_name_fr, months, discount_amount, amount_ht, amount_vat, amount_ttc, partner_subscriptions(starts_on, ends_on)')
+    .select('id, ref, supplier_id, pack_name_ar, pack_name_fr, months, free_months, discount_amount, amount_ht, amount_vat, amount_ttc, partner_subscriptions(starts_on, ends_on)')
     .eq('id', invoiceId)
     .maybeSingle()
   if (!data) return
@@ -315,6 +315,7 @@ export async function emailPackSubscribed(invoiceId: string, actorId: string): P
     pack_name_ar: string
     pack_name_fr: string
     months: number
+    free_months: number | null
     discount_amount: number | string
     amount_ht: number | string
     amount_vat: number | string
@@ -337,6 +338,7 @@ export async function emailPackSubscribed(invoiceId: string, actorId: string): P
       startsOn: invoice.partner_subscriptions?.starts_on,
       endsOn: invoice.partner_subscriptions?.ends_on,
       months: invoice.months,
+      ...(Number(invoice.free_months ?? 0) > 0 ? { freeMonths: Number(invoice.free_months) } : {}),
       invoiceRef: invoice.ref,
       discount: Number(invoice.discount_amount),
       amountHt: Number(invoice.amount_ht),

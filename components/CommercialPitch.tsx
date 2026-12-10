@@ -8,8 +8,9 @@ import CommercialDeck, { type DeckAudience, type DeckOfferTarget } from '@/compo
 import Icon from '@/components/Icon'
 import { btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
 import type { AdSpace } from '@/lib/ads'
-import { formatMoney, formatPercent, formatQuantity } from '@/lib/format'
+import { currencyLabel, formatMoney, formatNumber, formatPercent, formatQuantity } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { isUnlimited, launchLeft, launchOpen, packFitsAudience, periodPrice, type LaunchOffer, type Pack, type PackAudience } from '@/lib/partners'
 import { whatsappNumber } from '@/lib/prospects'
 
@@ -30,6 +31,11 @@ function packBenefitsList(pack: Pack, audience: PackAudience, t: Dict, locale: L
   const p = t.partners
   const isArch = audience === 'architect' || audience === 'interior'
   const out: string[] = []
+  // owner 10/12/2026: the welcome months first; an unlimited limit (Infinity, lib/pack-limits.ts) as a word; the branches
+  const o = packOfferText(locale)
+  // a limit, or its own words when there is none («إلى حدّ بلا حدود» read badly)
+  const upTo = (label: string, n: number, none: string) => (Number.isFinite(n) ? `${label} ${formatQuantity(n)}` : none)
+  if ((pack.welcome_free_months ?? 0) > 0) out.push(o.welcome(pack.welcome_free_months ?? 0))
   if (audience === 'architect') out.push(p.bArchPage)
   if (audience === 'interior') out.push(p.bIntPage)
   if (isArch && (pack.max_projects ?? 0) > 0) {
@@ -37,17 +43,22 @@ function packBenefitsList(pack: Pack, audience: PackAudience, t: Dict, locale: L
     if ((pack.max_project_photos ?? 0) > 0) out.push(`${p.bArchProjectPhotos} ${formatQuantity(pack.max_project_photos ?? 0)}`)
     if ((pack.max_collections ?? 0) > 0) out.push(`${p.bArchCollections} ${formatQuantity(pack.max_collections ?? 0)}`)
   } else if (pack.max_photos > 0) {
-    out.push(`${p.bPhotos[audience]} ${formatQuantity(pack.max_photos)}`)
+    out.push(upTo(p.bPhotos[audience], pack.max_photos, o.photosUnlimited))
   }
   if (audience === 'catalogue') {
-    if ((pack.max_catalogs ?? 0) > 0) out.push(`${p.bCatalogs} ${formatQuantity(pack.max_catalogs ?? 0)}`)
+    if ((pack.max_catalogs ?? 0) > 0) out.push(upTo(p.bCatalogs, pack.max_catalogs ?? 0, o.catalogsUnlimited))
     if (pack.max_articles > 0) {
       out.push(isUnlimited(pack.max_articles) ? p.articlesUnlimited : `${p.articlesUpTo} ${formatQuantity(pack.max_articles)}`)
-      if ((pack.max_article_photos ?? 0) > 0) out.push(`${p.bArticlePhotos} ${formatQuantity(pack.max_article_photos ?? 4)}`)
+      if ((pack.max_article_photos ?? 0) > 0) out.push(upTo(p.bArticlePhotos, pack.max_article_photos ?? 4, o.articlePhotosUnlimited))
       out.push(p.bCatBasket)
     }
     if ((pack.max_ref_projects ?? 0) > 0) out.push(`${p.bRefProjects} ${formatQuantity(pack.max_ref_projects ?? 0)}`)
     out.push(p.bRfqAllPacks)
+  }
+  if (audience === 'catalogue' || audience === 'bank') {
+    const price = pack.branch_monthly_price ?? null
+    const line = o.branches(pack.branches_included ?? 0, price !== null && price > 0 ? `${formatNumber(price, Number.isInteger(price) ? 0 : 3)} ${currencyLabel(locale)}` : null)
+    if (line) out.push(line)
   }
   if (audience === 'architect') out.push(p.bArchDesigns)
   out.push(isArch ? p.bArchLeads : p.bCatLeads)

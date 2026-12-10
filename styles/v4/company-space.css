@@ -534,7 +534,8 @@
 
 /* the invoices on a phone or a tablet (manager 09/12/2026, the owner: «it scrolls sideways, the amount in words is 5
    lines tall»): one row each, ref + pack + amount + state + «Imprimer», no words (they are on the invoice). The full
-   table, HT, VAT, withholding and net with their words, from 1280px */
+   table, HT, VAT, withholding and net with their words, from 1600px (manager 10/12/2026: at 1366 the worded rows, ~65px
+   each, put five invoices 313px past one screen; laptops at 1440 and 1536 are as short, so they keep the rows) */
 .es-company #my-invoice-rows {
   display: grid;
   gap: 8px;
@@ -583,10 +584,28 @@
   font: 800 0.95rem var(--head);
   white-space: nowrap;
 }
+/* from a tablet up, each invoice on one line, its columns lined up with the others' (manager 10/12/2026: five
+   invoices fit one screen at 1366): ref + pack, the amount, the state, «Imprimer» */
+@media (min-width: 768px) {
+  .es-company #my-invoice-rows {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    gap: 6px 0;
+  }
+  .es-company #my-invoice-rows > li {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 0 16px;
+    padding: 8px 12px;
+  }
+  .es-company #my-invoice-rows > li > :nth-child(3),
+  .es-company #my-invoice-rows > li > :nth-child(4) {
+    justify-self: start;
+  }
+}
 .es-company #invoices-fold .table-wrap {
   display: none;
 }
-@media (min-width: 1280px) {
+@media (min-width: 1600px) {
   .es-company #my-invoice-rows {
     display: none;
   }

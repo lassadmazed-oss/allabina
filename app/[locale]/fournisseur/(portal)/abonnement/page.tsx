@@ -20,6 +20,7 @@ import { todayIso } from '@/lib/form'
 import { withholdingOf } from '@/lib/retenue'
 import { SITE_URL } from '@/lib/seo'
 import { sb } from '@/lib/supabase'
+import { limitText } from '@/lib/pack-limits'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: ep(toLocale((await params).locale)).pack.title }
@@ -93,7 +94,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
           ? fill(e.usedModels, { x: formatNumber(st.items) })
           : fill(e.usedProjects, { x: formatNumber(st.items), y: formatNumber(st.itemsMax ?? st.items) })
         : null
-  const photos = fill(e.usedPhotos, { x: formatNumber(st.photos), y: formatNumber(st.photosAllowed) })
+  const photos = fill(e.usedPhotos, { x: formatNumber(st.photos), y: limitText(st.photosAllowed, '∞', formatNumber) })
 
   const referral = st.referralCode ? `${SITE_URL}${referralPath(locale, st.referralCode)}` : null
   const referred = (joined ?? []) as { ref: string; company_name: string; status: string; created_at: string }[]
@@ -273,7 +274,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
             <>
             {/* a phone or a tablet (manager 09/12/2026, the owner: «the table scrolls sideways, the amount in words 5 lines
                 tall»): one row per invoice, ref + pack + amount + state + «Imprimer»; the words are on the invoice itself.
-                The full table (HT, VAT, withholding, net, in words) from 1280px (company-space.css, #my-invoice-rows) */}
+                The full table (HT, VAT, withholding, net, in words) from 1600px (company-space.css, #my-invoice-rows) */}
             <ul id="my-invoice-rows" className="cs-inv-rows">
               {invoices.map((i) => {
                 const rs = rsOf(i)

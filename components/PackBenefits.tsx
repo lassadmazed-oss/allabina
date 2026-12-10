@@ -1,5 +1,6 @@
-import { formatQuantity } from '@/lib/format'
+import { currencyLabel, formatNumber, formatQuantity } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { isUnlimited, type Pack, type PackAudience } from '@/lib/partners'
 
 /**
@@ -7,13 +8,28 @@ import { isUnlimited, type Pack, type PackAudience } from '@/lib/partners'
  * ومطوّر بالسعات الجديدة (كاتالوغات، صور/منتوج، مشاريع مرجعية؛ ومجموعات ومشاريع ملفّ أعمال المعماري)
  * والخدمة الواضحة داخل ملفّ المشروع.
  */
-export default function PackBenefits({ pack, audience, t, dense = false, locale }: { pack: Pack; audience: PackAudience; t: Dict; dense?: boolean; locale?: Locale }) {
+export default function PackBenefits({ pack, audience, t, dense = false, locale, welcomed = true }: { pack: Pack; audience: PackAudience; t: Dict; dense?: boolean; locale?: Locale; /** false: the partner already had a subscription, the welcome months are not his */ welcomed?: boolean }) {
   const p = t.partners
   const isArch = audience === 'architect' || audience === 'interior'
   const leads = audience === 'architect' || audience === 'interior' ? p.bArchLeads : audience === 'bank' ? p.bBankLeads : p.bCatLeads
   const service = locale === 'fr' ? (pack.service_fr || pack.service_ar) : (pack.service_ar || pack.service_fr)
+  // owner 10/12/2026: an unlimited limit (Infinity, lib/pack-limits.ts) is a word, not «0»; the welcome months; the branches
+  const o = packOfferText(locale ?? 'ar')
+  // a limit, or its own words when there is none («إلى حدّ بلا حدود» read badly)
+  const upTo = (label: string, n: number, none: string) =>
+    Number.isFinite(n) ? (
+      <>
+        {label} <span className="num font-bold">{formatQuantity(n)}</span>
+      </>
+    ) : (
+      <span className="font-semibold">{none}</span>
+    )
+  const welcome = welcomed && !pack.is_free ? (pack.welcome_free_months ?? 0) : 0
+  const branchPrice = pack.branch_monthly_price ?? null
+  const branches = audience === 'catalogue' || audience === 'bank' ? o.branches(pack.branches_included ?? 0, branchPrice !== null && branchPrice > 0 ? `${formatNumber(branchPrice, Number.isInteger(branchPrice) ? 0 : 3)} ${currencyLabel(locale ?? 'ar')}` : null) : null
   return (
     <ul className={`grid text-sm text-ink ${dense ? 'gap-1.5' : 'gap-2'}`}>
+      {welcome > 0 && <li className="font-semibold text-gold">{o.welcome(welcome)}</li>}
       {audience === 'architect' && <li>{p.bArchPage}</li>}
       {audience === 'interior' && <li>{p.bIntPage}</li>}
       {audience === 'bank' && <li>{p.bBankPage}</li>}
@@ -34,16 +50,8 @@ export default function PackBenefits({ pack, audience, t, dense = false, locale 
           )}
         </>
       )}
-      {!isArch && pack.max_photos > 0 && (
-        <li>
-          {p.bPhotos[audience]} <span className="num font-bold">{formatQuantity(pack.max_photos)}</span>
-        </li>
-      )}
-      {audience === 'catalogue' && (pack.max_catalogs ?? 0) > 0 && (
-        <li>
-          {p.bCatalogs} <span className="num font-bold">{formatQuantity(pack.max_catalogs ?? 0)}</span>
-        </li>
-      )}
+      {!isArch && pack.max_photos > 0 && <li>{upTo(p.bPhotos[audience], pack.max_photos, o.photosUnlimited)}</li>}
+      {audience === 'catalogue' && (pack.max_catalogs ?? 0) > 0 && <li>{upTo(p.bCatalogs, pack.max_catalogs ?? 0, o.catalogsUnlimited)}</li>}
       {audience === 'catalogue' && pack.max_articles > 0 && (
         <>
           <li>
@@ -56,11 +64,9 @@ export default function PackBenefits({ pack, audience, t, dense = false, locale 
               </>
             )}
           </li>
-          {(pack.max_article_photos ?? 0) > 0 && (
-            <li>
-              {p.bArticlePhotos} <span className="num font-bold">{formatQuantity(pack.max_article_photos ?? 4)}</span>
-            </li>
-          )}
+          {(pack.max_article_photos ?? 0) > 0 && <li>{upTo(p.bArticlePhotos, pack.max_article_photos ?? 4, o.articlePhotosUnlimited)}</li>}
+          {/* the branches up here: a pack card shows its first lines on a short screen (owner 10/12/2026: say it) */}
+          {branches && <li>{branches}</li>}
           <li>{p.bCatBasket}</li>
         </>
       )}
@@ -69,6 +75,7 @@ export default function PackBenefits({ pack, audience, t, dense = false, locale 
           {p.bRefProjects} <span className="num font-bold">{formatQuantity(pack.max_ref_projects ?? 0)}</span>
         </li>
       )}
+      {branches && audience !== 'catalogue' && <li>{branches}</li>}
       {audience === 'catalogue' && <li>{p.bRfqAllPacks}</li>}
       {audience === 'architect' && <li>{p.bArchDesigns}</li>}
       <li>{leads}</li>

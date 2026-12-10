@@ -204,6 +204,9 @@ describe('وفي الإدارة، فضاء الشريك، الباكات وال�
     'app/[locale]/admin/abonnements/page.tsx': 2, // تسمية الباك في قائمة اختيار: ثمن الشهر وثمن العام
     'app/[locale]/admin/factures/page.tsx': 6, // سبع بلاطات مبالغ يرسمها سطر واحد
     'components/PartnerPackCard.tsx': 2, // تسمية الباك في قائمة اختيار
+    // the welcome months' line at 0 (owner 10/12/2026): «0,000» twice, written once; AmountWords draws no words for 0
+    'components/PackInvoice.tsx': 1,
+    'components/PackProforma.tsx': 1,
     'components/PackPrice.tsx': 1, // «بدل …» المشطوب
     'components/PackChoicePrice.tsx': 1, // «عوض …» المشطوب (ثمن 12 شهر)
     // «تحليل المصاريف» (09/12/2026): the figure beside each bar of a chart; the bar opens its list, with the words

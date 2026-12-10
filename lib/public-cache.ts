@@ -1,6 +1,7 @@
 import 'server-only'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
+import { readLimits } from '@/lib/pack-limits'
 import { PUBLIC_TAG } from '@/lib/revalidate'
 import { getAdSpaces, getShownAds, getShowcaseProducts } from '@/lib/ad-queries'
 import type { PartnerMeta } from '@/lib/catalogue'
@@ -81,8 +82,15 @@ export const publicAds = kept('ads', () => getShownAds())
 export const publicShowcaseProducts = kept('showcase-products', () => getShowcaseProducts())
 export const publicChoiceCategories = kept('choice-categories', () => getChoiceCategories(true))
 export const publicCatalogue = kept('catalogue', (category: string | undefined, supplierId: string | undefined) => getCatalogue({ category, supplierId }))
-export const publicDirectory = kept('directory', (trade: string | undefined, governorate: string | undefined, specialty: string | undefined) =>
+const keptDirectory = kept('directory', (trade: string | undefined, governorate: string | undefined, specialty: string | undefined) =>
   getDirectory({ trade, governorate, specialty }),
+)
+/**
+ * A pack's unlimited limit is Infinity in memory and NULL in the cache's JSON (owner 10/12/2026, lib/pack-limits.ts):
+ * the three cached reads that carry limits read them again on the way out.
+ */
+export const publicDirectory = cache(async (trade: string | undefined, governorate: string | undefined, specialty: string | undefined) =>
+  (await keptDirectory(trade, governorate, specialty)).map(readLimits),
 )
 
 /**
@@ -128,7 +136,11 @@ export const publicMethodDetail = kept('method-detail', (code: string) => getMet
 export const publicStoriesByMethod = kept('stories-by-method', (code: string) => getStoriesByMethod(code))
 export const publicModel = kept('model', (slug: string) => getPublishedModel(slug))
 export const publicModelsOf = kept('models-of', (architectId: string) => getPublishedModelsOf(architectId))
-export const publicPartner = kept('partner', (ref: string) => getVisiblePartner(ref))
+const keptPartner = kept('partner', (ref: string) => getVisiblePartner(ref))
+export const publicPartner = cache(async (ref: string) => {
+  const row = await keptPartner(ref)
+  return row ? readLimits(row) : null
+})
 export const publicStory = kept('story', (slug: string) => getPublishedStory(slug))
 export const publicStoryMedia = kept('story-media', (projectId: string) => getStoryMedia(projectId))
 export const publicArticle = kept('article', (ref: string) => getCatalogueArticle(ref))
@@ -145,5 +157,6 @@ export const publicLaunchOffer = kept('launch-offer', () => getLaunchOffer())
 export const publicAdSpaces = kept('ad-spaces', () => getAdSpaces())
 
 /** الباكات وإعداداتها (/packs، المرحلة 2 من الصفحات المخبّية، 04/12/2026) */
-export const publicPacks = kept('packs', () => getPacks())
+const keptPacks = kept('packs', () => getPacks())
+export const publicPacks = cache(async () => (await keptPacks()).map(readLimits))
 export const publicPackSettings = kept('pack-settings', () => getPackSettings())

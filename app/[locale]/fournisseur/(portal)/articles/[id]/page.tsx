@@ -16,6 +16,7 @@ import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { getRunningPack } from '@/lib/partner-queries'
 import { ARTICLE_AVAILABILITIES, BUILD_STAGES, SUPPLY_MODES, articlePhotoAllowance } from '@/lib/partners'
 import { getSupplierCatalogs } from '@/lib/portfolio-queries'
+import { limitText } from '@/lib/pack-limits'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).choices.editTitle }
@@ -96,7 +97,7 @@ export default async function MyArticlePage({
         <section aria-labelledby="article-photos-title">
           <div className="es-sec-h">
             <h2 id="article-photos-title">
-              {c.photos} <span className="es-words">{k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', formatNumber(maxPhotos))}</span>
+              {c.photos} <span className="es-words">{k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', limitText(maxPhotos, '∞', formatNumber))}</span>
             </h2>
             {media.length < maxPhotos && (
               <SheetOpen target={ADD_PHOTO} className="es-btn es-btn-yellow es-btn-sm">
@@ -257,7 +258,7 @@ export default async function MyArticlePage({
       </div>
 
       {media.length < maxPhotos && (
-        <Sheet id={ADD_PHOTO} title={k.addPhoto} kicker={k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', formatNumber(maxPhotos))} closeLabel={v.frame.close}>
+        <Sheet id={ADD_PHOTO} title={k.addPhoto} kicker={k.photosOf.replace('{n}', formatNumber(media.length)).replace('{max}', limitText(maxPhotos, '∞', formatNumber))} closeLabel={v.frame.close}>
           <form action={uploadArticlePhotoAction} className="es-form" id="article-add-photo">
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="article_id" value={article.id} />

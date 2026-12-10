@@ -5,7 +5,8 @@ import { formatMoney } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { isPaymentPref } from '@/lib/partner-page'
 import { getBranchCounts, getLaunchOffer, getPackSettings, getRequestedPayments, type Subscription } from '@/lib/partner-queries'
-import { annualPriceFor, extraBranches, isPeriod, isRunning, launchOpen, packFits, periodMonths, proposedStart, tradeHasBranches, upgradesNow, type Pack } from '@/lib/partners'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
+import { annualPriceFor, isPeriod, isRunning, launchOpen, packFits, periodMonths, proposedStart, tradeHasBranches, upgradesNow, type Pack } from '@/lib/partners'
 import { tunisToday } from '@/lib/sites'
 import type { Account } from './file-data'
 
@@ -22,12 +23,17 @@ export default async function ApproveSheet({ locale, t, account, subs, packs }: 
   const today = tunisToday()
   const trade = account.trade ?? 'materiaux'
   const offered = packs.filter((x) => x.is_active && !x.is_free && packFits(x, trade))
+  // owner 10/12/2026: none but cancelled subscriptions before — the welcome months are his
+  const firstPaid = subs.every((x) => x.status === 'cancelled')
   const choices: ApprovePack[] = offered.map((x) => ({
     code: x.code,
-    name: `${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${s.perYear}` : ''}`,
+    name: `${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${s.perYear}` : ''}${firstPaid && (x.welcome_free_months ?? 0) > 0 ? ` · ${packOfferText(locale).welcomeTag(x.welcome_free_months ?? 0)}` : ''}`,
     monthly: x.monthly_price,
     annual: annualPriceFor(x),
     sellsMonthly: x.sells_monthly,
+    welcome: x.welcome_free_months ?? 0,
+    branchesIncluded: x.branches_included ?? 0,
+    branchPrice: x.branch_monthly_price ?? null,
   }))
   const period = isPeriod(account.requested_period) ? account.requested_period : null
   const pending = account.status === 'pending'
@@ -36,7 +42,8 @@ export default async function ApproveSheet({ locale, t, account, subs, packs }: 
   const runningPack = running ? (packs.find((x) => x.code === running.pack_code) ?? null) : null
   const startFor = Object.fromEntries(offered.map((x) => [x.code, proposedStart(today, running?.ends_on, upgradesNow(x, runningPack))]))
   const asked = account.requested_pack ?? choices[0]?.code ?? ''
-  const extra = tradeHasBranches(trade) ? extraBranches(branchCounts.get(account.id) ?? 0, settings.branches_included, settings.branch_monthly_price) : 0
+  // owner 10/12/2026: the branches are billed per pack — the form gets the count, each pack its price
+  const branchCount = tradeHasBranches(trade) ? (branchCounts.get(account.id) ?? 0) : 0
   const payment = payments.get(account.id)
 
   return (
@@ -61,7 +68,8 @@ export default async function ApproveSheet({ locale, t, account, subs, packs }: 
           vatRate={settings.vat_rate}
           launch={subs.length === 0 && launchOpen(offer) ? { rate: offer.rate, months: offer.months } : null}
           annualRate={settings.annual_discount_rate}
-          branches={extra > 0 && settings.branch_monthly_price ? { count: extra, monthlyPrice: settings.branch_monthly_price } : null}
+          branchCount={branchCount}
+          firstPaid={firstPaid}
           w={{
             pack: p.pack,
             startsOn: p.startsOn,

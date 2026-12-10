@@ -14,6 +14,8 @@ import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks, getPendingSlogans } from '@/lib/partner-queries'
 import { PACK_AUDIENCE_GROUPS, isUnlimited, launchOpen, type Pack } from '@/lib/partners'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
+import { limitText } from '@/lib/pack-limits'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.adminTitle }
@@ -60,6 +62,9 @@ export default async function PacksAdminPage({
   const mailTone = { queued: 'amber', sent: 'green', failed: 'red', skipped: 'gray' } as const
   // «Offres & prix» (مزاد): اللي تختارو من القائمة يتحلّ في اللوحة
   const pp = t.packsPanel
+  // owner 10/12/2026: a blank limit = unlimited (NULL; Infinity in memory, lib/pack-limits.ts); the welcome months; the branches, per pack
+  const o = packOfferText(locale)
+  const lim = (n: number | undefined) => (n === undefined ? undefined : Number.isFinite(n) ? n : '')
   const chosen = sp.p ?? ''
   const selected = packs.find((x) => x.code === chosen) ?? null
   const panel: 'pack' | 'settings' | 'new' | 'none' = selected ? 'pack' : chosen === 'settings' ? 'settings' : chosen === 'new' && canManage ? 'new' : 'none'
@@ -130,19 +135,19 @@ export default async function PacksAdminPage({
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={p.maxPhotos}>
-          <input id={`pk-photos-${pack.code}`} name="max_photos" inputMode="numeric" dir="ltr" required defaultValue={pack.max_photos} disabled={!canManage} className="ui-input" />
+          <input id={`pk-photos-${pack.code}`} name="max_photos" inputMode="numeric" dir="ltr" placeholder={o.unlimited} defaultValue={lim(pack.max_photos)} disabled={!canManage} className="ui-input" />
         </Field>
-        <Field label={p.maxArticles} hint={p.unlimitedHint}>
-          <input id={`pk-articles-${pack.code}`} name="max_articles" inputMode="numeric" dir="ltr" required defaultValue={pack.max_articles} disabled={!canManage} className="ui-input" />
+        <Field label={p.maxArticles} hint={o.blankUnlimited}>
+          <input id={`pk-articles-${pack.code}`} name="max_articles" inputMode="numeric" dir="ltr" placeholder={o.unlimited} defaultValue={lim(pack.max_articles)} disabled={!canManage} className="ui-input" />
         </Field>
       </div>
       {(pack.audience ?? 'supplier') !== 'architect' ? (
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label={p.maxCatalogs}>
-            <input id={`pk-catalogs-${pack.code}`} name="max_catalogs" inputMode="numeric" dir="ltr" defaultValue={pack.max_catalogs ?? 0} disabled={!canManage} className="ui-input" />
+          <Field label={p.maxCatalogs} hint={o.blankUnlimited}>
+            <input id={`pk-catalogs-${pack.code}`} name="max_catalogs" inputMode="numeric" dir="ltr" placeholder={o.unlimited} defaultValue={lim(pack.max_catalogs ?? 0)} disabled={!canManage} className="ui-input" />
           </Field>
-          <Field label={p.maxArticlePhotos}>
-            <input id={`pk-artphotos-${pack.code}`} name="max_article_photos" inputMode="numeric" dir="ltr" defaultValue={pack.max_article_photos ?? 4} disabled={!canManage} className="ui-input" />
+          <Field label={p.maxArticlePhotos} hint={o.blankUnlimited}>
+            <input id={`pk-artphotos-${pack.code}`} name="max_article_photos" inputMode="numeric" dir="ltr" placeholder={o.unlimited} defaultValue={lim(pack.max_article_photos ?? 4)} disabled={!canManage} className="ui-input" />
           </Field>
           <Field label={p.maxRefProjects}>
             <input id={`pk-refproj-${pack.code}`} name="max_ref_projects" inputMode="numeric" dir="ltr" defaultValue={pack.max_ref_projects ?? 0} disabled={!canManage} className="ui-input" />
@@ -159,6 +164,23 @@ export default async function PacksAdminPage({
           <Field label={p.maxCollections}>
             <input id={`pk-collections-${pack.code}`} name="max_collections" inputMode="numeric" dir="ltr" defaultValue={pack.max_collections ?? 2} disabled={!canManage} className="ui-input" />
           </Field>
+        </div>
+      )}
+      {!pack.is_free && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={o.welcomeLabel} hint={o.welcomeHint}>
+            <input id={`pk-welcome-${pack.code}`} name="welcome_free_months" inputMode="numeric" dir="ltr" required defaultValue={pack.welcome_free_months ?? 0} disabled={!canManage} className="ui-input" />
+          </Field>
+          {(pack.audience ?? 'supplier') !== 'architect' && (
+            <>
+              <Field label={o.branchesIncluded}>
+                <input id={`pk-branches-${pack.code}`} name="branches_included" inputMode="numeric" dir="ltr" required defaultValue={pack.branches_included ?? 0} disabled={!canManage} className="ui-input" />
+              </Field>
+              <Field label={o.branchPrice} hint={o.branchPriceHint} optional={t.common.optional}>
+                <input id={`pk-branch-price-${pack.code}`} name="branch_monthly_price" inputMode="decimal" dir="ltr" defaultValue={pack.branch_monthly_price == null ? '' : decimal(pack.branch_monthly_price)} disabled={!canManage} className="ui-input" />
+              </Field>
+            </>
+          )}
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -281,7 +303,7 @@ export default async function PacksAdminPage({
                       </span>
                       {!pack.is_free && <AmountWords amount={pack.monthly_price} locale={locale} className="text-end text-[11px] leading-4 text-faint" />}
                       <span className="mt-0.5 block text-xs text-muted">
-                        {pp.photos}: <span className="num">{pack.max_photos}</span> · {pp.articles}: {isUnlimited(pack.max_articles) ? pp.unlimited : <span className="num">{pack.max_articles}</span>}
+                        {pp.photos}: <span className="num">{limitText(pack.max_photos, pp.unlimited)}</span> · {pp.articles}: {isUnlimited(pack.max_articles) ? pp.unlimited : <span className="num">{pack.max_articles}</span>}
                         {!pack.is_active && <> · {t.common.inactive}</>}
                       </span>
                     </Link>
@@ -357,13 +379,7 @@ export default async function PacksAdminPage({
                     <Field label={p.withholdingThreshold}>
                       <input id="ps-withholding-threshold" name="withholding_threshold" inputMode="decimal" dir="ltr" required defaultValue={decimal(settings.withholding_threshold)} disabled={!canManage} className="ui-input" />
                     </Field>
-                    {/* الفروع (04/12/2026): «عنده صفاقس وتونس نتصور تتعدى، اما… وسوسة وكلهم نفس السوم في بالي لا» */}
-                    <Field label={p.branchesIncluded}>
-                      <input id="ps-branches-included" name="branches_included" inputMode="numeric" dir="ltr" required defaultValue={settings.branches_included} disabled={!canManage} className="ui-input" />
-                    </Field>
-                    <Field label={p.branchPrice} hint={p.branchPriceHint} optional={t.common.optional}>
-                      <input id="ps-branch-price" name="branch_monthly_price" inputMode="decimal" dir="ltr" defaultValue={settings.branch_monthly_price === null ? '' : decimal(settings.branch_monthly_price)} disabled={!canManage} className="ui-input" />
-                    </Field>
+                    {/* الفروع: في كلّ باك وحدو من 10/12/2026 (صاحب المشروع)، موش هنا */}
                     <Field label={p.emTeam} hint={p.emTeamHint} optional={t.common.optional}>
                       <input id="ps-team-email" name="team_email" type="email" dir="ltr" maxLength={200} defaultValue={settings.team_email ?? ''} disabled={!canManage} className="ui-input" />
                     </Field>

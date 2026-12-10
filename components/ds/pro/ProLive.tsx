@@ -355,9 +355,10 @@ export default function ProLive({
   const shownPacks = packs[trade]
   const packLines = (p: ProPack): string[] => {
     // the short version: what changes from one pack to the next (the full lists are on /packs)
-    const out = [L(`${p.photos} ${p.photos <= 10 ? 'تصاور' : 'تصويرة'}`, `${p.photos} photos`)]
+    const out = [p.photos < 0 ? L('تصاور بلا حدّ', 'Photos illimitées') : L(`${p.photos} ${p.photos <= 10 ? 'تصاور' : 'تصويرة'}`, `${p.photos} photos`)]
     if (trade === 'fournisseur') out.push(p.pieces < 0 ? L('قطع بلا حدّ', 'Articles illimités') : L(`${p.pieces} ${p.pieces <= 10 ? 'قطع' : 'قطعة'} في الكتالوج`, `${p.pieces} articles au catalogue`))
-    return out
+    // owner 10/12/2026: the welcome months and the branches, in words from the server
+    return [...out, ...(p.extras ?? [])]
   }
 
   return (

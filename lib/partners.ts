@@ -197,6 +197,11 @@ export type Pack = {
   max_collections?: number
   max_projects?: number
   max_project_photos?: number
+  /** owner 10/12/2026: the months offered on a partner's FIRST subscription, after the paid ones (subscribe_partner) */
+  welcome_free_months?: number
+  /** the branches beyond the main place in the price, and each one more per month (null = the pack takes no more) */
+  branches_included?: number
+  branch_monthly_price?: number | null
   /** الخدمة الواضحة اللي تزيد مع الباك داخل ملفّ المشروع */
   service_ar?: string | null
   service_fr?: string | null
@@ -209,7 +214,8 @@ export type Pack = {
  * مزوّدٌ واحد لا يبلغه؛ والصفحات تكتب «بلا حدّ» بدل الرقم.
  */
 export const UNLIMITED_ARTICLES = 5000
-export const isUnlimited = (maxArticles: number): boolean => maxArticles >= UNLIMITED_ARTICLES
+/** «بلا حدّ»: NULL in the packs table, Infinity in memory (lib/pack-limits.ts, owner 10/12/2026), or the old 5000 */
+export const isUnlimited = (maxArticles: number): boolean => !Number.isFinite(maxArticles) || maxArticles >= UNLIMITED_ARTICLES
 
 /**
  * «نزيدو نجتهدو أكثر في لي باك باش ما نضيّعو حدّ» (صاحب المشروع، 19/11/2026).
@@ -247,6 +253,37 @@ export function extraBranches(count: number, included: number, monthlyPrice: num
   if (!monthlyPrice || monthlyPrice <= 0) return 0
   return Math.max(0, count - included)
 }
+
+/**
+ * The branches of a pack (owner 10/12/2026: per pack, «Extra agency place 30 TND», per month): the ones billed for
+ * `count` branches beyond the main place, and their price — null when none is billed. As subscribe_partner.
+ */
+export function packBranches(pack: Pick<Pack, 'branches_included' | 'branch_monthly_price'> | null | undefined, count: number): { count: number; monthlyPrice: number } | null {
+  const price = pack?.branch_monthly_price ?? null
+  const extra = extraBranches(count, pack?.branches_included ?? 0, price)
+  return extra > 0 && price ? { count: extra, monthlyPrice: price } : null
+}
+
+/**
+ * May the partner add one more branch on this pack? Within the ones included, or the pack bills each one more. No pack
+ * (or the free level): none beyond the main place. The architects have no branches (tradeHasBranches).
+ */
+export const branchAllowed = (pack: Pick<Pack, 'branches_included' | 'branch_monthly_price'> | null | undefined, count: number): boolean =>
+  count < (pack?.branches_included ?? 0) || (pack?.branch_monthly_price ?? 0) > 0
+
+/** the partner's branches on his running pack: may he add one, and the paid packs that would let him */
+export function branchState(packs: readonly Pack[], runningCode: string | null | undefined, count: number): { pack: Pack | null; can: boolean; others: Pack[] } {
+  const pack = runningCode ? (packs.find((x) => x.code === runningCode) ?? null) : null
+  const others = packs.filter((x) => x.is_active && !x.is_free && x.code !== pack?.code && branchAllowed(x, count))
+  return { pack, can: branchAllowed(pack, count), others }
+}
+
+/**
+ * The welcome months (owner 10/12/2026: «they pay one month and they get the 2 or 3 or 4 free»): on the partner's FIRST
+ * subscription — none before it but cancelled ones — whatever its length. As subscribe_partner.
+ */
+export const welcomeMonths = (pack: Pick<Pack, 'welcome_free_months'> | null | undefined, subscriptions: readonly { status: string }[]): number =>
+  subscriptions.every((s) => s.status === 'cancelled') ? Math.max(0, pack?.welcome_free_months ?? 0) : 0
 
 
 /**
@@ -338,6 +375,8 @@ export const ANNUAL_MONTHS = 12
 
 export type DiscountKind = 'launch' | 'annual'
 export type SubscriptionQuote = {
+  /** owner 10/12/2026: the welcome months, after the paid ones, at 0 */
+  freeMonths: number
   full: number
   discount: number
   /** الفروع الزايدة: العدد × سوم الشهر × الأشهر (بلا تخفيض) */
@@ -363,7 +402,9 @@ export function quoteSubscription(
   /** ثمن العام المكتوب للباك (وهو يتباع بالعام): يُطبَّق على السنين الكاملة، ويغلب النسبة العامّة */
   annualPrice: number | null = null,
   /** الفروع الزايدة وسوم الواحد في الشهر (04/12/2026)، بلا تخفيض */
-  extra: { count: number; monthlyPrice: number } | null = null
+  extra: { count: number; monthlyPrice: number } | null = null,
+  /** the welcome months (welcomeMonths): nothing to pay, the end date after them */
+  welcome = 0
 ): SubscriptionQuote {
   const full = m(monthlyPrice) * months
   let discountMonths = launch ? Math.min(months, launch.months) : 0
@@ -379,7 +420,7 @@ export function quoteSubscription(
   const branches = extra && extra.count > 0 && extra.monthlyPrice > 0 ? m(extra.monthlyPrice) * extra.count * months : 0
   const ht = full - discount + branches
   const vat = pct(ht, vatRate)
-  return { full: d(full), discount: d(discount), branches: d(branches), ht: d(ht), vat: d(vat), ttc: d(ht + vat), discountMonths, kind }
+  return { freeMonths: Math.max(0, welcome), full: d(full), discount: d(discount), branches: d(branches), ht: d(ht), vat: d(vat), ttc: d(ht + vat), discountMonths, kind }
 }
 
 /** ثمن العام المكتوب للباك إن كان يتباع بالعام؛ وإلّا null (الحساب يرجع للنسبة العامّة) */
