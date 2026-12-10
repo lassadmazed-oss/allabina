@@ -9,6 +9,7 @@ import { adoptVisitorBasket } from '@/lib/board-draft'
 import { PASSWORD_MIN, normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { HINT_COOKIE, SHORT_SESSION_COOKIE } from '@/lib/ds/remember'
+import { signupEmailError } from '@/lib/email-check'
 import { citizenNext, EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
@@ -192,7 +193,7 @@ export async function devLoginAction(form: FormData): Promise<void> {
 // ───────────────────────────────────────── تسجيل مزوّد (§2.3)
 
 export type SignupState = {
-  error?: 'company_required' | 'name_required' | 'phone_invalid' | 'phone_known' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'branch_label' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
+  error?: 'company_required' | 'name_required' | 'phone_invalid' | 'phone_known' | 'email_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'branch_label' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
   values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string; branches?: BranchDraft[] }
 }
 
@@ -234,7 +235,9 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   if (values.company.length < 2) return { error: 'company_required', values }
   if (values.contact.length < 2) return { error: 'name_required', values }
   if (!phone) return { error: 'phone_invalid', values }
-  if (values.email && !isEmailAddress(values.email)) return { error: 'email_invalid', values }
+  // the e-mail is required (owner 10/12/2026: «make it NECESSARY, even at the account creation phase»)
+  const mailError = signupEmailError(values.email)
+  if (mailError) return { error: mailError, values }
   if (password.length < PASSWORD_MIN) return { error: 'password_short', values }
   if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', values }
   if (branchDraftsFrom(form).error) return { error: 'branch_label', values }
