@@ -48,3 +48,14 @@ describe('section A, .lbina-*: the HomeLbina block and old rules no code writes,
     expect(GLOBALS).toMatch(/\.lbina-pulse \{\s*transform-box: fill-box;/)
   })
 })
+
+describe('section B, .story-*: the StoryShow slideshow, out of globals.css', () => {
+  it('its rules live in styles/v4/story-legacy.css, imported by StoryShow (no page renders it)', () => {
+    const legacy = read('styles/v4/story-legacy.css')
+    for (const name of ['story-show', 'story-slide', 'story-bar-fill', 'story-panel', 'story-nav']) {
+      expect(GLOBALS).not.toMatch(new RegExp(`^\\s*\\.${name}[\\s:.,{]`, 'm'))
+      expect(legacy).toMatch(new RegExp(`^\\s*\\.${name}[\\s:.,{]`, 'm'))
+    }
+    expect(read('components/StoryShow.tsx')).toContain("import '@/styles/v4/story-legacy.css'")
+  })
+})

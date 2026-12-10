@@ -188,7 +188,8 @@ describe('النصوص', () => {
 
 describe('الصغار', () => {
   it('خطوط الكاروسيل 24 بيكسل في الطول على الأقلّ', () => {
-    expect(read('app/globals.css')).toMatch(/\.story-bar \{[^}]*min-height: 1\.5rem;/)
+    // speed 10/12/2026: StoryShow's rules moved to styles/v4/story-legacy.css
+    expect(read('styles/v4/story-legacy.css')).toMatch(/\.story-bar \{[^}]*min-height: 1\.5rem;/)
   })
   it('رابط تصويرة المعماري عندو اسم حتّى كي ما فمّاش تصويرة', () => {
     // architectes.html (07/12/2026): التصويرة موش رابط؛ عندها وصفها، وبلاها الحرف الأوّل وجملة، والروابط تحت بكلامها

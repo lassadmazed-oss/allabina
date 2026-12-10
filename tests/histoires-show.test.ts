@@ -128,7 +128,9 @@ describe('البلوك: قصّة وحدة تدور تصاورها، وبرشا �
 describe('الصفحة والمكوّن', () => {
   const HOME = read('app/[locale]/page.tsx')
   const SHOW = read('components/StoryShow.tsx')
-  const CSS = read('app/globals.css')
+  // speed 10/12/2026: StoryShow's rules moved from app/globals.css to styles/v4/story-legacy.css (StoryShow imports it)
+  const CSS = read('styles/v4/story-legacy.css')
+  const GLOBALS = read('app/globals.css')
 
   // الصفحة الأولى ولّات index.html متاع التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): ما فيهاش «قصص
   // النجاح»، فالمكوّن ما عادش يتحطّ فيها (يقعد جاهز كي يرجع في التصميم)
@@ -152,7 +154,7 @@ describe('الصفحة والمكوّن', () => {
     expect(CSS).toMatch(/\.story-show \{[^}]*border-bottom: 4px solid var\(--color-gold-light\);/)
     expect(CSS).toMatch(/\.story-bar-fill \{[^}]*background: var\(--color-gold-light\);/)
     expect(CSS).toContain('grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);')
-    expect(CSS).not.toContain('#stories .rail > a:first-child')
+    expect(GLOBALS).not.toContain('#stories .rail > a:first-child')
   })
 
   it('الأرقام ما تتقلبش (معزولة)، والنصوص بالزوز لغات', () => {
