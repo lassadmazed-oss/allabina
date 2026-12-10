@@ -35,10 +35,10 @@ describe('project cards: the requests, then one round', () => {
     expect(FN).toContain('const lead = chief?.full_name ? chief : p.lead')
     const LIB = readFileSync('lib/client-space.ts', 'utf8')
     // one embed for one project and for many: a fix to it is made once (manager 09/12/2026)
-    expect(LIB).toContain("const CHIEF = 'users(full_name, phone)'")
+    expect(LIB).toContain("const CHIEF = 'users!project_members_user_id_fkey(full_name, phone)'")
     expect(LIB).toContain(".from('project_members').select(CHIEF).eq('project_id', projectId).eq('site_role', 'chef_projet').limit(1)")
     expect(LIB).toContain(".from('project_members').select(`project_id, ${CHIEF}`).in('project_id', [...projectIds]).eq('site_role', 'chef_projet')")
-    expect(LIB.match(/users\(full_name, phone\)'/g)).toHaveLength(1)
+    expect(LIB.match(/project_members_user_id_fkey\(full_name, phone\)'/g)).toHaveLength(1)
   })
 
   it('the news: its first line that says something, in the order written; its photos', () => {

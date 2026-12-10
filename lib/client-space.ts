@@ -140,11 +140,11 @@ export type ProjectLead = { name: string; phone: string | null }
 
 /**
  * The «chef_projet» member's name and phone, as embedded from project_members: ONE place for one project (projectLeadOf)
- * and for many (projectChiefsOf, the client's cards). Note (09/12/2026, reported to the manager): project_members has two
- * links to users (user_id, added_by), so PostgREST refuses this embed (PGRST201) and the member is never found — the
- * technical lead answers. The fix is decided elsewhere; whatever it is, it is made here once.
+ * and for many (projectChiefsOf, the client's cards). project_members has two links to users (user_id, added_by): a bare
+ * `users(…)` embed was refused by PostgREST (PGRST201), the member was never found and the technical lead answered in
+ * his place (09/12/2026). The embed names its link, the member's own (fix 10/12/2026, manager); the rows keep `users`.
  */
-const CHIEF = 'users(full_name, phone)'
+const CHIEF = 'users!project_members_user_id_fkey(full_name, phone)'
 type Chief = { full_name: string; phone: string | null } | null
 
 /** مسؤول المشروع اللي يجاوب الحريف: عضو الحضيرة بدور «رئيس مشروع»، وإلّا المسؤول التقني على المشروع */
