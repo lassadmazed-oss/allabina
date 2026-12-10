@@ -11,7 +11,9 @@ import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMyModel } from '@/lib/model-queries'
 import { MODEL_IMAGE_KINDS, designState } from '@/lib/models'
+import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
+import { photoLink } from '@/lib/photo-view'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).archi.myTitle }
@@ -112,7 +114,8 @@ export default async function MyDesignPage({
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
               {model.images.map((image) => (
                 <li key={image.id} className="overflow-hidden rounded-xl border border-line bg-white">
-                  <a href={`/api/files/model/${image.id}`} target="_blank" rel="noopener">
+                  {/* manager 10/12/2026: the shared viewer over the page, not the file in a new tab */}
+                  <a {...photoLink(image.id, { kind: 'model', caption: kinds[image.kind] ?? image.kind, meta: model.ref })} target="_blank" rel="noopener" className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element -- صورة صاحبها، تُقرأ من /api/files بعد فحص الجلسة */}
                     <img {...fileImage(`/api/files/model/${image.id}`, 'half')} alt={kinds[image.kind] ?? image.kind} loading="lazy" className="aspect-[3/2] w-full object-contain" />
                   </a>
@@ -169,6 +172,7 @@ export default async function MyDesignPage({
           </form>
         </Sheet>
       )}
+      {model.images.length > 0 && <PhotoViewer />}
     </>
   )
 }

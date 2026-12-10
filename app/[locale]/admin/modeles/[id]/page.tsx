@@ -12,7 +12,9 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { getModelById } from '@/lib/model-queries'
 import { MODEL_IMAGE_KINDS, designState } from '@/lib/models'
 import { sb } from '@/lib/supabase'
+import PhotoViewer from '@/components/PhotoViewer'
 import { fileImage } from '@/lib/file-image'
+import { photoLink } from '@/lib/photo-view'
 import KeepFold from '@/components/admin/kit/KeepFold'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -114,7 +116,8 @@ export default async function ModelAdminPage({
             <ul className="grid grid-cols-2 gap-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
               {model.images.map((image) => (
                 <li key={image.id} className="overflow-hidden rounded-xl border border-line bg-white">
-                  <a href={`/api/files/model/${image.id}`} target="_blank" rel="noopener">
+                  {/* manager 10/12/2026: the shared viewer over the page, not the file in a new tab */}
+                  <a {...photoLink(image.id, { kind: 'model', caption: kinds[image.kind] ?? image.kind, meta: model.ref })} target="_blank" rel="noopener" className="block">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img {...fileImage(`/api/files/model/${image.id}`, 'half')} alt={kinds[image.kind] ?? image.kind} loading="lazy" className="aspect-[16/9] w-full object-contain" />
                   </a>
@@ -167,6 +170,7 @@ export default async function ModelAdminPage({
           </fieldset>
         </div>
       </details>
+      {model.images.length > 0 && <PhotoViewer />}
     </>
   )
 }

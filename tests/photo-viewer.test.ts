@@ -94,5 +94,11 @@ describe('the shared photo viewer (owner 10/12/2026: «a clean popup, and I can 
     const materials = read('components/MaterialSections.tsx')
     expect(materials).toContain("<a {...photoLink(p.id, { kind: 'photo', meta: p.is_primary ? t.materials.primaryPhoto : null })}")
     expect(materials).toContain('{photos.length > 0 && <PhotoViewer />}')
+    // (b) the house model pages, staff and supplier
+    for (const page of ['app/[locale]/admin/modeles/[id]/page.tsx', 'app/[locale]/fournisseur/(portal)/modeles/[id]/page.tsx']) {
+      const src = read(page)
+      expect(src, page).toContain("<a {...photoLink(image.id, { kind: 'model', caption: kinds[image.kind] ?? image.kind, meta: model.ref })}")
+      expect(src, page).toContain('{model.images.length > 0 && <PhotoViewer />}')
+    }
   })
 })
