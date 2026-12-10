@@ -400,6 +400,10 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
 .cx-rq-row p { display: grid; gap: 1px; min-width: 0; margin: 0; }
 .cx-rq-row b { font-family: var(--head); font-size: .92rem; }
 .cx-rq-row small { font-size: .78rem; color: var(--muted); }
+/* the request page on one screen (manager 10/12/2026): the state and «where · when» share a line; the offer a signed
+   contract came from is one line in its row, the earlier offers folded under it, across the row */
+.cx-rq-head .cx-rq-meta { flex-basis: auto; }
+.cx-rq-row > details { grid-column: 1 / -1; }
 /* client compact (09/12/2026): on a phone too the row's button stays beside its text — one screen */
 @media (max-width: 560px) { .cx-rq .cx-rq-row > .es-btn, .cx-rq .cx-rq-row > .cx-rq-pick .es-btn { white-space: nowrap; } }
 /* six long names (in French above all) do not fit beside each other: only the current one keeps its name */

@@ -122,6 +122,34 @@ export default async function MyRequestPage({
   const latest = offers[0] ?? null
   const offerPage = (offerId: string) => `/${locale}/citoyen/demandes/${id}/offre/${offerId}`
   const offerKinds = OFFER_HISTORY_KINDS as readonly string[]
+  /**
+   * Once the contract is signed, the answered offer it came from is one line in the contract's row (its full page one
+   * tap away): the deal is said once (manager 10/12/2026, the request page on one screen). A «sent» offer, or one with
+   * no contract yet, keeps its box.
+   */
+  const offerInContract = Boolean(card?.contract && latest && latest.status !== 'sent')
+  /** the earlier offers of this request, folded under the latest one (its box, or the contract's row) */
+  const previousOffers =
+    offers.length > 1 ? (
+      <details className="cx-meet">
+        <summary>
+          {t.clientOffer.previous} <span className="num">({formatNumber(offers.length - 1)})</span>
+        </summary>
+        <ul className="cx-hist">
+          {offers.slice(1).map((o) => (
+            <li key={o.id}>
+              <Link href={offerPage(o.id)} className="cx-inline-link num">
+                {ltr(o.ref)}
+              </Link>
+              <ClientOfferPill status={o.status} t={t} client />
+              <span className="num">{formatMoney(o.amount_ht, locale)}</span>
+              <AmountWords amount={o.amount_ht} locale={locale} block={false} />
+              <small className="num">{formatDate(o.sent_at)}</small>
+            </li>
+          ))}
+        </ul>
+      </details>
+    ) : null
   const place = nameOf(locale, governorates.find((g) => g.code === request.governorate_code))
   const canUpload = citizenCanUpload(status)
   const missing = canUpload ? Math.max(askedCount ?? 0, status === 'missing_documents' ? 1 : 0) : 0
@@ -368,8 +396,9 @@ export default async function MyRequestPage({
           {/* where it stands, what happens now, what the team wrote, and the one thing to do */}
           <section className="cx-box cx-rq-now" id="rq-now" aria-label={t.space.steps}>
             {journey && <JourneyLine journey={journey} t={t} />}
-            {/* a new request: «وصلنا مطلبك» above already says it; otherwise the next step for HIM (journey.ts) */}
-            {!fresh && words && (
+            {/* a new request: «وصلنا مطلبك» above already says it; otherwise the next step for HIM (journey.ts) — but
+                «follow your site» is the site's row just below, with its reports and its button (said once, 10/12/2026) */}
+            {!fresh && words && !(journey?.next === 'site' && siteSummary) && (
               <p className="cx-rq-say">
                 <b>{t.v4espaces.home.next}:</b> {words.next}
               </p>
@@ -421,7 +450,7 @@ export default async function MyRequestPage({
             )}
           </section>
 
-          {latest && (
+          {latest && !offerInContract && (
             <section id="offre" className={`cx-box cx-rq-offer${latest.status === 'sent' ? ' is-new' : ''}`} aria-label={t.clientOffer.title}>
               <div className="cx-rq-offer-top">
                 <div className="cx-rq-offer-sum">
@@ -457,26 +486,7 @@ export default async function MyRequestPage({
               <Link id="offer-see" href={offerPage(latest.id)} className="es-btn es-btn-ink es-btn-sm">
                 {t.clientOffer.see}
               </Link>
-              {offers.length > 1 && (
-                <details className="cx-meet">
-                  <summary>
-                    {t.clientOffer.previous} <span className="num">({formatNumber(offers.length - 1)})</span>
-                  </summary>
-                  <ul className="cx-hist">
-                    {offers.slice(1).map((o) => (
-                      <li key={o.id}>
-                        <Link href={offerPage(o.id)} className="cx-inline-link num">
-                          {ltr(o.ref)}
-                        </Link>
-                        <ClientOfferPill status={o.status} t={t} client />
-                        <span className="num">{formatMoney(o.amount_ht, locale)}</span>
-                        <AmountWords amount={o.amount_ht} locale={locale} block={false} />
-                        <small className="num">{formatDate(o.sent_at)}</small>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
+              {previousOffers}
             </section>
           )}
 
@@ -496,10 +506,26 @@ export default async function MyRequestPage({
                 </b>
                 <small>{fill(x.home.signedOn, { date: formatDate(card.contract.signedOn) })}</small>
                 {card.contract.ttc !== null && <AmountWords amount={card.contract.ttc} locale={locale} className="cx-words" />}
+                {/* signed: the offer it came from in one line, its full page one tap away (manager 10/12/2026) */}
+                {offerInContract && latest && (
+                  <small id="offre" className="cx-rq-from">
+                    {t.clientOffer.title}{' '}
+                    <Link id="offer-see" href={offerPage(latest.id)} className="cx-inline-link num">
+                      {ltr(latest.ref)}
+                    </Link>
+                    {latest.duration_days !== null && (
+                      <>
+                        {' · '}
+                        <OfferDuration days={latest.duration_days} advance={latest.advance_percent} t={t} inline />
+                      </>
+                    )}
+                  </small>
+                )}
               </p>
               <Link id="rq-contract-link" href={`/${locale}/citoyen/devis?demande=${id}`} className="es-btn es-btn-line es-btn-sm">
                 {t.v4espaces.home.see}
               </Link>
+              {offerInContract && previousOffers}
             </section>
           )}
 
