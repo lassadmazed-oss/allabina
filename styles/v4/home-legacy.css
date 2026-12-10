@@ -478,11 +478,6 @@
     color: #fff;
   }
 }
-/* الرأس العمومي: على الورق، بخطّ رقيق تحت، والرابط المفتوح بخطّ عنبري */
-:not(.space-shell, .home-over) > header.app-bar {
-  background: rgb(247 245 239 / 0.94);
-  box-shadow: 0 1px 0 var(--color-line);
-}
 
 /* الواجهة الأولى على الحاسوب: نفس صورة الحضيرة ونفس الكلام، بظلّ أزرق مخضرّ، زوايا مدوّرة من تحت بلاصة الخطّ الذهبي،
    وأزرار بزوايا النموذج */
@@ -766,9 +761,6 @@
   .home-totop {
     border-radius: var(--radius-lg);
   }
-}
-:is(:not(.space-shell) > header.app-bar, .site-footer, .space-shell > aside, section.home-hero, .calc-panel, .story-show, .dash-today, .sim-dark, .lbina-hero) :is(a, button, summary):focus-visible {
-  outline-color: var(--color-gold-light);
 }
 /* الحاسوب، الصفحة الأولى: الرأس يقعد شفّاف فوق صورة الحضيرة */
 @media (min-width: 1024px) {

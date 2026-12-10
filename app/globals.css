@@ -916,6 +916,11 @@ h3 {
   outline: 3px solid #aa6527;
   outline-offset: 3px;
 }
+/* الرأس العمومي: على الورق، بخطّ رقيق تحت، والرابط المفتوح بخطّ عنبري */
+:not(.space-shell, .home-over) > header.app-bar {
+  background: rgb(247 245 239 / 0.94);
+  box-shadow: 0 1px 0 var(--color-line);
+}
 @media (min-width: 1024px) {
   :not(.space-shell) > header.app-bar nav > a:not([class*='bg-'])::after {
     height: 2px;
@@ -1417,6 +1422,9 @@ ol.steps > li > .num {
 :is(input, select, textarea):focus-visible {
   border-color: var(--color-ink);
   box-shadow: 0 0 0 3px rgb(246 194 37 / 0.5);
+}
+:is(:not(.space-shell) > header.app-bar, .site-footer, .space-shell > aside, section.home-hero, .calc-panel, .story-show, .dash-today, .sim-dark, .lbina-hero) :is(a, button, summary):focus-visible {
+  outline-color: var(--color-gold-light);
 }
 
 /* ── الرأس العمومي: فحمي، الرمز أصفر، الاسم أبيض وتحتو AL LABINA ── */

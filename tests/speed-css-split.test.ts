@@ -11,8 +11,17 @@ const read = (path: string) => readFileSync(path, 'utf8')
 const GLOBALS = read('app/globals.css')
 
 describe('the first home page (.home-*): out of globals.css', () => {
-  it('globals.css has no .home-* rule left', () => {
-    expect(GLOBALS).not.toMatch(/\.home-[a-z]/)
+  it('globals.css has no rule left that needs a .home-* class', () => {
+    expect(GLOBALS).not.toMatch(/^\s*[^:\n{}]*\.home-[a-z][^\n]*[,{]\s*$/m)
+  })
+
+  it('rules that only MENTION .home-* inside :not()/:is() style live pages and stay in globals.css', () => {
+    // the public header (any header.app-bar outside the spaces and the old home) and the light focus ring on dark bands
+    expect(GLOBALS).toContain(':not(.space-shell, .home-over) > header.app-bar {')
+    expect(GLOBALS).toContain(':is(:not(.space-shell) > header.app-bar, .site-footer, .space-shell > aside, section.home-hero, .calc-panel, .story-show, .dash-today, .sim-dark, .lbina-hero) :is(a, button, summary):focus-visible {')
+    const legacy = read('styles/v4/home-legacy.css')
+    expect(legacy).not.toContain(':not(.space-shell, .home-over)')
+    expect(legacy).not.toContain('.site-footer')
   })
 
   it('its rules live in styles/v4/home-legacy.css, imported by the two components that use them', () => {
