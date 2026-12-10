@@ -130,7 +130,8 @@ describe('العمليات والشاشات', () => {
   it('«المحذوفات»: المشاريع لمن عندو projects.delete، والحرفاء لمن عندو citizens.delete', () => {
     const trash = read('app/[locale]/admin/corbeille/page.tsx')
     expect(trash).toContain("const canProjects = session.permissions.has('projects.delete')")
-    expect(trash).toContain('if (!canClients && !canProjects) redirect(`/${locale}/interdit`)')
+    // + الشركاء (09/12/2026، suppliers.delete)
+    expect(trash).toContain('if (!canClients && !canProjects && !canPartners) redirect(`/${locale}/interdit`)')
     expect(read('app/[locale]/admin/corbeille/projet/[id]/page.tsx')).toContain("if (!p || !p.deleted_at) notFound()")
   })
 
