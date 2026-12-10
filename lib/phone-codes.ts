@@ -30,7 +30,7 @@ export const getSmsSettings = cache(async (): Promise<SmsSettings> => {
  * جهاز التطوير (نفس أقفال الدخول السريع: وضع التطوير، قاعدة محلّية، وطلب جاء على localhost): الكود يبان
  * على الشاشة ولا تخرج رسالة — «التجارب ما تبعث حتّى رسالة».
  */
-const onDevMachine = async (): Promise<boolean> => devLoginEnabled((await headers()).get('host'))
+export const onDevMachine = async (): Promise<boolean> => devLoginEnabled((await headers()).get('host'))
 
 /**
  * هل الدخول بالكود متاح الآن؟ live: الإدارة فتحته والبيئة تسمح (رسالة حقيقية) · dev: مفتوح على جهاز
@@ -68,7 +68,8 @@ const ipHash = clientIpHash
 
 const scrub = (text: string, key: string): string => (key ? text.split(key).join('[api_key]') : text)
 
-async function sendViaWinSms(to: string, text: string, sender: string): Promise<{ ok: true; reference: string | null } | { ok: false; error: string }> {
+/** the one WinSMS call: the codes here, the notices in lib/sms-send.ts (the key never leaves this function) */
+export async function sendViaWinSms(to: string, text: string, sender: string): Promise<{ ok: true; reference: string | null } | { ok: false; error: string }> {
   const key = process.env.WINSMS_API_KEY ?? ''
   const url = new URL(API)
   url.searchParams.set('action', 'send-sms')
@@ -189,7 +190,8 @@ export async function getPendingCode(id: string): Promise<PendingCode | null> {
 /** جهاز التطوير وحده: الكود كما كُتب في السجلّ المحلّي، ليُعرض على الشاشة */
 export async function devCodeFor(pending: PendingCode): Promise<string | null> {
   if ((await codeFlow()) !== 'dev') return null
-  const { data } = await sb().from('sms_log').select('provider_ref').eq('phone', pending.phone).eq('status', 'dev').gte('created_at', pending.created_at).order('created_at').limit(1).maybeSingle()
+  // a code's own line: a payment notice logged on the dev machine for the same phone is not a code (lib/sms-send.ts)
+  const { data } = await sb().from('sms_log').select('provider_ref').eq('phone', pending.phone).eq('template', 'code').eq('status', 'dev').gte('created_at', pending.created_at).order('created_at').limit(1).maybeSingle()
   return (data?.provider_ref as string | null) ?? null
 }
 

@@ -64,8 +64,8 @@ describe('required at every sign-up', () => {
     expect(rt).toContain("return mailMsg(el) || (fix ? W.mailFix(fix) : '')")
     expect(rt.match(/newMail\(mail\)/g)).toHaveLength(3)
   })
-  it('the servers refuse an empty e-mail (the logged-out company form is lib/actions/auth.ts, the manager’s)', () => {
-    for (const file of ['lib/actions/citizen-portal.ts', 'lib/actions/client-link.ts', 'lib/actions/company-link.ts']) {
+  it('the servers refuse an empty e-mail, the logged-out company form too (auth.ts: supplierSignupAction only, manager’s OK)', () => {
+    for (const file of ['lib/actions/citizen-portal.ts', 'lib/actions/client-link.ts', 'lib/actions/company-link.ts', 'lib/actions/auth.ts']) {
       const src = read(file)
       expect(src, file).toContain('const mailError = signupEmailError(values.email)')
       expect(src, file).toContain('if (mailError) return { error: mailError, values }')

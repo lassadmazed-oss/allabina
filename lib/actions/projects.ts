@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from '@/lib/revalidate'
+import { after } from 'next/server'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -13,6 +14,7 @@ import { cleanScope, isScopePart } from '@/lib/price-status'
 import { getVatRate } from '@/lib/vat-settings'
 import { MAX_CONTRACT, contractAmounts, defaultProjectName, fitsContract, installmentAmount, isContractMode, isInstallmentUnit } from '@/lib/project-card'
 import { isPaymentMethod } from '@/lib/client-space-calc'
+import { notifyClientPayment } from '@/lib/payment-notices'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -305,6 +307,9 @@ export async function addClientPaymentAction(form: FormData): Promise<void> {
   if (error || !data) redirect(back('err', 'generic'))
 
   await audit(actor, 'project.payment_add', 'project', projectId, { after: { payment: data.id, installment: installmentId, amount: row.amount, paid_on: paidOn, method, reference } })
+  // «وصلنا خلاصك» to the client, SMS + e-mail (owner 10/12/2026): once the payment is saved, after the page answers
+  const paymentId = data.id as string
+  after(() => notifyClientPayment(paymentId, actor.userId))
   revalidatePath(page)
   redirect(back('ok', 'payment_added'))
 }

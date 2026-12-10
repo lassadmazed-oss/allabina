@@ -29,6 +29,10 @@ export const EMAIL_KINDS = [
   // مكتوب باليد من الإدارة (21/11/2026): الفريق يكتب للحريف أو للشريك من عنوان دوره
   'direct.client',
   'direct.partner',
+  // «وصلنا خلاصك / Paiement reçu» (owner 10/12/2026): right after a payment is recorded, with its SMS (lib/payment-notices.ts)
+  'payment.client',
+  'payment.pack',
+  'payment.partner',
 ] as const
 export type EmailKind = (typeof EMAIL_KINDS)[number]
 export const isEmailKind = (v: string): v is EmailKind => (EMAIL_KINDS as readonly string[]).includes(v)
@@ -76,6 +80,15 @@ export type EmailData = {
   reminder?: 'never' | 'ended' | 'ending'
   /** إشعار: الموضوع، المقدّمة، الملخّص كاملاً، الخطوة الجاية، والرابط */
   notice?: { subject: string; intro: string[]; recap: [string, string][]; next: string[]; link: [string, string] | null }
+  /** a payment (owner 10/12/2026): its amount, day and way; the project or the order; where things stand after it */
+  amount?: number
+  paidOn?: string
+  method?: string
+  project?: string
+  orderRef?: string
+  paidTotal?: number
+  rest?: number
+  invoiceTotal?: number
   /** الإمضاء تحت الرسالة حين يبعث دور بعينه: «العون التجاري — فريق اللَّبنة». غائب = «فريق اللَّبنة» */
   signature?: string
   /** رسالة التجربة: من أنا عنوان خرجت، وإلى من */
@@ -183,6 +196,33 @@ const AR: Words = {
   sentFrom: 'بُعثت من',
   sentTo: 'إلى',
   linkEmails: 'شاشة الإيميلات',
+  payClientSubject: 'وصلنا خلاصك',
+  payClientIntro: 'سجّلنا خلاصك على مشروعك. هذا ملخّصه:',
+  payClientNext: 'كلّ دفعاتك والباقي تلقاهم في فضائك، في «حضيرتي».',
+  payPackSubject: 'وصلنا خلاص فاتورتك',
+  payPackIntro: 'سجّلنا خلاص فاتورة اشتراكك. هذا ملخّصه:',
+  payPackNext: 'شكراً. الفاتورة وحالة اشتراكك في فضائك.',
+  payPartnerSubject: 'دفعنالك',
+  payPartnerIntro: 'خلّصت اللَّبنة فاتورتك. هذا ملخّص الدفعة:',
+  payPartnerNext: 'إن كان فيه شيء ما يتطابقش مع حساباتك، أجب على هذه الرسالة.',
+  project: 'المشروع',
+  amountPaid: 'المبلغ',
+  paidOn: 'تاريخ الخلاص',
+  method: 'طريقة الخلاص',
+  paidTotal: 'خلّصت إلى توّا',
+  paidSoFar: 'المدفوع على الفاتورة إلى توّا',
+  restDue: 'الباقي',
+  allPaid: 'خلّصت الكلّ',
+  validUntil: 'الاشتراك صالح حتّى',
+  yourInvoice: 'فاتورتك',
+  orderRef: 'طلبية الشراء',
+  invoiceTotal: 'مبلغ الفاتورة',
+  linkPayments: 'دفعاتي',
+  pm_virement: 'تحويل بنكي',
+  pm_cheque: 'شيك',
+  pm_especes: 'نقداً',
+  pm_traite: 'كمبيالة',
+  pm_autre: 'أخرى',
 }
 
 const FR: Words = {
@@ -280,6 +320,33 @@ const FR: Words = {
   sentFrom: 'Envoyé depuis',
   sentTo: 'À',
   linkEmails: 'Écran des e-mails',
+  payClientSubject: 'Paiement reçu',
+  payClientIntro: 'Nous avons enregistré votre paiement sur votre projet. En résumé :',
+  payClientNext: 'Tous vos paiements et ce qui reste sont dans votre espace, rubrique « Mon chantier ».',
+  payPackSubject: 'Paiement de votre facture reçu',
+  payPackIntro: 'Nous avons enregistré le paiement de votre facture d’abonnement. En résumé :',
+  payPackNext: 'Merci. La facture et l’état de votre abonnement sont dans votre espace.',
+  payPartnerSubject: 'Nous vous avons payé',
+  payPartnerIntro: 'AL LABINA a réglé votre facture. Le paiement en résumé :',
+  payPartnerNext: 'Si quelque chose ne correspond pas à vos comptes, répondez à ce message.',
+  project: 'Projet',
+  amountPaid: 'Montant',
+  paidOn: 'Date du paiement',
+  method: 'Mode de paiement',
+  paidTotal: 'Payé à ce jour',
+  paidSoFar: 'Payé sur la facture à ce jour',
+  restDue: 'Reste à payer',
+  allPaid: 'Tout est réglé',
+  validUntil: 'Abonnement valable jusqu’au',
+  yourInvoice: 'Votre facture',
+  orderRef: 'Bon de commande',
+  invoiceTotal: 'Montant de la facture',
+  linkPayments: 'Mes paiements',
+  pm_virement: 'Virement bancaire',
+  pm_cheque: 'Chèque',
+  pm_especes: 'Espèces',
+  pm_traite: 'Traite',
+  pm_autre: 'Autre',
 }
 
 const WORDS: Record<EmailLocale, Words> = { ar: AR, fr: FR }
@@ -420,6 +487,63 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
         recap: [...pair(w.sentFrom, d.sentFrom), ...pair(w.sentTo, d.sentTo)],
         next: [],
         links: [[w.linkEmails, `${base}/admin/emails`]],
+      }
+    // «وصلنا خلاصك / Paiement reçu» (owner 10/12/2026)
+    case 'payment.client':
+      return {
+        subject: `${w.payClientSubject}${d.project ? ` · ${d.project}` : ''}`,
+        intro: [w.payClientIntro],
+        recap: [
+          ...pair(w.project, d.project),
+          cash(w.amountPaid, d.amount, locale),
+          ...pair(w.paidOn, d.paidOn ? formatDate(d.paidOn) : null),
+          ...pair(w.method, d.method ? w[`pm_${d.method}`] : null),
+          ...(d.paidTotal !== undefined ? [cash(w.paidTotal, d.paidTotal, locale)] : []),
+          ...(d.rest !== undefined ? (d.rest > 0 ? [cash(w.restDue, d.rest, locale)] : ([[w.restDue, w.allPaid]] as [string, string][])) : []),
+        ],
+        next: [w.payClientNext],
+        links: [[w.linkPayments, `${base}/citoyen/chantier`]],
+      }
+    case 'payment.pack':
+      return {
+        subject: `${w.payPackSubject}${d.invoiceRef ? ` · ${d.invoiceRef}` : ''}`,
+        intro: [w.payPackIntro],
+        recap: [
+          ...identity,
+          ...pair(w.invoice, d.invoiceRef),
+          ...pair(w.pack, d.pack),
+          cash(w.ttc, d.amount, locale),
+          // the withholding, as on the invoice and its first e-mail: what was really paid is the net
+          ...(d.withholding
+            ? ([
+                cash(`${w.withholding} ${ltr(`(${formatQuantity(d.withholdingRate ?? 0)} %)`)}`, d.withholding, locale),
+                cash(w.net, d.net, locale),
+              ] as Row[])
+            : []),
+          ...pair(w.paidOn, d.paidOn ? formatDate(d.paidOn) : null),
+          ...pair(w.method, d.method ? w[`pm_${d.method}`] : null),
+          ...pair(w.validUntil, d.endsOn ? formatDate(d.endsOn) : null),
+        ],
+        next: [w.payPackNext],
+        links: [subscription],
+      }
+    case 'payment.partner':
+      return {
+        subject: `${w.payPartnerSubject} ${ltr(money(d.amount, locale))}${d.invoiceRef ? ` · ${d.invoiceRef}` : ''}`,
+        intro: [w.payPartnerIntro],
+        recap: [
+          ...identity,
+          ...pair(w.yourInvoice, d.invoiceRef),
+          ...pair(w.orderRef, d.orderRef),
+          ...(d.invoiceTotal !== undefined ? [cash(w.invoiceTotal, d.invoiceTotal, locale)] : []),
+          cash(w.amountPaid, d.amount, locale),
+          ...pair(w.paidOn, d.paidOn ? formatDate(d.paidOn) : null),
+          ...pair(w.method, d.method ? w[`pm_${d.method}`] : null),
+          ...(d.paidTotal !== undefined ? [cash(w.paidSoFar, d.paidTotal, locale)] : []),
+          ...(d.rest !== undefined && d.rest > 0 ? [cash(w.restDue, d.rest, locale)] : []),
+        ],
+        next: [w.payPartnerNext],
+        links: [space],
       }
     case 'notify.team':
     case 'notify.client':

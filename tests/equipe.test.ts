@@ -96,7 +96,9 @@ describe('الشاشة', () => {
 
   it('استرجاع كلمة السرّ بالتليفون يرجّع عضو الفريق للإدارة', () => {
     const portal = read('lib/actions/citizen-portal.ts')
-    expect(portal).toContain("redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : `/${locale}/citoyen`, 'ok', 'password_set'))")
+    // والشركة ولّا المهندس اللي تسجّل بالرقم يرجع لصفحة الشركة، كيما كي يرجّعها بالإيميل (المدير، 10/12/2026 —
+    // السلوك مجرّب في tests/reset-all-accounts-1012.test.ts)
+    expect(portal).toContain("redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : owner?.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/citoyen`, 'ok', 'password_set'))")
   })
 })
 

@@ -32,7 +32,11 @@ export function topicOfKind(kind: EmailKind, notice?: string | null): SenderTopi
     case 'pack.ending':
     case 'pack.ended':
     case 'pack.reminder':
+    case 'payment.pack':
       return 'partner.packs'
+    // a client's payment on his project: from whoever follows his file
+    case 'payment.client':
+      return 'client.request'
     case 'notify.partner':
       return 'partner.leads'
     case 'notify.client':

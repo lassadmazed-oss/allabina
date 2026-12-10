@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SENDER_NAME, SMTP_PORTS, SMTP_TIMEOUT_MS, buildRequest, emailConfig, failureText, isEmail, parseFrom, providerMessageId, smtpFailure, smtpMail, smtpOptions, type ApiEmailConfig, type SmtpEmailConfig } from '@/lib/email-core'
 import { EMAIL_KINDS, emailWords, plainText, renderEmail, type EmailData } from '@/lib/email-templates'
@@ -38,8 +38,10 @@ const DATA: EmailData = {
 
 describe('كلّ رسالة تحمل ملخّصها كاملاً، باللغتين', () => {
   it('أحد عشر نوعاً، ولكلٍّ اسمٌ عند الفريق باللغتين — ونفس القائمة في قيد القاعدة', () => {
-    // القيد أُعيدت كتابته يوم زيد الإيميل المكتوب باليد (21/11/2026): القائمة الجارية في ذاك الترحيل
-    const list = read('supabase/migrations/20261216090000_emails_roles.sql').match(/email_outbox_kind_check check \(kind in \(([\s\S]*?)\)\)/)
+    // القيد يُعاد كتابته كلّ ما يزيد نوع (آخرها: إيميلات الخلاص، 10/12/2026): القائمة الجارية في آخر ترحيل كتبه
+    const dir = 'supabase/migrations'
+    const latest = readdirSync(dir).filter((f) => f.endsWith('.sql') && read(`${dir}/${f}`).includes('email_outbox_kind_check check (kind in (')).sort().at(-1)
+    const list = read(`${dir}/${latest}`).match(/email_outbox_kind_check check \(kind in \(([\s\S]*?)\)\)/)
     expect([...list![1].matchAll(/'([a-z_.]+)'/g)].map((m) => m[1]).sort()).toEqual([...EMAIL_KINDS].sort())
     for (const dict of [ar, fr]) for (const kind of EMAIL_KINDS) expect((dict.partners.emKinds as Record<string, string>)[kind], kind).toBeTruthy()
     expect(Object.keys(emailWords('ar')).sort()).toEqual(Object.keys(emailWords('fr')).sort())
