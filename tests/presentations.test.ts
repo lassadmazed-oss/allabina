@@ -122,14 +122,20 @@ describe('العروض التجارية (public/presentations)', () => {
   // Packs v2 (afcd229, 06/12): نفس السعات بالفرنسي وبالعربي، والمعماري بروفايل مجّاني + Studio بلا «−20 %».
   describe('الباكات v2 في العروض', () => {
     const page = (name: string) => readFileSync(join(DIR, `${name}.html`), 'utf8').replace(/<!--[\s\S]*?-->/g, '')
-    it('المزوّدين: 25 / 120 / بلا حدّ، والبروفايل المجّاني تحت الباكات، في الزوز', () => {
+    // manager 10/12: the suppliers' free pack is off on live → no «Profil gratuit» band under the supplier packs; the
+    // packs' extras are the team's services (service_fr / service_ar), said as such, never as self-serve tools
+    it('المزوّدين: 25 / 120 / بلا حدّ، بلا بروفايل مجّاني، والخدمات يعملها الفريق، في الزوز', () => {
       for (const name of ['fournisseurs', 'fournisseurs-ar']) {
         const html = page(name)
-        expect(html, name).toContain('class="free-band"')
+        expect(html, name).not.toContain('class="free-band"')
         expect(html, name).not.toMatch(/(?:10 articles|10 قطع|60 articles|60 قطعة)/)
       }
       expect(page('fournisseurs')).toContain('2 catalogues · 25 produits')
       expect(page('fournisseurs-ar')).toContain('2 كاتالوج · 25 منتوج')
+      expect(page('fournisseurs')).toContain('Notre équipe s’en charge : import Excel')
+      expect(page('fournisseurs-ar')).toContain('فريق اللّبنة يدخّل ملفّ Excel')
+      expect(page('architectes')).toContain('Notre équipe s’en charge : études de cas')
+      expect(page('architectes-ar')).toContain('فريق اللّبنة يحضّرلك دراسات حالة')
     })
     it('المعماريين: بروفايل مجّاني + Studio، وما عادش «−20 %» في حتّى بلاصة', () => {
       for (const name of ['architectes', 'architectes-ar']) {
