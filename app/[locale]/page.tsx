@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
+import HomeNijah from '@/components/ds/home/HomeNijah'
 import HomeShuraka, { type ShurakaCard, type ShurakaFamily, type ShurakaShot } from '@/components/ds/home/HomeShuraka'
 import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs, { HomeLbinaPromo } from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
 import { HOME_FAMILY_ROW, homePartnersLimit, pickHomeFamilies, pickHomeWork } from '@/lib/ds/home-partners'
+import { homeStoriesLimit, pickHomeStories } from '@/lib/ds/home-stories'
 import { partnerIn } from '@/lib/french-text'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import {
@@ -19,6 +21,8 @@ import {
   publicGovernorates,
   publicLbina,
   publicModelSettings,
+  publicStories,
+  publicStoryMedia,
 } from '@/lib/public-cache'
 import { organizationJsonLd, pageSeo } from '@/lib/seo'
 import { familyOf } from '@/lib/shuraka'
@@ -106,6 +110,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   }
   const families: ShurakaFamily[] = picked.map((f) => ({ key: f.family, count: f.count, total: f.total, cards: f.cards.map(card) }))
   const work: ShurakaShot[] = pickHomeWork(picked, workOf).map(({ row, src }) => ({ id: row.supplier_id, ref: row.ref, name: partnerIn(locale, row).company_name, trade: row.trade, src }))
+  // «قصص النجاح» تحت «شركاؤنا» (10/12/2026): القصص المنشورة (نفس القراءة المخبّية متاع /realisations)، العدد من الإدارة، 6 على الأكثر
+  const storyLimit = homeStoriesLimit(modelSettings.stories_count)
+  const stories = storyLimit > 0 ? await publicStories(60) : []
+  const storyMedia = new Map(await Promise.all(stories.slice(0, storyLimit).map(async (s) => [s.project_id, await publicStoryMedia(s.project_id)] as const)))
+  const nijah = pickHomeStories(stories, (id) => storyMedia.get(id) ?? [], locale, storyLimit)
 
   return (
     <>
@@ -119,6 +128,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <main id="main">
           <HomeHero locale={locale} />
           {show && families.length > 0 && <HomeShuraka locale={locale} t={t} families={families} work={work} />}
+          {nijah.cards.length > 0 && <HomeNijah locale={locale} cards={nijah.cards} stats={nijah.stats} />}
           {/* صاحب المشروع 08/12/2026 («flip these places»): كارطة «برنامج لبنة بلبنة» بعد «شركاؤنا»، و«دارك تتبنى مرحلة بمرحلة» بعد «مشاريعكم» */}
           {lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}
           {/* صاحب المشروع 08/12/2026: «من فكرتك… إلى دارك» تحت كارطة «لبنة بلبنة» طول */}

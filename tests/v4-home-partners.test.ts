@@ -198,7 +198,7 @@ describe('البطاقة كيما التصميم (#shuraka)', () => {
     expect(FAM_CSS).toContain(':where(.ds) .pnf-n > [data-count] { display: inline-block; min-width: calc(var(--nd, 1) * 1ch); text-align: center; font-variant-numeric: tabular-nums; }')
     expect(FAM_CSS).toContain('.anim-ready :where(.ds) .pnf-fam + .pnf-fam[data-animate].is-in::before { transform: none; }')
     expect(FAM_CSS).toContain(':where(.ds) .pnf-strip.is-drift { scroll-snap-type: none; }')
-    expect(RUN).toContain("const shuraka = $('#shuraka');\n    if (shuraka && !reduce && 'IntersectionObserver' in window) {")
+    expect(RUN).toContain("$$('#shuraka .pnf-fam, #nijah .nj-stats').forEach((block) => {")
     expect(RUN).toContain("const workStrip = $('#shuraka-work');\n    if (workStrip && !reduce) {")
     expect(RUN).toContain('}, 4000);')
   })

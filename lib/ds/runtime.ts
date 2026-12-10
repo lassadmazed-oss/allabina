@@ -533,26 +533,24 @@ export function runDesign() {
       }, '0px 0px -80px 0px');
     }
 
-    /* ---------- «شركاؤنا» (10/12/2026): each family's number counts up as its row comes in; the work strip drifts ---------- */
-    // the number keeps its width (min-width in ch, tabular digits: styles/v4/home-families.css), so nothing moves (CLS 0)
-    const shuraka = $('#shuraka');
-    if (shuraka && !reduce && 'IntersectionObserver' in window) {
-      $$('.pnf-fam', shuraka).forEach((fam) => {
-        const el = $('[data-count]', fam);
-        const to = el ? Number(el.dataset.count) || 0 : 0;
-        if (!el || to < 2) return;
-        const final = el.textContent;
-        const r = fam.getBoundingClientRect();
+    /* ---------- «شركاؤنا» and «قصص النجاح» (10/12/2026): the numbers count up as their block comes in; the work strip drifts ---------- */
+    // a family's number (#shuraka), the stories' real figures (#nijah); each keeps its width (min-width in ch, tabular
+    // digits: home-families.css, home-stories.css), so nothing moves (CLS 0)
+    if (!reduce && 'IntersectionObserver' in window) {
+      $$('#shuraka .pnf-fam, #nijah .nj-stats').forEach((block) => {
+        const nums = $$('[data-count]', block).map((el) => ({ el, to: Number(el.dataset.count) || 0, final: el.textContent })).filter((n) => n.to >= 2);
+        if (!nums.length) return;
+        const r = block.getBoundingClientRect();
         if (r.top < window.innerHeight && r.bottom > 0) return; // already on screen: no flash back to 0
-        el.textContent = '0';
+        nums.forEach((n) => { n.el.textContent = '0'; });
         let started = false;
-        watch(fam, (v) => {
+        watch(block, (v) => {
           if (!v || started) return;
           started = true;
           const t0 = performance.now() + 250;
           const step = (now) => {
-            const p = Math.min(1, Math.max(0, (now - t0) / 900));
-            el.textContent = p < 1 ? String(Math.round(to * (1 - Math.pow(1 - p, 3)))) : final;
+            const p = Math.min(1, Math.max(0, (now - t0) / 1100));
+            nums.forEach((n) => { n.el.textContent = p < 1 ? String(Math.round(n.to * (1 - Math.pow(1 - p, 3)))) : n.final; });
             if (p < 1) T.raf(step);
           };
           T.raf(step);

@@ -132,11 +132,11 @@ describe('الصفحة والمكوّن', () => {
   const CSS = read('styles/v4/story-legacy.css')
   const GLOBALS = read('app/globals.css')
 
-  // الصفحة الأولى ولّات index.html متاع التصميم (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): ما فيهاش «قصص
-  // النجاح»، فالمكوّن ما عادش يتحطّ فيها (يقعد جاهز كي يرجع في التصميم)
-  it('الصفحة الأولى ما عادش تحطّ العرض ولا تقرا تصاور القصص', () => {
+  // الصفحة الأولى ولّات index.html متاع التصميم (06/12/2026): العرض هذا ما عادش يتحطّ فيها (يقعد جاهز). «قصص النجاح» رجعت
+  // 10/12/2026 بطاقات تحت «شركاؤنا» (HomeNijah، tests/home-nijah.test.ts)، تقرا تصاور كلّ قصّة، أما موش بالعرض هذا
+  it('الصفحة الأولى ما تحطّش العرض هذا؛ القصص فيها بطاقات HomeNijah', () => {
     expect(HOME).not.toContain('<StoryShow ')
-    expect(HOME).not.toContain('publicStoryMedia(')
+    expect(HOME).toContain('<HomeNijah locale={locale} cards={nijah.cards} stats={nijah.stats} />')
   })
 
   it('تدور وحدها وتوقف: الفأرة، الصبع، التركيز بالكلافيي، «حركة أقلّ»، وزرّ «وقّف»', () => {

@@ -21,12 +21,12 @@ describe('عدد قصص النجاح في الصفحة الأولى من الإ�
     }
   })
 
-  // «قصص النجاح» خرجت من الصفحة الأولى (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): التصميم ما فيهاش؛
-  // القصص في /realisations. العدد يقعد محفوظ في الإدارة، أما الصفحة الأولى ما عادش تقراه
-  it('الإعداد يقعد محفوظ (حتّى 12)، والصفحة الأولى ما عادش تقرا القصص', () => {
+  // «قصص النجاح» خرجت من الصفحة الأولى 06/12/2026، ورجعت 10/12/2026 (صاحب المشروع عبر المدير) تحت «شركاؤنا»: العدد من
+  // الإدارة كيما قبل، 6 على الأكثر في الصفحة الأولى (lib/ds/home-stories.ts، tests/home-nijah.test.ts)
+  it('الإعداد يقعد محفوظ (حتّى 12)، والصفحة الأولى تقراه (6 على الأكثر)', () => {
     const home = read('app/[locale]/page.tsx')
-    expect(home).not.toContain('publicStories(')
-    expect(home).not.toContain('stories_count')
+    expect(home).toContain('const storyLimit = homeStoriesLimit(modelSettings.stories_count)')
+    expect(home).toContain('await publicStories(60)')
     const q = read('lib/model-queries.ts')
     expect(q).toContain('export const STORIES_MAX = 12')
     expect(q).toContain('stories_count: Number(data.stories_count ?? 3)')
