@@ -16,7 +16,8 @@ const AREA = read('components/SimAreaInput.tsx')
 const WIZ = read('components/ds/wizard/SimWizard.tsx')
 const WIZ_CSS = read('styles/ds/wizard.css')
 const HEADER = read('components/PublicHeader.tsx')
-const CSS = read('app/globals.css')
+// speed 10/12/2026: the old simulator form's rules (.sim-dark…) moved from app/globals.css to styles/v4/sim-legacy.css
+const CSS = read('styles/v4/sim-legacy.css')
 
 describe('الهويّة الصفراء: الرأس والحاسبة', () => {
   it('رقم الشركة في الرأس يتكتب من اليسار لليمين (ما يتقلبش)، وكي تضغط عليه يطلبو', () => {

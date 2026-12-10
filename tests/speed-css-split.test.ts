@@ -59,3 +59,20 @@ describe('section B, .story-*: the StoryShow slideshow, out of globals.css', () 
     expect(read('components/StoryShow.tsx')).toContain("import '@/styles/v4/story-legacy.css'")
   })
 })
+
+describe('section C, .sim-* and .wiz-*: the old simulator form, out of globals.css', () => {
+  it('its rules live in styles/v4/sim-legacy.css, imported by the components that use them (no page renders them)', () => {
+    const legacy = read('styles/v4/sim-legacy.css')
+    for (const name of ['sim-dark', 'sim-preset', 'sim-choice-on', 'wiz-kind-card', 'wiz-how']) {
+      expect(GLOBALS).not.toMatch(new RegExp(`^\\s*\\.${name}[\\s:.,{]`, 'm'))
+      expect(legacy).toMatch(new RegExp(`^\\s*\\.${name}[\\s:.,{]`, 'm'))
+    }
+    for (const file of ['HasibaForm', 'StepForm', 'SimAreaInput', 'SimSummary', 'HomeLbina']) {
+      expect(read(`components/${file}.tsx`)).toContain("import '@/styles/v4/sim-legacy.css'")
+    }
+  })
+
+  it('the live simulator classes stay in globals.css', () => {
+    expect(GLOBALS).toMatch(/^\s*\.sim-range[\s:.,{]/m)
+  })
+})

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Children, useRef, useState } from 'react'
 import Icon from '@/components/Icon'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import '@/styles/v4/sim-legacy.css'
 import { formatQuantity } from '@/lib/format'
 
 export type WizardStepDef = {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { formatQuantity } from '@/lib/format'
+import '@/styles/v4/sim-legacy.css'
 
 type Row =
   | { name: string; label: string; kind: 'choice'; options: Record<string, string> }

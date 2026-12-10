@@ -1,0 +1,469 @@
+/*
+ * The old simulator form's own rules (.sim-*, .wiz-*: components/HasibaForm.tsx, StepForm.tsx, SimAreaInput.tsx,
+ * SimSummary.tsx, one class shared with HomeLbina.tsx), moved out of app/globals.css (speed, 10/12/2026, page-weight #1,
+ * section C): no page renders those components any more (the simulator is components/ds/wizard), so these rules no
+ * longer travel with every page. They load only where one of them is imported. Content unchanged, in its original order.
+ */
+
+/* ── المحاكي: رقم الخطوة في مربّع فحمي بكتابة صفراء ── */
+.sim-step-num {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  background: var(--color-ink);
+  color: var(--color-gold-light);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+/* بطاقة اختيار: الدائرة الفارغة تتعبّى فحمي بعلامة صفراء، والبطاقة صفراء خفيفة بإطار فحمي */
+.sim-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  padding: 0.75rem 0.9rem;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.sim-choice:hover {
+  border-color: var(--color-ink);
+}
+.sim-choice:has(:checked),
+.sim-choice-on {
+  border-color: var(--color-ink);
+  background: var(--color-gold-soft);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+.sim-choice:has(:focus-visible) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.sim-choice-card {
+  align-items: flex-start;
+  padding: 0.9rem 1rem;
+}
+.sim-choice-tile {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.85rem 0.9rem;
+}
+.sim-choice-tile .sim-tick {
+  position: absolute;
+  top: 0.65rem;
+  inset-inline-end: 0.65rem;
+}
+/* الطوابق: عشرة اختيارات صغار، ثلاثة في السطر على التليفون — المختار يبان بلونو، بلا دائرة */
+.sim-choice-chip {
+  justify-content: center;
+  padding: 0.6rem 0.4rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.sim-choice-chip .sim-tick {
+  display: none;
+}
+.sim-choice-chip .num {
+  white-space: normal;
+}
+.sim-choice-icon {
+  color: var(--color-ink-soft);
+}
+.sim-tick {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: transparent;
+}
+.sim-choice-card .sim-tick {
+  margin-top: 0.1rem;
+}
+.sim-tick-square {
+  border-radius: 6px;
+}
+.sim-choice:has(:checked) .sim-tick,
+.sim-choice-on .sim-tick {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-gold-light);
+}
+.sim-choice:has(:checked) .sim-choice-icon,
+.sim-choice-on .sim-choice-icon {
+  color: var(--color-ink);
+}
+
+/* المساحة: الرقم كبير في حبّة فحمية، شريط بمقبض أصفر، أمثلة بضغطة */
+.sim-area {
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-ground);
+  padding: 1rem;
+}
+.sim-area-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  border-radius: 10px;
+  background: var(--color-ink);
+  padding: 0.3rem 0.85rem;
+  color: #fff;
+}
+.sim-area-value .num {
+  color: var(--color-gold-light);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.sim-preset {
+  display: inline-flex;
+  min-height: 2.75rem; /* 44 بيكسل للصبع (أوديت 05/12/2026 العشية) */
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  padding: 0.3rem 0.8rem;
+  color: var(--color-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.sim-preset:hover {
+  border-color: var(--color-ink);
+}
+.sim-preset[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-gold-light);
+}
+
+/* «ابدأ من مثال» */
+.sim-example {
+  display: block;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-ground);
+  padding: 0.75rem 0.85rem;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  transition: border-color 0.15s ease;
+}
+.sim-example:hover {
+  border-color: var(--color-ink);
+}
+.sim-example[aria-current='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-gold-soft);
+  box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+.sim-example-area {
+  border-radius: 6px;
+  background: rgb(27 31 34 / 0.07);
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sim-example[aria-current='true'] .sim-example-area {
+  background: var(--color-gold-light);
+}
+
+/* ── البطاقة الفحمية: ملخّص النموذج، والتقدير — شبكة خفيفة، ضوء أصفر في الركن، وخطّ أصفر تحت ── */
+/* بلا position هنا: الصنف lg:sticky في الصفحة هو اللي يلصّقها (CSS خارج الطبقات يغلب Tailwind) */
+.sim-dark {
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--color-brand);
+  background-image:
+    radial-gradient(circle at 12% 0%, rgb(246 194 37 / 0.11), transparent 45%),
+    linear-gradient(to right, rgb(255 255 255 / 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px;
+  box-shadow:
+    inset 0 -4px 0 var(--color-gold-light),
+    0 18px 40px -22px rgb(18 21 24 / 0.55);
+  color: #fff;
+}
+.sim-dark :is(.text-muted, .text-ink-soft, .text-faint) {
+  color: rgb(255 255 255 / 0.68);
+}
+.sim-dark :is(.text-ink, .text-brand, .text-brand-deep):not([class*='bg-gold']) {
+  color: #fff;
+}
+.sim-dark #sim-range {
+  color: var(--color-gold-light);
+}
+.sim-dark-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: rgb(255 255 255 / 0.88);
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.sim-dark-eyebrow::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--color-gold-light);
+}
+.sim-dark-badge {
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  padding: 0.2rem 0.7rem;
+  color: var(--color-gold-light);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.sim-dark-box {
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.05);
+}
+.sim-sum {
+  display: grid;
+  margin-top: 0.75rem;
+}
+.sim-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px dashed rgb(255 255 255 / 0.14);
+  padding-block: 0.6rem;
+  font-size: 0.9rem;
+}
+.sim-sum dt {
+  color: rgb(255 255 255 / 0.65);
+}
+.sim-sum dd {
+  font-weight: 700;
+  text-align: end;
+}
+
+/* «كيف يتوزّع التقدير»: نفس الألوان في الشريط، في الملخّص وفي التفصيل */
+.sim-split-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.95rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  padding: 2px;
+}
+.sim-split-bar > span {
+  min-width: 4px;
+  border-radius: 999px;
+}
+.sim-swatch {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(27 31 34 / 0.2);
+}
+.sim-part-gros_oeuvre {
+  background: var(--color-gold-light);
+}
+.sim-part-second_oeuvre {
+  background: #efeee7;
+}
+.sim-part-finitions {
+  background: #9aa0a6;
+}
+.sim-part-extras {
+  background: #5c636a;
+}
+/* الخانة هي اللي تعطي الطول (44): الحبّة بلا حشو فوق وتحت */
+.sim-area-value:has(.lbina-cash-input) {
+  align-items: center;
+  padding-block: 0;
+}
+.sim-area-value:has(.lbina-cash-input:focus-visible) {
+  outline: 3px solid var(--color-gold-light);
+  outline-offset: 2px;
+}
+
+/* ── إعادة تصميم «ابدأ مشروعك» والمعالج ذو الخطوات: نظيف، حديث وبأقلّ نصّ ── */
+.wiz-kind-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1px solid var(--color-line);
+  border-radius: 1.35rem;
+  background: var(--color-surface);
+  padding: 1.15rem;
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+@media (min-width: 640px) {
+  .wiz-kind-card {
+    padding: 1.4rem;
+  }
+}
+.wiz-kind-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-ink);
+  box-shadow: var(--shadow-md);
+}
+.wiz-kind-card:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+.wiz-kind-icon {
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: 1rem;
+  background: var(--color-surface-2);
+  color: var(--color-ink);
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+.wiz-kind-icon-calc {
+  background: var(--color-gold-soft);
+  color: var(--color-ink);
+}
+.wiz-kind-card:hover .wiz-kind-icon {
+  background: var(--color-ink);
+  color: var(--color-gold-light);
+}
+
+.wiz-how {
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 1.25rem;
+  background: var(--color-surface);
+}
+.wiz-how-summary {
+  display: flex;
+  min-height: 3.5rem;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+@media (min-width: 640px) {
+  .wiz-how-summary {
+    padding: 0.85rem 1.35rem;
+  }
+}
+.wiz-how-summary::-webkit-details-marker {
+  display: none;
+}
+.wiz-how-arrow {
+  transform: rotate(90deg);
+  transition: transform 0.2s ease;
+}
+.wiz-how[open] .wiz-how-arrow {
+  transform: rotate(-90deg);
+}
+
+.wiz-pill {
+  display: inline-flex;
+  min-height: 2.25rem;
+  cursor: pointer;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-ground);
+  padding: 0.25rem 0.75rem 0.25rem 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-muted);
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+[dir='rtl'] .wiz-pill {
+  padding: 0.25rem 0.35rem 0.25rem 0.75rem;
+}
+.wiz-pill-dot {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--color-ink-soft);
+}
+.wiz-pill-on {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: #fff;
+}
+.wiz-pill-on .wiz-pill-dot {
+  background: var(--color-gold-light);
+  color: var(--color-ink);
+}
+.wiz-pill-done {
+  border-color: var(--color-gold-light);
+  background: var(--color-gold-soft);
+  color: var(--color-ink);
+}
+.wiz-pill-done .wiz-pill-dot {
+  background: var(--color-ink);
+  color: var(--color-gold-light);
+}
+
+.wiz-track {
+  height: 4px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+}
+.wiz-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-ink);
+  transition: width 0.25s ease;
+}
+.wiz-pane[hidden] {
+  display: none;
+}
+.wiz-pane {
+  animation: wizFade 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wiz-pane,
+  .wiz-bar,
+  .wiz-kind-card,
+  .wiz-how-arrow {
+    animation: none;
+    transition: none;
+  }
+}

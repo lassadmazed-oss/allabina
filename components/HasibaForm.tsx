@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react'
 import AmountWords from '@/components/AmountWords'
 import Icon, { type IconName } from '@/components/Icon'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
+import '@/styles/v4/sim-legacy.css'
 import { formatMoney, formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/lib/format'
 import {
   ALUS,

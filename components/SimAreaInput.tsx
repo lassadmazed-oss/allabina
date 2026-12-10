@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { formatQuantity } from '@/lib/format'
+import '@/styles/v4/sim-legacy.css'
 
 /** الشريط يغطّي المساحات العادية؛ ما فوقها (عمارة، مشروع كبير) يتكتب في الخانة */
 const SLIDE_MIN = 40

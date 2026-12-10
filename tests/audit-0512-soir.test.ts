@@ -51,13 +51,15 @@ describe('أوديت 05/12 العشية — المشكل 2: قراءة فشلت 
 
 describe('أوديت 05/12 العشية — المشكل 6: أزرار «لبنة بلبنة» على التليفون', () => {
   const css = read('app/globals.css')
-  const rule = (selector: string) => {
-    const at = css.indexOf(`${selector} {`)
+  // speed 10/12/2026: the old simulator form's rules (.sim-preset…) moved to styles/v4/sim-legacy.css; .sim-range stays
+  const legacy = read('styles/v4/sim-legacy.css')
+  const rule = (selector: string, from = css) => {
+    const at = from.indexOf(`${selector} {`)
     expect(at, selector).toBeGreaterThan(-1)
-    return css.slice(at, css.indexOf('}', at))
+    return from.slice(at, from.indexOf('}', at))
   }
   it('الأزرار السريعة (المحاكي) 44 بيكسل', () => {
-    expect(rule('.sim-preset')).toContain('min-height: 2.75rem')
+    expect(rule('.sim-preset', legacy)).toContain('min-height: 2.75rem')
     expect(rule('.sim-range')).toContain('height: 8px')
   })
   // الصفحة = brique-par-brique.html متاع التصميم (07/12/2026): الأزرار والشريط بشكل التصميم، والمساحة اللي تتلمس 44

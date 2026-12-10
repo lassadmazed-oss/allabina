@@ -16,7 +16,8 @@ describe('تطبيق الهوية الموحّدة 60/30/10 + التصغير ا�
     expect(css).toContain('--color-surface: #ffffff;')
     expect(css).toContain('--color-gold-light: #f6c324;')
     expect(css).toContain('appearance: none !important;')
-    expect(css).toContain('.sim-choice-on')
+    // speed 10/12/2026: the old simulator form's rules moved to styles/v4/sim-legacy.css
+    expect(read('styles/v4/sim-legacy.css')).toContain('.sim-choice-on')
   })
 
   it('إصلاح زرّ التالي (Step 3 -> Step 4) بمفتاح مستقلّ في StepForm وHasibaForm', () => {
