@@ -31,6 +31,7 @@ const ACTIONS: [file: string, name: string, before: string][] = [
   ['lib/actions/citizen-portal.ts', 'requestPasswordResetAction', "await takeFormSlot('password_reset')"],
   ['lib/actions/citizen-portal.ts', 'resetByEmailAction', "await takeFormSlot('password_reset')"],
   ['lib/actions/citizen-portal.ts', 'resetByAgentAction', 'after(async'],
+  ['lib/actions/citizen-portal.ts', 'resetBySmsAction', "await takeFormSlot('password_reset')"],
   ['lib/actions/partners.ts', 'sendPartnerLeadAction', "await takeFormSlot('partner_lead')"],
   ['lib/actions/quotes.ts', 'requestQuoteAction', "await takeFormSlot('quote_request')"],
   ['lib/actions/pros.ts', 'submitProApplicationAction', "await takeFormSlot('pro_application')"],
@@ -50,8 +51,8 @@ const FORMS: [string, number][] = [
   ['components/ds/auth/ResetRequestFormDs.tsx', 1],
   ['components/SignupForm.tsx', 1],
   ['components/ds/auth/SignupPassFormDs.tsx', 1],
-  // الاختيار (عون يكلّمني)، الإيميل، و«عون يكلّمني» تحت الرمز
-  ['app/[locale]/citoyen/mot-de-passe/page.tsx', 3],
+  // الاختيار (كود SMS + عون يكلّمني)، الإيميل، و«عون يكلّمني» تحت الرمز
+  ['app/[locale]/citoyen/mot-de-passe/page.tsx', 4],
   // صفحة الشريك والمعماري (07/12/2026، partenaire.html وarchitecte.html): الفورم في ملفّو
   ['components/ds/partenaire/PartnerAsk.tsx', 1],
   ['components/ds/architecte/ArchitectAsk.tsx', 1],

@@ -8,12 +8,14 @@ import { MailField } from '@/components/ds/auth/fields'
 import RedeemFormDs from '@/components/ds/auth/RedeemFormDs'
 import ResetRequestFormDs from '@/components/ds/auth/ResetRequestFormDs'
 import { Ic3d, pick } from '@/components/ds/parts'
-import { resetByAgentAction, resetByEmailAction } from '@/lib/actions/citizen-portal'
+import { resetByAgentAction, resetByEmailAction, resetBySmsAction } from '@/lib/actions/citizen-portal'
 import { getSession, homeOf } from '@/lib/auth'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { isResetStep, type ResetStep } from '@/lib/password-reset'
+import { codeFlow } from '@/lib/phone-codes'
+import { devResetSmsCode } from '@/lib/reset-sms'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).space.forgotTitle }
@@ -42,7 +44,7 @@ export default async function ForgotPasswordPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ demande?: string; etape?: string; via?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ demande?: string; etape?: string; via?: string; sms?: string; ok?: string; err?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -63,6 +65,10 @@ export default async function ForgotPasswordPage({
   const step: 'phone' | 'have' | ResetStep = forAccount ? 'code' : !id ? (haveCode ? 'have' : 'phone') : isResetStep(sp.etape ?? '') ? (sp.etape as ResetStep) : 'choix'
   const at = (etape: ResetStep) => `${page}?demande=${id}&etape=${etape}`
   const byEmail = step === 'code' && sp.via === 'email'
+  // كود SMS: الكارت يبان كان الرسائل مفعّلة؛ معرّف طلب الكود في العنوان، وفي جهاز التطوير الكود يبان على الشاشة
+  const smsId = isUuid(sp.sms ?? '') ? (sp.sms as string) : null
+  const codeOn = step === 'choix' ? Boolean(await codeFlow()) : false
+  const devCode = step === 'sms' && smsId ? await devResetSmsCode(smsId) : null
 
   const icons = { mail: <Ic3d name="mail" size={24} />, key: <Ic3d name="key" size={24} eager /> }
   const redeem = (identifier: 'phone' | 'email' | 'either') => (
@@ -85,6 +91,28 @@ export default async function ForgotPasswordPage({
       }}
     />
   )
+  // شاشة كود الـSMS: يكتب نمرتو، الرمز (ستّة أرقام) وكلمة سرّ جديدة؛ الخانة المخفيّة `sms` تمشي بالطلب لمسار الرسالة
+  const redeemSms = smsId ? (
+    <RedeemFormDs
+      locale={locale}
+      identifier="phone"
+      icons={icons}
+      digits={6}
+      sms={smsId}
+      errors={errsOf(t, ['phone_invalid', 'password_short', 'password_mismatch', 'account_code_invalid', 'form_too_many', 'form_busy'])}
+      x={{
+        by: L('بأشنوّة تدخل؟', 'Vous entrez avec…'),
+        phone: t.citizens.phone,
+        mail: L('الإيميل', 'E-mail'),
+        code: s.code,
+        codeHint: s.resetSmsCodeHint,
+        digit: L('الرقم {i} من {n}', 'Chiffre {i} sur {n}'),
+        password: s.newPassword,
+        password2: s.password2,
+        submit: s.codeSubmit,
+      }}
+    />
+  ) : null
   // «وإلّا هو يكلّم واحد عون من اللَّبنة»: رقم الشركة تحت كلّ نتيجة
   const callUs = (
     <p id="reset-call" className="ax-call">
@@ -179,10 +207,21 @@ export default async function ForgotPasswordPage({
             {s.resetChooseTitle}
           </h1>
           <p className="ax-sub">{s.resetChooseLede}</p>
+          <AxFlash err={sp.err} t={t} />
           <div className="ax-choices">
             <Link id="reset-by-email" href={at('email')} className="ax-card">
               {card('mail', s.resetByEmail, s.resetByEmailHint)}
             </Link>
+            {codeOn && (
+              <form action={resetBySmsAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="demande" value={id ?? ''} />
+                <button id="reset-by-sms" type="submit" className="ax-card">
+                  {card('phone', s.resetBySms, s.resetBySmsHint)}
+                </button>
+                <Turnstile />
+              </form>
+            )}
             <form action={resetByAgentAction}>
               <input type="hidden" name="locale" value={locale} />
               <input type="hidden" name="demande" value={id ?? ''} />
@@ -270,6 +309,27 @@ export default async function ForgotPasswordPage({
               </form>
             )}
           </div>
+        </section>
+      )}
+      {/* ── كود SMS: بعثناه، ثمّ الرقم + الرمز + كلمة سرّ جديدة ── */}
+      {step === 'sms' && (
+        <section className="ax-view" data-view="code" data-root aria-labelledby="v-code-h">
+          {back(at('choix'))}
+          {badge('phone')}
+          <div id="reset-sms-sent" className="ax-sent">
+            <AxAlert tone="ok">{s.resetSmsSent}</AxAlert>
+            {callUs}
+          </div>
+          {devCode && (
+            <p id="reset-sms-dev" className="ax-hint" dir="ltr">
+              {s.resetSmsDev} <b>{devCode}</b>
+            </p>
+          )}
+          <h1 className="ax-h" id="v-code-h" tabIndex={-1}>
+            {s.resetCodeTitle}
+          </h1>
+          <p className="ax-sub">{s.resetSmsLede}</p>
+          {redeemSms}
         </section>
       )}
       <AuthRuntime fr={locale === 'fr'} />

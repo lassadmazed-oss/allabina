@@ -29,7 +29,7 @@ export type PhoneLogin = { ok: true; citizenId: string; created: boolean; emailR
  *   - الإيميل المكتوب قبل ما يثبت الرقم يتنحّى: رمز الاسترجاع يمشيلو وحدو، فما يتخلّاش لغيره. صاحبه يزيدو من «معطياتي».
  * والرقم يتسجّل ثابت. `emailRemoved`: الإيميل تنحّى، ويتقالو. أيّ خطأ يوقف الدخول.
  */
-async function takeBack(userId: string, citizenId: string): Promise<{ ok: boolean; emailRemoved: boolean }> {
+export async function takeBack(userId: string, citizenId: string): Promise<{ ok: boolean; emailRemoved: boolean }> {
   const { error } = await sb().auth.admin.updateUserById(userId, { password: randomBytes(32).toString('base64url') })
   if (error) return { ok: false, emailRemoved: false }
   await sb().from('citizen_devices').delete().eq('citizen_id', citizenId)

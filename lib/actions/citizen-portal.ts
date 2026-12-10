@@ -9,6 +9,7 @@ import { isEmail } from '@/lib/email-core'
 import { decideEmail, isAccountIdentifier, normalizeEmail, sameEmail } from '@/lib/password-reset'
 import { askAgent, emailAccountCode, emailResetCode, emailUserCode, getResetRequest } from '@/lib/reset-flow'
 import { resetAccountForEmail, resetAccountForPhone, resetAccountOf } from '@/lib/reset-accounts'
+import { redeemResetSms, sendResetSms } from '@/lib/reset-sms'
 import { deviceToken, isKnownDevice, rememberDevice } from '@/lib/citizen-devices'
 import { audit } from '@/lib/audit'
 import { adoptVisitorBasket, sendDraftWithRequest } from '@/lib/board-draft'
@@ -262,6 +263,28 @@ export async function resetByAgentAction(form: FormData): Promise<void> {
   redirect(done)
 }
 
+/**
+ * «كود SMS على نمرتي»: الكود يمشي لرقم الطلب، كان متاعو حساب يدخل بالرقم (lib/reset-sms.ts → smsResetAccount). نفس
+ * حدود الأكواد، ونفس الشاشة لرقم بلا حساب (معرّف عشوائي، وما تخرج حتّى رسالة): ما يتعرفش من الجواب شكون عندو حساب.
+ */
+export async function resetBySmsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const page = `/${locale}/citoyen/mot-de-passe`
+  const id = str(form, 'demande')
+  if (!isUuid(id)) redirect(page)
+  if (!(await humanCheck(form))) redirect(withFlash(`${page}?demande=${id}`, 'err', 'human_check'))
+  const slot = await takeFormSlot('password_reset')
+  if (slot !== 'ok') redirect(withFlash(`${page}?demande=${id}`, 'err', slot === 'busy' ? 'form_busy' : 'form_too_many'))
+  const request = await getResetRequest(id)
+  // طلب موجود ومعلّق وله حساب يدخل بالرقم → نبعثو الكود. غير هكّا (رقم بلا حساب، طلب غير موجود، عُولج) → معرّف
+  // عشوائي، ما تخرج حتّى رسالة، ونفس شاشة الكود: ما يتعرفش من الجواب شكون عندو حساب (كيما resetByEmailAction)
+  const sent = request && request.status === 'pending' ? await sendResetSms(request.phone, locale) : null
+  // غلطة الأكواد (يستنّى، السقف…) تبان على شاشة الاختيار — نفس باب الكود في بقيّة الموقع
+  if (sent && 'error' in sent) redirect(withFlash(`${page}?demande=${id}`, 'err', sent.error))
+  const smsId = sent && 'id' in sent ? sent.id : randomUUID()
+  redirect(`${page}?demande=${id}&etape=sms&via=sms&sms=${smsId}`)
+}
+
 export type RedeemState = {
   error?: 'phone_invalid' | 'email_invalid' | 'password_short' | 'password_short_staff' | 'password_mismatch' | 'account_code_invalid' | 'form_too_many' | 'form_busy' | 'generic'
   phone?: string
@@ -330,6 +353,35 @@ async function redeemAccountCode(locale: Locale, raw: string, code: string, pass
   redirect(withFlash(account.kind === 'staff' ? `/${locale}/admin/compte` : account.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/citoyen`, 'ok', 'password_set'))
 }
 
+/**
+ * كود SMS + كلمة سرّ جديدة: الكود يثبت إنّ الكاتب صاحب الرقم، فيرجّع كلمة سرّ الحساب اللي يدخل بالرقم (حريف، ولّا شركة/
+ * مهندس تسجّل بالرقم — موش فريق). الكلمة تتفحص أوّلاً، ثمّ الكود (يُستهلك مرّة). رقم ثبت لأوّل مرّة: takeBack سكّر ما
+ * خلّاه اللي فتح الحساب قبل. الكلمة الجديدة على الحساب نفسو، والجلسة بالاسم المستعار متاع الرقم.
+ */
+async function redeemSmsCode(locale: Locale, smsId: string, rawPhone: string, code: string, password: string, password2: string): Promise<RedeemState> {
+  const phone = normalizePhone(rawPhone)
+  if (!phone) return { error: 'phone_invalid', phone: rawPhone }
+  if (password.length < PASSWORD_MIN) return { error: 'password_short', phone: rawPhone }
+  if (password !== password2) return { error: 'password_mismatch', phone: rawPhone }
+
+  // الكود يثبت الرقم ويرجّع الحساب (يُستهلك مرّة). رقم بلا حساب، كود خاطئ، منتهٍ: نفس الجواب
+  const redeemed = await redeemResetSms(smsId, phone, code)
+  if (!redeemed) return { error: 'account_code_invalid', phone: rawPhone }
+  const { account, emailRemoved } = redeemed
+
+  const { error } = await sb().auth.admin.updateUserById(account.userId, { password, app_metadata: { temp_password: false } })
+  if (error) return { error: 'generic', phone: rawPhone }
+  await audit({ userId: account.userId, fullName: account.fullName }, 'user.password_reset', 'user', account.userId)
+  await sb().from('password_reset_requests').update({ status: 'handled', handled_at: new Date().toISOString() }).eq('phone', phone).eq('status', 'pending')
+
+  const client = await authClient()
+  if (!(await client.auth.signInWithPassword({ email: phoneAlias(phone), password })).error) await markSignedIn()
+  await rememberDevice(account.citizenId)
+  // شركة ولّا مهندس تسجّل بالرقم → صفحة الشركة؛ وإلّا فضاء الحريف (الفريق محيّد في smsResetAccount)
+  const dest = account.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/citoyen`
+  redirect(withFlash(dest, 'ok', emailRemoved ? 'welcome_email_removed' : 'password_set'))
+}
+
 /** الرمز الذي أملاه العون + كلمة سرّ جديدة. به يُفعَّل حساب ملفٍّ فتحته الإدارة، أو تُسترجَع كلمة منسيّة. */
 export async function redeemCodeAction(_prev: RedeemState, form: FormData): Promise<RedeemState> {
   const locale = toLocale(form.get('locale'))
@@ -352,6 +404,10 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   if (!phone) return { error: 'phone_invalid', phone: rawPhone }
   if (password.length < PASSWORD_MIN) return { error: 'password_short', phone: rawPhone }
   if (password !== String(form.get('password2') ?? '')) return { error: 'password_mismatch', phone: rawPhone }
+
+  // كود SMS: مسار منفصل — خانة مخفيّة `sms` فيها معرّف طلب الكود؛ الكود يثبت الرقم ويرجّع الحساب اللي يدخل بيه
+  const smsId = str(form, 'sms')
+  if (isUuid(smsId)) return redeemSmsCode(locale, smsId, rawPhone, code, password, String(form.get('password2') ?? ''))
 
   const { data: citizen } = await sb().from('citizens').select('id, user_id, full_name, email').eq('phone', phone).maybeSingle()
   // رقم بلا ملفّ حريف: شركة ولّا مهندس (الرمز وصلو على إيميل حسابو)، ولّا رقم غير معروف — نفس الجواب مع الرمز الخاطئ

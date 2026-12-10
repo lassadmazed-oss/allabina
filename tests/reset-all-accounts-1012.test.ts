@@ -20,6 +20,8 @@ const db = {
   user_tasks: [] as Row[],
   // الفريق بعد «ادخل» (staffStart، لوحة Prospection 10/12): العون التجاري وحدو يوصل للوحة؛ فارغة هنا ← /admin
   user_roles: [] as Row[],
+  // الأجهزة المعروفة: takeBack ينساهم كي يثبت الرقم لأوّل مرّة
+  citizen_devices: [] as Row[],
 }
 type Mail = { kind: string; to: string; citizenId: string | null; supplierId: string | null; secret: string }
 const mails: Mail[] = []
@@ -30,6 +32,11 @@ let signedIn: string | null = null
 type Code = { id: string; citizenId: string | null; userId: string | null; code: string; sentTo: string | null; used: boolean; at: number; purpose: 'activation' | 'reset' }
 const codes: Code[] = []
 let serial = 0
+// ── كود SMS: خدمة في الذاكرة بدل WinSMS (lib/phone-codes.ts). التبديل مطفي افتراضياً كيما الإنتاج
+let smsFlow: 'live' | 'dev' | null = null
+type Sms = { id: string; phone: string; code: string; used: boolean }
+const smsCodes: Sms[] = []
+let smsSerial = 0
 const newCode = (): string => String(10_000_000 + ++serial * 7919).slice(-8)
 const latest = (pick: (c: Code) => boolean): Code | undefined => [...codes].reverse().find((c) => pick(c) && !c.used)
 
@@ -43,7 +50,7 @@ class Redirect extends Error {
 class Q {
   private filters: ((r: Row) => boolean)[] = []
   private max = Infinity
-  private mode: 'select' | 'update' | 'insert' = 'select'
+  private mode: 'select' | 'update' | 'insert' | 'delete' = 'select'
   private patch: Row = {}
   private added: Row[] = []
   private cols = ''
@@ -60,6 +67,10 @@ class Q {
   update(patch: Row) {
     this.mode = 'update'
     this.patch = patch
+    return this
+  }
+  delete() {
+    this.mode = 'delete'
     return this
   }
   insert(row: Row) {
@@ -108,6 +119,11 @@ class Q {
   }
   private run(): Row[] {
     if (this.mode === 'insert') return this.added
+    if (this.mode === 'delete') {
+      const arr = this.rows
+      for (let i = arr.length - 1; i >= 0; i--) if (this.filters.every((f) => f(arr[i]))) arr.splice(i, 1)
+      return []
+    }
     const hit = this.rows.filter((r) => this.filters.every((f) => f(r)))
     if (this.mode === 'update') {
       for (const r of hit) Object.assign(r, this.patch)
@@ -161,7 +177,29 @@ vi.mock('@/lib/citizen-devices', () => ({ deviceToken: async () => null, isKnown
 vi.mock('@/lib/signed-in-hint', () => ({ markSignedIn: async () => {} }))
 vi.mock('@/lib/audit', () => ({ audit: async () => {} }))
 vi.mock('@/lib/notify-emails', () => ({ flushNotificationEmails: async () => {} }))
-vi.mock('@/lib/phone-codes', () => ({ codeFlow: async () => null }))
+vi.mock('@/lib/phone-codes', () => ({
+  codeFlow: async () => smsFlow,
+  requestCode: async (input: { phone: string }) => {
+    if (!smsFlow) return { ok: false, error: 'code_unavailable' }
+    // القاعدة تبطل أكواد الرقم اللي قبلو (keepEarlierCodes متاع نفس الطلب موش مهمّة هنا)
+    for (const s of smsCodes) if (s.phone === input.phone) s.used = true
+    const id = randomUUID()
+    const code = String(100_000 + ++smsSerial).slice(-6)
+    smsCodes.push({ id, phone: input.phone, code, used: false })
+    return { ok: true, id }
+  },
+  getPendingCode: async (id: string) => {
+    const s = smsCodes.find((x) => x.id === id)
+    return s ? { id: s.id, phone: s.phone, used_at: s.used ? 'used' : null } : null
+  },
+  verifyCode: async (id: string, code: string) => {
+    const s = smsCodes.find((x) => x.id === id && !x.used)
+    if (!s || s.code !== code) return null
+    s.used = true
+    return { id: s.id, phone: s.phone, used_at: 'used' }
+  },
+  devCodeFor: async (pending: { id: string }) => smsCodes.find((x) => x.id === pending.id)?.code ?? null,
+}))
 vi.mock('@/lib/simulator-data', () => ({}))
 vi.mock('@/lib/storage', () => ({}))
 vi.mock('@/lib/large-files', () => ({}))
@@ -250,7 +288,7 @@ vi.mock('@/lib/supabase', () => ({
   }),
 }))
 
-const { requestPasswordResetAction, resetByEmailAction, redeemCodeAction } = await import('@/lib/actions/citizen-portal')
+const { requestPasswordResetAction, resetByEmailAction, resetBySmsAction, redeemCodeAction } = await import('@/lib/actions/citizen-portal')
 const { loginAction } = await import('@/lib/actions/auth')
 const { phoneAlias } = await import('@/lib/citizens')
 
@@ -310,6 +348,9 @@ beforeEach(() => {
   mails.length = 0
   codes.length = 0
   confirmed.length = 0
+  smsFlow = null
+  smsCodes.length = 0
+  smsSerial = 0
   // حريف تعمل بالرقم: الدخول اسم مستعار، والجيميل على ملفّو
   person({ id: 'u-client', kind: 'citizen', login: phoneAlias('20111222'), usersEmail: phoneAlias('20111222'), name: 'Client One' })
   db.citizens.push({ id: 'c-client', user_id: 'u-client', phone: '20111222', email: 'client.one@gmail.com', full_name: 'Client One' })
@@ -484,5 +525,90 @@ describe('ما يتبعث شيء، ونفس الشاشة', () => {
     ;(db.users.find((u) => u.id === 'u-company') as Row).status = 'suspended'
     await ask('company.one@gmail.com')
     expect(mails).toHaveLength(0)
+  })
+})
+
+describe('كود SMS على نمرتي (المدير، 10/12/2026)', () => {
+  beforeEach(() => {
+    smsFlow = 'live'
+  })
+
+  // الطلب (ask يرجّع ?demande=…) → resetBySmsAction يبعث الكود → ?…&etape=sms&sms=<id>
+  const sendSms = async (phone: string): Promise<string> => {
+    const url = await ask(phone)
+    const id = new URL(url, 'https://x').searchParams.get('demande') ?? ''
+    const next = await run(() => resetBySmsAction(formOf({ demande: id })))
+    await settle()
+    return next
+  }
+  const smsIdOf = (url: string): string => new URL(url, 'https://x').searchParams.get('sms') ?? ''
+  const smsCodeOf = (smsId: string): string => smsCodes.find((s) => s.id === smsId)?.code ?? ''
+  const redeemSms = (smsId: string, phone: string, code: string, password: string, password2 = password) => run(() => redeemCodeAction({}, formOf({ phone, code, password, password2, sms: smsId })))
+
+  it('حريف تعمل بالرقم: ترجّع كلمتها بالكود، الإيميل يتنحّى أوّل مرّة، وتدخل بالرقم', async () => {
+    const url = await sendSms('20 111 222')
+    expect(url).toContain('&etape=sms&')
+    const smsId = smsIdOf(url)
+    expect(smsCodeOf(smsId)).toHaveLength(6)
+    // أوّل تثبيت للرقم: takeBack ينحّي الإيميل المكتوب، والرسالة welcome_email_removed
+    expect(await redeemSms(smsId, '20111222', smsCodeOf(smsId), NEW)).toBe('/ar/citoyen?ok=welcome_email_removed')
+    expect(db.citizens.find((c) => c.id === 'c-client')?.email).toBeNull()
+    expect(await login('20111222', NEW)).toBe('u-client')
+    expect(await login('20111222', OLD)).toBeNull()
+  })
+
+  it('رقم ثبت قبل: الكلمة تتبدّل بلا ما يتنحّى الإيميل', async () => {
+    ;(db.citizens.find((c) => c.id === 'c-client') as Row).phone_verified_at = '2026-12-01T10:00:00Z'
+    const url = await sendSms('20111222')
+    const smsId = smsIdOf(url)
+    expect(await redeemSms(smsId, '20111222', smsCodeOf(smsId), NEW)).toBe('/ar/citoyen?ok=password_set')
+    expect(db.citizens.find((c) => c.id === 'c-client')?.email).toBe('client.one@gmail.com')
+    expect(await login('20111222', NEW)).toBe('u-client')
+  })
+
+  it('شركة تسجّلت بالرقم: ترجّع كلمتها بالكود وتدخل لصفحة الشركة', async () => {
+    const url = await sendSms('20 333 444')
+    const smsId = smsIdOf(url)
+    expect(await redeemSms(smsId, '20333444', smsCodeOf(smsId), NEW)).toBe('/ar/fournisseur/entreprise?ok=password_set')
+    expect(await login('20333444', NEW)).toBe('u-company')
+  })
+
+  it('فريق اللّبنة: لا كود على رقمو، حتّى لو مكتوب في ملفّو', async () => {
+    const url = await sendSms('20 555 666')
+    // ما خرج حتّى كود (رقم متاع حساب يدخل كفريق)، ونفس الشاشة بمعرّف عشوائي
+    expect(smsCodes).toHaveLength(0)
+    expect(await redeemSms(smsIdOf(url), '20555666', '123456', STAFF_NEW)).toBe('state:account_code_invalid')
+    expect(await login('20555666', OLD)).toBe('u-staff2')
+  })
+
+  it('حساب يدخل بالإيميل ورقمو على ملفّ الشركة برك: لا كود بالـSMS', async () => {
+    const url = await sendSms('74 000 000')
+    expect(smsCodes).toHaveLength(0)
+    expect(await redeemSms(smsIdOf(url), '74000000', '123456', NEW)).toBe('state:account_code_invalid')
+    expect(await login('archi.one@gmail.com', OLD)).toBe('u-archi')
+  })
+
+  it('رقم بلا حساب: نفس الشاشة، لا كود، ورمز غالط عند الفتح', async () => {
+    const url = await sendSms('29 999 999')
+    expect(url).toContain('&etape=sms&')
+    expect(smsCodes).toHaveLength(0)
+    expect(await redeemSms(smsIdOf(url), '29999999', '123456', NEW)).toBe('state:account_code_invalid')
+  })
+
+  it('كود غالط: لا شيء يتبدّل، والرقم ما يثبتش', async () => {
+    const url = await sendSms('20111222')
+    expect(await redeemSms(smsIdOf(url), '20111222', '000000', NEW)).toBe('state:account_code_invalid')
+    expect(db.citizens.find((c) => c.id === 'c-client')?.phone_verified_at).toBeUndefined()
+    expect(await login('20111222', OLD)).toBe('u-client')
+  })
+
+  it('الكلمة تتفحّص قبل الكود: كلمة قصيرة ما تحرقش الكود', async () => {
+    const url = await sendSms('20111222')
+    const smsId = smsIdOf(url)
+    const code = smsCodeOf(smsId)
+    expect(await redeemSms(smsId, '20111222', code, 'short')).toBe('state:password_short')
+    // نفس الكود مازال صالح: بكلمة صحيحة ينجح
+    expect(await redeemSms(smsId, '20111222', code, NEW)).toBe('/ar/citoyen?ok=welcome_email_removed')
+    expect(await login('20111222', NEW)).toBe('u-client')
   })
 })

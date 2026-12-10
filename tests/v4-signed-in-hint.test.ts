@@ -6,8 +6,9 @@ const src = (f: string) => readFileSync(f, 'utf8')
 
 describe('every sign-in sets the header hint itself', () => {
   it.each([
-    // the old «تبديل كلمة السرّ» left for «الإعدادات» (08/12/2026): it signs in again there
-    ['lib/actions/citizen-portal.ts', 3],
+    // the old «تبديل كلمة السرّ» left for «الإعدادات» (08/12/2026): it signs in again there.
+    // 4th: استرجاع كلمة السرّ بكود SMS (redeemSmsCode، 10/12/2026)
+    ['lib/actions/citizen-portal.ts', 4],
     ['lib/actions/citizen-account.ts', 1],
     ['lib/actions/auth.ts', 2],
     ['lib/actions/account.ts', 1],
