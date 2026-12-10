@@ -31,7 +31,7 @@ describe('the welcome months: once, on the first paid subscription, never back i
   it('the database: on the first one only, in the end date and the overlap, on the subscription and its invoice', () => {
     expect(SQL).toContain("update packs set welcome_free_months = 2, branches_included = 0, branch_monthly_price = null where code = 'essentiel';")
     expect(SQL).toContain("update packs set welcome_free_months = 3, branches_included = 0, branch_monthly_price = 30 where code = 'pro';")
-    expect(SQL).toContain('set welcome_free_months = 4, branches_included = 1, branch_monthly_price = 30,')
+    expect(SQL).toContain("update packs set welcome_free_months = 4, branches_included = 1, branch_monthly_price = 30 where code = 'premium';")
     expect(SQL).toContain("and not exists (select 1 from partner_subscriptions where supplier_id = p_supplier and status <> 'cancelled') then")
     expect(SQL).toContain('and (p_start + make_interval(months => p_months + v_free))::date > starts_on')
     expect(SQL).toContain('p_supplier, p_pack, p_start, p_months, v_free, (p_start + make_interval(months => p_months + v_free))::date,')
@@ -52,6 +52,15 @@ describe('the welcome months: once, on the first paid subscription, never back i
     expect(packOfferText('ar').invoiceFree(3)).toBe('3 أشهر مجّانية — هدية أوّل اشتراك')
     expect(packOfferText('fr').invoiceFree(4)).toBe('4 mois offerts — cadeau du 1er abonnement')
     expect(packOfferText('ar').freeMonths(2)).toBe('شهرين مجّانيين')
+  })
+})
+
+describe('the split (manager 10/12/2026): the columns first, premium NULL only after the code', () => {
+  // premium's limits → NULL come in 20270417090100_premium_illimite.sql, committed once A and this code are live
+  it('the first file lets the limits take NULL but leaves premium’s numbers', () => {
+    expect(SQL).toContain('alter table packs alter column max_photos drop not null;')
+    expect(SQL).toContain('where x.max_articles is null or x.rank_in_partner <= x.max_articles;')
+    expect(SQL).not.toMatch(/max_photos = null/)
   })
 })
 
@@ -90,6 +99,8 @@ describe('every place that shows a pack says it', () => {
     expect(lines[1]).toMatch(/^مقرّك وفرع آخر في الباك، وكلّ فرع زايد بـ\D?30\D? د\.ت في الشهر$/)
     expect(lines.slice(2)).toEqual(['تصاورك بلا حدود', 'كاتالوجاتك بلا حدود'])
     expect(packOfferLines('fr', essentiel)).toEqual(['1er abonnement : 1 mois payé, 2 mois offerts en plus'])
+    // between the two files on live, premium still at 60 photos and 12 catalogues: numbers, no «unlimited» line
+    expect(packOfferLines('ar', { ...premium, max_photos: 60, max_catalogs: 12 })).toHaveLength(2)
     expect(packOfferLines('ar', pack({ is_free: true, welcome_free_months: 3 }))).toEqual([])
   })
 

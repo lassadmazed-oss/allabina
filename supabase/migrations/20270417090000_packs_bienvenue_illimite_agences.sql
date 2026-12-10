@@ -8,8 +8,11 @@
 --    months: ends_on counts them (so the renewal date and the next subscription's start do too), and the subscription
 --    and its invoice carry them (free_months: a line «N months offered» at 0 on the paper). The subscriptions that exist
 --    today are not touched: their partners have had their first one.
--- 2. Unlimited: NULL in max_photos, max_articles, max_catalogs, max_article_photos = no limit (premium). The code reads
---    NULL as «unlimited» (lib/pack-limits.ts); choice_catalogue keeps every published article of such a partner.
+-- 2. Unlimited: NULL in max_photos, max_articles, max_catalogs, max_article_photos = no limit. Here only the columns
+--    take NULL, and choice_catalogue keeps every published article of such a partner; premium's limits stay as they
+--    are. They become NULL in 20270417090100_premium_illimite.sql, applied only once the code that reads NULL as
+--    «unlimited» (lib/pack-limits.ts) is live: today's live code would read NULL as 0 and hide premium's galleries.
+--    Live order: this file → the code → 20270417090100 (manager 10/12/2026).
 -- 3. Agencies, per pack, not one value for all: packs.branches_included = agencies beyond the main one, in the price;
 --    packs.branch_monthly_price = each one more, per paid month (NULL = the pack takes no more). essentiel: the main one
 --    only; pro: 30 DT/month each; premium: one more included (two in all), then 30 DT/month each. pack_settings keeps
@@ -36,10 +39,8 @@ alter table pack_invoices
 -- ── 2. the three paid packs ─────────────────────────────────────
 update packs set welcome_free_months = 2, branches_included = 0, branch_monthly_price = null where code = 'essentiel';
 update packs set welcome_free_months = 3, branches_included = 0, branch_monthly_price = 30 where code = 'pro';
-update packs
-   set welcome_free_months = 4, branches_included = 1, branch_monthly_price = 30,
-       max_photos = null, max_articles = null, max_catalogs = null, max_article_photos = null
- where code = 'premium';
+update packs set welcome_free_months = 4, branches_included = 1, branch_monthly_price = 30 where code = 'premium';
+-- (premium's limits → NULL: 20270417090100_premium_illimite.sql, after the code)
 
 -- ── 3. the catalogue: an unlimited partner shows all his published articles ──
 create or replace view choice_catalogue
