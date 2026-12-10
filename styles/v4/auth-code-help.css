@@ -1,0 +1,29 @@
+/* «ما وصلكش الكود؟» (manager 10/12/2026), components/ds/auth/CodeHelp.tsx: the resend line under «تأكيد», and 30 s later
+   a calm box around it — a late SMS still works, WhatsApp to the team, the password door. CSS only: the box opens by
+   itself 30 s after the screen shows ([data-now]: at once); before, its links are hidden and cannot be reached. */
+:where(.ds-c-auth) .ax-nocode { margin: 14px 0 0; }
+/* the box is drawn inside .ax-nocode: the view's entrance animation (ds-axUp) takes each block's own animation */
+:where(.ds-c-auth) .ax-nocode-box { border-radius: 14px; text-align: center; animation: ax-nocode-box .3s ease 30s both; }
+:where(.ds-c-auth) .ax-nocode .ax-resend { margin: 0; }
+:where(.ds-c-auth) .ax-nocode-late { overflow: hidden; animation: ax-nocode-late .35s ease 30s both; }
+:where(.ds-c-auth) .ax-nocode-sub { margin: 6px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+:where(.ds-c-auth) .ax-nocode-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 8px 0 2px; font-size: 14px; }
+:where(.ds-c-auth) .ax-nocode-more a {
+  color: var(--ink); font-weight: 600;
+  text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+:where(.ds-c-auth) .ax-nocode-more a:hover { text-decoration-color: var(--ink); }
+:where(.ds-c-auth) .ax-nocode[data-now] :is(.ax-nocode-box, .ax-nocode-late) { animation-delay: 0s; }
+
+@keyframes ax-nocode-box {
+  from { padding: 0; background: transparent; box-shadow: none; }
+  to { padding: 12px 14px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+}
+@keyframes ax-nocode-late {
+  from { max-height: 0; opacity: 0; visibility: hidden; }
+  to { max-height: 14em; opacity: 1; visibility: visible; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.ds-c-auth) :is(.ax-nocode-box, .ax-nocode-late) { animation-duration: 1ms; }
+}
