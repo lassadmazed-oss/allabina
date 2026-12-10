@@ -9,6 +9,8 @@ import { TEAM_PHOTO } from '@/lib/company'
  */
 
 const CSS = readFileSync('app/globals.css', 'utf8')
+// speed 10/12/2026: the first home's hero rules moved from globals.css to styles/v4/home-legacy.css (HomeDesk imports it)
+const LEGACY = readFileSync('styles/v4/home-legacy.css', 'utf8')
 const HOME = readFileSync('app/[locale]/page.tsx', 'utf8')
 const SHADE = 'linear-gradient(0deg, rgb(9 36 45 / 0.95) 20%, rgb(9 36 45 / 0.8) 58%, rgb(9 36 45 / 0.25) 85%, rgb(9 36 45 / 0.05) 100%)'
 
@@ -21,13 +23,13 @@ describe('الواجهة على التليفون', () => {
   })
 
   it('أقلّ من 480 برك، بنفس الظلّ، وبعد قاعدة الهاتف واللوحة (باش تغلبها)', () => {
-    const rule = CSS.indexOf('@media (max-width: 479px) {')
-    expect(rule).toBeGreaterThan(CSS.indexOf('@media (max-width: 1023px) {'))
-    const block = CSS.slice(rule, CSS.indexOf('@media (min-width: 640px) and (max-width: 1023px)', rule))
+    const rule = LEGACY.indexOf('@media (max-width: 479px) {')
+    expect(rule).toBeGreaterThan(LEGACY.indexOf('@media (max-width: 1023px) {'))
+    const block = LEGACY.slice(rule, LEGACY.indexOf('@media (min-width: 640px) and (max-width: 1023px)', rule))
     expect(block).toContain("url('/accueil/chantier-hero-phone.webp')")
     expect(block).toContain(SHADE)
     // الخلفية كاملة للّوحة: نفس الظلّ اللي تبدّل في القاعدة الكبيرة
-    expect(CSS).toContain(`${SHADE},\n      var(--color-brand-deep) url('/accueil/chantier-hero.webp') center 40% / cover no-repeat;`)
+    expect(LEGACY).toContain(`${SHADE},\n      var(--color-brand-deep) url('/accueil/chantier-hero.webp') center 40% / cover no-repeat;`)
   })
 
   it('واجهة التصميم (06/12/2026): التليفون ياخو أصغر نسخة من صورة الورشة، والنسخة AVIF تتحمّل مع الـCSS', () => {

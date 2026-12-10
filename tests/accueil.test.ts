@@ -11,7 +11,6 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const HOME = read('app/[locale]/page.tsx')
 const DESK = read('components/HomeDesk.tsx')
 const MIDDLE = read('components/ds/home/HomeMiddle.tsx')
-const CSS = read('app/globals.css')
 
 describe('الصفحة الأولى على الحاسوب', () => {
   // التصميم الجديد (06/12/2026، «الصفحات اللي صمّمتها استعملهم كيما هوما»): الصفحة الأولى = index.html متاع
@@ -65,7 +64,9 @@ describe('الصفحة الأولى على الحاسوب', () => {
   })
 
   it('الواجهة على الحاسوب: التصويرة خلفية على كامل العرض، ونسختها تحت النصّ للهاتف واللوحة وحدهم', () => {
-    const block = CSS.slice(CSS.indexOf('الصفحة الأولى على الحاسوب'), CSS.indexOf('/* ── الطباعة:'))
+    // speed 10/12/2026: these rules moved from app/globals.css to styles/v4/home-legacy.css, imported by HomeDesk.tsx
+    const LEGACY = read('styles/v4/home-legacy.css')
+    const block = LEGACY.slice(LEGACY.indexOf('الصفحة الأولى على الحاسوب'))
     expect(block).toContain("url('/accueil/chantier-hero.webp') center / cover no-repeat")
     expect(block).toMatch(/section\.home-hero:has\(#hero-actions\) \.home-hero-team > img \{\s+display: none;/)
   })

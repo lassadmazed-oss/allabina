@@ -7,6 +7,7 @@ import { partnerSlug } from '@/lib/partners'
 import { fileImage } from '@/lib/file-image'
 import { inLocale } from '@/lib/french-text'
 import { btnGold } from '@/components/ui'
+import '@/styles/v4/home-legacy.css'
 
 /**
  * أقسام الصفحة الأولى على الحاسوب (24/11/2026) — «شفت الانترفاس نتاع البلاتفورم اللي على الاورديناتور،
