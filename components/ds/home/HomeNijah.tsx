@@ -77,7 +77,7 @@ export default function HomeNijah({ locale, cards, stats }: { locale: Locale; ca
             const facts = [c.place, c.area ? `${formatNumber(c.area)} ${m2}` : null, storyFloors(c.floors, locale)].filter(Boolean)
             return (
               <li key={c.slug} className={i >= desktop ? 'nj-more' : undefined} data-animate>
-                <Link className="nj-card" href={to(`/realisations/${c.slug}`)} data-up style={v({ '--d': `${(i % 3) * 0.09}s` })}>
+                <Link className="nj-card" href={to(`/realisations/${c.slug}`)} data-up style={v({ '--d': `${(i % 3) * 0.06}s` })}>
                   <span className={`nj-ph${c.photos.length > 1 ? ` nj-ph--${c.photos.length}` : ''}`} style={v({ '--cd': `${(i % 3) * 1.6}s` })}>
                     {c.photos.map((id, k) => (
                       // eslint-disable-next-line @next/next/no-img-element -- صور الحضيرة المنشورة من /api/files

@@ -534,10 +534,10 @@ export function runDesign() {
     }
 
     /* ---------- «شركاؤنا» and «قصص النجاح» (10/12/2026): the numbers count up as their block comes in; the work strip drifts ---------- */
-    // a family's number (#shuraka), the stories' real figures (#nijah); each keeps its width (min-width in ch, tabular
-    // digits: home-families.css, home-stories.css), so nothing moves (CLS 0)
+    // the partners' total and each family's number (#shuraka), the stories' real figures (#nijah); each keeps its width
+    // (min-width in ch, tabular digits: home-families.css, home-stories.css), so nothing moves (CLS 0)
     if (!reduce && 'IntersectionObserver' in window) {
-      $$('#shuraka .pnf-fam, #nijah .nj-stats').forEach((block) => {
+      $$('#shuraka .pn-head, #shuraka .pnf-fam, #nijah .nj-stats').forEach((block) => {
         const nums = $$('[data-count]', block).map((el) => ({ el, to: Number(el.dataset.count) || 0, final: el.textContent })).filter((n) => n.to >= 2);
         if (!nums.length) return;
         const r = block.getBoundingClientRect();
@@ -557,34 +557,46 @@ export function runDesign() {
         }, '0px 0px -60px 0px');
       });
     }
-    // the strip drifts slowly to its end and back (no copies, no new images); it stops under the finger or the mouse and
-    // drifts again 4 s after (as components/LoopTrack.tsx); not off screen, not in a hidden tab, not for «less motion»
+    // the strip drifts on its own in a seamless loop: the copy of the shots after the real ones (.pnf-dup, aria-hidden,
+    // same images) shows only while it drifts, and one full set later it starts over unseen. It stops under the finger,
+    // the mouse or the keyboard and drifts again 4 s after (as components/LoopTrack.tsx); not off screen, not in a hidden
+    // tab, not for «less motion»; not when the real shots already fit (nothing to drift)
     const workStrip = $('#shuraka-work');
     if (workStrip && !reduce) {
       const rtl = getComputedStyle(workStrip).direction === 'rtl';
+      const firstShot = $('li', workStrip);
+      const firstCopy = $('.pnf-dup', workStrip);
       let seen = false;
       let held = false;
       let x = 0;
-      let dir = 1;
+      let span = 0; // one full set of shots, gap included
       let last = 0;
       let raf = 0;
       let resume = 0;
+      const measure = () => {
+        if (!firstShot || !firstCopy) return 0;
+        const a = firstShot.getBoundingClientRect();
+        const b = firstCopy.getBoundingClientRect();
+        return Math.abs(rtl ? a.right - b.right : b.left - a.left);
+      };
       const tick = (now) => {
         raf = 0;
         const dt = Math.min(0.05, (now - (last || now)) / 1000);
         last = now;
-        const max = workStrip.scrollWidth - workStrip.clientWidth;
-        if (max > 8) {
-          x += dir * 22 * dt;
-          if (x >= max) { x = max; dir = -1; } else if (x <= 0) { x = 0; dir = 1; }
-          workStrip.scrollLeft = rtl ? -Math.round(x) : Math.round(x);
-        }
+        x += 22 * dt;
+        if (x >= span) x -= span;
+        workStrip.scrollLeft = rtl ? -Math.round(x) : Math.round(x);
         if (seen && !held && !document.hidden) raf = T.raf(tick);
       };
       const run = () => {
         if (raf || !seen || held || document.hidden) return;
         workStrip.classList.add('is-drift');
-        x = Math.abs(workStrip.scrollLeft);
+        span = measure();
+        if (span <= workStrip.clientWidth || workStrip.scrollWidth - workStrip.clientWidth < span) {
+          workStrip.classList.remove('is-drift');
+          return;
+        }
+        x = Math.abs(workStrip.scrollLeft) % span;
         last = 0;
         raf = T.raf(tick);
       };
@@ -599,6 +611,7 @@ export function runDesign() {
       workStrip.addEventListener('pointercancel', letGo, L());
       workStrip.addEventListener('focusout', letGo, L());
       document.addEventListener('visibilitychange', run, L());
+      window.addEventListener('resize', () => { if (raf) span = measure() || span; }, L({ passive: true }));
       watch(workStrip, (v) => { seen = v; run(); });
     }
 

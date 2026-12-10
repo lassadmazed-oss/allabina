@@ -84,7 +84,7 @@ describe('home «قصص النجاح»: the animations', () => {
     expect(CARD).toContain('<ul className="nj-stats" data-animate>')
     expect(CARD).toContain("<span data-count={s.n} style={v({ '--nd': String(s.n).length })}>")
     expect(CSS).toContain(':where(.ds) .nj-stats b > [data-count] { display: inline-block; min-width: calc(var(--nd, 1) * 1ch); font-variant-numeric: tabular-nums; }')
-    expect(RUN).toContain("$$('#shuraka .pnf-fam, #nijah .nj-stats').forEach((block) => {")
+    expect(RUN).toContain("$$('#shuraka .pn-head, #shuraka .pnf-fam, #nijah .nj-stats').forEach((block) => {")
   })
 
   it('the photos change slowly once the card is in; the photo grows under the mouse; the lift is «translate» (the reveal owns transform)', () => {
@@ -95,6 +95,8 @@ describe('home «قصص النجاح»: the animations', () => {
 
   it('«less motion»: no change of photo, no zoom, no lift', () => {
     expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.nj-ph > \.nj-x \{ display: none; \}/)
-    expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.nj-card:hover \{ translate: none; \}/)
+    expect(CSS).toContain('  :where(.ds) .nj-card:hover, :where(.ds) .nj-card:active { translate: none; }')
+    // on a phone, a press does what the mouse does
+    expect(CSS).toContain('@media (hover: none) {\n  :where(.ds) .nj-card:active { translate: 0 -4px; }')
   })
 })

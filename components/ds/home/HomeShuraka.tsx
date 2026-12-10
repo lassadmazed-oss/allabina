@@ -64,6 +64,19 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
   const w = t.v4public.partnersPage
   const to = (p: string) => `/${locale}${p}`
   const tradeName = (trade: string) => (isTrade(trade) ? t.partners.trades[trade] : trade)
+  // the real partners in the families shown (`count`: no «مثال»), counted up as it comes in (runtime)
+  const total = families.reduce((sum, f) => sum + f.count, 0)
+  // one shot of the work strip; `copy` = the aria-hidden copy that makes the drift a seamless loop (same images)
+  const shot = (s: ShurakaShot, copy = false) => (
+    <Link className="pnf-shot" href={to(`/partenaires/${partnerSlug(s.ref)}`)} tabIndex={copy ? -1 : undefined}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- تتقرا من /api/files بعد فحص الظهور */}
+      <img {...fileImage(s.src, 'card', WORK_SIZES)} width={640} height={480} alt="" loading="lazy" decoding="async" />
+      <span className="pnf-cap">
+        <b dir="auto">{s.name}</b>
+        <small>{tradeName(s.trade)}</small>
+      </span>
+    </Link>
+  )
   return (
     <section className="pn" id="shuraka" aria-labelledby="pn-title">
       <div className="container">
@@ -80,6 +93,16 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
             <p className="pn-lead" data-up style={v({ '--d': '.12s' })}>
               {x.lead}
             </p>
+            {total >= 2 && (
+              <p className="pnf-total" data-up style={v({ '--d': '.15s' })}>
+                <b className="num">
+                  <span data-count={total} style={v({ '--nd': String(total).length })}>
+                    {total}
+                  </span>
+                </b>
+                <span>{locale === 'fr' ? 'partenaires sur AL LABINA' : 'شريك في اللَّبنة'}</span>
+              </p>
+            )}
           </div>
           <Link className="pn-all pn-all--solid" href={to('/partenaires')} data-up style={v({ '--d': '.18s' })}>
             <span>{x.all}</span>
@@ -109,7 +132,7 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
               {f.cards.map((c, i) => {
                 const word = latinWord(c.name)
                 return (
-                  <li key={c.id} data-up style={v({ '--d': `${0.08 + Math.min(i, 7) * 0.08}s` })}>
+                  <li key={c.id} data-up style={v({ '--d': `${0.06 + Math.min(i, 7) * 0.06}s` })}>
                     <Link className={`pn-card${c.featured ? ' pn-card--star' : ''}`} href={to(`/partenaires/${partnerSlug(c.ref)}`)}>
                       <span className={`pn-ph${c.photo ? '' : ' pn-ph--art'}`}>
                         {c.photo ? (
@@ -156,7 +179,7 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
                 )
               })}
               {f.cards.length < HOME_PARTNERS_MIN && (
-                <li data-up style={v({ '--d': `${0.08 + Math.min(f.cards.length, 7) * 0.08}s` })}>
+                <li data-up style={v({ '--d': `${0.06 + Math.min(f.cards.length, 7) * 0.06}s` })}>
                   <Link className="pn-card pn-card--join" href={to('/pro')}>
                     <span className="pn-join-ic">
                       <Ic3d name="handshake" size={72} />
@@ -176,18 +199,17 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
             <h3 className="pnf-work-t" data-up>
               {w.work}
             </h3>
-            {/* it drifts slowly to its end and back, and stops under the finger or the mouse (lib/ds/runtime.ts) */}
+            {/* it drifts on its own in a seamless loop (the copy after the real shots is hidden from screen readers and the
+                keyboard, and shown only while it drifts), and stops under the finger, the mouse or the keyboard (lib/ds/runtime.ts) */}
             <ul className="pnf-strip" id="shuraka-work">
               {work.map((s, i) => (
                 <li key={s.id} data-up style={v({ '--d': `${0.06 + Math.min(i, 6) * 0.06}s` })}>
-                  <Link className="pnf-shot" href={to(`/partenaires/${partnerSlug(s.ref)}`)}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- تتقرا من /api/files بعد فحص الظهور */}
-                    <img {...fileImage(s.src, 'card', WORK_SIZES)} width={640} height={480} alt="" loading="lazy" decoding="async" />
-                    <span className="pnf-cap">
-                      <b dir="auto">{s.name}</b>
-                      <small>{tradeName(s.trade)}</small>
-                    </span>
-                  </Link>
+                  {shot(s)}
+                </li>
+              ))}
+              {work.map((s) => (
+                <li key={`copy-${s.id}`} className="pnf-dup" aria-hidden="true">
+                  {shot(s, true)}
                 </li>
               ))}
             </ul>

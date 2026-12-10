@@ -198,9 +198,27 @@ describe('البطاقة كيما التصميم (#shuraka)', () => {
     expect(FAM_CSS).toContain(':where(.ds) .pnf-n > [data-count] { display: inline-block; min-width: calc(var(--nd, 1) * 1ch); text-align: center; font-variant-numeric: tabular-nums; }')
     expect(FAM_CSS).toContain('.anim-ready :where(.ds) .pnf-fam + .pnf-fam[data-animate].is-in::before { transform: none; }')
     expect(FAM_CSS).toContain(':where(.ds) .pnf-strip.is-drift { scroll-snap-type: none; }')
-    expect(RUN).toContain("$$('#shuraka .pnf-fam, #nijah .nj-stats').forEach((block) => {")
+    expect(RUN).toContain("$$('#shuraka .pn-head, #shuraka .pnf-fam, #nijah .nj-stats').forEach((block) => {")
     expect(RUN).toContain("const workStrip = $('#shuraka-work');\n    if (workStrip && !reduce) {")
     expect(RUN).toContain('}, 4000);')
+  })
+
+  // part B (the owner via the manager, 10/12/2026: «a lot of animations… cool and clean»)
+  it('part B: the cards come 60 ms apart, the real partners total counts up, a press zooms like the mouse, the strip loops without a seam', () => {
+    const RUN = read('lib/ds/runtime.ts')
+    expect(CARD).toContain("<li key={c.id} data-up style={v({ '--d': `${0.06 + Math.min(i, 7) * 0.06}s` })}>")
+    // the total = the real partners of the families shown (`count`, no «مثال»), from 2
+    expect(CARD).toContain('const total = families.reduce((sum, f) => sum + f.count, 0)')
+    expect(CARD).toContain("<span data-count={total} style={v({ '--nd': String(total).length })}>")
+    expect(FAM_CSS).toContain(':where(.ds) .pnf-total b > [data-count] { display: inline-block; min-width: calc(var(--nd, 1) * 1ch); font-variant-numeric: tabular-nums; }')
+    expect(FAM_CSS).toMatch(/@media \(hover: none\) \{\n  :where\(\.ds\) \.pn-card:active \{ transform: translateY\(-4px\); \}/)
+    // the copy: hidden from screen readers and the keyboard, shown only while it drifts; the loop starts over one set later
+    expect(CARD).toContain('<li key={`copy-${s.id}`} className="pnf-dup" aria-hidden="true">')
+    expect(CARD).toContain('tabIndex={copy ? -1 : undefined}')
+    expect(FAM_CSS).toContain(':where(.ds) .pnf-strip:not(.is-drift) > .pnf-dup { display: none; }')
+    expect(RUN).toContain('if (x >= span) x -= span;')
+    expect(RUN).not.toContain('dir = -1')
+    expect(FAM_CSS).toContain('  :where(.ds) .pn-card:active, :where(.ds) .pn-card:active .pn-ph img, :where(.ds) .pnf-shot:active img { transform: none; }')
   })
 
   it('أربعة في السطر في الحاسوب (صفّ وحيد لكلّ عائلة)', () => {

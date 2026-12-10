@@ -197,7 +197,7 @@ describe('«شركاؤنا» (صاحب المشروع 08/12، عبر الوكي�
     expect(CARD).toContain('<section className="pn" id="shuraka" aria-labelledby="pn-title">')
     expect(CARD).toContain('<div key={f.key} className="pnf-fam" id={`shuraka-${f.key}`} data-animate>')
     // 10/12/2026: صفّ وحيد لكلّ عائلة، فما عادش بطاقات تتخبّى في التليفون (pn-more)
-    expect(CARD).toContain("<li key={c.id} data-up style={v({ '--d': `${0.08 + Math.min(i, 7) * 0.08}s` })}>")
+    expect(CARD).toContain("<li key={c.id} data-up style={v({ '--d': `${0.06 + Math.min(i, 7) * 0.06}s` })}>")
     expect(CSS).toContain(':where(.ds) .pn-card:hover { transform: translateY(-7px);')
     expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s+:where\(\.ds\) \.pn-card:hover/)
   })

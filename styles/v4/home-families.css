@@ -99,6 +99,18 @@
 .anim-ready :where(.ds) .pnf-fam + .pnf-fam[data-animate].is-in::before { transform: none; }
 /* الشريط يمشي وحدو (runtime): بلا «snap» وقتها، وإلّا كلّ خطوة صغيرة ترجع للتصويرة */
 :where(.ds) .pnf-strip.is-drift { scroll-snap-type: none; }
+/* حلقة بلا قطعة (10/12): النسخة (aria-hidden، بلا لوحة مفاتيح) تبان كان وقت يمشي الشريط، نفس التصاور */
+:where(.ds) .pnf-strip:not(.is-drift) > .pnf-dup { display: none; }
+/* عدد الشركاء الكلّ تحت السطر، يتعدّ كيما أعداد العائلات (runtime)، بعرض ثابت */
+:where(.ds) .pnf-total { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 0; color: var(--muted, #5f6368); font-size: 15px; }
+:where(.ds) .pnf-total b { color: var(--ink, #14171A); font-size: 26px; font-weight: 800; line-height: 1; }
+:where(.ds) .pnf-total b > [data-count] { display: inline-block; min-width: calc(var(--nd, 1) * 1ch); font-variant-numeric: tabular-nums; }
+/* في التليفون: الضغط يعمل كيما الفأرة (البطاقة تطلع، التصويرة تكبر شويّة) */
+@media (hover: none) {
+  :where(.ds) .pn-card:active { transform: translateY(-4px); }
+  :where(.ds) .pn-card:active .pn-ph img, :where(.ds) .pnf-shot:active img { transform: scale(1.05); }
+}
 @media (prefers-reduced-motion: reduce) {
   :where(.ds) .pnf-all .i, :where(.ds) .pnf-shot img { transition: none; }
+  :where(.ds) .pn-card:active, :where(.ds) .pn-card:active .pn-ph img, :where(.ds) .pnf-shot:active img { transform: none; }
 }

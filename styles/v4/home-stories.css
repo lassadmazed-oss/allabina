@@ -78,9 +78,14 @@
   :where(.ds) .nj-body { padding: 14px 14px 16px; }
   :where(.ds) .nj-name { font-size: 16.5px; }
 }
+/* في التليفون: الضغط يعمل كيما الفأرة */
+@media (hover: none) {
+  :where(.ds) .nj-card:active { translate: 0 -4px; }
+  :where(.ds) .nj-card:active .nj-ph > img { transform: scale(1.06); }
+}
 @media (prefers-reduced-motion: reduce) {
   :where(.ds) .nj-card, :where(.ds) .nj-ph > img, :where(.ds) .nj-go .i { transition: none; }
-  :where(.ds) .nj-card:hover { translate: none; }
-  :where(.ds) .nj-card:hover .nj-ph > img { transform: none; }
+  :where(.ds) .nj-card:hover, :where(.ds) .nj-card:active { translate: none; }
+  :where(.ds) .nj-card:hover .nj-ph > img, :where(.ds) .nj-card:active .nj-ph > img { transform: none; }
   :where(.ds) .nj-ph > .nj-x { display: none; }
 }
