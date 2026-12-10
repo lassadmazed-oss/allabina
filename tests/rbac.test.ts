@@ -338,6 +338,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       deleteProductDocumentAction: 'requireSupplier(locale)',
       submitQuoteAction: 'requireSupplier(locale)',
       markSupplierNotificationsReadAction: 'requireSupplier(locale)',
+      // «حسابي» للشركة/المعماري (10/12/2026): الاسم وكلمة السرّ — حسابو هو برك (requireSupplier)
+      saveMyAccountNameAction: 'requireSupplier(locale)',
+      setMyAccountPasswordAction: 'requireSupplier(locale)',
       // الشركاء والباكات (المرحلة 1 من وجهة 18/11/2026)
       savePackAction: "requireStaff(locale, 'suppliers.packs')",
       savePackSettingsAction: "requireStaff(locale, 'suppliers.packs')",

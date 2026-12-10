@@ -4,6 +4,7 @@ import { resubmitCompanyAction } from '@/lib/actions/partners'
 import { requireSupplier, spaceLinks, spacesOf } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
+import { settingsText } from '@/lib/i18n/v4/settings'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
 import { personEmail } from '@/lib/person-email'
 import { getPartnerState } from '../_lib/state'
@@ -115,6 +116,7 @@ export default async function PartnerLayout({
       bell={{ data: bell, allHref: `${base}?nouvelles=1`, space: 'company' }}
       spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}
       notice={notice}
+      extra={[{ href: `${base}/compte`, label: settingsText(locale).title }]}
       lean
     >
       {children}
