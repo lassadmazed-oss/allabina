@@ -78,7 +78,7 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/choix', right: 'suppliers.read', keys: 'كاتالوج الاختيارات اختيارات قطع منتوجات catalogue des choix articles produits' },
   { path: '/publicite', right: 'suppliers.read', keys: 'الإشهار إشهار بانيير إعلان ichhar publicite pub banniere annonce' },
   { path: '/candidatures', right: 'suppliers.read', keys: 'طلبات المهنيين مهني حرفي صنايعي candidatures candidature professionnels artisans' },
-  { path: '/prospection', right: 'suppliers.read', keys: 'من نتصل بهم اتصال تليفون عيط prospection prospects appels telephone' },
+  { path: '/prospection', right: 'suppliers.read', keys: 'الشركاء المحتملون شركاء محتملين من نتصل بهم اتصال تليفون عيط prospection prospects appels telephone' },
   { path: '/prospection/import', right: 'suppliers.followup', under: '/prospection', title: 'prospects.import.title', keys: 'إدخال قائمة اكسال استيراد import importer excel liste' },
   { path: '/prospection/ouverture', right: 'suppliers.read', under: '/prospection', title: 'opening.title', keys: 'جاهزية الفتح للعموم فتح المنصة الشروط الأهداف ouverture lancement public conditions objectifs' },
   { path: '/prospection/presentation', right: 'suppliers.read', under: '/prospection', title: 'admin3.commercial.title', keys: 'العرض التجاري بريزنتاسيون عرض للشركاء presentation commerciale pitch diapositives' },

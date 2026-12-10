@@ -41,7 +41,7 @@ const AR = {
     worker: 'الخدّامة',
     staff: 'الفريق',
     supplier: 'الشركاء والمزوّدون',
-    prospect: 'من نتّصل بهم',
+    prospect: 'الشركاء المحتملون',
     purchase: 'طلبات الشراء',
     order: 'الطلبيات',
     invoice: 'فواتير الباكات',
