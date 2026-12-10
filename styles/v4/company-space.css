@@ -793,3 +793,62 @@
   margin: 0;
   font-size: 0.86rem;
 }
+
+/* «صفحتي» on one screen again (manager 10/12/2026: the banner on the card made it 110 px too tall at 1366 and 375).
+   The work photos are one row that scrolls sideways (6 in view on a computer, 2 and a half on a phone), the banner is
+   lower, the photos' count sits beside their title, and on a phone the rows below go two by two */
+.es-company #photos > #my-photos.es-grid {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 5 * 12px) / 6);
+  gap: 12px;
+  margin-bottom: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.es-company #photos > #my-photos.es-grid > li {
+  scroll-snap-align: start;
+}
+.es-company #photos-title .es-words {
+  display: inline;
+  margin-inline-start: 6px;
+}
+.es-company #page-card .cs-face-cover .cs-pick-face {
+  height: 112px;
+}
+@media (max-width: 899px) {
+  .es-company #photos > #my-photos.es-grid {
+    grid-auto-columns: calc((100% - 16px) / 2.5);
+    gap: 8px;
+  }
+  .es-company #page-card .cs-face-cover .cs-pick-face {
+    height: 88px;
+  }
+  .es-company #page-more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .es-company #page-more .es-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
+  }
+  .es-company #page-more .es-row-ic {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .es-company #page-more .es-row-ic .es-ai,
+  .es-company #page-more .es-row-ic img {
+    width: 24px;
+    height: 24px;
+  }
+  .es-company #page-more .es-row-txt b {
+    font-size: 0.86rem;
+  }
+  .es-company #page-more .es-row-txt small {
+    font-size: 0.72rem;
+  }
+}
