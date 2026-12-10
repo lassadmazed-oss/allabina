@@ -5,9 +5,11 @@ import AuthRuntime from '@/components/ds/auth/AuthRuntime'
 import AuthShell, { AxAlert, AxFlash, SignupSteps, flashOk } from '@/components/ds/auth/AuthShell'
 import AxSubmit from '@/components/ds/auth/AxSubmit'
 import CodeField from '@/components/ds/auth/CodeField'
+import CodeHelp from '@/components/ds/auth/CodeHelp'
 import { Ic3d, pick } from '@/components/ds/parts'
 import { resendPhoneCodeAction, verifyPhoneCodeAction } from '@/lib/actions/phone-code'
 import { getSession } from '@/lib/auth'
+import { readDoorSignup } from '@/lib/door-signup'
 import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -41,6 +43,9 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   const devCode = await devCodeFor(pending)
   const masked = ltr(maskPhone(pending.phone))
   const door = clientDoor(locale, pending.next ?? '', true)
+  // «ما وصلكش الكود؟» (10/12/2026): the password door, unless a NEW account waits for this code (its password comes after)
+  const signup = await readDoorSignup(pending.id)
+  const password = signup ? null : `/${locale}/connexion${pending.next ? `?next=${encodeURIComponent(pending.next)}` : ''}`
 
   return (
     <AuthShell
@@ -90,15 +95,10 @@ export default async function CodePage({ params, searchParams }: { params: Promi
               <span></span>
             </p>
           </div>
-          <p className="ax-resend">
-            {L('ما وصلكش؟', 'Pas reçu ?')}{' '}
-            {/* «عاود ابعثو»: فورمولار وحدو (تحت)، بنفس الحدود وTurnstile — يستنّى 45 ثانية كي الكود توّا خرج */}
-            <button id="code-resend" className="ax-link" type="submit" form="code-resend-form" data-resend data-wait={expired ? 0 : 45}>
-              {L('عاود ابعثو', 'Renvoyer')}
-            </button>
-          </p>
           <AxSubmit id="code-submit" label={L('تأكيد', 'Confirmer')} kind="code" />
         </form>
+        {/* «ما وصلكش الكود؟»: «عاود ابعثو» بعدّادو (45 ثانية كي الكود توّا خرج)، وبعد 30 ثانية الواتساب وكلمة السرّ */}
+        <CodeHelp locale={locale} wait={expired ? 0 : 45} now={expired} password={password} />
         <form id="code-resend-form" action={resendPhoneCodeAction}>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="code_id" value={pending.id} />

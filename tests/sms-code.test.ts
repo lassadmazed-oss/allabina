@@ -104,11 +104,13 @@ describe('الكود مفتاح حساب', () => {
     expect(SQL).not.toMatch(/\bcode text\b/)
     expect(CODES).toContain('code_hash: hashOf(id, code),')
     expect(CODES).toContain('timingSafeEqual(x, y)')
-    expect(CODES).toContain("sb().rpc('claim_phone_code_attempt', { p_id: id, p_max: CODE_MAX_ATTEMPTS })")
+    // every live code of the same request is claimed, one try each (10/12/2026: a late SMS works, tests/sms-late-code-1012)
+    expect(CODES).toContain("sb().rpc('claim_phone_code_attempt', { p_id: cid, p_max: CODE_MAX_ATTEMPTS })")
     expect(SECU).toContain('where id = p_id and used_at is null and expires_at > now() and attempts < p_max')
-    expect(CODES).toContain(".update({ used_at: new Date().toISOString() }).eq('id', id).is('used_at', null)")
-    // كود جديد يُبطل ما قبله لنفس الرقم
+    expect(CODES).toContain(".update({ used_at: at }).eq('id', hit.id).is('used_at', null)")
+    // كود جديد يُبطل ما قبله لنفس الرقم في القاعدة، وأكواد نفس الطلب ترجع (keepEarlierCodes)
     expect(SECU).toContain('update phone_codes set used_at = now() where phone = p_phone and used_at is null;')
+    expect(CODES).toContain('await keepEarlierCodes(id, input)')
     // الجواب واحد: الشاشة لا تقول هل الكود خاطئ، منتهٍ، أو مستنفَد
     expect(ACTIONS.match(/'sms_code_invalid'/g)).toHaveLength(1)
   })

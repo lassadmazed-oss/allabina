@@ -11,7 +11,8 @@ import { sb } from '@/lib/supabase'
 /**
  * كود SMS — الخادم: الإعدادات، الإرسال عبر WinSMS، الحدود، والتثبّت.
  *
- * الكود نفسه لا يُخزَّن: بصمته فقط. أجله دقائق، يُستعمل مرّة، وخمس محاولات تُبطله. وكلّ رسالة
+ * الكود نفسه لا يُخزَّن: بصمته فقط. أجله دقائق، يُستعمل مرّة، وخمس محاولات تُبطله. «عاود ابعث» ما يقتلش اللي قبلو
+ * (10/12/2026): رسالة تجي متأخّرة تخدم ما دام كودها في وقتو (requestCode → keepEarlierCodes، verifyCode). وكلّ رسالة
  * بالفلوس: قبل ما يخرج كود نحسبو ما تحجز لهذا الرقم، لهذا العنوان، وللموقع الكلّ في النهار.
  * العدّ والكتابة في القاعدة في نفس اللحظة (السيكيوريتي، 24/11/2026): طلبات في نفس الثانية — لكود جديد
  * ولّا لتخمين كود — ما تتعدّاش الحدّ.
@@ -87,6 +88,41 @@ async function sendViaWinSms(to: string, text: string, sender: string): Promise<
 }
 
 export type CodeRequest = { phone: string; fullName: string | null; email: string | null; next: string | null; locale: string }
+
+/**
+ * «نفس الطلب»: نفس الرقم، الاسم، الإيميل والوجهة — «عاود ابعث» ينسخهم كما هوما (lib/actions/phone-code.ts،
+ * citizen-account.ts، send-estimate.ts). أكواد الطلب الواحد تخدم الكلّ ما دامت في وقتها.
+ */
+type SameRequest = { phone: string; full_name: string | null; email: string | null; next: string | null }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- PostgREST builder without generated types
+type Query = any
+const sameRequest = (q: Query, r: SameRequest): Query => {
+  let out: Query = q.eq('phone', r.phone)
+  for (const k of ['full_name', 'email', 'next'] as const) {
+    const v = r[k]
+    out = v === null ? out.is(k, null) : out.eq(k, v)
+  }
+  return out
+}
+
+/** أكواد الطلب الواحد اللي ما زالت حيّة معاً: per_phone_hour يحدّهم، وهذا سقف ثاني */
+const LIVE_MAX = 10
+
+/**
+ * رسالة متأخّرة تخدم (صاحب المشروع، 10/12/2026: «ما وصلت الكود» — WinSMS بطيء، وكلّ «عاود ابعث» كان يقتل الكود
+ * اللي في الطريق). reserve_phone_code يحطّ used_at = now() على أكواد الرقم اللي ما استُعملتش، في نفس اللحظة
+ * اللي يكتب فيها الجديد (created_at = now()، نفس المعاملة): هاذوما بالضبط — من نفس الطلب، وفي وقتهم — يرجعو
+ * حيّين. كود استُعمل، فات وقتو، ولّا تقتل بعد دخول ناجح، عندو وقت آخر: ما يرجعش.
+ */
+async function keepEarlierCodes(id: string, input: CodeRequest): Promise<void> {
+  const { data } = await sb().from('phone_codes').select('created_at').eq('id', id).maybeSingle()
+  const at = (data?.created_at as string | undefined) ?? null
+  if (!at) return
+  await sameRequest(sb().from('phone_codes').update({ used_at: null }), { phone: input.phone, full_name: input.fullName, email: input.email, next: input.next })
+    .eq('used_at', at)
+    .neq('id', id)
+    .gt('expires_at', new Date().toISOString())
+}
 export type CodeError = 'code_wait' | 'code_too_many' | 'code_cap' | 'code_unavailable' | 'code_send_failed'
 
 /** يطلب كوداً لرقم: يفحص الحدود، يكتب بصمته، ويبعثه. يرجع معرّف الطلب — الرقم لا يمشي في العنوان */
@@ -98,8 +134,8 @@ export async function requestCode(input: CodeRequest): Promise<{ ok: true; id: s
   const id = randomUUID()
   const code = String(randomInt(0, 10 ** CODE_DIGITS)).padStart(CODE_DIGITS, '0')
 
-  // الحدود تُعدّ والكود يُكتب في نفس اللحظة، طلب بعد طلب (القاعدة: reserve_phone_code). والكود الجديد
-  // يُبطل ما قبله لنفس الرقم. يرجع رمز الرفض، أو لا شيء إن تحجز
+  // الحدود تُعدّ والكود يُكتب في نفس اللحظة، طلب بعد طلب (القاعدة: reserve_phone_code). يرجع رمز الرفض، أو لا
+  // شيء إن تحجز. القاعدة تُبطل أكواد الرقم اللي قبلو، وأكواد نفس الطلب ترجع (keepEarlierCodes)
   const { data: refusal, error } = await sb().rpc('reserve_phone_code', {
     p_id: id,
     p_phone: input.phone,
@@ -118,6 +154,7 @@ export async function requestCode(input: CodeRequest): Promise<{ ok: true; id: s
   })
   if (error) return { ok: false, error: 'code_send_failed' }
   if (refusal !== null) return { ok: false, error: isCodeRefusal(refusal) ? refusal : 'code_send_failed' }
+  await keepEarlierCodes(id, input)
 
   // نفس عنوان الموقع الذي تكتبه الإيميلات (lib/emails.ts → siteUrl)، بلا بروتوكول
   const host = siteUrl().replace(/^https?:\/\//, '')
@@ -160,13 +197,31 @@ export async function devCodeFor(pending: PendingCode): Promise<string | null> {
  * يتثبّت من كود ويستهلكه. نفس الجواب («غير صالح») لطلب غير معروف، لكود خاطئ، لكود منتهٍ، ولكود
  * استُنفدت محاولاته: الشاشة لا تقول أيّها.
  *
- * المحاولة تُحسب في القاعدة **قبل** المقارنة (claim_phone_code_attempt): ألف تخمين في نفس الثانية تاكل
- * خمس محاولات، موش وحدة.
+ * الكود المكتوب يتقارن بكلّ كود حيّ من نفس الطلب (اللي على الشاشة واللي تبعثو قبلو وما زالو في وقتهم، 10/12/2026):
+ * رسالة وصلت متأخّرة تخدم. والمحاولة تُحسب في القاعدة **قبل** المقارنة، على كلّ كود منهم (claim_phone_code_attempt):
+ * كلّ كود يتجرّب خمس مرّات على الأكثر، كيف قبل — خمس غلطات تسكّرهم الكلّ، وألف تخمين في نفس الثانية تاكل خمسة.
+ * كي يصحّ، الكود يُستهلك والباقين يموتو معاه: رسالة توصل من بعد ما تحلّ شيء.
  */
 export async function verifyCode(id: string, code: string): Promise<PendingCode | null> {
-  const { data: hash } = await sb().rpc('claim_phone_code_attempt', { p_id: id, p_max: CODE_MAX_ATTEMPTS })
-  if (typeof hash !== 'string' || !/^\d+$/.test(code) || !sameHash(hash, hashOf(id, code))) return null
+  const asked = await getPendingCode(id)
+  if (!asked || asked.used_at) return null
+  const { data: rows } = await sameRequest(sb().from('phone_codes').select('id'), asked)
+    .is('used_at', null)
+    .gt('expires_at', new Date().toISOString())
+    .lt('attempts', CODE_MAX_ATTEMPTS)
+    .order('created_at', { ascending: false })
+    .limit(LIVE_MAX)
+  const live = ((rows ?? []) as { id: string }[]).map((r) => r.id)
+  const claimed = await Promise.all(live.map(async (cid) => ({ id: cid, hash: (await sb().rpc('claim_phone_code_attempt', { p_id: cid, p_max: CODE_MAX_ATTEMPTS })).data as unknown })))
+  if (!/^\d+$/.test(code)) return null
+  const hit = claimed.find((c) => typeof c.hash === 'string' && sameHash(c.hash, hashOf(c.id, code)))
+  if (!hit) return null
   // مرّة واحدة: طلبان في نفس اللحظة، واحد وحده يستهلكه
-  const { data: used } = await sb().from('phone_codes').update({ used_at: new Date().toISOString() }).eq('id', id).is('used_at', null).select(PENDING).maybeSingle()
-  return (used as PendingCode | null) ?? null
+  const at = new Date().toISOString()
+  const { data: used } = await sb().from('phone_codes').update({ used_at: at }).eq('id', hit.id).is('used_at', null).select('id').maybeSingle()
+  if (!used) return null
+  // الباقين من نفس الطلب يموتو معاه (اللي على الشاشة زادة)
+  const others = [...new Set([...live, id])].filter((x) => x !== hit.id)
+  if (others.length > 0) await sb().from('phone_codes').update({ used_at: at }).in('id', others).is('used_at', null)
+  return { ...asked, used_at: at }
 }
