@@ -33,9 +33,18 @@ class Q {
     this.filters.push((r) => r[col] === v)
     return this
   }
+  /** كيما PostgREST: «*» و«%» = أيّ حروف، «_» = حرف واحد، «\» قبلهم = الحرف نفسو */
   ilike(col: string, pattern: string) {
-    const plain = pattern.replace(/\\(.)/g, '$1').toLowerCase()
-    this.filters.push((r) => String(r[col] ?? '').toLowerCase() === plain)
+    let re = ''
+    for (let i = 0; i < pattern.length; i++) {
+      const ch = pattern[i]
+      if (ch === '\\' && i + 1 < pattern.length) re += pattern[++i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      else if (ch === '*' || ch === '%') re += '.*'
+      else if (ch === '_') re += '.'
+      else re += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    }
+    const rx = new RegExp(`^${re}$`, 'i')
+    this.filters.push((r) => rx.test(String(r[col] ?? '')))
     return this
   }
   not(col: string, _op: string, _v: null) {
@@ -139,8 +148,18 @@ describe('ادخل بالجيميل — الحساب اللي تعمل بالر�
     expect(await login('nobody@gmail.com', 'secret123')).toBe('state:wrong')
   })
 
-  it('«_» في الإيميل يتقرا حرفياً: ما يلقاش حساب آخر', async () => {
+  it('«_» و«*» في الإيميل يتقراو حرفياً: ما يلقاش حساب آخر', async () => {
     expect(await login('atelierxnour@gmail.com', 'company99')).toBe('state:wrong')
+    expect(await login('atelier*@gmail.com', 'company99')).toBe('state:wrong')
+    expect(await login('*@gmail.com', 'secret123')).toBe('state:wrong')
+  })
+
+  it('كلمة سرّ غالطة: 3 محاولات عند خادم التوثيق على الأكثر', async () => {
+    db.auth.push({ id: 'u-2', email: phoneAlias('55666777'), password: 'x2pass000' }, { id: 'u-3', email: phoneAlias('55666778'), password: 'x3pass000' })
+    db.citizens.push({ id: 'c2', user_id: 'u-2', email: 'safwen.test@gmail.com' }, { id: 'c3', user_id: 'u-3', email: 'safwen.test@gmail.com' })
+    db.users['u-2'] = db.users['u-3'] = { kind: 'citizen', status: 'active' }
+    expect(await login('safwen.test@gmail.com', 'nope00000')).toBe('state:wrong')
+    expect(tries.length).toBeLessThanOrEqual(3)
   })
 
   it('الفريق (إيميل دخول حقيقي) والدخول بالرقم ما تبدّلوش', async () => {

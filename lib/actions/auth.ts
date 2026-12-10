@@ -34,8 +34,11 @@ import { markSignedIn } from '@/lib/signed-in-hint'
 
 export type LoginState = { error?: 'wrong' | 'suspended' | 'too_many' | 'unconfirmed'; email?: string }
 
-/** حسابات بنفس الإيميل على الملفّ: نفس الحساب على أكثر من فضاء ممكن، وحتّى حسابين (الشخص الواحد = إيميل واحد) */
-const PROFILE_LOGIN_MAX = 4
+/**
+ * حسابات بنفس الإيميل على الملفّ: نفس الحساب على أكثر من فضاء ممكن، وحتّى حسابين (الشخص الواحد = إيميل واحد). سقف
+ * صغير: كلّ حساب = دخول زايد عند خادم التوثيق (وحدّو للعنوان)، فكلمة سرّ غالطة ما تكلّفش أكثر من 3 محاولات
+ */
+const PROFILE_LOGIN_MAX = 2
 
 /**
  * إيميلات الدخول (عند خادم التوثيق) للحسابات اللي ملفّها — حريف ولّا شركة/مهندس — فيه هذا الإيميل. الحساب اللي تعمل
@@ -43,13 +46,15 @@ const PROFILE_LOGIN_MAX = 4
  */
 async function loginEmailsByProfile(email: string): Promise<string[]> {
   if (!isEmailAddress(email)) return []
-  // ilike بلا حروف البحث: «_» و«%» في الإيميل يتقراو حرفياً
+  // ilike بلا حروف البحث: «_» و«%» في الإيميل يتقراو حرفياً؛ و«*» (PostgREST يقراها «أيّ حرف») — المقارنة الصحيحة
+  // في الآخر هنا، بالحرف، كي ما يتلقاش إلّا الإيميل بالضبط
   const pattern = email.replace(/[\\%_]/g, (m) => `\\${m}`)
+  const exact = (r: { email?: unknown }) => String(r.email ?? '').trim().toLowerCase() === email
   const [{ data: clients }, { data: companies }] = await Promise.all([
-    sb().from('citizens').select('user_id').ilike('email', pattern).not('user_id', 'is', null).limit(PROFILE_LOGIN_MAX),
-    sb().from('suppliers').select('user_id').ilike('email', pattern).not('user_id', 'is', null).limit(PROFILE_LOGIN_MAX),
+    sb().from('citizens').select('user_id, email').ilike('email', pattern).not('user_id', 'is', null).limit(6),
+    sb().from('suppliers').select('user_id, email').ilike('email', pattern).not('user_id', 'is', null).limit(6),
   ])
-  const ids = [...new Set([...(clients ?? []), ...(companies ?? [])].map((r) => r.user_id as string))].slice(0, PROFILE_LOGIN_MAX)
+  const ids = [...new Set([...(clients ?? []), ...(companies ?? [])].filter(exact).map((r) => r.user_id as string))].slice(0, PROFILE_LOGIN_MAX)
   const logins = await Promise.all(ids.map(async (id) => (await sb().auth.admin.getUserById(id)).data.user?.email?.toLowerCase() ?? null))
   return [...new Set(logins.filter((x): x is string => !!x && x !== email))]
 }
