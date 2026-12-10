@@ -25,7 +25,7 @@ export default function PageTabs({ locale, t, kind, on, counts }: { locale: Loca
             : []),
         { href: `${base}/vitrine`, label: g.page, count: counts?.page, on: on === 'page' },
         ...(work ? [{ href: work, label: g.work, count: counts?.work, on: on === 'work' }] : []),
-        { href: `${base}/entreprise`, label: g.company, on: on === 'company' },
+        { href: `${base}/entreprise`, label: kind === 'architect' ? g.office : g.company, on: on === 'company' },
       ]}
     />
   )

@@ -43,7 +43,7 @@ describe('Company file', () => {
 
   it('«My page» is the tab above and the head line, never a row again', () => {
     expect(PAGE).not.toContain('/vitrine`}')
-    expect(PAGE).toContain('<DoorHead title={w.title} lead={w.lead}>')
+    expect(PAGE).toContain("<DoorHead title={state.kind === 'architect' ? w.titleOffice : w.title} lead={w.lead}>")
     expect(PAGE).toContain('<PageTabs locale={locale} t={t} kind={state.kind} on="company" />')
   })
 

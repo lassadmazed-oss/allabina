@@ -232,6 +232,8 @@ const ar = {
     perMonth: '/ الشهر',
     onRequest: 'السوم على الطلب',
     until: 'مفعّل إلى {date}',
+    /** the running subscription's length, a year one not read as a month (10/12/2026) */
+    term: 'اشتراك {months}',
     next: '{pack} ابتداءً من {date}',
     usedItems: 'مستعمل {x} من {y} قطعة',
     usedItemsFree: '{x} قطعة',
@@ -500,6 +502,7 @@ const fr: EspPartenaire = {
     perMonth: '/ mois',
     onRequest: 'Prix sur demande',
     until: 'Actif jusqu’au {date}',
+    term: 'Abonnement de {months}',
     next: '{pack} à partir du {date}',
     usedItems: '{x} articles utilisés sur {y}',
     usedItemsFree: '{x} articles',

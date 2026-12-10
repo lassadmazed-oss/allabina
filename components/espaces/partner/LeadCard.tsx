@@ -3,7 +3,7 @@ import { Money, Pill } from '@/components/espaces/kit'
 import { closeLeadAction, replyLeadAction } from '@/app/[locale]/fournisseur/_lib/actions'
 import type { PartnerLead } from '@/components/espaces/server/leads'
 import { fileImage } from '@/lib/file-image'
-import { formatDate, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatQuantity, ltr, yearsWord } from '@/lib/format'
 import { ep } from '@/lib/i18n/esp-partenaire'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { phoneLabel } from '@/lib/partners'
@@ -110,7 +110,7 @@ export default function LeadCard({ lead: l, locale, t, back, compact = false }: 
               <div>
                 <dt>{t.bank.duration}</dt>
                 <dd>
-                  <span className="num">{ltr(String(l.duration_years))}</span> {t.bank.years}
+                  <span className="num">{ltr(String(l.duration_years))}</span> {yearsWord(locale, l.duration_years)}
                 </dd>
               </div>
             )}

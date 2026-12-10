@@ -67,6 +67,8 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
   const today = todayIso()
   const next = subscriptions.filter((x) => x.status === 'active' && x.starts_on > today).sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0] ?? null
   const runningRow = st.packRow
+  // the subscription running today: a year one says «اشتراك 12 شهر» next to the monthly price (10/12/2026)
+  const current = running ? (subscriptions.find((x) => x.status === 'active' && x.pack_code === running.pack_code && x.starts_on <= today && x.ends_on >= today) ?? null) : null
   const paid = !!running && !running.is_free
   // «ترقية للباك المميّز» برك كي يكون فما باك أغلى يناسب مهنتو؛ اللي عندو الأعلى يقرا «بدّل الباك»
   // a dearer pack already paid for and waiting (09/12/2026) counts: on the top pack, «change» instead of «upgrade»
@@ -170,6 +172,12 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
                   <>
                     {fill(e.until, { date: formatDate(running.ends_on) })}
                     {' · '}
+                    {current && current.months > 1 && (
+                      <>
+                        <span id="pack-term">{fill(e.term, { months: monthsText(t.lbina, current.months) })}</span>
+                        {' · '}
+                      </>
+                    )}
                   </>
                 )}
                 {used && (

@@ -244,7 +244,7 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
         <div className="es-sec-h">
           {/* the photos' x/y is said here, on their own page (the door carries no number) */}
           <h2 id="photos-title">
-            {w.photos} <span className="es-words num">{quota}</span>
+            {space === 'bank' ? w.photosBank : w.photos} <span className="es-words num">{quota}</span>
           </h2>
           {!atPhotoLimit ? (
             <SheetOpen target={PHOTOS} className="es-btn es-btn-yellow es-btn-sm">
@@ -381,7 +381,7 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
           {hidden}
           <div className="es-form-row">
             <label className="es-field">
-              <span>{k.who.name}</span>
+              <span>{space === 'architect' ? v.form.nameOffice : space === 'bank' ? v.form.nameBank : k.who.name}</span>
               <input id="v-name" name="company_name" required minLength={2} maxLength={120} defaultValue={company} className="es-input" />
             </label>
             <label className="es-field">

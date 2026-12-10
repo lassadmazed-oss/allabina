@@ -74,6 +74,9 @@ export const v4espacesAr = {
   },
   form: {
     name: 'اسم الشركة',
+    /** the name an architect and a bank are asked for (10/12/2026) */
+    nameOffice: 'اسم المكتب',
+    nameBank: 'اسم البنك',
     phone: 'التليفون',
     whatsapp: 'واتساب',
     whatsappHint: 'كان فارغ، الحرفاء يكلّموك على التليفون.',
@@ -181,7 +184,8 @@ export const v4espacesAr = {
   },
   /** Partner space: the five doors, labels per kind (supplier · architect · bank) */
   page: {
-    tabs: { page: 'صفحتي', work: 'أعمالي', company: 'ملفّ الشركة' },
+    // an architect: his office's file, not a company's (Saif 10/12/2026: «مكتبك»)
+    tabs: { page: 'صفحتي', work: 'أعمالي', company: 'ملفّ الشركة', office: 'ملفّ المكتب' },
     title: 'صفحتي',
     leadLive: 'هكّا يشوفوك الحرفاء.',
     leadDraft: 'حضّر صفحتك، ومن بعد انشرها.',
@@ -199,6 +203,8 @@ export const v4espacesAr = {
     card: 'بطاقتي',
     noTagline: 'زيد سطر يقول شنوّة تقدّم للحريف.',
     photos: 'تصاور خدمتي',
+    /** a bank shows its place, not «its work» (10/12/2026) */
+    photosBank: 'تصاور مؤسّستي',
     addPhotos: 'زيد تصاور',
     atOnce: 'تنجم تختار حتى {n} تصاور في مرّة.',
     captionAll: 'وصف (يتحطّ للتصاور الكلّ)',
@@ -212,6 +218,7 @@ export const v4espacesAr = {
   },
   company: {
     title: 'ملفّ الشركة',
+    titleOffice: 'ملفّ المكتب',
     lead: 'الاسم والتليفون والعنوان يتبدّلو من «صفحتي».',
     contact: 'الاتّصال والأوراق',
     whatsapp: 'واتساب (ثمانية أرقام)',
@@ -652,6 +659,8 @@ export const v4espacesFr: typeof v4espacesAr = {
   },
   form: {
     name: 'Nom de la société',
+    nameOffice: 'Nom du cabinet',
+    nameBank: 'Nom de la banque',
     phone: 'Téléphone',
     whatsapp: 'WhatsApp',
     whatsappHint: 'Vide : les clients vous appellent au téléphone.',
@@ -753,7 +762,7 @@ export const v4espacesFr: typeof v4espacesAr = {
     saveNote: 'Toute modification repasse en vérification avant d’être visible.',
   },
   page: {
-    tabs: { page: 'Ma page', work: 'Mes réalisations', company: 'Fiche société' },
+    tabs: { page: 'Ma page', work: 'Mes réalisations', company: 'Fiche société', office: 'Fiche cabinet' },
     title: 'Ma page',
     leadLive: 'Vue des clients.',
     leadDraft: 'Préparez votre page, puis publiez-la.',
@@ -771,6 +780,7 @@ export const v4espacesFr: typeof v4espacesAr = {
     card: 'Ma carte',
     noTagline: 'Ajoutez une phrase qui dit ce que vous proposez.',
     photos: 'Photos de mes travaux',
+    photosBank: 'Photos de mon établissement',
     addPhotos: 'Ajouter des photos',
     atOnce: "Jusqu'à {n} photos à la fois.",
     captionAll: 'Légende (pour toutes les photos)',
@@ -784,6 +794,7 @@ export const v4espacesFr: typeof v4espacesAr = {
   },
   company: {
     title: 'Fiche société',
+    titleOffice: 'Fiche cabinet',
     lead: 'Nom, téléphone, adresse : dans « Ma page ».',
     contact: 'Coordonnées et documents',
     whatsapp: 'WhatsApp (8 chiffres)',

@@ -67,7 +67,7 @@ export const v4adminAreasAr = {
     sheetTitle: 'طلب خدمة',
     cv: 'السيرة الذاتية',
     about: 'على روحو',
-    years: '{n} سنين خبرة',
+    years: '{n} {unit} خبرة',
     empty: 'ما ثمّة حتّى طلب.',
   },
   /** screen 2: the partner file (/admin/fournisseurs/[id] = /admin/prospection/[ref]) */
@@ -212,7 +212,7 @@ export const v4adminAreasFr: typeof v4adminAreasAr = {
     sheetTitle: 'Candidature',
     cv: 'CV',
     about: 'Présentation',
-    years: '{n} ans d’expérience',
+    years: '{n} {unit} d’expérience',
     empty: 'Aucune candidature.',
   },
   file: {

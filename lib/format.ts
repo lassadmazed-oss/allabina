@@ -132,3 +132,10 @@ export const isolateNumbers = (text: string): string =>
     const run = match.replace(/[.,\u202F]+$/, '')
     return ltr(run) + match.slice(run.length)
   })
+
+/** The word after a number of years: «5 سنوات», «15 سنة» (3 to 10 take the plural), «1 an» / «5 ans» (10/12/2026:
+ *  the loan length read «5 سنة»). */
+export function yearsWord(locale: Locale, n: number): string {
+  if (locale === 'fr') return n > 1 ? 'ans' : 'an'
+  return n >= 3 && n <= 10 ? 'سنوات' : 'سنة'
+}

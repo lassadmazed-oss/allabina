@@ -9,7 +9,7 @@ import { declineLeadAction, replyLeadAction, stayEspaceAction } from '@/lib/acti
 import { requireSupplier } from '@/lib/auth'
 import { LEAD_TONE, isLeadState, replyTotal, whatsappTo } from '@/lib/esp-partenaire'
 import { getMyLead, getPartnerState } from '@/lib/esp-partenaire-queries'
-import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
+import { formatDate, formatMoney, formatNumber, formatQuantity, ltr, yearsWord } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
@@ -136,7 +136,7 @@ export default async function ReplyLeadPage({ params, searchParams }: { params: 
                   <AmountWords amount={lead.amount} locale={locale} />
                   {lead.duration_years !== null && (
                     <span className="mt-0.5 block text-sm text-ink-soft">
-                      {t.bank.duration}: <span className="num font-bold">{ltr(String(lead.duration_years))}</span> {t.bank.years}
+                      {t.bank.duration}: <span className="num font-bold">{ltr(String(lead.duration_years))}</span> {yearsWord(locale, lead.duration_years)}
                     </span>
                   )}
                 </dd>

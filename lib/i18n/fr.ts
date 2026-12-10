@@ -7845,7 +7845,7 @@ export const fr: Dict = {
         bank: 'Exemple : crédits construction et acquisition de logement pour les particuliers.',
       },
       tags: 'Mots qui vous décrivent',
-      tagsHint: 'Cliquez sur un mot pour l’ajouter, ou écrivez le vôtre. Ils apparaissent sur la page de votre entreprise.',
+      tagsHint: 'Cliquez sur un mot pour l’ajouter, ou écrivez le vôtre. Ils apparaissent sur votre page.',
       tagAdd: 'Ajouter',
       tagInput: 'Un autre mot…',
       tagRemove: 'Retirer',

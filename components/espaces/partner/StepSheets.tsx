@@ -49,7 +49,7 @@ export default function StepSheets({
           <form action={saveDetailsAction} className="es-form">
             <Hidden locale={locale} back={back} />
             <label className="es-field">
-              <span>{f.name}</span>
+              <span>{state.kind === 'architect' ? f.nameOffice : state.kind === 'bank' ? f.nameBank : f.name}</span>
               <input className="es-input" name="company_name" defaultValue={state.name} required minLength={2} maxLength={120} autoComplete="organization" />
             </label>
             <div className="es-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>

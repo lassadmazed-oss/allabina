@@ -14,7 +14,11 @@ import { saveBusinessAction } from '../../_lib/actions'
 import { getPartnerState } from '../../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).v4espaces.company.title }
+  const locale = toLocale((await params).locale)
+  const c = getDict(locale).v4espaces.company
+  // an architect reads his office's file (10/12/2026)
+  const session = await requireSupplier(locale)
+  return { title: (await getPartnerState(session.supplierId, session.supplierStatus)).kind === 'architect' ? c.titleOffice : c.title }
 }
 
 const SCOPE = 'scope-sheet'
@@ -52,7 +56,7 @@ export default async function CompanyFilePage({ params, searchParams }: { params
 
   return (
     <>
-      <DoorHead title={w.title} lead={w.lead}>
+      <DoorHead title={state.kind === 'architect' ? w.titleOffice : w.title} lead={w.lead}>
         <span id="company-state">
           <Pill tone={verified ? 'ok' : undefined}>{verified ? s.verified : s.notVerified}</Pill>
         </span>
@@ -86,10 +90,16 @@ export default async function CompanyFilePage({ params, searchParams }: { params
               <span>{s.taxId}</span>
               <input id="c-tax" name="tax_id" dir="ltr" maxLength={40} defaultValue={(supplier?.tax_id as string | null) ?? ''} className="es-input" />
             </label>
-            <label className="es-field">
-              <span>{s.paymentTerms}</span>
-              <input id="c-terms" name="payment_terms" maxLength={300} defaultValue={(supplier?.payment_terms as string | null) ?? ''} className="es-input" />
-            </label>
+            {/* a bank sells nothing to be paid for («30 يوماً من تاريخ الفاتورة» made no sense, 10/12/2026): the field
+                is not asked, and what was written stays as it is */}
+            {state.kind === 'bank' ? (
+              <input type="hidden" name="payment_terms" value={(supplier?.payment_terms as string | null) ?? ''} />
+            ) : (
+              <label className="es-field">
+                <span>{s.paymentTerms}</span>
+                <input id="c-terms" name="payment_terms" maxLength={300} defaultValue={(supplier?.payment_terms as string | null) ?? ''} className="es-input" />
+              </label>
+            )}
             <p className="es-words">{w.recheck}</p>
             <button type="submit" className="es-btn es-btn-yellow es-btn-block">
               {t.common.save}

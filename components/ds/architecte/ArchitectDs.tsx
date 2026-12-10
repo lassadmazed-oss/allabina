@@ -15,7 +15,7 @@ import { pickMethod } from '@/lib/construction'
 import { architectWorks } from '@/lib/ds/portfolio'
 import { sizedFile, type ImageWidth } from '@/lib/file-image'
 import { flashTexts } from '@/lib/form'
-import { currencyLabel, formatNumber } from '@/lib/format'
+import { currencyLabel, formatNumber, yearsWord as yearsUnit } from '@/lib/format'
 import { hasArabic, partnerIn, tagsIn } from '@/lib/french-text'
 import { regionSpread } from '@/lib/hasiba'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
@@ -237,8 +237,9 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
   const TYPES: Record<string, string> = { villa: L('فيلا', 'Villa'), maison: L('دار', 'Maison'), duplex: L('دوبلكس', 'Duplex'), appartement: L('شقّة', 'Appartement'), autre: L('نوع آخر', 'Autre') }
   const rooms = (n: number) => (fr ? `${n} chambre${n > 1 ? 's' : ''}` : `${n} ${n === 1 ? 'غرفة' : 'غرف'}`)
   const levels = (n: number) => (fr ? (n === 1 ? 'Un niveau' : `${n} niveaux`) : n === 1 ? 'طابق واحد' : `${n} طوابق`)
-  const designsWord = (n: number) => (fr ? (n === 1 ? 'conception' : 'conceptions') : n === 1 ? 'تصميم' : 'تصاميم')
-  const yearsWord = L('سنين خبرة', 'ans d’expérience')
+  // Arabic counts: 3 to 10 take the plural, 11 and more the singular («12 تصميم», «12 سنة خبرة»; 10/12/2026: «12 سنين خبرة»)
+  const designsWord = (n: number) => (fr ? (n === 1 ? 'conception' : 'conceptions') : n === 1 || n >= 11 ? 'تصميم' : 'تصاميم')
+  const yearsWord = `${yearsUnit(locale, years ?? 5)} ${L('خبرة', 'd’expérience')}`
   const cur = currencyLabel(locale)
 
   const dzCard = (d: Dz, i: number) => {

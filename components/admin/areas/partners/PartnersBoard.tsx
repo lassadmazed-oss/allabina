@@ -7,7 +7,7 @@ import { setProApplicationStatusAction } from '@/lib/actions/pros'
 import type { Session } from '@/lib/auth'
 import { countArticlesToDecide } from '@/lib/choice-queries'
 import { fileImage } from '@/lib/file-image'
-import { formatDate, ltr } from '@/lib/format'
+import { formatDate, ltr, yearsWord } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { getPacks } from '@/lib/partner-queries'
 import { TRADES, isTrade, phoneLabel } from '@/lib/partners'
@@ -497,7 +497,7 @@ async function Applications({ locale, t, canManage, path, sp }: { locale: Locale
         <Sheet id="application" title={open.full_name} kicker={a.sheetTitle} closeLabel={v.close} defaultOpen closeHref={withParam(path, params, 'open', null)}>
           <p className="ak-sub">
             {craftOf(open)}
-            {open.experience_years !== null ? ` · ${a.years.replace('{n}', String(open.experience_years))}` : ''}
+            {open.experience_years !== null ? ` · ${a.years.replace('{n}', String(open.experience_years)).replace('{unit}', yearsWord(locale, open.experience_years))}` : ''}
           </p>
           <p>
             <a href={`tel:${open.phone}`} className="num">

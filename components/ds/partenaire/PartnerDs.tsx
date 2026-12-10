@@ -362,7 +362,10 @@ export default async function PartnerDs({ locale, slug }: { locale: Locale; slug
               {example && (
                 <p className="pv-sample">
                   <b>{L('مثال', 'Exemple')}</b>
-                  {L('شركة تجريبية حضّرتها اللّبنة، باش تشوف كيفاش تبان صفحة الشريك.', 'Une entreprise d’exemple préparée par Al Labina, pour voir à quoi ressemble la page d’un partenaire.')}
+                  {/* an architect's example is an office, not a company (10/12/2026) */}
+                  {arch
+                    ? L('مكتب تجريبي حضّرتو اللّبنة، باش تشوف كيفاش تبان صفحة المعماري.', 'Un cabinet d’exemple préparé par Al Labina, pour voir à quoi ressemble la page d’un architecte.')
+                    : L('شركة تجريبية حضّرتها اللّبنة، باش تشوف كيفاش تبان صفحة الشريك.', 'Une entreprise d’exemple préparée par Al Labina, pour voir à quoi ressemble la page d’un partenaire.')}
                 </p>
               )}
             </div>
@@ -572,7 +575,12 @@ export default async function PartnerDs({ locale, slug }: { locale: Locale; slug
                     </dt>
                     <dd>
                       <b className="pv-wait">{L('مازال', 'Pas encore')}</b>
-                      <small>{L('الآراء تجي كي يكمّل الحريف مشروعه معاهم.', 'Les avis arrivent quand un client termine son projet avec eux.')}</small>
+                      {/* a bank does not «finish a project» with the client: it finances it (10/12/2026) */}
+                      <small>
+                        {kind === 'financing'
+                          ? L('الآراء تجي كي يتعامل الحريف معاهم في تمويل مشروعه.', 'Les avis arrivent quand un client a financé son projet avec eux.')
+                          : L('الآراء تجي كي يكمّل الحريف مشروعه معاهم.', 'Les avis arrivent quand un client termine son projet avec eux.')}
+                      </small>
                     </dd>
                   </div>
                   {stageIds.length > 0 && (

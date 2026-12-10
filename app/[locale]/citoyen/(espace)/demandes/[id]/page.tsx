@@ -187,18 +187,21 @@ export default async function MyRequestPage({
         <dt>{t.requests.governorate}</dt>
         <dd>{place}</dd>
       </div>
-      <div>
-        <dt>{t.requests.area}</dt>
-        <dd>
-          {request.desired_area_m2 ? (
-            <>
-              <span className="num">{formatQuantity(Number(request.desired_area_m2))}</span> {t.projects.squareMeters}
-            </>
-          ) : (
-            '—'
-          )}
-        </dd>
-      </div>
+      {/* a fence is measured in metres, already said in its type line: no empty «المساحة المطلوبة —» (10/12/2026) */}
+      {(request.work_kind !== 'cloture' || !!request.desired_area_m2) && (
+        <div>
+          <dt>{t.requests.area}</dt>
+          <dd>
+            {request.desired_area_m2 ? (
+              <>
+                <span className="num">{formatQuantity(Number(request.desired_area_m2))}</span> {t.projects.squareMeters}
+              </>
+            ) : (
+              '—'
+            )}
+          </dd>
+        </div>
+      )}
       {/* مسار الحريف (20/11/2026): ما قاله في «ابدأ مشروعك» */}
       {request.city && (
         <div>

@@ -8,6 +8,7 @@ import { Ico } from '@/components/ds/packs/bits'
 import Turnstile from '@/components/Turnstile'
 import { sendPartnerLeadAction } from '@/lib/actions/partners'
 import type { Locale } from '@/lib/i18n'
+import { yearsWord } from '@/lib/format'
 import { telDigits } from '@/lib/typing'
 import type { LeadKind } from '@/lib/partners'
 
@@ -233,7 +234,7 @@ function AskForm({ p, params }: { p: PartnerAskProps; params: URLSearchParams | 
               <select className="pv-inp" id="pv-f-years" name="duration_years" defaultValue="15">
                 {p.years.map((y) => (
                   <option key={y} value={y}>
-                    {fr ? `${y} ans` : `${y} سنة`}
+                    {`${y} ${yearsWord(fr ? 'fr' : 'ar', y)}`}
                   </option>
                 ))}
               </select>
