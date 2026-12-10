@@ -17,6 +17,10 @@ import { workLabel } from '@/lib/work-kinds'
  */
 export default function LeadCard({ lead: l, locale, t, back, compact = false }: { lead: PartnerLead; locale: Locale; t: Dict; back: string; /** in its sheet: the sheet's title already names the client */ compact?: boolean }) {
   const r = t.v4espaces.requests
+  // a bank answers a financing request: the monthly payment and when its final answer comes (Saif 10/12/2026)
+  const fin = l.kind === 'financing'
+  const priceLabel = fin ? r.priceFinancing : r.price
+  const delayLabel = fin ? r.delayFinancing : r.delay
   const p = t.partners
   const about = l.article ? (locale === 'fr' ? (l.article.name_fr ?? l.article.name) : l.article.name) : l.model ? (locale === 'fr' ? l.model.title_fr : l.model.title_ar) : null
   const open = l.status === 'new' || l.status === 'seen'
@@ -34,16 +38,16 @@ export default function LeadCard({ lead: l, locale, t, back, compact = false }: 
       {hidden}
       <div className="es-form-row">
         <label className="es-field">
-          <span>{r.price}</span>
+          <span>{priceLabel}</span>
           <input className="es-input" name="price" inputMode="decimal" dir="ltr" required />
         </label>
         <label className="es-field">
-          <span>{r.delay}</span>
+          <span>{delayLabel}</span>
           <input className="es-input" name="delay" type="number" min={0} max={365} inputMode="numeric" dir="ltr" />
         </label>
       </div>
       <label className="es-field">
-        <span>{r.note}</span>
+        <span>{fin ? r.noteFinancing : r.note}</span>
         <textarea className="es-input" name="note" maxLength={600} rows={2} />
       </label>
       <button type="submit" className="es-btn es-btn-ink">
@@ -145,7 +149,7 @@ export default function LeadCard({ lead: l, locale, t, back, compact = false }: 
           <dl>
             {l.reply_price !== null && (
               <div>
-                <dt>{r.price}</dt>
+                <dt>{priceLabel}</dt>
                 <dd>
                   <Money amount={l.reply_price} locale={locale} />
                 </dd>
@@ -153,7 +157,7 @@ export default function LeadCard({ lead: l, locale, t, back, compact = false }: 
             )}
             {l.reply_days !== null && (
               <div>
-                <dt>{r.delay}</dt>
+                <dt>{delayLabel}</dt>
                 <dd>
                   <span className="num">{ltr(String(l.reply_days))}</span> {r.days}
                 </dd>

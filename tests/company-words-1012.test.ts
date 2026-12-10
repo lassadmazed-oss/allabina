@@ -18,13 +18,14 @@ describe('«أنشئ حسابك» on the road of «سجّل شركتك»', () =>
     expect(forCompany('', 'ar')).toBe(false)
   })
 
-  it('asks where the company is, not where he builds', () => {
+  it('asks where the company is, not where he builds — and only once (Saif 10/12/2026: not in the account step)', () => {
+    // the password road (no SMS) still asks it, in the company's words
     expect(companyDoorText('ar').govTitle).toBe('وين موجودة الشركة؟')
     expect(companyDoorText('fr').govTitle).toBe('Où se trouve votre société ?')
     const form = read('components/ds/auth/SignupFormDs.tsx')
-    expect(form).toContain('const govTitle = company ? companyDoorText(locale).govTitle :')
+    expect(form).toMatch(/\{!company && \(\s*<div className="ax-f" data-picker>/)
     expect(form).toContain('data-pk-title={govTitle}')
-    expect(form).toContain('<option value="">{govTitle}</option>')
+    expect(form).not.toContain('companyDoorText')
   })
 
   it('every step of the road speaks of the company, and hides «عندك شركة؟» for one who is signing his up', () => {
@@ -125,5 +126,32 @@ describe('the pack and the period chosen on /packs go to the sign-up (Saif 10/12
     const wizard = read('components/CompanyWizard.tsx')
     expect(wizard).toContain('fitting.find((p) => p.code === defaultPack) ?? fitting.find((p) => p.featured) ?? fitting[0]')
     expect(wizard).toContain("useState<'month' | 'year'>(defaultPeriod)")
+  })
+})
+
+describe('his word of 10/12/2026: the bank answers in its words, the architect opens his office', () => {
+  it('a financing request: the monthly payment and the final answer, never «للوحدة»', async () => {
+    const { v4espacesAr, v4espacesFr } = await import('@/lib/i18n/v4/espaces')
+    expect(v4espacesAr.requests.priceFinancing).toBe('القسط الشهري التقريبي (د.ت)')
+    expect(v4espacesAr.requests.delayFinancing).toBe('أجل الردّ النهائي (بالأيّام)')
+    expect(v4espacesFr.requests.priceFinancing).toBe('Mensualité estimée (DT)')
+    const card = read('components/espaces/partner/LeadCard.tsx')
+    expect(card).toContain("const fin = l.kind === 'financing'")
+    expect(card).toContain('<span>{priceLabel}</span>')
+    expect(card).toContain('<span>{delayLabel}</span>')
+    const { ep } = await import('@/lib/i18n/esp-partenaire')
+    for (const k of ['sentFinancing', 'sentFinancingNoDays', 'waTextFinancing', 'sentPlain', 'sentPlainNoDays', 'waTextPlain'] as const) expect(ep('ar').req[k], k).not.toContain('للوحدة')
+    for (const k of ['sentFinancing', 'waTextFinancing', 'sentPlain', 'waTextPlain'] as const) expect(ep('fr').req[k], k).not.toContain('l’unité')
+    const page = read('app/[locale]/fournisseur/(portal)/contacts/[id]/page.tsx')
+    expect(page).toContain("lead.kind === 'financing'")
+    expect(page).toContain('fill(words.wa, {')
+    expect(page).toContain('fill(words.subject, { item, company: st.company })')
+  })
+  it('an architect: «مكتبك» in the steps, the name, the button and the title', () => {
+    const w = read('components/CompanyWizard.tsx')
+    expect(w).toContain("const office = kind === 'architecte' || kind === 'architecteinterieur'")
+    for (const k of ["L('مكتبك', 'Cabinet')", "L('عرّفنا بمكتبك', 'Votre cabinet')", "L('اسم المكتب', 'Nom du cabinet')", "L('افتح مكتبك', 'Ouvrir mon cabinet')", '{office && titleOffice ? titleOffice : title}']) expect(w).toContain(k)
+    expect(getDict('ar').proSpace.wizardTitleOffice).toBe('افتح مكتبك')
+    expect(read('app/[locale]/fournisseur/inscription/page.tsx')).toContain('titleOffice={s.wizardTitleOffice}')
   })
 })

@@ -78,6 +78,9 @@ export default function CompanyWizard({
   launch,
   coverAllowed = true,
   branchWords,
+  title,
+  titleOffice,
+  invitedFor,
 }: {
   locale: string
   labels: {
@@ -118,6 +121,10 @@ export default function CompanyWizard({
   coverAllowed?: boolean
   /** «عندك شي مقرّ آخر؟» (04/12/2026) */
   branchWords: BranchWords
+  /** the page title, here so it follows the activity: an architect opens his office (Saif 10/12/2026: «مكتبك») */
+  title?: string
+  titleOffice?: string
+  invitedFor?: ReactNode
 }) {
   const fr = locale === 'fr'
   const L = pick(fr ? 'fr' : 'ar')
@@ -191,7 +198,7 @@ export default function CompanyWizard({
     for (const f of fields) {
       const value = f.value.trim()
       let msg = ''
-      if (f.name === 'company' && value.length < 2) msg = L('اكتب اسم الشركة.', 'Écrivez le nom de l’entreprise.')
+      if (f.name === 'company' && value.length < 2) msg = office ? L('اكتب اسم المكتب.', 'Écrivez le nom du cabinet.') : L('اكتب اسم الشركة.', 'Écrivez le nom de l’entreprise.')
       else if (f.name === 'category' && !value) msg = L('اختار الصنف متاعك.', 'Choisissez votre catégorie.')
       else if (f.name === 'contact' && value.length < 2) msg = L('اكتب اسم المسؤول.', 'Écrivez le nom du responsable.')
       // required (owner 10/12/2026); «ali@gmial.com» → «ali@gmail.com ?»
@@ -273,12 +280,24 @@ export default function CompanyWizard({
   const kindName = kinds.find((k) => k.code === kind)?.name ?? ''
   const categoryName = categories.find((c) => c.code === category)?.name
   const govName = governorates.find((g) => g.code === gov)?.name
-  const names = [L('نشاطك', 'Activité'), L('شركتك', 'Entreprise'), L('صفحتك', 'Votre page')]
+  // an architect (or interior architect) often works alone: his «مكتب», not a «شركة» (Saif 10/12/2026)
+  const office = kind === 'architecte' || kind === 'architecteinterieur'
+  const names = [L('نشاطك', 'Activité'), office ? L('مكتبك', 'Cabinet') : L('شركتك', 'Entreprise'), L('صفحتك', 'Votre page')]
   const optional = <small className="ax-opt">({labels.optional})</small>
 
   return (
     <div ref={box} className="cw" data-step={step}>
-      <ol className="ax-steps cw-steps" aria-label={L('مراحل فتح الشركة', 'Étapes de l’ouverture')}>
+      {title && (
+        <h1 className="ax-h" id="cw-title" tabIndex={-1}>
+          {office && titleOffice ? titleOffice : title}
+        </h1>
+      )}
+      {invitedFor && (
+        <p id="su-invited" className="ax-alert ax-alert--ok">
+          {invitedFor}
+        </p>
+      )}
+      <ol className="ax-steps cw-steps" aria-label={office ? L('مراحل فتح المكتب', 'Étapes de l’ouverture') : L('مراحل فتح الشركة', 'Étapes de l’ouverture')}>
         {names.map((name, i) => {
           const n = (i + 1) as Step
           const cls = n < step ? 'is-done' : n === step ? 'is-on' : undefined
@@ -390,11 +409,11 @@ export default function CompanyWizard({
         {/* ── 2. عرّفنا بشركتك ── */}
         <fieldset ref={(el) => void (steps.current[1] = el)} className="cw-step" hidden={step !== 2} aria-labelledby="cw-q2">
           <h2 className="cw-q" id="cw-q2" tabIndex={-1}>
-            {L('عرّفنا بشركتك', 'Votre entreprise')}
+            {office ? L('عرّفنا بمكتبك', 'Votre cabinet') : L('عرّفنا بشركتك', 'Votre entreprise')}
           </h2>
           <div className="ax-f">
             <label className="ax-l" htmlFor="cw-company">
-              {labels.company}
+              {office ? L('اسم المكتب', 'Nom du cabinet') : labels.company}
             </label>
             <div className="ax-box">
               <span className="ax-ic">
@@ -413,7 +432,7 @@ export default function CompanyWizard({
           <div className="ax-two">
             <div className="ax-f">
               <label className="ax-l" htmlFor="cw-phone">
-                <span>{labels.phone}</span> {optional}
+                <span>{office ? L('تليفون المكتب', 'Téléphone du cabinet') : labels.phone}</span> {optional}
               </label>
               <div className="ax-box" dir="ltr">
                 <span className="ax-ic">
@@ -459,7 +478,7 @@ export default function CompanyWizard({
           </div>
           <div className="ax-f">
             <label className="ax-l" htmlFor="cw-email">
-              <span>{labels.email}</span>
+              <span>{office ? L('إيميل المكتب', 'E-mail du cabinet') : labels.email}</span>
             </label>
             <div className="ax-box" dir="ltr">
               <span className="ax-ic">
@@ -546,7 +565,7 @@ export default function CompanyWizard({
               </span>
               <span className="cw-id-t">
                 <b>
-                  <bdi>{company.trim() || L('اسم شركتك', 'Votre entreprise')}</bdi>
+                  <bdi>{company.trim() || (office ? L('اسم مكتبك', 'Votre cabinet') : L('اسم شركتك', 'Votre entreprise'))}</bdi>
                 </b>
                 <small>{[kind === 'fournisseur' ? categoryName || kindName : kindName, govName].filter(Boolean).join(' · ')}</small>
               </span>
@@ -623,7 +642,7 @@ export default function CompanyWizard({
             <button type="button" id="cw-back-3" className="ax-ghost" onClick={() => move(2)}>
               {labels.back}
             </button>
-            <AxSubmit id="cw-send" label={L('افتح شركتك', 'Ouvrir mon entreprise')} kind="signup" />
+            <AxSubmit id="cw-send" label={office ? L('افتح مكتبك', 'Ouvrir mon cabinet') : L('افتح شركتك', 'Ouvrir mon entreprise')} kind="signup" />
           </div>
         </fieldset>
       </form>

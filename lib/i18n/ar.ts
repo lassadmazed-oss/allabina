@@ -3197,6 +3197,8 @@ export const ar = {
     how3: 'فريق اللَّبنة يثبّت شركتك، يحلّ صفحتك، ويتّصل بيك.',
     packsLink: 'شوف الباكات بالتفصيل',
     wizardTitle: 'افتح شركتك',
+    /** an architect opens his office (10/12/2026) */
+    wizardTitleOffice: 'افتح مكتبك',
     wizardLede: 'عرّف بشركتك واختار الباك متاعك، وابعث: فريق اللَّبنة يثبّتها ويحلّها.',
     stepCompany: 'الشركة',
     stepPack: 'الباك',

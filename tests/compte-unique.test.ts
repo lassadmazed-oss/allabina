@@ -109,7 +109,7 @@ describe('«سجّل شركتك» وهو داخل', () => {
     expect(page).toContain('if (session) {')
     // «افتح شركتك» في إطار الدخول (07/12/2026): الصفحة تحضّر، والعرض يحطّ الويزارد
     expect(page).toContain('<CompanySignupView')
-    expect(read('components/ds/auth/CompanySignupView.tsx')).toContain('<CompanyWizard {...wizard} />')
+    expect(read('components/ds/auth/CompanySignupView.tsx')).toContain('<CompanyWizard {...wizard} title={title} titleOffice={titleOffice} invitedFor={invitedFor} />')
     expect(page).toContain("contact: invited?.contact_name ?? session.fullName,")
     // بلا كلمة سرّ ولا إيميل دخول
     const form = read('components/CompanyWizard.tsx')

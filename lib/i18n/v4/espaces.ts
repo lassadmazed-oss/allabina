@@ -99,7 +99,7 @@ export const v4espacesAr = {
   requests: {
     title: 'الطلبات',
     lead: 'جاوب بسوم ومدّة، يوصل للحريف في فضاءو.',
-    leadBank: 'جاوب بالمبلغ والمدّة، ولّا كلّم الحريف.',
+    leadBank: 'جاوب بالقسط الشهري، ولّا كلّم الحريف.',
     tabsLabel: 'أنواع الطلبات',
     clients: 'الحرفاء',
     rfq: 'طلبات أسعار الفريق',
@@ -117,6 +117,10 @@ export const v4espacesAr = {
     price: 'السوم (د.ت)',
     delay: 'المدّة (بالأيام)',
     note: 'كلمة للحريف',
+    // a financing request (bank, 10/12/2026): no «price» and no «days» — the monthly payment and when the final answer comes
+    priceFinancing: 'القسط الشهري التقريبي (د.ت)',
+    delayFinancing: 'أجل الردّ النهائي (بالأيّام)',
+    noteFinancing: 'كلمة للحريف (النسبة، الشروط…)',
     send: 'ابعث الجواب',
     yourReply: 'جوابك',
     days: 'يوم',
@@ -672,7 +676,7 @@ export const v4espacesFr: typeof v4espacesAr = {
   requests: {
     title: 'Demandes',
     lead: 'Prix et délai : le client le reçoit ici.',
-    leadBank: 'Montant et durée, ou appelez le client.',
+    leadBank: 'Répondez par la mensualité, ou appelez le client.',
     tabsLabel: 'Types de demandes',
     clients: 'Clients',
     rfq: "Demandes de prix de l'équipe",
@@ -690,6 +694,9 @@ export const v4espacesFr: typeof v4espacesAr = {
     price: 'Prix (DT)',
     delay: 'Délai (jours)',
     note: 'Un mot pour le client',
+    priceFinancing: 'Mensualité estimée (DT)',
+    delayFinancing: 'Délai de réponse définitive (jours)',
+    noteFinancing: 'Un mot pour le client (taux, conditions…)',
     send: 'Envoyer la réponse',
     yourReply: 'Votre réponse',
     days: 'jours',

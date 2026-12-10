@@ -65,7 +65,7 @@ describe('«افتح شركتك» في ثلاث خطوات', () => {
   it('الخطوة الأخيرة: عرض الانطلاق، الباكات اللي تصلح للنشاط، «من بعد»، و«افتح شركتك»', () => {
     expect(WIZARD).toContain('const fitting = packs.filter((p) => p.perks[kind] !== undefined)')
     expect(WIZARD).toContain('<input type="radio" name="pack_code" value="" checked={pack === \'\'}')
-    expect(WIZARD).toContain(`<AxSubmit id="cw-send" label={L('افتح شركتك', 'Ouvrir mon entreprise')} kind="signup" />`)
+    expect(WIZARD).toContain(`<AxSubmit id="cw-send" label={office ? L('افتح مكتبك', 'Ouvrir mon cabinet') : L('افتح شركتك', 'Ouvrir mon entreprise')} kind="signup" />`)
     expect(PAGE).toContain('SIGNUP_KINDS.filter((k) => packFitsAudience(pack, packAudience(k)))')
     expect(PAGE).toContain('.filter((pack) => !pack.is_free && packPeriods(pack).length > 0)')
     expect(PAGE).toContain('launch: <LaunchOfferCard offer={offer} t={t} id="wiz-launch" />,')

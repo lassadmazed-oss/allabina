@@ -4,7 +4,6 @@ import AxSubmit from '@/components/ds/auth/AxSubmit'
 import { Ic3d, pick } from '@/components/ds/parts'
 import { requestPhoneCodeAction } from '@/lib/actions/phone-code'
 import type { Locale } from '@/lib/i18n'
-import { companyDoorText } from '@/lib/i18n/v4/company-door'
 import { iconHref } from '@/components/ds/sprite-url'
 
 /**
@@ -15,8 +14,8 @@ import { iconHref } from '@/components/ds/sprite-url'
  */
 export default function SignupFormDs({ locale, next, governorates, company = false }: { locale: Locale; next: string; governorates: { code: string; name: string }[]; company?: boolean }) {
   const L = pick(locale)
-  // طريق «سجّل شركتك» (10/12/2026): الولاية هي وين موجودة الشركة، موش وين باش يبني
-  const govTitle = company ? companyDoorText(locale).govTitle : L('وين باش تبني؟', 'Où allez-vous construire ?')
+  // the client's question; the company's road does not ask it (the company form does, once)
+  const govTitle = L('وين باش تبني؟', 'Où allez-vous construire ?')
   const ok = (
     <span className="ax-ok" aria-hidden="true">
       <svg className="i" aria-hidden="true">
@@ -84,6 +83,8 @@ export default function SignupFormDs({ locale, next, governorates, company = fal
         </div>
         {err('door-phone-err')}
       </div>
+      {/* the company's road (Saif 10/12/2026): its governorate is asked once, in the company form — not here too */}
+      {!company && (
       <div className="ax-f" data-picker>
         <label className="ax-l" htmlFor="door-gov">
           {L('الولاية', 'Gouvernorat')}
@@ -103,6 +104,7 @@ export default function SignupFormDs({ locale, next, governorates, company = fal
         </div>
         {err('door-gov-err')}
       </div>
+      )}
       <div className="ax-f">
         <label className="ax-l" htmlFor="door-password">
           {L('كلمة السرّ', 'Mot de passe')}

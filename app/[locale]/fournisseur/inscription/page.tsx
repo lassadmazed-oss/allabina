@@ -121,6 +121,7 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
       <CompanySignupView
         locale={locale}
         title={s.wizardTitle}
+        titleOffice={s.wizardTitleOffice}
         invitedFor={
           invited ? (
             <>

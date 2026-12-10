@@ -12,22 +12,15 @@ type WizardProps = Parameters<typeof CompanyWizard>[0]
  * كيما التسجيل متاع الزائر في نفس الصفحة. قبل (حتّى 07/12/2026) كانت صفحة بيضاء بالـTailwind موش متاع التصميم.
  * الصفحة (fournisseur/inscription) تحضّر المعطيات وتعطيهم هنا؛ نفس العرض يخدم في المعاينة بلا قاعدة.
  */
-export default function CompanySignupView({ locale, title, invitedFor, wizard }: { locale: Locale; title: string; invitedFor?: React.ReactNode; wizard: WizardProps }) {
+export default function CompanySignupView({ locale, title, titleOffice, invitedFor, wizard }: { locale: Locale; title: string; titleOffice?: string; invitedFor?: React.ReactNode; wizard: WizardProps }) {
   return (
     <AuthShell locale={locale} flow="signup">
       <section className="ax-view cw-view" data-view="company" data-root aria-labelledby="cw-title">
         <span className="ax-badge-ic" aria-hidden="true">
           <Ic3d name="shop" size={64} eager />
         </span>
-        <h1 className="ax-h" id="cw-title" tabIndex={-1}>
-          {title}
-        </h1>
-        {invitedFor && (
-          <p id="su-invited" className="ax-alert ax-alert--ok">
-            {invitedFor}
-          </p>
-        )}
-        <CompanyWizard {...wizard} />
+        {/* the title and the invitation inside the wizard: the title follows the activity chosen (an architect: «افتح مكتبك», 10/12/2026) */}
+        <CompanyWizard {...wizard} title={title} titleOffice={titleOffice} invitedFor={invitedFor} />
       </section>
       <AuthRuntime fr={locale === 'fr'} />
     </AuthShell>

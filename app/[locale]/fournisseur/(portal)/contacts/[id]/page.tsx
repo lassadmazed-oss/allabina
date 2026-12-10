@@ -47,19 +47,24 @@ export default async function ReplyLeadPage({ params, searchParams }: { params: 
   const item = lead.article?.name ?? lead.message ?? ''
   const where = lead.project ? [lead.project.city, nameOf(locale, lead.project.governorates)].filter(Boolean).join('، ') : ''
 
-  // نفس الكلام على واتساب وفي الإيميل
+  // نفس الكلام على واتساب وفي الإيميل — بكلام الطلب (10/12/2026): قطعة «للوحدة»، تمويل «القسط الشهري»، والباقي بلا «للوحدة»
+  const words = lead.article
+    ? { sent: d.sent, sentNoDays: d.sentNoDays, wa: d.waText, waDays: d.waDays, subject: d.mailSubject }
+    : lead.kind === 'financing'
+      ? { sent: d.sentFinancing, sentNoDays: d.sentFinancingNoDays, wa: d.waTextFinancing, waDays: d.waDaysFinancing, subject: d.mailSubjectFinancing }
+      : { sent: d.sentPlain, sentNoDays: d.sentPlainNoDays, wa: d.waTextPlain, waDays: d.waDaysPlain, subject: d.mailSubjectPlain }
   const text = answered
-    ? fill(d.waText, {
+    ? fill(words.wa, {
         name: lead.full_name,
         company: st.company,
         item,
         qty: qty ? fill(d.waQty, { qty }) : '',
         price: formatNumber(lead.reply_price as number, 3),
-        days: lead.reply_days !== null ? fill(d.waDays, { days: String(lead.reply_days) }) : '',
+        days: lead.reply_days !== null ? fill(words.waDays, { days: String(lead.reply_days) }) : '',
         note: lead.reply_note ? `\n${lead.reply_note}` : '',
       })
     : ''
-  const mail = lead.email && answered ? `mailto:${lead.email}?subject=${encodeURIComponent(fill(d.mailSubject, { item, company: st.company }))}&body=${encodeURIComponent(text)}` : null
+  const mail = lead.email && answered ? `mailto:${lead.email}?subject=${encodeURIComponent(fill(words.subject, { item, company: st.company }))}&body=${encodeURIComponent(text)}` : null
 
   return (
     <>
@@ -71,7 +76,7 @@ export default async function ReplyLeadPage({ params, searchParams }: { params: 
       {answered && (
         <section id="reply" className="mb-5 scroll-mt-28 rounded-[20px] border-[1.5px] border-[#f2d77e] bg-gold-soft p-4 sm:p-5">
           <p className="text-sm font-bold text-ink">
-            {fill(lead.reply_days !== null ? d.sent : d.sentNoDays, { price: formatMoney(lead.reply_price as number, locale), days: lead.reply_days !== null ? formatNumber(lead.reply_days) : '' })}
+            {fill(lead.reply_days !== null ? words.sent : words.sentNoDays, { price: formatMoney(lead.reply_price as number, locale), days: lead.reply_days !== null ? formatNumber(lead.reply_days) : '' })}
           </p>
           <AmountWords amount={lead.reply_price as number} locale={locale} />
           {total !== null && (
@@ -102,7 +107,7 @@ export default async function ReplyLeadPage({ params, searchParams }: { params: 
         <Card title={d.asked}>
           <dl className="grid gap-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <Pill tone={LEAD_TONE[state]}>{d.states[state]}</Pill>
+              <Pill tone={LEAD_TONE[state]}>{state === 'answered' && !lead.article ? d.answeredPlain : d.states[state]}</Pill>
               <span className="text-xs text-muted">{formatDate(lead.created_at)}</span>
             </div>
             {lead.article && (

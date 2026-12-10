@@ -3174,6 +3174,7 @@ export const fr: Dict = {
     how3: 'L’équipe Al Labina vérifie votre entreprise, ouvre votre page et vous appelle.',
     packsLink: 'Voir les packs en détail',
     wizardTitle: 'Ouvrir mon entreprise',
+    wizardTitleOffice: 'Ouvrir mon cabinet',
     wizardLede: 'Présentez votre entreprise, choisissez votre pack et envoyez : l’équipe Al Labina la vérifie et l’ouvre.',
     stepCompany: 'L’entreprise',
     stepPack: 'Le pack',
