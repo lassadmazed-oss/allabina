@@ -34,6 +34,26 @@ import { markSignedIn } from '@/lib/signed-in-hint'
 
 export type LoginState = { error?: 'wrong' | 'suspended' | 'too_many' | 'unconfirmed'; email?: string }
 
+/** حسابات بنفس الإيميل على الملفّ: نفس الحساب على أكثر من فضاء ممكن، وحتّى حسابين (الشخص الواحد = إيميل واحد) */
+const PROFILE_LOGIN_MAX = 4
+
+/**
+ * إيميلات الدخول (عند خادم التوثيق) للحسابات اللي ملفّها — حريف ولّا شركة/مهندس — فيه هذا الإيميل. الحساب اللي تعمل
+ * بالرقم إيميل دخولو اسم مستعار (phoneAlias)؛ هذا يخلّي «ادخل بالجيميل» يخدم ليه. الإيميل نفسو ما يرجعش.
+ */
+async function loginEmailsByProfile(email: string): Promise<string[]> {
+  if (!isEmailAddress(email)) return []
+  // ilike بلا حروف البحث: «_» و«%» في الإيميل يتقراو حرفياً
+  const pattern = email.replace(/[\\%_]/g, (m) => `\\${m}`)
+  const [{ data: clients }, { data: companies }] = await Promise.all([
+    sb().from('citizens').select('user_id').ilike('email', pattern).not('user_id', 'is', null).limit(PROFILE_LOGIN_MAX),
+    sb().from('suppliers').select('user_id').ilike('email', pattern).not('user_id', 'is', null).limit(PROFILE_LOGIN_MAX),
+  ])
+  const ids = [...new Set([...(clients ?? []), ...(companies ?? [])].map((r) => r.user_id as string))].slice(0, PROFILE_LOGIN_MAX)
+  const logins = await Promise.all(ids.map(async (id) => (await sb().auth.admin.getUserById(id)).data.user?.email?.toLowerCase() ?? null))
+  return [...new Set(logins.filter((x): x is string => !!x && x !== email))]
+}
+
 export async function loginAction(_prev: LoginState, form: FormData): Promise<LoginState> {
   const locale = toLocale(form.get('locale'))
   // الموظّف والمزوّد يدخلان ببريدهما؛ المواطن برقم هاتفه (بلا SMS)
@@ -48,7 +68,20 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   if ((await takeFormSlot('login_ip')) !== 'ok' || (await takeFormSlot('login_id', keyHash(`login:${phone ?? email}`))) !== 'ok') return { error: 'too_many', email }
 
   const client = await authClient()
-  const { data, error } = await client.auth.signInWithPassword({ email: phone ? phoneAlias(phone) : email, password })
+  let { data, error } = await client.auth.signInWithPassword({ email: phone ? phoneAlias(phone) : email, password })
+  // الدخول بالجيميل (صاحب المشروع، 10/12/2026: «the gmail doesn't work at all»): أغلب الحسابات تتعمل بالرقم، فإيميل
+  // الدخول متاعها اسم مستعار من الرقم (phoneAlias)، والجيميل الحقيقي مكتوب على الملفّ برك. الإيميل المكتوب ما لقاش
+  // حساب بيه ← نلوّجو على الحسابات اللي ملفّها (حريف، شركة، مهندس) فيه نفس الإيميل، ونجرّبو كلمة السرّ على كلّ واحد.
+  // نفس الجواب «غالط» كان ما صحّش، ونفس عدّ المحاولات (مرّة وحدة للطلب)
+  if (!phone && (error || !data.user) && error?.code !== 'email_not_confirmed') {
+    for (const login of await loginEmailsByProfile(email)) {
+      const retry = await client.auth.signInWithPassword({ email: login, password })
+      if (!retry.error && retry.data.user) {
+        ;({ data, error } = retry)
+        break
+      }
+    }
+  }
   // شريك ما أكّدش إيميلو (24/11/2026): خادم التوثيق يقولها كان كلمة السرّ صحيحة — يتقالو يحلّ الرابط
   if (error?.code === 'email_not_confirmed') return { error: 'unconfirmed', email }
   if (error || !data.user) return { error: 'wrong', email }
