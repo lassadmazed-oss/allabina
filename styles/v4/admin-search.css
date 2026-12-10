@@ -377,3 +377,23 @@
     display: none !important;
   }
 }
+
+/* pages and actions (lib/admin-pages.ts, owner 10/12/2026): the 3D icon of their tile on a soft square, so a page reads
+   apart from an item at a glance; an action that opens a sheet ends with «+» */
+.ak-gs-ic--page {
+  border-radius: 10px;
+  background: var(--ak-paper);
+}
+.ak-gs-ic--page img {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.ak-gs-act {
+  flex: none;
+  color: var(--ak-muted);
+  opacity: 0.7;
+}
+.ak-gs-row[aria-selected='true'] .ak-gs-act {
+  opacity: 1;
+}

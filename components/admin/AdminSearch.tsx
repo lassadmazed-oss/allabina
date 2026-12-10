@@ -2,10 +2,12 @@
 
 import '@/styles/v4/admin-search.css'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import Icon, { type IconName } from '@/components/Icon'
+import { openSheet } from '@/components/admin/kit/Sheet'
 import { adminSearchAction } from '@/lib/actions/admin-search'
+import { foldPages, inAdmin, loadVisits, matchPages, pageOfPath, saveVisit, type SearchPage } from '@/lib/admin-pages'
 import { parseQuery, pushRecent, readRecent, searchable, type RecentItem, type SearchKind } from '@/lib/admin-search'
 import type { SearchGroup, SearchHit, SearchResult } from '@/lib/admin-search-queries'
 import type { AdminSearchText } from '@/lib/i18n/v4/admin-search'
@@ -18,6 +20,9 @@ import type { AdminSearchText } from '@/lib/i18n/v4/admin-search'
  * - Ctrl+K / ⌘K or «/» (outside a field): the field on a desktop, the sheet on a phone.
  * - From 2 letters, 200 ms after the last key: one server call (lib/actions/admin-search.ts), the groups this account
  *   may read, the best first. ↑ ↓ Enter, Esc. The box empty: the last 6 items opened (this browser, this account).
+ * - PAGES (owner 10/12/2026, «search pages, the whole admin»): a «صفحات» group first, matched here at every key with no
+ *   network (lib/admin-pages.ts): the admin pages and their main actions this account may open, handed over by the
+ *   shell. An action opens its page, then its sheet. The box empty: the last 5 pages visited (kept on the device, lib/admin-pages.ts) first.
  */
 
 const KIND_ICON: Record<SearchKind, IconName> = {
@@ -45,9 +50,47 @@ const WAIT_MS = 200
 
 type Props = { variant: 'bar' | 'sheet'; locale: string; w: AdminSearchText; who: string }
 
-export default function AdminSearch({ variant, locale, w, who }: Props) {
+/** an action's sheet: once its page is there and has mounted the sheet (the box lives in the frame, across pages) */
+function openWhenThere(path: string, sheet: string) {
+  const until = Date.now() + 8000
+  const tick = () => {
+    if (window.location.pathname === path && document.getElementById(sheet) instanceof HTMLDialogElement) {
+      window.setTimeout(() => openSheet(sheet), 80)
+      return
+    }
+    if (Date.now() < until) window.setTimeout(tick, 120)
+  }
+  tick()
+}
+
+export default function AdminSearch({ variant, locale, w, who, pages }: Props & { pages?: Promise<SearchPage[]> }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
+  const [list, setList] = useState<SearchPage[]>([])
+  const pathname = usePathname()
+
+  useEffect(() => {
+    // no pages handed (a frame that has none): the box searches items only
+    if (!pages) return
+    let live = true
+    // a promise from the server arrives as React's own thenable (its then() returns nothing): adopt it first
+    Promise.resolve(pages)
+      .then((p) => {
+        if (live && Array.isArray(p)) setList(p)
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [pages])
+
+  // the pages visited, newest first: the bar is in every admin page (hidden on a phone, still there), it keeps the list
+  useEffect(() => {
+    if (variant !== 'bar' || list.length === 0) return
+    const page = pageOfPath(list, pathname)
+    if (!page) return
+    saveVisit(who, page.href)
+  }, [variant, list, pathname, who])
 
   // the shortcut, once (the bar holds it): the field on a desktop, the sheet on a phone
   useEffect(() => {
@@ -79,7 +122,7 @@ export default function AdminSearch({ variant, locale, w, who }: Props) {
     if (!open && d.open) d.close()
   }, [open])
 
-  if (variant === 'bar') return <SearchBox variant="bar" locale={locale} w={w} who={who} />
+  if (variant === 'bar') return <SearchBox variant="bar" locale={locale} w={w} who={who} pages={list} />
 
   return (
     <>
@@ -87,7 +130,7 @@ export default function AdminSearch({ variant, locale, w, who }: Props) {
         <Icon name="search" className="size-[20px]" />
       </button>
       <dialog ref={dialog} className="ak-gs-sheet" aria-label={w.label} onClose={() => setOpen(false)}>
-        {open ? <SearchBox variant="sheet" locale={locale} w={w} who={who} onDone={() => setOpen(false)} /> : null}
+        {open ? <SearchBox variant="sheet" locale={locale} w={w} who={who} pages={list} onDone={() => setOpen(false)} /> : null}
       </dialog>
     </>
   )
@@ -95,7 +138,10 @@ export default function AdminSearch({ variant, locale, w, who }: Props) {
 
 type State = { kind: 'idle' } | { kind: 'short' } | { kind: 'busy'; last: SearchResult | null } | { kind: 'done'; result: SearchResult } | { kind: 'failed' }
 
-function SearchBox({ variant, locale, w, who, onDone }: Props & { onDone?: () => void }) {
+/** one row the arrows walk through: a page (or action) of the admin, or an item */
+type Pick = { page: SearchPage } | { item: SearchHit | RecentItem }
+
+function SearchBox({ variant, locale, w, who, pages, onDone }: Props & { pages: SearchPage[]; onDone?: () => void }) {
   const router = useRouter()
   const uid = useId()
   const box = useRef<HTMLDivElement>(null)
@@ -112,11 +158,31 @@ function SearchBox({ variant, locale, w, who, onDone }: Props & { onDone?: () =>
   const [panel, setPanel] = useState(variant === 'sheet')
   const [mac, setMac] = useState(false)
 
+  const [visited, setVisited] = useState<string[]>([])
+
   useEffect(() => {
     setRecent(readRecent(sessionStorage.getItem(storeKey)))
     setMac(/Mac|iPhone|iPad/.test(navigator.platform))
     if (variant === 'sheet') input.current?.focus()
   }, [storeKey, variant])
+
+  // the pages visited: read again each time the panel opens (the bar keeps the list as pages change)
+  useEffect(() => {
+    if (variant === 'sheet' || panel) setVisited(loadVisits(who))
+  }, [variant, panel, who])
+
+  // pages: here, at every key, no network
+  const folded = useMemo(() => foldPages(pages), [pages])
+  const pageHits = useMemo(() => (q.trim() ? matchPages(folded, q, 5) : []), [folded, q])
+  // a visit in the other language counts too: matched on the path after «/ar/admin», «/fr/admin»
+  const recentPages = useMemo(() => {
+    const out: SearchPage[] = []
+    for (const h of visited) {
+      const p = pages.find((x) => !x.sheet && inAdmin(x.href) === inAdmin(h))
+      if (p && !out.includes(p)) out.push(p)
+    }
+    return out
+  }, [visited, pages])
 
   // a click anywhere else closes the desktop panel
   useEffect(() => {
@@ -154,8 +220,10 @@ function SearchBox({ variant, locale, w, who, onDone }: Props & { onDone?: () =>
   const shown: SearchResult | null = state.kind === 'done' ? state.result : state.kind === 'busy' ? state.last : null
   const groups = useMemo(() => (shown?.groups ?? []).map((g) => expanded[g.kind] ?? g), [shown, expanded])
   const showRecent = !q.trim()
-  // the rows the arrows walk through, in the order they show
-  const rows: (SearchHit | RecentItem)[] = showRecent ? recent : groups.flatMap((g) => g.hits)
+  const pageRows = showRecent ? recentPages : pageHits
+  const itemRows: (SearchHit | RecentItem)[] = showRecent ? recent : groups.flatMap((g) => g.hits)
+  // the rows the arrows walk through, in the order they show: the pages first
+  const rows: Pick[] = [...pageRows.map((page) => ({ page })), ...itemRows.map((item) => ({ item }))]
 
   const optionId = (i: number) => `${uid}-o${i}`
 
@@ -168,8 +236,7 @@ function SearchBox({ variant, locale, w, who, onDone }: Props & { onDone?: () =>
     setPanel(variant === 'sheet')
     onDone?.()
   }
-  const opened = (row: SearchHit | RecentItem) => {
-    remember({ kind: row.kind, href: row.href, title: row.title, code: row.code, sub: row.sub })
+  const reset = () => {
     // the bar stays on every page: empty again, so the next search starts on «recent»
     setQ('')
     run('')
@@ -177,9 +244,23 @@ function SearchBox({ variant, locale, w, who, onDone }: Props & { onDone?: () =>
     input.current?.blur()
     close()
   }
-  const go = (row: SearchHit | RecentItem) => {
-    opened(row)
-    router.push(row.href)
+  const opened = (row: SearchHit | RecentItem) => {
+    remember({ kind: row.kind, href: row.href, title: row.title, code: row.code, sub: row.sub })
+    reset()
+  }
+  /** a page: the link goes there; an action then opens its sheet once the page has it */
+  const openedPage = (page: SearchPage) => {
+    reset()
+    if (page.sheet) openWhenThere(page.href.split(/[?#]/)[0], page.sheet)
+  }
+  const go = (row: Pick) => {
+    if ('page' in row) {
+      openedPage(row.page)
+      router.push(row.page.href)
+    } else {
+      opened(row.item)
+      router.push(row.item.href)
+    }
   }
 
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -283,13 +364,27 @@ function SearchBox({ variant, locale, w, who, onDone }: Props & { onDone?: () =>
       {isOpen ? (
         <div className="ak-gs-panel">
           <p className="sr-only" aria-live="polite">
-            {state.kind === 'busy' ? w.searching : state.kind === 'done' ? w.count.replace('{n}', String(rows.length)) : ''}
+            {state.kind === 'busy' ? w.searching : state.kind === 'done' || pageRows.length > 0 ? w.count.replace('{n}', String(rows.length)) : ''}
           </p>
-          {showRecent ? (
-            recent.length > 0 ? (
-              <section className="ak-gs-group">
+          <div id={listId} role="listbox" aria-label={w.label} className={`ak-gs-groups${state.kind === 'busy' && !showRecent ? ' is-busy' : ''}`}>
+            {pageRows.length > 0 ? (
+              <section role="group" aria-labelledby={`${uid}-pages`} className="ak-gs-group" data-kind="pages">
                 <header className="ak-gs-head">
-                  <span>{w.recent}</span>
+                  <span id={`${uid}-pages`}>{showRecent ? w.recentPages : w.pages}</span>
+                </header>
+                <ul role="none" className="ak-gs-list">
+                  {pageRows.map((p) => {
+                    index += 1
+                    const i = index
+                    return <PageRow key={`${p.href}-${p.sheet ?? ''}`} id={optionId(i)} page={p} active={i === active} onPick={() => openedPage(p)} onHover={() => setActive(i)} />
+                  })}
+                </ul>
+              </section>
+            ) : null}
+            {showRecent && recent.length > 0 ? (
+              <section role="group" aria-labelledby={`${uid}-recent`} className="ak-gs-group">
+                <header className="ak-gs-head">
+                  <span id={`${uid}-recent`}>{w.recent}</span>
                   <button
                     type="button"
                     className="ak-gs-link"
@@ -301,17 +396,46 @@ function SearchBox({ variant, locale, w, who, onDone }: Props & { onDone?: () =>
                     {w.clearRecent}
                   </button>
                 </header>
-                <ul id={listId} role="listbox" aria-label={w.recent} className="ak-gs-list">
-                  {recent.map((r, i) => (
-                    <Row key={r.href} id={optionId(i)} row={r} active={i === active} onPick={() => opened(r)} onHover={() => setActive(i)} pill={null} />
-                  ))}
+                <ul role="none" className="ak-gs-list">
+                  {recent.map((r) => {
+                    index += 1
+                    const i = index
+                    return <Row key={r.href} id={optionId(i)} row={r} active={i === active} onPick={() => opened(r)} onHover={() => setActive(i)} pill={null} />
+                  })}
                 </ul>
               </section>
-            ) : (
-              <p className="ak-gs-note">{w.emptyRecent}</p>
-            )
+            ) : null}
+            {!showRecent
+              ? groups.map((g) => (
+                  <section key={g.kind} role="group" aria-labelledby={`${uid}-${g.kind}`} className="ak-gs-group" data-kind={g.kind}>
+                    <header className="ak-gs-head">
+                      <span id={`${uid}-${g.kind}`}>{g.label}</span>
+                      {g.seeAll ? (
+                        <Link href={g.seeAll} prefetch={false} className="ak-gs-link" onClick={close}>
+                          {w.seeAll}
+                        </Link>
+                      ) : g.more ? (
+                        <button type="button" className="ak-gs-link" onClick={() => void more(g.kind)}>
+                          {w.more}
+                        </button>
+                      ) : null}
+                    </header>
+                    <ul role="none" className="ak-gs-list">
+                      {g.hits.map((h) => {
+                        index += 1
+                        const i = index
+                        return <Row key={`${h.kind}-${h.id}`} id={optionId(i)} row={h} active={i === active} onPick={() => opened(h)} onHover={() => setActive(i)} pill={h.pill} />
+                      })}
+                    </ul>
+                  </section>
+                ))
+              : null}
+          </div>
+          {/* the notes, under what was found (a page found is enough: no «too short» or «nothing» then) */}
+          {showRecent ? (
+            rows.length === 0 ? <p className="ak-gs-note">{w.emptyRecent}</p> : null
           ) : state.kind === 'short' ? (
-            <p className="ak-gs-note">{w.short}</p>
+            pageRows.length === 0 ? <p className="ak-gs-note">{w.short}</p> : null
           ) : state.kind === 'failed' ? (
             <p className="ak-gs-note ak-gs-note--bad">{w.failed}</p>
           ) : state.kind === 'busy' && !shown ? (
@@ -319,42 +443,38 @@ function SearchBox({ variant, locale, w, who, onDone }: Props & { onDone?: () =>
             <p className="ak-gs-note" aria-hidden="true">
               {w.searching}
             </p>
-          ) : shown && groups.length === 0 && state.kind === 'done' ? (
+          ) : shown && groups.length === 0 && state.kind === 'done' && pageRows.length === 0 ? (
             <div className="ak-gs-note">
               <p className="ak-gs-none">{w.none.replace('{q}', q.trim())}</p>
               <p>{w.noneHint}</p>
             </div>
-          ) : (
-            <div id={listId} role="listbox" aria-label={w.label} className={`ak-gs-groups${state.kind === 'busy' ? ' is-busy' : ''}`}>
-              {groups.map((g) => (
-                <section key={g.kind} role="group" aria-labelledby={`${uid}-${g.kind}`} className="ak-gs-group" data-kind={g.kind}>
-                  <header className="ak-gs-head">
-                    <span id={`${uid}-${g.kind}`}>{g.label}</span>
-                    {g.seeAll ? (
-                      <Link href={g.seeAll} prefetch={false} className="ak-gs-link" onClick={close}>
-                        {w.seeAll}
-                      </Link>
-                    ) : g.more ? (
-                      <button type="button" className="ak-gs-link" onClick={() => void more(g.kind)}>
-                        {w.more}
-                      </button>
-                    ) : null}
-                  </header>
-                  <ul role="none" className="ak-gs-list">
-                    {g.hits.map((h) => {
-                      index += 1
-                      const i = index
-                      return <Row key={`${h.kind}-${h.id}`} id={optionId(i)} row={h} active={i === active} onPick={() => opened(h)} onHover={() => setActive(i)} pill={h.pill} />
-                    })}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          )}
+          ) : null}
           {variant === 'bar' ? <p className="ak-gs-keys">{w.keys}</p> : null}
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** a page or an action: the 3D icon of its tile, its name, where it lives */
+function PageRow({ id, page, active, onPick, onHover }: { id: string; page: SearchPage; active: boolean; onPick: () => void; onHover: () => void }) {
+  const art = `/ds/icons/ai/${page.ai}`
+  return (
+    <li id={id} role="option" aria-selected={active} className="ak-gs-row">
+      <Link href={page.href} prefetch={false} tabIndex={-1} className="ak-gs-hit" onClick={onPick} onPointerMove={onHover}>
+        <span className="ak-gs-ic ak-gs-ic--page" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the design's 3D icons, like Ic3d */}
+          <img src={`${art}-64.webp`} srcSet={`${art}-64.webp 1x, ${art}-128.webp 2x`} width={24} height={24} alt="" />
+        </span>
+        <span className="ak-gs-main">
+          <span className="ak-gs-l1">
+            <span className="ak-gs-title">{page.title}</span>
+          </span>
+          {page.sub ? <span className="ak-gs-sub">{page.sub}</span> : null}
+        </span>
+        {page.sheet ? <Icon name="plus" className="ak-gs-act size-[16px]" /> : null}
+      </Link>
+    </li>
   )
 }
 

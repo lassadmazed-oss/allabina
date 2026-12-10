@@ -13,6 +13,7 @@ import { shellVars, type Display } from '@/lib/display'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { BellData } from '@/lib/notification-queries'
 import { adminSearchText } from '@/lib/i18n/v4/admin-search'
+import { searchPagesFor } from '@/lib/admin-pages-server'
 import AdminSearch from './AdminSearch'
 import { BottomDoors, MoreTiles, PathLine, PhonePages, RailDoors, TopTitle } from './AdminNav'
 import { MORE_SHEET, type AdminMenu } from './doors'
@@ -66,6 +67,8 @@ export default function AdminShell({
   const initial = [...(userName.trim() || '·')][0].toLocaleUpperCase(locale)
   // the admin search (10/12/2026): a field in the desktop path row, an icon in the phone top bar
   const sw = adminSearchText(locale)
+  // the search box's pages: from the same menu, for the same account; the box never waits for it (lib/admin-pages.ts)
+  const pages = searchPagesFor(menu, locale)
 
   return (
     <div className="space-shell ak-shell" data-scale={String(display.scale)} style={shellVars(display) as React.CSSProperties}>
@@ -86,7 +89,7 @@ export default function AdminShell({
           <TopTitleSlot menu={menu} fallback={v.space} />
         </Suspense>
         <span className="ak-top-end">
-          <AdminSearch variant="sheet" locale={locale} w={sw} who={userId} />
+          <AdminSearch variant="sheet" locale={locale} w={sw} who={userId} pages={pages} />
           <Suspense fallback={null}>
             <BellSlot bell={bell} label={t.notify.title} />
           </Suspense>
@@ -137,7 +140,7 @@ export default function AdminShell({
             <Suspense fallback={<div className="ak-path" />}>
               <PathSlot menu={menu} back={v.back} label={v.pagesLabel} />
             </Suspense>
-            <AdminSearch variant="bar" locale={locale} w={sw} who={userId} />
+            <AdminSearch variant="bar" locale={locale} w={sw} who={userId} pages={pages} />
           </div>
           <Suspense fallback={null}>
             <PhonePagesSlot menu={menu} label={v.pagesLabel} />

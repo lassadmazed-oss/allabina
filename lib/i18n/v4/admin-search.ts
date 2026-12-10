@@ -8,13 +8,16 @@ import type { Locale } from '@/lib/i18n'
 
 const AR = {
   label: 'البحث في الإدارة',
-  placeholder: 'ابحث: مشروع، حريف، رمز، تليفون…',
+  placeholder: 'ابحث: صفحة، مشروع، حريف، رمز، تليفون…',
   open: 'ابحث',
   close: 'سكّر',
   clear: 'امسح',
   recent: 'فتحتهم مؤخّراً',
+  // the admin pages and their actions (lib/admin-pages.ts): found at every key, first
+  pages: 'صفحات',
+  recentPages: 'صفحات حلّيتها مؤخّراً',
   clearRecent: 'امسح القائمة',
-  emptyRecent: 'اكتب اسم، رمز (PRJ-0001، DEM-13…)، تليفون، ولاية…',
+  emptyRecent: 'اكتب صفحة («فواتير»، «sms»)، اسم، رمز (PRJ-0001، DEM-13…)، تليفون، ولاية…',
   short: 'زيد حرف باش نبداو نلوّجو',
   searching: 'قاعد نلوّج…',
   // «{q}»: what was typed
@@ -58,13 +61,15 @@ type Texts = { [K in keyof typeof AR]: (typeof AR)[K] extends string ? string : 
 
 const FR: Texts = {
   label: 'Recherche dans l’administration',
-  placeholder: 'Chercher : projet, client, code, téléphone…',
+  placeholder: 'Chercher : page, projet, client, code, téléphone…',
   open: 'Chercher',
   close: 'Fermer',
   clear: 'Effacer',
   recent: 'Ouverts récemment',
+  pages: 'Pages',
+  recentPages: 'Pages visitées récemment',
   clearRecent: 'Vider la liste',
-  emptyRecent: 'Un nom, un code (PRJ-0001, DEM-13…), un téléphone, un gouvernorat…',
+  emptyRecent: 'Une page (« factures », « sms »), un nom, un code (PRJ-0001, DEM-13…), un téléphone, un gouvernorat…',
   short: 'Encore une lettre pour lancer la recherche',
   searching: 'Recherche…',
   none: 'Rien trouvé pour « {q} »',
