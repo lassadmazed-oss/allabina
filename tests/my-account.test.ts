@@ -93,3 +93,41 @@ describe('رابط «حسابي» في قائمة الحساب، وبلا loadin
     expect(layout).toContain("from '@/lib/i18n/v4/settings'")
   })
 })
+
+describe('تبديل النمرة: كود SMS، نفس مسار الحريف', () => {
+  it('الطلب: requireSupplier، والكلمة الحالية + Turnstile + نمرة حرّة كلّهم قبل ما الكود يخرج', () => {
+    const body = actions.slice(actions.indexOf('export async function requestMyPhoneChangeAction'))
+    const head = body.slice(0, body.indexOf('export async function resendMyPhoneChangeAction'))
+    expect(head).toContain('await requireSupplier(locale)')
+    const pw = head.indexOf('loginPasswordMatches')
+    const human = head.indexOf('humanCheck(form)')
+    const free = head.indexOf('phoneUsedElsewhere(')
+    const send = head.indexOf('requestCode(')
+    for (const gate of [pw, human, free]) {
+      expect(gate).toBeGreaterThan(-1)
+      expect(gate).toBeLessThan(send) // كلّ الفحوصات قبل ما الكود يخرج (ما نبعثوش SMS بلا فائدة)
+    }
+    expect(head).not.toMatch(/form\.get\(\s*['"](user|userId|id)['"]/)
+  })
+
+  it('التأكيد: verifyCode قبل تبديل مفتاح الدخول، وتراجع للنمرة القديمة إن فشل users، وفرع حساب الإيميل', () => {
+    const body = actions.slice(actions.indexOf('export async function confirmMyPhoneChangeAction'))
+    const verify = body.indexOf('verifyCode(')
+    const alias = body.indexOf('phoneAlias(kept.phone)')
+    expect(verify).toBeGreaterThan(-1)
+    expect(alias).toBeGreaterThan(verify) // الكود يُتثبّت قبل ما يتبدّل أيّ مفتاح دخول
+    expect(body).toContain('if (login.byPhone)') // حساب بالإيميل: users.phone برك، بلا alias
+    expect(body).toContain('phoneAlias(login.phone)') // تراجع: مفتاح الدخول يرجع للقديم إن فشل users
+    expect(body).toContain("audit(session, 'user.phone_change'")
+    expect(body).not.toMatch(/form\.get\(\s*['"](user|userId|id)['"]/)
+  })
+
+  it('الصفحة: فورمولارات النمرة الأربعة + Turnstile + خانتَا النمرة والكود', () => {
+    for (const a of ['requestMyPhoneChangeAction', 'resendMyPhoneChangeAction', 'cancelMyPhoneChangeAction', 'confirmMyPhoneChangeAction']) {
+      expect(page, a).toContain(`action={${a}}`)
+    }
+    expect(page).toContain('<Turnstile />')
+    expect(page).toContain('name="phone"')
+    expect(page).toContain('name="code"')
+  })
+})

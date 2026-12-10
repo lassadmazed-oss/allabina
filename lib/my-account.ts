@@ -37,3 +37,15 @@ export async function accountLogin(userId: string): Promise<AccountLogin> {
   const phone = (u?.phone as string | null | undefined) ?? null
   return { authEmail, byPhone, phone, realEmail: byPhone ? null : authEmail }
 }
+
+/**
+ * نمرة مستعملة في مكان آخر: حساب آخر (users.phone)، ولّا أيّ ملفّ حريف (citizens.phone، مفتاح دخول حريف). موش phoneTaken
+ * متاع الحريف: هذا ما عندوش citizenId، ونجنّبو `.neq('id', …)` بمعرّف ناقص اللي يرجّع null ويبيّن النمرة حرّة بالغلط.
+ */
+export async function phoneUsedElsewhere(phone: string, userId: string): Promise<boolean> {
+  const [{ data: account }, { data: file }] = await Promise.all([
+    sb().from('users').select('id').eq('phone', phone).neq('id', userId).limit(1),
+    sb().from('citizens').select('id').eq('phone', phone).limit(1),
+  ])
+  return (account ?? []).length > 0 || (file ?? []).length > 0
+}

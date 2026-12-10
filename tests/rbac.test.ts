@@ -341,6 +341,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // «حسابي» للشركة/المعماري (10/12/2026): الاسم وكلمة السرّ — حسابو هو برك (requireSupplier)
       saveMyAccountNameAction: 'requireSupplier(locale)',
       setMyAccountPasswordAction: 'requireSupplier(locale)',
+      requestMyPhoneChangeAction: 'requireSupplier(locale)',
+      resendMyPhoneChangeAction: 'requireSupplier(locale)',
+      cancelMyPhoneChangeAction: 'requireSupplier(locale)',
+      confirmMyPhoneChangeAction: 'requireSupplier(locale)',
       // الشركاء والباكات (المرحلة 1 من وجهة 18/11/2026)
       savePackAction: "requireStaff(locale, 'suppliers.packs')",
       savePackSettingsAction: "requireStaff(locale, 'suppliers.packs')",

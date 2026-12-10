@@ -1914,6 +1914,7 @@ export const ar = {
       'user.suspend': 'إيقاف حساب',
       'user.reactivate': 'إعادة تفعيل حساب',
       'user.password_change': 'تبديل كلمة سرّ حساب موظّف',
+      'user.phone_change': 'تبديل نمرة تليفون حساب (شركة ولّا معماري) بكود SMS',
       'user.password_reset': 'استرجاع كلمة سرّ حساب (شريك ولّا فريق) برمز على الإيميل',
       'user.team_add': 'تحلّت الإدارة لحساب عادي (بنومرو تليفونو)',
       'user.team_remove': 'تسكّرت الإدارة: رجع حساب عادي',

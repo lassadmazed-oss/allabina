@@ -1896,6 +1896,7 @@ export const fr: Dict = {
       'user.suspend': 'Suspension d’un compte',
       'user.reactivate': 'Réactivation d’un compte',
       'user.password_change': 'Changement du mot de passe d’un compte du personnel',
+      'user.phone_change': 'Changement de numéro d’un compte (société ou architecte) par code SMS',
       'user.password_reset': 'Mot de passe d’un compte (partenaire ou équipe) récupéré par code e-mail',
       'user.team_add': 'Administration ouverte à un compte normal (par son téléphone)',
       'user.team_remove': 'Administration fermée : redevenu compte normal',

@@ -3,21 +3,24 @@
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireSupplier } from '@/lib/auth'
-import { PASSWORD_LIMITS } from '@/lib/citizen-account'
+import { clearPhoneChange, keepPhoneChange, PASSWORD_LIMITS, readPhoneChange } from '@/lib/citizen-account'
+import { normalizePhone, phoneAlias } from '@/lib/citizens'
 import { str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { accountLogin, loginPasswordMatches } from '@/lib/my-account'
+import { accountLogin, loginPasswordMatches, phoneUsedElsewhere } from '@/lib/my-account'
+import { codeFlow, requestCode, verifyCode } from '@/lib/phone-codes'
 import { revalidatePath } from '@/lib/revalidate'
 import { markSignedIn } from '@/lib/signed-in-hint'
 import { authClient, sb } from '@/lib/supabase'
+import { humanCheck } from '@/lib/turnstile'
 
 /**
- * أفعال «حسابي» لحساب الشركة/المعماري (fournisseur): الاسم وكلمة السرّ. الحساب ديما من الجلسة (requireSupplier)، موش من
- * الفورمولار؛ كلّ فعل يرجع للصفحة بكلمة (#details / #password). تبديل الإيميل والنمرة: شريحة جاية (الإيميل يحتاج purpose
- * جديد في account_codes = ميقراسيون، والنمرة تمسّ مسار تبديل النمرة المشترك).
+ * أفعال «حسابي» لحساب الشركة/المعماري (fournisseur): الاسم، كلمة السرّ، والنمرة (بكود SMS، نفس مسار الحريف). الحساب ديما
+ * من الجلسة (requireSupplier)، موش من الفورمولار؛ كلّ فعل يرجع للصفحة بكلمة (#details / #password / #phone). تبديل الإيميل
+ * (= مفتاح الدخول) شريحة جاية: يحتاج purpose جديد في account_codes (ميقراسيون) + قالب إيميل.
  */
 
-type Part = 'details' | 'password'
+type Part = 'details' | 'password' | 'phone'
 const page = (locale: string): string => `/${locale}/fournisseur/compte`
 /** `in`: السطر اللي تتحلّ وتقول فيه الكلمة (#part ما يوصلش للخادم) */
 const back = (locale: string, part: Part, kind: 'ok' | 'err', code: string): string => withFlash(`${page(locale)}?in=${part}#${part}`, kind, code)
@@ -58,4 +61,103 @@ export async function setMyAccountPasswordAction(form: FormData): Promise<void> 
   if (!signInError) await markSignedIn()
   await audit(session, 'user.password_change', 'user', session.userId, { after: { by: 'settings' } })
   redirect(back(locale, 'password', 'ok', 'password_set'))
+}
+
+/**
+ * «نمرة التليفون» للشركة/المعماري — نفس مسار الحريف بالضبط (كود SMS، Turnstile، كوكي مشفّرة). الخطوة 1: النمرة الجديدة
+ * وكلمة السرّ. النمرة تنفع مفتاح دخول (شركة سجّلت بالتليفون؛ وشركة بالإيميل تنجّم تدخل بنمرة ملفّها)، فلازم تكون موش
+ * مستعملة. معرّف الطلب يُحفظ في خانة citizenId متاع الكوكي = session.userId (يتقارن برك). في جهاز التطوير الكود يبان في الصفحة.
+ */
+export async function requestMyPhoneChangeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const phone = normalizePhone(str(form, 'phone'))
+  if (!phone) redirect(back(locale, 'phone', 'err', 'phone_invalid'))
+  const login = await accountLogin(session.userId)
+  if (phone === login.phone) redirect(back(locale, 'phone', 'err', 'phone_same'))
+  // الكلمة الحالية على مفتاح الدخول الحقيقي (إيميل ولّا alias نمرة): جلسة منسيّة ما تكفيش
+  const pw = login.authEmail ? await loginPasswordMatches(login.authEmail, String(form.get('current') ?? '')) : 'wrong'
+  if (!login.authEmail || pw !== 'ok') redirect(back(locale, 'phone', 'err', pw === 'busy' ? 'password_busy' : 'password_wrong'))
+  if (!(await humanCheck(form))) redirect(back(locale, 'phone', 'err', 'human_check'))
+  if (await phoneUsedElsewhere(phone, session.userId)) redirect(back(locale, 'phone', 'err', 'phone_taken'))
+  // بلا كود (الإدارة سكّرت الرسائل): الرقم ما يتبدّلش وحدو — الصفحة تقول «كلّمنا»
+  if (!(await codeFlow())) redirect(back(locale, 'phone', 'err', 'phone_no_code'))
+
+  const asked = await requestCode({ phone, fullName: null, email: null, next: null, locale })
+  if (!asked.ok) redirect(back(locale, 'phone', 'err', asked.error))
+  await keepPhoneChange({ codeId: asked.id, citizenId: session.userId, phone })
+  redirect(back(locale, 'phone', 'ok', 'code_sent'))
+}
+
+/** «عاود ابعثو»: نفس النمرة، كود جديد، بنفس الحدود */
+export async function resendMyPhoneChangeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const kept = await readPhoneChange(session.userId)
+  if (!kept) redirect(back(locale, 'phone', 'err', 'phone_restart'))
+  if (!(await humanCheck(form))) redirect(back(locale, 'phone', 'err', 'human_check'))
+  const asked = await requestCode({ phone: kept.phone, fullName: null, email: null, next: null, locale })
+  if (!asked.ok) redirect(back(locale, 'phone', 'err', asked.error))
+  await keepPhoneChange({ ...kept, codeId: asked.id })
+  redirect(back(locale, 'phone', 'ok', 'code_resent'))
+}
+
+/** «بطّل»: النمرة القديمة تقعد */
+export async function cancelMyPhoneChangeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  await requireSupplier(locale)
+  await clearPhoneChange()
+  redirect(`${page(locale)}?in=phone#phone`)
+}
+
+/**
+ * الخطوة 2: الكود. صحيح؟ حساب بالتليفون: مفتاح الدخول (alias) يتبدّل أوّلاً، ومعاه users.phone — إن فشل الثاني نتراجعو عن
+ * الأوّل. حساب بالإيميل: users.phone برك (النمرة تنفع دخول عبر الملفّ، موش مفتاح auth). النمرة القديمة ما عادش تدخل.
+ * السجلّ يشهد بلا الأرقام.
+ */
+export async function confirmMyPhoneChangeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const kept = await readPhoneChange(session.userId)
+  if (!kept) redirect(back(locale, 'phone', 'err', 'phone_restart'))
+  // خانة وحدة ولّا ستّة بنفس الاسم: الأرقام تتلمّ
+  const code = form
+    .getAll('code')
+    .map((v) => String(v))
+    .join('')
+    .replace(/\s/g, '')
+    .slice(0, 32)
+  const pending = await verifyCode(kept.codeId, code)
+  if (!pending || pending.phone !== kept.phone) redirect(back(locale, 'phone', 'err', 'sms_code_invalid'))
+  if (await phoneUsedElsewhere(kept.phone, session.userId)) {
+    await clearPhoneChange()
+    redirect(back(locale, 'phone', 'err', 'phone_taken'))
+  }
+
+  const login = await accountLogin(session.userId)
+  if (login.byPhone) {
+    // مفتاح الدخول أوّلاً: إن كان مستعمل، ما يتبدّل حتّى شيء
+    const { error: loginError } = await sb().auth.admin.updateUserById(session.userId, { email: phoneAlias(kept.phone), email_confirm: true })
+    if (loginError) {
+      await clearPhoneChange()
+      redirect(back(locale, 'phone', 'err', /already|exists|registered/i.test(loginError.message) ? 'phone_taken' : 'generic'))
+    }
+    const { error: userError } = await sb().from('users').update({ phone: kept.phone }).eq('id', session.userId)
+    if (userError) {
+      // تراجع: مفتاح الدخول يرجع للقديم
+      if (login.phone) await sb().auth.admin.updateUserById(session.userId, { email: phoneAlias(login.phone), email_confirm: true })
+      await clearPhoneChange()
+      redirect(back(locale, 'phone', 'err', 'generic'))
+    }
+  } else {
+    const { error: userError } = await sb().from('users').update({ phone: kept.phone }).eq('id', session.userId)
+    if (userError) {
+      await clearPhoneChange()
+      redirect(back(locale, 'phone', 'err', 'generic'))
+    }
+  }
+  await clearPhoneChange()
+  await audit(session, 'user.phone_change', 'user', session.userId, { after: { by: 'sms' } })
+  revalidatePath(`/${locale}/fournisseur`, 'layout')
+  redirect(back(locale, 'phone', 'ok', 'phone_changed'))
 }
