@@ -16,8 +16,9 @@
 }
 .pv-btn:hover { background: rgba(255, 255, 255, .24); }
 .pv-btn:focus-visible, .pv-thumb:focus-visible { outline: 3px solid #f6c324; outline-offset: 2px; }
-.pv-stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 4px 68px; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
-.pv-img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 6px; }
+/* one cell with a fixed size, so the photo's max-height: 100% has a height to measure against (else a big photo spills out on a computer) */
+.pv-stage { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; padding: 4px 68px; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+.pv-img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; width: auto; height: auto; object-fit: contain; border-radius: 6px; }
 .pv-side { position: absolute; top: 50%; translate: 0 -50%; width: 48px; height: 48px; }
 .pv-prev { inset-inline-start: 12px; }
 .pv-next { inset-inline-end: 12px; }

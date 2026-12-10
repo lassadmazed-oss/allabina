@@ -36,6 +36,9 @@ describe('the shared photo viewer (owner 10/12/2026: «a clean popup, and I can 
     expect(VIEWER).toContain('preload(photos[(index + 1) % photos.length])')
     expect(VIEWER).toContain('preload(photos[(index - 1 + photos.length) % photos.length])')
     expect(CSS).toContain('.pv-prev { inset-inline-start: 12px; }')
+    // a big photo fits the space on a computer too (10/12: a 1600x900 photo spilled out at 1366)
+    expect(CSS).toContain('grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;')
+    expect(CSS).toContain('.pv-img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0;')
     expect(CSS).toContain('.pv[dir="rtl"] .pv-next .pv-ch { transform: scaleX(-1); }')
   })
 
