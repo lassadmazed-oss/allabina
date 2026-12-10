@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from '@/lib/revalidate'
+import { after } from 'next/server'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
@@ -12,6 +13,7 @@ import { dbFlash } from '@/lib/db-flash'
 import { toLocale } from '@/lib/i18n'
 import { removeStored } from '@/lib/storage'
 import { storeFormFile } from '@/lib/large-files'
+import { notifyPartnerPayment } from '@/lib/payment-notices'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -176,6 +178,9 @@ export async function recordPaymentAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', error.message.includes('exceeds') ? 'payment_exceeds' : dbFlash('expenses', error)))
 
   await audit(actor, 'expense.payment', 'payment', String(data), { after: { invoice_id: invoiceId, amount, method } })
+  // «دفعنالك» to the partner, SMS + e-mail (owner 10/12/2026): once the payment is saved, after the page answers
+  const paymentId = String(data)
+  after(() => notifyPartnerPayment(paymentId, actor.userId))
   revalidatePath(page)
   redirect(withFlash(page, 'ok', 'payment_recorded'))
 }

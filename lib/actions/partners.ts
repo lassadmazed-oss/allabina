@@ -16,6 +16,7 @@ import { takeFormSlot } from '@/lib/form-limits'
 import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getPacks, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
+import { notifyPackPaid } from '@/lib/payment-notices'
 import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
@@ -548,14 +549,18 @@ export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
   // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
   if (ownCompany(actor, invoice.supplier_id as string)) redirect(withFlash(page, 'err', 'own_company'))
 
-  const { error } = await sb()
+  const { data: marked, error } = await sb()
     .from('pack_invoices')
     .update({ status: 'paid', paid_on: paidOn, payment_method: method, payment_note: opt(form, 'payment_note'), paid_by: actor.userId })
     .eq('id', id)
     .eq('status', 'issued')
+    .select('id')
   if (error) redirect(withFlash(page, 'err', dbFlash('packs', error)))
 
   await audit(actor, 'pack.invoice_paid', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref, paid_on: paidOn, method, amount_ttc: Number(invoice.amount_ttc) } })
+  // «وصلنا خلاص فاتورتك» to the company, SMS + e-mail (owner 10/12/2026): only the request that really marked it paid
+  // (a double submit finds it paid already and tells nothing)
+  if ((marked ?? []).length > 0) after(() => notifyPackPaid(id, actor.userId))
   revalidatePublic(page)
   revalidatePublic(`/${locale}/admin/factures`)
   redirect(withFlash(page, 'ok', 'invoice_paid'))
