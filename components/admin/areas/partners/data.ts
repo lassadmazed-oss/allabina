@@ -1,5 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
+import { getTrashedIds } from '@/lib/partner-trash'
 import { newestFirst } from '@/lib/prospects'
 import { sb } from '@/lib/supabase'
 
@@ -17,14 +18,17 @@ const COLUMNS =
 
 /** every company, newest first. One read per request (the board and its counters share it). */
 export const getFlowRows = cache(async (): Promise<FlowRow[]> => {
-  const [{ data }, { data: noMail }] = await Promise.all([
+  const [{ data }, { data: noMail }, trashed] = await Promise.all([
     sb().from('v4_partner_flow').select(COLUMNS).order('created_at', { ascending: false }).limit(5000),
     // the accounts without an e-mail (owner 10/12/2026: «make the email necessary»), for the «Sans e-mail» tile
     sb().from('suppliers').select('id').or('email.is.null,email.eq.').limit(5000),
+    getTrashedIds(),
   ])
   const missing = new Set(((noMail ?? []) as { id: string }[]).map((s) => s.id))
+  // the partners in the bin (09/12/2026, lib/partner-trash.ts) are not on the board: «المحذوفات» lists them
+  const rows = ((data ?? []) as FlowRow[]).filter((r) => !r.supplier_id || !trashed.has(r.supplier_id))
   // the CRM list's order: newest first, and one imported file (same minute) in its own order, by reference
-  return newestFirst(((data ?? []) as FlowRow[]).map((r) => ({ ...r, ref: r.prospect_ref ?? r.supplier_ref ?? '', no_email: !!r.supplier_id && missing.has(r.supplier_id) })))
+  return newestFirst(rows.map((r) => ({ ...r, ref: r.prospect_ref ?? r.supplier_ref ?? '', no_email: !!r.supplier_id && missing.has(r.supplier_id) })))
 })
 
 /** the row of one company, by its account or by its CRM card */

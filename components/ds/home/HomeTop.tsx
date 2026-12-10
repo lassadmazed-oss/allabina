@@ -19,15 +19,15 @@ const ARROW_SWAP = (
 
 /** صور الواجهة (images/build.py في التصميم): data-pos = شنوّة يقعد ظاهر من التصويرة */
 const SLIDES: { name: string; widths: number[]; pos: string; ar: string; fr: string }[] = [
-  { name: 'chantier-hero', widths: [640, 960, 1440, 2000], pos: '50% 40%', ar: 'الورشة', fr: 'Le chantier' },
-  { name: 'apropos', widths: [640, 960, 1300], pos: '55% 40%', ar: 'المخطّط قبل كلّ شي', fr: 'Le plan avant tout' },
-  { name: 'chantier-3', widths: [640, 1000], pos: '50% 50%', ar: 'صبّة السقف', fr: 'Le coulage de la dalle' },
-  { name: 'immeuble', widths: [640, 900], pos: '50% 45%', ar: 'عمارة', fr: 'Un immeuble' },
-  { name: 'maison', widths: [640, 1100, 1800], pos: '50% 55%', ar: 'دار جاهزة', fr: 'Une maison prête' },
+  { name: 'team-1', widths: [640, 960, 1200], pos: '50% 42%', ar: 'فريق اللّبنة في الورشة', fr: 'L’équipe Al Labina sur le chantier' },
+  { name: 'team-7', widths: [640, 960, 1200], pos: '50% 38%', ar: 'فريق كامل يتكفّل بمشروعك', fr: 'Une équipe complète pour votre projet' },
+  { name: 'team-3', widths: [640, 960, 1200], pos: '50% 42%', ar: 'روح فريق واحد', fr: 'Un véritable esprit d’équipe' },
+  { name: 'team-4', widths: [640, 960, 1200], pos: '50% 42%', ar: 'في الحضيرة، جنبك', fr: 'Sur le chantier, à vos côtés' },
+  { name: 'team-2', widths: [640, 960, 1200], pos: '50% 45%', ar: 'نخطّطو قبل ما نبنيو', fr: 'On planifie avant de construire' },
 ]
 const set = (name: string, widths: number[], ext: 'avif' | 'webp') => widths.map((w) => `/ds/images/${name}-${w}.${ext} ${w}w`).join(', ')
 export const HERO_SIZES = '(max-width: 640px) 160vw, 100vw'
-export const HERO_AVIF = set('chantier-hero', [640, 960, 1440, 2000], 'avif')
+export const HERO_AVIF = set('team-1', [640, 960, 1200], 'avif')
 
 /**
  * الزرّ الذهبي «أحسب داري» = المحاكي الكامل (كلّ الأسئلة والتقدير الحيني على الجنب)، موش الحاسبة الصغيرة
@@ -58,7 +58,7 @@ export function HomeHero({ locale }: { locale: Locale }) {
             <picture>
               <source type="image/avif" srcSet={HERO_AVIF} sizes={HERO_SIZES} />
               {/* eslint-disable-next-line @next/next/no-img-element -- صور التصميم بنسخها، كيما هي */}
-              <img className="hero-img" src="/ds/images/chantier-hero-1440.webp" srcSet={set('chantier-hero', [640, 960, 1440, 2000], 'webp')} sizes={HERO_SIZES} width={2000} height={1125} alt="" fetchPriority="high" loading="eager" decoding="async" />
+              <img className="hero-img" src="/ds/images/team-1-1200.webp" srcSet={set('team-1', [640, 960, 1200], 'webp')} sizes={HERO_SIZES} width={2000} height={1125} alt="" fetchPriority="high" loading="eager" decoding="async" />
             </picture>
             <canvas className="hero-bricks" />
           </div>

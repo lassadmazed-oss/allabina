@@ -6,6 +6,7 @@ import type { Dict } from '@/lib/i18n'
 import { DOOR_HOME, DOOR_ICON, DOORS, doorOf, type Door } from '@/lib/admin-doors'
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { expenseAnalytics } from '@/lib/i18n/v4/expense-analytics'
+import { fariqDict } from '@/lib/i18n/fariq'
 import { tunisToday } from '@/lib/sites'
 import { ADMIN_COUNTS, readAdminCounts, type AdminCount } from '@/lib/admin-nav-counts'
 
@@ -118,6 +119,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
     items.push({ href: `${base}/candidatures`, label: t.nav.proApplications, badge: pros || undefined, icon: 'helmet', group: g.partners })
     items.push({ href: `${base}/prospection`, label: t.nav.prospects, badge: prospectsDue || undefined, icon: 'phone', group: g.partners })
   }
+  // سلّة الشركاء (09/12/2026): لمن عندو suppliers.delete، كان «المحذوفات» موش في القائمة من قبل
+  if (has('suppliers.delete') && !items.some((i) => i.href === `${base}/corbeille`)) items.push({ href: `${base}/corbeille`, label: t.nav.trash, icon: 'box', group: g.partners })
 
   // ── الكاتالوج والأسعار ──
   if (has('catalog.read')) {
@@ -132,6 +135,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
   // ── الإعدادات ──
   const settings = fieldOnly || session.mustChangePassword ? undefined : g.settings
   if (has('users.manage')) items.push({ href: `${base}/utilisateurs`, label: t.nav.users, icon: 'users', group: settings })
+  // ملفّات الفريق (10/12/2026، «فريق اللّبنة» المرحلة الأولى): المنصب، المسؤول، تاريخ التعيينات
+  if (has('staff.read')) items.push({ href: `${base}/equipe`, label: fariqDict(locale(base)).nav, icon: 'users', group: settings })
   if (has('users.manage')) items.push({ href: `${base}/emails`, label: t.nav.emails, icon: 'mail', group: settings })
   if (has('users.manage')) items.push({ href: `${base}/sms`, label: t.nav.sms, icon: 'phone', group: settings })
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal, icon: 'file', group: settings })

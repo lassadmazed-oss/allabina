@@ -166,6 +166,11 @@ const PAGES = [
   ['/ar/realisations', { ...ALL_STAFF, ...field('ok'), fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   // «حسابي»: كلّ موظّف، أدوار الميدان معهم — ولا أحد من الفضاءين الآخرين
   ['/ar/admin/compte', { ...ALL_STAFF, ...field('ok'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  // ملفّات الفريق (10/12/2026): staff.read = المدير العامّ والإدارة (ولّا لشخص من صلاحياتو)؛ «ملفّي» لكلّ واحد من الفريق
+  ['/ar/admin/equipe', { ...only('direction', 'admin'), ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/equipe/fonctions', { ...only('direction', 'admin'), ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/equipe/organigramme', { ...only('direction', 'admin'), ...field('forbidden'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/compte/dossier', { ...ALL_STAFF, ...field('ok'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
   // «طريقتان للبناء» عمومية
   ['/ar/methodes', { ...ALL_STAFF, fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   ['/ar/methodes/bloc', { direction: 'ok', fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
