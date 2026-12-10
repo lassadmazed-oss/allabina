@@ -76,3 +76,19 @@ describe('section C, .sim-* and .wiz-*: the old simulator form, out of globals.c
     expect(GLOBALS).toMatch(/^\s*\.sim-range[\s:.,{]/m)
   })
 })
+
+describe('section D, .calc-*: the HomeDesk calculator band, out of globals.css', () => {
+  it('no rule left in globals.css needs a .calc-* class; they live in home-legacy.css, imported by HomeDesk', () => {
+    // outside :is()/:not() only: the light focus ring above still names .calc-panel in its :is() list, and stays
+    expect(GLOBALS).not.toMatch(/^\s*[^:\n{}]*\.calc-[a-z][^\n]*[,{]\s*$/m)
+    const legacy = read('styles/v4/home-legacy.css')
+    for (const name of ['calc-band', 'calc-panel', 'calc-card', 'calc-label', 'calc-cta-row']) {
+      expect(legacy).toMatch(new RegExp(`^\\s*\\.${name}[\\s:.,{]`, 'm'))
+    }
+    expect(read('components/HomeDesk.tsx')).toContain("import '@/styles/v4/home-legacy.css'")
+  })
+
+  it('the live .hero-hl rule that sat between them stays in globals.css', () => {
+    expect(GLOBALS).toMatch(/^\.hero-hl \{/m)
+  })
+})
