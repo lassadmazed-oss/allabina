@@ -1,3 +1,4 @@
+import EmailRequiredSheet from '@/components/EmailRequiredSheet'
 import ClientFrame, { type HubPage } from '@/components/espaces/client/ClientFrame'
 import { missingDocuments, totalOf } from '@/components/espaces/client/documents'
 import { requireCitizen, spaceLinks, spacesOf } from '@/lib/auth'
@@ -8,6 +9,7 @@ import { countForm, formatMoney, formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
+import { personEmail } from '@/lib/person-email'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -35,13 +37,15 @@ export default async function CitizenLayout({
   const x = t.v4espaces.cx
 
   // إشعارات الحريف برك (04/12/2026، صاحب المشروع: «الجرس كلّ فضاء وحدو»)، وعلى باب الشركة والإدارة اللي ما تقراش فيهم
-  const [bell, elsewhere, requests, cart, { data: me }, missing] = await Promise.all([
+  const [bell, elsewhere, requests, cart, { data: me }, missing, email] = await Promise.all([
     getBell(session.userId, t, locale, 'client'),
     getUnreadElsewhere(session.userId, 'client', spacesOf(session)),
     getClientRequests(session.citizenId),
     myCartLine(session.citizenId),
     sb().from('citizens').select('phone').eq('id', session.citizenId).maybeSingle(),
     missingDocuments(session.citizenId).then(totalOf),
+    // owner 10/12/2026: no e-mail on any of his files = «أكمل إيميلك», until he writes one (the team never)
+    session.kind === 'staff' ? Promise.resolve('staff') : personEmail(session.userId),
   ])
   const open = requests.filter((r) => isOpenRequest(r.status)).length
 
@@ -81,6 +85,7 @@ export default async function CitizenLayout({
     >
       {/* the pages not yet redone keep the V2 look (.v2-site .v2-space, app/globals.css) inside the new frame */}
       <div className="v2-site v2-space">{children}</div>
+      {!email && <EmailRequiredSheet locale={locale} />}
     </ClientFrame>
   )
 }

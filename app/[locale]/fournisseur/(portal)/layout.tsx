@@ -1,9 +1,11 @@
+import EmailRequiredSheet from '@/components/EmailRequiredSheet'
 import SpaceFrame, { type Door } from '@/components/espaces/SpaceFrame'
 import { resubmitCompanyAction } from '@/lib/actions/partners'
 import { requireSupplier, spaceLinks, spacesOf } from '@/lib/auth'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getBell, getUnreadElsewhere } from '@/lib/notification-queries'
+import { personEmail } from '@/lib/person-email'
 import { getPartnerState } from '../_lib/state'
 
 /** the pack's door shows its days left only when renewing is near: then something waits for the partner */
@@ -27,11 +29,13 @@ export default async function PartnerLayout({
   const base = `/${locale}/fournisseur`
   const d = t.v4espaces.partner
 
-  const [state, bell, elsewhere] = await Promise.all([
+  const [state, bell, elsewhere, email] = await Promise.all([
     getPartnerState(session.supplierId, session.supplierStatus),
     // the company's notifications only («الجرس كلّ فضاء وحدو»)
     getBell(session.userId, t, locale, 'company'),
     getUnreadElsewhere(session.userId, 'company', spacesOf(session)),
+    // owner 10/12/2026: no e-mail on any of his files (company or client) = «أكمل إيميلك», until he writes one; the team never
+    session.kind === 'staff' ? Promise.resolve('staff') : personEmail(session.userId),
   ])
   const space = state.kind
   const c = state.counts
@@ -114,6 +118,7 @@ export default async function PartnerLayout({
       lean
     >
       {children}
+      {!email && <EmailRequiredSheet locale={locale} />}
     </SpaceFrame>
   )
 }
