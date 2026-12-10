@@ -1259,7 +1259,7 @@ export const fr: Dict = {
     linkSubmit: 'Ouvrir l’espace client',
     linkPhoneLocked: 'C’est le numéro avec lequel vous vous connectez.',
     forgotTitle: 'Récupérer mon mot de passe',
-    forgotLede: 'Client ? Saisissez votre numéro de téléphone, puis choisissez : un code par e-mail, ou un agent AL LABINA qui vous appelle. Partenaire ou membre de l’équipe ? Saisissez l’e-mail avec lequel vous vous connectez : le code vous y est envoyé.',
+    forgotLede: 'Saisissez votre numéro de téléphone ou l’e-mail de votre compte — client, entreprise, architecte ou équipe AL LABINA. Le code arrive sur l’e-mail enregistré, ou un agent AL LABINA vous appelle.',
     forgotSubmit: 'Continuer',
     // Récupération du mot de passe par e-mail (23/11/2026)
     resetChooseTitle: 'Comment voulez-vous récupérer votre compte ?',
@@ -1280,7 +1280,7 @@ export const fr: Dict = {
     resetOtherWay: 'Autre moyen',
     resetIdentifier: 'Téléphone ou e-mail',
     resetAccountEmail: 'E-mail de connexion',
-    resetAccountSent: 'Si cet e-mail est celui d’un compte partenaire ou d’un membre de l’équipe AL LABINA, le code vous arrive dans quelques minutes : regardez votre boîte de réception, et aussi les courriers indésirables. Le code est valable une heure.',
+    resetAccountSent: 'Si cet e-mail figure sur un compte AL LABINA (client, entreprise, architecte ou équipe), le code vous y arrive dans quelques minutes : regardez votre boîte de réception, et aussi les courriers indésirables. Le code est valable une heure.',
     resetAccountLede: 'Saisissez votre e-mail de connexion, le code reçu et votre nouveau mot de passe.',
     resetAccountPasswordHint: '8 caractères au minimum ; 12 pour l’équipe AL LABINA.',
     resetMailSubject: 'Code de récupération du mot de passe',
