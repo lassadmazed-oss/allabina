@@ -35,7 +35,7 @@ import { saveSignupBranches } from '@/lib/signup-branches'
  */
 
 export type CompanyLinkState = {
-  error?: 'company_required' | 'name_required' | 'email_required' | 'email_invalid' | 'file_type' | 'file_too_big' | 'branch_label' | 'form_too_many' | 'form_busy' | 'generic'
+  error?: 'company_required' | 'your_name_required' | 'email_required' | 'email_invalid' | 'file_type' | 'file_too_big' | 'branch_label' | 'form_too_many' | 'form_busy' | 'generic'
   values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string; branches?: BranchDraft[] }
 }
 
@@ -57,7 +57,7 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
     branches: branchDraftsFrom(form).drafts,
   }
   if (values.company.length < 2) return { error: 'company_required', values }
-  if (values.contact.length < 2) return { error: 'name_required', values }
+  if (values.contact.length < 2) return { error: 'your_name_required', values }
   // the e-mail is required (owner 10/12/2026: «make it NECESSARY, even at the account creation phase»)
   const mailError = signupEmailError(values.email)
   if (mailError) return { error: mailError, values }

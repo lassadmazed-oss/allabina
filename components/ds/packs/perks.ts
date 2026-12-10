@@ -30,14 +30,15 @@ export const photosWord = (n: number, locale: Locale): string => (locale === 'fr
 /** نفسها للمعماري: المشاريع في ملفّ أعمالو (Packs v2) */
 export const projectsWord = (n: number, locale: Locale): string => (locale === 'fr' ? (n === 1 ? 'projet dans votre portfolio' : 'projets dans votre portfolio') : `${n >= 3 && n <= 10 ? 'مشاريع' : 'مشروع'} في ملفّ أعمالك`)
 
-export function perkRows(pack: PerkPack, audience: PackAudience, locale: Locale): PerkRow[] {
+/** `year`: the card shows the yearly price (Saif 10/12/2026: «in the pack details the context should change in the yearly plan») */
+export function perkRows(pack: PerkPack, audience: PackAudience, locale: Locale, year = false): PerkRow[] {
   const L = (ar: string, fr: string) => (locale === 'fr' ? fr : ar)
   const rows: PerkRow[] = []
   const o = packOfferText(locale)
   const photos = pack.max_photos
   // owner 10/12/2026: the welcome months first — «they pay one month and they get the 2 or 3 or 4 free»
   const welcome = pack.welcome_free_months ?? 0
-  if (welcome > 0) rows.push({ ic: 'medal', t: o.welcome(welcome), top: true })
+  if (welcome > 0) rows.push({ ic: 'medal', t: year ? o.welcomeYear(welcome) : o.welcome(welcome), top: true })
   const arch = audience === 'architect' || audience === 'interior'
   // صفحة المهنة
   if (audience === 'architect') rows.push({ ic: 'addressbook', t: L('بلاصتك في «اختار معماريك» باختصاصاتك', 'Votre place dans « Choisissez votre architecte », avec vos spécialités'), href: '/architectes' })
@@ -82,7 +83,10 @@ export function perkRows(pack: PerkPack, audience: PackAudience, locale: Locale)
   // الفروع (owner 10/12/2026): per pack — the main place, the ones included, each one more per month
   if (audience === 'catalogue' || audience === 'bank') {
     const price = pack.branch_monthly_price ?? null
-    const line = o.branches(pack.branches_included ?? 0, price !== null && price > 0 ? `${formatNumber(price, Number.isInteger(price) ? 0 : 3)} ${currencyLabel(locale)}` : null)
+    // on the yearly plan a branch more is billed for the 12 months, without the year's discount (quoteSubscription)
+    const shown = price !== null && price > 0 ? (year ? Math.round(price * 12 * 1000) / 1000 : price) : null
+    const words = shown !== null ? `${formatNumber(shown, Number.isInteger(shown) ? 0 : 3)} ${currencyLabel(locale)}` : null
+    const line = year ? o.branchesYear(pack.branches_included ?? 0, words) : o.branches(pack.branches_included ?? 0, words)
     if (line) rows.push({ ic: 'shop', t: line })
   }
   // طلبات التسعيرة: في الباكات الكلّ

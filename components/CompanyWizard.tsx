@@ -23,17 +23,21 @@ export type WizardPack = {
   price: ReactNode
   /** شنوّا يعطي، لكلّ نشاط يصلحلو (PackBenefits) — النشاط اللي ما يصلحلوش ما عندوش */
   perks: Record<string, ReactNode>
+  /** the same on the yearly plan (10/12/2026): the year paid and the months on top, a branch more for the year */
+  perksYear?: Record<string, ReactNode>
   /** its branches here (signupBranchCap), the ones it includes, and one more's monthly price as written («30 د.ت»), null = none billed */
   branchCap: number
   branchesIncluded: number
   branchPrice: string | null
+  /** one more branch for the year («360 د.ت»), null = none billed */
+  branchPriceYear?: string | null
 }
 
 type Step = 1 | 2 | 3
 type Photo = { file: File; url: string }
 
 /** غلطة من الخادم ← الخطوة اللي فيها الخانة */
-const STEP_OF_ERROR: Record<string, Step> = { company_required: 2, name_required: 2, email_invalid: 2, branch_label: 3, file_type: 3, file_too_big: 3 }
+const STEP_OF_ERROR: Record<string, Step> = { company_required: 2, your_name_required: 2, email_invalid: 2, branch_label: 3, file_type: 3, file_too_big: 3 }
 const PHOTO_ACCEPT = 'image/jpeg,image/png,image/webp'
 /** الشعار يتبعث كيف ما هو كان صغير (PNG بخلفية شفّافة تقعد شفّافة)؛ وإلّا يتصغّر كيما الغلاف */
 const LOGO_AS_IS_BYTES = 1_000_000
@@ -584,7 +588,7 @@ export default function CompanyWizard({
             {chosen && (
               <details className="cw-perks">
                 <summary>{L(`شنوّا فيه ${chosen.name}؟`, `Ce que comprend ${chosen.name}`)}</summary>
-                <div className="cw-perks-in">{chosen.perks[kind]}</div>
+                <div className="cw-perks-in">{(shownPeriod === 'year' && chosen.perksYear?.[kind]) || chosen.perks[kind]}</div>
               </details>
             )}
           </div>
@@ -597,7 +601,7 @@ export default function CompanyWizard({
               initial={v.branches ?? []}
               w={branchWords}
               max={chosen?.branchCap ?? 0}
-              rule={chosen ? po.branches(chosen.branchesIncluded, chosen.branchPrice) : null}
+              rule={chosen ? (shownPeriod === 'year' ? po.branchesYear(chosen.branchesIncluded, chosen.branchPriceYear ?? null) : po.branches(chosen.branchesIncluded, chosen.branchPrice)) : null}
               closed={branchClosed}
               cost={branchCost}
             />

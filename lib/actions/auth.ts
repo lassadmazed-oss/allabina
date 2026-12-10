@@ -204,7 +204,7 @@ export async function devLoginAction(form: FormData): Promise<void> {
 // ───────────────────────────────────────── تسجيل مزوّد (§2.3)
 
 export type SignupState = {
-  error?: 'company_required' | 'name_required' | 'phone_invalid' | 'phone_known' | 'email_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'branch_label' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
+  error?: 'company_required' | 'your_name_required' | 'phone_invalid' | 'phone_known' | 'email_required' | 'email_invalid' | 'password_short' | 'password_mismatch' | 'branch_label' | 'form_too_many' | 'form_busy' | 'human_check' | 'generic'
   values?: { company: string; contact: string; email: string; phone: string; governorate: string; trade: string; category: string; branches?: BranchDraft[] }
 }
 
@@ -244,7 +244,7 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   const phone = normalizePhone(values.phone)
 
   if (values.company.length < 2) return { error: 'company_required', values }
-  if (values.contact.length < 2) return { error: 'name_required', values }
+  if (values.contact.length < 2) return { error: 'your_name_required', values }
   if (!phone) return { error: 'phone_invalid', values }
   // the e-mail is required (owner 10/12/2026: «make it NECESSARY, even at the account creation phase»)
   const mailError = signupEmailError(values.email)

@@ -8,6 +8,7 @@ import { saveDoorEmailAction } from '@/lib/actions/phone-code'
 import { requireCitizen } from '@/lib/auth'
 import { citizenNext } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
+import { companyDoorText, forCompany } from '@/lib/i18n/v4/company-door'
 import { emailStep } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 
@@ -53,9 +54,12 @@ export default async function DoorEmailPage({ params, searchParams }: { params: 
   const { data: me } = await sb().from('citizens').select('email').eq('id', session.citizenId).maybeSingle()
   const email = (me?.email as string | null) ?? null
   const saved = sp.etape === 'ok' && email !== null
+  // جاء من «سجّل شركتك» (10/12/2026): الإيميل للطلبات والفواتير متاع الشركة، موش للديفي متاع دارو
+  const company = forCompany(next, locale)
+  const c = companyDoorText(locale)
 
   return (
-    <AuthShell locale={locale} flow="signup" steps={<SignupSteps locale={locale} at={3} />}>
+    <AuthShell locale={locale} flow="signup" steps={<SignupSteps locale={locale} at={3} />} pro={!company}>
       {saved ? (
         <section className="ax-view ax-done" data-view="done" data-root aria-labelledby="v-done-h">
           <div className="ax-mark" aria-hidden="true">
@@ -72,7 +76,7 @@ export default async function DoorEmailPage({ params, searchParams }: { params: 
           <h1 className="ax-h" id="v-done-h" tabIndex={-1}>
             {nbsp(locale === 'fr', s.emailSavedTitle)}
           </h1>
-          <p className="ax-sub">{s.emailSavedLede}</p>
+          <p className="ax-sub">{company ? c.emailSavedLede : s.emailSavedLede}</p>
           <p id="email-saved" className="ax-shown" dir="ltr">
             {email}
           </p>
@@ -96,7 +100,7 @@ export default async function DoorEmailPage({ params, searchParams }: { params: 
           <h1 className="ax-h" id="v-email-h" tabIndex={-1}>
             {nbsp(locale === 'fr', s.emailTitle)}
           </h1>
-          <p className="ax-sub">{s.emailLede}</p>
+          <p className="ax-sub">{company ? c.emailLede : s.emailLede}</p>
           <form id="email-form" className="ax-form" data-form="email" action={saveDoorEmailAction}>
             <input type="hidden" name="locale" value={locale} />
             <input type="hidden" name="next" value={next} />
@@ -122,7 +126,7 @@ export default async function DoorEmailPage({ params, searchParams }: { params: 
             <AxSubmit id="email-submit" label={s.emailSave} kind="email" />
           </form>
           <div className="ax-later">
-            <p>{s.emailLaterHint}</p>
+            <p>{company ? c.emailLaterHint : s.emailLaterHint}</p>
             <Link id="email-later" className="ax-ghost" href={target}>
               {s.emailLater}
             </Link>

@@ -135,6 +135,7 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
       month: periods.includes('month') ? <PackChoicePrice pack={x} period="month" annualRate={packSettings.annual_discount_rate} locale={locale} t={t} /> : null,
       year: periods.includes('year') ? <PackChoicePrice pack={x} period="year" annualRate={packSettings.annual_discount_rate} locale={locale} t={t} /> : null,
       perks: <PackBenefits pack={x} audience={audience} t={t} dense locale={locale} welcomed={welcomed} />,
+      perksYear: periods.includes('year') ? <PackBenefits pack={x} audience={audience} t={t} dense locale={locale} welcomed={welcomed} year /> : undefined,
     }
   })
   const firstChoice = options.find((x) => x.code === requested?.code) ?? options.find((x) => x.code === fit) ?? options[0]

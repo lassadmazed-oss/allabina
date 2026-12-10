@@ -100,10 +100,14 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
       perks: Object.fromEntries(
         SIGNUP_KINDS.filter((k) => packFitsAudience(pack, packAudience(k))).map((k) => [k, <PackBenefits key={k} pack={pack} audience={packAudience(k)} t={t} dense locale={locale} />]),
       ),
+      perksYear: Object.fromEntries(
+        SIGNUP_KINDS.filter((k) => packFitsAudience(pack, packAudience(k))).map((k) => [k, <PackBenefits key={k} pack={pack} audience={packAudience(k)} t={t} dense locale={locale} year />]),
+      ),
       // the branches at sign-up follow the pack (owner via manager 10/12/2026), as «add a branch»
       branchCap: signupBranchCap(pack),
       branchesIncluded: pack.branches_included ?? 0,
       branchPrice: (pack.branch_monthly_price ?? 0) > 0 ? packMoney(locale)(pack.branch_monthly_price as number) : null,
+      branchPriceYear: (pack.branch_monthly_price ?? 0) > 0 ? packMoney(locale)(Math.round((pack.branch_monthly_price as number) * 12 * 1000) / 1000) : null,
     }))
   // no pack at the visitor's sign-up: the main place only, and the packs that take branches
   const branchPackNames = allPacks
@@ -208,7 +212,7 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
           defaultTrade={defaultTrade}
           categories={categories}
           defaultCategory={defaultCategory}
-          errors={errsOf(t, ['company_required', 'name_required', 'phone_invalid', 'email_required', 'email_invalid', 'password_short', 'password_mismatch', 'branch_label', 'human_check', 'form_too_many', 'form_busy', 'phone_known'])}
+          errors={errsOf(t, ['company_required', 'your_name_required', 'phone_invalid', 'email_required', 'email_invalid', 'password_short', 'password_mismatch', 'branch_label', 'human_check', 'form_too_many', 'form_busy', 'phone_known'])}
           invitation={invited ? sp.invitation : undefined}
           prefill={
             invited

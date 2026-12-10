@@ -68,7 +68,7 @@ describe('«أنشئ حسابك» ثمّ الكود', () => {
     expect(DOOR).toContain('name="first" required minLength={2}')
     expect(DOOR).toContain('name="last" required minLength={2}')
     expect(ACTION).toContain("const fullName = (str(form, 'full_name') || `${str(form, 'first')} ${str(form, 'last')}`.trim()).slice(0, 120)")
-    expect(read('app/[locale]/citoyen/entrer/page.tsx')).toContain('<SignupFormDs locale={locale} next={next} governorates={govs} />')
+    expect(read('app/[locale]/citoyen/entrer/page.tsx')).toContain('<SignupFormDs locale={locale} next={next} governorates={govs} company={company} />')
   })
 
   it('الخادم يثبّت قبل ما يخرج أيّ كود: كلمة السرّ والموافقة', () => {

@@ -59,7 +59,7 @@ export default function LoginViews({
           {t.v4public.login.kick}
         </p>
         <h1 className="ax-h" id="v-login-h" tabIndex={-1}>
-          {L('ادخل لحضيرتك', 'Entrez dans votre chantier')}
+          {L('ادخل لحسابك', 'Connectez-vous à votre compte')}
         </h1>
         <p className="ax-sub">{L('بنمرة تليفونك ولّا بإيميلك، وكلمة السرّ.', 'Avec votre numéro ou votre e-mail, et votre mot de passe.')}</p>
         <LoginFormDs

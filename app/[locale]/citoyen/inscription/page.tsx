@@ -11,6 +11,7 @@ import { getSession, type Session } from '@/lib/auth'
 import { phoneOfAlias } from '@/lib/citizens'
 import { citizenNext } from '@/lib/form'
 import { getDict, nameOf, toLocale, type Locale } from '@/lib/i18n'
+import { companyDoorText, forCompany } from '@/lib/i18n/v4/company-door'
 import { codeFlow } from '@/lib/phone-codes'
 import { getGovernorates } from '@/lib/queries'
 import { clientDoor } from '@/lib/sms'
@@ -52,15 +53,18 @@ export default async function CitizenSignupPage({
   if (await codeFlow()) redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))
 
   const next = citizenNext(asked, locale)
+  // جاء من «سجّل شركتك» (10/12/2026): الكلام على الشركة، موش على البني
+  const company = forCompany(next, locale)
+  const c = companyDoorText(locale)
   const governorates = (await getGovernorates()).map((g) => ({ code: g.code, name: nameOf(locale, g) }))
 
   return (
-    <AuthShell locale={locale} flow="signup">
+    <AuthShell locale={locale} flow="signup" pro={!company}>
       <section className="ax-view" data-view="info" data-root aria-labelledby="v-info-h">
         <h1 className="ax-h" id="v-info-h" tabIndex={-1}>
           {t.space.signupTitle}
         </h1>
-        <p className="ax-sub">{t.space.signupLede}</p>
+        <p className="ax-sub">{company ? c.passLede : t.space.signupLede}</p>
         <PendingPicks locale={locale} t={t} />
         <SignupPassFormDs
           locale={locale}
@@ -76,12 +80,12 @@ export default async function CitizenSignupPage({
             phone: L('نمرة التليفون', 'Numéro de téléphone'),
             phoneHint: L('بيها تدخل لحسابك.', 'C’est avec lui que vous entrerez.'),
             governorate: t.citizens.governorate,
-            govTitle: L('وين باش تبني؟', 'Où allez-vous construire ?'),
+            govTitle: company ? c.govTitle : L('وين باش تبني؟', 'Où allez-vous construire ?'),
             password: L('كلمة السرّ', 'Mot de passe'),
             password2: t.space.password2,
             email: L('الإيميل', 'E-mail'),
             // required (owner 10/12/2026): the hint without «you can add it later»
-            emailHint: t.sms.emailHint,
+            emailHint: company ? c.emailHint : t.sms.emailHint,
             submit: L('أنشئ حسابي', 'Créer mon compte'),
             knownLink: L('ادخل', 'Entrer'),
           }}

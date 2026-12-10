@@ -308,6 +308,14 @@ export default function ProLive({
     </div>
   )
 
+  // «شوف الباكات» (Saif 10/12/2026: «not that visible, make it more visible»): زرّ بحذا «افتح شركتك»، موش كلمة تحتو
+  const packsBtn = (id: string, dark = false) => (
+    <a id={id} className={`po-packs-btn${dark ? ' po-packs-btn--dark' : ''}`} href={packsHref} data-packs-link>
+      <Ic3d name="coins" size={30} eager={!dark} />
+      <span>{L('شوف الباكات', 'Voir les packs')}</span>
+    </a>
+  )
+
   // «افتح شركتك» (ولّا «فضاء شركتي» للّي عندو شركة — يتختار في المتصفّح)
   const heroCta = (id?: string) => (
     <SupplierLink
@@ -414,9 +422,7 @@ export default function ProLive({
 
             <div className="po-acts" data-up style={v({ '--d': '.24s' })}>
               {heroCta('pro-cta')}
-              <a className="po-link" href={packsHref} data-packs-link>
-                {L('شوف الباكات', 'Voir les packs')} <Ico id="arrow" className="i" />
-              </a>
+              {packsBtn('pro-packs')}
             </div>
             <p className="po-ask" data-up style={v({ '--d': '.3s' })}>
               <span className="po-ask-ic">
@@ -737,6 +743,7 @@ export default function ProLive({
                 {/* «افتح شركتك» الثاني يتبع الصنف زادة */}
                 <div className="po-end-acts" data-up style={v({ '--d': '.12s' })}>
                   {heroCta()}
+                  {packsBtn('pro-packs-end', true)}
                   <a className="po-end-tel" href={tel.href}>
                     <span className="po-ask-ic">
                       <Ic3d name="phone" size={30} />

@@ -20,6 +20,17 @@
   border-bottom: 2px solid var(--yellow);
 }
 :where(.ds-c-pro) .po-link .i { width: 18px; height: 18px; transition: transform .3s var(--ease); }
+/* «شوف الباكات» (10/12/2026): زرّ واضح بحذا «افتح شركتك» — نفس الطول، حاشية سوداء، والبيض في الداكن */
+:where(.ds-c-pro) .po-packs-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 22px 0 26px;
+  border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); text-decoration: none;
+  font-family: var(--font-head); font-weight: 700; font-size: 16px; transition: background .25s var(--ease), color .25s var(--ease), transform .25s var(--ease);
+}
+:where(.ds-c-pro) .po-packs-btn .ic3d { width: 30px; height: 30px; flex: none; }
+:where(.ds-c-pro) .po-packs-btn:hover { background: var(--ink); color: #fff; }
+:where(.ds-c-pro) .po-packs-btn:active { transform: scale(.98); }
+:where(.ds-c-pro) .po-packs-btn--dark { border-color: var(--yellow); background: transparent; color: #fff; }
+:where(.ds-c-pro) .po-packs-btn--dark:hover { background: var(--yellow); color: var(--ink); }
 :where(.ds-c-pro) .po-link:hover .i { transform: translateX(-5px); }
 
 /* ---------- trade picker (hero + «وين») ---------- */
@@ -393,6 +404,7 @@
   :where(.ds-c-pro) .po-tr-ic { width: 30px; height: 30px; }
   :where(.ds-c-pro) .po-tr-ic .ic3d { width: 25px; height: 25px; }
   :where(.ds-c-pro) .po-acts { margin-top: 16px; gap: 10px 18px; }
+  :where(.ds-c-pro) .po-acts > a, :where(.ds-c-pro) .po-end-acts > .po-packs-btn { flex: 1 1 100%; }
   :where(.ds-c-pro) .po-phone { width: 262px; height: 470px; border-radius: 38px; transform: rotate(-1.5deg); }
   :where(.ds-c-pro) .po-ph-page { border-radius: 29px; }
   :where(.ds-c-pro) .po-ph-cover { height: 112px; }

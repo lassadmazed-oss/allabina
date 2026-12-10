@@ -417,6 +417,8 @@ export type PackOption = {
   month: ReactNode | null
   year: ReactNode | null
   perks: ReactNode
+  /** the same on the yearly plan (10/12/2026) */
+  perksYear?: ReactNode
 }
 type Period = 'month' | 'year'
 type Payment = 'transfer' | 'cheque' | 'invoice'
@@ -571,7 +573,7 @@ export function PackStudio({
                 <span aria-hidden="true" className="safhati-pack-dot" />
               </span>
               <div className="mt-1">{price}</div>
-              <div className="mt-3 border-t border-line pt-3">{x.perks}</div>
+              <div className="mt-3 border-t border-line pt-3">{(x[cycle] !== null ? cycle : x.month !== null ? 'month' : 'year') === 'year' && x.perksYear ? x.perksYear : x.perks}</div>
               {on && <span className="sr-only">{labels.selected}</span>}
             </div>
           )

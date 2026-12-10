@@ -13,6 +13,7 @@ import { readDoorSignup } from '@/lib/door-signup'
 import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
+import { forCompany } from '@/lib/i18n/v4/company-door'
 import { devCodeFor, getPendingCode } from '@/lib/phone-codes'
 import { CODE_DIGITS, clientDoor, maskPhone } from '@/lib/sms'
 
@@ -53,6 +54,7 @@ export default async function CodePage({ params, searchParams }: { params: Promi
       flow="signup"
       steps={<SignupSteps locale={locale} at={2} />}
       toast={flashOk(t, sp.ok)}
+      pro={!forCompany(pending.next ?? '', locale)}
     >
       {/* 2 · الكود */}
       <section className="ax-view" data-view="code" data-root aria-labelledby="v-code-h">

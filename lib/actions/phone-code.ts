@@ -26,6 +26,18 @@ import { humanCheck } from '@/lib/turnstile'
  */
 
 
+/**
+ * الرقم عندو حساب: ملفّ حريف مربوط بحساب، ولّا حساب (حريف، شركة، فريق) فيه الرقم هذا. ملفّ فتحتو الإدارة بلا
+ * حساب موش «مستعمل»: الكود يثبت إنّو متاعو، ويتربط بحسابو الجديد (lib/phone-login.ts).
+ */
+async function phoneHasAccount(phone: string): Promise<boolean> {
+  const [{ data: file }, { data: user }] = await Promise.all([
+    sb().from('citizens').select('id').eq('phone', phone).not('user_id', 'is', null).limit(1).maybeSingle(),
+    sb().from('users').select('id').eq('phone', phone).limit(1).maybeSingle(),
+  ])
+  return Boolean(file || user)
+}
+
 /** الوجهة كما وصلت، إن كانت وجهة حريف من الموقع؛ وإلّا فارغ */
 const safeNext = (next: string, locale: string): string => (next !== '' && next.length <= 600 && citizenNext(next, locale) === next ? next : '')
 
@@ -56,6 +68,9 @@ export async function requestPhoneCodeAction(form: FormData): Promise<void> {
 
   // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
   if (!(await humanCheck(form))) redirect(withFlash(door, 'err', 'human_check'))
+  // «أنشئ حسابك» برقم عندو حساب (Saif 10/12/2026: «make sure they don't use a phone number that is already used»):
+  // يتقالو قبل أيّ SMS — يدخل بيه ولّا يسترجع كلمة السرّ. «ادخل برقمك» (بلا `full`) يبقى دخول بالكود كيما هو
+  if (full && (await phoneHasAccount(phone))) redirect(withFlash(door, 'err', 'phone_known'))
   const asked = await requestCode({ phone, fullName, email: email || null, next: next || null, locale })
   if (!asked.ok) redirect(withFlash(door, 'err', asked.error))
   if (full) await keepDoorSignup({ codeId: asked.id, password, governorate: governorate || null })

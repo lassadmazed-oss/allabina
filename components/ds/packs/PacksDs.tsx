@@ -239,8 +239,18 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
               <span className="pa-gold">{L('اختار على قدّك.', 'choisissez à votre mesure.')}</span>
             </h1>
             <p className="pa-lead" data-up style={{ '--d': '.1s' } as CSSProperties}>
-              {L('اختار مهنتك وشوف شنوّة يعطيك كلّ باك. الأسوام للشهر ومن غير الأداءات', 'Choisissez votre métier et voyez ce que vous donne chaque pack. Prix par mois, hors taxes')}
-              {offPct > 0 ? L('، والعام الكامل فيه تخفيض.', ', et l’année complète est remisée.') : '.'}
+              {/* the yearly plan has its own words (Saif 10/12/2026: «the context should change in the yearly plan») */}
+              {yearOn ? (
+                <>
+                  {L('اختار مهنتك وشوف شنوّة يعطيك كلّ باك. الأسوام للعام الكامل ومن غير الأداءات', 'Choisissez votre métier et voyez ce que vous donne chaque pack. Prix pour l’année complète, hors taxes')}
+                  {offPct > 0 ? L('، والتخفيض محسوب فيها.', ', remise comprise.') : '.'}
+                </>
+              ) : (
+                <>
+                  {L('اختار مهنتك وشوف شنوّة يعطيك كلّ باك. الأسوام للشهر ومن غير الأداءات', 'Choisissez votre métier et voyez ce que vous donne chaque pack. Prix par mois, hors taxes')}
+                  {offPct > 0 ? L('، والعام الكامل فيه تخفيض.', ', et l’année complète est remisée.') : '.'}
+                </>
+              )}
             </p>
             <div className="pa-ctl" data-up style={{ '--d': '.15s' } as CSSProperties}>
               <div className="pa-trades" role="radiogroup" aria-label={L('شنوّة مهنتك؟', 'Quel est votre métier ?')} data-trades onKeyDown={(e) => arrows(e, TRADES.map((x) => x.a), (k) => setTrade(k as PackAudience))}>
@@ -306,7 +316,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                   <b>
                     <bdi>{fmt(fromPrice).replace(/,000$/, '')}</bdi> {cur}
                   </b>
-                  <small>{L('في الشهر', 'par mois')}</small>
+                  <small>{yearOn ? L('في الشهر، كي تخلّص العام', 'par mois, payé à l’année') : L('في الشهر', 'par mois')}</small>
                   <AmountWords amount={fromPrice} locale={locale} className="ds-words" />
                 </span>
               </span>
@@ -343,6 +353,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                 },
                 aud,
                 locale,
+                price.per === 'year',
               )
               // التصويرة: المعماري يقرا مشاريع ملفّ أعمالو (Packs v2)، والباقين التصاور في صفحتهم
               const archPf = (aud === 'architect' || aud === 'interior') && p.projects > 0
@@ -500,8 +511,9 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
           {branch && (aud === 'catalogue' || aud === 'bank') && (
             <p className="pa-foot ds-pa-branch" id="branch-price">
               {branch.included > 0 ? L(`الباك فيه المقرّ و${branch.included} ${branch.included > 2 && branch.included <= 10 ? 'فروع' : 'فرع'}. `, `Le pack comprend le siège et ${branch.included} succursale${branch.included > 1 ? 's' : ''}. `) : ''}
-              {L('كلّ فرع زايد', 'Chaque succursale en plus :')} <bdi>{fmt(branch.price)}</bdi> {cur} {L('في الشهر', 'par mois')}
-              <AmountWords amount={branch.price} locale={locale} className="ds-words" />
+              {/* on the yearly plan the branch is billed for the 12 months (Saif 10/12/2026: the year's words, not the month's) */}
+              {L('كلّ فرع زايد', 'Chaque succursale en plus :')} <bdi>{fmt(yearOn ? Math.round(branch.price * 12 * 1000) / 1000 : branch.price)}</bdi> {cur} {yearOn ? L('في العام', 'par an') : L('في الشهر', 'par mois')}
+              <AmountWords amount={yearOn ? Math.round(branch.price * 12 * 1000) / 1000 : branch.price} locale={locale} className="ds-words" />
             </p>
           )}
         </div>

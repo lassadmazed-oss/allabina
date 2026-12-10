@@ -104,7 +104,18 @@ export default async function PackChoicePage({ params, searchParams }: { params:
                 <span className="cs-perks-head">{e.choicePerks}</span>
                 <span className="cs-perks-all">{e.choicePerksAll}</span>
               </summary>
-              <PackBenefits pack={pack} audience={audience} t={t} dense locale={locale} welcomed={welcomed} />
+              {packPeriods(pack).includes('year') && packPeriods(pack).length > 1 ? (
+                <>
+                  <div className="pk-when-month">
+                    <PackBenefits pack={pack} audience={audience} t={t} dense locale={locale} welcomed={welcomed} />
+                  </div>
+                  <div className="pk-when-year">
+                    <PackBenefits pack={pack} audience={audience} t={t} dense locale={locale} welcomed={welcomed} year />
+                  </div>
+                </>
+              ) : (
+                <PackBenefits pack={pack} audience={audience} t={t} dense locale={locale} welcomed={welcomed} year={packPeriods(pack)[0] === 'year'} />
+              )}
             </details>
             <div className="mt-auto pt-3">
               {pack.is_free ? null : next?.pack_code === pack.code ? (

@@ -41,7 +41,7 @@ describe('القائمة: خمسة أبواب، والباقي في «اكتشف
 
   it('قائمة الهاتف: الأسطر الستّة متاع التصميم، و«ابدأ مشروعك» تحتها', () => {
     const menu = HEADER.slice(HEADER.indexOf('const menu:'), HEADER.indexOf('return ('))
-    expect([...menu.matchAll(/to\('(\/[a-z/-]+)'\)/g)].map((x) => x[1])).toEqual(['/partenaires', '/realisations', '/comment-ca-marche', '/presentation', '/modeles', '/prix'])
+    expect([...menu.matchAll(/to\('(\/[a-z/-]+)'\)/g)].map((x) => x[1])).toEqual(['/partenaires', '/realisations', '/comment-ca-marche', '/presentation', '/modeles', '/prix', '/packs'])
     const sheet = HEADER.slice(HEADER.indexOf('<div className="mobile-menu"'))
     expect(sheet).toContain("<Link className=\"btn btn-primary\" href={to('/commencer/maison')}>")
   })

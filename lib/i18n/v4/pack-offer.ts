@@ -14,6 +14,8 @@ export type PackOfferText = {
   freeMonths: (n: number) => string
   /** the perk line of a pack with welcome months */
   welcome: (n: number) => string
+  /** the same on the yearly plan (Saif 10/12/2026: «the context should change in the yearly plan»): the year paid, the months on top */
+  welcomeYear: (n: number) => string
   /** a short tag after a pack's name in a choice: «+3 أشهر بلاش» */
   welcomeTag: (n: number) => string
   /** the invoice and pro-forma line, at 0 */
@@ -22,6 +24,8 @@ export type PackOfferText = {
   invoiceFreeNote: string
   /** the perk line of a pack's branches; null = the main place only (nothing to say) */
   branches: (included: number, price: string | null) => string | null
+  /** the same on the yearly plan: the price of one more branch for the year */
+  branchesYear: (included: number, price: string | null) => string | null
   /** the partner's places page: his pack takes no more branches */
   branchesClosed: (packs: string) => string
   /** the partner's places page: one more is billed */
@@ -55,6 +59,7 @@ const AR: PackOfferText = {
   unlimited: 'بلا حدود',
   freeMonths: freeAr,
   welcome: (n) => `أوّل اشتراك: تخلّص شهر وتاخذ معاه ${blashAr(n)}`,
+  welcomeYear: (n) => `أوّل اشتراك: تخلّص العام وتاخذ معاه ${blashAr(n)}، يعني ${12 + n} شهر`,
   welcomeTag: (n) => `+${blashAr(n)}`,
   invoiceFree: (n) => `${freeAr(n)} — هدية أوّل اشتراك`,
   invoiceFreeNote: 'على أوّل اشتراك برك، من بعد الأشهر المدفوعة.',
@@ -63,6 +68,12 @@ const AR: PackOfferText = {
       ? `مقرّك و${branchesAr(included)} آخر في الباك${price ? `، وكلّ فرع زايد بـ${price} في الشهر` : ''}`
       : price
         ? `تزيد فروع أخرى، كلّ فرع بـ${price} في الشهر`
+        : null,
+  branchesYear: (included, price) =>
+    included > 0
+      ? `مقرّك و${branchesAr(included)} آخر في الباك${price ? `، وكلّ فرع زايد بـ${price} في العام` : ''}`
+      : price
+        ? `تزيد فروع أخرى، كلّ فرع بـ${price} في العام`
         : null,
   branchesClosed: (packs) => `باكك فيه مقرّك برك. باش تزيد فرع، بدّل لـ${packs}.`,
   branchesPaid: (price) => `الفرع الزايد بـ${price} في الشهر، يتحسب في الفاتورة الجاية.`,
@@ -84,6 +95,7 @@ const FR: PackOfferText = {
   unlimited: 'Illimité',
   freeMonths: (n) => `${n} mois offert${n > 1 ? 's' : ''}`,
   welcome: (n) => `1er abonnement : 1 mois payé, ${n} mois offert${n > 1 ? 's' : ''} en plus`,
+  welcomeYear: (n) => `1er abonnement : l’année payée, ${n} mois offert${n > 1 ? 's' : ''} en plus, soit ${12 + n} mois`,
   welcomeTag: (n) => `+${n} mois offert${n > 1 ? 's' : ''}`,
   invoiceFree: (n) => `${n} mois offert${n > 1 ? 's' : ''} — cadeau du 1er abonnement`,
   invoiceFreeNote: 'Au premier abonnement seulement, après les mois payés.',
@@ -92,6 +104,12 @@ const FR: PackOfferText = {
       ? `Votre siège et ${included} agence${included > 1 ? 's' : ''} de plus dans le pack${price ? `, puis ${price} par mois par agence` : ''}`
       : price
         ? `Ajoutez des agences, ${price} par mois chacune`
+        : null,
+  branchesYear: (included, price) =>
+    included > 0
+      ? `Votre siège et ${included} agence${included > 1 ? 's' : ''} de plus dans le pack${price ? `, puis ${price} par an par agence` : ''}`
+      : price
+        ? `Ajoutez des agences, ${price} par an chacune`
         : null,
   branchesClosed: (packs) => `Votre pack comprend votre siège seulement. Pour ajouter une agence, passez à ${packs}.`,
   branchesPaid: (price) => `Une agence en plus : ${price} par mois, sur la prochaine facture.`,

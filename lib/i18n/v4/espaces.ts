@@ -141,8 +141,8 @@ export const v4espacesAr = {
   /** Bank, third door: the clients who went ahead */
   clients: {
     title: 'حرفائي',
-    lead: 'الحرفاء اللي تمّت معاهم الخدمة.',
-    empty: 'كي تعلّم طلب «تمّت معاه» في الطلبات، الحريف يطلع هنا.',
+    lead: 'طلبات التمويل اللي جاوبت عليها بعرضك.',
+    empty: 'كي تجاوب على طلب تمويل، يطلع هنا.',
   },
   /** Partner space, Catalogue door */
   catalogue: {
@@ -298,7 +298,7 @@ export const v4espacesAr = {
     },
     short: { requests: 'الطلبات', projects: 'مشاريعي', items: 'سلعتي', designs: 'تصاميمي', page: 'صفحتي', account: 'الحساب', project: 'مشروعي', choices: 'اختياراتي', me: 'حسابي' },
     partner: {
-      waitsPrice: '{name} يستنّى سومك',
+      waitsPrice: '{name} يستنّى جوابك',
       waitsAnswer: '{name} يستنّى جوابك',
       reply: 'جاوب',
       finish: 'كمّل',
@@ -712,8 +712,8 @@ export const v4espacesFr: typeof v4espacesAr = {
   },
   clients: {
     title: 'Mes clients',
-    lead: 'Les clients avec qui c’est conclu.',
-    empty: 'Quand vous marquez une demande « Affaire conclue », le client apparaît ici.',
+    lead: 'Les demandes auxquelles vous avez répondu.',
+    empty: 'Quand vous répondez à une demande de financement, elle apparaît ici.',
   },
   catalogue: {
     title: 'Mes articles',
@@ -861,7 +861,7 @@ export const v4espacesFr: typeof v4espacesAr = {
     },
     short: { requests: 'Demandes', projects: 'Projets', items: 'Articles', designs: 'Modèles', page: 'Ma page', account: 'Compte', project: 'Projet', choices: 'Choix', me: 'Compte' },
     partner: {
-      waitsPrice: '{name} attend votre prix',
+      waitsPrice: '{name} attend votre réponse',
       waitsAnswer: '{name} attend votre réponse',
       reply: 'Répondre',
       finish: 'Compléter',

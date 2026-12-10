@@ -46,7 +46,7 @@ describe('sign-up agencies follow the pack chosen (owner via manager 10/12/2026:
     const wizard = read('components/CompanyWizard.tsx')
     expect(wizard.indexOf('<BranchFields')).toBeGreaterThan(wizard.indexOf('className="cw-packs"'))
     expect(wizard).toContain('max={chosen?.branchCap ?? 0}')
-    expect(wizard).toContain('rule={chosen ? po.branches(chosen.branchesIncluded, chosen.branchPrice) : null}')
+    expect(wizard).toContain("rule={chosen ? (shownPeriod === 'year' ? po.branchesYear(chosen.branchesIncluded, chosen.branchPriceYear ?? null) : po.branches(chosen.branchesIncluded, chosen.branchPrice)) : null}")
     expect(wizard).toContain('for (const n of [1, 2, 3] as Step[]) if (!checkStep(n)) return move(n)')
     const fields = read('components/BranchFields.tsx')
     expect(fields.indexOf('id="su-branches-rule"')).toBeGreaterThan(0)

@@ -8,7 +8,7 @@ import { isUnlimited, type Pack, type PackAudience } from '@/lib/partners'
  * ومطوّر بالسعات الجديدة (كاتالوغات، صور/منتوج، مشاريع مرجعية؛ ومجموعات ومشاريع ملفّ أعمال المعماري)
  * والخدمة الواضحة داخل ملفّ المشروع.
  */
-export default function PackBenefits({ pack, audience, t, dense = false, locale, welcomed = true }: { pack: Pack; audience: PackAudience; t: Dict; dense?: boolean; locale?: Locale; /** false: the partner already had a subscription, the welcome months are not his */ welcomed?: boolean }) {
+export default function PackBenefits({ pack, audience, t, dense = false, locale, welcomed = true, year = false }: { pack: Pack; audience: PackAudience; t: Dict; dense?: boolean; locale?: Locale; /** false: the partner already had a subscription, the welcome months are not his */ welcomed?: boolean; /** the yearly plan: the year paid and the months on top, a branch more for the year (10/12/2026) */ year?: boolean }) {
   const p = t.partners
   const isArch = audience === 'architect' || audience === 'interior'
   const leads = audience === 'architect' || audience === 'interior' ? p.bArchLeads : audience === 'bank' ? p.bBankLeads : p.bCatLeads
@@ -26,10 +26,12 @@ export default function PackBenefits({ pack, audience, t, dense = false, locale,
     )
   const welcome = welcomed && !pack.is_free ? (pack.welcome_free_months ?? 0) : 0
   const branchPrice = pack.branch_monthly_price ?? null
-  const branches = audience === 'catalogue' || audience === 'bank' ? o.branches(pack.branches_included ?? 0, branchPrice !== null && branchPrice > 0 ? `${formatNumber(branchPrice, Number.isInteger(branchPrice) ? 0 : 3)} ${currencyLabel(locale ?? 'ar')}` : null) : null
+  const branchShown = branchPrice !== null && branchPrice > 0 ? (year ? Math.round(branchPrice * 12 * 1000) / 1000 : branchPrice) : null
+  const branchWords = branchShown !== null ? `${formatNumber(branchShown, Number.isInteger(branchShown) ? 0 : 3)} ${currencyLabel(locale ?? 'ar')}` : null
+  const branches = audience === 'catalogue' || audience === 'bank' ? (year ? o.branchesYear : o.branches)(pack.branches_included ?? 0, branchWords) : null
   return (
     <ul className={`grid text-sm text-ink ${dense ? 'gap-1.5' : 'gap-2'}`}>
-      {welcome > 0 && <li className="font-semibold text-gold">{o.welcome(welcome)}</li>}
+      {welcome > 0 && <li className="font-semibold text-gold">{year ? o.welcomeYear(welcome) : o.welcome(welcome)}</li>}
       {audience === 'architect' && <li>{p.bArchPage}</li>}
       {audience === 'interior' && <li>{p.bIntPage}</li>}
       {audience === 'bank' && <li>{p.bBankPage}</li>}

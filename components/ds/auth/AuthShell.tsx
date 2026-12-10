@@ -26,10 +26,13 @@ export default function AuthShell({
   steps,
   toast,
   after,
+  pro = true,
   children,
 }: {
   locale: Locale
   flow: 'login' | 'signup'
+  /** «عندك شركة؟ فضاء المحترفين» تحت الكارت — يتخبّى للي يسجّل في شركتو توّا (`forCompany`) */
+  pro?: boolean
   /** مراحل التسجيل (inscription.html) */
   steps?: React.ReactNode
   /** رسالة «تمّ» تطلع في التوست كي تتحلّ الصفحة */
@@ -80,12 +83,14 @@ export default function AuthShell({
                 {companyPhoneLabel()}
               </a>
             </span>
+            {pro && (
             <Link className="ax-pro" href={`/${locale}/pro`}>
               <span className="ax-tile ax-tile--s" aria-hidden="true">
                 <Ic3d name="shop" size={33} eager />
               </span>
-              {L('عندك شركة بناء؟', 'Vous avez une entreprise ?')} <b>{L('فضاء المحترفين', 'Espace pros')}</b>
+              {L('عندك شركة؟', 'Vous avez une entreprise ?')} <b>{L('فضاء المحترفين', 'Espace pros')}</b>
             </Link>
+            )}
           </footer>
           {after && <div className="ax-after">{after}</div>}
         </div>

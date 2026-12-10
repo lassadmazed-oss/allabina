@@ -88,7 +88,7 @@ describe('الجمل', () => {
 
   it('للشريك: القرار حسب الحالة، والسبب كي يترفض', () => {
     expect(notificationLine(row('price_decided', { ref: 'MAT-00012', name: 'إسمنت', status: 'validated' }), ar, 'ar').text).toBe('سومك تصادق عليه — إسمنت')
-    expect(notificationLine(row('article_decided', { ref: 'ART-0004', name: 'باب خشب', status: 'refused', note: 'الصورة ناقصة' }), ar, 'ar').text).toBe('اختيارك ترفض — باب خشب: «الصورة ناقصة»')
+    expect(notificationLine(row('article_decided', { ref: 'ART-0004', name: 'باب خشب', status: 'refused', note: 'الصورة ناقصة' }), ar, 'ar').text).toBe('قطعتك ترفضت — باب خشب: «الصورة ناقصة»')
     expect(notificationLine(row('banner_decided', { ref: 'FRN-0012', status: 'published' }), ar, 'ar').text).toBe('شعارك تنشر')
     expect(notificationLine(row('partner_status', { ref: 'FRN-0012', status: 'active' }), ar, 'ar').text).toBe('حسابك تفعّل')
     expect(notificationLine(row('partner_status', { ref: 'FRN-0012', status: 'suspended' }), ar, 'ar').text).toBe('حسابك توقّف')

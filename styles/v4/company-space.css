@@ -871,3 +871,9 @@
     font-size: 0.72rem;
   }
 }
+
+/* the subscription page: what a pack gives follows the period checked (Saif 10/12/2026: «the context should change in
+   the yearly plan») — the yearly words show when «بالعام» is checked; no script */
+.es-company .pk-when-year { display: none; }
+.es-company li:has(input[name="period"][value="year"]:checked) .pk-when-year { display: block; }
+.es-company li:has(input[name="period"][value="year"]:checked) .pk-when-month { display: none; }

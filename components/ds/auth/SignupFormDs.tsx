@@ -4,6 +4,7 @@ import AxSubmit from '@/components/ds/auth/AxSubmit'
 import { Ic3d, pick } from '@/components/ds/parts'
 import { requestPhoneCodeAction } from '@/lib/actions/phone-code'
 import type { Locale } from '@/lib/i18n'
+import { companyDoorText } from '@/lib/i18n/v4/company-door'
 import { iconHref } from '@/components/ds/sprite-url'
 
 /**
@@ -12,8 +13,10 @@ import { iconHref } from '@/components/ds/sprite-url'
  * الكامل `door=full`): الاسم واللقب يتلمّو في اسم واحد، كلمة السرّ 8–72، الولاية (رمزها من القاعدة)، الموافقة واجبة،
  * الخانة المخبّية للروبوت، وTurnstile. يخدم بلا سكريبت (الخانات `required`)؛ بالسكريبت، كلام التصميم تحت كلّ خانة.
  */
-export default function SignupFormDs({ locale, next, governorates }: { locale: Locale; next: string; governorates: { code: string; name: string }[] }) {
+export default function SignupFormDs({ locale, next, governorates, company = false }: { locale: Locale; next: string; governorates: { code: string; name: string }[]; company?: boolean }) {
   const L = pick(locale)
+  // طريق «سجّل شركتك» (10/12/2026): الولاية هي وين موجودة الشركة، موش وين باش يبني
+  const govTitle = company ? companyDoorText(locale).govTitle : L('وين باش تبني؟', 'Où allez-vous construire ?')
   const ok = (
     <span className="ax-ok" aria-hidden="true">
       <svg className="i" aria-hidden="true">
@@ -89,8 +92,8 @@ export default function SignupFormDs({ locale, next, governorates }: { locale: L
           <span className="ax-ic">
             <Ic3d name="pin" size={24} eager />
           </span>
-          <select className="ax-in ax-sel" id="door-gov" name="governorate" required defaultValue="" data-pk-title={L('وين باش تبني؟', 'Où allez-vous construire ?')} aria-describedby="door-gov-err">
-            <option value="">{L('وين باش تبني؟', 'Où allez-vous construire ?')}</option>
+          <select className="ax-in ax-sel" id="door-gov" name="governorate" required defaultValue="" data-pk-title={govTitle} aria-describedby="door-gov-err">
+            <option value="">{govTitle}</option>
             {governorates.map((g) => (
               <option key={g.code} value={g.code}>
                 {g.name}

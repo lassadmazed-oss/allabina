@@ -20,7 +20,12 @@ import { SITE_URL } from '@/lib/seo'
 import { STEP_CHECKS, getPartnerState, type Check } from '../_lib/state'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
-  return { title: getDict(toLocale((await params).locale)).nav.supplierSpace }
+  const locale = toLocale((await params).locale)
+  const n = getDict(locale).nav
+  // the tab says the space of its kind, like the frame (layout.tsx): a bank is not «فضاء المزوّد» (10/12/2026)
+  const session = await requireSupplier(locale)
+  const kind = (await getPartnerState(session.supplierId, session.supplierStatus)).kind
+  return { title: kind === 'bank' ? n.bankSpace : kind === 'architect' ? n.architectSpace : n.supplierSpace }
 }
 
 /** which onboarding step holds a missing check (items live in the catalogue, the account is the team's part) */

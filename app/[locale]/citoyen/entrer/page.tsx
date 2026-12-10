@@ -9,6 +9,7 @@ import { getSession } from '@/lib/auth'
 import { citizenNext } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getGovernorates } from '@/lib/queries'
+import { companyDoorText, forCompany } from '@/lib/i18n/v4/company-door'
 import { codeFlow } from '@/lib/phone-codes'
 import { clientDoor } from '@/lib/sms'
 
@@ -40,17 +41,19 @@ export default async function EnterPage({ params, searchParams }: { params: Prom
   if (!(await codeFlow())) redirect(clientDoor(locale, next, false))
 
   const govs = (await getGovernorates()).map((g) => ({ code: g.code, name: nameOf(locale, g) }))
+  // جاء من «سجّل شركتك» (10/12/2026): الكلام على الشركة، موش على البني
+  const company = forCompany(next, locale)
   return (
-    <AuthShell locale={locale} flow="signup" steps={<SignupSteps locale={locale} at={1} />}>
+    <AuthShell locale={locale} flow="signup" steps={<SignupSteps locale={locale} at={1} />} pro={!company}>
       {/* 1 · معلوماتك */}
       <section className="ax-view" data-view="info" data-root aria-labelledby="v-info-h">
         <h1 className="ax-h" id="v-info-h" tabIndex={-1}>
           {L('أنشئ حسابك', 'Créez votre compte')}
         </h1>
-        <p className="ax-sub">{L('ستّة حاجات صغار، وحسابك جاهز.', 'Six petites choses, et votre compte est prêt.')}</p>
+        <p className="ax-sub">{company ? companyDoorText(locale).lede : L('ستّة حاجات صغار، وحسابك جاهز.', 'Six petites choses, et votre compte est prêt.')}</p>
         <AxFlash ok={sp.ok} err={sp.err} t={t} />
         <PendingPicks locale={locale} t={t} />
-        <SignupFormDs locale={locale} next={next} governorates={govs} />
+        <SignupFormDs locale={locale} next={next} governorates={govs} company={company} />
         <p className="ax-swap">
           {L('عندك حساب؟', 'Vous avez un compte ?')}{' '}
           <Link id="door-password" href={`/${locale}/connexion${next ? `?next=${encodeURIComponent(next)}` : ''}`}>

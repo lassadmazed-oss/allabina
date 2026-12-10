@@ -203,9 +203,16 @@ export function HomeOffers({
                     <Ic3d name="megaphone" size={30} />
                   </span>
                 </Link>
-                <Link className="of-ad-link" href={to('/fournisseur/inscription')}>
-                  {L('سجّل شركتك', 'Inscrivez votre entreprise')} {ARROW}
-                </Link>
+                {/* «شوف الباكات» في بلايص أكثر (Saif 10/12/2026) */}
+                <span className="of-ad-more">
+                  <Link className="of-ad-packs" href={to('/packs')}>
+                    <Ic3d name="coins" size={24} />
+                    {L('شوف الباكات', 'Voir les packs')}
+                  </Link>
+                  <Link className="of-ad-link" href={to('/fournisseur/inscription')}>
+                    {L('سجّل شركتك', 'Inscrivez votre entreprise')} {ARROW}
+                  </Link>
+                </span>
               </div>
             </div>
             <nav className="of-tools" aria-label={L('اكتشف', 'Découvrir')}>

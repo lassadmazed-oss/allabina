@@ -64,6 +64,8 @@ export default async function PublicHeader({
     { href: to('/brique-par-brique'), label: L('لبنة بلبنة', t.lbina.nav), icon: 'bricks' },
     { href: to('/prix'), label: L('مرصد الأسعار', t.prix.nav), icon: 'pricetag' },
     { href: to('/annuaire'), label: L('دليل الشركات', t.annuaire.nav), icon: 'addressbook' },
+    // «شوف الباكات» في بلايص أكثر (Saif 10/12/2026): الشركات تلقاها من القائمة
+    { href: to('/packs'), label: L('باكات الشركات', 'Packs entreprises'), icon: 'coins' },
   ]
   // القائمة على الهاتف: الستّة متاع التصميم
   const menu: { href: string; label: string; icon: string }[] = [
@@ -73,6 +75,7 @@ export default async function PublicHeader({
     { href: to('/presentation'), label: L('من نحن', t.site.about), icon: 'team' },
     { href: to('/modeles'), label: L('نماذج', t.site.models), icon: 'blueprint' },
     { href: to('/prix'), label: L('مرصد الأسعار', t.prix.nav), icon: 'pricetag' },
+    { href: to('/packs'), label: L('باكات الشركات', 'Packs entreprises'), icon: 'coins' },
   ]
 
   return (
