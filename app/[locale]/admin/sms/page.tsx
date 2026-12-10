@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 type LogRow = {
   id: number
   phone: string
+  template: string | null
   status: string
   segments: number
   sender: string | null
@@ -33,13 +34,15 @@ const LOG_WORDS = {
     ref: 'مرجع WinSMS',
     code: 'الكود',
     fates: { in: 'دخل بيه', waiting: 'يستنّى', unused: 'ما تكتبش', locked: 'تسكّر (5 غلطات)', replaced: 'عوّضو كود آخر' },
+    kinds: { payment_client: 'خلاص حريف', payment_pack: 'خلاص باك', payment_partner: 'خلاص شريك' },
   },
   fr: {
     ref: 'Réf. WinSMS',
     code: 'Le code',
     fates: { in: 'Connecté', waiting: 'En attente', unused: 'Jamais saisi', locked: 'Bloqué (5 erreurs)', replaced: 'Remplacé' },
+    kinds: { payment_client: 'Paiement client', payment_pack: 'Paiement pack', payment_partner: 'Paiement partenaire' },
   },
-} satisfies Record<'ar' | 'fr', { ref: string; code: string; fates: Record<CodeFate, string> }>
+} satisfies Record<'ar' | 'fr', { ref: string; code: string; fates: Record<CodeFate, string>; kinds: Record<'payment_client' | 'payment_pack' | 'payment_partner', string> }>
 
 /** the hour in Tunis, under the date: a delivery problem is read in minutes */
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Tunis', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -67,12 +70,12 @@ export default async function SmsPage({
   const [settings, flow, { count: day }, { count: month }, { count: failed }, { data: logData }] = await Promise.all([
     getSmsSettings(),
     codeFlow(),
-    sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'sent').gte('created_at', dayAgo),
+    sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'sent').eq('template', 'code').gte('created_at', dayAgo),
     sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'sent').gte('created_at', monthStart),
     sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'failed').gte('created_at', monthStart),
     sb()
       .from('sms_log')
-      .select('id, phone, status, segments, sender, error, provider_ref, created_at')
+      .select('id, phone, template, status, segments, sender, error, provider_ref, created_at')
       .order('created_at', { ascending: false })
       .limit(20),
   ])
@@ -134,8 +137,11 @@ export default async function SmsPage({
     { key: 'note', label: s.logNote, phone: 'sub' },
   ]
   const logRows = log.map((row) => {
-    const code = row.status === 'failed' ? null : codeOfLog(row, codes)
+    const isCode = row.template === 'code'
+    const code = isCode && row.status !== 'failed' ? codeOfLog(row, codes) : null
     const fate = code ? fateOf(code, codes, now, CODE_MAX_ATTEMPTS) : null
+    // a payment SMS (template payment_*) is not a code: show what it is, never a code's fate
+    const kind = isCode ? null : (w.kinds[row.template as keyof typeof w.kinds] ?? row.template)
     return {
       key: String(row.id),
       tone: row.status === 'failed' || fate === 'unused' || fate === 'locked' ? ('warn' as const) : undefined,
@@ -148,7 +154,13 @@ export default async function SmsPage({
         // the number masked (first two, last three digits), as on the code screen
         phone: <span className="num">{ltr(maskPhone(row.phone))}</span>,
         status: (s.statuses as Record<string, string>)[row.status] ?? row.status,
-        code: fate ? <span id={`sms-fate-${row.id}`} data-fate={fate}>{w.fates[fate]}</span> : <span className="text-muted">—</span>,
+        code: kind ? (
+          <span data-kind={row.template}>{kind}</span>
+        ) : fate ? (
+          <span id={`sms-fate-${row.id}`} data-fate={fate}>{w.fates[fate]}</span>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
         // WinSMS's reference, for a message that went out only: on a development machine this field holds the code itself
         ref: <span className="num text-xs text-muted">{row.status === 'sent' && row.provider_ref ? ltr(row.provider_ref) : ''}</span>,
         note: <span className="text-xs text-muted">{row.status === 'failed' ? (row.error ?? '') : ''}</span>,

@@ -37,7 +37,7 @@ describe('each SMS and its code', () => {
 
 describe('the page', () => {
   it('the last 20, the number masked, the hour in Tunis', () => {
-    expect(PAGE).toContain(".select('id, phone, status, segments, sender, error, provider_ref, created_at')")
+    expect(PAGE).toContain(".select('id, phone, template, status, segments, sender, error, provider_ref, created_at')")
     expect(PAGE).toContain('.limit(20),')
     expect(PAGE).toContain('phone: <span className="num">{ltr(maskPhone(row.phone))}</span>,')
     expect(PAGE).not.toContain('displayPhone')
@@ -57,6 +57,16 @@ describe('the page', () => {
 
   it('a code never typed, locked, or a message that failed is marked', () => {
     expect(PAGE).toContain("tone: row.status === 'failed' || fate === 'unused' || fate === 'locked' ? ('warn' as const) : undefined,")
-    expect(PAGE).toContain("const code = row.status === 'failed' ? null : codeOfLog(row, codes)")
+    expect(PAGE).toContain("const code = isCode && row.status !== 'failed' ? codeOfLog(row, codes) : null")
+  })
+
+  it('a payment SMS is not a code: it shows its kind, and the 24h box counts codes only (QA 10/12, #9)', () => {
+    // template read, so a payment SMS is told apart from a code
+    expect(PAGE).toContain('const isCode = row.template === ')
+    expect(PAGE).toContain('data-kind={row.template}')
+    expect(PAGE).toContain("payment_client: 'خلاص حريف'")
+    expect(PAGE).toContain("payment_client: 'Paiement client'")
+    // the «24h N / 100» box is the code cap: count codes only, not payment SMS
+    expect(PAGE).toContain(".eq('status', 'sent').eq('template', 'code').gte('created_at', dayAgo)")
   })
 })
