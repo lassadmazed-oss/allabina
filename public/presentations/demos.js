@@ -97,7 +97,10 @@
     const box = c.$('.win-body'), bricks = c.$$('.brk');
     const budget = c.$('[data-budget]'), step = c.$('[data-step]'), safe = c.$('[data-safe]'), safeT = safe.querySelector('span');
     const range = c.$('.bpb-card .range');
-    const TOTAL = 138000, PER = 6900, STOPS = [3, 6, 9, 11, 14, 17, 20];
+    // as the app (lib/lbina-defaults.json): each step costs its share of the house, safe stops 2·5·8·10·14·15·20
+    const TOTAL = 138000, STOPS = [2, 5, 8, 10, 14, 15, 20];
+    const PCT = [1.5, 2.5, 3, 6, 5, 5, 6.5, 10, 2.5, 4, 4.5, 4, 5.5, 4.5, 8.5, 8.5, 4.5, 6.5, 4, 3.5];
+    const CUM = PCT.reduce((a, p) => (a.push((a.length ? a[a.length - 1] : 0) + Math.round(TOTAL * p / 100)), a), []);
     let shown = 0;
     const reset = () => {
       bricks.forEach(b => b.classList.remove('done', 'hit'));
@@ -108,8 +111,8 @@
       c.snap(box, reset);
       await c.wait(1400);
       let prev = 0;
-      for (const amount of [25000, 45000, 80000]) {
-        const n = Math.floor(amount / PER);
+      for (const amount of [25000, 55000, 65000]) {
+        const n = CUM.filter(x => x <= amount).length;
         safe.style.opacity = 0;
         range.style.setProperty('--p', `${(amount / TOTAL) * 100}%`);
         c.count(budget, amount, { from: prev, dur: 1100 });
