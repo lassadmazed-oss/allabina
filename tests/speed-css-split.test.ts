@@ -33,3 +33,18 @@ describe('the first home page (.home-*): out of globals.css', () => {
     }
   })
 })
+
+describe('section A, .lbina-*: the HomeLbina block and old rules no code writes, out of globals.css', () => {
+  it('the dead ones moved to home-legacy.css', () => {
+    const legacy = read('styles/v4/home-legacy.css')
+    for (const name of ['lbina-hero', 'lbina-section', 'lbina-card', 'lbina-pill', 'lbina-cash-input']) {
+      expect(GLOBALS).not.toMatch(new RegExp(`^\\s*\\.${name}[\\s:.,{]`, 'm'))
+      expect(legacy).toMatch(new RegExp(`^\\s*\\.${name}[\\s:.,{]`, 'm'))
+    }
+  })
+
+  it('the live ones (the house drawing: LbinaHouse, BriqueProgram) stay in globals.css', () => {
+    expect(GLOBALS).toContain('.lbina-layer.is-visible {')
+    expect(GLOBALS).toMatch(/\.lbina-pulse \{\s*transform-box: fill-box;/)
+  })
+})
