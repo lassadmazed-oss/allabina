@@ -59,6 +59,8 @@ type Ctx = {
   session: Session
   gov: (code: string | null) => string
   govCodes: (word: string) => string[]
+  /** the projects in the bin, read once per search and only if a group asks */
+  binned: () => Promise<string[]>
 }
 
 type Spec = { kind: SearchKind; cols: string[]; phone?: string[]; gov?: string; ref?: string | null }
@@ -90,6 +92,27 @@ function filters(c: Ctx, spec: Spec): string[] | null {
 /** apply the or() groups to a read (each .or() is ANDed with the others) */
 function where<Q extends { or: (f: string) => Q }>(query: Q, groups: readonly string[]): Q {
   return groups.reduce((q, g) => q.or(g), query)
+}
+
+/**
+ * The bin (manager 10/12/2026, the same rule as the client's side, lib/client-bin.ts): what hangs off a binned project —
+ * its quotes, purchases, orders, expenses, missions, workers — is not found by the search. A binned request is already
+ * out of its own group; its offers leave with it (offers()). `nullable`: an expense with no project (the office's) stays.
+ */
+function offBin<Q extends { or: (f: string) => Q; not(column: string, operator: string, value: unknown): Q }>(query: Q, ids: readonly string[], nullable = false): Q {
+  if (!ids.length) return query
+  const list = `(${ids.join(',')})`
+  return nullable ? query.or(`project_id.is.null,project_id.not.in.${list}`) : query.not('project_id', 'in', list)
+}
+
+/** the projects in the bin; a failed read hides nothing more than before */
+function binRead(): () => Promise<string[]> {
+  let read: Promise<string[]> | null = null
+  return () =>
+    (read ??= Promise.resolve(sb().from('projects').select('id').not('deleted_at', 'is', null).limit(500)).then(
+      ({ data }) => (data ?? []).map((r) => String(r.id)),
+      () => [],
+    ))
 }
 
 const dot = (...parts: (string | null | undefined | false)[]): string => parts.filter((x): x is string => !!x && !!x.trim()).join(' · ')
@@ -180,13 +203,17 @@ async function requests(c: Ctx, found: Promise<Citizen[]> | null): Promise<Searc
 
 async function offers(c: Ctx, found: Promise<Citizen[]> | null): Promise<SearchHit[]> {
   const f = filters(c, { kind: 'offer', cols: ['ref'] })
-  const select = 'id, ref, status, amount_ht, request_id, request:housing_requests!client_offers_request_id_fkey!inner(ref, citizen_id, citizen:citizens!housing_requests_citizen_id_fkey(full_name, phone))'
+  const select =
+    'id, ref, status, amount_ht, request_id, request:housing_requests!client_offers_request_id_fkey!inner(ref, citizen_id, citizen:citizens!housing_requests_citizen_id_fkey(full_name, phone)), version:estimate_versions(estimate:cost_estimates(project_id))'
   // the words of a name are not in an offer: only its code here; the name goes through the client
-  const own = f && (c.p.code || c.p.numeric) ? where(sb().from('client_offers').select(select), f).order('sent_at', { ascending: false }).limit(c.limit) : null
+  // the bin: not an offer on a binned request (the inner embed), nor on a quote of a binned project (below)
+  const own = f && (c.p.code || c.p.numeric) ? where(sb().from('client_offers').select(select).is('request.deleted_at', null), f).order('sent_at', { ascending: false }).limit(c.limit) : null
   const ids = viaClient(c) ? ((await found) ?? []).map((r) => r.id) : []
-  const theirs = ids.length ? sb().from('client_offers').select(select).in('request.citizen_id', ids).order('sent_at', { ascending: false }).limit(c.limit) : null
-  const [a, b] = await Promise.all([own, theirs])
-  return merge(rows(a?.data), rows(b?.data)).map((r) => {
+  const theirs = ids.length ? sb().from('client_offers').select(select).is('request.deleted_at', null).in('request.citizen_id', ids).order('sent_at', { ascending: false }).limit(c.limit) : null
+  const [a, b, binned] = await Promise.all([own, theirs, c.binned()])
+  const out = new Set(binned)
+  const live = (r: Row) => !out.has(String(one(one(r.version)?.estimate)?.project_id))
+  return merge(rows(a?.data), rows(b?.data)).filter(live).map((r) => {
     const req = one(r.request)
     const who = one(req?.citizen)
     return hit(c, 'offer', {
@@ -204,7 +231,7 @@ async function offers(c: Ctx, found: Promise<Citizen[]> | null): Promise<SearchH
 async function quotes(c: Ctx): Promise<SearchHit[]> {
   const f = filters(c, { kind: 'quote', cols: ['ref', 'title', 'project_name', 'project_ref'] })
   if (!f) return []
-  const { data } = await where(sb().from('estimate_version_overview').select('id, estimate_id, version_no, status, ref, title, project_name, total'), f)
+  const { data } = await where(offBin(sb().from('estimate_version_overview').select('id, estimate_id, version_no, status, ref, title, project_name, total'), await c.binned()), f)
     .order('version_no', { ascending: false })
     .limit(c.limit * 2)
   // one line per quote: its last version
@@ -234,7 +261,7 @@ async function workers(c: Ctx): Promise<SearchHit[]> {
     sites = (data ?? []).map((m) => String(m.project_id))
     if (sites.length === 0) return []
   }
-  let query = where(sb().from('site_workers').select('id, name, phone, day_rate, active, project_id, project:projects!site_workers_project_id_fkey(ref, name)'), f)
+  let query = where(offBin(sb().from('site_workers').select('id, name, phone, day_rate, active, project_id, project:projects!site_workers_project_id_fkey(ref, name)'), await c.binned()), f)
   if (sites) query = query.in('project_id', sites)
   const { data } = await query.order('active', { ascending: false }).order('name').limit(c.limit)
   return rows(data).map((r) => {
@@ -322,7 +349,7 @@ async function prospects(c: Ctx): Promise<SearchHit[]> {
 async function purchases(c: Ctx): Promise<SearchHit[]> {
   const f = filters(c, { kind: 'purchase', cols: ['ref', 'reason'] })
   if (!f) return []
-  const { data } = await where(sb().from('purchase_requests').select('id, ref, reason, status, estimated_amount, project:projects!purchase_requests_project_id_fkey(name)'), f)
+  const { data } = await where(offBin(sb().from('purchase_requests').select('id, ref, reason, status, estimated_amount, project:projects!purchase_requests_project_id_fkey(name)'), await c.binned()), f)
     .order('created_at', { ascending: false })
     .limit(c.limit)
   return rows(data).map((r) => {
@@ -341,7 +368,7 @@ async function purchases(c: Ctx): Promise<SearchHit[]> {
 async function orders(c: Ctx): Promise<SearchHit[]> {
   const f = filters(c, { kind: 'order', cols: ['ref', 'supplier_name', 'project_name', 'project_ref'] })
   if (!f) return []
-  const { data } = await where(sb().from('purchase_order_overview').select('id, ref, status, supplier_name, project_name, total_ttc'), f)
+  const { data } = await where(offBin(sb().from('purchase_order_overview').select('id, ref, status, supplier_name, project_name, total_ttc'), await c.binned()), f)
     .order('created_at', { ascending: false })
     .limit(c.limit)
   return rows(data).map((r) =>
@@ -379,7 +406,7 @@ async function invoices(c: Ctx, found: Promise<Supplier[]> | null): Promise<Sear
 async function expenses(c: Ctx): Promise<SearchHit[]> {
   const f = filters(c, { kind: 'expense', cols: ['ref', 'label', 'payee', 'note'] })
   if (!f) return []
-  const { data } = await where(sb().from('actual_expenses').select('id, ref, label, amount, expense_date, cancelled_at, project_id, project:projects!actual_expenses_project_id_fkey(name)'), f)
+  const { data } = await where(offBin(sb().from('actual_expenses').select('id, ref, label, amount, expense_date, cancelled_at, project_id, project:projects!actual_expenses_project_id_fkey(name)'), await c.binned(), true), f)
     .order('expense_date', { ascending: false })
     .limit(c.limit)
   return rows(data).map((r) =>
@@ -417,7 +444,7 @@ async function missions(c: Ctx): Promise<SearchHit[]> {
   const f = filters(c, { kind: 'mission', cols: ['ref', 'title'] })
   if (!f) return []
   const { data } = await where(
-    sb().from('architect_missions').select('id, ref, title, status, project:projects!architect_missions_project_id_fkey(name), architect:suppliers!architect_missions_supplier_id_fkey(company_name, company_name_fr)'),
+    offBin(sb().from('architect_missions').select('id, ref, title, status, project:projects!architect_missions_project_id_fkey(name), architect:suppliers!architect_missions_supplier_id_fkey(company_name, company_name_fr)'), await c.binned()),
     f,
   )
     .order('created_at', { ascending: false })
@@ -476,6 +503,7 @@ async function prepare(session: Session, locale: Locale, p: ParsedQuery, limit: 
     session,
     gov: (code) => (code ? (govNames.get(code) ?? null) : null) ?? '',
     govCodes: (word) => ([...word].length < 3 ? [] : folded.filter((g) => g.keys.some((k) => k.includes(word))).map((g) => g.code)),
+    binned: binRead(),
   }
 
   // the client and partner names, read once: their own group and the requests, offers, invoices they lead to

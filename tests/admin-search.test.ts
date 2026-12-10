@@ -313,3 +313,33 @@ describe('admin search · the lists read ?q= with the box’s own matching (mana
     expect(readFileSync('styles/v4/admin-search.css', 'utf8')).toMatch(/\.ak-qline > \.aa-filter \{\s*flex-wrap: nowrap;/)
   })
 })
+
+describe('the bin (manager 10/12/2026): the search finds nothing hanging off a binned request or project', () => {
+  const reads = readFileSync('lib/admin-search-queries.ts', 'utf8')
+  const body = (name: string) => reads.slice(reads.indexOf(`async function ${name}(`), reads.indexOf('\n}\n', reads.indexOf(`async function ${name}(`)))
+
+  it('the projects in the bin are read once per search, and a failed read hides nothing more', () => {
+    expect(reads).toContain("sb().from('projects').select('id').not('deleted_at', 'is', null).limit(500)")
+    expect(reads).toContain('binned: binRead(),')
+    expect(reads).toContain('(read ??= ')
+  })
+
+  it('quotes, workers, purchases, orders, missions: not on a binned project; an office expense (no project) stays', () => {
+    for (const name of ['quotes', 'workers', 'purchases', 'orders', 'missions']) {
+      expect(body(name), name).toMatch(/offBin\([\s\S]*?, await c\.binned\(\)\)/)
+    }
+    expect(body('expenses')).toContain("await c.binned(), true)")
+    expect(reads).toContain("nullable ? query.or(`project_id.is.null,project_id.not.in.${list}`) : query.not('project_id', 'in', list)")
+    // a builder is a thenable: the filter is applied, never awaited (an async offBin would run the read)
+    expect(reads).toMatch(/^function offBin</m)
+  })
+
+  it('offers: not on a binned request (both reads), nor on a quote of a binned project', () => {
+    const offers = body('offers')
+    expect(offers.match(/\.is\('request\.deleted_at', null\)/g)).toHaveLength(2)
+    expect(offers).toContain('version:estimate_versions(estimate:cost_estimates(project_id))')
+    expect(offers).toContain('.filter(live)')
+    // the client's side has the same rule (agent 2, lib/client-bin.ts)
+    expect(readFileSync('lib/client-offer-queries.ts', 'utf8')).toContain('!o.request?.deleted_at && !o.version?.estimate?.project?.deleted_at')
+  })
+})
