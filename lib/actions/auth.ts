@@ -10,6 +10,7 @@ import { PASSWORD_MIN, normalizePhone, phoneAlias } from '@/lib/citizens'
 import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { HINT_COOKIE, SHORT_SESSION_COOKIE } from '@/lib/ds/remember'
 import { signupEmailError } from '@/lib/email-check'
+import { resetAccountForPhone } from '@/lib/reset-accounts'
 import { citizenNext, EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
@@ -86,6 +87,15 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
         ;({ data, error } = retry)
         break
       }
+    }
+  }
+  // الدخول بالرقم لشركة ولّا مهندس تسجّل بالإيميل (10/12/2026، مراجعة agent 2): إيميل الدخول متاعو حقيقي موش اسم
+  // مستعار من الرقم، فالرقم وحدو كان يقول «غالط». الرقم المكتوب على ملفّ الشركة (شركة وحدة برك بيه) ← إيميل دخولها
+  if (phone && (error || !data.user) && error?.code !== 'email_not_confirmed') {
+    const account = await resetAccountForPhone(phone)
+    if (account?.loginEmail && account.loginEmail !== phoneAlias(phone)) {
+      const retry = await client.auth.signInWithPassword({ email: account.loginEmail, password })
+      if (!retry.error && retry.data.user) ({ data, error } = retry)
     }
   }
   // شريك ما أكّدش إيميلو (24/11/2026): خادم التوثيق يقولها كان كلمة السرّ صحيحة — يتقالو يحلّ الرابط

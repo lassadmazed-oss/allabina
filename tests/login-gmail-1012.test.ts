@@ -9,9 +9,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 type User = { id: string; email: string; password: string }
 const db = {
   auth: [] as User[],
-  citizens: [] as { id: string; user_id: string; email: string | null }[],
-  suppliers: [] as { id: string; user_id: string; email: string | null; email_confirmed_at: string | null }[],
-  users: {} as Record<string, { kind: string; status: string }>,
+  citizens: [] as { id: string; user_id: string; email: string | null; phone?: string }[],
+  suppliers: [] as { id: string; user_id: string; email: string | null; email_confirmed_at: string | null; phone?: string }[],
+  users: {} as Record<string, { kind: string; status: string; email?: string }>,
 }
 const tries: string[] = []
 
@@ -45,6 +45,10 @@ class Q {
     }
     const rx = new RegExp(`^${re}$`, 'i')
     this.filters.push((r) => rx.test(String(r[col] ?? '')))
+    return this
+  }
+  in(col: string, vals: unknown[]) {
+    this.filters.push((r) => vals.includes(r[col]))
     return this
   }
   not(col: string, _op: string, _v: null) {
@@ -168,6 +172,15 @@ describe('ادخل بالجيميل — الحساب اللي تعمل بالر�
     tries.length = 0
     expect(await login('98 124 111', 'secret123')).toBe('/ar/citoyen')
     expect(tries).toEqual([phoneAlias('98124111')])
+  })
+
+  it('شركة ولّا مهندس تسجّل بالإيميل يدخل بالرقم المكتوب على ملفّ شركتو', async () => {
+    db.auth.push({ id: 'u-archi', email: 'archi.studio@gmail.com', password: 'archipass1' })
+    db.suppliers.push({ id: 's3', user_id: 'u-archi', email: 'archi.studio@gmail.com', email_confirmed_at: '2026-12-01T10:00:00Z', phone: '74 000 000' })
+    db.users['u-archi'] = { kind: 'supplier', status: 'active', email: 'archi.studio@gmail.com' }
+    expect(await login('74 000 000', 'archipass1')).toBe('/ar/fournisseur')
+    expect(tries).toEqual([phoneAlias('74000000'), 'archi.studio@gmail.com'])
+    expect(await login('74000000', 'wrongpass1')).toBe('state:wrong')
   })
 
   it('الشخص الواحد = إيميل واحد: نفس الجيميل على حسابين، كلمة السرّ تختار', async () => {
