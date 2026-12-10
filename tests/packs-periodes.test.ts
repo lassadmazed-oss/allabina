@@ -195,12 +195,13 @@ describe('الفواتير وحدها، وللمحاسب', () => {
     const csv = invoicesCsv([invoice({ status: 'paid', paid_on: '2026-11-25', payment_method: 'cheque' })], ar.subs.csv, { statuses: ar.partners.statuses, methods: ar.purchases.methods as Record<string, string> }, 'ar', { rate: 1, threshold: 1000 })
     expect(csv.charCodeAt(0)).toBe(0xfeff)
     const [head, line] = csv.slice(1).trimEnd().split('\r\n')
-    expect(head.split(';')).toHaveLength(20)
-    expect(line).toContain('FAC-2026-00001;21/11/2026;"شركة; ""التجربة""";FRN-0001;1234567A;المهني;12;21/11/2026;21/11/2027;238,000;1190,000;19;226,100;1416,100;14,161;1401,939;')
+    // + «الأشهر المجّانية» after «الأشهر» (10/12/2026)
+    expect(head.split(';')).toHaveLength(21)
+    expect(line).toContain('FAC-2026-00001;21/11/2026;"شركة; ""التجربة""";FRN-0001;1234567A;المهني;12;0;21/11/2026;21/11/2027;238,000;1190,000;19;226,100;1416,100;14,161;1401,939;')
     expect(line).toContain(';25/11/2026;')
     expect(csvCell('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`)
     expect(csvCell('+216 20 000 000')).toBe("'+216 20 000 000")
-    for (const dict of [ar, fr]) expect(Object.keys(dict.subs.csv)).toHaveLength(20)
+    for (const dict of [ar, fr]) expect(Object.keys(dict.subs.csv)).toHaveLength(21)
   })
 
   it('الشاشة والتنزيل لمن يشوف الفواتير؛ العنوان القديم يحوّل', () => {

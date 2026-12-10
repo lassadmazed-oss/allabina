@@ -6001,6 +6001,7 @@ export const fr: Dict = {
       taxId: 'Matricule fiscal',
       pack: 'Pack',
       months: 'Mois',
+      freeMonths: 'Mois offerts',
       from: 'Du',
       to: 'Au',
       discount: 'Remise',

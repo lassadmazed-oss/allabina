@@ -6069,6 +6069,7 @@ export const ar = {
       taxId: 'المعرّف الجبائي',
       pack: 'الباك',
       months: 'الأشهر',
+      freeMonths: 'الأشهر المجّانية',
       from: 'من',
       to: 'إلى',
       discount: 'التخفيض',

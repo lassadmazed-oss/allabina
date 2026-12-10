@@ -89,6 +89,8 @@ export type CsvLabels = {
   taxId: string
   pack: string
   months: string
+  /** the welcome months the invoice gives at 0 (owner 10/12/2026), after «months» */
+  freeMonths: string
   from: string
   to: string
   discount: string
@@ -129,7 +131,7 @@ export function invoicesCsv(
   locale: 'ar' | 'fr',
   retenue: { rate: number; threshold: number }
 ): string {
-  const head = [labels.ref, labels.date, labels.partner, labels.partnerRef, labels.taxId, labels.pack, labels.months, labels.from, labels.to, labels.discount, labels.ht, labels.vatRate, labels.vat, labels.ttc, labels.withholding, labels.net, labels.status, labels.paidOn, labels.method, labels.note]
+  const head = [labels.ref, labels.date, labels.partner, labels.partnerRef, labels.taxId, labels.pack, labels.months, labels.freeMonths, labels.from, labels.to, labels.discount, labels.ht, labels.vatRate, labels.vat, labels.ttc, labels.withholding, labels.net, labels.status, labels.paidOn, labels.method, labels.note]
   // الخصم من المورد والصافي (04/12/2026، «زيد الخصم والصافي في ملفّ CSV زادة»): كيما الفاتورة،
   // تحت السقف خصم 0 والصافي = بالأداء (يتجمّعو في Excel)، والملغاة فارغين
   const rs = (i: PackInvoice): [string, string] => {
@@ -146,6 +148,7 @@ export function invoicesCsv(
       csvCell(i.suppliers?.tax_id),
       csvCell(locale === 'ar' ? i.pack_name_ar : i.pack_name_fr),
       String(i.months),
+      String(i.free_months ?? 0),
       day(i.partner_subscriptions?.starts_on),
       day(i.partner_subscriptions?.ends_on),
       amount(i.discount_amount),
