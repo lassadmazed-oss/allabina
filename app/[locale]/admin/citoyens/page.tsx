@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Field, btnPrimary } from '@/components/ui'
-import { Btn, Empty, Notice, PageHead, Search, Sheet, Table, type Col } from '@/components/admin/kit'
+import { Btn, Chips, Empty, Notice, PageHead, Search, Sheet, Table, withParam, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { saveCitizenAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
@@ -30,7 +30,7 @@ export default async function CitizensPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ q?: string; ok?: string; err?: string }>
+  searchParams: Promise<{ q?: string; ok?: string; err?: string; email?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -41,18 +41,24 @@ export default async function CitizensPage({
   const canAccess = session.permissions.has('citizens.access')
   const base = `/${locale}/admin/citoyens`
   const q = safeSearch(sp.q ?? '')
+  // owner 10/12/2026 («make the email necessary»): the clients without an e-mail, for the team to call
+  const noMail = sp.email === 'sans'
+  const NO_MAIL = 'email.is.null,email.eq.'
 
   // السلّة (29/11/2026): الحريف المحذوف ما يبانش هنا
   let query = sb().from('citizens').select('id, ref, full_name, phone, governorate_code, created_at, housing_requests(id)').is('deleted_at', null)
   if (q) query = query.or(`full_name.ilike.%${q}%,phone.ilike.%${q.replace(/\s/g, '')}%,ref.ilike.%${q}%`)
+  if (noMail) query = query.or(NO_MAIL)
 
-  const [{ data }, governorates, { data: resetData }] = await Promise.all([
+  const [{ data }, governorates, { data: resetData }, { count: allCount }, { count: noMailCount }] = await Promise.all([
     query.order('created_at', { ascending: false }).limit(200),
     getGovernorates(),
     // «نسيت كلمة السرّ»: من ينتظر اتّصال عون — لمن يعالج الملفّات وحده
     canAccess
       ? sb().from('password_reset_requests').select('id, created_at, channel, email, code_sent_at, citizens(id, full_name, phone)').eq('status', 'pending').not('citizen_id', 'is', null).order('created_at').limit(50)
       : Promise.resolve({ data: [] }),
+    sb().from('citizens').select('id', { count: 'exact', head: true }).is('deleted_at', null),
+    sb().from('citizens').select('id', { count: 'exact', head: true }).is('deleted_at', null).or(NO_MAIL),
   ])
   const rows = (data ?? []) as unknown as Row[]
   const resets = (resetData ?? []) as unknown as { id: string; created_at: string; channel: string; email: string | null; code_sent_at: string | null; citizens: { id: string; full_name: string; phone: string } | null }[]
@@ -82,6 +88,13 @@ export default async function CitizensPage({
         }
       >
         <Search action={base} q={q} placeholder={t.citizens.searchPlaceholder} label={t.common.search} />
+        <Chips
+          label={t.citizens.title}
+          items={[
+            { href: withParam(base, { q: sp.q }, 'email', null), label: t.common.all, count: allCount ?? 0, on: !noMail },
+            { href: withParam(base, { q: sp.q }, 'email', 'sans'), label: t.v4adminAreas.board.todo.noemail, count: noMailCount ?? 0, on: noMail },
+          ]}
+        />
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
 

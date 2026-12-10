@@ -17,9 +17,14 @@ const COLUMNS =
 
 /** every company, newest first. One read per request (the board and its counters share it). */
 export const getFlowRows = cache(async (): Promise<FlowRow[]> => {
-  const { data } = await sb().from('v4_partner_flow').select(COLUMNS).order('created_at', { ascending: false }).limit(5000)
+  const [{ data }, { data: noMail }] = await Promise.all([
+    sb().from('v4_partner_flow').select(COLUMNS).order('created_at', { ascending: false }).limit(5000),
+    // the accounts without an e-mail (owner 10/12/2026: «make the email necessary»), for the «Sans e-mail» tile
+    sb().from('suppliers').select('id').or('email.is.null,email.eq.').limit(5000),
+  ])
+  const missing = new Set(((noMail ?? []) as { id: string }[]).map((s) => s.id))
   // the CRM list's order: newest first, and one imported file (same minute) in its own order, by reference
-  return newestFirst(((data ?? []) as FlowRow[]).map((r) => ({ ...r, ref: r.prospect_ref ?? r.supplier_ref ?? '' })))
+  return newestFirst(((data ?? []) as FlowRow[]).map((r) => ({ ...r, ref: r.prospect_ref ?? r.supplier_ref ?? '', no_email: !!r.supplier_id && missing.has(r.supplier_id) })))
 })
 
 /** the row of one company, by its account or by its CRM card */

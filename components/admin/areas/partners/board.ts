@@ -38,6 +38,8 @@ export type FlowRow = {
   /** the CRM card's other governorates, and where the team found the company */
   coverage: string[] | null
   source: string | null
+  /** an account whose e-mail is empty (owner 10/12/2026: «make the email necessary»): the team calls and writes it */
+  no_email?: boolean
 }
 
 /** the board's tabs: the 5 steps, then the exits in one tab */
@@ -46,7 +48,7 @@ export type BoardTab = (typeof BOARD_TABS)[number]
 export const isBoardTab = (v: string | undefined): v is BoardTab => !!v && (BOARD_TABS as readonly string[]).includes(v)
 
 /** "to handle" filters on top of the board */
-export const TODOS = ['packs', 'late', 'stale', 'applications'] as const
+export const TODOS = ['packs', 'late', 'stale', 'noemail', 'applications'] as const
 export type Todo = (typeof TODOS)[number]
 export const isTodo = (v: string | undefined): v is Todo => !!v && (TODOS as readonly string[]).includes(v)
 
@@ -60,6 +62,9 @@ const IN_PROGRESS: readonly string[] = ['contacted', 'meeting', 'agreed', 'invit
 export const staleBefore = (today: string): string => new Date(Date.parse(`${today}T00:00:00Z`) - STALE_DAYS * 86400000).toISOString().slice(0, 10)
 export const isStale = (r: Pick<FlowRow, 'prospect_status' | 'last_contact_at'>, before: string): boolean =>
   !!r.prospect_status && IN_PROGRESS.includes(r.prospect_status) && (!r.last_contact_at || r.last_contact_at < before)
+
+/** an account still on the board (not out) without an e-mail */
+export const isNoEmail = (r: Pick<FlowRow, 'no_email' | 'supplier_id' | 'flow_exit'>): boolean => !!r.supplier_id && !!r.no_email && !r.flow_exit
 
 export const tabOf = (r: Pick<FlowRow, 'flow_step' | 'flow_exit'>): BoardTab => (r.flow_exit ? 'exits' : (r.flow_step ?? 'candidate'))
 
@@ -109,6 +114,7 @@ export function boardView(rows: readonly FlowRow[], f: BoardFilter, today: strin
     packs: scoped.filter((r) => r.waiting === 'pack_request').length,
     late: scoped.filter((r) => isLate(r, today)).length,
     stale: scoped.filter((r) => isStale(r, before)).length,
+    noemail: scoped.filter(isNoEmail).length,
   }
   const shown = f.stage
     ? scoped.filter((r) => r.prospect_status === f.stage)
@@ -118,7 +124,9 @@ export function boardView(rows: readonly FlowRow[], f: BoardFilter, today: strin
         ? scoped.filter((r) => isLate(r, today)).sort((a, b) => (a.next_step_on ?? '').localeCompare(b.next_step_on ?? ''))
         : f.todo === 'stale'
           ? scoped.filter((r) => isStale(r, before)).sort((a, b) => (a.last_contact_at ?? '').localeCompare(b.last_contact_at ?? ''))
-          : scoped.filter((r) => tabOf(r) === f.tab)
+          : f.todo === 'noemail'
+            ? scoped.filter(isNoEmail)
+            : scoped.filter((r) => tabOf(r) === f.tab)
   return { shown, tabs, todo }
 }
 

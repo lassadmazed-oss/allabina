@@ -274,6 +274,8 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
         <Stat value={view.todo.packs} label={w.todo.packs} hint={w.todoHint.packs} ai="handshake" tone={view.todo.packs ? 'gold' : undefined} href={withParam(path, {}, 'todo', 'packs')} />
         <Stat value={view.todo.late} label={w.todo.late} hint={w.todoHint.late} ai="stopwatch" tone={view.todo.late ? 'warn' : undefined} href={withParam(path, {}, 'todo', 'late')} />
         <Stat value={view.todo.stale} label={w.todo.stale} hint={w.todoHint.stale} ai="phone" tone={view.todo.stale ? 'warn' : undefined} href={withParam(path, {}, 'todo', 'stale')} />
+        {/* owner 10/12/2026: «make the email necessary» — the accounts without one, to call */}
+        <Stat value={view.todo.noemail} label={w.todo.noemail} hint={w.todoHint.noemail} ai="mail" tone={view.todo.noemail ? 'warn' : undefined} href={withParam(path, {}, 'todo', 'noemail')} />
         <Stat value={applicationsNew} label={w.todo.applications} hint={w.todoHint.applications} ai="hardhat" href={withParam(path, {}, 'todo', 'applications')} />
       </Stats>
       </div>
