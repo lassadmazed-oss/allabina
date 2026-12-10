@@ -83,7 +83,9 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
   const search = new URL(request.url).searchParams
   const width = Number(search.get('w'))
   // ?f=jpg (المنشورات، 30/11/2026): إنستغرام يجيب الصورة من الرابط ويقبل JPEG برك
-  const want: Want = isImageWidth(width) ? { width, ext: search.get('f') === 'jpg' ? 'jpg' : 'webp' } : null
+  // ?f=avif (السرعة S2، 10/12/2026): <source type="image/avif"> في «قصص النجاح»؛ المتصفّح اللي ما يقبلوش ياخو WebP من الـ<img>
+  const f = search.get('f')
+  const want: Want = isImageWidth(width) ? { width, ext: f === 'jpg' ? 'jpg' : f === 'avif' ? 'avif' : 'webp' } : null
   return serve(context, want)
 }
 
@@ -339,7 +341,7 @@ async function imageResponse(
     const blob = await first
     return blob ? fileResponse(blob, mime, name, cache) : notFound()
   }
-  const outMime = want.ext === 'jpg' ? 'image/jpeg' : 'image/webp'
+  const outMime = want.ext === 'jpg' ? 'image/jpeg' : want.ext === 'avif' ? 'image/avif' : 'image/webp'
   const outName = name.replace(/\.(jpe?g|png|webp)$/, `-${want.width}.${want.ext}`)
   const kept = await first
   if (kept) return fileResponse(kept, outMime, outName, cache)
@@ -357,6 +359,12 @@ async function imageResponse(
 async function resize(original: Buffer, width: ImageWidth, ext: VariantExt): Promise<Uint8Array<ArrayBuffer>> {
   const { default: sharp } = await import('sharp')
   const resized = sharp(original).rotate().resize({ width, withoutEnlargement: true })
-  const out = ext === 'jpg' ? await resized.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer() : await resized.webp({ quality: 72, effort: 5, smartSubsample: true }).toBuffer()
+  const out =
+    ext === 'jpg'
+      ? await resized.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer()
+      : ext === 'avif'
+        ? // نفس الصورة بالعين قرابة WebP 72، و24–30% أخفّ (قيست على صور الموقع، 10/12/2026)
+          await resized.avif({ quality: 50, effort: 4 }).toBuffer()
+        : await resized.webp({ quality: 72, effort: 5, smartSubsample: true }).toBuffer()
   return new Uint8Array(out)
 }

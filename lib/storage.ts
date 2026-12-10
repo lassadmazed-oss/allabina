@@ -46,7 +46,9 @@ export async function ensureBucket(kind: UploadKind): Promise<void> {
   const id = BUCKET[kind]
   if (ready.has(id)) return
   // وثائق المطلب والمشروع: السلّة تقبل حتّى 50 ميغا (الملفّات الكبار تطلع لها مباشرة من المتصفّح)
-  const rule = { accept: UPLOAD_RULES[kind].accept, maxBytes: isLargeKind(kind) ? LARGE_MAX_BYTES : UPLOAD_RULES[kind].maxBytes }
+  // سلال التصاور تقبل زادة نسخ AVIF اللي يصنعها الخادم (السرعة S2، 10/12/2026). الرفع نفسو يتفحص قبل بـUPLOAD_RULES (بلا AVIF)
+  const accept: readonly string[] = RESIZED.includes(kind) ? [...UPLOAD_RULES[kind].accept, ...VARIANT_ONLY_MIMES] : UPLOAD_RULES[kind].accept
+  const rule = { accept, maxBytes: isLargeKind(kind) ? LARGE_MAX_BYTES : UPLOAD_RULES[kind].maxBytes }
   const { error } = await sb().storage.createBucket(id, {
     public: false,
     fileSizeLimit: rule.maxBytes,
@@ -61,7 +63,7 @@ export async function ensureBucket(kind: UploadKind): Promise<void> {
  * سلّة قديمة أضيق من القاعدة (30/11/2026: Excel و3D، والملفّات الكبار في وثائق المطلب والمشروع): نزيدولها الأنواع
  * الناقصة، ونكبّرو حدّها كان أصغر. ما ننقصو شيء، وتقعد خاصّة.
  */
-async function widenBucket(id: string, rule: { maxBytes: number; accept: readonly FileMime[] }): Promise<void> {
+async function widenBucket(id: string, rule: { maxBytes: number; accept: readonly string[] }): Promise<void> {
   const { data: bucket, error } = await sb().storage.getBucket(id)
   if (error || !bucket) throw new Error(`storage bucket ${id}: ${error?.message ?? 'not found'}`)
   const allowed = (bucket.allowed_mime_types ?? null) as string[] | null
@@ -166,8 +168,11 @@ export async function copyStored(from: UploadKind, path: string, to: LargeKind):
  * الحماية ما تبدّلتش: /api/files يفحص الصفحة والجلسة قبل ما يقرا أيّ نسخة. وكي الصورة تتنحّى، نسخها تتنحّى معاها.
  */
 const RESIZED: readonly UploadKind[] = ['photo', 'offer', 'model', 'partner', 'site', 'ad']
-export type VariantExt = 'webp' | 'jpg'
-const VARIANT_EXTS: readonly VariantExt[] = ['webp', 'jpg']
+// AVIF (السرعة S2، 10/12/2026): قرابة 25–30% أخفّ من WebP لنفس الصورة، للمتصفّحات اللي تقبلو (<picture>)
+export type VariantExt = 'webp' | 'jpg' | 'avif'
+const VARIANT_EXTS: readonly VariantExt[] = ['webp', 'jpg', 'avif']
+const VARIANT_ONLY_MIMES = ['image/avif'] as const
+const VARIANT_MIME: Record<VariantExt, string> = { webp: 'image/webp', jpg: 'image/jpeg', avif: 'image/avif' }
 
 export function variantPath(path: string, width: ImageWidth, ext: VariantExt): string {
   return `${path}.w${width}.${ext}`
@@ -180,9 +185,18 @@ export async function readVariant(kind: UploadKind, path: string, width: ImageWi
 
 export async function storeVariant(kind: UploadKind, path: string, width: ImageWidth, ext: VariantExt, bytes: Uint8Array): Promise<void> {
   if (!RESIZED.includes(kind)) return
+  // سلّة قديمة ما تعرفش AVIF: تتوسّع مرّة (ensureBucket ← widenBucket)، وإلّا النسخة تتعاود تتصنع في كلّ طلب
+  if (ext === 'avif') {
+    try {
+      await ensureBucket(kind)
+    } catch (e) {
+      console.error(e)
+      return
+    }
+  }
   const { error } = await sb()
     .storage.from(BUCKET[kind])
-    .upload(variantPath(path, width, ext), bytes, { contentType: ext === 'jpg' ? 'image/jpeg' : 'image/webp', upsert: true })
+    .upload(variantPath(path, width, ext), bytes, { contentType: VARIANT_MIME[ext], upsert: true })
   if (error) console.error('storage variant', kind, width, ext, error.message)
 }
 

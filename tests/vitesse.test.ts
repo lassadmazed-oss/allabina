@@ -279,7 +279,7 @@ describe('الصور بالمقاس اللي تتعرض بيه', () => {
     const route = read('app/api/files/[kind]/[id]/route.ts')
     // نفس الفحص قبل أيّ قراية: serve يعرف المقاس، وimageResponse يقرا بعد ما الفرع يقبل (04/12/2026: النسخة الصغيرة
     // تتحفظ في التخزين — tests/vitesse-9.test.ts)
-    expect(route).toContain("const want: Want = isImageWidth(width) ? { width, ext: search.get('f') === 'jpg' ? 'jpg' : 'webp' } : null")
+    expect(route).toContain("const want: Want = isImageWidth(width) ? { width, ext: f === 'jpg' ? 'jpg' : f === 'avif' ? 'avif' : 'webp' } : null")
     expect(route).toContain('return serve(context, want)')
     expect(route).toContain('const RESIZABLE = /^image\\/(jpeg|png|webp)$/')
     expect(route).toContain('if (!want || !RESIZABLE.test(mime)) {')

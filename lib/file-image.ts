@@ -79,6 +79,14 @@ export function sizedFile(url: string, width: ImageWidth): string {
   return `${url}${url.includes('?') ? '&' : '?'}w=${width}`
 }
 
+/**
+ * نفس الروابط بنسخة AVIF (السرعة S2، 10/12/2026): «…?w=640 640w, …» ← «…?w=640&f=avif 640w, …»، لـ<source type="image/avif">
+ * قدّام نفس الـ<img> (WebP). رابط موش من /api/files ولّا بلا ?w يقعد كيما هو.
+ */
+export function avifSet(set: string): string {
+  return set.replace(/(\/api\/files\/[^\s,?]+\?[^\s,]*?\bw=\d+)(?![^\s,]*\bf=)/g, '$1&f=avif')
+}
+
 /** src وsrcSet وsizes لصورة <img>. `sizes`: كان الصورة تتعرض بعرض آخر من متاع المقاس (صورة حذا النصّ…) */
 export function fileImage(url: string, preset: ImagePreset, sizes?: string): { src: string; srcSet?: string; sizes?: string } {
   const p = PRESETS[preset]

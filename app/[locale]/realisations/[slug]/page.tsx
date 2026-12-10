@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AvifPicture from '@/components/ds/realisations/AvifPicture'
 import { notFound } from 'next/navigation'
 import { Fragment } from 'react'
 import '@/styles/ds/realisation.css'
@@ -296,18 +297,20 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
                   <div className="rz-deck" data-deck>
                     {deck.map((i, pos) => (
                       <button className="rz-card" type="button" data-gallery="story" data-index={i} data-pos={pos} aria-label={fr ? `Agrandir la photo ${i + 1} sur ${N}` : `كبّر الصورة ${i + 1} من ${N}`} key={i}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسخها */}
-                        <img
-                          src={sizedFile(`/api/files/site/${photos[i].id}`, 640)}
-                          srcSet={`${sizedFile(`/api/files/site/${photos[i].id}`, 320)} 320w, ${sizedFile(`/api/files/site/${photos[i].id}`, 640)} 640w, ${sizedFile(`/api/files/site/${photos[i].id}`, 960)} 960w`}
-                          sizes="(max-width: 760px) 62vw, 380px"
-                          alt=""
-                          width={600}
-                          height={800}
-                          decoding="async"
-                          fetchPriority={pos === 0 ? 'high' : undefined}
-                          loading="eager"
-                        />
+                        <AvifPicture set={`${sizedFile(`/api/files/site/${photos[i].id}`, 320)} 320w, ${sizedFile(`/api/files/site/${photos[i].id}`, 640)} 640w, ${sizedFile(`/api/files/site/${photos[i].id}`, 960)} 960w`} sizes="(max-width: 760px) 62vw, 380px">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسخها */}
+                          <img
+                            src={sizedFile(`/api/files/site/${photos[i].id}`, 640)}
+                            srcSet={`${sizedFile(`/api/files/site/${photos[i].id}`, 320)} 320w, ${sizedFile(`/api/files/site/${photos[i].id}`, 640)} 640w, ${sizedFile(`/api/files/site/${photos[i].id}`, 960)} 960w`}
+                            sizes="(max-width: 760px) 62vw, 380px"
+                            alt=""
+                            width={600}
+                            height={800}
+                            decoding="async"
+                            fetchPriority={pos === 0 ? 'high' : undefined}
+                            loading="eager"
+                          />
+                        </AvifPicture>
                       </button>
                     ))}
                   </div>
@@ -426,8 +429,10 @@ export default async function StoryPage({ params }: { params: Promise<{ locale: 
                               return (
                                 <li style={v({ '--k': j })} key={p.id}>
                                   <button className={cls} type="button" data-gallery="story" data-index={i} aria-label={p.caption ? `${label} · ${p.caption}` : label}>
-                                    {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسختها 640 */}
-                                    <img src={sizedFile(`/api/files/site/${p.id}`, 640)} sizes={tileSizes(cls)} alt="" width={480} height={640} loading="lazy" decoding="async" />
+                                    <AvifPicture set={sizedFile(`/api/files/site/${p.id}`, 640)}>
+                                      {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسختها 640 */}
+                                      <img src={sizedFile(`/api/files/site/${p.id}`, 640)} sizes={tileSizes(cls)} alt="" width={480} height={640} loading="lazy" decoding="async" />
+                                    </AvifPicture>
                                     <span className="rz-ph-n" aria-hidden="true">
                                       {String(i + 1).padStart(2, '0')}
                                     </span>

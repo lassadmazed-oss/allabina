@@ -20,7 +20,9 @@ describe('الصور: النسخة الصغيرة تتحفظ في التخزين
   it('النسخة حذا الأصلية، في السلال اللي فيها تصاور برك', () => {
     expect(STORAGE).toContain("const RESIZED: readonly UploadKind[] = ['photo', 'offer', 'model', 'partner', 'site', 'ad']")
     expect(STORAGE).toContain('return `${path}.w${width}.${ext}`')
-    expect(STORAGE).toContain("upload(variantPath(path, width, ext), bytes, { contentType: ext === 'jpg' ? 'image/jpeg' : 'image/webp', upsert: true })")
+    // وAVIF زادة (السرعة S2، 10/12/2026)، كلّ نوع باسمو
+    expect(STORAGE).toContain('upload(variantPath(path, width, ext), bytes, { contentType: VARIANT_MIME[ext], upsert: true })')
+    expect(STORAGE).toContain("const VARIANT_MIME: Record<VariantExt, string> = { webp: 'image/webp', jpg: 'image/jpeg', avif: 'image/avif' }")
     // الوثائق (PDF، Excel، وثائق المطلب والمشروع) ما عندهمش نسخ
     for (const kind of ['document', 'project', 'citizen', 'candidature']) expect(STORAGE).not.toMatch(new RegExp(`RESIZED[^\\n]*'${kind}'`))
   })
@@ -28,7 +30,7 @@ describe('الصور: النسخة الصغيرة تتحفظ في التخزين
   it('كي الصورة تتنحّى، نسخها الكلّ تتنحّى معاها (حتّى في سلّة المحذوفات والمسح النهائي)', () => {
     expect(STORAGE).toContain('const paths = RESIZED.includes(kind) ? [path, ...IMAGE_WIDTHS.flatMap((w) => VARIANT_EXTS.map((e) => variantPath(path, w, e)))] : [path]')
     expect(STORAGE).toContain('.remove(paths)')
-    expect(STORAGE).toContain("const VARIANT_EXTS: readonly VariantExt[] = ['webp', 'jpg']")
+    expect(STORAGE).toContain("const VARIANT_EXTS: readonly VariantExt[] = ['webp', 'jpg', 'avif']")
     // ما فمّاش حذف من التخزين يفوّت removeStored (غير سلّة الفيديوات، بلا نسخ)
     for (const f of ['lib/actions/corbeille.ts', 'lib/actions/ads.ts', 'lib/actions/architect-models.ts', 'lib/actions/articles.ts', 'lib/actions/media.ts']) {
       expect(read(f).replace(/storage\.from\(VIDEO_BUCKET\)\.remove/g, ''), f).not.toMatch(/storage\s*\.from\([^)]*\)\s*\.remove/)

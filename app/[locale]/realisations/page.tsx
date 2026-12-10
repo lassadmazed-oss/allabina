@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import AvifPicture from '@/components/ds/realisations/AvifPicture'
 import '@/styles/ds/realisations.css'
 import '@/styles/ds-b4.css'
 import PublicHeader from '@/components/PublicHeader'
@@ -125,8 +126,10 @@ export default async function StoriesPage({ params }: { params: Promise<{ locale
                       {row.map((p, i) => (
                         <figure className="rl-ph" key={`${p.id}-${i}`}>
                           {/* أوّل 3 في الصفّ الأوّل يتشافو قبل البقيّة، ومنهم أكبر صورة في أوّل الشاشة (LCP): يتطلبو قبل (السرعة S4) */}
-                          {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسختها 320 كيما التصميم */}
-                          <img src={sizedFile(`/api/files/site/${p.id}`, 320)} width={320} height={427} alt="" decoding="async" fetchPriority={r === 0 && i < 3 ? 'high' : 'low'} loading="eager" />
+                          <AvifPicture set={sizedFile(`/api/files/site/${p.id}`, 320)}>
+                            {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسختها 320 كيما التصميم */}
+                            <img src={sizedFile(`/api/files/site/${p.id}`, 320)} width={320} height={427} alt="" decoding="async" fetchPriority={r === 0 && i < 3 ? 'high' : 'low'} loading="eager" />
+                          </AvifPicture>
                           <figcaption>{dayMonth(p.taken_on)}</figcaption>
                         </figure>
                       ))}
@@ -187,17 +190,19 @@ export default async function StoriesPage({ params }: { params: Promise<{ locale
                   <div className="rs-media" data-n={Math.min(3, photos.length)}>
                     {cover && (
                       <button className="rs-tile rs-tile--big" type="button" data-photo={coverAt} aria-label={L('كبّر الصورة', 'Agrandir la photo')}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- الصورة المختارة للقصّة بنسخها */}
-                        <img
-                          src={src(cover.id, 960)}
-                          srcSet={`${src(cover.id, 640)} 640w, ${src(cover.id, 960)} 960w, ${src(cover.id, 1280)} 1280w`}
-                          sizes="(max-width: 760px) 92vw, (max-width: 1100px) 50vw, 420px"
-                          width={960}
-                          height={1280}
-                          alt={title}
-                          loading="lazy"
-                          decoding="async"
-                        />
+                        <AvifPicture set={`${src(cover.id, 640)} 640w, ${src(cover.id, 960)} 960w, ${src(cover.id, 1280)} 1280w`} sizes="(max-width: 760px) 92vw, (max-width: 1100px) 50vw, 420px">
+                          {/* eslint-disable-next-line @next/next/no-img-element -- الصورة المختارة للقصّة بنسخها */}
+                          <img
+                            src={src(cover.id, 960)}
+                            srcSet={`${src(cover.id, 640)} 640w, ${src(cover.id, 960)} 960w, ${src(cover.id, 1280)} 1280w`}
+                            sizes="(max-width: 760px) 92vw, (max-width: 1100px) 50vw, 420px"
+                            width={960}
+                            height={1280}
+                            alt={title}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </AvifPicture>
                         <span className="rs-stamp">{dayMonth(cover.taken_on)}</span>
                         <span className="rs-zoom" aria-hidden="true">
                           <svg className="i">
@@ -208,8 +213,10 @@ export default async function StoriesPage({ params }: { params: Promise<{ locale
                     )}
                     {firstAt >= 0 && (
                       <button className="rs-tile" type="button" data-photo={firstAt} aria-label={`${L('كبّر الصورة: أوّل نهار', 'Agrandir la photo : premier jour')}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسختها */}
-                        <img src={src(photos[firstAt].id, 640)} width={640} height={853} alt="" loading="lazy" decoding="async" />
+                        <AvifPicture set={src(photos[firstAt].id, 640)}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسختها */}
+                          <img src={src(photos[firstAt].id, 640)} width={640} height={853} alt="" loading="lazy" decoding="async" />
+                        </AvifPicture>
                         <span className="rs-stamp rs-stamp--first">
                           {L('أوّل نهار', 'Premier jour')} · {dayMonth(photos[firstAt].taken_on)}
                         </span>
@@ -217,8 +224,10 @@ export default async function StoriesPage({ params }: { params: Promise<{ locale
                     )}
                     {lastAt >= 0 && (
                       <button className="rs-tile" type="button" data-photo={lastAt} aria-label={rest > 0 ? L('شوف الصور الكلّ', 'Voir toutes les photos') : L('كبّر الصورة', 'Agrandir la photo')}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسختها */}
-                        <img src={src(photos[lastAt].id, 640)} width={640} height={853} alt="" loading="lazy" decoding="async" />
+                        <AvifPicture set={src(photos[lastAt].id, 640)}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- صورة الحضيرة بنسختها */}
+                          <img src={src(photos[lastAt].id, 640)} width={640} height={853} alt="" loading="lazy" decoding="async" />
+                        </AvifPicture>
                         {rest > 0 && (
                           <span className="rs-more">
                             <b>+{rest}</b>

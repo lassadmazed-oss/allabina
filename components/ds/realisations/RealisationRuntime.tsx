@@ -55,7 +55,8 @@ export default function RealisationRuntime({ title, photos, copied }: { title: s
     )
     /* الخانات تبطّل تلمع كي صورتها تحضر */
     $$<HTMLImageElement>('.rz-ph img, .rz-card img').forEach((im) => {
-      const done = () => im.parentElement?.classList.add('is-loaded')
+      // الصورة في <picture> (AVIF، السرعة S2): الخانة هي أمّ الـ<picture>
+      const done = () => (im.closest('picture') ?? im).parentElement?.classList.add('is-loaded')
       if (im.complete && im.naturalWidth) done()
       else im.addEventListener('load', done, { once: true, signal: ac.signal })
     })
