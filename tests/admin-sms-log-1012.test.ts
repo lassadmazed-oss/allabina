@@ -8,6 +8,7 @@ import { codeOfLog, fateOf, LOG_LAG_MS, type LoggedCode } from '@/lib/sms-log'
  * agent 2's test phone: «ما خرجتش» (—), «يستنّى», «دخل بيه» ×2, «عوّضو كود آخر».
  */
 const PAGE = readFileSync('app/[locale]/admin/sms/page.tsx', 'utf8')
+const AREAS = readFileSync('styles/v4/admin-areas.css', 'utf8')
 const P = '90000077'
 const code = (created: string, over: Partial<LoggedCode> = {}): LoggedCode => ({ phone: P, created_at: created, used_at: null, expires_at: '2026-12-10T10:21:00.000Z', attempts: 0, ...over })
 
@@ -45,6 +46,13 @@ describe('the page', () => {
 
   it('WinSMS reference for a message that went out only: on a development machine the field holds the code', () => {
     expect(PAGE).toContain("row.status === 'sent' && row.provider_ref ? ltr(row.provider_ref) : ''")
+  })
+
+  it('the counts: tiles two by two on a phone, one row when wide — nothing cut at the edge (manager 10/12)', () => {
+    expect(PAGE).toContain('<dl id="sms-counts" className="aa-strip aa-strip--sums aa-strip--wrap">')
+    expect(AREAS).toContain('.aa-strip--wrap {\n  grid-auto-flow: row;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  overflow-x: visible;\n}')
+    // after the strip's own wide rule, so it wins there too
+    expect(AREAS.indexOf('.aa-strip--wrap {')).toBeGreaterThan(AREAS.indexOf('grid-auto-columns: minmax(0, 1fr);'))
   })
 
   it('a code never typed, locked, or a message that failed is marked', () => {

@@ -436,6 +436,19 @@
     font-size: clamp(0.95rem, 1.55cqi, 1.25rem);
   }
 }
+/* a strip that wraps instead of sliding (/admin/sms, manager 10/12/2026: four tiles, two of them in words, cut at the
+   phone's edge): two by two on a phone, one row when there is room */
+.aa-strip--wrap {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow-x: visible;
+}
+@container (min-width: 44rem) {
+  .aa-strip--wrap {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+}
 
 /* a short heading above a list box */
 .aa-h2 {

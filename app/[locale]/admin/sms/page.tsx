@@ -174,7 +174,7 @@ export default async function SmsPage({
         </Banner>
       </div>
 
-      <dl id="sms-counts" className="aa-strip">
+      <dl id="sms-counts" className="aa-strip aa-strip--sums aa-strip--wrap">
         <div>
           <dt>{s.sentDay}</dt>
           <dd className="num">
