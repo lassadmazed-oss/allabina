@@ -398,9 +398,10 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   const { error: signInError } = await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
   if (!signInError) await markSignedIn()
   await rememberDevice(citizen.id as string)
-  // عضو فريق جاء من حساب عادي (24/11/2026): يرجع لـ«حسابي» في الإدارة، موش لفضاء الحريف
+  // عضو فريق جاء من حساب عادي (24/11/2026): يرجع لـ«حسابي» في الإدارة، موش لفضاء الحريف. شركة ولّا مهندس تسجّل
+  // بالرقم (المدير، 10/12/2026): لصفحة الشركة، كيما كي يرجّعها بالإيميل
   const { data: owner } = await sb().from('users').select('kind').eq('id', userId).maybeSingle()
-  redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : `/${locale}/citoyen`, 'ok', 'password_set'))
+  redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : owner?.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/citoyen`, 'ok', 'password_set'))
 }
 
 /**

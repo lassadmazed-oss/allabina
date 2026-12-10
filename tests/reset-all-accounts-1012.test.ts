@@ -378,7 +378,8 @@ describe('شركة تسجّلت بالرقم (الجيميل على ملفّ ا�
     await askByEmail(url, 'company.one@gmail.com')
     expect(mails).toHaveLength(1)
     expect(mails[0].to).toBe('company.one@gmail.com')
-    expect(await redeem('20333444', codeIn(mails[0]), NEW)).toBe('/ar/citoyen?ok=password_set')
+    // لصفحة الشركة، كيما كي يرجّعها بالإيميل
+    expect(await redeem('20333444', codeIn(mails[0]), NEW)).toBe('/ar/fournisseur/entreprise?ok=password_set')
     expect(await login('20333444', NEW)).toBe('u-company')
     expect(await login('company.one@gmail.com', NEW)).toBe('u-company')
     // الإيميل اللي ثبت يتكتب على ملفّ الحريف اللي كان فارغ — إيميل واحد للفضاءات الكلّ
@@ -390,7 +391,7 @@ describe('شركة تسجّلت بالرقم (الجيميل على ملفّ ا�
     const url = await ask('20333444')
     await askByEmail(url, 'company.one@gmail.com')
     expect(mails[0].to).toBe('company.one@gmail.com')
-    expect(await redeem('20333444', codeIn(mails[0]), NEW)).toContain('password_set')
+    expect(await redeem('20333444', codeIn(mails[0]), NEW)).toBe('/ar/fournisseur/entreprise?ok=password_set')
     expect(db.citizens.find((c) => c.id === 'c-company')?.email).toBe('home.one@gmail.com')
   })
 })
