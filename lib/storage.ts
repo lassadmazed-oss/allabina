@@ -14,6 +14,7 @@ import {
   type UploadKind,
 } from '@/lib/files'
 import { IMAGE_WIDTHS, type ImageWidth } from '@/lib/file-image'
+import { photoMeta, type PhotoMeta } from '@/lib/photo-meta'
 import { sb } from '@/lib/supabase'
 import { isPlainXlsx } from '@/lib/xlsx-rows'
 
@@ -84,7 +85,8 @@ export function fileOf(form: FormData, key: string): File | null {
   return v.size > 0 ? v : null
 }
 
-export type Stored = { path: string; mime: FileMime; size: number }
+/** `meta`: صور الحضائر برك — المقاس والمغبّشة من البايتات المخزّنة (lib/photo-meta.ts، السرعة U1) */
+export type Stored = { path: string; mime: FileMime; size: number; meta?: PhotoMeta | null }
 export type StoreResult = { ok: true; file: Stored } | { ok: false; error: UploadError | 'generic' }
 
 /** النوع من البايتات، مسموح في هالنوع من الوثائق، وExcel بلا ماكرو */
@@ -126,6 +128,7 @@ export async function storeUpload(
     console.error('storage upload', kind, error.message)
     return { ok: false, error: 'generic' }
   }
+  if (kind === 'site') return { ok: true, file: { path, mime: checked.mime, size: bytes.length, meta: await photoMeta(bytes) } }
   return { ok: true, file: { path, mime: checked.mime, size: bytes.length } }
 }
 

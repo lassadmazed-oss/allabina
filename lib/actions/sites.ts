@@ -39,6 +39,7 @@ import {
   type StoryAccess,
 } from '@/lib/sites'
 import { ensureSiteWorker } from '@/lib/site-workers'
+import { recordSitePhoto } from '@/lib/photo-meta'
 import { removeStored, storeUpload } from '@/lib/storage'
 import { checkUploadedVideo, prepareVideoUpload, removeVideo } from '@/lib/site-video'
 import { VIDEO_MAX_BYTES, isVideoPath, videoMime } from '@/lib/story-media'
@@ -691,6 +692,8 @@ export async function uploadSitePhotosAction(form: FormData): Promise<{ ok: bool
       await removeStored('site', stored.file.path)
       return { ok: false, error: 'generic' }
     }
+    // مقاسها ومغبّشتها (السرعة U1، lib/photo-meta.ts): بعد الإضافة وبلا ما يطيّح الرفع
+    await recordSitePhoto(stored.file.path, stored.file.meta)
   }
 
   revalidatePath(reportPage(locale, projectId, date))

@@ -1,0 +1,38 @@
+import 'server-only'
+import { photoMeta } from '@/lib/photo-meta'
+import { readStored } from '@/lib/storage'
+import { sb } from '@/lib/supabase'
+
+/**
+ * الصور القديمة (قبل U1، المدير 10/12/2026): مقاسها ومغبّشتها شويّة شويّة، من /api/cron/photo-sizes (كلّ 10 دقايق،
+ * vercel.json). الأجدد قبل (هوما اللي في «قصص النجاح» توّا). ملفّ ما يتقراش ياخو blur = '' وما يتعاودش يتجرّب.
+ * كي تكمل الصور الكلّ، الطلب يرجع فارغ (فهرس صغير على اللي مازالو، في الهجرة).
+ */
+export const BACKFILL_BATCH = 25
+
+export async function sizeOldPhotos(): Promise<{ sized: number; unreadable: number; more: boolean } | null> {
+  const { data, error } = await sb()
+    .from('site_media')
+    .select('id, storage_path')
+    .eq('kind', 'photo')
+    .is('blur', null)
+    .not('storage_path', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(BACKFILL_BATCH)
+  // الأعمدة مازالت ما وصلتش للقاعدة (الكود قبل الهجرة): ما نعملو شيء، والمرّة الجاية نعاودو
+  if (error || !data) return null
+  let sized = 0
+  let unreadable = 0
+  for (const row of data) {
+    const blob = row.storage_path ? await readStored('site', row.storage_path) : null
+    const meta = blob ? await photoMeta(new Uint8Array(await blob.arrayBuffer())) : null
+    const { error: failed } = await sb()
+      .from('site_media')
+      .update(meta ?? { width: null, height: null, blur: '' })
+      .eq('id', row.id)
+    if (failed) return { sized, unreadable, more: true }
+    if (meta) sized += 1
+    else unreadable += 1
+  }
+  return { sized, unreadable, more: data.length === BACKFILL_BATCH }
+}

@@ -8,6 +8,7 @@ import { toLocale } from '@/lib/i18n'
 import { getPhases, getStoryAccess } from '@/lib/site-queries'
 import { checkUploadedVideo, prepareVideoUpload, removeVideo } from '@/lib/site-video'
 import { PHOTOS_PER_UPLOAD, tunisToday, type StoryAccess } from '@/lib/sites'
+import { recordSitePhoto } from '@/lib/photo-meta'
 import { removeStored, storeUpload } from '@/lib/storage'
 import { VIDEO_MAX_BYTES, isSpeaker, isVideoPath, ratingOf, videoMime } from '@/lib/story-media'
 import { sb } from '@/lib/supabase'
@@ -85,6 +86,8 @@ export async function uploadStoryPhotosAction(form: FormData): Promise<Result> {
       await removeStored('site', stored.file.path)
       return { ok: false, error: 'generic' }
     }
+    // مقاسها ومغبّشتها (السرعة U1، lib/photo-meta.ts): بعد الإضافة وبلا ما يطيّح الرفع
+    await recordSitePhoto(stored.file.path, stored.file.meta)
   }
   // مسؤول المونتاج والنشر يعرف (إشعارات الدفعة الخامسة، 28/11/2026)
   await notifyStoryMedia(projectId, session.userId)

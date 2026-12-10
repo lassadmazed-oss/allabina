@@ -32,6 +32,7 @@ import {
   weekEndOf,
   workerWeek,
 } from '@/lib/sites'
+import { recordSitePhoto } from '@/lib/photo-meta'
 import { removeStored, storeUpload } from '@/lib/storage'
 import { VIDEO_MAX_BYTES, isVideoPath, videoMime } from '@/lib/story-media'
 import { sb } from '@/lib/supabase'
@@ -201,6 +202,8 @@ export async function tachePhotoUploadAction(form: FormData): Promise<Result> {
       await removeStored('site', stored.file.path)
       return { ok: false, error: 'generic' }
     }
+    // مقاسها ومغبّشتها (السرعة U1، lib/photo-meta.ts): بعد الإضافة وبلا ما يطيّح الرفع
+    await recordSitePhoto(stored.file.path, stored.file.meta)
   }
   await notifyStoryMedia(site.id, session.userId)
   touchMontage(locale, site.id)

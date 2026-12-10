@@ -126,7 +126,8 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
   it('مسار المهمّة المجدولة: لا يقرأ من الطلب إلّا سرّه، لا يُرجع إلّا أعداداً، ولا يمسّ القاعدة بنفسه', () => {
     // وتقرير الجمعة للمدير العامّ (25/11/2026)
     // والخادم يقعد سخون (السرعة، 03/12/2026)
-    expect(crons.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/api/cron/emails/route.ts', 'app/api/cron/warm/route.ts', 'app/api/cron/weekly-report/route.ts'])
+    // ومقاس الصور القديمة (السرعة U1، 10/12/2026)
+    expect(crons.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/api/cron/emails/route.ts', 'app/api/cron/photo-sizes/route.ts', 'app/api/cron/warm/route.ts', 'app/api/cron/weekly-report/route.ts'])
     for (const f of crons) {
       const src = readFileSync(f, 'utf8')
       // GET وحده
@@ -134,7 +135,7 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       // السرّ إن كُتب يُفحص قبل أيّ عمل
       const guard = src.indexOf("request.headers.get('authorization')")
       expect(guard, f).toBeGreaterThan(-1)
-      expect(guard, f).toBeLessThan(src.search(/await (runDailyEmails|sendWeeklyReport|warmUp)\(\)/))
+      expect(guard, f).toBeLessThan(src.search(/await (runDailyEmails|sendWeeklyReport|warmUp|sizeOldPhotos)\(\)/))
       // لا شيء آخر يُقرأ من الطلب: لا جسم، لا عنوان، لا كعكات
       expect(src, f).not.toMatch(/request\.(json|text|formData|url|nextUrl|cookies)|searchParams|cookies\(/)
       // والقاعدة لا تُمسّ هنا: التذكير اليومي، ثمّ ما بقي في طابور إيميلات الإشعار — رسالة لكلّ حدث
@@ -144,6 +145,11 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
         expect(src, f).toContain('await warmUp()')
         expect(src, f).toContain('return new Response(null, { status: 204')
         expect(src, f).not.toContain('Response.json')
+        continue
+      }
+      if (f.includes('photo-sizes')) {
+        expect(src, f).toContain('const counts = await sizeOldPhotos()')
+        expect(src, f).toContain("return Response.json(counts ?? { waiting: true }, { headers: { 'Cache-Control': 'no-store' } })")
         continue
       }
       if (f.includes('weekly-report')) {
