@@ -59,10 +59,13 @@ export function ownCompany(session: Session, supplierId: string | null | undefin
  * استمارة «سجّل شركتك» (بالدعوة إن جات منها) — الوجهة بعد الدخول بالرقم: كود SMS محلول، الزائر يثبّت رقمو
  * الأوّل، ومن بعد يلقى استمارة الشركة وهو داخل (الحساب الواحد، الدفعة الثانية).
  */
-export function companySignupPath(locale: string, invitation?: string, metier?: string): string {
+export function companySignupPath(locale: string, invitation?: string, metier?: string, choice?: { pack?: string; bill?: string }): string {
   const q = new URLSearchParams()
   if (invitation && /^[A-Za-z0-9_-]{1,40}$/.test(invitation)) q.set('invitation', invitation)
   if (metier && /^[a-z_-]{1,30}$/.test(metier)) q.set('metier', metier)
+  // the pack and the period chosen on /packs (10/12/2026): they go through the phone door and back
+  if (choice?.pack && /^[A-Za-z0-9_-]{1,30}$/.test(choice.pack)) q.set('pack', choice.pack)
+  if (choice?.bill === 'year') q.set('bill', 'year')
   const query = q.toString()
   return `/${locale}/fournisseur/inscription${query ? `?${query}` : ''}`
 }

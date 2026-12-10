@@ -157,7 +157,15 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
   const anyYear = packs.some((p) => p.sellsAnnual && p.year !== null && !p.isFree && !p.priceOnRequest)
   const yearOn = year && anyYear
   const trade = tradeOf(aud)
-  const signup = to(`/fournisseur/inscription${aud === 'catalogue' ? '' : `?metier=${trade.k}`}`)
+  // the pack and the period chosen here go to the sign-up (Saif 10/12/2026: «الباك والمدّة يتعدّاو للتسجيل»)
+  const signup = (code: string | null): string => {
+    const q = new URLSearchParams()
+    if (aud !== 'catalogue') q.set('metier', trade.k)
+    if (code) q.set('pack', code)
+    if (yearOn) q.set('bill', 'year')
+    const query = q.toString()
+    return to(`/fournisseur/inscription${query ? `?${query}` : ''}`)
+  }
   const list = pics[aud].length > 0 ? pics[aud] : pics.bank
 
   // الاختيارات من العنوان (الصفحة مخبّية: تتقرا في المتصفّح)
@@ -480,7 +488,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                     {/* الشريك يمشي لاشتراكو، والزائر يتسجّل — يتختار في المتصفّح (الحساب) */}
                     <SupplierLink
                       supplierHref={to('/fournisseur/abonnement')}
-                      visitorHref={signup}
+                      visitorHref={signup(p.code)}
                       supplierLabel={
                         <>
                           {L('اشتراكي', 'Mon abonnement')} <Ico id="arrow" />
@@ -548,7 +556,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
             </ol>
             <SupplierLink
               supplierHref={to('/fournisseur/abonnement')}
-              visitorHref={signup}
+              visitorHref={signup(sel)}
               supplierLabel={
                 <>
                   <span>{L('اشتراكي', 'Mon abonnement')}</span>

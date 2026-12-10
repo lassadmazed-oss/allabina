@@ -73,6 +73,8 @@ export default function CompanyWizard({
   prefill,
   myName,
   packs,
+  defaultPack,
+  defaultPeriod = 'month',
   launch,
   coverAllowed = true,
   branchWords,
@@ -107,6 +109,9 @@ export default function CompanyWizard({
   prefill: { company: string; contact: string; email: string; phone: string; governorate: string; branches?: BranchDraft[] }
   myName: string
   packs: WizardPack[]
+  /** the pack and the period chosen on /packs (10/12/2026): picked when they fit his activity */
+  defaultPack?: string
+  defaultPeriod?: 'month' | 'year'
   /** عرض الانطلاق (LaunchOfferCard)، ولا شيء كي يكون مسكّر */
   launch: ReactNode
   /** الغلاف صورة من أعمالو: يتخبّى كان صور «بلا باك» صفر */
@@ -130,12 +135,12 @@ export default function CompanyWizard({
   const steps = useRef<(HTMLFieldSetElement | null)[]>([])
 
   const fitting = packs.filter((p) => p.perks[kind] !== undefined)
-  const preferred = fitting.find((p) => p.featured) ?? fitting[0]
+  const preferred = fitting.find((p) => p.code === defaultPack) ?? fitting.find((p) => p.featured) ?? fitting[0]
   const [pack, setPack] = useState<string>(preferred?.code ?? '')
   // «من بعد» اختارها هو؟ تقعد؛ وإلّا الباك المقترح لنشاطو
   const laterPicked = useRef(false)
   const chosen = fitting.find((p) => p.code === pack)
-  const [period, setPeriod] = useState<'month' | 'year'>('month')
+  const [period, setPeriod] = useState<'month' | 'year'>(defaultPeriod)
   const periods = chosen?.periods ?? []
   const shownPeriod = periods.includes(period) ? period : (periods[0] ?? 'month')
   // the branches follow the pack chosen (owner via manager 10/12/2026: «sign-up follows the same rule as add an agency»):

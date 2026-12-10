@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * الزائر (الدفعة الثانية): يسجّل برقمو وكلمة السرّ — الرقم هو الحساب، بلا رابط إيميل. كود SMS محلول؟ يثبّت
  * رقمو الأوّل («ادخل برقمك»)، ويرجع لهنا داخل.
  */
-export default async function SupplierSignupPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ metier?: string; invitation?: string }> }) {
+export default async function SupplierSignupPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ metier?: string; invitation?: string; pack?: string; bill?: string }> }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
@@ -57,7 +57,7 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
     : []
   const metier = fromInvite.category ?? sp.metier ?? (fromInvite.kind && fromInvite.kind !== 'fournisseur' ? fromInvite.kind : undefined)
   // نفس الاستمارة بعد الدخول (بالدعوة والصنف): وجهة «ادخل برقمك» و«عندك حساب؟»
-  const back = companySignupPath(locale, invited ? sp.invitation : undefined, sp.metier)
+  const back = companySignupPath(locale, invited ? sp.invitation : undefined, sp.metier, { pack: sp.pack, bill: sp.bill })
   if (!session && (await codeFlow())) redirect(clientDoor(locale, back, true))
   const loginHref = `/${locale}/connexion?next=${encodeURIComponent(back)}`
 
@@ -167,6 +167,9 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
           },
           myName: session.fullName,
           packs: wizardPacks,
+          // chosen on /packs (10/12/2026): the wizard opens on them when they fit
+          defaultPack: wizardPacks.some((x) => x.code === sp.pack) ? sp.pack : undefined,
+          defaultPeriod: sp.bill === 'year' ? 'year' : 'month',
           launch: <LaunchOfferCard offer={offer} t={t} id="wiz-launch" />,
           coverAllowed: photoAllowance(null, settings.free_photos) > 0,
           branchWords,

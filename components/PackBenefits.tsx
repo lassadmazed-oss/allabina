@@ -87,7 +87,8 @@ export default function PackBenefits({ pack, audience, t, dense = false, locale,
           <span className="text-gold">{p.bServicePlus}</span> {service}
         </li>
       )}
-      {pack.has_banner && <li>{p.bBanner}</li>}
+      {/* the showcase rolls the supplier's items; a bank or an architect has none: the logo only (10/12/2026, as perks.ts) */}
+      {pack.has_banner && <li>{audience === 'catalogue' ? p.bBanner : p.bBannerLogo}</li>}
       {pack.featured && <li className="font-semibold text-gold">{p.bFeatured[audience]}</li>}
     </ul>
   )

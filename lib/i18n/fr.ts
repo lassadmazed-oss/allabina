@@ -3518,6 +3518,7 @@ export const fr: Dict = {
     articlesUnlimited: 'Articles au catalogue des choix : sans limite',
     unlimitedHint: 'Saisissez 5000 pour « sans limite ».',
     bBanner: 'Vos articles défilent avec leurs photos dans la vitrine des partenaires de la page d’accueil, et votre logo figure parmi les partenaires d’AL LABINA',
+    bBannerLogo: 'Votre logo parmi les partenaires d’AL LABINA, sur la page d’accueil',
     bannerLabel: 'Partenaires AL LABINA',
     bannerInviteTitle: 'Votre espace publicitaire ici',
     bannerInviteBody: 'À votre nom et logo, devant tous les visiteurs de la plateforme.',

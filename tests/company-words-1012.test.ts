@@ -101,3 +101,29 @@ describe('the yearly plan has its own words (Saif 10/12/2026: «the context shou
     expect(year).not.toContain('في الشهر')
   })
 })
+
+describe('the pack and the period chosen on /packs go to the sign-up (Saif 10/12/2026: «الباك والمدّة يتعدّاو للتسجيل»)', () => {
+  it('the path keeps them, clean, through the phone door', async () => {
+    const { companySignupPath } = await import('@/lib/spaces')
+    expect(companySignupPath('ar', undefined, 'banque', { pack: 'pro', bill: 'year' })).toBe('/ar/fournisseur/inscription?metier=banque&pack=pro&bill=year')
+    expect(companySignupPath('ar', undefined, undefined, { pack: 'pro', bill: 'month' })).toBe('/ar/fournisseur/inscription?pack=pro')
+    expect(companySignupPath('fr', undefined, undefined, { pack: 'x&y=1', bill: 'year' })).toBe('/fr/fournisseur/inscription?bill=year')
+    const { citizenNext } = await import('@/lib/form')
+    const next = '/ar/fournisseur/inscription?pack=pro&bill=year'
+    expect(citizenNext(next, 'ar')).toBe(next)
+  })
+  it('/packs links with them, the page passes them, the wizard opens on them', () => {
+    const ds = read('components/ds/packs/PacksDs.tsx')
+    expect(ds).toContain("if (code) q.set('pack', code)")
+    expect(ds).toContain("if (yearOn) q.set('bill', 'year')")
+    expect(ds).toContain('visitorHref={signup(p.code)}')
+    expect(ds).toContain('visitorHref={signup(sel)}')
+    const page = read('app/[locale]/fournisseur/inscription/page.tsx')
+    expect(page).toContain('companySignupPath(locale, invited ? sp.invitation : undefined, sp.metier, { pack: sp.pack, bill: sp.bill })')
+    expect(page).toContain('defaultPack: wizardPacks.some((x) => x.code === sp.pack) ? sp.pack : undefined')
+    expect(page).toContain("defaultPeriod: sp.bill === 'year' ? 'year' : 'month'")
+    const wizard = read('components/CompanyWizard.tsx')
+    expect(wizard).toContain('fitting.find((p) => p.code === defaultPack) ?? fitting.find((p) => p.featured) ?? fitting[0]')
+    expect(wizard).toContain("useState<'month' | 'year'>(defaultPeriod)")
+  })
+})

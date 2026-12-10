@@ -81,7 +81,7 @@ describe('ما كان يعد بالشريط يتبدّل معه', () => {
   })
 
   it('الكلام للعموم لا يعد بشريط: الباكات، «أعلن معنا» والصفحة الأولى، باللغتين', () => {
-    const publicWords = [ar.partners.bBanner, ar.ads.lede, ar.ads.packNote, ar.accueil.adsHint, fr.partners.bBanner, fr.ads.lede, fr.ads.packNote, fr.accueil.adsHint]
+    const publicWords = [ar.partners.bBanner, ar.partners.bBannerLogo, fr.partners.bBannerLogo, ar.ads.lede, ar.ads.packNote, ar.accueil.adsHint, fr.partners.bBanner, fr.ads.lede, fr.ads.packNote, fr.accueil.adsHint]
     for (const text of publicWords) {
       for (const word of ['الشريط', 'بانيير', 'كلّ الصفحات', 'مساحتان', 'bandeau', 'Bannière', 'bannière', 'toutes les pages', 'Deux espaces']) expect(text, text).not.toContain(word)
     }

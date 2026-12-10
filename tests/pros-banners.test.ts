@@ -72,7 +72,8 @@ describe('البانيير الإشهاري: ميزة من يشري باكاً،
     expect(SQL).toContain('add column has_banner boolean not null default false')
     expect(SQL).toContain('update packs set has_banner = true where not is_free;')
     expect(bodyOf(PARTNERS, 'savePackAction')).toContain("has_banner: before.is_free ? false : str(form, 'has_banner') === 'on'")
-    expect(read('components/PackBenefits.tsx')).toContain('{pack.has_banner && <li>{p.bBanner}</li>}')
+    // a bank or an architect has no items in the showcase: the logo only (10/12/2026)
+    expect(read('components/PackBenefits.tsx')).toContain("{pack.has_banner && <li>{audience === 'catalogue' ? p.bBanner : p.bBannerLogo}</li>}")
   })
 
   it('من يدور يُقرأ من نظرة واحدة: شريكٌ ظاهر باكُه يحمل البانيير', () => {

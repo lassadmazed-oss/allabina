@@ -3542,6 +3542,8 @@ export const ar = {
     articlesUnlimited: 'قطع في كاتالوج الاختيارات: بلا حدّ',
     unlimitedHint: 'اكتب 5000 ليكون بلا حدّ.',
     bBanner: 'قطعك تدور بصورها في واجهة الشركاء في الصفحة الأولى، وشعارك بين شركاء اللَّبنة',
+    /** the banner for a bank or an architect (no items in the showcase, 10/12/2026): the logo only, as on /packs */
+    bBannerLogo: 'شعارك بين شركاء اللَّبنة في الصفحة الأولى',
     bannerLabel: 'شركاء اللَّبنة',
     bannerInviteTitle: 'مساحتك الإشهارية هنا',
     bannerInviteBody: 'باسمك وشعارك، أمام كلّ من يزور المنصّة.',

@@ -79,7 +79,7 @@ describe('الصفحات العمومية المخبّية', () => {
     const ds = read('components/ds/packs/PacksDs.tsx')
     expect(ds).toContain("u.searchParams.set('metier', tradeOf(a).k)")
     expect(ds).toContain("supplierHref={to('/fournisseur/abonnement')}")
-    expect(ds).toContain('visitorHref={signup}')
+    expect(ds).toContain('visitorHref={signup(p.code)}') // the pack and the period chosen go to the sign-up (10/12/2026)
   })
 
   it('القوائم بالفرز: بلا فرز مخبّية، الفرز بالرموز مخبّي («…/f/<قطعة>»)، والكلام الحرّ للتوأم «…/filtre»', () => {
