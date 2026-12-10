@@ -9,6 +9,8 @@ import { UNLIMITED } from '@/lib/pack-limits'
 // agency place 30 TND for the pack 199», per month (confirmed: recurring, on the paid months)
 const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20270417090000_packs_bienvenue_illimite_agences.sql')
+// premium's limits → NULL in a file of its own, applied on live only after this code (manager 10/12/2026: A → code → B)
+const SQL_B = read('supabase/migrations/20270417090100_premium_illimite.sql')
 const pack = (over: Partial<Pack>) => ({ code: 'x', is_active: true, is_free: false, welcome_free_months: 0, branches_included: 0, branch_monthly_price: null, ...over }) as Pack
 const essentiel = pack({ code: 'essentiel', welcome_free_months: 2, max_photos: 6, max_catalogs: 2 })
 const pro = pack({ code: 'pro', welcome_free_months: 3, branch_monthly_price: 30, max_photos: 20, max_catalogs: 5 })
@@ -56,11 +58,14 @@ describe('the welcome months: once, on the first paid subscription, never back i
 })
 
 describe('the split (manager 10/12/2026): the columns first, premium NULL only after the code', () => {
-  // premium's limits → NULL come in 20270417090100_premium_illimite.sql, committed once A and this code are live
-  it('the first file lets the limits take NULL but leaves premium’s numbers', () => {
+  it('the first file lets the limits take NULL but leaves premium’s numbers; the second only turns them to NULL', () => {
     expect(SQL).toContain('alter table packs alter column max_photos drop not null;')
     expect(SQL).toContain('where x.max_articles is null or x.rank_in_partner <= x.max_articles;')
     expect(SQL).not.toMatch(/max_photos = null/)
+    expect(SQL_B).toContain('APPLY ONLY AFTER THE CODE THAT READS NULL AS UNLIMITED IS LIVE')
+    expect(SQL_B).toContain("   set max_photos = null, max_articles = null, max_catalogs = null, max_article_photos = null\n where code = 'premium';")
+    // the files sort in that order
+    expect('20270417090000' < '20270417090100').toBe(true)
   })
 })
 
