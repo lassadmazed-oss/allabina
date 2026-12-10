@@ -28,25 +28,33 @@ describe('the shared photo viewer (owner 10/12/2026: «a clean popup, and I can 
     expect(VIEWER).toContain('if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return')
   })
 
+  it('its own class prefix: the partner page is <main class="pv"> with .pv-side, which «.pv:not([open]) { display: none }» would hide', () => {
+    expect(read('components/ds/partenaire/PartnerDs.tsx')).toContain('<main id="main" className="pv">')
+    const selectors = CSS.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(selectors).not.toMatch(/\.pv(?![\w-])|\.pv-/)
+    expect(VIEWER).toContain('<dialog')
+    expect(VIEWER).not.toMatch(/className="pv[" -]/)
+  })
+
   it('slides: keys and swipes the right way in RTL, a counter, thumbnails, the neighbours preloaded', () => {
     expect(VIEWER).toContain("const forward = (e.key === 'ArrowRight') !== rtl")
     expect(VIEWER).toContain('go((dx < 0) !== rtl ? 1 : -1)')
     expect(VIEWER).toContain('{index + 1} / {photos.length}')
-    expect(VIEWER).toContain('<ol ref={strip} className="pv-strip" aria-label={words.thumbs}>')
+    expect(VIEWER).toContain('<ol ref={strip} className="pvw-strip" aria-label={words.thumbs}>')
     expect(VIEWER).toContain('preload(photos[(index + 1) % photos.length])')
     expect(VIEWER).toContain('preload(photos[(index - 1 + photos.length) % photos.length])')
-    expect(CSS).toContain('.pv-prev { inset-inline-start: 12px; }')
+    expect(CSS).toContain('.pvw-prev { inset-inline-start: 12px; }')
     // a big photo fits the space on a computer too (10/12: a 1600x900 photo spilled out at 1366)
     expect(CSS).toContain('grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center;')
-    expect(CSS).toContain('.pv-img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0;')
-    expect(CSS).toContain('.pv[dir="rtl"] .pv-next .pv-ch { transform: scaleX(-1); }')
+    expect(CSS).toContain('.pvw-img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0;')
+    expect(CSS).toContain('.pvw[dir="rtl"] .pvw-next .pvw-ch { transform: scaleX(-1); }')
   })
 
   it('closes with ×, Esc (the native dialog), the backdrop, a swipe down; focus back on the tapped photo', () => {
     expect(VIEWER).toContain('} else if (dy > CLOSE_DOWN && dy > Math.abs(dx)) {')
     expect(VIEWER).toContain('if (e.target === e.currentTarget) close()')
     expect(VIEWER).toContain('back?.focus({ preventScroll: true })')
-    expect(VIEWER).toContain('<button type="button" className="pv-btn pv-close" onClick={close} aria-label={words.close} autoFocus>')
+    expect(VIEWER).toContain('<button type="button" className="pvw-btn pvw-close" onClick={close} aria-label={words.close} autoFocus>')
     // AR + FR words
     expect(VIEWER).toContain("label: 'الصور', close: 'سكّر'")
     expect(VIEWER).toContain("label: 'Photos', close: 'Fermer'")

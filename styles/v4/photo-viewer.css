@@ -1,49 +1,50 @@
 /* the shared photo viewer (components/PhotoViewer.tsx, owner 10/12/2026): a clean popup over the page, all the photos
-   of the report/day, swipe / arrows / thumbnails. Logical sides, so RTL and LTR both read right */
-.pv {
+   of the report/day, swipe / arrows / thumbnails. Logical sides, so RTL and LTR both read right.
+   Prefix pvw, never pv: the public partner page is <main class="pv"> with a .pv-side column (styles/ds/partenaire.css) */
+.pvw {
   position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
   background: rgba(10, 12, 14, .96); color: #fff; overflow: hidden;
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
 }
-.pv:not([open]) { display: none; }
-.pv[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
-.pv::backdrop { background: rgba(12, 14, 16, .6); }
-.pv-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 14px 6px; }
-.pv-count { font-size: 14px; font-weight: 600; letter-spacing: .02em; opacity: .9; }
-.pv-btn {
+.pvw:not([open]) { display: none; }
+.pvw[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.pvw::backdrop { background: rgba(12, 14, 16, .6); }
+.pvw-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 14px 6px; }
+.pvw-count { font-size: 14px; font-weight: 600; letter-spacing: .02em; opacity: .9; }
+.pvw-btn {
   display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px;
   background: rgba(255, 255, 255, .12); color: #fff; cursor: pointer; transition: background-color .2s;
 }
-.pv-btn:hover { background: rgba(255, 255, 255, .24); }
-.pv-btn:focus-visible, .pv-thumb:focus-visible { outline: 3px solid #f6c324; outline-offset: 2px; }
+.pvw-btn:hover { background: rgba(255, 255, 255, .24); }
+.pvw-btn:focus-visible, .pvw-thumb:focus-visible { outline: 3px solid #f6c324; outline-offset: 2px; }
 /* one cell with a fixed size, so the photo's max-height: 100% has a height to measure against (else a big photo spills out on a computer) */
-.pv-stage { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; padding: 4px 68px; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
-.pv-img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; width: auto; height: auto; object-fit: contain; border-radius: 6px; }
-.pv-side { position: absolute; top: 50%; translate: 0 -50%; width: 48px; height: 48px; }
-.pv-prev { inset-inline-start: 12px; }
-.pv-next { inset-inline-end: 12px; }
+.pvw-stage { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; padding: 4px 68px; touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+.pvw-img { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; width: auto; height: auto; object-fit: contain; border-radius: 6px; }
+.pvw-side { position: absolute; top: 50%; translate: 0 -50%; width: 48px; height: 48px; }
+.pvw-prev { inset-inline-start: 12px; }
+.pvw-next { inset-inline-end: 12px; }
 /* the chevron points «›»: back points to the start side, next to the end side */
-.pv-prev .pv-ch { transform: scaleX(-1); }
-.pv[dir="rtl"] .pv-prev .pv-ch { transform: none; }
-.pv[dir="rtl"] .pv-next .pv-ch { transform: scaleX(-1); }
-.pv-cap { width: 100%; max-width: 60rem; margin-inline: auto; padding: 8px 16px 2px; text-align: center; }
-.pv-cap-t { margin: 0; font-size: 14.5px; line-height: 1.5; }
-.pv-cap-m { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, .72); }
-.pv-strip {
+.pvw-prev .pvw-ch { transform: scaleX(-1); }
+.pvw[dir="rtl"] .pvw-prev .pvw-ch { transform: none; }
+.pvw[dir="rtl"] .pvw-next .pvw-ch { transform: scaleX(-1); }
+.pvw-cap { width: 100%; max-width: 60rem; margin-inline: auto; padding: 8px 16px 2px; text-align: center; }
+.pvw-cap-t { margin: 0; font-size: 14.5px; line-height: 1.5; }
+.pvw-cap-m { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, .72); }
+.pvw-strip {
   display: flex; justify-content: safe center; gap: 6px; margin: 0; padding: 8px 14px max(12px, env(safe-area-inset-bottom));
   list-style: none; overflow-x: auto; scrollbar-width: none;
 }
-.pv-strip::-webkit-scrollbar { display: none; }
-.pv-thumb {
+.pvw-strip::-webkit-scrollbar { display: none; }
+.pvw-thumb {
   display: block; width: 56px; height: 56px; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden;
   background: rgba(255, 255, 255, .08); opacity: .55; cursor: pointer; transition: opacity .2s, border-color .2s;
 }
-.pv-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.pv-thumb:hover { opacity: .85; }
-.pv-thumb[aria-current="true"] { opacity: 1; border-color: #f6c324; }
+.pvw-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pvw-thumb:hover { opacity: .85; }
+.pvw-thumb[aria-current="true"] { opacity: 1; border-color: #f6c324; }
 /* phones and touch screens: swipe instead of the side arrows; the photo takes the full width */
 @media (max-width: 640px), (hover: none) {
-  .pv-stage { padding: 4px 0; }
-  .pv-side { display: none; }
-  .pv-thumb { width: 46px; height: 46px; }
+  .pvw-stage { padding: 4px 0; }
+  .pvw-side { display: none; }
+  .pvw-thumb { width: 46px; height: 46px; }
 }

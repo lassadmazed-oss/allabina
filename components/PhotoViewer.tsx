@@ -153,7 +153,7 @@ export default function PhotoViewer() {
     }
   }
 
-  const img = () => stage.current?.querySelector<HTMLImageElement>('.pv-img') ?? null
+  const img = () => stage.current?.querySelector<HTMLImageElement>('.pvw-img') ?? null
   const onPointerDown = (e: ReactPointerEvent) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
     drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
@@ -191,7 +191,7 @@ export default function PhotoViewer() {
   return (
     <dialog
       ref={dialog}
-      className="pv"
+      className="pvw"
       aria-label={words.label}
       dir={rtl ? 'rtl' : 'ltr'}
       onClose={onClose}
@@ -202,21 +202,21 @@ export default function PhotoViewer() {
     >
       {p && (
         <>
-          <div className="pv-top">
-            <span className="pv-count" aria-live="polite">
+          <div className="pvw-top">
+            <span className="pvw-count" aria-live="polite">
               <span className="sr-only">{words.photo} </span>
               <bdi dir="ltr">
                 {index + 1} / {photos.length}
               </bdi>
             </span>
-            <button type="button" className="pv-btn pv-close" onClick={close} aria-label={words.close} autoFocus>
+            <button type="button" className="pvw-btn pvw-close" onClick={close} aria-label={words.close} autoFocus>
               <Icon name="close" className="size-6" />
             </button>
           </div>
 
           <div
             ref={stage}
-            className="pv-stage"
+            className="pvw-stage"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
@@ -227,35 +227,35 @@ export default function PhotoViewer() {
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- the stored sizes, chosen by the browser */}
-            <img key={p.src} className="pv-img" src={p.src} srcSet={p.set || undefined} sizes="100vw" alt={p.alt} decoding="async" draggable={false} />
+            <img key={p.src} className="pvw-img" src={p.src} srcSet={p.set || undefined} sizes="100vw" alt={p.alt} decoding="async" draggable={false} />
             {photos.length > 1 && (
               <>
-                <button type="button" className="pv-btn pv-side pv-prev" onClick={() => go(-1)} aria-label={words.prev}>
-                  <Icon name="chevron" className="pv-ch size-7" />
+                <button type="button" className="pvw-btn pvw-side pvw-prev" onClick={() => go(-1)} aria-label={words.prev}>
+                  <Icon name="chevron" className="pvw-ch size-7" />
                 </button>
-                <button type="button" className="pv-btn pv-side pv-next" onClick={() => go(1)} aria-label={words.next}>
-                  <Icon name="chevron" className="pv-ch size-7" />
+                <button type="button" className="pvw-btn pvw-side pvw-next" onClick={() => go(1)} aria-label={words.next}>
+                  <Icon name="chevron" className="pvw-ch size-7" />
                 </button>
               </>
             )}
           </div>
 
           {(p.caption || p.meta) && (
-            <div className="pv-cap">
+            <div className="pvw-cap">
               {p.caption && (
-                <p className="pv-cap-t" dir="auto">
+                <p className="pvw-cap-t" dir="auto">
                   {p.caption}
                 </p>
               )}
-              {p.meta && <p className="pv-cap-m">{p.meta}</p>}
+              {p.meta && <p className="pvw-cap-m">{p.meta}</p>}
             </div>
           )}
 
           {photos.length > 1 && (
-            <ol ref={strip} className="pv-strip" aria-label={words.thumbs}>
+            <ol ref={strip} className="pvw-strip" aria-label={words.thumbs}>
               {photos.map((x, i) => (
                 <li key={`${x.src}-${i}`}>
-                  <button type="button" className="pv-thumb" aria-current={i === index ? 'true' : undefined} aria-label={`${words.photo} ${i + 1}`} onClick={() => setIndex(i)}>
+                  <button type="button" className="pvw-thumb" aria-current={i === index ? 'true' : undefined} aria-label={`${words.photo} ${i + 1}`} onClick={() => setIndex(i)}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- 160 px thumbnails */}
                     <img src={x.thumb} alt="" loading="lazy" decoding="async" draggable={false} />
                   </button>
