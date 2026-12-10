@@ -118,6 +118,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
     items.push({ href: `${base}/candidatures`, label: t.nav.proApplications, badge: pros || undefined, icon: 'helmet', group: g.partners })
     items.push({ href: `${base}/prospection`, label: t.nav.prospects, badge: prospectsDue || undefined, icon: 'phone', group: g.partners })
   }
+  // سلّة الشركاء (09/12/2026): لمن عندو suppliers.delete، كان «المحذوفات» موش في القائمة من قبل
+  if (has('suppliers.delete') && !items.some((i) => i.href === `${base}/corbeille`)) items.push({ href: `${base}/corbeille`, label: t.nav.trash, icon: 'box', group: g.partners })
 
   // ── الكاتالوج والأسعار ──
   if (has('catalog.read')) {
