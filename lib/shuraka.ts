@@ -43,6 +43,9 @@ export type PartnerFamily = (typeof PARTNER_FAMILIES)[number]
  * a letter»؛ «the financing card shows an empty grey photo»): من تصاور الموقع (public/ds/images/px)، موش خدمة الشريك —
  * فما تدخلش في شريط «من خدمة شركائنا» (تصاور حقيقية برك).
  */
+/** أيقونة العائلة (عناوين /partenaires و«شركاؤنا» في الصفحة الأولى) */
+export const FAMILY_ICON: Record<PartnerFamily, string> = { architectes: 'blueprint', materiaux: 'bricks', ateliers: 'toolbox', financement: 'wallet' }
+
 export const FAMILY_ART: Record<PartnerFamily, string> = {
   architectes: '/ds/images/px/proj-house-480.webp',
   materiaux: '/ds/images/px/tiles-trad-480.webp',

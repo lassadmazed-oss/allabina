@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { HOME_PARTNERS_DESKTOP, HOME_PARTNERS_MIN, HOME_PARTNERS_PHONE, HOME_WORK_MAX, homePartnersLimit, pickHomeFamilies, pickHomeWork, type HomePartnerRow } from '@/lib/ds/home-partners'
+import { HOME_FAMILY_ROW, HOME_PARTNERS_DESKTOP, HOME_PARTNERS_MIN, HOME_WORK_MAX, HOME_WORK_MIN, homePartnersLimit, pickHomeFamilies, pickHomeWork, type HomePartnerRow } from '@/lib/ds/home-partners'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 
@@ -13,7 +13,6 @@ import { fr } from '@/lib/i18n/fr'
 
 const read = (f: string) => readFileSync(f, 'utf8')
 const CARD = read('components/ds/home/HomeShuraka.tsx')
-const TABS = read('components/ds/home/ShurakaTabs.tsx')
 const CSS = read('styles/ds/partners-home.css')
 const FAM_CSS = read('styles/v4/home-families.css')
 const HOME = read('app/[locale]/page.tsx')
@@ -63,7 +62,7 @@ describe('شكون يبان في «شركاؤنا»', () => {
     expect(pick(rows, homePartnersLimit(5))).toHaveLength(5)
     expect(pickHomeFamilies(rows, cover, homePartnersLimit(0))).toEqual([])
     expect(pickHomeFamilies(rows, cover, 8)[0]).toMatchObject({ family: 'materiaux', count: 12, total: 12 })
-    expect([HOME_PARTNERS_DESKTOP, HOME_PARTNERS_PHONE, HOME_PARTNERS_MIN]).toEqual([8, 4, 4])
+    expect([HOME_PARTNERS_DESKTOP, HOME_FAMILY_ROW, HOME_PARTNERS_MIN]).toEqual([8, 4, 3])
     expect(HOME).toContain('const show = modelSettings.partners_count > 0')
     expect(HOME).toContain('{show && families.length > 0 && <HomeShuraka locale={locale} t={t} families={families} work={work} />}')
   })
@@ -95,15 +94,16 @@ describe('العائلات (صاحب المشروع 10/12/2026: «separate the p
     expect(all.sort()).toEqual(refs(rows).sort())
   })
 
-  it('الأزرار تبدّل في بلاصتها (بلا صفحة جديدة)، بالأسهم وHome/End، و«شوف الكلّ (N)» ← قسمها في /partenaires', () => {
-    expect(TABS.startsWith("'use client'")).toBe(true)
-    expect(TABS).toContain('<div className="pnf-tabs" role="tablist" aria-label={label} onKeyDown={onKey}>')
-    expect(TABS).toContain('aria-selected={i === at}')
-    expect(TABS).toContain('tabIndex={i === at ? 0 : -1}')
-    expect(TABS).toContain('hidden={i !== at}')
-    expect(TABS).not.toMatch(/router|location|href/)
-    expect(CARD).toContain("tabs={families.map((f) => ({ key: f.key, name: w.families[f.key], count: f.count }))}")
-    expect(CARD).toContain('<SeeFamily key={f.key} href={to(`/partenaires#famille-${f.key}`)} text={x.familyAll.replace(\'{n}\', String(f.total))} />')
+  it('قسم لكلّ عائلة واحد تحت الآخر (10/12: «HERE TRY TO SEPARATE SECTIONS»، بلا أزرار): العنوان بالأيقونة والعدد والسطر، و«شوف الكلّ (N)» ← قسمها في /partenaires', () => {
+    expect(existsSync('components/ds/home/ShurakaTabs.tsx')).toBe(false)
+    expect(CARD).not.toMatch(/role="tab|ShurakaTabs/)
+    expect(CARD).toContain('<div key={f.key} className="pnf-fam" id={`shuraka-${f.key}`}>')
+    expect(CARD).toContain('<Ic3d name={FAMILY_ICON[f.key]} size={34} />')
+    expect(CARD).toContain('{w.families[f.key]} <span className="pnf-n num">{f.count}</span>')
+    expect(CARD).toContain('<p>{w.familyLines[f.key]}</p>')
+    expect(CARD).toContain("<SeeFamily href={to(`/partenaires#famille-${f.key}`)} text={x.familyAll.replace('{n}', String(f.total))} />")
+    expect(CARD).toContain('<ul className="pn-grid pnf-row">')
+    expect(HOME).toContain('pickHomeFamilies(directory, photoOf, Math.min(HOME_FAMILY_ROW, homePartnersLimit(modelSettings.partners_count)))')
     expect(read('app/[locale]/partenaires/families-view.tsx')).toContain('id={`famille-${f}`}')
     expect(ar.v4public.home.familyAll).toBe('شوف الكلّ ({n})')
     expect(fr.v4public.home.familyAll).toBe('Tout voir ({n})')
@@ -134,19 +134,21 @@ describe('العائلات (صاحب المشروع 10/12/2026: «separate the p
     const work = (r: Row) => (r.ref === 'frn-0002' ? [] : [`c-${r.ref}`, `w-${r.ref}`])
     expect(pickHomeWork(fams, work).map((s) => `${s.row.ref} ${s.src}`)).toEqual(['frn-0001 w-frn-0001', 'frn-0004 w-frn-0004', 'frn-0003 w-frn-0003'])
     expect(pickHomeWork(fams, work, 2)).toHaveLength(2)
-    expect(HOME_WORK_MAX).toBe(8)
+    expect([HOME_WORK_MIN, HOME_WORK_MAX]).toEqual([3, 8])
+    expect(CARD).toContain('{work.length >= HOME_WORK_MIN && (')
     expect(HOME).toContain('const work: ShurakaShot[] = pickHomeWork(picked, workOf)')
     expect(HOME).not.toMatch(/workOf = [^\n]*FAMILY_ART/)
     expect(CARD).toContain('<ul className="pnf-strip" id="shuraka-work">')
     expect(CARD).toContain("<img {...fileImage(s.src, 'card', WORK_SIZES)} width={640} height={480} alt=\"\" loading=\"lazy\" decoding=\"async\" />")
   })
 
-  it('CSS: كلّ قاعدة تحت .ds؛ في التليفون الأزرار صفّ يتسكرول و«شوف الكلّ» تحت البطاقات', () => {
+  it('CSS: كلّ قاعدة تحت .ds؛ خيط بين العائلات؛ في التليفون كلّ عائلة صفّ يتسكرول (زوز وطرف الثالثة)', () => {
     for (const line of FAM_CSS.split('\n')) {
       if (/^\s*[.#a-z\[][^{]*\{/.test(line) && !line.trim().startsWith('@')) expect(line, line).toContain(':where(.ds)')
     }
-    expect(FAM_CSS).toContain(':where(.ds) .pnf-tabs { flex-wrap: nowrap; gap: 6px; width: 100%; padding-inline: 18px; overflow-x: auto; scrollbar-width: none; }')
-    expect(FAM_CSS).toMatch(/:where\(\.ds\) \.pnf-end \{ display: none; \}\s+:where\(\.ds\) \.pnf-foot \{ display: flex; \}/)
+    expect(FAM_CSS).toContain(':where(.ds) .pnf-fam + .pnf-fam { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }')
+    expect(FAM_CSS).toContain('grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 10px) / 2.3); overflow-x: auto;')
+    expect(FAM_CSS).toContain(':where(.ds) .pn-grid.pnf-row > li { scroll-snap-align: start; }')
   })
 })
 
@@ -162,7 +164,6 @@ describe('الصفحة الأولى: «شركاؤنا» القسم الثاني'
   it('نفس القراءات المخبّية متاع /partenaires؛ البطاقة: صورتو، ولّا تصميمو، ولّا قطعة من كتالوجو', () => {
     expect(HOME.match(/publicDirectory\(/g)).toHaveLength(1)
     expect(HOME).toContain("const photoOf = (x: Row) => (x.cover ? `/api/files/partner/${x.cover}` : null) ?? designOf(x) ?? pieces.get(x.supplier_id)?.[0] ?? null")
-    expect(HOME).toContain('const picked = pickHomeFamilies(directory, photoOf, homePartnersLimit(modelSettings.partners_count))')
     expect(HOME).toContain('publicGalleryHeads(directory.map((x) => x.supplier_id))')
     expect(HOME).toContain('name: partnerIn(locale, x).company_name,')
   })
@@ -191,11 +192,9 @@ describe('البطاقة كيما التصميم (#shuraka)', () => {
     expect(CARD).toMatch(/\)\}\s+\{\/\*[^*]*\*\/\}\s+<aside className="pn-banner" aria-labelledby="pn-banner-t" data-up>/)
   })
 
-  it('أربعة في السطر في الحاسوب، زوز في التليفون؛ من الخامس يتخبّاو في التليفون', () => {
+  it('أربعة في السطر في الحاسوب (صفّ وحيد لكلّ عائلة)', () => {
     expect(CSS).toContain(':where(.ds) .pn-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }')
-    expect(CSS).toContain(':where(.ds) .pn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }')
-    expect(CSS).toContain(':where(.ds) .pn-more { display: none; }')
-    expect(CARD).toContain("className={i >= HOME_PARTNERS_PHONE ? 'pn-more' : undefined}")
+    expect(CARD).not.toContain('pn-more')
   })
 
   it('التصويرة من /api/files بعرض البطاقة الحقيقي', () => {

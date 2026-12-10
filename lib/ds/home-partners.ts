@@ -5,20 +5,22 @@ import { familyOf, PARTNER_FAMILIES, type PartnerFamily } from '@/lib/shuraka'
 /**
  * «شركاؤنا»، القسم الثاني في الصفحة الأولى. صاحب المشروع 09/12/2026 («you summed up everything, I don't like that. I want
  * you to separate the partners»، والمنسّق 10/12: «the separation I told you about, I want it in the LANDING page first»):
- *   · أزرار العائلات في بلاصتها (lib/shuraka.ts familyOf: المعماريين، موادّ وتشطيب، صنايعية وورشات، تمويل)، الفارغة ما تبانش.
- *   · كلّ عائلة: 8 بطاقات على الأكثر (4 في التليفون، باش القسم ما يطولش)، الشركاء الحقيقيين برك (شركات «مثال» ما تبانش هنا)، وكلّ شريك مرّة.
+ *   · قسم لكلّ عائلة، واحد تحت الآخر (lib/shuraka.ts familyOf: المعماريين، موادّ وتشطيب، صنايعية وورشات، تمويل)، الفارغة
+ *     ما تبانش (10/12 بعد ما شاف الأزرار: «HERE TRY TO SEPARATE SECTIONS»).
+ *   · كلّ عائلة: صفّ وحيد، 4 بطاقات على الأكثر (في التليفون يتسكرول بالجنب)، الشركاء الحقيقيين برك (شركات «مثال» ما تبانش هنا)، وكلّ شريك مرّة.
  *     الترتيب: المميّز، ثمّ اللي يخلّص (الباك الأعلى قبل)، ثمّ اللي عندو تصويرة، ثمّ الأجدد (المرجع frn-0032… بالتوالي).
  *     بلا تصويرة ← تصويرة عائلتو (FAMILY_ART)، موش حرف.
- *   · الرقم على الزرّ = الشركاء الحقيقيين في العائلة (اللي يبانو هنا)؛ و«شوف الكلّ (N)» = قسمها في /partenaires (حتّى
+ *   · الرقم في عنوان العائلة = الشركاء الحقيقيين في العائلة (اللي يبانو هنا)؛ و«شوف الكلّ (N)» = قسمها في /partenaires (حتّى
  *     «مثال» فيه)، باش الرقم يطابق الصفحة اللي يمشي ليها.
  *   · «من خدمة شركائنا»: تصاور حقيقية برك (تصاميم، قطع، صور الشريك)، عائلة بعائلة بالدور.
  * الإدارة تحكم في العدد (model_settings.partners_count): 0 = بلا قسم، وإلّا أقلّ من 8 كان حبّت.
  * جدار الشعارات اللي يعاود الشركاء الكلّ (بالحروف كي ما عندهمش شعار) تنحّى (المنسّق 10/12/2026).
  */
 export const HOME_PARTNERS_DESKTOP = 8
-export const HOME_PARTNERS_PHONE = 4
-/** أقلّ من 4 في عائلة ← بطاقة «عندك شركة؟» معاهم (السطر ما يقعدش فارغ) */
-export const HOME_PARTNERS_MIN = 4
+/** صفّ وحيد لكلّ عائلة (صاحب المشروع 10/12: «HERE TRY TO SEPARATE SECTIONS»): 4 في الكمبيوتر، والتليفون يتسكرول بالجنب */
+export const HOME_FAMILY_ROW = 4
+/** 1 ولّا 2 في عائلة ← بطاقة «عندك شركة؟» معاهم (الصفّ ما يقعدش فارغ) */
+export const HOME_PARTNERS_MIN = 3
 
 export type HomePartnerRow = { supplier_id: string; ref: string; company_name: string; trade: Trade; featured: boolean; is_free: boolean | null; pack_sort?: number | null }
 
@@ -56,6 +58,8 @@ export function pickHomeFamilies<T extends HomePartnerRow>(rows: readonly T[], p
 
 /** «من خدمة شركائنا» في الصفحة الأولى: شريط قصير */
 export const HOME_WORK_MAX = 8
+/** أقلّ من 3 تصاور حقيقية ← بلا شريط (موش شريط بتصويرة وحدة) */
+export const HOME_WORK_MIN = 3
 
 /**
  * الشريط: تصويرة حقيقية وحدة لكلّ شريك (غير اللي على بطاقتو كي تكون)، عائلة بعائلة بالدور (باش ما يبداش بعشرة من نفس

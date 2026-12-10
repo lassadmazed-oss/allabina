@@ -9,7 +9,7 @@ import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { isExampleName } from '@/lib/opening'
 import { partnerSlug } from '@/lib/partners'
 import { publicCatalogue, publicDesignCounts, publicDirectory, publicGalleryHeads, publicGovernorates } from '@/lib/public-cache'
-import { FAMILY_ART, PARTNER_FAMILIES, familyOf, type PartnerFamily } from '@/lib/shuraka'
+import { FAMILY_ART, FAMILY_ICON, PARTNER_FAMILIES, familyOf, type PartnerFamily } from '@/lib/shuraka'
 import '@/styles/ds/partenaires.css'
 import '@/styles/ds/partners-home.css'
 import '@/styles/ds-v4.css'
@@ -20,7 +20,6 @@ export const FAMILY_FIRST = 8
 /** «من خدمة شركائنا»: صورة لكلّ شريك، 16 على الأكثر */
 export const WORK_MAX = 16
 
-const FAMILY_ICON: Record<PartnerFamily, string> = { architectes: 'blueprint', materiaux: 'bricks', ateliers: 'toolbox', financement: 'wallet' }
 /** عرض البطاقة (partners-home.css): زوز في السطر حتّى 820، ومن بعد أربعة، والحاوية 1200 */
 const CARD_SIZES = '(max-width: 640px) calc(50vw - 23px), (max-width: 820px) calc(50vw - 36px), (max-width: 1240px) calc(25vw - 26px), 284px'
 /** عرض تصويرة الشريط (partners-families.css) */

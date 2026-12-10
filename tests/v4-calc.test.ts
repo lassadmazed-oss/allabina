@@ -194,7 +194,8 @@ describe('«شركاؤنا» (صاحب المشروع 08/12، عبر الوكي�
   const CSS = read('styles/ds-v4.css')
   it('البطاقات تطلع كي يوصلها السكرول وتترفع تحت الفأرة، وبلا حركة لمن طلبها', () => {
     expect(CARD).toContain('<section className="pn" id="shuraka" aria-labelledby="pn-title" data-animate>')
-    expect(CARD).toContain("className={i >= HOME_PARTNERS_PHONE ? 'pn-more' : undefined} data-up style={v({ '--d': `${Math.min(i, 7) * 0.07}s` })}>")
+    // 10/12/2026: صفّ وحيد لكلّ عائلة، فما عادش بطاقات تتخبّى في التليفون (pn-more)
+    expect(CARD).toContain("<li key={c.id} data-up style={v({ '--d': `${Math.min(i, 7) * 0.07}s` })}>")
     expect(CSS).toContain(':where(.ds) .pn-card:hover { transform: translateY(-7px);')
     expect(CSS).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s+:where\(\.ds\) \.pn-card:hover/)
   })

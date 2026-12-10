@@ -2,27 +2,31 @@
    «شوف الكلّ (N)» تحت البطاقات، وشريط «من خدمة شركائنا». البطاقات نفسها من partners-home.css وds-v4.css. كلّ قاعدة في
    :where(.ds) كيما الباقي. القسم ما يطولش على اللي كان (جدار الشعارات تنحّى). */
 
-/* أزرار العائلات: تبدّل البطاقات في بلاصتها؛ في التليفون صفّ وحيد يتسكرول بالجنب */
-:where(.ds) .pnf-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }
-:where(.ds) .pnf-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
-:where(.ds) .pnf-end { flex: none; }
-:where(.ds) .pnf-tab {
-  display: inline-flex; align-items: center; gap: 8px; height: 44px; padding-inline: 18px 8px; border-radius: 999px; cursor: pointer;
-  border: 1.5px solid var(--line); background: #fff; color: var(--ink); font-family: var(--font-head); font-weight: 600; font-size: 15px; white-space: nowrap;
-  transition: background .25s, color .25s, border-color .25s;
-}
-:where(.ds) .pnf-tab:hover { border-color: var(--ink); }
-:where(.ds) .pnf-tab[aria-selected='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
-:where(.ds) .pnf-tab:focus-visible, :where(.ds) .pnf-all:focus-visible, :where(.ds) .pnf-shot:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
-:where(.ds) .pnf-n { display: grid; place-items: center; min-width: 28px; height: 28px; padding-inline: 7px; border-radius: 999px; background: #F2EDE0; color: var(--ink); font-size: 13px; font-weight: 700; }
-:where(.ds) .pnf-tab[aria-selected='true'] .pnf-n { background: var(--yellow); }
-:where(.ds) .pnf-panel[hidden] { display: none; }
+/* قسم لكلّ عائلة، واحد تحت الآخر (صاحب المشروع 10/12: «HERE TRY TO SEPARATE SECTIONS»): عنوان صغير بالأيقونة، العدد، سطر،
+   و«شوف الكلّ (N)» في آخرو؛ تحتو صفّ وحيد من البطاقات. خيط رقيق بين العائلات */
+:where(.ds) .pnf-fam + .pnf-fam { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+:where(.ds) .pnf-fam-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+/* القسم كلّو أقصر شويّة من «شركاؤنا» العادي (العائلات زادت طولو) */
+:where(.ds) #shuraka.pn { padding-block: 60px 56px; }
+:where(.ds) #shuraka .pn-head { margin-bottom: 18px; }
+:where(.ds) .pnf-fam-ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #FFF3CC; }
+:where(.ds) .pnf-fam-ic img { width: 26px; height: 26px; }
+/* الكمبيوتر: الاسم والعدد والسطر في صفّ واحد */
+:where(.ds) .pnf-fam-t { flex: 1; display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+:where(.ds) .pnf-fam-t h3 { flex: none; }
+:where(.ds) .pnf-fam-t h3 { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 700; line-height: 1.3; }
+:where(.ds) .pnf-fam-t p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 14px; line-height: 1.5; }
+:where(.ds) .pnf-n { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding-inline: 7px; border-radius: 999px; background: var(--ink); color: var(--yellow); font-size: 13px; font-weight: 700; }
+:where(.ds) .pnf-fam-head .pnf-all { flex: none; }
+/* صفّ الكمبيوتر أقصر (التصويرة 2/1، الصنعة والمدينة في سطر) باش القسم ما يطولش برشا */
+:where(.ds) .pn-grid.pnf-row .pn-ph, :where(.ds) .pn-grid.pnf-row .pn-join-ic { aspect-ratio: 2 / 1; }
+:where(.ds) .pn-grid.pnf-row .pn-body { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; padding-bottom: 12px; }
+:where(.ds) .pn-grid.pnf-row .pn-name, :where(.ds) .pn-grid.pnf-row .pn-card--join .pn-city { grid-column: 1 / -1; }
+:where(.ds) .pnf-all:focus-visible, :where(.ds) .pnf-shot:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 
 /* بلا تصويرة ← تصويرة العائلة، بلا شعار ← أيقونة الصنعة: في partners-home.css (نفس البطاقة في /partenaires) */
 
 /* «شوف الكلّ (N)» ← قسم العائلة في /partenaires */
-/* في الكمبيوتر في آخر صفّ الأزرار؛ في التليفون تحت البطاقات */
-:where(.ds) .pnf-foot { display: none; justify-content: flex-end; margin-top: 12px; }
 :where(.ds) .pnf-all {
   display: inline-flex; align-items: center; gap: 8px; padding-bottom: 2px; border-bottom: 2px solid var(--yellow);
   color: var(--ink); text-decoration: none; font-family: var(--font-head); font-weight: 600; font-size: 15px;
@@ -37,7 +41,7 @@
 :where(.ds) .pnf-work-t { display: grid; gap: 10px; font-size: 19px; font-weight: 700; line-height: 1.35; }
 :where(.ds) .pnf-work-t::before { content: ''; width: 34px; height: 3px; border-radius: 3px; background: var(--yellow); }
 :where(.ds) .pnf-strip {
-  display: grid; grid-auto-flow: column; grid-auto-columns: 208px; gap: 12px; margin: 0; padding: 0 0 6px; list-style: none;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 176px; gap: 12px; margin: 0; padding: 0 0 6px; list-style: none;
   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
 }
 :where(.ds) .pnf-strip::-webkit-scrollbar { display: none; }
@@ -57,14 +61,22 @@
   :where(.ds) .pnf-work-t { display: flex; align-items: center; gap: 12px; }
 }
 @media (max-width: 640px) {
-  /* صفّ وحيد يتسكرول، لين حافّة الشاشة؛ «شوف الكلّ» ينزل تحت البطاقات */
-  :where(.ds) .pnf-bar { margin: 0 -18px 14px; }
-  :where(.ds) .pnf-tabs { flex-wrap: nowrap; gap: 6px; width: 100%; padding-inline: 18px; overflow-x: auto; scrollbar-width: none; }
-  :where(.ds) .pnf-end { display: none; }
-  :where(.ds) .pnf-foot { display: flex; }
-  :where(.ds) .pnf-tabs::-webkit-scrollbar { display: none; }
-  :where(.ds) .pnf-tab { flex: none; height: 40px; padding-inline: 14px 6px; font-size: 14px; gap: 6px; }
-  :where(.ds) .pnf-n { min-width: 26px; height: 26px; font-size: 12.5px; }
+  /* العنوان: الأيقونة والاسم والعدد، السطر تحتو، و«شوف الكلّ» في آخر الصفّ؛ البطاقات صفّ يتسكرول (زوز وطرف الثالثة) */
+  :where(.ds) .pnf-fam + .pnf-fam { margin-top: 18px; padding-top: 16px; }
+  :where(.ds) .pnf-fam-head { flex-wrap: wrap; gap: 6px 10px; margin-bottom: 10px; }
+  :where(.ds) #shuraka.pn { padding-block: 48px 44px; }
+  :where(.ds) .pnf-fam-ic { width: 38px; height: 38px; }
+  :where(.ds) .pnf-fam-t { display: block; }
+  :where(.ds) .pnf-fam-t h3 { font-size: 17px; }
+  :where(.ds) .pnf-fam-t p { font-size: 13px; }
+  :where(.ds) .pn-grid.pnf-row {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 10px) / 2.3); overflow-x: auto;
+    margin-inline: -18px; padding: 0 18px 4px; scroll-padding-inline: 18px; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+  }
+  :where(.ds) .pn-grid.pnf-row::-webkit-scrollbar { display: none; }
+  :where(.ds) .pn-grid.pnf-row > li { scroll-snap-align: start; }
+  :where(.ds) .pn-grid.pnf-row .pn-ph, :where(.ds) .pn-grid.pnf-row .pn-join-ic { aspect-ratio: 4 / 3; }
+  :where(.ds) .pn-grid.pnf-row .pn-body { grid-template-columns: minmax(0, 1fr); }
   :where(.ds) .pnf-all { font-size: 14.5px; }
   :where(.ds) .pnf-work { margin-top: 22px; }
   :where(.ds) .pnf-work-t { font-size: 17px; }
@@ -75,5 +87,5 @@
   :where(.ds) .pnf-cap small { font-size: 11.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :where(.ds) .pnf-tab, :where(.ds) .pnf-all .i, :where(.ds) .pnf-shot img { transition: none; }
+  :where(.ds) .pnf-all .i, :where(.ds) .pnf-shot img { transition: none; }
 }

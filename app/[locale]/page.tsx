@@ -5,7 +5,7 @@ import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/h
 import HomeLbinaDs, { HomeLbinaPromo } from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
-import { homePartnersLimit, pickHomeFamilies, pickHomeWork } from '@/lib/ds/home-partners'
+import { HOME_FAMILY_ROW, homePartnersLimit, pickHomeFamilies, pickHomeWork } from '@/lib/ds/home-partners'
 import { partnerIn } from '@/lib/french-text'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import {
@@ -90,7 +90,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       ...(galleries.get(x.supplier_id) ?? []).slice(0, Math.max(0, x.max_photos ?? 0)).map((id) => `/api/files/partner/${id}`),
       x.cover ? `/api/files/partner/${x.cover}` : null,
     ].filter((src): src is string => !!src)
-  const picked = pickHomeFamilies(directory, photoOf, homePartnersLimit(modelSettings.partners_count))
+  const picked = pickHomeFamilies(directory, photoOf, Math.min(HOME_FAMILY_ROW, homePartnersLimit(modelSettings.partners_count)))
   const card = (x: Row & { photo: string | null }): ShurakaCard => {
     const place = governorates.find((g) => g.code === x.governorate_code)
     return {
