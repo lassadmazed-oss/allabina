@@ -302,9 +302,16 @@ export async function addClientPaymentAction(form: FormData): Promise<void> {
   if (!project || project.status === 'archived') redirect(withFlash(base, 'err', 'not_found'))
   if (installmentId && !installment) redirect(back('err', 'not_found'))
 
-  const row = { project_id: projectId, installment_id: installmentId, amount: Math.round(amount * 1000) / 1000, paid_on: paidOn, method, reference, created_by: actor.userId }
+  // one payment per form (manager 10/12/2026): the form's one-time key rides along; a second send of the same key hits
+  // the unique index and records nothing — we tell the staff «added» once, without a second audit or notice
+  const requestKey = str(form, 'request_key')
+  const row = { project_id: projectId, installment_id: installmentId, amount: Math.round(amount * 1000) / 1000, paid_on: paidOn, method, reference, created_by: actor.userId, request_key: isUuid(requestKey) ? requestKey : null }
   const { data, error } = await sb().from('client_payments').insert(row).select('id').single()
-  if (error || !data) redirect(back('err', 'generic'))
+  if (error) {
+    if (row.request_key && error.code === '23505') redirect(back('ok', 'payment_added'))
+    redirect(back('err', 'generic'))
+  }
+  if (!data) redirect(back('err', 'generic'))
 
   await audit(actor, 'project.payment_add', 'project', projectId, { after: { payment: data.id, installment: installmentId, amount: row.amount, paid_on: paidOn, method, reference } })
   // «وصلنا خلاصك» to the client, SMS + e-mail (owner 10/12/2026): once the payment is saved, after the page answers

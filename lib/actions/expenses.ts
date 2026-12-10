@@ -166,6 +166,9 @@ export async function recordPaymentAction(form: FormData): Promise<void> {
   if (amount === null || amount <= 0 || amount > MAX) redirect(withFlash(page, 'err', 'amount_invalid'))
   if (!isPaymentMethod(method)) redirect(withFlash(page, 'err', 'method_required'))
 
+  // one payment per form (manager 10/12/2026): the form's one-time key → p_request; record_payment checks it after the
+  // invoice lock and before «exceeds», so a double click on «pay the rest» says «recorded» once, not «more than the invoice»
+  const requestKey = str(form, 'request_key')
   const { data, error } = await sb().rpc('record_payment', {
     p_invoice: invoiceId,
     p_paid_on: paidOn,
@@ -174,8 +177,12 @@ export async function recordPaymentAction(form: FormData): Promise<void> {
     p_reference: opt(form, 'reference'),
     p_note: opt(form, 'note'),
     p_actor: actor.userId,
+    p_request: isUuid(requestKey) ? requestKey : null,
   })
-  if (error) redirect(withFlash(page, 'err', error.message.includes('exceeds') ? 'payment_exceeds' : dbFlash('expenses', error)))
+  if (error) {
+    if (error.message.includes('already recorded')) redirect(withFlash(page, 'ok', 'payment_recorded'))
+    redirect(withFlash(page, 'err', error.message.includes('exceeds') ? 'payment_exceeds' : dbFlash('expenses', error)))
+  }
 
   await audit(actor, 'expense.payment', 'payment', String(data), { after: { invoice_id: invoiceId, amount, method } })
   // «دفعنالك» to the partner, SMS + e-mail (owner 10/12/2026): once the payment is saved, after the page answers

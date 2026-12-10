@@ -1,4 +1,5 @@
 import AmountWords from '@/components/AmountWords'
+import SubmitOnce from '@/components/SubmitOnce'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { OrderStatusPill, ProjectDocuments } from '@/components/gestion'
@@ -459,6 +460,8 @@ export default async function PurchaseOrderPage({
                             <input type="hidden" name="locale" value={locale} />
                             <input type="hidden" name="back" value={here} />
                             <input type="hidden" name="invoice_id" value={v.id} />
+                            {/* one payment per form (manager 10/12/2026): a new key each time the page is drawn; sent twice, it records once */}
+                            <input type="hidden" name="request_key" value={crypto.randomUUID()} />
                             <Field label={t.purchases.paidOn}>
                               <input id={`pay-${v.id}-date`} name="paid_on" type="date" dir="ltr" required max={todayIso()} defaultValue={todayIso()} className="ui-input" />
                             </Field>
@@ -477,9 +480,9 @@ export default async function PurchaseOrderPage({
                             <Field label={t.purchases.reference} optional={t.common.optional}>
                               <input id={`pay-${v.id}-ref`} name="reference" dir="ltr" maxLength={80} className="ui-input" />
                             </Field>
-                            <button type="submit" className={`${btnPrimary} ${btnSmall}`}>
+                            <SubmitOnce className={`${btnPrimary} ${btnSmall}`} pendingLabel={t.common.sending}>
                               {t.purchases.recordPayment}
-                            </button>
+                            </SubmitOnce>
                           </form>
                         )}
                       </li>
