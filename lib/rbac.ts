@@ -108,6 +108,9 @@ export const PERMISSIONS = [
   'sites.validate',
   // مسؤول النشر والمونتاج (25/11/2026): تصاوير الحضائر الكلّ، يختار وينحّي ويطلّع المونتاج وينشر — هو وحدو
   'media.publish',
+  // ملفّات الفريق (10/12/2026، «فريق اللّبنة» المرحلة الأولى): يطّلع، ويفتح ويعدّل (المناصب، التعيين، المسؤول)
+  'staff.read',
+  'staff.manage',
   'users.manage',
   'audit.read',
   'supplier.self',
@@ -231,6 +234,8 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'suppliers.delete',
     ...SITES_FULL,
     'media.publish',
+    'staff.read',
+    'staff.manage',
     'users.manage',
     'audit.read',
   ],
@@ -267,6 +272,8 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'citizens.offer',
     ...SITES_FULL,
     'media.publish',
+    'staff.read',
+    'staff.manage',
     'audit.read',
   ],
   resp_financier: [
@@ -440,6 +447,7 @@ const IMPLIES: Partial<Record<Permission, Permission | readonly Permission[]>> =
   'sites.story': 'sites.work',
   'sites.validate': 'sites.work',
   'media.publish': 'sites.work',
+  'staff.manage': 'staff.read',
 }
 
 /**

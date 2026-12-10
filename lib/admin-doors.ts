@@ -81,6 +81,8 @@ const SEGMENT_DOOR: Record<string, Door> = {
   packs: 'finance',
   publicite: 'finance',
   utilisateurs: 'finance',
+  // ملفّات الفريق (10/12/2026): مع الفريق والإعدادات
+  equipe: 'finance',
   emails: 'finance',
   sms: 'finance',
   journal: 'finance',

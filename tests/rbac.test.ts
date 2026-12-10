@@ -14,7 +14,7 @@ import { PERMISSIONS, RETIRED_PERMISSIONS, ROLES, ROLE_MATRIX, STAFF_ROLES, isPe
 
 // البذرة موزَّعة على ترحيلات: المرحلة 1، صلاحيات المراحل 2–4، أدوار الميدان وصلاحيات الحضائر، ثمّ تقسيم
 // صلاحيات الحضيرة (24/11/2026). الصلاحية المقسَّمة (`sites.manage`) تبقى في البذرة القديمة ولا تُحسب.
-const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql', '20270102093000_droits_personne.sql', '20270103093000_chef_jour.sql', '20270105090000_equipe_histoire.sql', '20270106090000_reception_chantier.sql', '20270113090000_naqla.sql', '20270114090000_montage.sql', '20270123090000_devis_perimetre.sql', '20270212090000_corbeille_clients.sql', '20270307090000_corbeille_projets.sql', '20270412180000_corbeille_partenaires.sql', '20270414090000_v4_expenses_analytics.sql'].map((f) =>
+const seeds = ['20261117090200_reference_data.sql', '20261117110000_construction.sql', '20261118090000_gestion.sql', '20261118100000_citoyens.sql', '20261123090000_chantiers.sql', '20270102093000_droits_personne.sql', '20270103093000_chef_jour.sql', '20270105090000_equipe_histoire.sql', '20270106090000_reception_chantier.sql', '20270113090000_naqla.sql', '20270114090000_montage.sql', '20270123090000_devis_perimetre.sql', '20270212090000_corbeille_clients.sql', '20270307090000_corbeille_projets.sql', '20270412180000_corbeille_partenaires.sql', '20270414090000_v4_expenses_analytics.sql', '20270416113700_fariq_malaf.sql'].map((f) =>
   readFileSync(`supabase/migrations/${f}`, 'utf8')
 )
 
@@ -606,6 +606,13 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       tacheMetreAddAction: "requireTask(locale, 'devis')",
       tacheMetrePasteAction: "requireTask(locale, 'devis')",
       tacheMetreSendAction: "requireTask(locale, 'devis')",
+      // ملفّ الموظّف (فريق اللّبنة، المرحلة الأولى)
+      openStaffFileAction: "requireStaff(locale, 'staff.manage')",
+      assignStaffAction: "requireStaff(locale, 'staff.manage')",
+      saveStaffFileAction: "requireStaff(locale, 'staff.manage')",
+      leaveStaffAction: "requireStaff(locale, 'staff.manage')",
+      savePositionAction: "requireStaff(locale, 'staff.manage')",
+      saveDepartmentAction: "requireStaff(locale, 'staff.manage')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

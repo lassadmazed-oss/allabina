@@ -20,6 +20,8 @@ export const RIGHTS_GROUPS = [
     key: 'partners',
     codes: ['suppliers.read', 'suppliers.file', 'suppliers.approve', 'suppliers.packs', 'suppliers.subscribe', 'suppliers.invoices', 'suppliers.followup', 'suppliers.email', 'suppliers.content', 'suppliers.choices', 'suppliers.ads', 'suppliers.delete'],
   },
+  // ملفّات الفريق (10/12/2026): الموارد البشرية والإدارة
+  { key: 'team', codes: ['staff.read', 'staff.manage'] },
   { key: 'access', codes: ['audit.read', 'users.manage'] },
 ] as const satisfies readonly { key: string; codes: readonly Permission[] }[]
 
@@ -41,6 +43,7 @@ export const TEAM_SECTIONS = [
   { key: 'clients', codes: RIGHTS_GROUPS[5].codes },
   { key: 'partners', codes: RIGHTS_GROUPS[7].codes },
   { key: 'catalogue', codes: RIGHTS_GROUPS[6].codes },
+  { key: 'staff', codes: RIGHTS_GROUPS[8].codes },
   { key: 'journal', codes: ['audit.read'] },
 ] as const satisfies readonly { key: string; codes: readonly Permission[] }[]
 

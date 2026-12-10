@@ -1,9 +1,12 @@
+import Link from 'next/link'
 import { Banner, Field, btnPrimary } from '@/components/ui'
 import { Card, Notice, PageHead } from '@/components/admin/kit'
 import { changeStaffPasswordAction } from '@/lib/actions/account'
 import { STAFF_PASSWORD_MIN, requireStaff } from '@/lib/auth'
 import { ltr } from '@/lib/format'
+import { getStaffFileIdOfUser } from '@/lib/fariq-queries'
 import { getDict, toLocale } from '@/lib/i18n'
+import { fariqDict } from '@/lib/i18n/fariq'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).account.title }
@@ -25,6 +28,8 @@ export default async function AccountPage({
   const t = getDict(locale)
   const a = t.account
   const session = await requireStaff(locale, undefined, { allowTemporary: true })
+  // «ملفّي» (10/12/2026، «فريق اللّبنة»): الرابط يبان كان عندو ملفّ
+  const fileId = session.mustChangePassword ? null : await getStaffFileIdOfUser(session.userId)
 
   // compact (manager 09/12/2026, «admin compact»): no lede; who you are and the new password in ONE card, the two new
   // fields side by side (a phone: the page fits one screen)
@@ -43,6 +48,13 @@ export default async function AccountPage({
           <p id="account-email" className="text-sm text-muted">
             {a.email}: <bdi className="font-semibold break-all text-ink">{session.email ? ltr(session.email) : '—'}</bdi>
           </p>
+          {fileId ? (
+            <p className="mt-2 text-sm">
+              <Link id="account-my-file" href={`/${locale}/admin/compte/dossier`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                {fariqDict(locale).mineLink}
+              </Link>
+            </p>
+          ) : null}
           <form action={changeStaffPasswordAction} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
             <input type="hidden" name="locale" value={locale} />
             <div className="sm:col-span-2">
