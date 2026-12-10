@@ -97,6 +97,13 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/sms', right: 'users.manage', keys: 'الرسائل القصيرة رسالة ميساج مساجات sms texto messages' },
   { path: '/journal', right: 'audit.read', keys: 'سجل التدقيق سجل شكون عمل شنوة تبدل journal des actions audit historique' },
   { path: '/compte', keys: 'حسابي كلمة السر مودباس اسمي تليفوني mot de passe mon compte profil modpass' },
+  // the other PC's «فريق اللّبنة» phase 1 and the partners' bin (10/12/2026, merged by the manager)
+  { path: '/compte/dossier', free: true, title: A('ملفّي', 'Mon dossier'), keys: 'ملفي ملفّي ملف الموظف عقدي وثائقي mon dossier dossier employe contrat documents' },
+  { path: '/equipe', right: 'staff.read', keys: 'الفريق فريق اللبنة ملفات الفريق موظفين موظف عمّال equipe dossiers de l equipe employes personnel' },
+  { path: '/equipe/fonctions', right: 'staff.read', under: '/equipe', title: A('المناصب والأقسام', 'Postes et services'), keys: 'المناصب منصب الأقسام قسم postes poste services service fonctions' },
+  { path: '/equipe/organigramme', right: 'staff.read', under: '/equipe', title: A('الهيكل', 'Organigramme'), keys: 'الهيكل هيكل التنظيم organigramme organisation hierarchie' },
+  { path: '/corbeille/partenaires', right: 'suppliers.delete', under: '/corbeille', title: 'trash.partners.purgeTitle', keys: 'امسح الشركاء نهائيا حذف نهائي شركاء محذوفين purger partenaires suppression definitive corbeille' },
+  { path: '/fournisseurs/supprimer', right: 'suppliers.delete', under: '/fournisseurs', title: 'trash.partners.pickTitle', keys: 'احذف شركاء حذف شريك فسخ شركة supprimer partenaires supprimer entreprise' },
   { path: '/outils', keys: 'كل الإعدادات إعدادات أدوات parametres tous les reglages outils' },
   { path: '/projets/nouveau', right: 'projects.file', under: '/projets', title: 'projects.new', keys: 'مشروع جديد زيد مشروع افتح ملف nouveau projet ajouter creer dossier' },
 
