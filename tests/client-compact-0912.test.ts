@@ -37,7 +37,8 @@ describe('the request page', () => {
 
 describe('«وثائقي»', () => {
   it('the files he sent fold under their count; none sent keeps its quiet line', () => {
-    expect(DOCS).toContain('<details className="cx-dfold" id={`files-${g.ref}`}>')
+    // Saif 11/12/2026 («make it cleaner and better»): open while they are three or fewer, folded beyond
+    expect(DOCS).toContain('<details className="cx-dfold" id={`files-${g.ref}`} open={g.files.length <= 3}>')
     expect(DOCS).toContain('{d.sentFiles} <span className="cx-fold-n num">{g.files.length}</span>')
     expect(DOCS).toContain('<p className="cx-dquiet">{d.noFiles}</p>')
     expect(CSS).toContain('.cx-dfold > summary {')

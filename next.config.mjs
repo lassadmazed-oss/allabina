@@ -30,7 +30,9 @@ const csp = [
   "font-src 'self' data:",
   `connect-src 'self'${storageOrigin}${dev ? ' ws: wss:' : ''}`,
   `media-src 'self' blob:${storageOrigin}`,
-  ...(turnstile ? [`frame-src${turnstile}`] : []),
+  // «وثائقي» (11/12/2026): ملفّ الحريف (PDF) يتحلّ في نافذة في نفس الصفحة، من نفس الموقع ('self')؛ بلا Turnstile
+  // frame-src ما يتكتبش وdefault-src 'self' يقبلو، ومع Turnstile لازم 'self' يتكتب معاه
+  ...(turnstile ? [`frame-src 'self'${turnstile}`] : []),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

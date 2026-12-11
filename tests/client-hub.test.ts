@@ -150,7 +150,8 @@ describe('«وثائقي»: what the team asks me to send, and every file I sent
   })
 
   it('compact: small counts, one row per paper with its own «send», and the requests side by side on a computer', () => {
-    expect(VIEW).toContain('<ul className="cx-chips" id="cx-sum">')
+    // Saif 11/12/2026: the counts became four tiles that filter the rows (tests/client-docs-design.test.ts)
+    expect(VIEW).toContain('<fieldset className="cxd-tiles" id="cx-sum">')
     expect(VIEW).toContain('<li key={a.id} id={`ask-${a.id}`} className={`cx-drow is-${a.status}`}>')
     expect(VIEW).toContain('<SheetOpen target={askSheet(a.id)} className="cx-send"')
     expect(VIEW).toContain('<form action={sendAskedDocumentAction} className="es-form">')

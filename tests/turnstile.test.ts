@@ -130,10 +130,11 @@ describe('الفورمات', () => {
     expect(WIDGET).toContain('if (!siteKey) return null')
   })
 
-  it('CSP: Cloudflare وحدو، وكان المفتاح موجود', () => {
+  it('CSP: Cloudflare وحدو (والموقع نفسو للإطارات)، وكان المفتاح موجود', () => {
     const config = read('next.config.mjs')
     expect(config).toContain('`script-src \'self\' \'unsafe-inline\'${dev ? " \'unsafe-eval\'" : \'\'}${turnstile}`')
-    expect(config).toContain('...(turnstile ? [`frame-src${turnstile}`] : []),')
+    // «وثائقي» (11/12/2026): ملفّ الحريف (PDF) يتحلّ في إطار من الموقع نفسو، حتّى كي يتشعل Turnstile
+    expect(config).toContain("...(turnstile ? [`frame-src 'self'${turnstile}`] : []),")
   })
 
   it('الكلمة بالعربي والفرنسي', () => {

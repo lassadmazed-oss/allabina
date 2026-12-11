@@ -939,3 +939,105 @@ button.cx-ch-go { padding: 6px 0; border: 0; background: none; cursor: pointer; 
 .cx-shop-total b { font-family: var(--head); font-size: 1.08rem; }
 .cx-shop-foot .es-btn { min-width: 112px; }
 .cx-shop-note { grid-column: 1 / -1; color: var(--muted); font-size: .68rem; line-height: 1.35; }
+
+/* «وثائقي» (Saif 11/12/2026, «make it cleaner and better», components/espaces/client/DocumentsView.tsx) */
+/* no request: one clean card in the middle */
+.cxd-empty { display: grid; justify-items: center; gap: 10px; max-width: 560px; margin: 8px auto 0; padding: 22px 18px 20px; border-radius: 24px; border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow); text-align: center; }
+.cxd-empty-art { position: relative; display: grid; place-items: center; width: 168px; height: 128px; }
+.cxd-empty-art::before { content: ''; position: absolute; width: 112px; height: 112px; border-radius: 50%; background: var(--yellow-soft); box-shadow: 0 0 0 10px #FFF8E1; }
+.cxd-empty-art .cxd-art-main { position: relative; }
+.cxd-empty-art .cxd-art-a, .cxd-empty-art .cxd-art-b, .cxd-empty-art .cxd-art-c { position: absolute; }
+.cxd-art-a { inset-inline-start: 4px; top: 54px; transform: rotate(-10deg); }
+.cxd-art-b { inset-inline-end: 6px; top: 46px; transform: rotate(12deg); }
+.cxd-art-c { inset-inline-end: 34px; top: 0; transform: rotate(-6deg); }
+.cxd-empty h2 { margin: 0; font-family: var(--head); font-size: 1.2rem; line-height: 1.35; }
+.cxd-empty-lead { max-width: 30em; margin: 0; font-size: .9rem; line-height: 1.6; color: var(--muted); }
+.cxd-points { display: grid; gap: 6px; width: 100%; margin: 4px 0 2px; padding: 0; list-style: none; text-align: start; }
+.cxd-points li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: var(--paper-2); }
+.cxd-points b { display: block; font-family: var(--head); font-size: .88rem; font-weight: 700; }
+.cxd-points small { display: block; font-size: .78rem; color: var(--muted); }
+.cxd-start { min-width: 220px; justify-content: center; }
+
+/* the four tiles: a tap filters the rows (radio + :has, no script) */
+.cxd-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-width: 0; margin: 0 0 10px; padding: 0; border: 0; }
+.cxd-tile { position: relative; display: grid; justify-items: center; gap: 0; padding: 8px 4px 7px; border-radius: 16px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; text-align: center; transition: background-color .15s, border-color .15s; }
+.cxd-tile b { font-family: var(--head); font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+.cxd-tile small { overflow: hidden; max-width: 100%; font-size: .72rem; font-weight: 600; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+.cxd-tile.is-missing.has { border-color: #F0C4BF; background: var(--bad-soft); }
+.cxd-tile.is-missing.has b { color: var(--bad); }
+.cxd-tile.is-waiting.has { border-color: #F1D88A; background: var(--yellow-soft); }
+.cxd-tile.is-accepted.has { border-color: #BFE3CB; background: var(--ok-soft); }
+.cxd-tile.is-accepted.has b { color: var(--ok); }
+.cxd-tile:has(input:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.cxd-tile:has(input:focus-visible) { outline: 3px solid var(--yellow); outline-offset: 2px; }
+
+/* «لازمك تبعث»: the missing papers in one strip */
+.cxd-todo { display: grid; gap: 6px; margin: 0 0 10px; padding: 10px 12px; border-radius: 18px; background: #14171A; color: #fff; }
+.cxd-todo h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--head); font-size: .86rem; font-weight: 700; color: var(--yellow); }
+.cxd-todo h2::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #F26B5B; }
+.cxd-todo ul { display: flex; gap: 6px; margin: 0; padding: 0 0 2px; overflow-x: auto; list-style: none; scrollbar-width: thin; }
+.cxd-chip { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px 6px 8px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .08); color: #fff; cursor: pointer; font: inherit; text-align: start; white-space: nowrap; }
+.cxd-chip:hover { background: rgba(255, 255, 255, .16); }
+.cxd-chip b { display: block; max-width: 14em; overflow: hidden; font-size: .82rem; font-weight: 600; text-overflow: ellipsis; }
+.cxd-chip small { display: block; font-size: .7rem; color: #B4BAC1; }
+
+/* a request: its 3D icon and the bar «n of N accepted» */
+.cxd-ic { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 14px; background: var(--paper-2); }
+.cxd-bar { display: flex; align-items: center; gap: 8px; margin: 0 2px; }
+.cxd-bar-track { position: relative; flex: 1; height: 6px; overflow: hidden; border-radius: 999px; background: var(--paper-2); }
+.cxd-bar-fill { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: inherit; background: var(--ok); }
+.cxd-bar small { flex-shrink: 0; font-size: .75rem; font-weight: 600; color: var(--muted); }
+
+/* a file: its type as a small badge */
+.cxd-type { display: inline-grid; place-items: center; min-width: 38px; height: 26px; padding: 0 6px; flex-shrink: 0; border-radius: 8px; background: var(--paper-2); font-family: var(--head); font-size: .68rem; font-weight: 800; letter-spacing: .02em; color: var(--muted); }
+.cxd-type.is-pdf { background: #FDE8E4; color: #B3261E; }
+.cxd-type.is-image { background: #E4F1FB; color: #185FA5; }
+button.cx-file-row { width: 100%; grid-template-columns: auto minmax(0, 1fr) auto auto; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+
+/* the open requests with nothing asked yet: one short row each */
+.cxd-quiet { margin-top: 10px; padding: 10px 12px; border-radius: 18px; border: 1px solid var(--line); background: #fff; }
+.cxd-quiet h2 { margin: 0 0 6px; font-family: var(--head); font-size: .82rem; font-weight: 700; color: var(--muted); }
+.cxd-quiet ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.cxd-quiet li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 0; border-top: 1px solid var(--line); }
+.cxd-quiet li:first-child { border-top: 0; }
+.cxd-quiet .cxd-q-txt { display: grid; flex: 1; min-width: 0; }
+.cxd-quiet li b { overflow: hidden; font-size: .88rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.cxd-quiet li small { font-size: .72rem; color: var(--muted); justify-self: start; }
+@media (min-width: 760px) { .cxd-quiet ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; } .cxd-quiet li:nth-child(2) { border-top: 0; } }
+
+/* the closed requests, folded at the end */
+.cxd-closed { margin-top: 12px; }
+.cxd-closed > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; cursor: pointer; list-style: none; font-family: var(--head); font-size: .84rem; font-weight: 700; color: var(--muted); }
+.cxd-closed > summary::-webkit-details-marker { display: none; }
+.cxd-closed > summary::after { content: ""; width: 7px; height: 7px; margin-inline-start: auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.cxd-closed[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+
+/* the filters: only the papers of that state; a request with none of them goes away */
+.cxd-none { display: none; margin: 8px 2px; font-size: .88rem; color: var(--muted); }
+.cx-docs:has(#cxd-f-missing:checked) .cx-drow:not(.is-open, .is-refused),
+.cx-docs:has(#cxd-f-waiting:checked) .cx-drow:not(.is-sent),
+.cx-docs:has(#cxd-f-accepted:checked) .cx-drow:not(.is-accepted),
+.cx-docs:has(#cxd-f-missing:checked) .cx-dgroup:not(:has(.cx-drow.is-open, .cx-drow.is-refused)),
+.cx-docs:has(#cxd-f-waiting:checked) .cx-dgroup:not(:has(.cx-drow.is-sent)),
+.cx-docs:has(#cxd-f-accepted:checked) .cx-dgroup:not(:has(.cx-drow.is-accepted)),
+.cx-docs:has(.cxd-tiles input:not(#cxd-f-all):checked) :is(.cxd-todo, .cxd-quiet, .cxd-closed, .cx-dfold, .cx-dquiet, .cx-dsub, .cx-dnote) { display: none; }
+.cx-docs:has(#cxd-f-missing:checked):not(:has(> .cx-dgrid .cx-drow.is-open, > .cx-dgrid .cx-drow.is-refused)) .cxd-none,
+.cx-docs:has(#cxd-f-waiting:checked):not(:has(> .cx-dgrid .cx-drow.is-sent)) .cxd-none,
+.cx-docs:has(#cxd-f-accepted:checked):not(:has(> .cx-dgrid .cx-drow.is-accepted)) .cxd-none { display: block; }
+
+/* «شوف»: the file in its window — a picture, or a PDF on a computer */
+.cxd-prev { display: grid; gap: 12px; justify-items: center; }
+.cxd-prev img { display: block; max-width: 100%; max-height: 70vh; border-radius: 14px; background: var(--paper-2); object-fit: contain; }
+.cxd-pdf { display: block; width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.cxd-prev-note { display: grid; justify-items: center; gap: 8px; margin: 8px 0 0; font-size: .9rem; color: var(--muted); text-align: center; }
+.cxd-pdf-phone { display: none; }
+.cxd-full { justify-content: center; }
+@media (max-width: 759px) {
+  .cxd-pdf { display: none; }
+  .cxd-pdf-phone { display: grid; }
+  .cxd-empty { padding: 18px 14px 16px; }
+  .cxd-empty-art { width: 140px; height: 108px; }
+  .cxd-empty-art::before { width: 96px; height: 96px; }
+  .cxd-tile b { font-size: 1.1rem; }
+}
+
