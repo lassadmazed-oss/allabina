@@ -41,15 +41,9 @@ describe('1. رموز الحساب تخرج من مرسل الحساب، موش 
   })
 })
 
-describe('2. التسجيل بالرقم: الترحيب يمشي للإيميل المكتوب، بعد الردّ', () => {
-  it('نفس الترحيب متاع «افتح شركتك»، والغلطة ما توقفش التسجيل', () => {
-    const auth = read('lib/actions/auth.ts')
-    expect(auth).toContain("import { after } from 'next/server'")
-    expect(auth).toContain('after(() => emailPartnerSignup(signedUp).catch(() => undefined))')
-    expect(auth).not.toContain('{ welcome: false }')
-    expect(read('lib/actions/company-link.ts')).toContain('await emailPartnerSignup(supplier.id as string)')
-    // بلا إيميل: حتّى شيء يخرج
-    expect(read('lib/emails.ts')).toContain("if (!isEmail(to)) return { outcome: 'no_address', id: null }")
+describe('2. التسجيل بالرقم: الترحيب ما يمشيش للإيميل المكتوب (قاعدة 26/11 تقعد)', () => {
+  it('تنبيه الفريق برك — الإيميل المكتوب ما ثبتش متاع شكون', () => {
+    expect(read('lib/actions/auth.ts')).toContain('await emailPartnerSignup(supplier.id as string, { welcome: false })')
   })
 })
 

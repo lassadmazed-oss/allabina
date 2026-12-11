@@ -3,7 +3,6 @@
 import { rememberDevice } from '@/lib/citizen-devices'
 import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { after } from 'next/server'
 import { audit } from '@/lib/audit'
 import { emailPartnerSignup } from '@/lib/emails'
 import { adoptVisitorBasket } from '@/lib/board-draft'
@@ -327,10 +326,7 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
   // رابط الإحالة الشخصي (فضاء الشريك P5، 07/12/2026): «جات من عند فلان»
   await adoptReferral(supplier.id as string)
-  // الترحيب لإيميل الشركة إن كتبو، وتنبيه الفريق (12/12/2026) — كيما «افتح شركتك» (lib/actions/company-link.ts).
-  // قبل: الفريق برك. بعد الردّ: إيميل ما خرجش ما يوقفش التسجيل ولا يبطّئو
-  const signedUp = supplier.id as string
-  after(() => emailPartnerSignup(signedUp).catch(() => undefined))
+  await emailPartnerSignup(supplier.id as string, { welcome: false })
 
   const client = await authClient()
   const { error: signInError } = await client.auth.signInWithPassword({ email: phoneAlias(phone), password })
