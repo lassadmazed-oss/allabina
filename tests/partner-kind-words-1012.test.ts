@@ -69,7 +69,8 @@ describe('Arabic counts of years, designs and the fence', () => {
     expect(read('app/[locale]/fournisseur/(portal)/contacts/[id]/page.tsx')).toContain('{yearsWord(locale, lead.duration_years)}')
     const arch = read('components/ds/architecte/ArchitectDs.tsx')
     expect(arch).toContain("const yearsWord = `${yearsUnit(locale, years ?? 5)} ${L('خبرة', 'd’expérience')}`")
-    expect(arch).toContain("n === 1 || n >= 11 ? 'تصميم' : 'تصاميم'")
+    // 11/12/2026: نفس القاعدة متاع الموقع الكلّ (arCount): من 3 لـ10 «تصاميم»، والباقي «تصميم»
+    expect(arch).toContain("arCount(n, 'تصميم', 'تصاميم')")
     expect(arch).not.toContain("L('سنين خبرة'")
     expect(getDict('ar').v4adminAreas.apps.years).toBe('{n} {unit} خبرة')
   })

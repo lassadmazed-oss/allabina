@@ -42,3 +42,15 @@ describe('الاختيارات ودليل الشركاء: الكلمة تتبع 
     expect(view).toContain("designMany: L('تصاميم', 'conceptions')")
   })
 })
+
+describe('صفحة المعماري: الأعداد والكتبة', () => {
+  it('«1 اختصاص»، «2 تصميم» كيف بقيّة الموقع، و«اسألو»', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('components/ds/architecte/ArchitectDs.tsx', 'utf8')
+    expect(src).toContain("arCount(n, 'اختصاص', 'اختصاصات')")
+    expect(src).toContain("arCount(n, 'تصميم', 'تصاميم')")
+    expect(src).toContain('<span>{specsWord(specs.length)}</span>')
+    expect(src).not.toContain("{L('اختصاصات', 'spécialités')}")
+    expect(src).not.toContain('إسألو')
+  })
+})

@@ -15,7 +15,7 @@ import { pickMethod } from '@/lib/construction'
 import { architectWorks } from '@/lib/ds/portfolio'
 import { sizedFile, type ImageWidth } from '@/lib/file-image'
 import { flashTexts } from '@/lib/form'
-import { currencyLabel, formatNumber, yearsWord as yearsUnit } from '@/lib/format'
+import { arCount, currencyLabel, formatNumber, yearsWord as yearsUnit } from '@/lib/format'
 import { hasArabic, partnerIn, tagsIn } from '@/lib/french-text'
 import { regionSpread } from '@/lib/hasiba'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
@@ -238,7 +238,9 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
   const rooms = (n: number) => (fr ? `${n} chambre${n > 1 ? 's' : ''}` : `${n} ${n === 1 ? 'غرفة' : 'غرف'}`)
   const levels = (n: number) => (fr ? (n === 1 ? 'Un niveau' : `${n} niveaux`) : n === 1 ? 'طابق واحد' : `${n} طوابق`)
   // Arabic counts: 3 to 10 take the plural, 11 and more the singular («12 تصميم», «12 سنة خبرة»; 10/12/2026: «12 سنين خبرة»)
-  const designsWord = (n: number) => (fr ? (n === 1 ? 'conception' : 'conceptions') : n === 1 || n >= 11 ? 'تصميم' : 'تصاميم')
+  const designsWord = (n: number) => (fr ? (n === 1 ? 'conception' : 'conceptions') : arCount(n, 'تصميم', 'تصاميم'))
+  /** 11/12/2026: «1 اختصاص»، «3 اختصاصات» — كانت «اختصاصات» ديما */
+  const specsWord = (n: number) => (fr ? (n > 1 ? 'spécialités' : 'spécialité') : arCount(n, 'اختصاص', 'اختصاصات'))
   const yearsWord = `${yearsUnit(locale, years ?? 5)} ${L('خبرة', 'd’expérience')}`
   const cur = currencyLabel(locale)
 
@@ -433,7 +435,7 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
                       <b data-count={specs.length} dir="ltr">
                         {specs.length}
                       </b>
-                      <span>{L('اختصاصات', 'spécialités')}</span>
+                      <span>{specsWord(specs.length)}</span>
                     </li>
                   </ul>
                   {specs.length > 0 && (
@@ -754,7 +756,7 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
                           <Ic3d name="headset" size={64} />
                           <b>{L('مشروعك موش هوني؟', 'Votre projet n’est pas là ?')}</b>
                           <small>
-                            {L('إسألو، يقلّك إذا يخدمو', 'Demandez-lui s’il le fait')}
+                            {L('اسألو، يقلّك إذا يخدمو', 'Demandez-lui s’il le fait')}
                             <Ico id="arrow" className="i" />
                           </small>
                         </a>
