@@ -54,3 +54,17 @@ describe('صفحة المعماري: الأعداد والكتبة', () => {
     expect(src).not.toContain('إسألو')
   })
 })
+
+describe('«كلّ أنواع المشاريع» و«من نحنا»', () => {
+  it('التهيئة «على اختياراتك» كيف «ابدأ مشروعك»، و«الديفي»، و«شركائنا»', async () => {
+    const { readFileSync } = await import('node:fs')
+    const types = readFileSync('app/[locale]/projets/page.tsx', 'utf8')
+    expect(types).toContain("const choice = (x: { key: string }) => x.key === 'amenagement'")
+    expect(types).toContain("{choice(x) ? choiceTag : x.calc ? j.tagCalc : j.tagPlan}")
+    expect(types).toContain('بناء دار وسور: تعطينا القياس وتشوف الكلفة توّا')
+    expect(types).not.toContain('بناء دار، سور وتهيئة محلّ: تعطينا القياس')
+    const about = readFileSync('app/[locale]/presentation/page.tsx', 'utf8')
+    expect(about).not.toContain('الدوفي')
+    expect(about).toContain('منتجات شركائنا في الكاتالوج')
+  })
+})

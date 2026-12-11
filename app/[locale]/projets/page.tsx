@@ -43,8 +43,12 @@ export default async function ProjectTypesPage({ params }: { params: Promise<{ l
   const j = t.journey
   const types = projectTypes(locale)
   const go = L('ابدأ من هنا', 'Commencer ici')
-  const calcCount = types.filter((x) => x.calc).length
-  const planCount = types.length - calcCount
+  // «تهيئة محلّ» ما تعطيش رقم في الحين (11/12/2026، كيف «ابدأ مشروعك»): شريحتها «على اختياراتك»
+  const choice = (x: { key: string }) => x.key === 'amenagement'
+  const choiceTag = L('على اختياراتك', 'Selon vos choix')
+  const calcCount = types.filter((x) => x.calc && !choice(x)).length
+  const choiceCount = types.filter(choice).length
+  const planCount = types.filter((x) => !x.calc).length
   const sizes = '(min-width: 1100px) 290px, (min-width: 720px) 31vw, 47vw'
 
   return (
@@ -63,6 +67,12 @@ export default async function ProjectTypesPage({ params }: { params: Promise<{ l
                 <Ic3d name="stopwatch" size={28} eager />
                 {j.tagCalc} · <b>{calcCount}</b>
               </li>
+              {choiceCount > 0 && (
+                <li className="v4-chip">
+                  <Ic3d name="palette" size={28} eager />
+                  {choiceTag} · <b>{choiceCount}</b>
+                </li>
+              )}
               <li className="v4-chip">
                 <Ic3d name="blueprint" size={28} eager />
                 {j.tagPlan} · <b>{planCount}</b>
@@ -81,8 +91,8 @@ export default async function ProjectTypesPage({ params }: { params: Promise<{ l
                     <div className="typ-media">
                       <Photo name={x.photo} sizes={sizes} eager={i < 2} className="typ-img" style={{ '--pos': x.pos } as CSSProperties} />
                       <span className="typ-tag">
-                        <Ic3d name={x.calc ? 'stopwatch' : 'blueprint'} size={18} eager={i < 2} />
-                        {x.calc ? j.tagCalc : j.tagPlan}
+                        <Ic3d name={choice(x) ? 'palette' : x.calc ? 'stopwatch' : 'blueprint'} size={18} eager={i < 2} />
+                        {choice(x) ? choiceTag : x.calc ? j.tagCalc : j.tagPlan}
                       </span>
                       <span className="typ-ic" aria-hidden="true">
                         <Ic3d name={x.icon} size={40} eager={i < 2} />
@@ -137,8 +147,8 @@ export default async function ProjectTypesPage({ params }: { params: Promise<{ l
                     <h3>{j.tagCalc}</h3>
                     <p>
                       {L(
-                        'بناء دار، سور وتهيئة محلّ: تعطينا القياس وتشوف الكلفة توّا، تختار التشطيبات، ومن بعد تبعثلنا.',
-                        'Maison, clôture et aménagement de local : vous donnez les mesures et voyez le coût tout de suite, vous choisissez les finitions, puis vous nous envoyez le projet.'
+                        'بناء دار وسور: تعطينا القياس وتشوف الكلفة توّا، ومن بعد تبعثلنا. تهيئة محلّ: ما فمّاش رقم قبل ما نشوفو المحلّ، الكلفة حسب حالتو واختياراتك.',
+                        'Maison et clôture : vous donnez les mesures et voyez le coût tout de suite, puis vous nous envoyez le projet. Aménagement de local : pas de chiffre avant la visite, le coût dépend de l’état du local et de vos choix.'
                       )}
                     </p>
                   </div>

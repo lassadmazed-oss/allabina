@@ -244,7 +244,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                     [LBINA_STAGES, L('لبنة', 'briques'), L('البني مقسوم ومحسوب، من الساس للمفتاح', 'La construction découpée et chiffrée, des fondations aux clés')],
                     [stops, L('محطّات', 'arrêts'), L('وين تنجم توقف بلا ما تخسر شيء', 'Où vous pouvez vous arrêter sans rien perdre')],
                     [1, L('عقد', 'contrat'), L('تمضيه مع اللّبنة، موش مع عشرة', 'Signé avec Al Labina, pas avec dix intervenants')],
-                    [0, L('د.ت', 'DT'), L('زيادة على الدوفي بعد ما تصادق عليه', 'de plus sur le devis une fois validé')],
+                    [0, L('د.ت', 'DT'), L('زيادة على الديفي بعد ما تصادق عليه', 'de plus sur le devis une fois validé')],
                   ] as const
                 ).map(([n, unit, body], i) => (
                   <li key={unit} data-up style={v({ '--d': `${(0.26 + i * 0.06).toFixed(2)}s` })}>
@@ -374,7 +374,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                         </i>
                       </span>
                       <b>{L('فريق اللّبنة', t.accueil.teamTitle)}</b>
-                      <span>{L('يحضّرلك الدوفي والعقد، ويفسّرلك كلّ سطر فيهم.', 'Prépare votre devis et votre contrat, et vous en explique chaque ligne.')}</span>
+                      <span>{L('يحضّرلك الديفي والعقد، ويفسّرلك كلّ سطر فيهم.', 'Prépare votre devis et votre contrat, et vous en explique chaque ligne.')}</span>
                     </li>
                     <li data-up style={v({ '--d': '.22s' })}>
                       <span className="ap-role-ph">
@@ -549,7 +549,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                     </span>
                     <figcaption>
                       <Ic3d name="shop" size={64} />
-                      {L('منتجات شركاءنا في الكاتالوج', 'Les produits de nos partenaires au catalogue')}
+                      {L('منتجات شركائنا في الكاتالوج', 'Les produits de nos partenaires au catalogue')}
                     </figcaption>
                   </figure>
                   <div className="ap-for-side">
@@ -665,7 +665,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                   <span className="ap-rule-ic">
                     <Ic3d name="shield" size={34} />
                   </span>
-                  <b>{L('الدوفي ما يتحرّكش', 'Le devis ne bouge pas')}</b>
+                  <b>{L('الديفي ما يتحرّكش', 'Le devis ne bouge pas')}</b>
                   <span>{L('كي تصادق عليه، يقعد كيف ما هو حتّى للآخر.', 'Une fois validé, il reste tel quel jusqu’au bout.')}</span>
                 </li>
                 <li data-up style={v({ '--d': '0.29s' })}>
@@ -699,7 +699,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                   </span>
                 ) : (
                   <span>
-                    أرقام المحاكي <b>تقدير</b> يعاونك تفهم وين ماشي، موش عرض ولا عقد. الثمن اللي يلزمك هو اللي في الدوفي اللي تمضي عليه.
+                    أرقام المحاكي <b>تقدير</b> يعاونك تفهم وين ماشي، موش عرض ولا عقد. الثمن اللي يلزمك هو اللي في الديفي اللي تمضي عليه.
                   </span>
                 )}
               </p>
