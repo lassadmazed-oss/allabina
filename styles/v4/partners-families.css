@@ -77,17 +77,14 @@
   background: rgba(255, 255, 255, .92); color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.7;
 }
 /* «شوف الـN الكلّ»: الباقي يتحلّ في بلاصتو، والزرّ يغبر */
-:where(.ds) .pf-more { margin-top: 16px; }
-:where(.ds) .pf-more > summary { list-style: none; }
-:where(.ds) .pf-more > summary::-webkit-details-marker { display: none; }
+:where(.ds) .pf-more { margin-top: 16px; display: flex; justify-content: center; }
 :where(.ds) .pf-more-btn {
   display: flex; width: fit-content; align-items: center; gap: 8px; height: 48px; margin: 4px auto 0; padding: 0 22px; border-radius: 999px;
   border: 1.5px solid var(--ink); color: var(--ink); font-family: var(--font-head); font-weight: 600; font-size: 15px; cursor: pointer;
-  transition: background-color .25s, color .25s;
+  text-decoration: none; transition: background-color .25s, color .25s;
 }
 :where(.ds) .pf-more-btn:hover { background: var(--ink); color: #fff; }
 :where(.ds) .pf-more-btn .i { width: 16px; height: 16px; }
-:where(.ds) .pf-more[open] > summary { display: none; }
 
 /* «عندك شركة؟ اعرضها معانا»: الشريط متاع الصفحة الأولى، عنوانو هنا h2 */
 :where(.ds) .pf-join { padding: 36px 0 96px; }

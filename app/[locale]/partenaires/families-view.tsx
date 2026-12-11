@@ -15,8 +15,10 @@ import '@/styles/ds/partners-home.css'
 import '@/styles/ds-v4.css'
 import '@/styles/v4/partners-families.css'
 
-/** قسم طويل: 8 بطاقات، والباقي يتحلّ في بلاصتو بـ«شوف الـN الكلّ» */
+/** قسم طويل: 8 بطاقات، والباقي يوصّلو «شوف الـN الكلّ» للدليل الكامل (موش يرسمو في الـHTML — وزن الصفحة، #6، 11/12/2026) */
 export const FAMILY_FIRST = 8
+/** العائلة → مجموعة الدليل (الفرز) لرابط «شوف الكلّ»: المعماريون والتمويل مجموعتهم، والعائلتان متاع المزوّدين ← مجموعة المزوّدين */
+const FAMILY_GROUP: Record<PartnerFamily, string> = { architectes: 'architectes', materiaux: 'fournisseurs', ateliers: 'fournisseurs', financement: 'banques' }
 /** «من خدمة شركائنا»: صورة لكلّ شريك، 16 على الأكثر */
 export const WORK_MAX = 16
 
@@ -212,17 +214,13 @@ export default async function FamiliesView({ locale }: { locale: Locale }) {
                   ))}
                 </ul>
                 {list.length > FAMILY_FIRST && (
-                  <details className="pf-more">
-                    <summary className="pf-more-btn">
+                  // الباقي ما يترسمش في الـHTML (وزن الصفحة): «شوف الـN الكلّ» ← الدليل الكامل بالفرز والخريطة (#6، 11/12/2026)
+                  <div className="pf-more">
+                    <Link className="pf-more-btn" href={to(`/partenaires/filtre?groupe=${FAMILY_GROUP[f]}`)}>
                       {w.seeAll.replace('{n}', String(list.length))}
-                      <Ico id="chev" className="i" />
-                    </summary>
-                    <ul className="pn-grid">
-                      {list.slice(FAMILY_FIRST).map((c) => (
-                        <FamilyCard key={c.id} card={c} href={to(`/partenaires/${c.slug}`)} featured={x.featured} exampleLabel={w.example} />
-                      ))}
-                    </ul>
-                  </details>
+                      <Ico id="arrow" className="i" />
+                    </Link>
+                  </div>
                 )}
               </div>
             </section>

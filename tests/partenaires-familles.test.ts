@@ -63,14 +63,20 @@ describe('«شركاؤنا» بالعائلات (صاحب المشروع 09/12)'
     expect(CSS).toContain('  :where(.ds) section.pf-fam[id] { scroll-margin-top: -24px; }')
   })
 
-  it('كلّ شريك مرّة وحدة: في قسم عائلتو برك، المميّز في الأوّل بـ«شريك مميّز»؛ 8 والباقي بـ«شوف الـN الكلّ» في بلاصتو', () => {
+  it('كلّ شريك مرّة وحدة: في قسم عائلتو برك، المميّز في الأوّل بـ«شريك مميّز»؛ 8 و«شوف الـN الكلّ» رابط للدليل (موش يرسم الباقي في الـHTML — #6)', () => {
     expect(VIEW).toContain('list: cards.filter((c) => c.family === f).sort(byRank)')
     expect(VIEW).toContain('const rank = (c: Card): number => (c.featured ? 0 : 2) + (c.example ? 1 : 0)')
     expect(VIEW).toContain('{c.featured && <span className="pn-flag">{featured}</span>}')
     expect(VIEW).toContain('export const FAMILY_FIRST = 8')
-    expect(VIEW).toContain('<details className="pf-more">')
+    // الباقي رابط للدليل الكامل، موش <details> يرسم كلّ البطاقات في الـHTML (وزن الصفحة)
+    expect(VIEW).not.toContain('<details className="pf-more">')
+    expect(VIEW).toContain('<div className="pf-more">')
+    expect(VIEW).toContain('href={to(`/partenaires/filtre?groupe=${FAMILY_GROUP[f]}`)}')
     expect(VIEW).toContain("{w.seeAll.replace('{n}', String(list.length))}")
-    expect(CSS).toContain(':where(.ds) .pf-more[open] > summary { display: none; }')
+    // العائلة → مجموعة الدليل: المعماريون والتمويل مجموعتهم، والمزوّدان ← مجموعة المزوّدين
+    expect(VIEW).toContain("const FAMILY_GROUP: Record<PartnerFamily, string> = { architectes: 'architectes', materiaux: 'fournisseurs', ateliers: 'fournisseurs', financement: 'banques' }")
+    // الباقي ما يترسمش في هذي الصفحة: ما فمّاش slice(FAMILY_FIRST) ثانية (8 برك)
+    expect(VIEW).not.toContain('list.slice(FAMILY_FIRST)')
     // 2 في السطر في التليفون، 4 في الكمبيوتر: نفس الشبكة متاع «شركاؤنا» في الصفحة الأولى
     expect(VIEW).toContain('<ul className="pn-grid">')
     expect(read('styles/ds/partners-home.css')).toContain(':where(.ds) .pn-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }')
