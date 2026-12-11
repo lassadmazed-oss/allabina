@@ -200,3 +200,19 @@ export function compareQuotes(
 
 /** قدّاش ناقص في عهدة الشيف باش يخلّص الطلبية (0 كان تكفّي) */
 export const floatShortfall = (left: number, amount: number): number => Math.max(0, millimes(amount) - millimes(left)) / 1000
+
+// ───────────────────────────────────────────────── «أخذت السلعة وخلّصت من عهدتي» (الشراءات 3ب-1، 11/12/2026)
+
+/** أكبر مبلغ يتكتب (كيما الخلاص في المصاريف) */
+export const PICKUP_MAX = 1_000_000_000
+
+/**
+ * المبلغ اللي خلّصو الشيف من عهدتو: أكثر من صفر، والملّيم آخر حدّ، وما يفوتش اللي قاعد في عهدتو (Saif: «نمنعوه،
+ * ويبانلو اطلب عهدة»). null = مقبول.
+ */
+export function pickupAmountError(amount: number | null, left: number): 'amount_invalid' | 'float_short' | null {
+  if (amount === null || !Number.isFinite(amount) || amount <= 0 || amount > PICKUP_MAX) return 'amount_invalid'
+  if (Math.abs(amount * 1000 - Math.round(amount * 1000)) > 1e-6) return 'amount_invalid'
+  if (Math.round(amount * 1000) > Math.round(left * 1000)) return 'float_short'
+  return null
+}

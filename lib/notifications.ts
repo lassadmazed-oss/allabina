@@ -456,9 +456,16 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       break
     }
     // استلامٌ من الحضيرة: الطلبية وصلت كاملة، أو جزء منها
-    case 'staff.site_delivery':
+    case 'staff.site_delivery': {
       if (p.status !== 'received') text = k.site_delivery_partial
+      // «أخذت السلعة وخلّصت من عهدتي» (الشراءات 3ب-1، 11/12/2026): شكون خلّص، الشركة، والمبلغ
+      const paid = typeof p.paid === 'number' ? p.paid : Number(p.paid)
+      if (p.paid !== undefined && Number.isFinite(paid) && paid > 0) {
+        text = fillText(k.site_delivery_float, { by: str(p.by) ?? '—', supplier: str(p.supplier) ?? '—' })
+        text = `${text}${locale === 'fr' ? '\u202F' : ''}: ${formatMoney(paid, locale as Locale)}`
+      }
       break
+    }
     // القرار في طلب سلعة: لصاحب الطلب
     // والشركة اللي تختارت (الشراءات، القطعة 3أ، 11/12/2026): «امشي خوذ …» ولّا «جاية من …» باسمها
     case 'site_need_decided': {

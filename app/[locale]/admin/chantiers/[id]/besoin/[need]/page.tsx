@@ -76,6 +76,11 @@ export default async function SiteNeedDetailPage({
       float = { holder: requester.name, left, short, giveHref }
     }
   }
+  // «أخذت السلعة وخلّصت» (الشراءات 3ب-1): للي يستلم السلعة في الحضيرة، كي الطلبية من العهدة ومازالت تستنّى سلعة
+  const payHref =
+    order && order.paymentWay === 'ahda' && (order.status === 'sent' || order.status === 'partially_received') && access?.receive && has('sites.receive') && open
+      ? `${base}/chantiers/${id}/besoin/${need.id}/khlas`
+      : null
   const q = typeof sp.q === 'string' ? sp.q.slice(0, 60) : ''
   // طلب الديفي (القطعة 2) هو طلب الشراء: كي يكون، الرابط القديم «اعمل طلب شراء» ما عادش يبان
   const purchaseHref = need.status === 'approved' && !quoteOpen && has('purchases.request') && has('purchases.read') && open ? `${base}/projets/${id}?tab=chantier#achats` : null
@@ -93,6 +98,7 @@ export default async function SiteNeedDetailPage({
           showAmount={buyer || order.paymentWay === 'ahda'}
           float={float}
           orderHref={has('purchases.read') ? `${base}/commandes/${order.id}` : null}
+          payHref={payHref}
           locale={locale}
           t={t}
         />

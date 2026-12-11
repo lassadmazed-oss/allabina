@@ -1,7 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { OrderStatusPill } from '@/components/gestion'
-import { Card, Pill } from '@/components/ui'
+import { Card, Pill, btnPrimary } from '@/components/ui'
 import { displayPhone } from '@/lib/citizens'
 import { fillText, formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -24,6 +24,7 @@ export default function NeedPickup({
   showAmount,
   float,
   orderHref,
+  payHref = null,
   locale,
   t,
 }: {
@@ -32,6 +33,8 @@ export default function NeedPickup({
   showAmount: boolean
   float: PickupFloat | null
   orderHref: string | null
+  /** «أخذت السلعة وخلّصت» (الشراءات 3ب-1): للي يستلم السلعة، كي الطلبية من العهدة ومازالت تستنّى */
+  payHref?: string | null
   locale: Locale
   t: Dict
 }) {
@@ -117,7 +120,7 @@ export default function NeedPickup({
             {way ? <Pill tone={order.paymentWay === 'ahda' ? 'amber' : 'blue'}>{way}</Pill> : <span className="text-muted">{p.noWay}</span>}
             {order.paymentWay === 'traite' && order.traiteDue && (
               <span className="text-muted">
-                {p.due} <span className="num font-semibold text-ink">{ltr(formatDate(order.traiteDue))}</span>
+                {p.due} <span className="num font-semibold text-ink">{formatDate(order.traiteDue)}</span>
               </span>
             )}
           </p>
@@ -151,6 +154,20 @@ export default function NeedPickup({
                 <span className="font-semibold">{p.floatOk}</span>
               )}
             </div>
+          )}
+          {order.floatPays.map((x, i) => (
+            <div key={i} id={i === 0 ? 'pickup-paid' : undefined} className="rounded-md bg-ok-soft p-2 text-sm text-ink">
+              <span>
+                {fillText(p.paidFloat, { name: x.by })} <span className="num font-semibold">{formatMoney(x.amount, locale)}</span>
+                <span className="text-muted"> · {formatDate(x.on)}</span>
+              </span>
+              <AmountWords amount={x.amount} locale={locale} />
+            </div>
+          ))}
+          {payHref && (
+            <Link id="pickup-pay-btn" href={payHref} className={`${btnPrimary} min-h-12 justify-self-start px-6 text-base`}>
+              {p.payBtn}
+            </Link>
           )}
         </section>
       </div>

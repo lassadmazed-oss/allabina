@@ -207,6 +207,10 @@ export type NeedOrder = {
   lines: { id: string; name: NamedMaterial; quantity: number; unit_code: string }[]
   /** سطور طلب الديفي اللي ما دخلتش في الطلبية (الشركة ما عطاتش فيها سوم) */
   left: NamedMaterial[]
+  /** قدّاش تخلّص على الطلبية (موش الملغى) */
+  paid: number
+  /** اللي تخلّص من عهدة (الشراءات 3ب-1): قدّاش، وقتاش، ومن عهدة شكون */
+  floatPays: { amount: number; on: string; by: string }[]
 }
 
 /** الطلبية اللي تعملت من طلب الديفي (واحدة لكلّ مطلب): الشركة وين وكيفاش تتخلّص، والسطور بلا أسوام */
@@ -214,7 +218,7 @@ export async function needOrder(requestId: string, items: readonly OfferItem[]):
   const { data } = await sb()
     .from('purchase_orders')
     .select(
-      'id, ref, status, payment_way, traite_due, collect_mode, suppliers(company_name, phone, address, lat, lng, maps_url, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)), purchase_order_items(id, material_id, label, quantity, unit_code, unit_price, created_at, materials(ref, name_ar, name_fr))'
+      'id, ref, status, payment_way, traite_due, collect_mode, suppliers(company_name, phone, address, lat, lng, maps_url, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)), purchase_order_items(id, material_id, label, quantity, unit_code, unit_price, created_at, materials(ref, name_ar, name_fr)), invoices(payments(amount, paid_on, cancelled_at, float_user_id, payer:users!payments_float_user_id_fkey(full_name)))'
     )
     .eq('request_id', requestId)
     .neq('status', 'cancelled')
@@ -234,6 +238,8 @@ export async function needOrder(requestId: string, items: readonly OfferItem[]):
   const s = data.suppliers as unknown as { company_name: string; phone: string | null; address: string | null; lat: number | string | null; lng: number | string | null; maps_url: string | null; governorates: Gov } | null
   const total = rows.reduce((sum, r) => sum + Math.round(Number(r.quantity) * Number(r.unit_price) * 1000), 0) / 1000
   const inOrder = (i: OfferItem) => rows.some((r) => (i.material_id ? r.material_id === i.material_id : !r.material_id && r.label === i.name.name_ar))
+  type Pay = { amount: number | string; paid_on: string; cancelled_at: string | null; float_user_id: string | null; payer: { full_name: string } | null }
+  const pays = ((data.invoices ?? []) as unknown as { payments: Pay[] | null }[]).flatMap((i) => i.payments ?? []).filter((x) => x.cancelled_at === null)
   return {
     id: data.id as string,
     ref: data.ref as string,
@@ -251,6 +257,11 @@ export async function needOrder(requestId: string, items: readonly OfferItem[]):
     },
     lines: rows.map((r) => ({ id: r.id, name: lineMaterial(r.materials, r.label), quantity: Number(r.quantity), unit_code: r.unit_code })),
     left: items.filter((i) => !inOrder(i)).map((i) => i.name),
+    paid: pays.reduce((sum, x) => sum + Math.round(Number(x.amount) * 1000), 0) / 1000,
+    floatPays: pays
+      .filter((x) => x.float_user_id !== null)
+      .sort((a, b) => a.paid_on.localeCompare(b.paid_on))
+      .map((x) => ({ amount: Number(x.amount), on: x.paid_on, by: x.payer?.full_name ?? '—' })),
   }
 }
 

@@ -324,13 +324,15 @@ export async function getAdvanceRequest(projectId: string, id: string): Promise<
 export async function getFloats(projectId: string): Promise<Map<string, FloatState>> {
   // السرعة (09/12/2026، تقرير السرعة #6): سطور المصاريف مع حالة تقريرها في نفس الطلب (site_reports!inner، كيما
   // getWorkerLedgers) — كانت التقارير أوّلاً، ثمّ سطورها بـ`in report_id` (جولة زايدة، وقائمة معرّفات حتّى 1000)
-  const [advances, { data: costData }, { data: payData }, { data: returnData }] = await Promise.all([
+  const [advances, { data: costData }, { data: payData }, { data: returnData }, { data: buyData }] = await Promise.all([
     getAdvances(projectId),
     sb().from('site_report_costs').select('report_id, quantity, unit_amount, created_by, worker_id, site_reports!inner(status)').eq('site_reports.project_id', projectId).is('worker_id', null).limit(5000),
     // خلاص الخدّامة وتسبقاتهم (30/11/2026): يخرجو من عهدة اللي خلّص، نهار يتخلّصو — خلاص المكتب لا
     sb().from('site_worker_payments').select('amount, paid_by').eq('project_id', projectId).eq('source', 'float').is('cancelled_at', null).limit(5000),
     // الفلوس اللي رجّعها من عهدتو (كشف الحساب، 30/11/2026): تنقص من الباقي، وتبان وحدها (09/12: «تسلّم» يقعد كامل)
     sb().from('site_float_returns').select('amount, user_id').eq('project_id', projectId).is('cancelled_at', null).limit(2000),
+    // «أخذت السلعة وخلّصت من عهدتي» (الشراءات 3ب-1، 11/12/2026): الشركة اللي خلّصها من عهدتو، على طلبيات الحضيرة هاذي
+    floatBuys(projectId).is('cancelled_at', null),
   ])
   type CostRow = { report_id: string; quantity: number; unit_amount: number; created_by: string | null; worker_id: string | null; site_reports: { status: string } | null }
   const costRows = (costData ?? []) as unknown as CostRow[]
@@ -340,8 +342,14 @@ export async function getFloats(projectId: string): Promise<Map<string, FloatSta
   const costs = costRows.filter((c) => !c.worker_id)
   const pays = ((payData ?? []) as { amount: number | string; paid_by: string }[]).map((p) => ({ amount: Number(p.amount), paid_by: p.paid_by }))
   const returns = ((returnData ?? []) as { amount: number | string; user_id: string }[]).map((r) => ({ amount: Number(r.amount), user_id: r.user_id }))
+  const buys = ((buyData ?? []) as unknown as { amount: number | string; float_user_id: string }[]).map((b) => ({ amount: Number(b.amount), paid_by: b.float_user_id }))
 
-  const people = new Set<string>([...advances.filter((a) => !a.cancelled_at).map((a) => a.user_id), ...costs.map((c) => c.created_by ?? '').filter(Boolean), ...pays.map((p) => p.paid_by)])
+  const people = new Set<string>([
+    ...advances.filter((a) => !a.cancelled_at).map((a) => a.user_id),
+    ...costs.map((c) => c.created_by ?? '').filter(Boolean),
+    ...pays.map((p) => p.paid_by),
+    ...buys.map((b) => b.paid_by),
+  ])
   const out = new Map<string, FloatState>()
   for (const user of people) {
     const mine = costs.filter((c) => c.created_by === user)
@@ -350,7 +358,11 @@ export async function getFloats(projectId: string): Promise<Map<string, FloatSta
       user,
       floatState(
         advances.filter((a) => a.user_id === user && !a.cancelled_at).map((a) => a.amount),
-        [...mine.filter((c) => statusOf.get(c.report_id) !== 'draft').map(amount), ...pays.filter((p) => p.paid_by === user).map((p) => p.amount)],
+        [
+          ...mine.filter((c) => statusOf.get(c.report_id) !== 'draft').map(amount),
+          ...pays.filter((p) => p.paid_by === user).map((p) => p.amount),
+          ...buys.filter((b) => b.paid_by === user).map((b) => b.amount),
+        ],
         mine.filter((c) => statusOf.get(c.report_id) === 'draft').map(amount),
         returns.filter((r) => r.user_id === user).map((r) => r.amount)
       )
@@ -403,11 +415,25 @@ export type FloatLedger = {
   costs: { id: string; report_date: string; label: string; payee: string | null; amount: number; status: string }[]
   /** خلاص الخدّامة وتسبقاتهم من عهدتو */
   workerPays: { id: string; ref: string; paid_on: string; kind: string; amount: number; worker: string; cancelled: boolean }[]
+  /** الشركات اللي خلّصها من عهدتو كي خذا السلعة (الشراءات 3ب-1): الطلبية، الشركة، نمرة البون */
+  buys: { id: string; paid_on: string; amount: number; order_id: string; order_ref: string; supplier: string; invoice_no: string; cancelled: boolean }[]
 }
+
+/**
+ * خلاص الشركات من العهدة (الشراءات 3ب-1): payments.float_user_id، على طلبيات هذه الحضيرة (الفاتورة ← الطلبية).
+ * الملغى يقعد في الكشف مشطوب، وما يتحسبش.
+ */
+const floatBuys = (projectId: string) =>
+  sb()
+    .from('payments')
+    .select('id, amount, paid_on, reference, cancelled_at, float_user_id, invoices!inner(supplier_invoice_no, purchase_orders!inner(id, ref, project_id, suppliers(company_name)))')
+    .eq('invoices.purchase_orders.project_id', projectId)
+    .not('float_user_id', 'is', null)
+    .limit(2000)
 
 /** كلّ حركة في عهدة شخص على حضيرة */
 export async function getFloatLedger(projectId: string, userId: string): Promise<FloatLedger> {
-  const [advances, { data: returnData }, { data: reportData }, { data: payData }] = await Promise.all([
+  const [advances, { data: returnData }, { data: reportData }, { data: payData }, { data: buyData }] = await Promise.all([
     getAdvances(projectId),
     sb()
       .from('site_float_returns')
@@ -425,6 +451,7 @@ export async function getFloatLedger(projectId: string, userId: string): Promise
       .eq('paid_by', userId)
       .order('paid_on', { ascending: false })
       .limit(2000),
+    floatBuys(projectId).eq('float_user_id', userId).order('paid_on', { ascending: false }),
   ])
   const reports = new Map(((reportData ?? []) as { id: string; report_date: string; status: string }[]).map((r) => [r.id, r]))
   const { data: costData } =
@@ -437,11 +464,28 @@ export async function getFloatLedger(projectId: string, userId: string): Promise
     .sort((x, y) => (x.report_date < y.report_date ? 1 : x.report_date > y.report_date ? -1 : 0))
   type PayRow = { id: string; ref: string; paid_on: string; kind: string; amount: number | string; cancelled_at: string | null; worker: { name: string } | null }
   type ReturnRow = Omit<FloatReturn, 'amount'> & { amount: number | string }
+  type BuyRow = {
+    id: string
+    amount: number | string
+    paid_on: string
+    cancelled_at: string | null
+    invoices: { supplier_invoice_no: string; purchase_orders: { id: string; ref: string; suppliers: { company_name: string } | null } } | null
+  }
   return {
     advances: advances.filter((a) => a.user_id === userId),
     returns: ((returnData ?? []) as ReturnRow[]).map((r) => ({ ...r, amount: Number(r.amount) })),
     costs,
     workerPays: ((payData ?? []) as unknown as PayRow[]).map((x) => ({ id: x.id, ref: x.ref, paid_on: x.paid_on, kind: x.kind, amount: Number(x.amount), worker: x.worker?.name ?? '—', cancelled: x.cancelled_at !== null })),
+    buys: ((buyData ?? []) as unknown as BuyRow[]).map((b) => ({
+      id: b.id,
+      paid_on: b.paid_on,
+      amount: Number(b.amount),
+      order_id: b.invoices?.purchase_orders.id ?? '',
+      order_ref: b.invoices?.purchase_orders.ref ?? '—',
+      supplier: b.invoices?.purchase_orders.suppliers?.company_name ?? '—',
+      invoice_no: b.invoices?.supplier_invoice_no ?? '',
+      cancelled: b.cancelled_at !== null,
+    })),
   }
 }
 

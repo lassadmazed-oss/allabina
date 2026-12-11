@@ -12,7 +12,7 @@ import { moveOrderAction, recordDeliveryAction, saveOrderAction, saveOrderItemAc
 import { requireStaff } from '@/lib/auth'
 import { PAYMENT_METHODS, threeWay } from '@/lib/budget'
 import { orderLineAmount, orderTotals } from '@/lib/calc'
-import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { fillText, formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
 import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -212,7 +212,7 @@ export default async function PurchaseOrderPage({
             {order.payment_way && order.payment_way in t.chantier.needs.pickup.ways && (
               <Pill tone={order.payment_way === 'ahda' ? 'amber' : 'blue'}>
                 {t.chantier.needs.pickup.ways[order.payment_way as keyof typeof t.chantier.needs.pickup.ways]}
-                {order.payment_way === 'traite' && order.traite_due ? <> · {ltr(formatDate(order.traite_due))}</> : null}
+                {order.payment_way === 'traite' && order.traite_due ? <> · {formatDate(order.traite_due)}</> : null}
               </Pill>
             )}
             {order.collect_mode === 'pickup' || order.collect_mode === 'delivery' ? <Pill tone="gray">{t.chantier.needs.choose.collect[order.collect_mode]}</Pill> : null}
@@ -434,6 +434,13 @@ export default async function PurchaseOrderPage({
                                   {formatDate(p.paid_on)} · {(t.purchases.methods as Record<string, string>)[p.method] ?? p.method}
                                   {p.reference ? ' · ' : ''}
                                   {p.reference ? ltr(p.reference) : ''}
+                                  {p.float_user && (
+                                    <>
+                                      {' · '}
+                                      {/* الشراءات 3ب-1: الشيف خلّص الشركة من عهدتو */}
+                                      <Pill tone="amber">{fillText(t.chantier.needs.pickup.paidFloat, { name: p.float_user.full_name }).replace(/\s*:\s*$/, '')}</Pill>
+                                    </>
+                                  )}
                                 </span>
                                 <span className="flex flex-wrap items-center gap-2 no-underline">
                                   <span className="num font-semibold">

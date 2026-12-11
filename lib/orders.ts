@@ -26,6 +26,8 @@ export type Payment = {
   reference: string | null
   cancelled_at: string | null
   cancel_reason: string | null
+  /** من عهدة شكون (الشراءات 3ب-1): فارغ = خلاص المكتب */
+  float_user?: { full_name: string } | null
 }
 
 export type Invoice = {
@@ -107,7 +109,7 @@ export async function loadOrder(id: string): Promise<LoadedOrder | null> {
     sb()
       .from('invoices')
       .select(
-        'id, supplier_invoice_no, invoice_date, due_date, amount_ht, amount_ttc, note, invoice_items(order_item_id, quantity), payments(id, paid_on, amount, method, reference, cancelled_at, cancel_reason)'
+        'id, supplier_invoice_no, invoice_date, due_date, amount_ht, amount_ttc, note, invoice_items(order_item_id, quantity), payments(id, paid_on, amount, method, reference, cancelled_at, cancel_reason, float_user:users!payments_float_user_id_fkey(full_name))'
       )
       .eq('order_id', id)
       .order('created_at'),

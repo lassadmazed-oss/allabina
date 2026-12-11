@@ -52,15 +52,17 @@ export default async function MySiteStatementPage({ params }: { params: Promise<
   const fRet = floatLedger ? floatLedger.returns.filter((r) => r.returned_on <= today) : []
   const fCosts = floatLedger ? floatLedger.costs.filter((c) => c.report_date <= today) : []
   const fPays = floatLedger ? floatLedger.workerPays.filter((x) => x.paid_on <= today) : []
+  // الشركات اللي خلّصها من عهدتو كي خذا السلعة (الشراءات 3ب-1): تتحسب مع المصاريف
+  const fBuys = floatLedger ? floatLedger.buys.filter((b) => b.paid_on <= today) : []
   const fTotals = floatLedger
     ? floatStatement({
         given: fAdv.filter((a) => !a.cancelled_at).map((a) => a.amount),
         returned: fRet.filter((r) => !r.cancelled_at).map((r) => r.amount),
-        spent: fCosts.map((c) => c.amount),
+        spent: [...fCosts.map((c) => c.amount), ...fBuys.filter((b) => !b.cancelled).map((b) => b.amount)],
         paidWorkers: fPays.filter((x) => !x.cancelled).map((x) => x.amount),
       })
     : null
-  const floatEmpty = fAdv.length === 0 && fRet.length === 0 && fCosts.length === 0 && fPays.length === 0
+  const floatEmpty = fAdv.length === 0 && fRet.length === 0 && fCosts.length === 0 && fPays.length === 0 && fBuys.length === 0
 
   // الفرقة من الأوّل إلى اليوم
   const rows = workers
@@ -179,10 +181,22 @@ export default async function MySiteStatementPage({ params }: { params: Promise<
                 )}
 
                 <h3 className="mt-5 text-sm font-bold text-brand">{m.spentTitle}</h3>
-                {fCosts.length === 0 && fPays.length === 0 ? (
+                {fCosts.length === 0 && fPays.length === 0 && fBuys.length === 0 ? (
                   <p className="mt-2 text-sm text-muted">{k.none}</p>
                 ) : (
                   <ul id="kashf-mine-spent" className="mt-2">
+                    {fBuys.map((b) => (
+                      <li key={b.id} className={`${row} ${b.cancelled ? 'opacity-60' : ''}`}>
+                        <span className="flex flex-wrap items-center gap-2 text-sm text-ink">
+                          {formatDate(b.paid_on)}
+                          <span className="font-semibold">{b.supplier}</span>
+                          <Pill tone="gold">{t.chantier.needs.pay.ledgerPill}</Pill>
+                          <span className="num text-xs text-muted">{ltr(b.order_ref)}</span>
+                          {b.cancelled && <Pill tone="red">{t.chantier.float.cancelled}</Pill>}
+                        </span>
+                        <span className={`num text-sm font-bold ${b.cancelled ? 'text-muted line-through' : 'text-ink'}`}>{money(b.amount)}</span>
+                      </li>
+                    ))}
                     {fPays.map((x) => (
                       <li key={x.id} className={`${row} ${x.cancelled ? 'opacity-60' : ''}`}>
                         <span className="flex flex-wrap items-center gap-2 text-sm text-ink">

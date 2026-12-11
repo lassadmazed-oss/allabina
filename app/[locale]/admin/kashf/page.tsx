@@ -176,11 +176,13 @@ export default async function StatementPage({
   const fRet = floatLedger ? floatLedger.returns.filter((r) => r.returned_on <= until) : []
   const fCosts = floatLedger ? floatLedger.costs.filter((c) => c.report_date <= until) : []
   const fPays = floatLedger ? floatLedger.workerPays.filter((p) => p.paid_on <= until) : []
+  // الشركات اللي خلّصها من عهدتو كي خذا السلعة (الشراءات 3ب-1): تتحسب مع المصاريف، والملغى مشطوب
+  const fBuys = floatLedger ? floatLedger.buys.filter((b) => b.paid_on <= until) : []
   const fTotals = floatLedger
     ? floatStatement({
         given: fAdv.filter((a) => !a.cancelled_at).map((a) => a.amount),
         returned: fRet.filter((r) => !r.cancelled_at).map((r) => r.amount),
-        spent: fCosts.map((c) => c.amount),
+        spent: [...fCosts.map((c) => c.amount), ...fBuys.filter((b) => !b.cancelled).map((b) => b.amount)],
         paidWorkers: fPays.filter((p) => !p.cancelled).map((p) => p.amount),
       })
     : null
@@ -431,10 +433,28 @@ export default async function StatementPage({
                 )}
 
                 <h2 className="mt-6 text-sm font-bold text-brand">{k.spentTitle}</h2>
-                {fCosts.length === 0 && fPays.length === 0 ? (
+                {fCosts.length === 0 && fPays.length === 0 && fBuys.length === 0 ? (
                   <p className="mt-2 text-sm text-muted">{k.none}</p>
                 ) : (
                   <ul id="kashf-spent" className="mt-2">
+                    {fBuys.map((b) => (
+                      <li key={b.id} className={`${row} ${b.cancelled ? 'opacity-60' : ''}`}>
+                        <span className="flex flex-wrap items-center gap-2 text-sm text-ink">
+                          {formatDate(b.paid_on)}
+                          {session.permissions.has('purchases.read') ? (
+                            <Link href={`/${locale}/admin/commandes/${b.order_id}`} className="num text-xs font-semibold text-brand underline underline-offset-2">
+                              {ltr(b.order_ref)}
+                            </Link>
+                          ) : (
+                            <span className="num text-xs text-muted">{ltr(b.order_ref)}</span>
+                          )}
+                          <Pill tone="gold">{t.chantier.needs.pay.ledgerPill}</Pill>
+                          <span className="text-xs text-muted">{b.supplier}</span>
+                          {b.cancelled && <Pill tone="red">{t.chantier.float.cancelled}</Pill>}
+                        </span>
+                        <span className={`num text-sm font-bold ${b.cancelled ? 'text-muted line-through' : 'text-ink'}`}>{money(b.amount)}</span>
+                      </li>
+                    ))}
                     {fPays.map((p) => (
                       <li key={p.id} className={`${row} ${p.cancelled ? 'opacity-60' : ''}`}>
                         <span className="flex flex-wrap items-center gap-2 text-sm text-ink">
