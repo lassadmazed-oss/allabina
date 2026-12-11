@@ -69,10 +69,9 @@ describe('home «قصص النجاح»: what shows', () => {
     expect([1, 2, 3].map((f) => storyFloors(f, 'fr'))).toEqual(['Plain-pied', 'R+1', 'R+2'])
   })
 
-  it('three in a row on a computer (1–3, 3, 6), all on a phone in a row that slides; 1–2 get «your project, the next story»', () => {
+  it('three in a row on a computer (1–3, 3, 6), all on a phone in a row that slides', () => {
     expect([1, 2, 3, 4, 5, 6].map(homeStoriesDesktop)).toEqual([1, 2, 3, 3, 3, 6])
     expect(CARD).toContain("<li key={c.slug} className={i >= desktop ? 'nj-more' : undefined} data-animate>")
-    expect(CARD).toContain('{cards.length < 3 && (')
     expect(CARD).toContain("href={to('/commencer')}")
     expect(CSS).toMatch(/@media \(max-width: 899px\) \{[\s\S]*grid-auto-flow: column; grid-auto-columns: 82%;/)
   })
@@ -105,5 +104,47 @@ describe('home «قصص النجاح»: the animations', () => {
     expect(CSS).toContain('  :where(.ds) .nj-card:hover, :where(.ds) .nj-card:active { translate: none; }')
     // on a phone, a press does what the mouse does
     expect(CSS).toContain('@media (hover: none) {\n  :where(.ds) .nj-card:active { translate: 0 -4px; }')
+  })
+})
+
+// Saif 11/12/2026: «redesign this section … i don't like the key it look ugly», then «bro i told you to redesign this section»
+describe('home «قصص النجاح»: one or two stories, and the strip', () => {
+  it('one or two stories: the first is a big card (photos | facts), so the section is never half empty', () => {
+    expect(CARD).toContain('const feature = cards.length <= 2')
+    expect(CARD).toContain("<ul className={`nj-grid${feature ? ` nj-grid--feat nj-grid--${cards.length}` : ''}`} id=\"nijah-cards\">")
+    expect(CARD).toContain('const big = feature && i === 0')
+    expect(CSS).toContain(':where(.ds) .nj-grid--1 > li:first-child { grid-column: 1 / -1; }')
+    expect(CSS).toContain(':where(.ds) .nj-grid--2 > li:first-child { grid-column: span 2; }')
+    // the big photo is fetched at the size it shows at
+    expect(CARD).toContain("{...fileImage(`/api/files/site/${id}`, big ? 'half' : 'card', big ? NIJAH_BIG_SIZES : NIJAH_SIZES)}")
+  })
+
+  it('the big card: the facts in tiles with 3D icons (place, time on site, photos, area or levels), a yellow button', () => {
+    for (const ic of ["ic: 'pin'", "ic: 'stopwatch'", "ic: 'site-mini'", "ic: 'blueprint'", "ic: 'house'"]) expect(CARD).toContain(ic)
+    expect(CARD).toContain('<Ic3d name={t.ic} size={40} />')
+    expect(CSS).toContain(':where(.ds) .nj-tile > img { grid-row: span 2; width: 40px; height: 40px; }')
+    expect(CARD).toContain('<span className="nj-cta">')
+  })
+
+  it('the photo frame is dark while the photo loads, never a pale empty box', () => {
+    expect(CSS).toContain(':where(.ds) .nj-ph { position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; background: linear-gradient(135deg, #2B3036, #14171A); }')
+  })
+
+  it('«your project, the next story» is a slim strip with the house, no more the big gold key', () => {
+    expect(CARD).not.toContain('key-gold')
+    expect(CARD).toContain('<Link className="nj-next" id="nj-next" href={to(\'/commencer\')} data-up>')
+    expect(CARD).toContain('<Ic3d name="house" size={40} />')
+    // the icon has its own size: the 256 px file never spreads over the box
+    expect(CSS).toContain(':where(.ds) .nj-next-ic > img { width: 40px; height: 40px; }')
+  })
+
+  it('the lead no longer promises «the keys» while a site is still running', () => {
+    expect(CARD).toContain("{L('كلّ قصّة حضيرة حقيقية من اللَّبنة، بالتصاور نهار بنهار.', 'Chaque histoire est un vrai chantier AL LABINA, en photos jour après jour.')}")
+    expect(CARD).not.toContain('حتّى المفتاح')
+  })
+
+  it('on a phone: one story is not a sliding row; the strip\'s button shrinks to its arrow', () => {
+    expect(CSS).toContain('  :where(.ds) .nj-grid--1 { display: block; margin-inline: 0; padding: 0; overflow: visible; }')
+    expect(CSS).toContain('  :where(.ds) .nj-next-go > span { display: none; }')
   })
 })

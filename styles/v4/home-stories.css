@@ -21,7 +21,8 @@
 /* «translate» موش «transform»: الطلوع (data-up) يستعمل transform */
 :where(.ds) .nj-card:hover { translate: 0 -6px; border-color: #D8D1BF; box-shadow: 0 26px 44px -26px rgba(20, 23, 26, .45); }
 :where(.ds) .nj-card:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
-:where(.ds) .nj-ph { position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; background: #EDE8DC; }
+/* while the photo loads (or if it never does) the frame is dark, never a pale empty box (Saif 11/12/2026: «the card shows no photo») */
+:where(.ds) .nj-ph { position: relative; display: block; aspect-ratio: 3 / 2; overflow: hidden; background: linear-gradient(135deg, #2B3036, #14171A); }
 :where(.ds) .nj-ph > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease-out); }
 /* التصويرة تكبر تحت الفأرة */
 :where(.ds) .nj-card:hover .nj-ph > img { transform: scale(1.06); }
@@ -44,9 +45,57 @@
 :where(.ds) .nj-card:hover .nj-go .i { transform: translateX(-4px); }
 [dir='ltr'] :where(.ds) .nj-go .i { scale: -1 1; }
 [dir='ltr'] :where(.ds) .nj-card:hover .nj-go .i { transform: translateX(4px); }
-/* 1 ولّا 2 قصص: «مشروعك يكون القصّة الجاية» */
-:where(.ds) .nj-card--next { border-style: dashed; border-color: #E9C95A; background: #FFF8E1; }
-:where(.ds) .nj-next-ic { display: grid; place-items: center; aspect-ratio: 3 / 2; }
+/* 1 ولّا 2 قصص (Saif 11/12/2026): الأولى بطاقة كبيرة — قصّة وحدة بعرض القسم، زوز ← الكبيرة على جوج أعمدة والثانية بجنبها */
+:where(.ds) .nj-grid--1 > li:first-child { grid-column: 1 / -1; }
+:where(.ds) .nj-grid--2 > li:first-child { grid-column: span 2; }
+:where(.ds) .nj-card--big { grid-template-rows: none; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+:where(.ds) .nj-grid--2 .nj-card--big { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+:where(.ds) .nj-card--big .nj-ph { aspect-ratio: auto; height: 100%; min-height: 360px; }
+:where(.ds) .nj-body--big { align-content: center; gap: 12px; padding: 30px 32px; }
+:where(.ds) .nj-card--big .nj-name { -webkit-line-clamp: 3; font-size: clamp(22px, 2vw, 28px); font-weight: 700; line-height: 1.35; }
+:where(.ds) .nj-sum { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; color: var(--muted); font-size: 15px; line-height: 1.65; }
+/* the facts, each in its own tile with a 3D icon */
+:where(.ds) .nj-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 6px; }
+:where(.ds) .nj-tile {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center;
+  min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #FAF8F3;
+}
+:where(.ds) .nj-tile > img { grid-row: span 2; width: 40px; height: 40px; }
+:where(.ds) .nj-tile > b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; align-self: end; font-family: var(--font-head); font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+:where(.ds) .nj-tile > small { align-self: start; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+:where(.ds) .nj-cta {
+  justify-self: start; display: inline-flex; align-items: center; gap: 10px; height: 50px; margin-top: 4px; padding-inline: 24px 20px;
+  border-radius: 999px; background: var(--yellow); color: var(--ink); font-family: var(--font-head); font-size: 15px; font-weight: 700;
+  box-shadow: 0 14px 28px -16px rgba(246, 195, 36, .9); transition: box-shadow .3s var(--ease-out);
+}
+:where(.ds) .nj-cta .i { width: 18px; height: 18px; transition: transform .3s var(--ease); }
+:where(.ds) .nj-card--big:hover .nj-cta { box-shadow: 0 18px 32px -14px rgba(246, 195, 36, 1); }
+:where(.ds) .nj-card--big:hover .nj-cta .i { transform: translateX(-4px); }
+[dir='ltr'] :where(.ds) .nj-cta .i { scale: -1 1; }
+[dir='ltr'] :where(.ds) .nj-card--big:hover .nj-cta .i { transform: translateX(4px); }
+
+/* «مشروعك يكون القصّة الجاية»: a slim strip under the stories (it replaced the big key card, Saif 11/12/2026). The icon has
+   its own size here: Ic3d's 256 px file must never spread over the box */
+:where(.ds) .nj-next-w { margin-top: 20px; }
+:where(.ds) .nj-next {
+  display: flex; align-items: center; gap: 16px; padding: 12px; padding-inline-start: 14px; border: 1px dashed #E9C95A; border-radius: 20px;
+  background: #FFF8E1; color: inherit; text-decoration: none; transition: border-color .3s, box-shadow .45s var(--ease-out);
+}
+:where(.ds) .nj-next:hover { border-color: #D9AE1C; box-shadow: 0 20px 36px -26px rgba(20, 23, 26, .45); }
+:where(.ds) .nj-next:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+:where(.ds) .nj-next-ic { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #fff; box-shadow: 0 8px 18px -12px rgba(20, 23, 26, .5); }
+:where(.ds) .nj-next-ic > img { width: 40px; height: 40px; }
+:where(.ds) .nj-next-tx { flex: 1; display: grid; gap: 2px; min-width: 0; }
+:where(.ds) .nj-next-tx > b { font-family: var(--font-head); font-size: 17px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+:where(.ds) .nj-next-tx > span { color: var(--muted); font-size: 14px; line-height: 1.45; }
+:where(.ds) .nj-next-go {
+  flex: none; display: inline-flex; align-items: center; gap: 10px; height: 48px; padding-inline: 22px 18px; border-radius: 999px;
+  background: var(--ink); color: #fff; font-family: var(--font-head); font-size: 14.5px; font-weight: 600;
+}
+:where(.ds) .nj-next-go .i { width: 18px; height: 18px; transition: transform .3s var(--ease); }
+:where(.ds) .nj-next:hover .nj-next-go .i { transform: translateX(-4px); }
+[dir='ltr'] :where(.ds) .nj-next-go .i { scale: -1 1; }
+[dir='ltr'] :where(.ds) .nj-next:hover .nj-next-go .i { transform: translateX(4px); }
 
 /* الحركات (data-animate على كلّ بطاقة: تطلع كي توصلها هي). التبديل بين التصاور شوية بشوية، كي تبان البطاقة برك:
    2 تصاور ← 10 ثواني؛ 3 ← 15 (الغلاف، ثمّ أوّل نهار، ثمّ الوسط)؛ كلّ بطاقة تبدا بعد اللي قبلها (--cd) */
@@ -80,6 +129,28 @@
   :where(.ds) .nj-card { border-radius: 18px; }
   :where(.ds) .nj-body { padding: 14px 14px 16px; }
   :where(.ds) .nj-name { font-size: 16.5px; }
+  /* one story: no sliding row, the big card takes the width; two: the row slides as before */
+  :where(.ds) .nj-grid--1 { display: block; margin-inline: 0; padding: 0; overflow: visible; }
+  :where(.ds) .nj-card--big, :where(.ds) .nj-grid--2 .nj-card--big { grid-template-columns: none; grid-template-rows: auto 1fr; }
+  :where(.ds) .nj-card--big .nj-ph { aspect-ratio: 16 / 10; height: auto; min-height: 0; }
+  :where(.ds) .nj-body--big { align-content: start; gap: 10px; padding: 16px 14px 16px; }
+  :where(.ds) .nj-card--big .nj-name { font-size: 19px; }
+  :where(.ds) .nj-sum { -webkit-line-clamp: 2; font-size: 14px; }
+  :where(.ds) .nj-tiles { gap: 8px; margin: 2px 0 4px; }
+  :where(.ds) .nj-tile { grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; padding: 8px 10px; border-radius: 12px; }
+  :where(.ds) .nj-tile > img { width: 32px; height: 32px; }
+  :where(.ds) .nj-tile > b { font-size: 14.5px; }
+  :where(.ds) .nj-tile > small { font-size: 11.5px; }
+  :where(.ds) .nj-cta { justify-self: stretch; justify-content: center; height: 48px; }
+  /* the strip: the button shrinks to its arrow (the whole strip is the link) */
+  :where(.ds) .nj-next-w { margin-top: 14px; }
+  :where(.ds) .nj-next { gap: 12px; padding: 10px; border-radius: 18px; }
+  :where(.ds) .nj-next-ic { width: 50px; height: 50px; }
+  :where(.ds) .nj-next-ic > img { width: 34px; height: 34px; }
+  :where(.ds) .nj-next-tx > b { font-size: 15.5px; }
+  :where(.ds) .nj-next-tx > span { font-size: 12.5px; }
+  :where(.ds) .nj-next-go { width: 44px; height: 44px; justify-content: center; padding: 0; }
+  :where(.ds) .nj-next-go > span { display: none; }
 }
 /* في التليفون: الضغط يعمل كيما الفأرة */
 @media (hover: none) {
@@ -87,7 +158,7 @@
   :where(.ds) .nj-card:active .nj-ph > img { transform: scale(1.06); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :where(.ds) .nj-card, :where(.ds) .nj-ph > img, :where(.ds) .nj-go .i { transition: none; }
+  :where(.ds) .nj-card, :where(.ds) .nj-ph > img, :where(.ds) .nj-go .i, :where(.ds) .nj-cta .i, :where(.ds) .nj-next-go .i { transition: none; }
   :where(.ds) .nj-card:hover, :where(.ds) .nj-card:active { translate: none; }
   :where(.ds) .nj-card:hover .nj-ph > img, :where(.ds) .nj-card:active .nj-ph > img { transform: none; }
   :where(.ds) .nj-ph > .nj-x { display: none; }
