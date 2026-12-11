@@ -1,5 +1,7 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
+import { after } from 'next/server'
+import { resizePhoto } from '@/lib/photo-resize'
 import {
   LARGE_MAX_BYTES,
   UPLOAD_RULES,
@@ -134,7 +136,13 @@ export async function storeUpload(
     console.error('storage upload', kind, error.message)
     return { ok: false, error: 'generic' }
   }
-  if (kind === 'site') return { ok: true, file: { path, mime: checked.mime, size: body.length, meta: await photoMeta(body) } }
+  if (kind === 'site') {
+    // U3 (السرعة، 11/12/2026): النسخ اللي تستعملها الصفحات (320/640/960، والمعرض 1280) بـWebP وAVIF تتصنع توّا بعد
+    // ما يرجع الجواب (after)، فحتّى زائر ما يخلّص تصغيرة أوّل طلب. كان ما فماش سياق طلب ولّا فشل التصغير: ما يصير شيء —
+    // /api/files يعاود يصغّر عند الطلب كيما قبل.
+    pregenSiteVariants(path, Buffer.from(body))
+    return { ok: true, file: { path, mime: checked.mime, size: body.length, meta: await photoMeta(body) } }
+  }
   return { ok: true, file: { path, mime: checked.mime, size: bytes.length } }
 }
 
@@ -176,6 +184,33 @@ const VARIANT_MIME: Record<VariantExt, string> = { webp: 'image/webp', jpg: 'ima
 
 export function variantPath(path: string, width: ImageWidth, ext: VariantExt): string {
   return `${path}.w${width}.${ext}`
+}
+
+/** العروض اللي تستعملها صفحات «قصص النجاح» (320/640/960) والمعرض (1280)، بـWebP وAVIF — تتصنع عند الرفع (U3) */
+const PREGEN_WIDTHS: readonly ImageWidth[] = [320, 640, 960, 1280]
+const PREGEN_EXTS: readonly VariantExt[] = ['webp', 'avif']
+
+/**
+ * U3 (السرعة، 11/12/2026): نسخ صورة الحضيرة الصغيرة تتصنع عند الرفع، بعد ما يرجع الجواب (after)، بنفس إعدادات
+ * /api/files (lib/photo-resize.ts) وبنفس المسار (`<path>.wN.ext`, upsert). وحدة وحدة باش الذاكرة ما تطلعش. كلّ فشل
+ * يتسجّل وما يكسّرش الرفع. بلا سياق طلب (كرون مثلاً): نتجاهلو — /api/files يصغّر عند أوّل طلب كيما قبل.
+ */
+function pregenSiteVariants(path: string, body: Buffer): void {
+  try {
+    after(async () => {
+      for (const width of PREGEN_WIDTHS) {
+        for (const ext of PREGEN_EXTS) {
+          try {
+            await storeVariant('site', path, width, ext, await resizePhoto(body, width, ext))
+          } catch (e) {
+            console.error('pregen variant', path, width, ext, e)
+          }
+        }
+      }
+    })
+  } catch {
+    // after() خارج سياق طلب: نخلّي التصغير للطلب الأوّل كيما قبل
+  }
 }
 
 export async function readVariant(kind: UploadKind, path: string, width: ImageWidth, ext: VariantExt): Promise<Blob | null> {

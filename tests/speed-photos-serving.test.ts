@@ -64,7 +64,8 @@ describe('S2: AVIF قبل WebP، بنفس الـ<img>', () => {
   it('المسار: ?f=avif ← image/avif (q50، effort 4)، نسخة تتحفظ كيما WebP', () => {
     expect(FILES).toContain("const want: Want = isImageWidth(width) ? { width, ext: f === 'jpg' ? 'jpg' : f === 'avif' ? 'avif' : 'webp' } : null")
     expect(FILES).toContain("const outMime = want.ext === 'jpg' ? 'image/jpeg' : want.ext === 'avif' ? 'image/avif' : 'image/webp'")
-    expect(FILES).toContain('await resized.avif({ quality: 50, effort: 4 }).toBuffer()')
+    // التصغير ولّى مصدر وحيد (lib/photo-resize.ts)، يستعملوه الخادم والرفع (U3)
+    expect(read('lib/photo-resize.ts')).toContain('await resized.avif({ quality: 50, effort: 4 }).toBuffer()')
     expect(STORAGE).toContain("const VARIANT_EXTS: readonly VariantExt[] = ['webp', 'jpg', 'avif']")
     // سلال التصاور تقبل نسخ AVIF (الرفع نفسو يقعد بلا AVIF: UPLOAD_RULES)، والسلّة القديمة تتوسّع قبل أوّل نسخة
     expect(STORAGE).toContain('const accept: readonly string[] = RESIZED.includes(kind) ? [...UPLOAD_RULES[kind].accept, ...VARIANT_ONLY_MIMES] : UPLOAD_RULES[kind].accept')

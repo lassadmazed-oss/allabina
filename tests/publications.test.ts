@@ -183,7 +183,8 @@ describe('المنشورات: الشاشة والصلاحية', () => {
   it('الصور لإنستغرام JPEG (?f=jpg)، والتيك توك بيد', () => {
     // ?f=avif زادة (السرعة S2، 10/12/2026)؛ ?f=jpg كيما هو
     expect(FILES).toContain("ext: f === 'jpg' ? 'jpg' : f === 'avif' ? 'avif' : 'webp'")
-    expect(FILES).toContain('.jpeg({ quality: 86, mozjpeg: true })')
+    // إعدادات التصغير ولّاو مصدر وحيد (lib/photo-resize.ts)، يستعملوها الخادم والرفع
+    expect(read('lib/photo-resize.ts')).toContain('.jpeg({ quality: 86, mozjpeg: true })')
     expect(PUBLISH).toContain('?w=1280&f=jpg')
     expect(PUBLISH).toContain("if (channel === 'tiktok') return { status: 'manual', manual_reason: 'tiktok_manual' }")
   })

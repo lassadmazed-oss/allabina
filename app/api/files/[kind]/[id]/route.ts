@@ -2,6 +2,7 @@ import { after } from 'next/server'
 import { getSession, type Session } from '@/lib/auth'
 import { SITE_PUBLIC_CACHE, cdnCache } from '@/lib/cdn-cache'
 import { isImageWidth, type ImageWidth } from '@/lib/file-image'
+import { resizePhoto } from '@/lib/photo-resize'
 import { isFinancialDocument } from '@/lib/citizens'
 import { SERVE_DIRECT_ABOVE, extensionOf, opensInBrowser, type FileMime, type UploadKind } from '@/lib/files'
 import { isUuid } from '@/lib/form'
@@ -350,7 +351,7 @@ async function imageResponse(
   const original = await readStored(kind, path)
   if (!original) return notFound()
   try {
-    const small = await resize(Buffer.from(await original.arrayBuffer()), want.width, want.ext)
+    const small = await resizePhoto(Buffer.from(await original.arrayBuffer()), want.width, want.ext)
     after(() => storeVariant(kind, path, want.width, want.ext, small))
     return fileResponse(new Blob([small]), outMime, outName, cache)
   } catch {
@@ -358,15 +359,3 @@ async function imageResponse(
   }
 }
 
-async function resize(original: Buffer, width: ImageWidth, ext: VariantExt): Promise<Uint8Array<ArrayBuffer>> {
-  const { default: sharp } = await import('sharp')
-  const resized = sharp(original).rotate().resize({ width, withoutEnlargement: true })
-  const out =
-    ext === 'jpg'
-      ? await resized.flatten({ background: '#ffffff' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer()
-      : ext === 'avif'
-        ? // نفس الصورة بالعين قرابة WebP 72، و24–30% أخفّ (قيست على صور الموقع، 10/12/2026)
-          await resized.avif({ quality: 50, effort: 4 }).toBuffer()
-        : await resized.webp({ quality: 72, effort: 5, smartSubsample: true }).toBuffer()
-  return new Uint8Array(out)
-}

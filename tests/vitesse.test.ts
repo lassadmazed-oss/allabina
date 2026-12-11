@@ -283,7 +283,8 @@ describe('الصور بالمقاس اللي تتعرض بيه', () => {
     expect(route).toContain('return serve(context, want)')
     expect(route).toContain('const RESIZABLE = /^image\\/(jpeg|png|webp)$/')
     expect(route).toContain('if (!want || !RESIZABLE.test(mime)) {')
-    expect(route).toContain('resize({ width, withoutEnlargement: true })')
+    // التصغير ولّى في مصدر وحيد (lib/photo-resize.ts)، يستعملوه الخادم والرفع (U3)
+    expect(read('lib/photo-resize.ts')).toContain('resize({ width, withoutEnlargement: true })')
     expect(route).toContain('return fileResponse(original, mime, name, cache)')
   })
 

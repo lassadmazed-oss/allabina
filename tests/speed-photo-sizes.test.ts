@@ -63,8 +63,8 @@ describe('U1: مقاس الصورة ومغبّشتها', () => {
 describe('U1: وين تتحسب، والهجرة', () => {
   it('storeUpload يحسبها للصور الحضائر من البايتات المخزّنة', () => {
     const storage = read('lib/storage.ts')
-    // من البايتات اللي تخزّنت فعلاً — بعد التنظيف (U2)
-    expect(storage).toContain("if (kind === 'site') return { ok: true, file: { path, mime: checked.mime, size: body.length, meta: await photoMeta(body) } }")
+    // من البايتات اللي تخزّنت فعلاً — بعد التنظيف (U2). المقاس يتحسب برك للصور الحضائر (U3 زاد صناعة النسخ بعدها)
+    expect(storage).toContain("return { ok: true, file: { path, mime: checked.mime, size: body.length, meta: await photoMeta(body) } }")
   })
 
   it('الرفعات الثلاثة تكتبها بعد الإضافة — الإضافة نفسها ما تبدّلتش (تخدم قبل الهجرة)', () => {
