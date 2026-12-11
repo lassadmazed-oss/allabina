@@ -48,6 +48,8 @@ const SEGMENTS: readonly (readonly [string, DoorKey])[] = [
   ['demandes', 'clients'],
   ['citoyens', 'clients'],
   ['consultations', 'clients'],
+  // «بطاقة اللّبنة» (11/12/2026): طلبات البطاقة، جنب الاستشارات
+  ['cartes', 'clients'],
   ['devis', 'clients'],
   ['metres', 'clients'],
   ['reponses', 'clients'],
@@ -141,7 +143,7 @@ export const GROUP_AI: Record<MoreGroup, string> = { clients: 'team', sites: 'ha
 export const MORE_SHEET = 'ak-more'
 
 /** sections whose detail page is part of a file (you reach them from a project or a request) */
-const FILE_DEEP = new Set(['projets', 'demandes', 'citoyens', 'devis', 'metres', 'chantiers', 'missions', 'consultations'])
+const FILE_DEEP = new Set(['projets', 'demandes', 'citoyens', 'devis', 'metres', 'chantiers', 'missions', 'consultations', 'cartes'])
 /** the list «الملفّات» opens, the first one the account may open */
 const FILES_HOME = ['/projets', '/demandes', '/citoyens'] as const
 

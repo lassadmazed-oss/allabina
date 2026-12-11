@@ -48,7 +48,8 @@ export function withOpen(path: string, sheet: string): string {
  */
 export function citizenNext(next: string, locale: string): string {
   // «سجّل شركتك» زادة (الحساب الواحد، 26/11/2026): الزائر يدخل برقمو ويرجع لاستمارة الشركة
-  const inside = new RegExp(`^/${locale}/(citoyen|simulateur|choix|fournisseur/inscription)(/|[?]|$)`).test(next)
+  // «بطاقة اللّبنة» (11/12/2026): الزائر يدخل ويرجع لشاشة الطلب — هي برك، بلا وسائط
+  const inside = new RegExp(`^/${locale}/(citoyen|simulateur|choix|fournisseur/inscription)(/|[?]|$)`).test(next) || next === `/${locale}/carte-labina/demande`
   return inside && !next.includes('//') && !next.includes(String.fromCharCode(92)) ? next : `/${locale}/citoyen`
 }
 

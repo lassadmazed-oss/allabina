@@ -1879,6 +1879,9 @@ export const fr: Dict = {
     empty: 'Le journal est vide.',
     actions: {
       'consultation.status': 'Changement du statut d’une demande de consultation',
+      // « Carte Al Labina » (11/12/2026)
+      'card_request.status': 'Changement du statut d’une demande de carte Al Labina',
+      'supplier.card': 'Remise carte Al Labina',
       'category.create': 'Ajout d’une catégorie',
       'category.update': 'Modification d’une catégorie',
       'category.enable': 'Activation d’une catégorie',
@@ -2207,6 +2210,8 @@ export const fr: Dict = {
       staff_position: 'Poste',
       staff_department: 'Service',
       consultation_request: 'Demande de consultation',
+      // « Carte Al Labina » (11/12/2026)
+      card_request: 'Demande de carte Al Labina',
       sms_settings: 'Réglages SMS',
       email_outbox: 'E-mail',
       material_category: 'Catégorie',
@@ -2699,6 +2704,11 @@ export const fr: Dict = {
     consult_sent: 'Demande reçue. L’architecte vous rappelle.',
     consult_booked: 'Demande reçue. L’équipe AL LABINA vous appelle au numéro indiqué.',
     consult_status: 'Statut de la demande modifié.',
+    // « Carte Al Labina » (11/12/2026)
+    card_requested: 'Demande reçue. L’équipe Al Labina vous appelle à votre numéro.',
+    card_saved: 'Remise enregistrée. Elle s’affiche sur la page de la carte Al Labina.',
+    card_removed: 'Remise retirée : vous ne participez plus à la carte Al Labina.',
+    card_status: 'Statut de la demande modifié.',
     financing_sent: 'Demande transmise à la banque. Elle vous rappelle.',
     architect_chosen: 'Architecte de votre projet enregistré.',
     report_submitted: 'Rapport transmis à la direction.',
@@ -2811,6 +2821,10 @@ export const fr: Dict = {
     governorate_required: 'Choisissez le gouvernorat.',
     article_name: 'Écrivez le nom de l’article (deux lettres au moins).',
     perk_invalid: 'Avantage : ligne courte entre 2 et 60 caractères, détail entre 2 et 400.',
+    // « Carte Al Labina » (11/12/2026)
+    card_discount_invalid: 'Remise : un nombre de 1 à 50, avec au plus un chiffre après la virgule.',
+    card_terms_invalid: 'Condition : entre 2 et 160 caractères.',
+    card_open_exists: 'Ce client a déjà une autre demande en cours.',
     maps_invalid: 'Le lien doit venir de Google Maps (https://maps.app.goo.gl ou https://www.google.com/maps).',
     branch_label: 'Indiquez le nom de l’agence.',
     branches_full: 'Vous avez déjà vingt agences. Retirez-en une pour en ajouter.',
@@ -3740,6 +3754,8 @@ export const fr: Dict = {
       lead_replied: 'Réponse à votre demande',
       lead_replied_days: 'délai {n} jours',
       'staff.choices_sent': 'Un client a envoyé ses choix de finitions',
+      // « Carte Al Labina » (11/12/2026) : un client demande la carte — à ceux qui suivent les demandes
+      'staff.card_request': 'Un client demande la carte Al Labina',
       'staff.estimate_validated': 'Devis validé, prêt à envoyer au client',
       'staff.metre_validated': 'Métré validé, prêt pour le devis',
       account_rights_changed: 'Vos droits dans l’administration ont changé',
@@ -6221,6 +6237,7 @@ export const fr: Dict = {
       '/prix': 'Observatoire des prix des matériaux et de la main-d’œuvre en Tunisie : ciment, acier, béton, carrelage, aluminium, journée de maçon. Prix TTC indicatifs.',
       '/etapes': 'Les étapes pour construire une maison en Tunisie, du terrain aux clés : études et permis, gros œuvre, réseaux et finitions — part du budget et durée.',
       '/brique-par-brique': 'Programme « Brique par brique » : bâtissez votre maison en Tunisie en 20 étapes, selon votre budget. Coût de chaque étape et points d’arrêt sûrs.',
+      '/carte-labina': 'La carte Al Labina : une seule carte par an à 50 DT TTC, pour des remises chez les partenaires Al Labina (construction, rénovation, entretien, équipement).',
       '/choix': 'Catalogue de matériaux de construction et de finition : carrelage, peinture, menuiserie, sanitaire… Ajoutez à votre projet et demandez un devis.',
       '/realisations': 'Les réussites AL LABINA : de vrais chantiers en Tunisie, phase par phase, en photos et avec la parole des clients.',
       '/methodes': 'Méthodes de construction : traditionnelle ou en blocs — le bloc va plus vite, son gros œuvre coûte moins cher. Les chiffres et comment choisir.',

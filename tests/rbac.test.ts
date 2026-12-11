@@ -574,6 +574,11 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       togglePriceWatchAction: "requireStaff(locale, 'prices.manage')",
       saveDirectoryAction: "requireStaff(locale, 'suppliers.followup')",
       setConsultationStatusAction: "requireStaff(locale, 'citizens.requests')",
+      // «بطاقة اللّبنة» (11/12/2026): الحريف يطلب، الشريك يحطّ تخفيضو، والفريق يصلّحو ويتبع الطلبات
+      requestCardAction: 'requireCitizen(locale)',
+      saveMyCardDiscountAction: 'requireSupplier(locale)',
+      saveSupplierCardAction: "requireStaff(locale, 'suppliers.file')",
+      setCardRequestStatusAction: "requireStaff(locale, 'citizens.requests')",
       // «اقتراحي وتجربتي» (06/12/2026): الحريف يبعث تقييمه وفيديو تجربته، والمونتاج يدير النشر
       prepareIqtirahiVideoAction: 'requireCitizen(locale)',
       submitIqtirahiAction: 'requireCitizen(locale)',

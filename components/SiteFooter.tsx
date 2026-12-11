@@ -46,6 +46,8 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
         { href: to('/projets'), label: L('أنواع المشاريع', 'Types de projets') },
         // «لبنة بلبنة» في أسفل كلّ صفحة (05/12/2026) — قطعة ناقصة في أسفل التصميم
         { href: to('/brique-par-brique'), label: L('لبنة بلبنة', t.lbina.nav) },
+        // «بطاقة اللّبنة» (11/12/2026)
+        { href: to('/carte-labina'), label: L('بطاقة اللَّبنة', 'Carte Al Labina') },
         { href: to('/modeles'), label: L('نماذج', t.site.models) },
         { href: to('/architectes'), label: L('المعماريون', t.nav.architects) },
         { href: to('/methodes'), label: L('طرق البناء', t.app.methods) },

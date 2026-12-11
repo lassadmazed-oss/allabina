@@ -13,6 +13,8 @@ export const PUBLIC_SECTIONS = [
   'architectes',
   // برنامج «لبنة بلبنة» (05/12/2026)
   'brique-par-brique',
+  // «بطاقة اللّبنة» (11/12/2026)
+  'carte-labina',
   'choix',
   'comment-ca-marche',
   // «ابدأ مشروعك» (مسار الحريف، 20/11/2026)

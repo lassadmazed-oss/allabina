@@ -1,8 +1,9 @@
 import { TabLinks } from '@/components/espaces/kit'
 import type { PartnerKind } from '@/app/[locale]/fournisseur/_lib/state'
 import type { Dict, Locale } from '@/lib/i18n'
+import { carteText } from '@/lib/i18n/carte'
 
-export type PageTab = 'page' | 'work' | 'company' | 'designs'
+export type PageTab = 'page' | 'work' | 'company' | 'designs' | 'card'
 
 /**
  * The tabs of the partner's second door: my page (what clients see), my work (projects in photos: suppliers'
@@ -26,6 +27,8 @@ export default function PageTabs({ locale, t, kind, on, counts }: { locale: Loca
         { href: `${base}/vitrine`, label: g.page, count: counts?.page, on: on === 'page' },
         ...(work ? [{ href: work, label: g.work, count: counts?.work, on: on === 'work' }] : []),
         { href: `${base}/entreprise`, label: kind === 'architect' ? g.office : g.company, on: on === 'company' },
+        // «بطاقة اللّبنة» (11/12/2026): كلّ شريك يحدّد التخفيض اللي يعطيه لحامل البطاقة
+        { href: `${base}/carte`, label: carteText(locale).partner.tab, on: on === 'card' },
       ]}
     />
   )

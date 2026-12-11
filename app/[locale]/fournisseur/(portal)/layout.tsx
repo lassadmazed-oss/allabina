@@ -52,6 +52,8 @@ export default async function PartnerLayout({
   const days = state.pack?.daysLeft
   const renewSoon = days !== null && days !== undefined && days <= RENEW_SOON_DAYS
   const pageAlso = [`${base}/vitrine`, `${base}/entreprise`, `${base}/portfolio`, `${base}/projets`]
+  // «بطاقة اللّبنة» (11/12/2026): تبويب التخفيض تحت نفس الباب
+  pageAlso.push(`${base}/carte`)
   const show: Door =
     space === 'supplier'
       ? { href: `${base}/articles`, label: h.doors.itemsPage, short: h.short.items, ai: 'shop', also: [`${base}/produits`, ...pageAlso] }

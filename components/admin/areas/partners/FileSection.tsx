@@ -7,12 +7,15 @@ import SupplierFields from '@/components/SupplierFields'
 import SupplierScope from '@/components/SupplierScope'
 import { PriceStatusPill, PriceTag } from '@/components/price'
 import { Empty, Field, FormActions, FormGrid, Input, Pill, Select, Sheet, Submit, Table, Textarea } from '@/components/admin/kit'
+import { saveSupplierCardAction } from '@/lib/actions/carte'
 import { createRequestAction } from '@/lib/actions/purchases'
 import { addProspectBranchAction, linkProspectPartnerAction, removeProspectBranchAction, saveProspectCardAction } from '@/lib/actions/prospects'
 import { removeSupplierZoneAction, saveSupplierAction, saveSupplierShowcaseAction, saveSupplierZoneAction, setSupplierCategoriesAction } from '@/lib/actions/suppliers'
 import type { Session } from '@/lib/auth'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
+import { carteText } from '@/lib/i18n/carte'
+import { CARD_TERMS_MAX } from '@/lib/carte'
 import { getProspectDirectory } from '@/lib/hasiba-data'
 import { getProjectsForMissions } from '@/lib/mission-queries'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX } from '@/lib/partner-profile'
@@ -286,38 +289,67 @@ async function Body({ open, here, locale, t, session, prospect, account, partner
     // ── «شركاء اللّبنة»: the perk only the team writes, and the pin the partner sets and the team corrects ──
     case 'showcase':
       return id && supplier ? (
-        <form id="vitrine-admin" action={saveSupplierShowcaseAction}>
-          {hidden('locale', locale)}
-          {hidden('id', id)}
-          <p className="ak-sub">{t.shuraka.admin.lede}</p>
-          <fieldset disabled={!canManage} className="aa-fieldset">
-            <FormGrid>
-              <Field label={t.shuraka.admin.label} hint={t.shuraka.admin.labelHint} htmlFor="perk-label">
-                <Input id="perk-label" name="perk_label" maxLength={60} defaultValue={(supplier.perk_label as string | null) ?? ''} />
-              </Field>
-              <Field label={t.shuraka.admin.labelFr} htmlFor="perk-label-fr">
-                <Input id="perk-label-fr" name="perk_label_fr" maxLength={60} dir="ltr" lang="fr" defaultValue={(supplier.perk_label_fr as string | null) ?? ''} />
-              </Field>
-              <Field label={t.shuraka.admin.text} hint={t.shuraka.admin.textHint} htmlFor="perk-text">
-                <Textarea id="perk-text" name="perk_text" maxLength={400} rows={3} defaultValue={(supplier.perk_text as string | null) ?? ''} />
-              </Field>
-              <Field label={t.shuraka.admin.textFr} htmlFor="perk-text-fr">
-                <Textarea id="perk-text-fr" name="perk_text_fr" maxLength={400} rows={3} dir="ltr" lang="fr" defaultValue={(supplier.perk_text_fr as string | null) ?? ''} />
-              </Field>
-            </FormGrid>
-          </fieldset>
-          <div id="pin" className="aa-pin">
-            <b>{t.shuraka.admin.pinTitle}</b>
-            <MapPicker idPrefix="a-pin" lat={supplier.lat === null || supplier.lat === undefined ? null : Number(supplier.lat)} lng={supplier.lng === null || supplier.lng === undefined ? null : Number(supplier.lng)} labels={t.shuraka.pin} disabled={!canManage} />
-          </div>
-          {canManage ? (
-            <FormActions>
-              <Submit kind="gold" pending={v.kit.saving}>
-                {t.common.save}
-              </Submit>
-            </FormActions>
-          ) : null}
-        </form>
+        <>
+          <form id="vitrine-admin" action={saveSupplierShowcaseAction}>
+            {hidden('locale', locale)}
+            {hidden('id', id)}
+            <p className="ak-sub">{t.shuraka.admin.lede}</p>
+            <fieldset disabled={!canManage} className="aa-fieldset">
+              <FormGrid>
+                <Field label={t.shuraka.admin.label} hint={t.shuraka.admin.labelHint} htmlFor="perk-label">
+                  <Input id="perk-label" name="perk_label" maxLength={60} defaultValue={(supplier.perk_label as string | null) ?? ''} />
+                </Field>
+                <Field label={t.shuraka.admin.labelFr} htmlFor="perk-label-fr">
+                  <Input id="perk-label-fr" name="perk_label_fr" maxLength={60} dir="ltr" lang="fr" defaultValue={(supplier.perk_label_fr as string | null) ?? ''} />
+                </Field>
+                <Field label={t.shuraka.admin.text} hint={t.shuraka.admin.textHint} htmlFor="perk-text">
+                  <Textarea id="perk-text" name="perk_text" maxLength={400} rows={3} defaultValue={(supplier.perk_text as string | null) ?? ''} />
+                </Field>
+                <Field label={t.shuraka.admin.textFr} htmlFor="perk-text-fr">
+                  <Textarea id="perk-text-fr" name="perk_text_fr" maxLength={400} rows={3} dir="ltr" lang="fr" defaultValue={(supplier.perk_text_fr as string | null) ?? ''} />
+                </Field>
+              </FormGrid>
+            </fieldset>
+            <div id="pin" className="aa-pin">
+              <b>{t.shuraka.admin.pinTitle}</b>
+              <MapPicker idPrefix="a-pin" lat={supplier.lat === null || supplier.lat === undefined ? null : Number(supplier.lat)} lng={supplier.lng === null || supplier.lng === undefined ? null : Number(supplier.lng)} labels={t.shuraka.pin} disabled={!canManage} />
+            </div>
+            {canManage ? (
+              <FormActions>
+                <Submit kind="gold" pending={v.kit.saving}>
+                  {t.common.save}
+                </Submit>
+              </FormActions>
+            ) : null}
+          </form>
+          {/* «بطاقة اللّبنة» (11/12/2026): الشريك يحطّ تخفيضو من فضاءو، والفريق يصلّحو ولّا ينحّيه هنا (فارغ = ما يشاركش) */}
+          <form id="card-admin" action={saveSupplierCardAction} className="aa-pin">
+            {hidden('locale', locale)}
+            {hidden('id', id)}
+            <b>{carteText(locale).admin.file.title}</b>
+            <p className="ak-sub">{carteText(locale).admin.file.hint}</p>
+            <fieldset disabled={!canManage} className="aa-fieldset">
+              <FormGrid>
+                <Field label={carteText(locale).partner.discount} hint={carteText(locale).partner.discountHint} htmlFor="card-discount-admin">
+                  <Input id="card-discount-admin" name="card_discount" inputMode="decimal" dir="ltr" maxLength={5} defaultValue={supplier.card_discount === null || supplier.card_discount === undefined ? '' : String(supplier.card_discount)} />
+                </Field>
+                <Field label={carteText(locale).partner.terms} htmlFor="card-terms-admin">
+                  <Input id="card-terms-admin" name="card_terms" maxLength={CARD_TERMS_MAX} defaultValue={(supplier.card_terms as string | null) ?? ''} />
+                </Field>
+                <Field label={carteText(locale).partner.termsFr} htmlFor="card-terms-fr-admin">
+                  <Input id="card-terms-fr-admin" name="card_terms_fr" maxLength={CARD_TERMS_MAX} dir="ltr" lang="fr" defaultValue={(supplier.card_terms_fr as string | null) ?? ''} />
+                </Field>
+              </FormGrid>
+            </fieldset>
+            {canManage ? (
+              <FormActions>
+                <Submit kind="gold" pending={v.kit.saving}>
+                  {t.common.save}
+                </Submit>
+              </FormActions>
+            ) : null}
+          </form>
+        </>
       ) : null
 
     // ── «عندك شي مقرّ آخر؟»: the CRM card's other addresses (companies and banks only) ──

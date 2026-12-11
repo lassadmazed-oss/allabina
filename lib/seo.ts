@@ -41,6 +41,7 @@ export const PUBLIC_PATHS = [
   '/prix',
   '/etapes',
   '/brique-par-brique',
+  '/carte-labina',
   '/choix',
   '/realisations',
   '/methodes',

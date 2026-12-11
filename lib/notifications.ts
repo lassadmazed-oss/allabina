@@ -418,6 +418,8 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'staff.ad_request':
     case 'staff.partner_lead':
     case 'staff.consultation':
+    // «بطاقة اللّبنة» (11/12/2026): الاسم بعد الجملة، بلا رقم
+    case 'staff.card_request':
     case 'staff.password_reset':
     case 'staff.citizen_new':
     case 'partner.lead':

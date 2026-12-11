@@ -8,6 +8,7 @@ import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/citizens'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { carteText } from '@/lib/i18n/carte'
 import { adminSearchText } from '@/lib/i18n/v4/admin-search'
 import { sb } from '@/lib/supabase'
 import { workLabel } from '@/lib/work-kinds'
@@ -74,9 +75,15 @@ export default async function HousingRequestsPage({
         action={
           // «احجز استشارة» (05/12/2026): طلبات الاستشارة من نتيجة الحاسبة، لنفس اللي يتبعو المطالب
           session.permissions.has('citizens.requests') ? (
-            <Link id="requests-consultations" href={`${base}/consultations`} className="ak-btn ak-btn--line ak-btn--sm">
-              {t.consultAdmin.link}
-            </Link>
+            <span className="flex flex-wrap gap-2">
+              <Link id="requests-consultations" href={`${base}/consultations`} className="ak-btn ak-btn--line ak-btn--sm">
+                {t.consultAdmin.link}
+              </Link>
+              {/* «بطاقة اللّبنة» (11/12/2026): الحرفاء اللي طلبو البطاقة، لنفس اللي يتبعو المطالب */}
+              <Link id="requests-cards" href={`${base}/cartes`} className="ak-btn ak-btn--line ak-btn--sm">
+                {carteText(locale).admin.link}
+              </Link>
+            </span>
           ) : undefined
         }
       >

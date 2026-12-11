@@ -46,6 +46,8 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/suivi', right: 'citizens.read', keys: 'متابعة الحرفاء مراحل كانبان تبع الحريف suivi clients pipeline kanban etapes' },
   { path: '/demandes', right: 'citizens.read', keys: 'المطالب طلبات طلب حريف جديد talab demandes demande nouvelles' },
   { path: '/consultations', right: 'citizens.requests', under: '/demandes', title: 'consultAdmin.title', keys: 'الاستشارات استشارة موعد لقاء consultations consultation rendez vous' },
+  // «بطاقة اللّبنة» (11/12/2026)
+  { path: '/cartes', right: 'citizens.requests', under: '/demandes', title: { ar: 'طلبات بطاقة اللَّبنة', fr: 'Demandes de carte Al Labina' }, keys: 'بطاقة البطاقة كارت تخفيض عضوية اشتراك carte cartes remise adhésion membre' },
   { path: '/reponses', right: 'citizens.read', keys: 'العروض وأجوبتها جواب قبول ملاحظات رد offres reponses acceptee remarques' },
   { path: '/offres', right: 'citizens.read', under: '/reponses', title: 'offers.adminTitle', keys: 'العروض عرض للحريف offres offre client' },
   { path: '/citoyens', right: 'citizens.read', keys: 'الحرفاء حريف عملاء كليان klient kliyen clients client citoyens' },
