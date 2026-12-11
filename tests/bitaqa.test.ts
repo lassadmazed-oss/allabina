@@ -115,9 +115,9 @@ describe('the table and the bell', () => {
     expect(sql).not.toMatch(/delete from|drop table/i)
   })
 
-  it('the bell rule keeps every kind of the last one, and adds the card request (with the commercial-role kinds)', () => {
-    const before = kinds('20270420090000_prospect_missions.sql')
-    expect(kinds(MIGRATION)).toEqual([...before, 'staff.prospect_story', 'prospect_story_decided', 'staff.card_request'])
+  it('the bell rule keeps every kind of the last one (the agent story), and adds the card request', () => {
+    expect(kinds(MIGRATION)).toEqual([...kinds('20270421090000_prospect_stories.sql'), 'staff.card_request'])
+    expect(kinds('20270421090000_prospect_stories.sql')).toEqual([...kinds('20270420090000_prospect_missions.sql'), 'staff.prospect_story', 'prospect_story_decided'])
     expect(sql).toContain("('staff.card_request', 'citizens.requests')")
   })
 
