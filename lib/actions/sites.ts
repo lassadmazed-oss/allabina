@@ -8,6 +8,8 @@ import { parseDecimal } from '@/lib/format'
 import { isUuid, opt, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
 import { getLastCrew, getNeedSuppliers, getSiteOrder, getSiteWorkers, getWorkerList } from '@/lib/site-day-queries'
+import { matchMaterial, needSummary, parseNeedLines } from '@/lib/need-lines'
+import { needCatalogue, needUnits } from '@/lib/need-sourcing-queries'
 import { getCosts, getLaborChoices, getMembers, getPhaseRows, getPhases, getSiteAccess, getSiteStaff, getStory, getStoryAccess, getTaskTemplates } from '@/lib/site-queries'
 import {
   ATTENDANCE_MAX,
@@ -966,7 +968,20 @@ export async function sendSiteNeedAction(form: FormData): Promise<void> {
   const site = `${base(locale)}/${projectId}`
   const page = `${site}/besoin`
 
-  const need = str(form, 'need')
+  // السطور (11/12/2026): السلعة من القائمة ولّا مكتوبة باليد، الكمّية والوحدة. نصّ الطلب يتكتب منها + الملاحظة
+  const [catalogue, units] = await Promise.all([needCatalogue(), needUnits()])
+  const read = (k: string) => form.getAll(k).map((v) => (typeof v === 'string' ? v : ''))
+  const parsed = parseNeedLines(read('line_label'), read('line_qty'), read('line_unit'), new Set(units.map((u) => u.code)))
+  if ('error' in parsed) redirect(withFlash(page, 'err', parsed.error))
+  const lines = parsed.lines.map((l) => {
+    const material = matchMaterial(l.label, catalogue)
+    return { ...l, material_id: material?.id ?? null, unit: l.unit ?? material?.unit_code ?? null }
+  })
+  const unitName = (code: string) => {
+    const u = units.find((x) => x.code === code)
+    return u ? (locale === 'fr' ? (u.symbol ?? u.name_fr) : u.name_ar) : code
+  }
+  const need = needSummary(lines, unitName, str(form, 'note'))
   if (need.length < 3) redirect(withFlash(page, 'err', 'need_required'))
   const neededOn = str(form, 'needed_on')
   if (neededOn && !isIsoDate(neededOn)) redirect(withFlash(page, 'err', 'date_bad'))
@@ -991,8 +1006,16 @@ export async function sendSiteNeedAction(form: FormData): Promise<void> {
     .select('id, ref')
     .single()
   if (error || !data) redirect(withFlash(page, 'err', 'generic'))
+  const { error: linesError } = await sb()
+    .from('site_need_lines')
+    .insert(lines.map((l, i) => ({ need_id: data.id, position: i + 1, material_id: l.material_id, label: l.label, quantity: l.quantity, unit_code: l.unit })))
+  if (linesError) {
+    // الطلب بلا سطورو ما يتبعثش: يتنحّى، والشاف يعاود
+    await sb().from('site_needs').delete().eq('id', data.id)
+    redirect(withFlash(page, 'err', 'generic'))
+  }
 
-  await audit(session, 'site.need_send', 'project', projectId, { after: { ref: data.ref, supplier_id: supplierId || null, needed_on: neededOn || null } })
+  await audit(session, 'site.need_send', 'project', projectId, { after: { ref: data.ref, supplier_id: supplierId || null, needed_on: neededOn || null, lines: lines.length } })
   revalidatePath(site)
   redirect(`${withFlash(site, 'ok', 'need_sent')}#besoins`)
 }

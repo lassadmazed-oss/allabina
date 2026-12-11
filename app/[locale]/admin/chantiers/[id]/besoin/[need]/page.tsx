@@ -1,10 +1,12 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import NeedSourcing from '@/components/NeedSourcing'
 import { NeedDetailCard } from '@/components/SiteDay'
 import { Notice, PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
+import { needLines, needSourcing, needUnits } from '@/lib/need-sourcing-queries'
 import { getSiteNeed } from '@/lib/site-day-queries'
 import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
 
@@ -25,7 +27,7 @@ export default async function SiteNeedDetailPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string; need: string }>
-  searchParams: Promise<{ ok?: string; err?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; q?: string }>
 }) {
   const { locale: rawLocale, id, need: needId } = await params
   const locale = toLocale(rawLocale)
@@ -45,6 +47,11 @@ export default async function SiteNeedDetailPage({
   const open = project.status !== 'archived'
   const base = `/${locale}/admin`
   const againHref = access?.supply && open ? `${base}/chantiers/${id}/besoin?again=${need.id}` : null
+  // «شكون يبيع؟» (11/12/2026): للمكتب اللي يقرّر ولّا يشري برك، الأسوام موش للحضيرة
+  const buyer = has('purchases.needs') || has('purchases.request')
+  const [lines, units] = buyer ? await Promise.all([needLines(need.id), needUnits()]) : [[], []]
+  const sourcing = buyer ? await needSourcing(id, lines) : null
+  const q = typeof sp.q === 'string' ? sp.q.slice(0, 60) : ''
   const purchaseHref = need.status === 'approved' && has('purchases.request') && has('purchases.read') && open ? `${base}/projets/${id}?tab=chantier#achats` : null
 
   return (
@@ -53,6 +60,7 @@ export default async function SiteNeedDetailPage({
       <Notice ok={sp.ok} err={sp.err} t={t} />
       <NeedDetailCard need={need} canDecide={has('purchases.needs')} againHref={againHref} purchaseHref={purchaseHref} locale={locale} t={t} />
       {purchaseHref && <p className="mt-2 text-sm text-muted">{n.toPurchaseHint}</p>}
+      {sourcing && <NeedSourcing sourcing={sourcing} units={units} q={q} here={`${base}/chantiers/${id}/besoin/${need.id}`} locale={locale} t={t} />}
       <nav id="need-links" aria-label={n.title} className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         {siteSees && (
           <Link href={`${base}/chantiers/${id}#besoins`} className="font-semibold text-brand underline underline-offset-4">

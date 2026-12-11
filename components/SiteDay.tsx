@@ -369,6 +369,11 @@ export function PendingNeedsCard({ needs, canDecide, locale, t }: { needs: SiteN
           <ul className="grid gap-2">
             {needs.map((need) => (
               <NeedItem key={need.id} need={need} locale={locale} t={t} withSite open>
+                {canDecide && (
+                  <Link href={`${needHref(locale, need)}#qui-vend`} className="justify-self-start text-sm font-semibold text-brand underline underline-offset-4">
+                    {n.whoSells}
+                  </Link>
+                )}
                 {canDecide && <NeedDecision need={need} locale={locale} t={t} />}
               </NeedItem>
             ))}
