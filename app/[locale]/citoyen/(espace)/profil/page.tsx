@@ -120,9 +120,10 @@ export default async function SettingsPage({
                 </div>
                 <div className="cst-f">
                   <label className="cst-l" htmlFor="st-email">
-                    {x.details.email} <span className="cst-opt">({x.details.optional})</span>
+                    {x.details.email}
                   </label>
-                  <input className="cst-in" id="st-email" name="email" type="email" dir="ltr" maxLength={200} autoComplete="email" defaultValue={(me?.email as string | null | undefined) ?? ''} />
+                  {/* owner 10/12/2026: the e-mail is forced («أكمل إيميلك»), so it is never «اختياري» here (11/12/2026) */}
+                  <input className="cst-in" id="st-email" name="email" type="email" dir="ltr" required={session.kind !== 'staff'} maxLength={200} autoComplete="email" defaultValue={(me?.email as string | null | undefined) ?? ''} />
                 </div>
               </div>
               <div className="cst-pair">

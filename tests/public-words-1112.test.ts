@@ -68,3 +68,18 @@ describe('«كلّ أنواع المشاريع» و«من نحنا»', () => {
     expect(about).toContain('منتجات شركائنا في الكاتالوج')
   })
 })
+
+describe('«الإعدادات» متاع الحريف: الإيميل موش «اختياري»', () => {
+  it('الحقل مطلوب، والسيرفر يرفض الفارغ (الفريق لا)', async () => {
+    const { readFileSync } = await import('node:fs')
+    const page = readFileSync('app/[locale]/citoyen/(espace)/profil/page.tsx', 'utf8')
+    expect(page).not.toContain('x.details.optional')
+    expect(page).toContain("required={session.kind !== 'staff'}")
+    const act = readFileSync('lib/actions/citizen-account.ts', 'utf8')
+    expect(act).toContain("if (!email && session.kind !== 'staff') redirect(back(locale, 'details', 'err', 'email_required'))")
+    const txt = readFileSync('lib/i18n/v4/settings.ts', 'utf8')
+    expect(txt).toContain("email_required: 'اكتب إيميلك: عليه توصلك فواتيرك وأخبار حسابك.'")
+    expect(txt).toContain("email_required: 'Saisissez votre e-mail : vos factures")
+    expect(txt).not.toContain("optional: 'اختياري'")
+  })
+})

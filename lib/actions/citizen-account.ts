@@ -36,6 +36,8 @@ export async function saveMyDetailsAction(form: FormData): Promise<void> {
   const email = str(form, 'email').toLowerCase()
   const governorate = str(form, 'governorate_code').slice(0, 10)
   if (fullName.length < 2) redirect(back(locale, 'details', 'err', 'name_required'))
+  // owner 10/12/2026: the e-mail is forced; emptying it here would bring «أكمل إيميلك» back (the team never)
+  if (!email && session.kind !== 'staff') redirect(back(locale, 'details', 'err', 'email_required'))
   if (email && (!isEmailAddress(email) || email.length > 200)) redirect(back(locale, 'details', 'err', 'email_invalid'))
   const { data: gov } = await sb().from('governorates').select('code').eq('code', governorate).maybeSingle()
   if (!gov) redirect(back(locale, 'details', 'err', 'zone_required'))

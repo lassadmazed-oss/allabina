@@ -58,7 +58,7 @@ function arNumber(n: number): string {
   ]
   return groups
     .filter(([value]) => value > 0)
-    .map(([value, scale]) => (scale ? arCount(value, scale, arBelow1000) : arBelow1000(value)))
+    .map(([value, scale]) => (scale ? arScale(value, scale) : arBelow1000(value)))
     .join(' و')
 }
 
@@ -77,6 +77,17 @@ function arCount(n: number, noun: Counted, spell: (n: number) => string = arNumb
   if (rest === 1) return `${spell(n - 1)} و${noun.one}`
   if (rest === 2) return `${spell(n - 2)} و${noun.two}`
   return `${spell(n)} ${rest <= 10 ? noun.plural : noun.accusative}`
+}
+
+/**
+ * الألف والمليون والمليار (11/12/2026): الواحد والاثنان بعد المئات يحملو المعدود في الزوز — «مائة ألف وألف» (101 000)،
+ * «مائتا ألف وألفان» (202 000). «مائة وألف» تتقرا 1 100، فالديفي «101 606» كان يتقرا «1 706».
+ * الدينار والملّيم يقعدو كيف الشيك: «مائة ودينار واحد» (المراجعة، 26/11/2026).
+ */
+function arScale(n: number, scale: Counted): string {
+  const rest = n % 100
+  if (n > 100 && (rest === 1 || rest === 2)) return `${construct(arBelow1000(n - rest))} ${scale.singular} و${rest === 1 ? scale.one : scale.two}`
+  return arCount(n, scale, arBelow1000)
 }
 
 /**
