@@ -2,7 +2,8 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import PartnersMap from '@/components/PartnersMap'
 import PublicHeader from '@/components/PublicHeader'
-import { LogoMark, Swoosh } from '@/components/ds/b6/parts'
+import { CardPromo } from '@/components/carte/CardFace'
+import { Swoosh } from '@/components/ds/b6/parts'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import { CARD_MONTHS, CARD_PRICE_TTC, cardDiscountLabel } from '@/lib/carte'
 import { cardPartners } from '@/lib/carte-partners'
@@ -113,21 +114,8 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
                   </a>
                 </p>
               </div>
-              <div className="bq-card" role="img" aria-label={`${c.name} — ${c.slogan1} ${c.slogan2}`} data-up style={v({ '--d': '.12s' })}>
-                <div className="bq-card-top">
-                  <span className="bq-card-brand">
-                    <LogoMark id="bq-card-gold" />
-                    {c.name}
-                  </span>
-                  <span className="bq-card-chip" aria-hidden="true"></span>
-                </div>
-                <p className="bq-card-slogan">
-                  {c.slogan1} {c.slogan2}
-                </p>
-                <div className="bq-card-foot">
-                  <span>{fillText(c.pub.mockValid, { n: CARD_MONTHS })}</span>
-                  <b>AL LABINA</b>
-                </div>
+              <div className="bq-card-wrap" data-up style={v({ '--d': '.12s' })}>
+                <CardPromo locale={locale} valid={fillText(c.pub.mockValid, { n: CARD_MONTHS })} id="bq-card-gold" />
               </div>
             </div>
           </section>

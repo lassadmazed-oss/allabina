@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
-import { LogoMark } from '@/components/ds/b6/parts'
+import { CardPromo } from '@/components/carte/CardFace'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import { CARD_MONTHS, CARD_PRICE_TTC, cardDiscountLabel } from '@/lib/carte'
 import { currencyLabel, fillText, formatNumber } from '@/lib/format'
@@ -70,22 +70,7 @@ export default function HomeCarte({ locale, count, best }: { locale: Locale; cou
             </div>
           </div>
           <div className="hc-visual" data-up style={v({ '--d': '.12s' })}>
-            <div className="bq-card hc-card" role="img" aria-label={`${c.name} — ${c.slogan1} ${c.slogan2}`}>
-              <div className="bq-card-top">
-                <span className="bq-card-brand">
-                  <LogoMark id="hc-card-gold" />
-                  {c.name}
-                </span>
-                <span className="bq-card-chip" aria-hidden="true"></span>
-              </div>
-              <p className="bq-card-slogan">
-                {c.slogan1} {c.slogan2}
-              </p>
-              <div className="bq-card-foot">
-                <span>{fillText(c.pub.mockValid, { n: CARD_MONTHS })}</span>
-                <b>AL LABINA</b>
-              </div>
-            </div>
+            <CardPromo locale={locale} valid={fillText(c.pub.mockValid, { n: CARD_MONTHS })} id="hc-card-gold" className="hc-promo" />
             {count > 0 && (
               <p className="hc-stats" id="hc-stats">
                 <span>{fillText(h.count, { n: count })}</span>

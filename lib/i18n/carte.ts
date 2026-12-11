@@ -174,6 +174,8 @@ const ar = {
     },
   },
   face: {
+    // الإطار الذهبي فوق البطاقة (رسمة Saif 11/12/2026: «Carte avantages»)
+    kind: 'بطاقة امتيازات',
     number: 'الرقم',
     validUntil: 'صالحة حتّى',
     back: 'وريها عند شركاء اللَّبنة وخوذ تخفيضك.',
@@ -549,6 +551,7 @@ const fr: CarteText = {
     },
   },
   face: {
+    kind: 'Carte avantages',
     number: 'N°',
     validUntil: 'Valable jusqu’au',
     back: 'Montrez-la aux partenaires Al Labina et profitez de votre remise.',
