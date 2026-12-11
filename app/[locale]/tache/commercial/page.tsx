@@ -16,6 +16,8 @@ import { requireTask } from '@/lib/tache-access'
 import { findProspects, packChoices, prospectCard, visitsToday } from '@/lib/tache-queries'
 import { hourOf } from '@/lib/prospect-missions'
 import { getOpenMissionsFor } from '@/lib/prospect-missions-queries'
+import { accountOpened, storyAuthorOf, storyVisible } from '@/lib/prospect-stories'
+import { getProspectForStory, getStoryOfProspect } from '@/lib/prospect-stories-queries'
 import { prospectionBoardDict } from '@/lib/i18n/prospection-board'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -42,15 +44,26 @@ export default async function TacheCommercialPage({
   const { session } = await requireTask(locale, 'commercial')
   const base = `/${locale}/tache/commercial`
   const prospect = sp.p && isUuid(sp.p) ? await prospectCard(sp.p) : null
-  const [found, packs, visits, governorates, fromOffice] = await Promise.all([
+  const [found, packs, visits, governorates, fromOffice, storyPair] = await Promise.all([
     prospect ? Promise.resolve([]) : findProspects(sp.q ?? '', session.userId),
     packChoices(),
     visitsToday(session.userId),
     prospect ? Promise.resolve([]) : getGovernorates(),
     // كلمة الإدارة على الشركة هذي (مهمّة ما تعملتش، 11/12/2026)
     prospect ? getOpenMissionsFor(session.userId, prospect.id, tunisToday()) : Promise.resolve([]),
+    // قصّة النجاح (11/12/2026): كي الشركة حلّت حسابها
+    prospect?.supplier_id ? Promise.all([getStoryOfProspect(prospect.id), getProspectForStory(prospect.id)]) : Promise.resolve(null),
   ])
   const plan = prospectionBoardDict(locale).plan
+  const storyWords = prospectionBoardDict(locale).story
+  // الزرّ للعون اللي عندو الشركة؛ القصّة الموجودة تتحلّ لكلّ من يحقّلو يشوفها
+  const [story, storyCompany] = storyPair ?? [null, null]
+  const storyFor =
+    storyCompany && accountOpened(storyCompany)
+      ? story
+        ? storyVisible(story, { userId: session.userId, followup: session.permissions.has('suppliers.followup') })
+        : storyAuthorOf(storyCompany) === session.userId
+      : false
 
   const architect = prospect?.trade === 'architecte' || prospect?.trade === 'architecteinterieur'
   const audience = architect ? 'architectes' : 'fournisseurs'
@@ -81,6 +94,14 @@ export default async function TacheCommercialPage({
     <>
       <TaskHead code="T3" title={w.tasks.commercial.label} lede={w.tasks.commercial.desc} />
       <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
+      {prospect && storyFor && (
+        <div id="t3-story" className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-gold-light bg-gold-soft px-3.5 py-2.5 text-sm">
+          <span className="font-semibold text-ink">{story ? storyWords.statuses[story.status] : storyWords.writeHint}</span>
+          <Link href={story ? `/${locale}/admin/prospection/histoires/${story.id}` : `/${locale}/admin/prospection/histoires/ecrire?p=${prospect.id}`} prefetch={false} className="inline-flex min-h-10 items-center rounded-full bg-gold-light px-4 font-display text-sm font-medium text-ink transition hover:bg-[#ffd54a]">
+            {story ? storyWords.open : storyWords.write}
+          </Link>
+        </div>
+      )}
       {fromOffice.length > 0 && (
         <ul id="t3-mission" className="mb-3 grid gap-2">
           {fromOffice.map((m) => (

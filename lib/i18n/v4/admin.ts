@@ -398,7 +398,7 @@ export const v4adminFr: typeof v4adminAr = {
     waitHint: "Chez quelqu'un d'autre",
     counters: 'Liste de travail',
     pay: 'Paie du samedi {date}',
-    payWho: '{w} ouvriers sur {s} chantiers',
+    payWho: '{w} {w|ouvrier|ouvriers} sur {s} {s|chantier|chantiers}',
     payEarned: 'Dû cette semaine (jours validés)',
     payPaid: 'Déjà payé',
     payPending: 'Jours en attente de validation',

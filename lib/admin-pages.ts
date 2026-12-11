@@ -82,6 +82,8 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/candidatures', right: 'suppliers.read', keys: 'طلبات المهنيين مهني حرفي صنايعي candidatures candidature professionnels artisans' },
   { path: '/prospection', right: 'suppliers.read', keys: 'الشركاء المحتملون شركاء محتملين من نتصل بهم اتصال تليفون عيط prospection prospects appels telephone' },
   // مهمّة من الإدارة للعون (11/12/2026)
+  { path: '/prospection/histoires', right: 'suppliers.read', under: '/prospection', title: { ar: 'قصص نجاح الفريق', fr: 'Récits de réussite de l’équipe' }, keys: 'قصة قصّة قصص نجاح النجاح عون تصاور فيديو موافقة histoire histoires récit réussite succès commercial photos vidéo validation' },
+  { path: '/prospection/histoires/ecrire', right: 'suppliers.read', under: '/prospection', title: { ar: 'وثّق قصّة النجاح', fr: 'Raconter une réussite' }, keys: 'وثق وثّق اكتب قصة قصّة نجاح écrire raconter récit réussite' },
   { path: '/prospection/mission', right: 'suppliers.followup', under: '/prospection', title: { ar: 'ابعث عون لشركة', fr: 'Envoyer un commercial chez une entreprise' }, keys: 'مهمة مهمّة ابعث عون رونديفو موعد برنامج بلانينغ mission rendez-vous rdv planning commercial envoyer' },
   { path: '/prospection/import', right: 'suppliers.followup', under: '/prospection', title: 'prospects.import.title', keys: 'إدخال قائمة اكسال استيراد import importer excel liste' },
   { path: '/prospection/ouverture', right: 'suppliers.read', under: '/prospection', title: 'opening.title', keys: 'جاهزية الفتح للعموم فتح المنصة الشروط الأهداف ouverture lancement public conditions objectifs' },

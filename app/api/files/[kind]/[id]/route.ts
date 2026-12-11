@@ -14,6 +14,8 @@ import { taskSeesPlans, taskSeesSite } from '@/lib/tache'
 import { readStored, readVariant, storeVariant, type VariantExt } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 import { partnersOffice } from '@/lib/partner-office'
+import { storyVisible } from '@/lib/prospect-stories'
+import { getStoryPhoto } from '@/lib/prospect-stories-queries'
 
 /**
  * الملفّات تُقرأ من هنا، لا من التخزين مباشرةً — §10.3.
@@ -204,6 +206,17 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     // الصورة ما تتبدّلش تحت نفس المعرّف: الخاصّة تتحفظ في تليفون صاحبها نهار (كانت عشر دقايق، وكلّ رجوع للتقرير
     // يعاود يطلب التصاور الكلّ) — كيما تصاور الكاتالوج
     return imageResponse('site', media.storage_path, mime, `chantier-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? SITE_PUBLIC_CACHE : 'private, max-age=86400, immutable', want, stored)
+  }
+
+  // قصّة النجاح متاع العون (11/12/2026، «داخلية، والمدير يقبلها»): للفريق اللي يشوف الشركاء برك، حتّى المقبولة؛ اللي
+  // مازالت ما تقبلتش لصاحبها وللّي يتابع الشركاء. نفس سلّة صور الحضائر (بلا GPS ولا EXIF) ونفس النسخ الصغيرة.
+  if (kind === 'prospect-story') {
+    if (!isUuid(id)) return notFound()
+    const [photo, viewer] = await Promise.all([getStoryPhoto(id), getSession()])
+    if (!photo || viewer?.kind !== 'staff' || !viewer.permissions.has('suppliers.read')) return notFound()
+    if (!storyVisible(photo, { userId: viewer.userId, followup: viewer.permissions.has('suppliers.followup') })) return notFound()
+    const mime = photo.mime as FileMime
+    return imageResponse('site', photo.storage_path, mime, `histoire-${id.slice(0, 8)}.${extensionOf(mime)}`, 'private, max-age=86400, immutable', want)
   }
 
   const session = await getSession()

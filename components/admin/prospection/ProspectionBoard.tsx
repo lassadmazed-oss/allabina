@@ -149,6 +149,8 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
           <>
             {everyone && <MoreItem href={`/${locale}/admin/fournisseurs`} ai="handshake" label={d.partners} hint={d.partnersHint} />}
             {everyone && <MoreItem href={`${base}/mission`} ai="megaphone" label={d.mission.title} hint={d.mission.notice} />}
+            {/* قصص نجاح الفريق (11/12/2026): داخلية، للّي يشوف الشركاء */}
+            <MoreItem href={`${base}/histoires`} ai="trophy" label={d.story.title} hint={d.story.moreHint} />
             <MoreItem href={`${base}/rapport`} ai="calculator" label={d.report} hint={d.reportHint} />
           </>
         }

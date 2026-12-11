@@ -404,3 +404,64 @@
     justify-content: flex-start;
   }
 }
+
+/* the agent's success story (11/12/2026): text, photos and video, the manager's decision */
+.apz-story-body {
+  margin: 0;
+  color: var(--ak-ink, #14110f);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.apz-story-body.is-full {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.apz-story-media {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.apz-story-media > li {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.apz-story-media img,
+.apz-story-media video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #f1ede4;
+}
+.apz-story-media > li.is-video {
+  grid-column: span 2;
+}
+.apz-story-media video {
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #14110f;
+}
+.apz-story-return {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(20, 17, 15, 0.1);
+}
+@media (max-width: 480px) {
+  .apz-story-media {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.apz-story-pill {
+  margin: 0 0 8px;
+}

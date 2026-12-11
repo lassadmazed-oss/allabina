@@ -57,12 +57,10 @@ describe('the Arabic texts read right with any number', () => {
     expect(fill(ar.lbina.booklet.unlockedValue, { n: 12, stages: 20 })).toBe('12 مرحلة كاملة من 20')
   })
 
-  it('the French texts are untouched: no token there', () => {
-    const files = ['lib/i18n/fr.ts', 'lib/i18n/esp-partenaire.ts', 'lib/i18n/v4/espaces.ts', 'lib/i18n/v4/admin.ts']
-    const fr = getDict('fr')
-    expect(JSON.stringify(fr)).not.toMatch(/\{\w+\|/)
-    expect(JSON.stringify(ep('fr'))).not.toMatch(/\{\w+\|/)
-    for (const f of files) expect(read(f).length).toBeGreaterThan(0)
+  it('the French texts carry French tokens only (11/12/2026, tests/french-counts-1112.test.ts)', () => {
+    const tokens = [...JSON.stringify(getDict('fr')).matchAll(/\{\w+\|([^|{}]+)\|([^|{}]+)\}/g), ...JSON.stringify(ep('fr')).matchAll(/\{\w+\|([^|{}]+)\|([^|{}]+)\}/g)]
+    expect(tokens.length).toBeGreaterThan(0)
+    expect(tokens.filter((m) => /[\u0600-\u06FF]/.test(m[1] + m[2])).map((m) => m[0])).toEqual([])
   })
 })
 
@@ -83,7 +81,7 @@ describe('guard: no new «{n} + fixed noun» in the Arabic texts', () => {
       return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : []
     })
   // `${n}` in code (pack-offer.ts, home-stories.ts) already picks its form: only dictionary {n} is checked
-  const re = new RegExp(String.raw`(?<!\$)\{(\w+)\}\s+(?:من\s+\{(\w+)\}\s+|/\s+\{(\w+)\}\s+)?(${NOUNS.join('|')})(?![؀-ۿ])`, 'g')
+  const re = new RegExp(String.raw`(?<!\$)\{(\w+)\}\s+(?:من\s+\{(\w+)\}\s+|/\s+\{(\w+)\}\s+)?(${NOUNS.join('|')})(?![\u0600-\u06FF])`, 'g')
 
   it('every number before a counted noun goes through {n|singular|plural}', () => {
     const bad: string[] = []
