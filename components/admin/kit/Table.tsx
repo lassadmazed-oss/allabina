@@ -9,6 +9,17 @@ import Link from 'next/link'
  * - `rows[].actions`: inline buttons at the end of the row (keep it to one or two).
  * - `rows[].select`: a checkbox `name="ids"` for bulk actions (wrap the table in <BulkForm>).
  */
+/**
+ * Only the attributes that have a value (speed, 11/12/2026): this table is drawn on the server, and every attribute
+ * left `undefined` still travels to the browser as `"$undefined"`, on every cell of every row (about 20 KB on the
+ * partners board). The page's HTML is the same: React never writes an `undefined` attribute.
+ */
+function set<T extends Record<string, unknown>>(attrs: T): Partial<T> {
+  const out: Partial<T> = {}
+  for (const k in attrs) if (attrs[k] !== undefined) out[k] = attrs[k]
+  return out
+}
+
 export type Col = {
   key: string
   label: React.ReactNode
@@ -63,7 +74,7 @@ export default function Table({
               </th>
             ) : null}
             {cols.map((c) => (
-              <th key={c.key} scope="col" style={c.width ? { width: c.width } : undefined} data-align={c.align}>
+              <th key={c.key} scope="col" {...set({ style: c.width ? { width: c.width } : undefined, 'data-align': c.align })}>
                 {c.label}
               </th>
             ))}
@@ -76,7 +87,7 @@ export default function Table({
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} data-tone={r.tone} data-link={r.href ? '' : undefined}>
+            <tr key={r.key} {...set({ 'data-tone': r.tone, 'data-link': r.href ? '' : undefined })}>
               {hasSelect ? (
                 <td className="ak-td-sel">
                   {r.select ? (
@@ -91,7 +102,11 @@ export default function Table({
                 const v = r.cells[c.key]
                 const isTitle = c.key === titleKey
                 return (
-                  <td key={c.key} data-phone={c.phone ?? (isTitle ? 'title' : 'meta')} data-align={c.align} data-num={c.num ? '' : undefined} data-label={typeof c.label === 'string' ? c.label : undefined}>
+                  <td
+                    key={c.key}
+                    data-phone={c.phone ?? (isTitle ? 'title' : 'meta')}
+                    {...set({ 'data-align': c.align, 'data-num': c.num ? '' : undefined, 'data-label': typeof c.label === 'string' ? c.label : undefined })}
+                  >
                     {isTitle && r.href ? (
                       <Link href={r.href} className="ak-row-link">
                         {v}

@@ -89,39 +89,44 @@ export default async function PurchaseRequestPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (25/11/2026): كلّ ما يلزمو المعرّف برك يتقرا مع المطلب، والباقي (اللي يلزمو المطلب ولّا أسطرو) في
+  // رحلة ثانية — كانت أربعة رحلات متتابعة. (11/12/2026): واللي ما يستحقّش الجلسة يبدا معاها، موش بعدها — الأبواب
+  // هي هي وبنفس الترتيب (الجلسة، ثمّ المعرّف)، والقراية اللي تبدات قبل الباب ما تبان كان بعدو
+  const valid = isUuid(id)
+  const firstRead = valid
+    ? Promise.all([
+        sb()
+          .from('purchase_requests')
+          .select(
+            '*, projects(id, ref, name, governorate_code), creator:users!purchase_requests_created_by_fkey(full_name), decider:users!purchase_requests_decided_by_fkey(full_name)'
+          )
+          .eq('id', id)
+          .maybeSingle(),
+        sb().from('purchase_request_items').select('id, material_id, label, unit_code, quantity, note, materials(ref, name_ar, name_fr)').eq('request_id', id).order('created_at'),
+        sb().from('purchase_request_suppliers').select('supplier_id').eq('request_id', id),
+        sb().from('suppliers').select('id, ref, company_name, user_id').eq('status', 'active').order('company_name'),
+        getLots(),
+        getAllUnits(),
+        getGovernorates(),
+        sb().from('purchase_orders').select('id, ref, status').eq('request_id', id).maybeSingle(),
+        getProjectDocuments({ request_id: id }),
+        getRfqResponsesForAdmin(id),
+      ])
+    : null
+  firstRead?.catch(() => {})
   const session = await requireStaff(locale, 'purchases.read')
   const has = (p: string) => session.permissions.has(p)
-  if (!isUuid(id)) notFound()
+  if (!valid || !firstRead) notFound()
   const here = `/${locale}/admin/achats/${id}`
 
-  // السرعة (25/11/2026): كلّ ما يلزمو المعرّف برك يتقرا مع المطلب، والباقي (اللي يلزمو المطلب ولّا أسطرو) في
-  // رحلة ثانية — كانت أربعة رحلات متتابعة.
-  const [{ data: request }, { data: itemData }, { data: consultedData }, { data: supplierData }, lots, units, governorates, { data: orderData }, docs, { data: quoteData }, rfqResponses] =
-    await Promise.all([
-      sb()
-        .from('purchase_requests')
-        .select(
-          '*, projects(id, ref, name, governorate_code), creator:users!purchase_requests_created_by_fkey(full_name), decider:users!purchase_requests_decided_by_fkey(full_name)'
-        )
-        .eq('id', id)
-        .maybeSingle(),
-      sb().from('purchase_request_items').select('id, material_id, label, unit_code, quantity, note, materials(ref, name_ar, name_fr)').eq('request_id', id).order('created_at'),
-      sb().from('purchase_request_suppliers').select('supplier_id').eq('request_id', id),
-      sb().from('suppliers').select('id, ref, company_name, user_id').eq('status', 'active').order('company_name'),
-      getLots(),
-      getAllUnits(),
-      getGovernorates(),
-      sb().from('purchase_orders').select('id, ref, status').eq('request_id', id).maybeSingle(),
-      getProjectDocuments({ request_id: id }),
-      // ── عروض المستشارين على هذا المطلب (من فضائهم): بالأداء وشاملة التسليم
-      has('prices.read')
-        ? sb()
-            .from('supplier_quotes')
-            .select('id, ref, supplier_id, status, delivery_days, valid_until, payment_terms, note, submitted_at, devis_version_id, submitted_by, supplier_quote_items(request_item_id, unit_price)')
-            .eq('request_id', id)
-        : Promise.resolve({ data: [] }),
-      getRfqResponsesForAdmin(id),
-    ])
+  // ── عروض المستشارين على هذا المطلب (من فضائهم): بالأداء وشاملة التسليم — تتقرا مع الرحلة الثانية، موش قبلها
+  const quotesRead = has('prices.read')
+    ? sb()
+        .from('supplier_quotes')
+        .select('id, ref, supplier_id, status, delivery_days, valid_until, payment_terms, note, submitted_at, devis_version_id, submitted_by, supplier_quote_items(request_item_id, unit_price)')
+        .eq('request_id', id)
+    : Promise.resolve({ data: [] })
+  const [{ data: request }, { data: itemData }, { data: consultedData }, { data: supplierData }, lots, units, governorates, { data: orderData }, docs, rfqResponses] = await firstRead
   if (!request) notFound()
   const project = request.projects as unknown as { id: string; ref: string; name: string; governorate_code: string }
   const status = request.status as string
@@ -133,7 +138,7 @@ export default async function PurchaseRequestPage({
   const order = orderData as { id: string; ref: string; status: string } | null
 
   // ── فحص الميزانية: كلفة المطلب بالمرجعي، مقابل ما بقي في اللوط
-  const [{ data: catalogueData }, pricing, budgetRows, { data: offerData }, { data: openDevisData }] = await Promise.all([
+  const [{ data: catalogueData }, pricing, budgetRows, { data: offerData }, { data: openDevisData }, { data: quoteData }] = await Promise.all([
     editable
       ? sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000)
       : Promise.resolve({ data: [] }),
@@ -159,6 +164,7 @@ export default async function PurchaseRequestPage({
           .in('status', ['draft', 'in_preparation'])
           .order('created_at', { ascending: false })
       : Promise.resolve({ data: [] }),
+    quotesRead,
   ])
   const openDevisVersions = (openDevisData ?? []) as { id: string; ref: string; version_no: number; title: string; status: string }[]
   const offers = (offerData ?? []) as unknown as Offer[]

@@ -16,16 +16,34 @@ import { isUuid, todayIso } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { unconfirmedCount } from '@/lib/price-status'
 import { sb } from '@/lib/supabase'
+import { started } from '@/lib/early-read'
 
-/** the quote page's rule (devis/[id] «offerTargets»): the project's requests still open, with no offer of this version out */
-async function onlyOpenRequest(projectId: string, versionId: string): Promise<string | null> {
-  const [{ data }, offers] = await Promise.all([
-    sb().from('housing_requests').select('id, status').eq('project_id', projectId),
+/**
+ * the quote page's rule (devis/[id] «offerTargets»): the project's requests still open, with no offer of this version out.
+ * Speed (11/12/2026): the project's requests are read through the version (version → its estimate → its project → the
+ * project's requests), so this no longer waits for loadVersion: same rows as `housing_requests where project_id =
+ * <the version's project>`, one wave instead of two.
+ */
+async function onlyOpenRequest(versionId: string): Promise<string | null> {
+  const [{ data: version }, offers] = await Promise.all([
+    sb().from('estimate_versions').select('cost_estimates(projects(housing_requests(id, status)))').eq('id', versionId).maybeSingle(),
     getOffersByVersion(versionId),
   ])
+  type Embed = { cost_estimates: { projects: { housing_requests: { id: string; status: string }[] } | null } | null } | null
+  const data = (version as unknown as Embed)?.cost_estimates?.projects?.housing_requests ?? []
   const live = new Set(offers.filter((o) => o.status === 'sent' || o.status === 'accepted').map((o) => o.request_id))
-  const open = (data ?? []).filter((r) => r.status !== 'refused' && r.status !== 'completed' && !live.has(r.id))
+  const open = data.filter((r) => r.status !== 'refused' && r.status !== 'completed' && !live.has(r.id))
   return open.length === 1 ? open[0].id : null
+}
+
+/** the request and its client: read by id; the page checks it belongs to the version's project */
+async function readRequest(requestId: string) {
+  const { data } = await sb()
+    .from('housing_requests')
+    .select('id, ref, status, project_id, citizen_id, citizens(full_name, phone, email, user_id)')
+    .eq('id', requestId)
+    .maybeSingle()
+  return data
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -49,27 +67,31 @@ export default async function SendOfferPage({
   const sp = await searchParams
   const t = getDict(locale)
   const o = t.clientOffer
+  // Speed (11/12/2026): every read that needs no session starts with it, and the request + its offers start as soon as the
+  // request id is known (from the link, or from the rule above) instead of after the version. Same gates in the same order
+  // (session → ids → version → request id → request of this project); a read started before a gate only shows after it.
+  const valid = isUuid(id) && (sp.demande === undefined || isUuid(sp.demande))
+  const loadedRead = started(valid ? loadVersion(id) : Promise.resolve(null))
+  const demandeRead = started(valid ? (sp.demande !== undefined ? Promise.resolve(sp.demande) : onlyOpenRequest(id)) : Promise.resolve(null))
+  const requestRead = started(demandeRead.then((d) => (d ? readRequest(d) : null)))
+  const offersRead = started(demandeRead.then((d) => (d ? getOffersByRequest(d) : [])))
   await requireStaff(locale, 'citizens.offer')
-  if (!isUuid(id) || (sp.demande !== undefined && !isUuid(sp.demande))) notFound()
+  if (!valid) notFound()
 
-  const loaded = await loadVersion(id)
+  const loaded = await loadedRead
   if (!loaded) notFound()
   const { version, estimate, project, items } = loaded
   const devis = `/${locale}/admin/devis/${id}`
   // the project's next-step button («ولّد العرض وابعث للحريف») knows the project, not the request: it used to land on a
   // 404 here (end-to-end walk, 09/12). The one open request without a live offer of this version is the one, as on the
   // quote page; with none or several, the quote page's «#offre» list picks
-  const demande = sp.demande ?? (await onlyOpenRequest(project.id, id))
+  const demande = await demandeRead
   if (!demande) redirect(`${devis}#offre`)
 
-  const { data: request } = await sb()
-    .from('housing_requests')
-    .select('id, ref, status, project_id, citizen_id, citizens(full_name, phone, email, user_id)')
-    .eq('id', demande)
-    .maybeSingle()
+  const request = await requestRead
   if (!request || request.project_id !== project.id) notFound()
   const citizen = request.citizens as unknown as { full_name: string; phone: string; email: string | null; user_id: string | null }
-  const open = (await getOffersByRequest(request.id)).find((x) => x.status === 'sent')
+  const open = (await offersRead).find((x) => x.status === 'sent')
   const totals = versionTotals(items, version)
   const validated = version.status === 'validated'
   // سوم مؤقّت ولّا ناقص (26/11/2026): الإرسال ممنوع — القاعدة ترفضو زادة

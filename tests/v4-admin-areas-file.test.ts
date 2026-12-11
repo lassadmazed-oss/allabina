@@ -25,7 +25,7 @@ const BOTH = { card: true, account: true }
 describe('two addresses, one file', () => {
   it('both pages check the session, then render the same PartnerFile', () => {
     for (const page of [BY_ACCOUNT, BY_CARD]) {
-      expect(page).toContain("const session = await requireStaff(locale, 'suppliers.read')")
+      expect(page).toContain("const [session, sp] = await Promise.all([requireStaff(locale, 'suppliers.read'), searchParams])")
       expect(page).toContain('return <PartnerFile by={{')
       expect(page.indexOf('requireStaff(')).toBeLessThan(page.indexOf('<PartnerFile'))
     }
@@ -45,10 +45,14 @@ describe('two addresses, one file', () => {
   })
 
   it('find the other half: an account finds its card, a card finds its account', () => {
-    expect(DATA).toContain(".from('partner_prospects').select('ref').eq('supplier_id', by.supplierId)")
-    expect(DATA).toContain('account: prospect.supplier_id ? await accountById(prospect.supplier_id) : null')
+    // speed (11/12/2026): both halves read at once, each by the address
+    expect(DATA).toContain('fromAccount ? accountById(by.supplierId) : accountByCardRef(by.prospectRef)')
+    expect(DATA).toContain('fromAccount ? getProspectBySupplier(by.supplierId) : getProspectByRef(by.prospectRef)')
+    expect(read('lib/prospect-queries.ts')).toContain(".from('partner_prospects').select(COLUMNS).eq('supplier_id', supplierId)")
+    expect(DATA).toContain(".from('suppliers').select('*, card:partner_prospects!partner_prospects_supplier_id_fkey!inner(ref)').eq('card.ref', ref)")
     // neither half is required: a missing account or a missing card is not "not found"
-    expect(DATA).toContain("prospect: ref ? await getProspectByRef(ref) : null")
+    expect(DATA).toContain('if (fromAccount) return a ? { account: a, prospect: p, flow: f } : null')
+    expect(DATA).toContain('return p ? { prospect: p, account: a, flow: f } : null')
   })
 })
 

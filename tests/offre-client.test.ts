@@ -167,10 +167,14 @@ describe('الشاشات والعمليات', () => {
 describe('the project’s «ولّد العرض وابعث للحريف» lands on the offer, not a 404 (end-to-end walk, 09/12)', () => {
   it('the project file’s link names no request: the offer page picks the one open request itself', () => {
     expect(read('lib/project-file.ts')).toContain("return devis && c.has('citizens.offer') ? `${devis}/offre` : devis")
-    expect(SEND).toContain("if (!isUuid(id) || (sp.demande !== undefined && !isUuid(sp.demande))) notFound()")
-    expect(SEND).toContain('const demande = sp.demande ?? (await onlyOpenRequest(project.id, id))')
+    // speed (11/12/2026): the same gates, the reads start early
+    expect(SEND).toContain('const valid = isUuid(id) && (sp.demande === undefined || isUuid(sp.demande))')
+    expect(SEND.indexOf("await requireStaff(locale, 'citizens.offer')")).toBeLessThan(SEND.indexOf('if (!valid) notFound()'))
+    expect(SEND).toContain('(sp.demande !== undefined ? Promise.resolve(sp.demande) : onlyOpenRequest(id))')
+    expect(SEND).toContain("sb().from('estimate_versions').select('cost_estimates(projects(housing_requests(id, status)))').eq('id', versionId).maybeSingle()")
     expect(SEND).toContain('if (!demande) redirect(`${devis}#offre`)')
-    expect(SEND).toContain(".eq('id', demande)")
+    expect(SEND).toContain(".eq('id', requestId)")
+    expect(SEND).toContain('if (!request || request.project_id !== project.id) notFound()')
   })
   it('the same rule as the quote page: still open, and no offer of this version sent or accepted', () => {
     expect(SEND).toContain("const live = new Set(offers.filter((o) => o.status === 'sent' || o.status === 'accepted').map((o) => o.request_id))")

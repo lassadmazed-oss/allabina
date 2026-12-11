@@ -12,13 +12,12 @@ import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { getPacks } from '@/lib/partner-queries'
 import { TRADES, isTrade, phoneLabel } from '@/lib/partners'
 import { countNewProApplications, getProApplications } from '@/lib/pro-queries'
-import { getProspectOwners } from '@/lib/prospect-queries'
 import { GROUP_TRADE, PROSPECT_EXTRA_TRADES, PROSPECT_GROUPS, PROSPECT_STATUSES, isProspectExtraTrade, isProspectGroup, isProspectStatus, prospectGroup, type ProspectGroup } from '@/lib/prospects'
 import { PRO_STATUSES, isCraft, isProStatus } from '@/lib/pros'
 import { getGovernorates } from '@/lib/queries'
 import { tunisToday } from '@/lib/sites'
-import { BOARD_TABS, boardView, extraFilters, fileHref, isBoardTab, isLate, isStale, isTodo, staleBefore, type BoardTab, type FlowRow } from './board'
-import { getFlowRows, getLogos, getOwnerNames } from './data'
+import { BOARD_TABS, addProspectErrors, boardView, extraFilters, fileHref, isBoardTab, isLate, isStale, isTodo, staleBefore, type BoardTab, type FlowRow } from './board'
+import { getBoardOwners, getFlowRows, getLogos, getOwnerNames } from './data'
 import FlowDots from './FlowDots'
 import Fit from '@/components/admin/kit/Fit'
 import '@/styles/v4/admin-compact-partners.css'
@@ -84,29 +83,36 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
   const kept = (names: readonly (keyof BoardParams)[]) =>
     names.map((k) => (sp[k] ? <input key={k} type="hidden" name={k} value={sp[k]} /> : null))
 
-  const [rows, governorates, articles, applicationsNew, owners, packs] = await Promise.all([
-    getFlowRows(),
+  // speed (11/12/2026): the page shown is worked out as soon as the rows are there, and its logos and owner names are
+  // read right then, without waiting for the counters and lists (one wave less). Same rows, same order, same page.
+  const shownRead = getFlowRows().then((rows) => {
+    const view = boardView(rows, { tab, todo: todo === 'applications' ? null : todo, group, mine, q, trade, wilaya, owner, source, stage }, today)
+    // a page past the end opens the last one (the CRM list did the same)
+    const pageCount = Math.max(1, Math.ceil(view.shown.length / PAGE_SIZE))
+    const page = Math.min(pageCount, Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1))
+    return { rows, view, pageCount, page, shown: view.shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) }
+  })
+  const picsRead = shownRead.then(({ shown }) =>
+    Promise.all([
+      getLogos(shown.map((r) => r.supplier_id).filter((x): x is string => !!x)),
+      getOwnerNames(shown.map((r) => r.owner_id).filter((x): x is string => !!x)),
+    ]),
+  )
+  const [{ rows, view, pageCount, page, shown }, [logos, ownerNames], governorates, articles, applicationsNew, owners, packs] = await Promise.all([
+    shownRead,
+    picsRead,
     getGovernorates(),
     has('suppliers.content') ? countArticlesToDecide() : Promise.resolve(0),
     countNewProApplications(),
-    getProspectOwners(),
+    getBoardOwners(),
     getPacks(false),
   ])
   const packName = (code: string) => nameOf(locale, packs.find((x) => x.code === code)) || code
-  const view = boardView(rows, { tab, todo: todo === 'applications' ? null : todo, group, mine, q, trade, wilaya, owner, source, stage }, today)
   const sources = [...new Set(rows.map((r) => r.source).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b))
   const trades = [...new Set(rows.filter((r) => r.trade && (!group || prospectGroup(r.trade) === group)).map((r) => r.trade as string))]
   /** a stage or a "to handle" tile replaces the tabs */
   const focus = stage ? t.prospects.statuses[stage] : todo && todo !== 'applications' ? w.todo[todo] : null
   const showAllHref = stage ? withParam(path, params, 'statut', null) : path
-  // a page past the end opens the last one (the CRM list did the same)
-  const pageCount = Math.max(1, Math.ceil(view.shown.length / PAGE_SIZE))
-  const page = Math.min(pageCount, Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1))
-  const shown = view.shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-  const [logos, ownerNames] = await Promise.all([
-    getLogos(shown.map((r) => r.supplier_id).filter((x): x is string => !!x)),
-    getOwnerNames(shown.map((r) => r.owner_id).filter((x): x is string => !!x)),
-  ])
 
   const govName = (code: string | null) => (code ? nameOf(locale, governorates.find((g) => g.code === code)) : '')
   const tradeName = (code: string | null) =>
@@ -351,7 +357,7 @@ export default async function PartnersBoard({ locale, t, session, sp }: { locale
               dupPartner: t.prospects.duplicates.partner,
               dupConfirm: t.prospects.duplicates.confirm,
             }}
-            errors={t.err}
+            errors={addProspectErrors(t.err)}
           />
         </Sheet>
       ) : null}

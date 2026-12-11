@@ -46,7 +46,9 @@ describe('الإشعار يهزّ للطلب بعينو', () => {
 
   it('شاشة طلب السلعة: فريق الحضيرة اللي يشوف الطلبات ولّا الشراءات، وإلّا «ما لقيناهاش»', () => {
     expect(needPage).toContain('const session = await requireStaff(locale)')
-    expect(needPage).toContain('if (!isUuid(id) || !isUuid(needId)) notFound()')
+    // السرعة (11/12/2026): المعرّفات تتفحص قبل أيّ قراية، والـ404 بعد الجلسة كيما قبل
+    expect(needPage).toContain('const valid = isUuid(id) && isUuid(needId)')
+    expect(needPage.indexOf('const session = await requireStaff(locale)')).toBeLessThan(needPage.indexOf('if (!valid) notFound()'))
     expect(needPage).toContain('getSiteNeed(id, needId)')
     expect(needPage).toContain('const siteSees = !!access && (access.supply || access.all || access.validator)')
     expect(needPage).toContain("const officeSees = has('purchases.read') || has('purchases.needs') || has('purchases.request')")

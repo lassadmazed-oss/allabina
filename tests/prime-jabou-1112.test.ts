@@ -97,7 +97,7 @@ describe('manual lines in the quarter', () => {
     expect(QUERIES).toContain(".from('prime_lines')")
     expect(QUERIES).toContain(".eq('quarter', quarter)")
     expect(QUERIES).toContain(".is('removed_at', null)")
-    expect(QUERIES).toContain('export async function getPrimeQuarter(from: string, to: string, quarter: string)')
+    expect(QUERIES).toContain('export async function getPrimeQuarter(\n  from: string,\n  to: string,\n  quarter: string,')
   })
 })
 

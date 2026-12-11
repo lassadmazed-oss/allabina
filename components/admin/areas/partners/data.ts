@@ -1,7 +1,11 @@
 import 'server-only'
 import { cache } from 'react'
 import { getTrashedIds } from '@/lib/partner-trash'
+import { countNewProApplications } from '@/lib/pro-queries'
+import { getProspectOwners } from '@/lib/prospect-queries'
 import { newestFirst } from '@/lib/prospects'
+import { getPacks } from '@/lib/partner-queries'
+import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -30,6 +34,18 @@ export const getFlowRows = cache(async (): Promise<FlowRow[]> => {
   // the CRM list's order: newest first, and one imported file (same minute) in its own order, by reference
   return newestFirst(rows.map((r) => ({ ...r, ref: r.prospect_ref ?? r.supplier_ref ?? '', no_email: !!r.supplier_id && missing.has(r.supplier_id) })))
 })
+
+/** the people who may follow a card (the board's assign list and owner filter): one read per request */
+export const getBoardOwners = cache(() => getProspectOwners())
+
+/**
+ * The board's reads that need no session (speed, 11/12/2026): the page starts them together with its session check;
+ * they are React-cached, so the board gets these same reads (a refused session drops them). The ones that depend on
+ * the viewer (his rights, «mine») are read by the board after the session, as before.
+ */
+export function startBoardReads(): void {
+  for (const read of [getFlowRows(), getGovernorates(), countNewProApplications(), getBoardOwners(), getPacks(false)] as Promise<unknown>[]) read.catch(() => {})
+}
 
 /** the row of one company, by its account or by its CRM card */
 export async function getFlowRow(by: { supplierId: string } | { prospectRef: string }): Promise<FlowRow | null> {

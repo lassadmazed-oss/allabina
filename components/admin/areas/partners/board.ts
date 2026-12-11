@@ -134,3 +134,16 @@ export function boardView(rows: readonly FlowRow[], f: BoardFilter, today: strin
 export const fileHref = (base: string, r: Pick<FlowRow, 'supplier_id' | 'prospect_ref'>): string =>
   r.supplier_id ? `${base}/fournisseurs/${r.supplier_id}` : `${base}/prospection/${encodeURIComponent(r.prospect_ref ?? '')}`
 
+
+/**
+ * The error codes «زيد شركة» can get back (lib/actions/prospects.ts addProspectAction), so the form receives these
+ * messages only, not the whole error dictionary (speed, 11/12/2026: 38 KB of every page's messages went to the browser
+ * with the board). tests/vitesse-agent2.test.ts checks that every code the action returns is in this list.
+ */
+export const ADD_PROSPECT_ERRORS = ['company_required', 'generic', 'phone_invalid', 'email_invalid'] as const
+
+export function addProspectErrors(all: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const k of ADD_PROSPECT_ERRORS) if (k in all) out[k] = all[k]
+  return out
+}

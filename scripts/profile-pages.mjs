@@ -138,7 +138,10 @@ if (mode === 'proxy') {
     for (const r of reqs) kinds[r.what] = (kinds[r.what] ?? 0) + 1
     return { res, body, ms: Math.round(ms), requests: reqs.length, later, waves: waves(reqs), kinds }
   }
+  // WHO=direction: حساب واحد برك (الإدارة وحدها، 11/12/2026)
+  const ONLY = process.env.WHO ? process.env.WHO.split(',') : null
   for (const [who, starts] of Object.entries(START)) {
+    if (ONLY && !ONLY.includes(who)) continue
     const cookie = who === 'anonyme' ? '' : await cookiesFor(EMAIL[who])
     const seen = new Set()
     const queue = [...starts]

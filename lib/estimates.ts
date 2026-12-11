@@ -230,9 +230,9 @@ export async function resolveUnitPrice(args: {
 }): Promise<{ price: number; origin: 'reference' | 'indicative'; refId: string } | null> {
   // العائلة (الـ47 متاع المرجع الشامل) سومها يجمع برشا منتوجات: ما يتعبّاش وحدو، يتختار مرجع تحتها
   // ولّا يتكتب باليد (المراجعة، 26/11/2026: «ما نعرفوش لأيّ واحد»)
-  const { data: material } = await sb().from('materials').select('is_family').eq('id', args.materialId).maybeSingle()
-  if (material?.is_family) return null
-  const [{ data }, conversions] = await Promise.all([
+  // السرعة (11/12/2026): «عائلة؟» والأسوام يتقراو مع بعضهم (كانوا رحلتين وحدة ورا وحدة)؛ النتيجة هي هي
+  const [{ data: material }, { data }, conversions] = await Promise.all([
+    sb().from('materials').select('is_family').eq('id', args.materialId).maybeSingle(),
     sb()
       .from('material_prices')
       .select('id, price_type, governorate_code, unit_code, amount, tax_mode, is_reference, status, proposed_at')
@@ -244,6 +244,7 @@ export async function resolveUnitPrice(args: {
       .order('proposed_at', { ascending: false }),
     getConversions(),
   ])
+  if (material?.is_family) return null
   type P = { id: string; price_type: string; governorate_code: string | null; unit_code: string; amount: number; tax_mode: TaxMode; is_reference: boolean }
   const rows = ((data ?? []) as P[]).filter(
     (p) => (p.price_type === 'verifie' ? p.is_reference : true) && (p.governorate_code === null || p.governorate_code === args.governorate)

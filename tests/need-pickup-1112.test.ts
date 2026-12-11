@@ -103,9 +103,12 @@ describe('الإشعار والشاشات', () => {
   it('الشيف ما يشوفش الأسوام: العروض للمكتب برك، والمبلغ كان من العهدة', () => {
     const page = read('app/[locale]/admin/chantiers/[id]/besoin/[need]/page.tsx')
     // 3ب-2 زادت «الشركات اللي طلبنا منها» في نفس الضربة: للمكتب برك زادة
-    expect(page).toContain('const [sourcing, offers, asked] = buyer\n')
-    expect(page).toContain('? await Promise.all([needSourcing(id, lines), quote && quoteOpen ? needOffers(quote.id) : null, quote && quoteOpen ? needAsked(quote.id) : null])')
-    expect(page).toContain(': [null, null, null]')
+    // السرعة (11/12/2026): نفس الشرط، القرايات تبدا بكري — للمكتب برك، وعلى طلب ديفي مازال يخدم برك
+    expect(page).toContain('const openQuote = quoteRead.then((q) => (q && isQuoteOpen(q.status) ? q : null))')
+    expect(page).toContain('const offersRead = started(buyer ? openQuote.then((q) => (q ? needOffers(q.id) : null)) : Promise.resolve(null))')
+    expect(page).toContain('const askedRead = started(buyer ? openQuote.then((q) => (q ? needAsked(q.id) : null)) : Promise.resolve(null))')
+    expect(page).toContain('const sourcingRead = started(buyer ? needSourcing(id, linesRead) : Promise.resolve(null))')
+    expect(page).toContain('const linesRead = buyer ? linesEarly : Promise.resolve([])')
     expect(page).toContain("showAmount={buyer || order.paymentWay === 'ahda'}")
     expect(page).toContain("has('expenses.advance')")
   })

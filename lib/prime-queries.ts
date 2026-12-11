@@ -20,6 +20,7 @@ import {
   type PrimeSettings,
   type QuarterPerson,
 } from '@/lib/prime'
+import { started } from '@/lib/early-read'
 import { sb } from '@/lib/supabase'
 
 /** «قواعد البريم» — القواعد الكلّ (الماشية والمنحّية) والإعدادات (سطر واحد). القواعد قلال: نقراوهم الكلّ. */
@@ -104,7 +105,13 @@ export type PrimeQuarterData = {
  *  · اليدوي: السطور اللي زادها المدير للثلاثي هذا (`quarter`)، والمنحّية لا.
  * الدور: «دور البريم» متاع المنصب في آخر نهار من الشبّاك. الفريق صغير: نقراو ونربطو في الشفرة.
  */
-export async function getPrimeQuarter(from: string, to: string, quarter: string): Promise<PrimeQuarterData> {
+export async function getPrimeQuarter(
+  from: string,
+  to: string,
+  quarter: string,
+  /** speed (11/12/2026): `withoutFile: false` skips the last read (their names), for callers that never show the list */
+  opts: { withoutFile?: boolean } = {},
+): Promise<PrimeQuarterData> {
   const [files, asg, pos, inv, pays, visits, stories, weeks, manual] = await Promise.all([
     sb().from('staff_files').select('id, user_id, full_name, status, left_on').limit(1000),
     sb().from('staff_assignments').select('staff_id, position_id, starts_on, ends_on').lte('starts_on', to).limit(5000),
@@ -134,12 +141,25 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
   // الباكات: أوّل فاتورة خالصة لكلّ شركة، والعون المسؤول عليها
   const invoices = (inv.data ?? []).map((r) => ({ id: r.id as string, ref: (r.ref as string | null) ?? '', supplier: r.supplier_id as string, ht: millimes(r.amount_ht), paidOn: r.paid_on as string }))
   const suppliers = [...new Set(invoices.map((r) => r.supplier))]
-  const [firsts, owners] = suppliers.length
-    ? await Promise.all([
-        sb().from('pack_invoices').select('supplier_id, paid_on').eq('status', 'paid').in('supplier_id', suppliers).order('paid_on').limit(10000),
-        sb().from('partner_prospects').select('supplier_id, owner_id, updated_at').in('supplier_id', suppliers).not('owner_id', 'is', null).order('updated_at').limit(5000),
-      ])
-    : [{ data: [], error: null }, { data: [], error: null }]
+  const payments = (pays.data ?? []).map((r) => ({ id: r.id as string, project: r.project_id as string, ttc: millimes(r.amount), paidOn: r.paid_on as string }))
+  const projectIds = [...new Set(payments.map((p) => p.project))]
+  // speed (11/12/2026): the packs' second reads (by the invoices' companies) and the construction's (by the payments'
+  // projects) need only the first wave, so they go together (before: one wave after the other). Same reads, and the
+  // errors are checked in the same order as before.
+  const [[firsts, owners], [projects, members]] = await Promise.all([
+    suppliers.length
+      ? Promise.all([
+          sb().from('pack_invoices').select('supplier_id, paid_on').eq('status', 'paid').in('supplier_id', suppliers).order('paid_on').limit(10000),
+          sb().from('partner_prospects').select('supplier_id, owner_id, updated_at').in('supplier_id', suppliers).not('owner_id', 'is', null).order('updated_at').limit(5000),
+        ])
+      : [{ data: [], error: null }, { data: [], error: null }],
+    projectIds.length
+      ? Promise.all([
+          sb().from('projects').select('id, ref, contract_vat_rate, brought_by_staff').in('id', projectIds).is('deleted_at', null).limit(5000),
+          sb().from('project_members').select('project_id, user_id').in('project_id', projectIds).limit(10000),
+        ])
+      : [{ data: [], error: null }, { data: [], error: null }],
+  ])
   if (firsts.error) throw firsts.error
   if (owners.error) throw owners.error
   const firstPaid = new Map<string, string>()
@@ -147,15 +167,7 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
   const ownerOf = new Map<string, string>()
   for (const r of owners.data ?? []) ownerOf.set(r.supplier_id as string, r.owner_id as string) // الأحدث يغلب
 
-  // البناء: TVA المشروع وأعضاؤه
-  const payments = (pays.data ?? []).map((r) => ({ id: r.id as string, project: r.project_id as string, ttc: millimes(r.amount), paidOn: r.paid_on as string }))
-  const projectIds = [...new Set(payments.map((p) => p.project))]
-  const [projects, members] = projectIds.length
-    ? await Promise.all([
-        sb().from('projects').select('id, ref, contract_vat_rate, brought_by_staff').in('id', projectIds).is('deleted_at', null).limit(5000),
-        sb().from('project_members').select('project_id, user_id').in('project_id', projectIds).limit(10000),
-      ])
-    : [{ data: [], error: null }, { data: [], error: null }]
+  // البناء: TVA المشروع وأعضاؤه (مقروّين فوق، مع الباكات)
   if (projects.error) throw projects.error
   if (members.error) throw members.error
   const vatOf = new Map((projects.data ?? []).map((p) => [p.id as string, Number(p.contract_vat_rate ?? 19)]))
@@ -281,7 +293,7 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
   }
 
   let withoutFile: { id: string; name: string }[] = []
-  if (orphans.size) {
+  if (orphans.size && opts.withoutFile !== false) {
     const { data } = await sb().from('users').select('id, full_name').in('id', [...orphans]).limit(500)
     withoutFile = (data ?? []).map((u) => ({ id: u.id as string, name: (u.full_name as string | null) ?? '—' }))
   }
@@ -352,6 +364,19 @@ export async function getPrimeStatement(quarter: string): Promise<PrimeStatement
     .maybeSingle()
   if (error) throw error
   if (!st) return null
+  // speed (11/12/2026): the corrections need only the statement's id, so they are read with its rows (before: after the
+  // rows and their adjustments). Same reads; the errors are checked in the same order as before. Promise.resolve sends
+  // the query once (a query builder sends a new request at each then).
+  const corrRead = started(
+    Promise.resolve(
+      sb()
+        .from('prime_corrections')
+        .select('id, row_id, origin_quarter, kind, label, reason, amount_millimes')
+        .eq('statement_id', st.id)
+        .order('origin_quarter')
+        .limit(5000),
+    ),
+  )
   const { data: rows, error: e2 } = await sb()
     .from('prime_statement_rows')
     .select('id, staff_id, full_name, role_ar, days, lines, prime_millimes, jar_millimes, debt_in_millimes, away, paid_on, paid_method, paid_ref, paid_amount_millimes, payer:users!prime_statement_rows_paid_by_fkey(full_name)')
@@ -370,12 +395,7 @@ export async function getPrimeStatement(quarter: string): Promise<PrimeStatement
         .limit(5000)
     : { data: [], error: null }
   if (e3) throw e3
-  const { data: corr, error: e4 } = await sb()
-    .from('prime_corrections')
-    .select('id, row_id, origin_quarter, kind, label, reason, amount_millimes')
-    .eq('statement_id', st.id)
-    .order('origin_quarter')
-    .limit(5000)
+  const { data: corr, error: e4 } = await corrRead
   if (e4) throw e4
   const corrOf = new Map<string, StatementCorrection[]>()
   const jarCorrections: StatementCorrection[] = []
@@ -538,7 +558,7 @@ export async function getPendingCorrections(quarter: string, rules: readonly Pri
       const newer = [...(li.data ?? []).map((r) => itemKey('pack_invoice', r.id as string)), ...(lp.data ?? []).map((r) => itemKey('client_payment', r.id as string))].filter((k) => !known.has(k))
       if (newer.length) {
         const wanted = new Set(newer)
-        const recount = await getPrimeQuarter(from, to, st.quarter as string)
+        const recount = await getPrimeQuarter(from, to, st.quarter as string, { withoutFile: false })
         late = recount.items.filter((it) => wanted.has(itemKey(it.kind, it.id)))
         for (const p of recount.people) if (!names.has(p.staffId)) names.set(p.staffId, p.name)
       }

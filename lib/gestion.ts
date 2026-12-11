@@ -112,14 +112,24 @@ export async function priceRequestItems(
   const byItem = new Map<string, { price: number; origin: string; amount: number } | null>()
   let millimes = 0
   let unpriced = 0
-  for (const item of items) {
+  // السرعة (11/12/2026): أسوام السطور تتقرا مع بعضها (8 في المرّة)، موش سطر ورا سطر؛ الحساب بعدها بنفس الترتيب
+  const prices: (Awaited<ReturnType<typeof resolveUnitPrice>> | undefined)[] = []
+  for (let i = 0; i < items.length; i += 8) {
+    const batch = items.slice(i, i + 8)
+    prices.push(
+      ...(await Promise.all(
+        batch.map((item) => (item.material_id ? resolveUnitPrice({ materialId: item.material_id, unit: item.unit_code, governorate, taxMode: 'TTC', vatRate: 19 }) : undefined)),
+      )),
+    )
+  }
+  for (const [index, item] of items.entries()) {
     // سطر مكتوب باليد (طلب الشيف): ما عندوش سوم مرجعي، سومو يجي من عروض الشركات
     if (!item.material_id) {
       unpriced++
       byItem.set(item.id, null)
       continue
     }
-    const found = await resolveUnitPrice({ materialId: item.material_id, unit: item.unit_code, governorate, taxMode: 'TTC', vatRate: 19 })
+    const found = prices[index]
     if (!found) {
       unpriced++
       byItem.set(item.id, null)

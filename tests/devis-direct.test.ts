@@ -67,7 +67,11 @@ describe('الديفي مباشرة للشركة', () => {
     expect(fn).toContain("select('id', { count: 'exact', head: true })")
     expect(fn.slice(0, fn.indexOf('\n}\n'))).not.toMatch(/full_name|phone|email/)
     const page = read('components/admin/areas/partners/PartnerFile.tsx')
-    expect(page).toContain('id ? countLeads(id) : Promise.resolve(null),')
+    // speed (11/12/2026): counted by the file's account id, as soon as it is known (none: no count)
+    const data = read('components/admin/areas/partners/file-data.ts')
+    expect(data).toContain('leads: byAccount(countLeads, null),')
+    expect(data).toContain('started(accountId.then((id) => (id ? read(id) : none)))')
+    expect(page).toContain('    l.leads,')
     expect(page).toContain('id="supplier-leads"')
     // الأرقام معزولة (ما تتقلبش)، والنصّ بلا أرقام
     expect(page).toContain('{formatNumber(leads.total)}')

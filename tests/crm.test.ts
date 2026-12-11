@@ -179,7 +179,7 @@ describe('القاعدة والصفحات', () => {
   })
 
   it('بطاقة الشريك: المرحلة، سجلّ الاتصال، التفعيل، والبطاقة — للقراءة بـ suppliers.read، والكتابة بـ suppliers.followup', () => {
-    expect(CARD).toContain("await requireStaff(locale, 'suppliers.read')")
+    expect(CARD).toContain("await Promise.all([requireStaff(locale, 'suppliers.read'), searchParams])")
     expect(CARD).toContain("session.permissions.has('suppliers.followup')")
     for (const id of ['id="stage"', 'id="contacts"', 'id="activation"', 'id="card"']) expect(CARD, id).toContain(id)
     expect(read('scripts/check-access.mjs')).toContain("'/ar/admin/prospection/PRS-0001'")

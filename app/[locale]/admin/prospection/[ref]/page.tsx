@@ -1,4 +1,5 @@
 import PartnerFile, { type FileParams } from '@/components/admin/areas/partners/PartnerFile'
+import { loadPartnerFile, type PartnerFileLoad } from '@/components/admin/areas/partners/file-data'
 import { requireStaff } from '@/lib/auth'
 import { getDict, toLocale } from '@/lib/i18n'
 
@@ -14,8 +15,15 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function ProspectCardPage({ params, searchParams }: { params: Promise<{ locale: string; ref: string }>; searchParams: Promise<FileParams> }) {
   const { locale: raw, ref } = await params
   const locale = toLocale(raw)
-  const session = await requireStaff(locale, 'suppliers.read')
-  const sp = await searchParams
+  // the file's reads need only the address: they start with the session check (speed, 11/12/2026); a refused session
+  // drops them. A broken address (bad %-escape) starts nothing and fails after the session check, as before.
+  let load: PartnerFileLoad | undefined
+  try {
+    load = loadPartnerFile({ prospectRef: decodeURIComponent(ref) })
+  } catch {
+    load = undefined
+  }
+  const [session, sp] = await Promise.all([requireStaff(locale, 'suppliers.read'), searchParams])
   const card = decodeURIComponent(ref)
-  return <PartnerFile by={{ prospectRef: card }} here={`/${locale}/admin/prospection/${encodeURIComponent(card)}`} locale={locale} t={getDict(locale)} session={session} sp={sp} />
+  return <PartnerFile by={{ prospectRef: card }} load={load} here={`/${locale}/admin/prospection/${encodeURIComponent(card)}`} locale={locale} t={getDict(locale)} session={session} sp={sp} />
 }

@@ -59,6 +59,16 @@ export async function getProspectByRef(ref: string): Promise<Prospect | null> {
   return data ? { ...(data as Prospect), coverage: (data as Prospect).coverage ?? [] } : null
 }
 
+/**
+ * The CRM card of an account, in one read (speed, 11/12/2026): before, the partner file read the card's ref by
+ * supplier_id, then the card by that ref. A card has at most one account (unique index partner_prospects_supplier_idx),
+ * so this is the same row.
+ */
+export async function getProspectBySupplier(supplierId: string): Promise<Prospect | null> {
+  const { data } = await sb().from('partner_prospects').select(COLUMNS).eq('supplier_id', supplierId).limit(1).maybeSingle()
+  return data ? { ...(data as Prospect), coverage: (data as Prospect).coverage ?? [] } : null
+}
+
 export type ProspectContact = {
   id: string
   kind: string
@@ -88,12 +98,13 @@ export async function getProspectContacts(prospectId: string): Promise<ProspectC
  * صاحب المهمّة ينجّم يكون حساب عادي (مهام برك): يلقى شركاتو في باب «عرض الشركات».
  */
 export async function getProspectOwners(): Promise<{ id: string; full_name: string }[]> {
-  const [{ data: allowed }, { data: role }, { data: tasks }] = await Promise.all([
+  // the agents' role read through its code in the same wave (speed, 11/12/2026: was roles → user_roles, one wave more);
+  // roles.code is unique, so these are the same rows
+  const [{ data: allowed }, { data: agents }, { data: tasks }] = await Promise.all([
     sb().from('user_effective_permissions').select('user_id').eq('permission_code', 'suppliers.followup'),
-    sb().from('roles').select('id').eq('code', 'agent_commercial').maybeSingle(),
+    sb().from('user_roles').select('user_id, roles!inner(code)').eq('roles.code', 'agent_commercial'),
     sb().from('user_tasks').select('user_id').eq('task', 'commercial'),
   ])
-  const { data: agents } = role ? await sb().from('user_roles').select('user_id').eq('role_id', role.id) : { data: [] }
   const staffIds = [...new Set([...(allowed ?? []), ...(agents ?? [])].map((r) => r.user_id as string))]
   const taskIds = [...new Set((tasks ?? []).map((r) => r.user_id as string))]
   if (staffIds.length === 0 && taskIds.length === 0) return []

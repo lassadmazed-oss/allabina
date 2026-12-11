@@ -51,7 +51,10 @@ describe('the sales agent sees the companies, not the money', () => {
 
   it('a company file: its pack, not its invoices', () => {
     const file = read('components/admin/areas/partners/PartnerFile.tsx')
-    expect(file).toContain('id && seesPartnerMoney(session.permissions) ? getInvoices({ supplierId: id }) : Promise.resolve([])')
+    // speed (11/12/2026): read after the session, by the viewer's rights, for the file's account (none: no invoices)
+    expect(file).toContain('const invoicesRead = seesPartnerMoney(session.permissions) ? l.accountId.then((id) => (id ? getInvoices({ supplierId: id }) : [])) : Promise.resolve([])')
+    // never among the reads started before the session check
+    expect(read('components/admin/areas/partners/file-data.ts')).not.toContain('getInvoices')
     const card = read('components/PartnerPackCard.tsx')
     expect(card).toContain('rights.money === false ? Promise.resolve([]) : getInvoices({ supplierId: supplier.id })')
     expect(card).toContain('{rights.money !== false && <th className="ui-th">{p.invoice}</th>}')

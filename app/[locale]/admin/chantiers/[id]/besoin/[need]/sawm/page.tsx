@@ -11,6 +11,7 @@ import type { Nearness } from '@/lib/need-lines'
 import { needAsked, needLines, needQuote, needSourcing, quoteTakesPrices } from '@/lib/need-sourcing-queries'
 import { getSiteNeed } from '@/lib/site-day-queries'
 import { getSiteProject } from '@/lib/site-queries'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.needs.office.addTitle }
@@ -35,14 +36,26 @@ export default async function NeedOfficeQuotePickPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): كانت 7 موجات. كلّ قراية تبدا كي يوصل اللي تستحقّو برك (الطلب والحضيرة
+  // وطلب الديفي والسطور و«شكون يبيع؟» مع الجلسة؛ الشركات اللي طلبنا منها كي يوصل طلب الديفي). نفس الأبواب بنفس الترتيب
+  // (الجلسة، المعرّفات، الطلب والحضيرة، طلب الديفي)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو.
+  const valid = isUuid(id) && isUuid(needId)
+  const needRead = started(valid ? getSiteNeed(id, needId) : Promise.resolve(null))
+  const projectRead = started(valid ? getSiteProject(id) : Promise.resolve(null))
+  const quoteRead = started(valid ? needQuote(needId) : Promise.resolve(null))
+  const sourcingRead = started(valid ? needSourcing(id, needLines(needId)) : Promise.resolve(null))
+  const askedRead = started(quoteRead.then((q) => (q ? Promise.all([needAsked(q.id), quoteTakesPrices(q)]) : null)))
   await requireStaff(locale, 'purchases.request')
-  if (!isUuid(id) || !isUuid(needId)) notFound()
-  const [need, project] = await Promise.all([getSiteNeed(id, needId), getSiteProject(id)])
+  if (!valid) notFound()
+  const [need, project] = await Promise.all([needRead, projectRead])
   if (!need || !project) notFound()
-  const quote = await needQuote(need.id)
+  const quote = await quoteRead
   if (!quote) notFound()
-  const [lines, asked, takes] = await Promise.all([needLines(need.id), needAsked(quote.id), quoteTakesPrices(quote)])
-  const sourcing = await needSourcing(id, lines)
+  const [sourcing, askedTakes] = await Promise.all([sourcingRead, askedRead])
+  if (!sourcing || !askedTakes) notFound()
+  const [asked, takes] = askedTakes
+  // سطور الطلب: «شكون يبيع؟» يرجّعهم كيما هوما (نفس العدد، بنفس الترتيب)
+  const lines = sourcing.lines
 
   const n = t.chantier.needs
   const o = n.office

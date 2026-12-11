@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import PartnerFile, { type FileParams } from '@/components/admin/areas/partners/PartnerFile'
+import { loadPartnerFile } from '@/components/admin/areas/partners/file-data'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -16,8 +17,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 export default async function SupplierPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<FileParams> }) {
   const { locale: raw, id } = await params
   const locale = toLocale(raw)
-  const session = await requireStaff(locale, 'suppliers.read')
+  // the file's reads need only the address: they start with the session check (speed, 11/12/2026); a refused session
+  // drops them. The session is still checked first, then the address, as before.
+  const load = isUuid(id) ? loadPartnerFile({ supplierId: id }) : undefined
+  const [session, sp] = await Promise.all([requireStaff(locale, 'suppliers.read'), searchParams])
   if (!isUuid(id)) notFound()
-  const sp = await searchParams
-  return <PartnerFile by={{ supplierId: id }} here={`/${locale}/admin/fournisseurs/${id}`} locale={locale} t={getDict(locale)} session={session} sp={sp} />
+  return <PartnerFile by={{ supplierId: id }} load={load} here={`/${locale}/admin/fournisseurs/${id}`} locale={locale} t={getDict(locale)} session={session} sp={sp} />
 }

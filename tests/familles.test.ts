@@ -46,7 +46,10 @@ describe('الكود', () => {
   it('سوم العائلة ما يتعبّاش وحدو في الديفي', () => {
     const est = read('lib/estimates.ts')
     const fn = est.slice(est.indexOf('export async function resolveUnitPrice'))
-    expect(fn).toContain("const { data: material } = await sb().from('materials').select('is_family').eq('id', args.materialId).maybeSingle()")
+    // السرعة (11/12/2026): «عائلة؟» تتقرا مع الأسوام، والعائلة ترجع null قبل أيّ حساب
+    expect(fn).toContain("const [{ data: material }, { data }, conversions] = await Promise.all([")
+    expect(fn).toContain("sb().from('materials').select('is_family').eq('id', args.materialId).maybeSingle(),")
+    expect(fn.indexOf('if (material?.is_family) return null')).toBeLessThan(fn.indexOf('const rows = '))
     expect(fn).toContain('if (material?.is_family) return null')
   })
 

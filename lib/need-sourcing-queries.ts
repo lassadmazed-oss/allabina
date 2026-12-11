@@ -48,45 +48,38 @@ export const NOT_SELLERS = `(${NOT_SELLER_TRADES.join(',')})`
  * «شكون يبيع؟» لطلب فيه سطور: أسوام الشركات المصادق عليها والجارية اليوم على موادّ السطور (العائلة تجيب مراجعها
  * زادة)، والشركات الكلّ مرتّبة بالقرب من الحضيرة: نفس الولاية (المقرّ ولّا فرع)، ثمّ اللي تخدم الجهة، ثمّ الباقي.
  */
-export async function needSourcing(projectId: string, lines: NeedLine[]): Promise<Sourcing> {
+export async function needSourcing(projectId: string, lineList: NeedLine[] | Promise<NeedLine[]>): Promise<Sourcing> {
   const today = tunisToday()
-  const picked = [...new Set(lines.map((l) => l.material_id).filter((v): v is string => !!v))]
-  const [{ data: project }, { data: supplierData }, { data: children }] = await Promise.all([
-    sb().from('projects').select('governorate_code, governorates(name_ar, name_fr)').eq('id', projectId).maybeSingle(),
+  // السرعة (11/12/2026، «الإدارة رزينة»): نفس القرايات، أما كلّ وحدة تبدا كي يوصل اللي تستحقّو برك — الحضيرة والشركات
+  // ما يستنّاو حتّى شيء (حتّى السطور، اللي تنجم تجي promise من الصفحة)؛ العائلات تستنّى السطور؛ والأسوام تستنّى
+  // العائلات (موش الفروع كيما قبل). الفروع والجهات في ولاية الحضيرة تجي مع الحضيرة (عبر الولاية): كانت رحلة بعد الشركات
+  // بمعرّفاتهم الكلّ في العنوان؛ توّا الفروع والجهات الكلّ في الولاية، وما نشوفو فيها كان الشركات اللي في القائمة — نفس النتيجة.
+  // Promise.resolve: الطلب يتبعث مرّة برك (طلب supabase يتعاود كلّ ما نستنّاوه، وهنا نستنّاوه زوز مرّات)
+  const projectRead = Promise.resolve(
+    sb().from('projects').select('governorate_code, governorates(name_ar, name_fr, partner_branches(supplier_id), supplier_zones(supplier_id))').eq('id', projectId).maybeSingle(),
+  )
+  const suppliersRead = Promise.resolve(
     sb()
-      .from('suppliers')
-      .select('id, company_name, phone, user_id, governorate_code, zones, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)')
-      .eq('status', 'active')
-      .is('deleted_at', null)
-      .not('trade', 'in', NOT_SELLERS)
-      .order('company_name')
-      .limit(500),
-    picked.length > 0 ? sb().from('materials').select('id, parent_id').in('parent_id', picked).eq('status', 'validated') : Promise.resolve({ data: [] as { id: string; parent_id: string }[] }),
-  ])
-  const gov = (project?.governorate_code as string | null) ?? null
-  const suppliers = (supplierData ?? []) as unknown as SupplierRow[]
-  const ids = suppliers.map((s) => s.id)
-
-  const [{ data: branches }, { data: zones }] = await Promise.all([
-    gov && ids.length > 0 ? sb().from('partner_branches').select('supplier_id').eq('governorate_code', gov).in('supplier_id', ids) : Promise.resolve({ data: [] as { supplier_id: string }[] }),
-    gov && ids.length > 0 ? sb().from('supplier_zones').select('supplier_id').eq('governorate_code', gov).in('supplier_id', ids) : Promise.resolve({ data: [] as { supplier_id: string }[] }),
-  ])
-  const branchHere = new Set((branches ?? []).map((b) => b.supplier_id as string))
-  const zoneHere = new Set((zones ?? []).map((z) => z.supplier_id as string))
-  const nearOf = (s: SupplierRow): Nearness => (gov && (s.governorate_code === gov || branchHere.has(s.id)) ? 0 : gov && (zoneHere.has(s.id) || (s.zones ?? []).includes(gov)) ? 1 : 2)
-  const companies: SourcingCompany[] = suppliers
-    .map((s) => ({ id: s.id, name: s.company_name, governorate: s.governorates, phone: s.phone, near: nearOf(s), hasSpace: !!s.user_id }))
-    .sort((a, b) => a.near - b.near || a.name.localeCompare(b.name, 'ar'))
-  const byId = new Map(companies.map((c) => [c.id, c]))
-
-  // العائلة تجيب مراجعها: السوم يكون عادة على المرجع
-  const kids = new Map<string, string[]>()
-  for (const c of (children ?? []) as { id: string; parent_id: string }[]) kids.set(c.parent_id, [...(kids.get(c.parent_id) ?? []), c.id])
-  const withIds = lines.map((l) => ({ ...l, materialIds: l.material_id ? [l.material_id, ...(kids.get(l.material_id) ?? [])] : [] }))
-  const allIds = [...new Set(withIds.flatMap((l) => l.materialIds))]
-
-  let prices: SupplierPrice[] = []
-  if (allIds.length > 0) {
+    .from('suppliers')
+    .select('id, company_name, phone, user_id, governorate_code, zones, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)')
+    .eq('status', 'active')
+    .is('deleted_at', null)
+    .not('trade', 'in', NOT_SELLERS)
+    .order('company_name')
+    .limit(500),
+  )
+  const childrenRead = Promise.resolve(lineList).then(async (lines) => {
+    const picked = [...new Set(lines.map((l) => l.material_id).filter((v): v is string => !!v))]
+    const { data } = picked.length > 0 ? await sb().from('materials').select('id, parent_id').in('parent_id', picked).eq('status', 'validated') : { data: [] as { id: string; parent_id: string }[] }
+    // العائلة تجيب مراجعها: السوم يكون عادة على المرجع
+    const kids = new Map<string, string[]>()
+    for (const c of (data ?? []) as { id: string; parent_id: string }[]) kids.set(c.parent_id, [...(kids.get(c.parent_id) ?? []), c.id])
+    return lines.map((l) => ({ ...l, materialIds: l.material_id ? [l.material_id, ...(kids.get(l.material_id) ?? [])] : [] }))
+  })
+  type PriceRow = { supplier_id: string; material_id: string; unit_code: string; amount: number | string; transport_included: boolean | null; transport_cost: number | string | null }
+  const pricesRead = childrenRead.then(async (withIds): Promise<PriceRow[]> => {
+    const allIds = [...new Set(withIds.flatMap((l) => l.materialIds))]
+    if (allIds.length === 0) return []
     const { data } = await sb()
       .from('material_prices')
       .select('supplier_id, material_id, unit_code, amount, transport_included, transport_cost')
@@ -97,15 +90,29 @@ export async function needSourcing(projectId: string, lines: NeedLine[]): Promis
       .lte('valid_from', today)
       .or(`valid_to.is.null,valid_to.gte.${today}`)
       .limit(2000)
-    type Row = { supplier_id: string; material_id: string; unit_code: string; amount: number | string; transport_included: boolean | null; transport_cost: number | string | null }
-    prices = ((data ?? []) as Row[])
-      .filter((r) => byId.has(r.supplier_id))
-      .map((r) => ({ supplierId: r.supplier_id, materialId: r.material_id, unit: r.unit_code, unitPrice: Number(r.amount), transport: r.transport_included ? 0 : Number(r.transport_cost ?? 0) }))
-  }
+    return (data ?? []) as PriceRow[]
+  })
+  const [{ data: project }, { data: supplierData }, withIds, priceRows] = await Promise.all([projectRead, suppliersRead, childrenRead, pricesRead])
+  const gov = (project?.governorate_code as string | null) ?? null
+  const suppliers = (supplierData ?? []) as unknown as SupplierRow[]
+  type GovRow = { name_ar: string; name_fr: string; partner_branches: { supplier_id: string }[] | null; supplier_zones: { supplier_id: string }[] | null }
+  const { partner_branches: branches, supplier_zones: zones, ...governorate } = (project?.governorates as unknown as GovRow | null) ?? { partner_branches: null, supplier_zones: null }
+
+  const branchHere = new Set((branches ?? []).map((b) => b.supplier_id as string))
+  const zoneHere = new Set((zones ?? []).map((z) => z.supplier_id as string))
+  const nearOf = (s: SupplierRow): Nearness => (gov && (s.governorate_code === gov || branchHere.has(s.id)) ? 0 : gov && (zoneHere.has(s.id) || (s.zones ?? []).includes(gov)) ? 1 : 2)
+  const companies: SourcingCompany[] = suppliers
+    .map((s) => ({ id: s.id, name: s.company_name, governorate: s.governorates, phone: s.phone, near: nearOf(s), hasSpace: !!s.user_id }))
+    .sort((a, b) => a.near - b.near || a.name.localeCompare(b.name, 'ar'))
+  const byId = new Map(companies.map((c) => [c.id, c]))
+
+  const prices: SupplierPrice[] = priceRows
+    .filter((r) => byId.has(r.supplier_id))
+    .map((r) => ({ supplierId: r.supplier_id, materialId: r.material_id, unit: r.unit_code, unitPrice: Number(r.amount), transport: r.transport_included ? 0 : Number(r.transport_cost ?? 0) }))
 
   const sourcing: SourcingLine[] = withIds.map((l) => ({ id: l.id, materialIds: l.materialIds, unit: l.unit_code, quantity: l.quantity }))
   const sellers = rankSellers(sourcing, prices, (id) => byId.get(id)?.near ?? 2).map((s) => ({ ...s, company: byId.get(s.supplierId)! }))
-  return { governorate: (project?.governorates as unknown as { name_ar: string; name_fr: string } | null) ?? null, lines: withIds, sellers, companies }
+  return { governorate: project?.governorates ? (governorate as { name_ar: string; name_fr: string }) : null, lines: withIds, sellers, companies }
 }
 
 // ───────────────────────────────────────────────── اطلب ديفي (القطعة 2)
@@ -321,15 +328,19 @@ export type NeedOrder = {
 }
 
 /** الطلبية اللي تعملت من طلب الديفي (واحدة لكلّ مطلب): الشركة وين وكيفاش تتخلّص، والسطور بلا أسوام */
-export async function needOrder(requestId: string, items: readonly OfferItem[]): Promise<NeedOrder | null> {
-  const { data } = await sb()
-    .from('purchase_orders')
-    .select(
-      'id, ref, status, payment_way, traite_due, collect_mode, suppliers(company_name, phone, address, lat, lng, maps_url, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)), purchase_order_items(id, material_id, label, quantity, unit_code, unit_price, created_at, materials(ref, name_ar, name_fr)), invoices(payments(amount, paid_on, cancelled_at, float_user_id, payer:users!payments_float_user_id_fkey(full_name)))'
-    )
-    .eq('request_id', requestId)
-    .neq('status', 'cancelled')
-    .maybeSingle()
+export async function needOrder(requestId: string, itemList: readonly OfferItem[] | Promise<readonly OfferItem[]>): Promise<NeedOrder | null> {
+  // السطور تنجم تجي promise (11/12/2026): الطلبية تتقرا في نفس الوقت، موش بعدها
+  const [{ data }, items] = await Promise.all([
+    sb()
+      .from('purchase_orders')
+      .select(
+        'id, ref, status, payment_way, traite_due, collect_mode, suppliers(company_name, phone, address, lat, lng, maps_url, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)), purchase_order_items(id, material_id, label, quantity, unit_code, unit_price, created_at, materials(ref, name_ar, name_fr)), invoices(payments(amount, paid_on, cancelled_at, float_user_id, payer:users!payments_float_user_id_fkey(full_name)))'
+      )
+      .eq('request_id', requestId)
+      .neq('status', 'cancelled')
+      .maybeSingle(),
+    itemList,
+  ])
   if (!data) return null
   type Row = {
     id: string

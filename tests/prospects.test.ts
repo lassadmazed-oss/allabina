@@ -142,7 +142,7 @@ describe('شركات نتّصل بها', () => {
 describe('القائمة في صفحات (25/11/2026: «قسّم الشركاء المحتملين لصفحات»)', () => {
   it('خمسين في الصفحة، والقائمة ترسم الصفحة برك', () => {
     expect(BOARD).toContain('export const PAGE_SIZE = 50')
-    expect(BOARD).toContain('const shown = view.shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)')
+    expect(BOARD).toContain('shown: view.shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) }')
     expect(BOARD).toContain('const tableRows: Row[] = shown.map((r) => {')
     expect(BOARD).not.toContain('view.shown.map(')
     // صفحة برّا المدى ترجع لأقرب صفحة موجودة
@@ -191,6 +191,6 @@ describe('الجدد في الأوّل (25/11/2026: «خلّي الجدد يطل
   it('الصفحة ترتّب القائمة قبل ما تقسّمها لصفحات', () => {
     // V4: the rows come sorted (data.ts), the board cuts them into pages
     expect(DATA).toContain('return newestFirst(')
-    expect(BOARD).toContain('const shown = view.shown.slice(')
+    expect(BOARD).toContain('shown: view.shown.slice(')
   })
 })

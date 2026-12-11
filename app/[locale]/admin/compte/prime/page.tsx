@@ -4,6 +4,7 @@ import CorrectionsList, { correctionWhat, quarterLabel } from '@/components/admi
 import { JarCard, PrimeLinesCard, primeMoney, primeRound, primeSigned } from '@/components/admin/prime/PrimeCards'
 import QuarterNav from '@/components/admin/prime/QuarterNav'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { dayText } from '@/lib/fariq'
 import { getStaffFileIdOfUser } from '@/lib/fariq-queries'
 import { fillText, formatNumber, ltr } from '@/lib/format'
@@ -29,13 +30,29 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
   const sp = await searchParams
   const d = primeDict(locale)
   const t = getDict(locale)
-  const session = await requireStaff(locale)
   const today = tunisToday()
   const quarter = quarterFromKey(sp.q, today)
+  const prevKey = shiftQuarter(quarter, -1).key
+  // speed (11/12/2026): the quarter's reads need no session (the rules, the counter, the statements: the page keeps only
+  // the viewer's own line, after the check), so they start with the session check, each as soon as what it needs is
+  // there; a refused session drops them. Only the viewer's file waits for the session. Same reads as before.
+  const boardRead = started(getPrimeBoard())
+  const quarterRead = started(
+    boardRead.then(({ settings }) => {
+      const w = quarterWindow(quarter, settings.starts_on, today)
+      // this page never shows the people without a staff file: their names are not read (one wave less)
+      return w ? getPrimeQuarter(w.from, w.to, quarter.key, { withoutFile: false }) : null
+    }),
+  )
+  const statementRead = started(getPrimeStatement(quarter.key))
+  const prevRead = started(getJarCarryIn(prevKey))
+  const prevStRead = started(getPrimeStatement(prevKey))
+  const pendingRead = started(boardRead.then(({ rules }) => getPendingCorrections(quarter.key, rules)))
+  const session = await requireStaff(locale)
   const back = { href: `/${locale}/admin/compte`, label: t.account.title }
   const path = `/${locale}/admin/compte/prime`
 
-  const [fileId, { rules, settings }] = await Promise.all([getStaffFileIdOfUser(session.userId), getPrimeBoard()])
+  const [fileId, { rules, settings }] = await Promise.all([getStaffFileIdOfUser(session.userId), boardRead])
   const win = quarterWindow(quarter, settings.starts_on, today)
   const head = (
     <>
@@ -62,14 +79,9 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
     )
   }
 
-  const prevKey = shiftQuarter(quarter, -1).key
-  const [data, statement, prev, prevSt, pendingAll] = await Promise.all([
-    getPrimeQuarter(win.from, win.to, quarter.key),
-    getPrimeStatement(quarter.key),
-    getJarCarryIn(prevKey),
-    getPrimeStatement(prevKey),
-    getPendingCorrections(quarter.key, rules),
-  ])
+  const [quarterData, statement, prev, prevSt, pendingAll] = await Promise.all([quarterRead, statementRead, prevRead, prevStRead, pendingRead])
+  // the same window as `win` (same settings, same day): never null here
+  const data = quarterData!
   // القطعة 3ب: كي الثلاثي مازال ما تسكّرش — تصحيحاتي اللي تستنّى، والباقي المرحّل من الكشف اللي قبل
   const jarCorrection = statement ? 0 : pendingAll.filter((c) => !c.staffId).reduce((s, c) => s + c.amount, 0)
   const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals, jarCarryIn: prev.carry, jarCorrection })

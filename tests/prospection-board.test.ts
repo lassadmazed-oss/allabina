@@ -241,7 +241,7 @@ describe('التوصيل', () => {
   })
 
   it('التوزيع يعطي حتّى للعون التجاري، والباب «الشركاء» يبقى على اللوحة متاعو', () => {
-    expect(OWNERS).toContain("eq('code', 'agent_commercial')")
+    expect(OWNERS).toContain("select('user_id, roles!inner(code)').eq('roles.code', 'agent_commercial')")
     expect(OWNERS).toContain("eq('task', 'commercial')")
     expect(DOORS).toMatch(/partners:\s*'\/fournisseurs'/)
   })

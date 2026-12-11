@@ -14,12 +14,9 @@ import { fillText, formatDate, formatMoney, formatNumber, ltr } from '@/lib/form
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { fill } from '@/lib/lbina-text'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
-import { getPartnerActivity } from '@/lib/mission-queries'
 import { activeReason } from '@/lib/missions'
-import { getReferrer } from '@/lib/opening-queries'
-import { countLeads, getInvoices, getPacks, getPartnerBranches, getSubscriptions } from '@/lib/partner-queries'
+import { getInvoices } from '@/lib/partner-queries'
 import { isRunning, isTrade, partnerSpaceOf } from '@/lib/partners'
-import { getDuplicateCandidates, getLinkedPartner, getProspectBranches, getProspectContacts, getProspectOwners } from '@/lib/prospect-queries'
 import {
   CONTACT_KINDS,
   CONTACT_OUTCOMES,
@@ -38,12 +35,11 @@ import {
   prospectHasBranches,
   whatsappNumber,
 } from '@/lib/prospects'
-import { getGovernorates } from '@/lib/queries'
 import { tunisToday } from '@/lib/sites'
 import ApproveSheet from './ApproveSheet'
 import PartnerAccess from './PartnerAccess'
 import { attemptsOf, boardHref, isOpenSection, mainActionOf, sectionsFor, stepStates, type OpenSection } from './file'
-import { countProducts, getPartnerFile } from './file-data'
+import { loadPartnerFile, type PartnerFileLoad } from './file-data'
 import FileSection from './FileSection'
 import { seesPartnerMoney } from '@/lib/partner-office'
 import { prospectionBoardDict } from '@/lib/i18n/prospection-board'
@@ -69,6 +65,7 @@ export type FileParams = { ok?: string; err?: string; mail?: string; open?: stri
 
 export default async function PartnerFile({
   by,
+  load,
   here,
   locale,
   t,
@@ -76,6 +73,8 @@ export default async function PartnerFile({
   sp,
 }: {
   by: { supplierId: string } | { prospectRef: string }
+  /** the file's reads, started by the page together with its session check (file-data.ts, speed 11/12/2026) */
+  load?: PartnerFileLoad
   /** this address, without its query (the sheets close back to it) */
   here: string
   locale: Locale
@@ -83,7 +82,11 @@ export default async function PartnerFile({
   session: Session
   sp: FileParams
 }) {
-  const file = await getPartnerFile(by)
+  const l = load ?? loadPartnerFile(by)
+  // the sales agent sees the pack, not the invoices (lib/partner-office.ts, 11/12/2026): after the session, by its rights
+  const invoicesRead = seesPartnerMoney(session.permissions) ? l.accountId.then((id) => (id ? getInvoices({ supplierId: id }) : [])) : Promise.resolve([])
+  invoicesRead.catch(() => {})
+  const file = await l.file
   if (!file) notFound()
   const { prospect, account, flow } = file
   const has = (perm: string) => session.permissions.has(perm)
@@ -100,22 +103,23 @@ export default async function PartnerFile({
   const today = tunisToday()
   const id = account?.id ?? null
 
+  // the same reads and conditions as before (file-data.ts loadPartnerFile): the card's reads give their empty value
+  // when there is no card, the account's when there is no account
   const [governorates, owners, contacts, referrer, candidates, linked, activityMap, leads, branches, subs, invoices, packs, products, prospectBranches] = await Promise.all([
-    getGovernorates(),
-    prospect ? getProspectOwners() : Promise.resolve([] as { id: string; full_name: string }[]),
-    prospect ? getProspectContacts(prospect.id) : Promise.resolve([]),
-    prospect?.referred_by ? getReferrer(prospect.referred_by) : Promise.resolve(null),
-    prospect ? getDuplicateCandidates() : Promise.resolve([]),
-    id ? getLinkedPartner(id) : Promise.resolve(null),
-    id ? getPartnerActivity([id]) : Promise.resolve(null),
-    id ? countLeads(id) : Promise.resolve(null),
-    id ? getPartnerBranches(id) : Promise.resolve([]),
-    id ? getSubscriptions(id) : Promise.resolve([]),
-    // the sales agent sees the pack, not the invoices (lib/partner-office.ts, 11/12/2026)
-    id && seesPartnerMoney(session.permissions) ? getInvoices({ supplierId: id }) : Promise.resolve([]),
-    getPacks(false),
-    id ? countProducts(id) : Promise.resolve(0),
-    prospect && prospectHasBranches(prospect.trade) ? getProspectBranches(prospect.id) : Promise.resolve([]),
+    l.governorates,
+    prospect ? l.owners : Promise.resolve([] as { id: string; full_name: string }[]),
+    l.contacts,
+    l.referrer,
+    prospect ? l.candidates : Promise.resolve([]),
+    l.linked,
+    l.activity,
+    l.leads,
+    l.branches,
+    l.subs,
+    invoicesRead,
+    l.packs,
+    l.products,
+    l.prospectBranches,
   ])
 
   const name = account?.company_name ?? prospect?.company_name ?? ''

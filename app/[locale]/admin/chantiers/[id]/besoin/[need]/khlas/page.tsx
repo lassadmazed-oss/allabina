@@ -12,6 +12,7 @@ import { needOrder, needQuote, needUnits, requestItems } from '@/lib/need-sourci
 import { getFloats, getSiteNeed, getSiteOrder } from '@/lib/site-day-queries'
 import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { BACKFILL_DAYS, isAwaiting, tunisToday } from '@/lib/sites'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.needs.pay.title }
@@ -36,15 +37,23 @@ export default async function NeedPickupPayPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): كانت 7 موجات. الطلب والحضيرة وطلب الديفي والعهدة والوحدات مع الجلسة؛
+  // الطلبية وسطورها مع بعضهم كي يوصل طلب الديفي؛ وحالة الاستلام كي توصل الطلبية. نفس الأبواب بنفس الترتيب (الجلسة،
+  // المعرّفات، «يستلم في الحضيرة هذي؟»، الطلبية)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو.
+  const valid = isUuid(id) && isUuid(needId)
+  const needRead = started(valid ? getSiteNeed(id, needId) : Promise.resolve(null))
+  const projectRead = started(valid ? getSiteProject(id) : Promise.resolve(null))
+  const orderRead = started(valid ? needQuote(needId).then((quote) => (quote ? needOrder(quote.id, requestItems(quote.id)) : null)) : Promise.resolve(null))
+  const floatsRead = started(valid ? getFloats(id) : Promise.resolve(new Map<string, never>()))
+  const unitsRead = started(needUnits())
   const session = await requireStaff(locale, 'sites.receive')
-  if (!isUuid(id) || !isUuid(needId)) notFound()
-  const [access, need, project] = await Promise.all([getSiteAccess(session, id), getSiteNeed(id, needId), getSiteProject(id)])
+  if (!valid) notFound()
+  const [access, need, project] = await Promise.all([getSiteAccess(session, id), needRead, projectRead])
   if (!access?.receive || !need || !project) notFound()
 
-  const quote = await needQuote(need.id)
-  const order = quote ? await needOrder(quote.id, await requestItems(quote.id)) : null
+  const order = await orderRead
   if (!order) notFound()
-  const [siteOrder, floats, units] = await Promise.all([getSiteOrder(id, order.id), getFloats(id), needUnits()])
+  const [siteOrder, floats, units] = await Promise.all([getSiteOrder(id, order.id), floatsRead, unitsRead])
   if (!siteOrder) notFound()
 
   const p = t.chantier.needs.pay
