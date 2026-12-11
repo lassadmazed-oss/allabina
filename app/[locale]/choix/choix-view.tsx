@@ -518,7 +518,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                     </div>
                   )}
                   <div className="ch-sort" role="group" aria-label={k.sort}>
-                    <span className="ch-sort-k">{k.sort}:</span>
+                    <span className="ch-sort-k">{k.sort}{L(':', '\u202F:')}</span>
                     <SortBar links={CATALOGUE_SORTS.map((x) => ({ key: x, href: `${listHref(path, state, { tri: x === 'recommande' ? '' : x })}#contenu`, text: k.sorts[x], on: x === sort }))} />
                   </div>
                 </div>

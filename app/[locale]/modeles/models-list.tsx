@@ -5,6 +5,7 @@ import { Ic3d, pick, v } from '@/components/ds/parts'
 import PublicHeader from '@/components/PublicHeader'
 import { architectWorks } from '@/lib/architect-works'
 import { pickMethod } from '@/lib/construction'
+import { arCount, frCount } from '@/lib/format'
 import { inLocale } from '@/lib/french-text'
 import { regionSpread } from '@/lib/hasiba'
 import { getDict, type Locale } from '@/lib/i18n'
@@ -160,7 +161,7 @@ export default async function ModelsList({ locale, band }: { locale: Locale; ban
                   <ul className="md-facts" data-up="" style={v({ '--d': '.18s' })}>
                     <li>
                       <b>{models.length}</b>
-                      <span>{L('نموذج', models.length > 1 ? 'modèles' : 'modèle')}</span>
+                      <span>{L(arCount(models.length, 'نموذج', 'نماذج'), frCount(models.length, 'modèle', 'modèles'))}</span>
                     </li>
                     <li>
                       <b>
@@ -171,7 +172,7 @@ export default async function ModelsList({ locale, band }: { locale: Locale; ban
                     <li>
                       <b>{types.length}</b>
                       <span>
-                        {L('أنواع', 'types')}: {types.map((x) => typeNames[x]).join(L('، ', ', '))}
+                        {L(arCount(types.length, 'نوع', 'أنواع'), frCount(types.length, 'type', 'types'))}{L(':', '\u202F:')} {types.map((x) => typeNames[x]).join(L('، ', ', '))}
                       </span>
                     </li>
                   </ul>

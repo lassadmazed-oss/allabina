@@ -130,7 +130,7 @@ export default async function PublicHeader({
                         <Ic3d name="bricks" size={43} />
                       </span>
                       <span className="dd-f-k">{L('برنامج «لبنة بلبنة»', 'Programme « Brique par brique »')}</span>
-                      <span className="dd-f-t">{L('ما عادش تستنى 180 مليون باش تبدأ دارك!', 'Plus besoin d’attendre 180 000 DT pour lancer votre maison !')}</span>
+                      <span className="dd-f-t">{L('ما عادش تستنى 180 مليون باش تبدأ دارك!', 'Plus besoin d’attendre 180 000 DT pour lancer votre maison !')}</span>
                       <span className="dd-f-go">
                         {L('جرّب حاسبة «حسب جيبك»', 'Essayez le calcul « selon votre budget »')} <Ico id="arrow" className="i" />
                       </span>

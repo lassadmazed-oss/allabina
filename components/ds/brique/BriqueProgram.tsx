@@ -866,7 +866,7 @@ export default function BriqueProgram({ locale, data, hasBanks, company, copy }:
             <div className="bq-end-txt">
               <h2 id="bq-end-t">
                 {fr ? (
-                  'Votre maison n’attend pas les 180 000 DT. Elle commence aujourd’hui, avec ce que vous avez.'
+                  'Votre maison n’attend pas les 180 000 DT. Elle commence aujourd’hui, avec ce que vous avez.'
                 ) : (
                   <>
                     دارك ما تستنّاش الـ <bdi>180</bdi> مليون. تبدا اليوم، بلّي عندك.

@@ -114,3 +114,21 @@ describe('الأعداد المكتوبة في الكود (11/12/2026)', () => {
     expect(pro).not.toContain('p.photos <= 10')
   })
 })
+
+describe('«Tri :» و«4 types :» و«180 000 DT» ما يتقسمش (11/12/2026)', () => {
+  it('النقطتين بالفرنسي بفراغ رفيع، الأنواع والنماذج تتبع الرقم، والآلاف بفراغ ما يتقسمش', async () => {
+    const { readFileSync } = await import('node:fs')
+    const choix = readFileSync('app/[locale]/choix/choix-view.tsx', 'utf8')
+    expect(choix).toContain("{k.sort}{L(':', '\\u202F:')}</span>")
+    const models = readFileSync('app/[locale]/modeles/models-list.tsx', 'utf8')
+    expect(models).toContain("arCount(models.length, 'نموذج', 'نماذج')")
+    expect(models).toContain("arCount(types.length, 'نوع', 'أنواع'), frCount(types.length, 'type', 'types'))}{L(':', '\\u202F:')}")
+    for (const f of ['lib/i18n/fr.ts', 'components/ds/brique/BriqueProgram.tsx', 'components/PublicHeader.tsx']) {
+      const src = readFileSync(f, 'utf8')
+      expect(src, f).not.toContain('180 000')
+      expect(src, f).toContain('180\u00A0000\u00A0DT')
+    }
+    expect(readFileSync('lib/i18n/fr.ts', 'utf8')).not.toContain('Plus de 1 000 lignes')
+    expect(readFileSync('app/[locale]/presentation/page.tsx', 'utf8')).toContain('<b dir="ltr">1\u00A0450</b>')
+  })
+})

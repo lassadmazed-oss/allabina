@@ -614,7 +614,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                     <span className="ap-viz ap-viz--qty" aria-hidden="true">
                       <i>
                         <em>{L('بلوك', 'Blocs')}</em>
-                        <b dir="ltr">1 450</b>
+                        <b dir="ltr">1 450</b>
                       </i>
                       <i>
                         <em>{L('حديد', 'Acier')}</em>
