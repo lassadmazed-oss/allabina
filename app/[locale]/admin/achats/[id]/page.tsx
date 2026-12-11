@@ -7,7 +7,7 @@ import { Btn, Empty, MoreItem, Notice, PageHead, Sheet, Table, btn, type Col } f
 import Fit from '@/components/admin/kit/Fit'
 import { Banner, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { importQuoteToDevisAction } from '@/lib/actions/estimates'
-import { lineMaterial } from '@/lib/need-lines'
+import { byOffice, lineMaterial } from '@/lib/need-lines'
 import {
   addAlternativeSupplierAction,
   addRequestItemAction,
@@ -45,6 +45,8 @@ type Quote = {
   note: string | null
   submitted_at: string
   devis_version_id?: string | null
+  /** الشراءات 3ب-2: اللي سجّل العرض (موش حساب الشركة = عمّرو المكتب) */
+  submitted_by: string | null
   supplier_quote_items: { request_item_id: string; unit_price: number }[]
 }
 
@@ -105,7 +107,7 @@ export default async function PurchaseRequestPage({
         .maybeSingle(),
       sb().from('purchase_request_items').select('id, material_id, label, unit_code, quantity, note, materials(ref, name_ar, name_fr)').eq('request_id', id).order('created_at'),
       sb().from('purchase_request_suppliers').select('supplier_id').eq('request_id', id),
-      sb().from('suppliers').select('id, ref, company_name').eq('status', 'active').order('company_name'),
+      sb().from('suppliers').select('id, ref, company_name, user_id').eq('status', 'active').order('company_name'),
       getLots(),
       getAllUnits(),
       getGovernorates(),
@@ -115,7 +117,7 @@ export default async function PurchaseRequestPage({
       has('prices.read')
         ? sb()
             .from('supplier_quotes')
-            .select('id, ref, supplier_id, status, delivery_days, valid_until, payment_terms, note, submitted_at, devis_version_id, supplier_quote_items(request_item_id, unit_price)')
+            .select('id, ref, supplier_id, status, delivery_days, valid_until, payment_terms, note, submitted_at, devis_version_id, submitted_by, supplier_quote_items(request_item_id, unit_price)')
             .eq('request_id', id)
         : Promise.resolve({ data: [] }),
       getRfqResponsesForAdmin(id),
@@ -127,7 +129,7 @@ export default async function PurchaseRequestPage({
   const editable = canManage && status === 'draft'
   const items = ((itemData ?? []) as unknown as Item[]).map((i) => ({ ...i, quantity: Number(i.quantity), materials: lineMaterial(i.materials, i.label) }))
   const consulted = new Set(((consultedData ?? []) as { supplier_id: string }[]).map((c) => c.supplier_id))
-  const suppliers = (supplierData ?? []) as { id: string; ref: string; company_name: string }[]
+  const suppliers = (supplierData ?? []) as { id: string; ref: string; company_name: string; user_id: string | null }[]
   const order = orderData as { id: string; ref: string; status: string } | null
 
   // ── فحص الميزانية: كلفة المطلب بالمرجعي، مقابل ما بقي في اللوط
@@ -502,6 +504,11 @@ export default async function PurchaseRequestPage({
                             <span className="ms-2">
                               <Pill tone={rkTone}>{t.nav.rfqResponses[rk]}</Pill>
                             </span>
+                            {quote && byOffice(quote.submitted_by, supplier.user_id) && (
+                              <span className="ms-2">
+                                <Pill tone="blue">{t.chantier.needs.office.byOffice}</Pill>
+                              </span>
+                            )}
                             {st?.supply_mode && <span className="ms-2 text-xs text-muted">· {t.nav.rfqModes[st.supply_mode]}</span>}
                             {quote?.status === 'accepted' && (
                               <span className="ms-2">

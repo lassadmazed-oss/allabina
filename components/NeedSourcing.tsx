@@ -4,7 +4,7 @@ import { RequestStatusPill } from '@/components/gestion'
 import { Card, Pill, btnGhost, btnPrimary, type Tone } from '@/components/ui'
 import { askNeedQuotesAction, chooseNeedSupplierAction } from '@/lib/actions/need-quotes'
 import { COLLECT_MODES, PAYMENT_WAYS, QUOTE_MAX_SUPPLIERS, cheapestPerLine, preselectSuppliers, type Nearness } from '@/lib/need-lines'
-import type { NeedOffers, NeedQuote, NeedUnit, Sourcing, SourcingCompany } from '@/lib/need-sourcing-queries'
+import type { NeedAsked, NeedOffers, NeedQuote, NeedUnit, Sourcing, SourcingCompany } from '@/lib/need-sourcing-queries'
 import { displayPhone } from '@/lib/citizens'
 import { fillText, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -19,6 +19,9 @@ import { nameOf, type Dict, type Locale } from '@/lib/i18n'
  *
  * «اختار الشركة هذي» (القطعة 3أ): العروض اللي جات، اللي تغطّي أكثر ثمّ الأرخص الأوّلين (الأولى مختارة)، وكيفاش نخلّصو
  * (عهدة الشيف، فيرمون، شيك، كمبيالة بتاريخها) وكيفاش تجي السلعة. ضغطة وحدة: الطلبية تتعمل وتتبعث، والشيف يتبلّغ.
+ *
+ * «عمّر السوم اللي عطاتهولنا الشركة» (القطعة 3ب-2): الشركات الكلّ اللي طلبنا منها، ردّت ولّا لا، بالتليفون؛ قدّام اللي
+ * ما ردّتش «عمّر سومها»، وقدّام اللي عمّرو المكتب «بدّل السوم»؛ و«زيد شركة وعمّر سومها». كلّ زرّ شاشة وحدها.
  */
 
 /** «اطلب ديفي»: آخر طلب ديفي على الطلب هذا، واللي يشوف الصفحة ينجم يبعث (وكان الطلب يستنّى، يوافق عليه) */
@@ -34,6 +37,9 @@ export type NeedAsk = {
   ordered: boolean
   canChoose: boolean
   waitsValidation: boolean
+  /** القطعة 3ب-2: الشركات اللي طلبنا منها، واللي يشوف ينجم يعمّر أسوامها (الطلب مازال يقبل عروض) */
+  asked: NeedAsked[] | null
+  canEnter: boolean
 }
 
 const NEAR_KEY: Record<Nearness, 'same' | 'zone' | 'far'> = { 0: 'same', 1: 'zone', 2: 'far' }
@@ -183,6 +189,7 @@ export default function NeedSourcing({ sourcing, units, q, here, ask, locale, t 
                 </Link>
               </p>
             )}
+            {ask.asked && ask.asked.length > 0 && <AskedList ask={ask} asked={ask.asked} here={here} locale={locale} t={t} />}
             {ask.offers && ask.offers.offers.length > 0 && !ask.ordered && <ChooseOffer ask={ask} offers={ask.offers} locale={locale} t={t} />}
             {ask.quote && !ask.quoteOpen && ask.canAsk && <p className="text-sm text-muted">{n.askAgain}</p>}
             {ask.canAsk && !ask.quoteOpen && lines.length === 0 && <p className="text-sm text-muted">{n.askNoLines}</p>}
@@ -273,6 +280,52 @@ export default function NeedSourcing({ sourcing, units, q, here, ask, locale, t 
   )
 }
 
+const RESPONSE_TONE: Record<string, Tone> = { pending: 'gray', quote: 'green', alternative: 'gold', details: 'blue', declined: 'red' }
+
+/** «الشركات اللي طلبنا منها» و«عمّر سومها» (القطعة 3ب-2) */
+function AskedList({ ask, asked, here, locale, t }: { ask: NeedAsk; asked: NeedAsked[]; here: string; locale: Locale; t: Dict }) {
+  const n = t.chantier.needs
+  const o = n.office
+  const responses = o.responses as Record<string, string>
+  return (
+    <section id="qv-asked" aria-labelledby="qv-asked-t" className="grid scroll-mt-4 gap-2 border-t border-line pt-3">
+      <h4 id="qv-asked-t" className="font-display text-sm font-semibold text-ink">
+        {o.askedTitle} <span className="num text-muted">({formatQuantity(asked.length)})</span>
+      </h4>
+      <ul className="grid gap-1.5">
+        {asked.map((a) => (
+          <li key={a.supplierId} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line px-3 py-2 text-sm">
+            <span className="font-semibold text-ink">{a.name}</span>
+            <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              {a.governorate && nameOf(locale, a.governorate)}
+              <Pill tone={RESPONSE_TONE[a.response] ?? 'gray'}>{responses[a.response] ?? a.response}</Pill>
+              {a.quote?.byOffice && <Pill tone="blue">{o.byOffice}</Pill>}
+              <Pill tone={a.hasSpace ? 'green' : 'amber'}>{a.hasSpace ? n.askSpace : n.askNoSpace}</Pill>
+              {a.phone && (
+                <bdi dir="ltr" className="num">
+                  {displayPhone(a.phone)}
+                </bdi>
+              )}
+            </span>
+            {ask.canEnter && (!a.quote || a.quote.byOffice) && (
+              <Link href={`${here}/sawm/${a.supplierId}`} className={`${btnGhost} ms-auto min-h-11`}>
+                {a.quote ? o.edit : o.enter}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+      {ask.canEnter && (
+        <p>
+          <Link id="qv-add" href={`${here}/sawm`} className="text-sm font-semibold text-brand underline underline-offset-4">
+            {o.add}
+          </Link>
+        </p>
+      )}
+    </section>
+  )
+}
+
 /** المقارنة و«اختار الشركة هذي» (القطعة 3أ) */
 function ChooseOffer({ ask, offers, locale, t }: { ask: NeedAsk; offers: NeedOffers; locale: Locale; t: Dict }) {
   const n = t.chantier.needs
@@ -291,10 +344,16 @@ function ChooseOffer({ ask, offers, locale, t }: { ask: NeedAsk; offers: NeedOff
               <span className="num">{ltr(`${o.covered} / ${total}`)}</span>
               {o.deliveryDays !== null && <span>{fillText(c.days, { n: formatQuantity(o.deliveryDays) })}</span>}
               {o.alternative && <Pill tone="amber">{c.alternative}</Pill>}
+              {o.byOffice && <Pill tone="blue">{n.office.byOffice}</Pill>}
               {!o.hasSpace && o.phone && (
                 <bdi dir="ltr" className="num">
                   {displayPhone(o.phone)}
                 </bdi>
+              )}
+              {o.docId && (
+                <a href={`/api/files/project/${o.docId}`} target="_blank" rel="noopener" className="font-semibold text-brand underline underline-offset-4">
+                  {n.office.docLink}
+                </a>
               )}
             </span>
             <span className="ms-auto text-end">

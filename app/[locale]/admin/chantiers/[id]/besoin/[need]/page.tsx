@@ -8,7 +8,7 @@ import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { floatShortfall } from '@/lib/need-lines'
-import { isQuoteOpen, needLines, needOffers, needOrder, needQuote, needRequester, needSourcing, needUnits, requestItems } from '@/lib/need-sourcing-queries'
+import { isQuoteOpen, needAsked, needLines, needOffers, needOrder, needQuote, needRequester, needSourcing, needUnits, requestItems } from '@/lib/need-sourcing-queries'
 import { getFloats, getSiteNeed } from '@/lib/site-day-queries'
 import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { tunisToday } from '@/lib/sites'
@@ -55,15 +55,19 @@ export default async function SiteNeedDetailPage({
   const [lines, units, quote] = await Promise.all([buyer ? needLines(need.id) : [], needUnits(), needQuote(need.id)])
   const quoteOpen = !!quote && isQuoteOpen(quote.status)
   // القطعة 3أ: العروض للمكتب برك (الأسوام)؛ الطلبية («امشي خوذ السلعة») للشيف وللمكتب
-  const [sourcing, offers] = buyer ? await Promise.all([needSourcing(id, lines), quote && quoteOpen ? needOffers(quote.id) : null]) : [null, null]
+  const [sourcing, offers, asked] = buyer
+    ? await Promise.all([needSourcing(id, lines), quote && quoteOpen ? needOffers(quote.id) : null, quote && quoteOpen ? needAsked(quote.id) : null])
+    : [null, null, null]
   const order = quote && quoteOpen ? await needOrder(quote.id, offers?.items ?? (await requestItems(quote.id))) : null
   // «اطلب ديفي» (القطعة 2): لمن يعمل مطالب الشراء؛ والطلب اللي يستنّى يتوافق عليه معاه، لذا لازم ينجم يوافق زادة
   const canAsk = has('purchases.request') && open && (need.status === 'approved' || (need.status === 'sent' && has('purchases.needs')))
   // «اختار الشركة هذي» (القطعة 3أ): يعمل الطلبية ويبعثها؛ والمطلب اللي يستنّى يتصادق معاه، لذا لازم يصادق زادة
   const choosable = !!quote && (quote.status === 'submitted' || quote.status === 'validated') && !order
   const canChoose = choosable && open && has('purchases.order') && (quote?.status === 'validated' || has('purchases.validate'))
+  // «عمّر سومها» (القطعة 3ب-2): لمن يبعث طلب الديفي، ما دام يقبل عروض
+  const canEnter = choosable && open && has('purchases.request')
   const ask = buyer
-    ? { needId: need.id, quote, quoteOpen, canAsk, pending: need.status === 'sent', today: tunisToday(), offers, ordered: !!order, canChoose, waitsValidation: quote?.status === 'submitted' }
+    ? { needId: need.id, quote, quoteOpen, canAsk, pending: need.status === 'sent', today: tunisToday(), offers, ordered: !!order, canChoose, waitsValidation: quote?.status === 'submitted', asked, canEnter }
     : undefined
   // العهدة: كان الطلبية تتخلّص من عهدة الشيف، المكتب يشوف قدّاش عندو وقدّاش ناقص
   let float: PickupFloat | null = null

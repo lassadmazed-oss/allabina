@@ -1,5 +1,5 @@
 import 'server-only'
-import { compareQuotes, lineMaterial, rankSellers, type NamedMaterial, type Nearness, type QuoteCompared, type Seller, type SourcingLine, type SupplierPrice } from '@/lib/need-lines'
+import { byOffice, compareQuotes, lineMaterial, quoteRefOfDoc, rankSellers, type NamedMaterial, type Nearness, type QuoteCompared, type Seller, type SourcingLine, type SupplierPrice } from '@/lib/need-lines'
 import { directionsHref } from '@/lib/shuraka'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
@@ -41,7 +41,8 @@ export type Sourcing = {
 type SupplierRow = { id: string; company_name: string; phone: string | null; user_id: string | null; governorate_code: string | null; zones: string[] | null; governorates: { name_ar: string; name_fr: string } | null }
 
 /** الشركات اللي تبيع سلعة: موش مكاتب الهندسة ولا البنوك */
-export const NOT_SELLERS = '(architecte,architecteinterieur,banque)'
+export const NOT_SELLER_TRADES: readonly string[] = ['architecte', 'architecteinterieur', 'banque']
+export const NOT_SELLERS = `(${NOT_SELLER_TRADES.join(',')})`
 
 /**
  * «شكون يبيع؟» لطلب فيه سطور: أسوام الشركات المصادق عليها والجارية اليوم على موادّ السطور (العائلة تجيب مراجعها
@@ -139,7 +140,8 @@ export const isQuoteOpen = (status: string): boolean => !['cancelled', 'refused'
 
 type Gov = { name_ar: string; name_fr: string } | null
 export type OfferItem = { id: string; material_id: string | null; name: NamedMaterial; quantity: number; unit_code: string }
-export type NeedOffer = QuoteCompared & { quoteRef: string; name: string; phone: string | null; hasSpace: boolean; governorate: Gov; alternative: boolean }
+/** byOffice: السوم عمّرو المكتب (الشراءات 3ب-2)؛ docId: ديفي الشركة (تصويرة ولّا PDF) كان تحطّ */
+export type NeedOffer = QuoteCompared & { quoteRef: string; name: string; phone: string | null; hasSpace: boolean; governorate: Gov; alternative: boolean; byOffice: boolean; docId: string | null }
 export type NeedOffers = { items: OfferItem[]; offers: NeedOffer[] }
 
 /** سطور طلب الديفي (مطلب DA) بلا أسوام: للمقارنة، ولـ«ما دخلوش في الطلبية» اللي يشوفها الشيف زادة */
@@ -157,13 +159,14 @@ export async function requestItems(requestId: string): Promise<OfferItem[]> {
 
 /** العروض اللي جات على طلب الديفي (مطلب DA)، مقارنة بسطورو: اللي تغطّي أكثر، ثمّ الأرخص، ثمّ الأسرع */
 export async function needOffers(requestId: string): Promise<NeedOffers> {
-  const [items, { data: quoteData }] = await Promise.all([
+  const [items, { data: quoteData }, docs] = await Promise.all([
     requestItems(requestId),
     sb()
       .from('supplier_quotes')
-      .select('id, ref, supplier_id, delivery_days, response_kind, supplier_quote_items(request_item_id, unit_price), suppliers(company_name, phone, user_id, governorates!suppliers_governorate_code_fkey(name_ar, name_fr))')
+      .select('id, ref, supplier_id, delivery_days, response_kind, submitted_by, supplier_quote_items(request_item_id, unit_price), suppliers(company_name, phone, user_id, governorates!suppliers_governorate_code_fkey(name_ar, name_fr))')
       .eq('request_id', requestId)
       .eq('status', 'submitted'),
+    quoteDocs(requestId),
   ])
   type QuoteRow = {
     id: string
@@ -171,6 +174,7 @@ export async function needOffers(requestId: string): Promise<NeedOffers> {
     supplier_id: string
     delivery_days: number | null
     response_kind: string
+    submitted_by: string | null
     supplier_quote_items: { request_item_id: string; unit_price: number | string }[]
     suppliers: { company_name: string; phone: string | null; user_id: string | null; governorates: Gov } | null
   }
@@ -190,9 +194,112 @@ export async function needOffers(requestId: string): Promise<NeedOffers> {
       hasSpace: !!q.suppliers?.user_id,
       governorate: q.suppliers?.governorates ?? null,
       alternative: q.response_kind === 'alternative',
+      byOffice: byOffice(q.submitted_by, q.suppliers?.user_id ?? null),
+      docId: docs.get(q.ref) ?? null,
     }
   })
   return { items, offers }
+}
+
+/** «ديفي الشركة» على طلب الديفي (الشراءات 3ب-2): مرجع العرض ← آخر وثيقة */
+async function quoteDocs(requestId: string): Promise<Map<string, string>> {
+  const { data } = await sb().from('project_documents').select('id, title').eq('request_id', requestId).eq('kind', 'devis_fournisseur').order('created_at', { ascending: false }).limit(200)
+  const map = new Map<string, string>()
+  for (const d of (data ?? []) as { id: string; title: string }[]) {
+    const ref = quoteRefOfDoc(d.title)
+    if (ref && !map.has(ref)) map.set(ref, d.id)
+  }
+  return map
+}
+
+// ───────────────────────────────────────────────── «عمّر السوم اللي عطاتهولنا الشركة» (الشراءات 3ب-2)
+
+/** شركة طلبنا منها الديفي: ردّت ولّا لا، وكان عندها سوم، شكون عمّرو */
+export type NeedAsked = {
+  supplierId: string
+  name: string
+  phone: string | null
+  hasSpace: boolean
+  governorate: Gov
+  /** pending · quote · alternative · details · declined */
+  response: string
+  quote: { ref: string; byOffice: boolean } | null
+}
+
+/** الشركات الكلّ اللي طلبنا منها الديفي هذا: اللي ما ردّتش الأوّلين (هوما اللي نكلّموهم)، ثمّ بالاسم */
+export async function needAsked(requestId: string): Promise<NeedAsked[]> {
+  const [{ data: rows }, { data: quotes }] = await Promise.all([
+    sb()
+      .from('purchase_request_suppliers')
+      .select('supplier_id, response_kind, suppliers(company_name, phone, user_id, governorates!suppliers_governorate_code_fkey(name_ar, name_fr))')
+      .eq('request_id', requestId),
+    sb().from('supplier_quotes').select('supplier_id, ref, submitted_by').eq('request_id', requestId),
+  ])
+  type Row = { supplier_id: string; response_kind: string | null; suppliers: { company_name: string; phone: string | null; user_id: string | null; governorates: Gov } | null }
+  const quoteOf = new Map(((quotes ?? []) as { supplier_id: string; ref: string; submitted_by: string | null }[]).map((q) => [q.supplier_id, q]))
+  return ((rows ?? []) as unknown as Row[])
+    .map((r) => {
+      const q = quoteOf.get(r.supplier_id)
+      return {
+        supplierId: r.supplier_id,
+        name: r.suppliers?.company_name ?? '—',
+        phone: r.suppliers?.phone ?? null,
+        hasSpace: !!r.suppliers?.user_id,
+        governorate: r.suppliers?.governorates ?? null,
+        response: q ? (r.response_kind === 'alternative' ? 'alternative' : 'quote') : (r.response_kind ?? 'pending'),
+        quote: q ? { ref: q.ref, byOffice: byOffice(q.submitted_by, r.suppliers?.user_id ?? null) } : null,
+      }
+    })
+    .sort((a, b) => Number(!!a.quote) - Number(!!b.quote) || a.name.localeCompare(b.name, 'ar'))
+}
+
+export type OfficeQuoteTarget = {
+  supplier: { id: string; name: string; phone: string | null; hasSpace: boolean; governorate: Gov }
+  consulted: boolean
+  /** العرض اللي موجود: كان الشركة عمّراتو من فضاءها، المكتب ما يبدّلوش */
+  quote: { id: string; ref: string; status: string; byOffice: boolean; deliveryDays: number | null; note: string | null; prices: Map<string, number> } | null
+}
+
+/** الشركة اللي باش نعمّرو سومها على طلب الديفي هذا: خدّامة وتبيع سلعة (كيما «شكون يبيع؟»)، ولّا null */
+export async function officeQuoteTarget(requestId: string, supplierId: string): Promise<OfficeQuoteTarget | null> {
+  const [{ data: s }, { data: asked }, { data: q }] = await Promise.all([
+    sb()
+      .from('suppliers')
+      .select('id, company_name, phone, user_id, status, deleted_at, trade, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)')
+      .eq('id', supplierId)
+      .maybeSingle(),
+    sb().from('purchase_request_suppliers').select('supplier_id').eq('request_id', requestId).eq('supplier_id', supplierId).maybeSingle(),
+    sb()
+      .from('supplier_quotes')
+      .select('id, ref, status, submitted_by, delivery_days, note, supplier_quote_items(request_item_id, unit_price)')
+      .eq('request_id', requestId)
+      .eq('supplier_id', supplierId)
+      .maybeSingle(),
+  ])
+  if (!s || s.status !== 'active' || s.deleted_at || NOT_SELLER_TRADES.includes((s.trade as string | null) ?? '')) return null
+  type QuoteRow = { id: string; ref: string; status: string; submitted_by: string | null; delivery_days: number | null; note: string | null; supplier_quote_items: { request_item_id: string; unit_price: number | string }[] }
+  const quote = q as unknown as QuoteRow | null
+  return {
+    supplier: {
+      id: s.id as string,
+      name: s.company_name as string,
+      phone: (s.phone as string | null) ?? null,
+      hasSpace: !!s.user_id,
+      governorate: (s.governorates as unknown as Gov) ?? null,
+    },
+    consulted: !!asked,
+    quote: quote
+      ? {
+          id: quote.id,
+          ref: quote.ref,
+          status: quote.status,
+          byOffice: byOffice(quote.submitted_by, (s.user_id as string | null) ?? null),
+          deliveryDays: quote.delivery_days,
+          note: quote.note,
+          prices: new Map(quote.supplier_quote_items.map((x) => [x.request_item_id, Number(x.unit_price)])),
+        }
+      : null,
+  }
 }
 
 export type NeedOrder = {
@@ -270,4 +377,11 @@ export async function needRequester(needId: string): Promise<{ id: string; name:
   const { data } = await sb().from('site_needs').select('requested_by, users!site_needs_requested_by_fkey(full_name)').eq('id', needId).maybeSingle()
   if (!data?.requested_by) return null
   return { id: data.requested_by as string, name: (data.users as unknown as { full_name: string } | null)?.full_name ?? '—' }
+}
+
+/** طلب الديفي يقبل أسوام من المكتب: مبعوث ولّا مصادق، وما تعملتش منو طلبية */
+export async function quoteTakesPrices(quote: NeedQuote | null): Promise<boolean> {
+  if (!quote || (quote.status !== 'submitted' && quote.status !== 'validated')) return false
+  const { data } = await sb().from('purchase_orders').select('id').eq('request_id', quote.id).neq('status', 'cancelled').limit(1).maybeSingle()
+  return !data
 }

@@ -102,7 +102,10 @@ describe('الإشعار والشاشات', () => {
   })
   it('الشيف ما يشوفش الأسوام: العروض للمكتب برك، والمبلغ كان من العهدة', () => {
     const page = read('app/[locale]/admin/chantiers/[id]/besoin/[need]/page.tsx')
-    expect(page).toContain('buyer ? await Promise.all([needSourcing(id, lines), quote && quoteOpen ? needOffers(quote.id) : null])')
+    // 3ب-2 زادت «الشركات اللي طلبنا منها» في نفس الضربة: للمكتب برك زادة
+    expect(page).toContain('const [sourcing, offers, asked] = buyer\n')
+    expect(page).toContain('? await Promise.all([needSourcing(id, lines), quote && quoteOpen ? needOffers(quote.id) : null, quote && quoteOpen ? needAsked(quote.id) : null])')
+    expect(page).toContain(': [null, null, null]')
     expect(page).toContain("showAmount={buyer || order.paymentWay === 'ahda'}")
     expect(page).toContain("has('expenses.advance')")
   })

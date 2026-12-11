@@ -216,3 +216,35 @@ export function pickupAmountError(amount: number | null, left: number): 'amount_
   if (Math.round(amount * 1000) > Math.round(left * 1000)) return 'float_short'
   return null
 }
+
+// ───────────────────────────────────────────────── «عمّر السوم اللي عطاتهولنا الشركة» (الشراءات 3ب-2، 11/12/2026)
+
+/** أكبر سوم وحدة يتكتب (كيما عرض الشركة في فضاءها) */
+export const OFFICE_PRICE_MAX = 10_000_000
+
+export type OfficeLine = { item: string; price: number }
+
+/**
+ * أسوام السطور اللي عمّرها المكتب في بلاصة الشركة: خانة `price_<سطر>` فارغة = ما عطاتش فيه سوم؛ السوم بالأداء أكثر
+ * من صفر، والملّيم آخر حدّ؛ سطر موش من طلب الديفي يتنحّى. لازم سطر واحد على الأقلّ.
+ */
+export function officeQuoteLines(entries: Iterable<[string, unknown]>, items: ReadonlySet<string>): { lines: OfficeLine[]; error: 'amount_invalid' | 'quote_empty' | null } {
+  const lines: OfficeLine[] = []
+  for (const [key, value] of entries) {
+    if (!key.startsWith('price_') || typeof value !== 'string' || !value.trim()) continue
+    const item = key.slice(6)
+    if (!items.has(item) || lines.some((l) => l.item === item)) continue
+    const price = parseDecimal(value)
+    if (price === null || !Number.isFinite(price) || price <= 0 || price > OFFICE_PRICE_MAX) return { lines: [], error: 'amount_invalid' }
+    if (Math.abs(price * 1000 - Math.round(price * 1000)) > 1e-6) return { lines: [], error: 'amount_invalid' }
+    lines.push({ item, price })
+  }
+  return lines.length === 0 ? { lines: [], error: 'quote_empty' } : { lines, error: null }
+}
+
+/** السوم عمّرو المكتب (موش الشركة من فضاءها): اللي سجّلو موش حساب الشركة (حساب واحد لكلّ شركة) */
+export const byOffice = (submittedBy: string | null, companyUser: string | null): boolean => !!submittedBy && submittedBy !== companyUser
+
+/** وثيقة «ديفي الشركة» تتسمّى بمرجع العرض أوّلاً: هكّا نلقاوها للعرض هذا */
+export const quoteDocTitle = (quoteRef: string, company: string): string => `${quoteRef} · ${company}`.slice(0, 200)
+export const quoteRefOfDoc = (title: string): string => title.split(' · ')[0] ?? ''
