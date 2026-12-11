@@ -3,6 +3,7 @@ import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import { companyPhoneHref, companyPhoneLabel, companyWhatsappHref } from '@/lib/company'
+import { arCount } from '@/lib/format'
 import { sizedFile } from '@/lib/file-image'
 import { partnerIn } from '@/lib/french-text'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -92,7 +93,7 @@ export default async function FinancingPage({ params }: { params: Promise<{ loca
                   <span className="fn-dot" aria-hidden="true" />
                   {has ? (
                     <>
-                      <b>{banks.length === 1 ? L('بنك شريك واحد', 'Une banque partenaire') : L(`${banks.length} بنوك شريكة`, `${banks.length} banques partenaires`)}</b>
+                      <b>{banks.length === 1 ? L('بنك شريك واحد', 'Une banque partenaire') : L(`${banks.length} ${arCount(banks.length, 'بنك شريك', 'بنوك شريكة')}`, `${banks.length} banques partenaires`)}</b>
                       <span>{L('اطلب توّا', 'Demandez')}</span>
                     </>
                   ) : (

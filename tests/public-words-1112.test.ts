@@ -99,3 +99,18 @@ describe('فضاء المزوّد: الكلمة تتبع الرقم بالفرن
     expect(pt).not.toContain('modèle(s)')
   })
 })
+
+describe('الأعداد المكتوبة في الكود (11/12/2026)', () => {
+  it('frCount، والبنوك والتصاور والقطع بـ arCount', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { frCount } = await import('@/lib/format')
+    expect([0, 1, 2, 12].map((n) => frCount(n, 'jour', 'jours'))).toEqual(['jour', 'jour', 'jours', 'jours'])
+    const home = readFileSync('components/ds/home/HomeLbinaDs.tsx', 'utf8')
+    expect(home).toContain("environ ${next.days} ${frCount(next.days, 'jour', 'jours')} de travail")
+    expect(home).toContain("${plan.unlocked} ${frCount(plan.unlocked, 'étape', 'étapes')} sur")
+    expect(readFileSync('app/[locale]/financement/page.tsx', 'utf8')).toContain("arCount(banks.length, 'بنك شريك', 'بنوك شريكة')")
+    const pro = readFileSync('components/ds/pro/ProLive.tsx', 'utf8')
+    expect(pro).toContain("arCount(p.photos, 'تصويرة', 'تصاور')")
+    expect(pro).not.toContain('p.photos <= 10')
+  })
+})

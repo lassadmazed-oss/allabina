@@ -142,6 +142,11 @@ export function arCount(n: number, one: string, many: string): string {
   return n >= 3 && n <= 10 ? many : one
 }
 
+/** The French counted noun (11/12/2026): 0 and 1 the singular, 2 and more the plural («1 jour», «2 jours»). */
+export function frCount(n: number, one: string, many: string): string {
+  return Math.abs(n) >= 2 ? many : one
+}
+
 /** The word after a number of years: «5 سنوات», «15 سنة» (3 to 10 take the plural), «1 an» / «5 ans» (10/12/2026:
  *  the loan length read «5 سنة»). */
 export function yearsWord(locale: Locale, n: number): string {
