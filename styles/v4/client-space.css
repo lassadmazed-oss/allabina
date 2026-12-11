@@ -219,20 +219,6 @@ html.is-embed .cx-main { margin: 0; padding: 10px 12px 20px; }
   .cx-steps li.is-now:last-child { justify-items: end; }
 }
 
-/* nothing sent yet */
-.cx-empty { display: grid; overflow: hidden; border-radius: 20px; border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow); }
-.cx-empty img { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; }
-.cx-empty > div { display: grid; align-content: center; gap: 10px; padding: 14px; }
-.cx-empty h2 { margin: 0; font-family: var(--head); font-size: 1.1rem; line-height: 1.4; }
-.cx-empty-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-/* computer: a low band, photo on one side (owner 09/12/2026, the live page: the photo had «height: 100%» of a card with no
-   height of its own, so it took its natural ~1000 px and the text floated in a half-empty white box) */
-@media (min-width: 760px) {
-  .cx-empty { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  .cx-empty img { height: 220px; aspect-ratio: auto; }
-  .cx-empty > div { padding: 20px 24px; }
-}
-
 .cx-quiet { margin: 12px 2px 0; font-size: .875rem; }
 .cx-quiet a { color: var(--ink); font-weight: 600; text-decoration: underline 2px var(--yellow); text-underline-offset: 4px; }
 
@@ -1041,3 +1027,93 @@ button.cx-file-row { width: 100%; grid-template-columns: auto minmax(0, 1fr) aut
   .cxd-tile b { font-size: 1.1rem; }
 }
 
+/* ---------- «مشروعي» الجديدة (Saif 11/12/2026: «make it more useful like a real mobile app … the img is so bad»):
+   the greeting and the card on a dark band, «دارك تبدا من هنا» (no photo), «وصول سريع» (eight 3D buttons), the spaces.
+   Computer: the band on top, then two columns — the projects | the quick buttons. One screen at 375×812 and 1366×768. */
+.cxh { display: grid; gap: 14px; }
+.cxh-hello { display: grid; gap: 12px; padding: 14px; border-radius: 22px; background: var(--ink); color: #fff; box-shadow: var(--shadow); }
+.cxh-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cxh-av { width: 46px; height: 46px; font-size: 1.2rem; }
+.cxh-who h1 { display: grid; gap: 2px; min-width: 0; margin: 0; font-family: var(--head); line-height: 1.25; }
+.cxh-who h1 small { font-size: .8rem; font-weight: 500; color: #B4BAC1; }
+.cxh-who h1 b { overflow: hidden; font-size: 1.2rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.cxh-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 8px 12px;
+  border-radius: 16px; background: var(--yellow); color: var(--ink); text-decoration: none; transition: transform .2s, box-shadow .2s;
+}
+.cxh-card:hover { transform: translateY(-1px); box-shadow: 0 10px 22px -14px rgba(246, 195, 36, .9); }
+.cxh-card:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cxh-card-txt { display: grid; gap: 1px; min-width: 0; }
+.cxh-card-txt b { font-family: var(--head); font-size: .95rem; line-height: 1.3; }
+.cxh-card-txt small { font-size: .78rem; font-weight: 600; line-height: 1.4; }
+.cxh .cxh-words { margin: 0; font-size: .7rem; line-height: 1.35; color: rgba(20, 23, 26, .72); }
+
+/* no project yet */
+.cxh-start { display: grid; gap: 12px; padding: 14px; border-radius: 22px; border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow); }
+.cxh-start-top { display: flex; align-items: center; gap: 12px; }
+.cxh-start-top > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.cxh-start-ic { padding: 6px; border-radius: 18px; background: #FBF3DC; }
+.cxh-start h2 { margin: 0; font-family: var(--head); font-size: 1.1rem; line-height: 1.35; }
+.cxh-start small { font-size: .82rem; color: var(--muted); }
+.cxh-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cxh-steps li { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 8px 4px; border-radius: 12px; background: var(--paper); font-size: .85rem; font-weight: 600; }
+.cxh-steps b { display: grid; place-items: center; width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; background: var(--yellow); font-size: .75rem; }
+.cxh-start-acts { display: grid; gap: 8px; }
+
+/* «وصول سريع»: four per row, a 3D icon in a rounded square, its name under it */
+.cxh-head h2, .cxh-quick h2 { margin: 0; font-family: var(--head); font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
+.cxh-quick h2 { margin: 0 2px 8px; }
+.cxh-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; margin: 0; padding: 0; list-style: none; }
+.cxh-grid > li { display: grid; min-width: 0; }
+.cxh-q {
+  display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 0; padding: 0; border: 0; border-radius: 14px;
+  background: none; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer;
+}
+.cxh-q:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.cxh-q-ic {
+  position: relative; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px; border: 1px solid var(--line);
+  background: #fff; box-shadow: 0 1px 2px rgba(20, 23, 26, .05); transition: transform .2s, border-color .2s;
+}
+.cxh-q:hover .cxh-q-ic { transform: translateY(-2px); border-color: var(--ink); }
+.cxh-q.is-dark .cxh-q-ic { border-color: var(--ink); background: var(--ink); }
+.cxh-q-ic .cx-count { position: absolute; top: -6px; inset-inline-end: -6px; box-shadow: 0 0 0 2px var(--paper); }
+.cxh-q-txt { max-width: 100%; font-size: .74rem; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+
+/* «فضاءاتك» and the language */
+.cxh-spaces { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; }
+.cxh-spaces-t { font-size: .8rem; color: var(--muted); }
+.cxh-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line);
+  background: #fff; color: var(--ink); font-size: .8rem; font-weight: 600; text-decoration: none;
+}
+.cxh-chip:hover { border-color: var(--ink); }
+.cxh-chip.is-on { border-color: var(--ink); background: var(--ink); color: #fff; }
+
+.cxh-cols { display: grid; gap: 14px; }
+.cxh-main, .cxh-side { display: grid; align-content: start; gap: 10px; min-width: 0; }
+.cxh-head { margin: 0 2px; }
+
+/* the computer: the band in two halves (who | the card), then projects | quick buttons. The side bar already has the
+   spaces and the language, so the chips stay on the phone */
+@media (min-width: 1024px) {
+  .cxh-hello { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: center; padding: 16px 20px; }
+  .cxh-cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+  .cxh-main .cx-cards { grid-template-columns: minmax(0, 1fr); }
+  .cxh-side { position: sticky; top: 16px; padding: 16px; border-radius: 22px; border: 1px solid var(--line); background: #fff; box-shadow: var(--shadow); }
+  .cxh-q-ic { width: 64px; height: 64px; background: var(--paper); }
+  .cxh-spaces { display: none; }
+}
+
+/* «الموديلات»: the newest models, two per row on a phone, three on a computer */
+.cxh-models { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+@media (min-width: 760px) { .cxh-models { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cxh-model { display: grid; gap: 3px; min-width: 0; color: var(--ink); text-decoration: none; }
+.cxh-model-img { display: grid; place-items: center; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 14px; background: var(--paper-2); }
+.cxh-model-img img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
+.cxh-model:hover .cxh-model-img img { transform: scale(1.04); }
+.cxh-model b { display: -webkit-box; overflow: hidden; font-size: .85rem; line-height: 1.35; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cxh-model small { font-size: .75rem; color: var(--muted); }
+
+/* «كلّمنا» */
+.cxh-call { display: grid; gap: 8px; }
+.cxh-call-tel { justify-content: center; gap: 10px; }

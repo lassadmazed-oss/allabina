@@ -1,14 +1,18 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import Icon from '@/components/Icon'
+import LangLink from '@/components/LangLink'
 import { NewsSheet } from '@/components/espaces/HomeParts'
+import type { SpaceLink } from '@/components/Shell'
 import { houseImage, phoneLinks } from '@/components/espaces/homes'
 import { wantedStartLabel } from '@/components/admin/requests/wanted'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { pickProjectAction } from '@/lib/actions/board'
+import { CARD_PRICE_TTC } from '@/lib/carte'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { finishesOpen, type RequestChoices } from '@/lib/finishes'
-import { countForm, currencyLabel, formatDate, formatMoney, formatNumber } from '@/lib/format'
+import { fileImage } from '@/lib/file-image'
+import { countForm, currencyLabel, fillText, formatDate, formatMoney, formatNumber } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
 import type { NotificationLine } from '@/lib/notifications'
@@ -19,6 +23,30 @@ import type { Journey, StepState } from './journey'
 import type { ProjectCard } from './projects'
 
 type Gov = { code: string; name_ar: string; name_fr: string }
+
+/** «مشروعي» الجديدة (Saif 11/12/2026): what the top of the home needs besides the projects */
+export type HomeDash = {
+  /** his name, for «مساء الخير، …» */
+  name: string
+  /** after noon in Tunis */
+  evening: boolean
+  /** his valid card: until when, and what it saved him (confirmed purchases) — null = «اطلب بطاقتك» */
+  card: { validUntil: string; saved: number } | null
+  /** the papers the team waits for (the red count on «وثائقي») */
+  missing: number
+  /** unread news (the count on «الأخبار») */
+  unread: number
+  /** the newest published models, for the «الموديلات» window */
+  models: { slug: string; title: string; area: number; bedrooms: number | null; cover: string | null }[]
+  /** his spaces, when he has more than one */
+  spaces: SpaceLink[] | null
+}
+
+/** the windows of the home */
+const MODELS_SHEET = 'cxh-models'
+const CALL_SHEET = 'cxh-call'
+/** the news window: the bell's «see all» opens it by the address (?nouvelles=1), the quick button by its id */
+const NEWS_SHEET = 'home-news'
 
 /** the popup of a card */
 const popId = (id: string) => `cx-p-${id}`
@@ -146,6 +174,7 @@ export type ProjectsHomeProps = {
   /** no e-mail on the account yet: one quiet line at the end */
   addEmail?: string | null
   top?: React.ReactNode
+  dash: HomeDash
 }
 
 /**
@@ -182,77 +211,65 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
   }
 
   return (
-    <div className="cx-home" id="cx-home">
-      <header className="cx-head cx-head--row">
-        <h1>{many ? x.titleMany : x.title}</h1>
-        {/* a NEW project: the public wizard from its first screen (?nouveau=1), the same questions as everyone */}
-        {cards.length > 0 && (
-          <Link href={`/${locale}/commencer?nouveau=1`} className="cx-add cx-new" id="cx-new">
-            <span aria-hidden="true">+</span>
-            {x.newProject}
-          </Link>
-        )}
-      </header>
+    <div className="cx-home cxh" id="cx-home">
+      <Hello {...p} />
       {p.top}
 
-      {cards.length === 0 ? (
-        <section className="cx-empty" id="cx-empty">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a real photo of a house, decorative */}
-          <img
-            src={houseImage('villa').replace('-800.webp', '-480.webp')}
-            srcSet={`${houseImage('villa').replace('-800.webp', '-480.webp')} 480w, ${houseImage('villa')} 800w`}
-            sizes="(min-width: 760px) 40vw, 100vw"
-            alt=""
-          />
-          <div>
-            <h2>{x.empty}</h2>
-            <div className="cx-empty-acts">
-              <Link href={`/${locale}/commencer`} className="es-btn es-btn-yellow" id="cx-start">
-                {h.client.start}
-              </Link>
-              {p.picks > 0 && (
-                <Link href={`${base}/demandes/nouvelle`} className="es-btn es-btn-line" id="cx-send">
-                  {h.client.sendPicks}
+      <div className="cxh-cols">
+        <div className="cxh-main">
+          {cards.length === 0 ? (
+            <StartCard {...p} />
+          ) : (
+            <>
+              <header className="cx-head cx-head--row cxh-head">
+                <h2>{many ? x.titleMany : x.title}</h2>
+                {/* a NEW project: the public wizard from its first screen (?nouveau=1), the same questions as everyone */}
+                <Link href={`/${locale}/commencer?nouveau=1`} className="cx-add cx-new" id="cx-new">
+                  <span aria-hidden="true">+</span>
+                  {x.newProject}
                 </Link>
-              )}
-            </div>
-          </div>
-        </section>
-      ) : (
-        <ul className="cx-cards" id="cx-cards">
-          {cards.map((c) => (
-            <li key={c.id}>
-              <SheetOpen target={popId(c.id)} className={`cx-card${c.refused ? ' is-off' : ''}`} id={`cx-card-${c.ref}`} label={`${workLabel(c, t)} ${c.ref} · ${x.details}`}>
-                <span className="cx-card-top">
-                  <span className={`cx-card-img${kindIcon(c) ? ' is-ic' : ''}`}>
-                    <KindPicture c={c} size={480} />
-                  </span>
-                  <span className="cx-card-ttl">
-                    <b>{workLabel(c, t)}</b>
-                    {subOf(c) ? <small>{subOf(c)}</small> : null}
-                    {c.missing > 0 ? <em className="cx-state is-open">{fill(x.missing, { n: formatNumber(c.missing) })}</em> : null}
-                  </span>
-                  <span className="cx-ref num" dir="ltr">
-                    {c.ref}
-                  </span>
-                </span>
-                <JourneyLine journey={c.journey} t={t} />
-                <span className="cx-card-now">
-                  <span className={`cx-now${c.journey.mine ? ' is-mine' : ''}`}>
-                    <b>{journeyWords(c.journey, c.missing, t).word}</b>
-                    {journeyWords(c.journey, c.missing, t).who && <small>{journeyWords(c.journey, c.missing, t).who}</small>}
-                  </span>
-                  <span className="cx-card-go">
-                    {x.details}
-                    <Icon name="chevron" className="cx-go-ic size-3.5" />
-                  </span>
-                </span>
-              </SheetOpen>
-              {finishesOpen(c) && <FinishesEntry locale={locale} t={t} base={base} card={c} set={p.choices.get(c.id) ?? null} />}
-            </li>
-          ))}
-        </ul>
-      )}
+              </header>
+              <ul className="cx-cards" id="cx-cards">
+                {cards.map((c) => (
+                  <li key={c.id}>
+                    <SheetOpen target={popId(c.id)} className={`cx-card${c.refused ? ' is-off' : ''}`} id={`cx-card-${c.ref}`} label={`${workLabel(c, t)} ${c.ref} · ${x.details}`}>
+                      <span className="cx-card-top">
+                        <span className={`cx-card-img${kindIcon(c) ? ' is-ic' : ''}`}>
+                          <KindPicture c={c} size={480} />
+                        </span>
+                        <span className="cx-card-ttl">
+                          <b>{workLabel(c, t)}</b>
+                          {subOf(c) ? <small>{subOf(c)}</small> : null}
+                          {c.missing > 0 ? <em className="cx-state is-open">{fill(x.missing, { n: formatNumber(c.missing) })}</em> : null}
+                        </span>
+                        <span className="cx-ref num" dir="ltr">
+                          {c.ref}
+                        </span>
+                      </span>
+                      <JourneyLine journey={c.journey} t={t} />
+                      <span className="cx-card-now">
+                        <span className={`cx-now${c.journey.mine ? ' is-mine' : ''}`}>
+                          <b>{journeyWords(c.journey, c.missing, t).word}</b>
+                          {journeyWords(c.journey, c.missing, t).who && <small>{journeyWords(c.journey, c.missing, t).who}</small>}
+                        </span>
+                        <span className="cx-card-go">
+                          {x.details}
+                          <Icon name="chevron" className="cx-go-ic size-3.5" />
+                        </span>
+                      </span>
+                    </SheetOpen>
+                    {finishesOpen(c) && <FinishesEntry locale={locale} t={t} base={base} card={c} set={p.choices.get(c.id) ?? null} />}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+        <div className="cxh-side">
+          <Quick {...p} />
+          <Spaces {...p} />
+        </div>
+      </div>
 
       {p.addEmail && (
         <p className="cx-quiet" id="add-email">
@@ -265,8 +282,218 @@ export default function ProjectsHome(p: ProjectsHomeProps) {
       {cards.map((c) => (
         <ProjectPopup key={c.id} {...p} card={c} place={placeOf(c)} />
       ))}
-      {p.newsOpen && <NewsSheet locale={locale} t={t} news={p.news} page={base} space="client" />}
+      <NewsSheet locale={locale} t={t} news={p.news} page={base} space="client" byAddress={p.newsOpen} />
+      <ModelsSheet {...p} />
+      <CallSheet {...p} />
     </div>
+  )
+}
+
+/** the top (Saif 11/12/2026): «صباح الخير / مساء الخير» and his name on a dark band, and his card under it */
+function Hello({ locale, t, base, dash }: ProjectsHomeProps) {
+  const d = t.v4espaces.cx.home.dash
+  const c = dash.card
+  const price = `${formatNumber(CARD_PRICE_TTC)} ${currencyLabel(locale)}`
+  const line = c
+    ? [fillText(d.card.valid, { date: formatDate(c.validUntil) }), c.saved > 0 ? fillText(d.card.saved, { amount: formatMoney(c.saved, locale) }) : null].filter(Boolean).join(' · ')
+    : fillText(d.card.none, { price })
+  return (
+    <section className="cxh-hello" id="cxh-hello" aria-labelledby="cxh-hello-t">
+      <div className="cxh-who">
+        <span className="cx-av cxh-av" aria-hidden="true">
+          {[...dash.name.trim()][0]?.toUpperCase() ?? '•'}
+        </span>
+        <h1 id="cxh-hello-t">
+          <small>{dash.evening ? d.evening : d.morning}</small>
+          <b>
+            <bdi>{dash.name}</bdi>
+          </b>
+        </h1>
+      </div>
+      <Link href={`${base}/carte`} className={`cxh-card${c ? ' is-on' : ''}`} id="cxh-card" aria-label={`${d.card.title} · ${d.card.open}`}>
+        <span className="cxh-card-txt">
+          <b>{d.card.title}</b>
+          <small>{line}</small>
+          {/* every amount with its words under it: the saving, or the card's price */}
+          {c ? c.saved > 0 && <AmountWords amount={c.saved} locale={locale} className="cxh-words" /> : <AmountWords amount={CARD_PRICE_TTC} locale={locale} className="cxh-words" />}
+        </span>
+        <Ai name="wallet" size={40} className="cxh-card-ic" />
+      </Link>
+    </section>
+  )
+}
+
+/** no project yet: «دارك تبدا من هنا», three steps and «ابدا مشروعك» (the photo is gone, Saif 11/12/2026) */
+function StartCard({ locale, t, base, picks }: ProjectsHomeProps) {
+  const d = t.v4espaces.cx.home.dash.start
+  const h = t.v4espaces.home
+  return (
+    <section className="cxh-start" id="cx-empty" aria-labelledby="cxh-start-t">
+      <div className="cxh-start-top">
+        <Ai name="house" size={64} className="cxh-start-ic" />
+        <span>
+          <h2 id="cxh-start-t">{d.title}</h2>
+          <small>{d.lead}</small>
+        </span>
+      </div>
+      <ol className="cxh-steps">
+        {d.steps.map((step, i) => (
+          <li key={step}>
+            <b className="num">{formatNumber(i + 1)}</b>
+            {step}
+          </li>
+        ))}
+      </ol>
+      <div className="cxh-start-acts">
+        <Link href={`/${locale}/commencer`} className="es-btn es-btn-yellow es-btn-block" id="cx-start">
+          {d.go}
+        </Link>
+        {picks > 0 && (
+          <Link href={`${base}/demandes/nouvelle`} className="es-btn es-btn-line es-btn-block" id="cx-send">
+            {h.client.sendPicks}
+          </Link>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * «وصول سريع» (Saif 11/12/2026): eight 3D buttons. A page that is a journey of its own opens (the calculator); the
+ * pages of the space open in the space; the models, the news and «كلّمنا» open a window on this page.
+ */
+function Quick({ locale, t, base, dash }: ProjectsHomeProps) {
+  const q = t.v4espaces.cx.home.dash.quick
+  const items: { id: string; label: string; ai: AiName; href?: string; sheet?: string; count?: number; hot?: boolean; dark?: boolean }[] = [
+    { id: 'calc', label: q.calc, ai: 'calculator', href: `/${locale}/simulateur?kind=construction` },
+    { id: 'models', label: q.models, ai: 'blueprint', sheet: MODELS_SHEET },
+    { id: 'choices', label: q.choices, ai: 'sofa', href: `${base}/projet` },
+    { id: 'documents', label: q.documents, ai: 'upload', href: `${base}/documents`, count: dash.missing, hot: true },
+    { id: 'card', label: q.card, ai: 'wallet', href: `${base}/carte` },
+    { id: 'news', label: q.news, ai: 'megaphone', sheet: NEWS_SHEET, count: dash.unread },
+    { id: 'settings', label: q.settings, ai: 'key', href: `${base}/profil` },
+    { id: 'call', label: q.call, ai: 'phone', sheet: CALL_SHEET, dark: true },
+  ]
+  return (
+    <section className="cxh-quick" aria-labelledby="cxh-quick-t">
+      <h2 id="cxh-quick-t">{q.title}</h2>
+      <ul className="cxh-grid">
+        {items.map((it) => {
+          const inner = (
+            <>
+              <span className="cxh-q-ic">
+                <Ai name={it.ai} size={34} />
+                {it.count ? (
+                  <span className={`cx-count${it.hot ? ' is-hot' : ''}`} aria-hidden="true">
+                    {it.count > 99 ? '99+' : formatNumber(it.count)}
+                  </span>
+                ) : null}
+              </span>
+              <span className="cxh-q-txt">{it.label}</span>
+            </>
+          )
+          const cls = `cxh-q${it.dark ? ' is-dark' : ''}`
+          const label = it.count ? `${it.label} (${formatNumber(it.count)})` : undefined
+          return (
+            <li key={it.id}>
+              {it.sheet ? (
+                <SheetOpen target={it.sheet} className={cls} id={`cxh-q-${it.id}`} label={label}>
+                  {inner}
+                </SheetOpen>
+              ) : (
+                <Link href={it.href ?? base} className={cls} id={`cxh-q-${it.id}`} aria-label={label}>
+                  {inner}
+                </Link>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+/** «فضاءاتك» and the language, as small chips (the spaces only when he has more than one) */
+function Spaces({ locale, t, dash }: ProjectsHomeProps) {
+  const d = t.v4espaces.cx.home.dash
+  const other = locale === 'ar' ? 'fr' : 'ar'
+  return (
+    <nav className="cxh-spaces" aria-label={d.spaces} id="cxh-spaces">
+      {dash.spaces && <span className="cxh-spaces-t">{d.spaces}</span>}
+      {dash.spaces?.map((s) => (
+        <Link key={s.key} href={s.href} className={`cxh-chip${s.current ? ' is-on' : ''}`} aria-current={s.current ? 'page' : undefined} data-space={s.key}>
+          {s.label}
+          {s.unread ? (
+            <span className="cx-count is-hot" aria-label={`${t.notify.unread} ${s.unread}`}>
+              {s.unread > 99 ? '99+' : s.unread}
+            </span>
+          ) : null}
+        </Link>
+      ))}
+      <LangLink href={`/${other}/citoyen`} other={other} className="cxh-chip cxh-lang">
+        <span lang={other}>{t.common.otherLang}</span>
+      </LangLink>
+    </nav>
+  )
+}
+
+/** «الموديلات»: the newest published models, in a window; each opens its own page, «شوف الكلّ» the gallery */
+function ModelsSheet({ locale, t, dash }: ProjectsHomeProps) {
+  const d = t.v4espaces.cx.home.dash
+  return (
+    <Sheet id={MODELS_SHEET} title={d.quick.models} kicker={d.models.lead} closeLabel={t.v4espaces.frame.close} wide>
+      {dash.models.length === 0 ? (
+        <p className="es-words">{d.models.none}</p>
+      ) : (
+        <ul className="cxh-models" id="cxh-models-list">
+          {dash.models.map((m) => (
+            <li key={m.slug}>
+              <Link href={`/${locale}/modeles/${m.slug}`} className="cxh-model">
+                <span className="cxh-model-img">
+                  {m.cover ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- the model's cover, in the size it shows at (fileImage)
+                    <img {...fileImage(`/api/files/model/${m.cover}`, 'card', '(min-width: 760px) 200px, 45vw')} alt="" loading="lazy" decoding="async" />
+                  ) : (
+                    <Ai name="house" size={48} />
+                  )}
+                </span>
+                <b dir="auto">{m.title}</b>
+                <small>{[fillText(d.models.area, { n: formatNumber(m.area) }), m.bedrooms ? fillText(d.models.rooms, { n: formatNumber(m.bedrooms) }) : null].filter(Boolean).join(' · ')}</small>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href={`/${locale}/modeles`} className="es-btn es-btn-line es-btn-block cxh-models-all" id="cxh-models-all">
+        {d.models.all}
+      </Link>
+    </Sheet>
+  )
+}
+
+/** «كلّمنا»: the team's phone and WhatsApp, in a window */
+function CallSheet({ t }: ProjectsHomeProps) {
+  const d = t.v4espaces.cx.home.dash
+  const links = phoneLinks(companyPhoneLabel())
+  return (
+    <Sheet id={CALL_SHEET} title={d.quick.call} kicker={d.call.lead} closeLabel={t.v4espaces.frame.close}>
+      <div className="cxh-call">
+        <a href={links?.tel ?? companyPhoneHref()} className="es-btn es-btn-ink es-btn-block cxh-call-tel" id="cxh-call-tel">
+          <Ai name="phone" size={26} />
+          <span>
+            {d.call.phone}{' '}
+            <b dir="ltr" className="num">
+              {companyPhoneLabel()}
+            </b>
+          </span>
+        </a>
+        {links?.wa ? (
+          <a href={links.wa} className="es-btn es-btn-line es-btn-block" id="cxh-call-wa" target="_blank" rel="noopener noreferrer">
+            {d.call.whatsapp}
+          </a>
+        ) : null}
+      </div>
+    </Sheet>
   )
 }
 

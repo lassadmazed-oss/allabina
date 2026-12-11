@@ -175,10 +175,28 @@ export function MoreSheet({ id, t, rows, fold }: { id: string; t: Dict; rows: { 
 }
 
 /** the space's news in a sheet opened by the address (`?nouvelles=1`): the bell's «see all» and the «⋯» row */
-export function NewsSheet({ locale, t, news, page, space }: { locale: Locale; t: Dict; news: readonly NotificationLine[]; page: string; space: SpaceKey }) {
+/**
+ * The news window. `byAddress` (the default): the bell's «see all» opens it (`?nouvelles=1`) and the page renders it
+ * only then. `byAddress={false}`: always on the page, opened by a button (the client home's «الأخبار», 11/12/2026).
+ */
+export function NewsSheet({
+  locale,
+  t,
+  news,
+  page,
+  space,
+  byAddress = true,
+}: {
+  locale: Locale
+  t: Dict
+  news: readonly NotificationLine[]
+  page: string
+  space: SpaceKey
+  byAddress?: boolean
+}) {
   const f = t.v4espaces.frame
   return (
-    <Sheet id="home-news" param="nouvelles" title={t.v4espaces.home.news} closeLabel={f.close}>
+    <Sheet id="home-news" param={byAddress ? 'nouvelles' : undefined} title={t.v4espaces.home.news} closeLabel={f.close}>
       {news.some((n) => !n.read) && (
         <form action={markMyNotificationsReadAction} className="mb-2">
           <input type="hidden" name="locale" value={locale} />

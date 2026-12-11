@@ -128,8 +128,9 @@ describe('الشاشات', () => {
     for (const id of ['id="kpi-budget"', 'id="kpi-paid"', 'id="kpi-progress"', 'id="client-stages"']) expect(PARTS).toContain(id)
     // ما عندوش مطلب: «ابدأ» بالذهبي (ولّا «ابعث» كي عندو اختيارات)؛ والعرض يتحلّ من الكارت متاعو
     const home = read('components/espaces/client/ProjectsHome.tsx')
-    expect(home).toContain('<Link href={`/${locale}/commencer`} className="es-btn es-btn-yellow" id="cx-start">')
-    expect(home).toContain('<Link href={`${base}/demandes/nouvelle`} className="es-btn es-btn-line" id="cx-send">')
+    // Saif 11/12/2026: the two buttons are full width in «دارك تبدا من هنا»
+    expect(home).toContain('<Link href={`/${locale}/commencer`} className="es-btn es-btn-yellow es-btn-block" id="cx-start">')
+    expect(home).toContain('<Link href={`${base}/demandes/nouvelle`} className="es-btn es-btn-line es-btn-block" id="cx-send">')
     expect(home).toContain('{ href: `${base}/demandes/${c.id}/offre/${c.offer.id}`, label: x.seeOffer')
   })
 
