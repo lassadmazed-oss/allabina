@@ -117,7 +117,7 @@ const FR: Dict = {
   monthUnit: 'en milliers de DT, 12 mois',
   inPeriod: 'Dans la période',
   outPeriod: 'Avant',
-  others: 'et {n} autres',
+  others: 'et {n} {n|autre|autres}',
   share: 'du total',
   budget: '{p} du budget adopté',
   over: 'Budget dépassé : {p}',

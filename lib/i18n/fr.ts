@@ -3756,7 +3756,7 @@ export const fr: Dict = {
       estimate_validated_mine: 'Votre devis est validé',
       estimate_refused_mine: 'Votre devis est refusé',
       lead_replied: 'Réponse à votre demande',
-      lead_replied_days: 'délai {n} jours',
+      lead_replied_days: 'délai {n} {n|jour|jours}',
       'staff.choices_sent': 'Un client a envoyé ses choix de finitions',
       'staff.estimate_validated': 'Devis validé, prêt à envoyer au client',
       'staff.metre_validated': 'Métré validé, prêt pour le devis',
@@ -6261,7 +6261,7 @@ export const fr: Dict = {
     // Descriptions des pages de détail (audit du 04/12/2026) — lib/seo.ts : « tête. texte. appel. » en ≤ 155 caractères
     detail: {
       model: '{type} de {area} m²',
-      bedrooms: ', {n} chambres',
+      bedrooms: ', {n} {n|chambre|chambres}',
       article: '{category} chez {company}',
       articleNoCategory: 'chez {company}',
       partner: '{trade} à {place}',
@@ -6655,7 +6655,7 @@ export const fr: Dict = {
     homeLede: 'La dernière nouvelle du chantier, les trois chiffres et les étapes.',
     stageLine: 'Votre maison est à l’étape {n} / {total} — {phase}',
     stageAllDone: 'Toutes les étapes sont terminées — {phase}',
-    newsLine: 'Dernier rapport le {date} : {media} photos et vidéos.',
+    newsLine: 'Dernier rapport le {date} : {media} {media|photo ou vidéo|photos et vidéos}.',
     newsNone: 'Le premier rapport du chantier apparaîtra ici dès sa validation par l’administration.',
     seePhotos: 'Voir les photos du chantier →',
     budget: 'Budget convenu',
@@ -7340,7 +7340,7 @@ export const fr: Dict = {
       titleHl: 'pour commencer votre maison !',
       cta: 'Essayer le calcul « selon votre budget »',
       ctaStages: 'Voir les {stages} étapes',
-      example: 'Avec {cash} DT, vous réalisez {n} étapes complètes sur {stages}',
+      example: 'Avec {cash} DT, vous réalisez {n} {n|étape complète|étapes complètes} sur {stages}',
       exampleModel: 'Exemple : logement de {area} m², {standing}',
       legendFunded: 'Financée avec votre argent disponible',
       legendStop: 'Point d’arrêt sûr ({stops})',
@@ -7429,7 +7429,7 @@ export const fr: Dict = {
     stageCost: 'Coût de cette brique',
     cumul: 'Total cumulé',
     duration: 'Durée des travaux',
-    days: '{n} jours',
+    days: '{n} {n|jour|jours}',
     materials: 'Matériaux et travaux compris dans cette étape :',
     pauseSafeTitle: 'Point d’arrêt totalement sûr :',
     pauseSafe: 'Vous pouvez terminer cette étape puis arrêter le chantier 3 mois, 6 mois ou une année entière, le temps de réunir l’argent des étapes suivantes, sans que la construction s’abîme ni que les aciers rouillent.',
@@ -7507,7 +7507,7 @@ export const fr: Dict = {
       modelValue: 'Logement de {area} m² ({standing})',
       cash: 'Budget disponible aujourd’hui',
       unlocked: 'Étapes financées tout de suite',
-      unlockedValue: '{n} étapes complètes sur {stages}',
+      unlockedValue: '{n} {n|étape complète|étapes complètes} sur {stages}',
       total: 'Coût total ({stages} étapes)',
       thNo: 'N°',
       thStage: 'Étape (brique)',
@@ -7524,12 +7524,12 @@ export const fr: Dict = {
         'Le principe AL LABINA : chaque étape est réalisée avec un contrat indépendant et un contrôle technique précis, sans engagement à payer d’avance le coût total du logement. Les étapes marquées (point d’arrêt sûr) permettent d’interrompre le chantier sans aucun dommage pour la structure ni pour les aciers.',
       stamp: 'Cachet et validation d’AL LABINA',
     },
-    waHeader: 'Bonjour AL LABINA, j’ai essayé le programme « Brique par brique » (logement de {area} m², j’ai actuellement {cash} DT, qui couvrent {n} étapes). Je souhaite commencer mon projet avec vous !',
+    waHeader: 'Bonjour AL LABINA, j’ai essayé le programme « Brique par brique » (logement de {area} m², j’ai actuellement {cash} DT, qui couvrent {n} {n|étape|étapes}). Je souhaite commencer mon projet avec vous !',
     waStage:
       'Bonjour AL LABINA, j’ai simulé le programme « Brique par brique » pour un logement de {area} m².\nMon budget actuel : {cash} DT (il m’amène à l’étape {n}).\nJe souhaite des renseignements sur le démarrage des travaux et sur l’étape {stage} : ({title} — estimation {cost} DT).',
     requestBanner: 'Depuis le programme « Brique par brique »',
     requestNote:
-      'Programme « Brique par brique » : logement de {area} m², {standing} (coût estimatif {total} DT {tax}). J’ai aujourd’hui {cash} DT : ils couvrent {n} étapes complètes sur {stages}. Je peux épargner {monthly} DT par mois pour la suite. Je souhaite poser la première brique.',
+      'Programme « Brique par brique » : logement de {area} m², {standing} (coût estimatif {total} DT {tax}). J’ai aujourd’hui {cash} DT : ils couvrent {n} {n|étape complète|étapes complètes} sur {stages}. Je peux épargner {monthly} DT par mois pour la suite. Je souhaite poser la première brique.',
   },
 
   lbinaAdmin: {

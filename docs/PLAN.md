@@ -3799,6 +3799,12 @@
   - /fournisseur/abonnement (FR): «Articles : 3 sur 120 · Photos : 1 sur 20» بدل «1 photos» و«modèle(s)».
   - «L'équipe» ← «L’équipe» (3).
   - الكلّ 4121 ✓.
+- **الأعداد بالفرنسي** (11/12، سيف «اي ابدا»؛ بلا ترحيل):
+  - `fillText`: علامة بلا حرف عربي = فرنسي — 0 و1 مفرد، 2 فما فوق جمع، «∞» جمع (`{n} {n|photo|photos}`). العربي كيف ما هو.
+  - 31 نص فرنسي بالعلامة: «1 ouvrier sur 1 chantier»، «1 facture»، «1 jour»، «1 ouvrier attend sa paie»… و`SendPicks` بـ`fillText` بدل `.replace('{n}')`.
+  - حارس: tests/french-counts-1112.test.ts. ما تمسّوش: «mois»، «{stages}»، الأرقام الثابتة.
+  - باقي (دفعة وحدها): الأعداد المكتوبة في الكود (`${n} photos`).
+  - الكلّ 4125 ✓.
 - الاختبارات: `tests/company-words-1012.test.ts` (9)، `tests/phone-used-signup-1012.test.ts` (4)، وتبدّلو 8. الكلّ 4042 ✓، `tsc` ✓.
 - **الباك والمدّة يتعدّاو للتسجيل** (Saif: «اي صلّح الباك والمدّة يتعدّاو للتسجيل»، ثمّ «سجل وانشر»): أزرار «سجّل شركتك» في `/packs` تبعث `?pack=<code>&bill=year`، و`companySignupPath(…, { pack, bill })` يخلّيهم في باب النمرة والكود، والويزارد يتحلّ عليهم (`defaultPack` / `defaultPeriod`) كان الباك يصلح لنشاطو. ومعاها: البنك والمعماري يقراو «شعارك بين شركاء اللَّبنة في الصفحة الأولى» (`bBannerLogo`) عوض «قطعك تدور…». الكلّ 4053 ✓.
 

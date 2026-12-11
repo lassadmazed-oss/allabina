@@ -1,7 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import type { BoardLine } from '@/lib/board'
 import { fileImage } from '@/lib/file-image'
-import { formatMoney, formatNumber, formatQuantity } from '@/lib/format'
+import { fillText, formatMoney, formatNumber, formatQuantity } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import type { SendPicks } from './send'
 
@@ -54,7 +54,7 @@ export default function SendPicksList({ picks, locale, t }: { picks: SendPicks; 
         {s.picksTotal}: <span className="num font-semibold text-brand">{formatMoney(picks.total, locale)}</span>
         <AmountWords amount={picks.total} locale={locale} />
       </p>
-      {picks.left > 0 && <p className="mt-1 text-xs text-ink-soft">{s.picksLeft.replace('{n}', formatNumber(picks.left))}</p>}
+      {picks.left > 0 && <p className="mt-1 text-xs text-ink-soft">{fillText(s.picksLeft, { n: formatNumber(picks.left) })}</p>}
     </div>
   )
 }

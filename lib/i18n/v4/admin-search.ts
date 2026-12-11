@@ -81,7 +81,7 @@ const FR: Texts = {
   chip: 'Recherche :',
   chipClear: 'Effacer la recherche',
   keys: '↑ ↓ choisir · Entrée ouvrir · Échap fermer',
-  count: '{n} résultats',
+  count: '{n} {n|résultat|résultats}',
   groups: {
     project: 'Projets',
     client: 'Clients',

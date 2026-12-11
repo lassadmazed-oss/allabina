@@ -155,14 +155,24 @@ const countOf = (value: string | number): number | null => {
   return /^\d+$/.test(digits) ? Number(digits) : null
 }
 
+/** a French token: 0 and 1 take the singular, 2 and more the plural, «∞» the plural («1 photo», «2 photos», «1,5 jour») */
+const frPlural = (value: string | number): boolean => {
+  const raw = String(value).replace(/[\u2066-\u2069\u00A0\u202F\s]/g, '').replace(',', '.')
+  if (raw === '∞') return true
+  const v = Number(raw)
+  return Number.isFinite(v) && Math.abs(v) >= 2
+}
+
 /**
  * يعبّي {…} في نصّ القاموس. `{n|مفرد|جمع}` يختار الكلمة حسب الرقم اللي تعطى لـ{n}: من 3 لـ10 الجمع، والباقي المفرد
  * («{n} {n|تصويرة|تصاور}» → «5 تصاور»، «12 تصويرة»). قيمة موش رقم («∞») تاخذ المفرد.
+ * Saif 11/12/2026 («اي ابدا»): a token with no Arabic letter is French — `{n} {n|photo|photos}` → «1 photo», «2 photos».
  */
 export const fillText = (template: string, vars: Record<string, string | number> = {}): string =>
   template
     .replace(/\{(\w+)\|([^|{}]+)\|([^|{}]+)\}/g, (whole, key: string, one: string, many: string) => {
       if (!(key in vars)) return whole
+      if (!/[\u0600-\u06FF]/.test(one + many)) return frPlural(vars[key]) ? many : one
       const n = countOf(vars[key])
       return n === null ? one : arCount(n, one, many)
     })
