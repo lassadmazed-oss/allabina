@@ -540,3 +540,18 @@ export function renewalOf(subscriptions: readonly { status: string; pack_code: s
   const last = latest(live)
   return last ? { kind: 'ended', date: last.ends_on, pack_code: last.pack_code } : null
 }
+
+/**
+ * «الهديّة تمشي مع الشهر» (Saif 11/12/2026): كي تتلغى فاتورة اشتراك كان شايل أشهر الترحيب، الأشهر تمشي لأوّل اشتراك
+ * يقعد (اللي يبدا الأوّل)، كيما subscribe_partner يعطيها لأوّل اشتراك: بعدد أشهر الباك متاعو، بعد الأشهر المخلّصة.
+ * ما تتعطاش كان اللي قعد ما فيه حتّى واحد عندو هديّة، وكان التاريخ الجديد ما يدخلش في اللي بعدو (وإلّا تقعد كيما هي).
+ */
+export type WelcomeSub = { id: string; starts_on: string; months: number; free_months: number; pack_welcome: number }
+export function welcomeHeir(cancelledFree: number, remaining: readonly WelcomeSub[]): { id: string; free_months: number; ends_on: string } | null {
+  if (cancelledFree <= 0 || remaining.length === 0 || remaining.some((s) => s.free_months > 0)) return null
+  const [first, next] = [...remaining].sort((a, b) => (a.starts_on < b.starts_on ? -1 : a.starts_on > b.starts_on ? 1 : 0))
+  if (first.pack_welcome <= 0) return null
+  const ends = addMonthsIso(first.starts_on, first.months + first.pack_welcome)
+  if (next && next.starts_on < ends) return null
+  return { id: first.id, free_months: first.pack_welcome, ends_on: ends }
+}

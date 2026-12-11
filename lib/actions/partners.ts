@@ -17,7 +17,7 @@ import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getPacks, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
 import { notifyPackPaid } from '@/lib/payment-notices'
-import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState } from '@/lib/partners'
+import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState, welcomeHeir } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -566,6 +566,12 @@ export async function markPackInvoicePaidAction(form: FormData): Promise<void> {
   redirect(withFlash(page, 'ok', 'invoice_paid'))
 }
 
+/**
+ * «ألغي الفاتورة» (Saif 11/12/2026: «خلصت 12 شهر وهو حب يخلص الشهر … نحب نفسخ الفاكتور»، ثمّ «ابنيها، الهديّة تمشي مع
+ * الشهر، وبلا خبر للشركة»): تتلغى حتّى كي تكون مسجّلة «تخلّصت» — نهار الخلاص يقعد مكتوب وما عادش يتحسب. الفاتورة تقعد
+ * بنمرتها وأرقامها (لا فسخ)، والباك متاعها يوقف معاها بنفس السبب، وأشهر الترحيب تمشي للاشتراك اللي يقعد (welcomeHeir).
+ * حتّى خبر للشركة: الخبر يخرج كان على «تخلّصت» (20270423090000_facture_annulee.sql).
+ */
 export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'suppliers.invoices')
@@ -575,19 +581,60 @@ export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
   const page = `/${locale}/admin/factures/${id}`
   if (reason.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
 
-  const { data: invoice } = await sb().from('pack_invoices').select('id, ref, status, supplier_id').eq('id', id).maybeSingle()
+  const { data: invoice } = await sb().from('pack_invoices').select('id, ref, status, supplier_id, subscription_id, paid_on').eq('id', id).maybeSingle()
   if (!invoice) redirect(withFlash(`/${locale}/admin/factures`, 'err', 'not_found'))
-  if (invoice.status !== 'issued') redirect(withFlash(page, 'err', 'invoice_closed'))
+  if (invoice.status !== 'issued' && invoice.status !== 'paid') redirect(withFlash(page, 'err', 'invoice_closed'))
   // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
   if (ownCompany(actor, invoice.supplier_id as string)) redirect(withFlash(page, 'err', 'own_company'))
 
-  const { error } = await sb().from('pack_invoices').update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancel_reason: reason.slice(0, 300) }).eq('id', id).eq('status', 'issued')
+  const now = new Date().toISOString()
+  const why = reason.slice(0, 300)
+  const { data: done, error } = await sb()
+    .from('pack_invoices')
+    .update({ status: 'cancelled', cancelled_at: now, cancel_reason: why })
+    .eq('id', id)
+    .in('status', ['issued', 'paid'])
+    .select('id')
   if (error) redirect(withFlash(page, 'err', dbFlash('packs', error)))
+  if (!done || done.length === 0) redirect(withFlash(page, 'err', 'invoice_closed'))
 
-  await audit(actor, 'pack.invoice_cancel', 'supplier', invoice.supplier_id, { after: { ref: invoice.ref }, note: reason })
+  // الباك متاعها يوقف معاها، بنفس السبب
+  const { data: stopped } = await sb()
+    .from('partner_subscriptions')
+    .update({ status: 'cancelled', cancelled_at: now, cancelled_by: actor.userId, cancel_reason: why })
+    .eq('id', invoice.subscription_id as string)
+    .eq('status', 'active')
+    .select('id, pack_code, free_months')
+    .maybeSingle()
+
+  // «الهديّة تمشي مع الشهر»: أشهر الترحيب للاشتراك اللي يقعد
+  let heir: { id: string; free_months: number; ends_on: string } | null = null
+  if (stopped && Number(stopped.free_months) > 0) {
+    const { data: rest } = await sb()
+      .from('partner_subscriptions')
+      .select('id, starts_on, months, free_months, packs(welcome_free_months)')
+      .eq('supplier_id', invoice.supplier_id as string)
+      .eq('status', 'active')
+      .limit(20)
+    type Rest = { id: string; starts_on: string; months: number; free_months: number; packs: { welcome_free_months: number } | { welcome_free_months: number }[] | null }
+    const remaining = ((rest ?? []) as Rest[]).map((r) => {
+      const pk = Array.isArray(r.packs) ? r.packs[0] : r.packs
+      return { id: r.id, starts_on: r.starts_on, months: Number(r.months), free_months: Number(r.free_months ?? 0), pack_welcome: Number(pk?.welcome_free_months ?? 0) }
+    })
+    heir = welcomeHeir(Number(stopped.free_months), remaining)
+    if (heir) await sb().from('partner_subscriptions').update({ free_months: heir.free_months, ends_on: heir.ends_on }).eq('id', heir.id).eq('status', 'active').eq('free_months', 0)
+  }
+
+  await audit(actor, 'pack.invoice_cancel', 'supplier', invoice.supplier_id, {
+    before: { status: invoice.status, paid_on: invoice.paid_on ?? null },
+    after: { ref: invoice.ref, pack_stopped: stopped ? stopped.pack_code : null, welcome_to: heir ? { subscription: heir.id, months: heir.free_months, ends_on: heir.ends_on } : null },
+    note: reason,
+  })
   revalidatePublic(page)
   revalidatePublic(`/${locale}/admin/factures`)
-  redirect(withFlash(page, 'ok', 'cancelled'))
+  revalidatePublic(`/${locale}/admin/fournisseurs/${invoice.supplier_id}`)
+  revalidatePublic(`/${locale}/partenaires`)
+  redirect(withFlash(page, 'ok', 'invoice_cancelled'))
 }
 
 /**

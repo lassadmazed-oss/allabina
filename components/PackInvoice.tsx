@@ -226,6 +226,8 @@ export default function PackInvoiceDoc({ invoice, settings, locale, t }: { invoi
           <p className="font-semibold text-bad">
             {p.statuses.cancelled}
             {invoice.cancel_reason ? ` — ${invoice.cancel_reason}` : ''}
+            {/* تخلّصت ثمّ تلغات بالغلط (11/12/2026): نهار الخلاص يقعد كتاريخ */}
+            {invoice.paid_on ? <span className="block font-normal text-muted">{`${p.paidThenCancelled} ${formatDate(invoice.paid_on)}`}</span> : null}
           </p>
         ) : (
           <p>{p.offPlatform}</p>

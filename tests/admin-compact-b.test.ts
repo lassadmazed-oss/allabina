@@ -77,7 +77,9 @@ describe('batch B1: money (finances, invoices, one invoice, expenses)', () => {
     const src = page('factures/[id]')
     expect(src).toContain('<Fit className="aa-doc" label={p.invoice}>')
     expect(src).toContain('<Sheet id={PAY_SHEET} title={p.markPaid}')
-    expect(src).toContain('{payable ? <MoreItem label={p.cancelInvoice}>{cancelForm}</MoreItem> : null}')
+    // «نحب نفسخ الفاكتور» (Saif 11/12/2026): حتّى المسجّلة «تخلّصت» تتلغى — tests/facture-annulee-1112.test.ts
+    expect(src).toContain('{cancellable ? <MoreItem label={p.cancelInvoice}>{cancelForm}</MoreItem> : null}')
+    expect(src).toContain("const cancellable = canManage && invoice.status !== 'cancelled'")
     // the sheet comes back open when the payment form returned an error
     expect(src).toContain('defaultOpen={!!sp.err}')
     // the right to act is unchanged

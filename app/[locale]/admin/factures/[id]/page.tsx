@@ -46,6 +46,8 @@ export default async function PackInvoicePage({
   const net = rs ? rs.net : invoice.amount_ttc
 
   const payable = canManage && invoice.status === 'issued'
+  // «نحب نفسخ الفاكتور» (Saif 11/12/2026): حتّى المسجّلة «تخلّصت» تتلغى (بالغلط)، الملغاة لا
+  const cancellable = canManage && invoice.status !== 'cancelled'
   const PAY_SHEET = 'invoice-pay'
   const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
 
@@ -103,6 +105,8 @@ export default async function PackInvoicePage({
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="invoice_id" value={invoice.id} />
       <b className="font-display text-sm font-semibold text-ink">{p.cancelInvoice}</b>
+      <p className="text-xs leading-5 text-muted">{p.cancelInvoiceHint}</p>
+      {invoice.status === 'paid' && <p className="text-xs font-semibold leading-5 text-warn">{p.cancelPaidHint}</p>}
       <Field label={t.expenses.cancelReason}>
         <input id="cancel-reason" name="reason" required minLength={3} maxLength={300} className="ui-input" />
       </Field>
@@ -142,7 +146,7 @@ export default async function PackInvoicePage({
             <>
               <MoreItem href={`/${locale}/admin/fournisseurs/${invoice.supplier_id}`} ai="handshake" label={invoice.suppliers?.company_name ?? t.common.back} />
               <MoreItem href={`/${locale}/admin/factures`} ai="wallet" label={t.subs.invTitle} />
-              {payable ? <MoreItem label={p.cancelInvoice}>{cancelForm}</MoreItem> : null}
+              {cancellable ? <MoreItem label={p.cancelInvoice}>{cancelForm}</MoreItem> : null}
             </>
           }
           moreLabel={t.v4admin.more}
