@@ -108,6 +108,8 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/equipe', right: 'staff.read', keys: 'الفريق فريق اللبنة ملفات الفريق موظفين موظف عمّال equipe dossiers de l equipe employes personnel' },
   { path: '/equipe/fonctions', right: 'staff.read', under: '/equipe', title: A('المناصب والأقسام', 'Postes et services'), keys: 'المناصب منصب الأقسام قسم postes poste services service fonctions' },
   { path: '/equipe/organigramme', right: 'staff.read', under: '/equipe', title: A('الهيكل', 'Organigramme'), keys: 'الهيكل هيكل التنظيم organigramme organisation hierarchie' },
+  { path: '/equipe/primes', right: 'staff.read', under: '/equipe', title: A('قواعد البريم', 'Règles des primes'), keys: 'قواعد البريم بريم المردودية بريمة حوافز تحفيز نسبة شرائح صندوق الفريق primes prime de rendement bonus commissions paliers cagnotte' },
+  { path: '/equipe/primes/simulateur', right: 'staff.read', under: '/equipe', title: A('محاكي البريم', 'Simulateur des primes'), keys: 'محاكي البريم محاكاة شنو يربح كلفة الفريق simulateur primes simulation cout equipe' },
   { path: '/corbeille/partenaires', right: 'suppliers.delete', under: '/corbeille', title: 'trash.partners.purgeTitle', keys: 'امسح الشركاء نهائيا حذف نهائي شركاء محذوفين purger partenaires suppression definitive corbeille' },
   { path: '/fournisseurs/supprimer', right: 'suppliers.delete', under: '/fournisseurs', title: 'trash.partners.pickTitle', keys: 'احذف شركاء حذف شريك فسخ شركة supprimer partenaires supprimer entreprise' },
   { path: '/outils', keys: 'كل الإعدادات إعدادات أدوات parametres tous les reglages outils' },

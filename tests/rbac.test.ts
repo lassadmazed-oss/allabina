@@ -652,6 +652,10 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       leaveStaffAction: "requireStaff(locale, 'staff.manage')",
       savePositionAction: "requireStaff(locale, 'staff.manage')",
       saveDepartmentAction: "requireStaff(locale, 'staff.manage')",
+      // قواعد البريم (11/12/2026)
+      savePrimeRuleAction: "requireStaff(locale, 'staff.manage')",
+      setPrimeRuleActiveAction: "requireStaff(locale, 'staff.manage')",
+      savePrimeSettingsAction: "requireStaff(locale, 'staff.manage')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

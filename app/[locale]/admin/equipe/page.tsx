@@ -10,6 +10,7 @@ import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { fariqDict } from '@/lib/i18n/fariq'
+import { primeDict } from '@/lib/i18n/prime'
 import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -30,6 +31,7 @@ export default async function StaffFilesPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const d = fariqDict(locale)
+  const pd = primeDict(locale)
   const session = await requireStaff(locale, 'staff.read')
   const canManage = session.permissions.has('staff.manage')
   const [{ files, assignments, positions, departments }, accounts] = await Promise.all([
@@ -80,6 +82,7 @@ export default async function StaffFilesPage({
           <>
             <MoreItem href={`${path}/fonctions`} ai="blueprint" label={d.positionsLink} hint={d.positionsHint} />
             <MoreItem href={`${path}/organigramme`} ai="roadmap" label={d.orgLink} hint={d.orgHint} />
+            <MoreItem href={`${path}/primes`} ai="coins" label={pd.link} hint={pd.linkHint} />
           </>
         }
         moreLabel={d.more}
