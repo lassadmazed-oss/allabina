@@ -5,7 +5,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid, opt, str, withFlash, withOpen } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { PRIME_LIMITS, PRIME_SOURCES, cleanTiers, parseDinarMillimes, parsePercentBp, type PrimeSource } from '@/lib/prime'
+import { PRIME_LIMITS, PRIME_SOURCES, cleanTiers, isPrimeCounter, parseDinarMillimes, parsePercentBp, type PrimeSource } from '@/lib/prime'
 import { revalidatePath } from '@/lib/revalidate'
 import { sb } from '@/lib/supabase'
 
@@ -17,10 +17,14 @@ import { sb } from '@/lib/supabase'
 
 const PAGE = (locale: string) => `/${locale}/admin/equipe/primes`
 const SIM = (locale: string) => `/${locale}/admin/equipe/primes/simulateur`
+const QUARTER = (locale: string) => `/${locale}/admin/equipe/primes/trimestre`
+const MINE = (locale: string) => `/${locale}/admin/compte/prime`
 
 function refresh(locale: string): void {
   revalidatePath(PAGE(locale))
   revalidatePath(SIM(locale))
+  revalidatePath(QUARTER(locale))
+  revalidatePath(MINE(locale))
 }
 
 const clip = (v: string | null, max: number): string | null => (v ? v.replace(/\s+/g, ' ').trim().slice(0, max) || null : null)
@@ -39,7 +43,7 @@ export async function savePrimeRuleAction(form: FormData): Promise<void> {
   if (id) {
     const { data } = await sb()
       .from('prime_rules')
-      .select('source, to_jar, role_ar, role_fr, unit_ar, unit_fr, note_ar, note_fr, rate_bp, tiers, amount_millimes, active')
+      .select('source, to_jar, role_ar, role_fr, unit_ar, unit_fr, note_ar, note_fr, rate_bp, tiers, amount_millimes, counter, active')
       .eq('id', id)
       .maybeSingle()
     if (!data) return fail('generic')
@@ -58,6 +62,10 @@ export async function savePrimeRuleAction(form: FormData): Promise<void> {
   const isActivity = source === 'activity'
   const unitAr = isActivity ? clip(str(form, 'unit_ar'), PRIME_LIMITS.unit) : null
   if (isActivity && (!unitAr || unitAr.length < 2)) return fail('unit_required')
+  // منين يتحسب: للنشاط برك (يدوي كي ما يجيش)
+  const rawCounter = str(form, 'counter') || 'manual'
+  if (isActivity && !isPrimeCounter(rawCounter)) return fail('generic')
+  const counter = isActivity ? rawCounter : null
 
   let rate: number | null = null
   let tiers: { from: number; rate: number }[] = []
@@ -86,6 +94,7 @@ export async function savePrimeRuleAction(form: FormData): Promise<void> {
     rate_bp: rate,
     tiers,
     amount_millimes: amount,
+    counter,
     updated_by: actor.userId,
   }
 
@@ -138,6 +147,9 @@ export async function savePrimeSettingsAction(form: FormData): Promise<void> {
   const charges = parsePercentBp(str(form, 'charges'), { allowZero: true })
   const goal = parseDinarMillimes(str(form, 'jar_goal'), { allowZero: true, max: PRIME_LIMITS.goal })
   const split = str(form, 'jar_split')
+  // نهار بداية البريم: قبلو الثلاثي «تجربة»
+  const startsOn = str(form, 'starts_on')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(startsOn) || startsOn < '2026-01-01' || startsOn > '2100-12-31' || Number.isNaN(Date.parse(`${startsOn}T00:00:00Z`))) return fail()
   if (marginPlatform == null || marginConstruction == null || ceiling == null || charges == null || charges > 5000 || goal == null) return fail()
   if (split !== 'days' && split !== 'equal') return fail()
 
@@ -148,8 +160,12 @@ export async function savePrimeSettingsAction(form: FormData): Promise<void> {
     charges_bp: charges,
     jar_goal_millimes: goal,
     jar_split: split,
+    starts_on: startsOn,
   }
-  const { data: before } = await sb().from('prime_settings').select('margin_platform_bp, margin_construction_bp, ceiling_bp, charges_bp, jar_goal_millimes, jar_split').maybeSingle()
+  const { data: before } = await sb()
+    .from('prime_settings')
+    .select('margin_platform_bp, margin_construction_bp, ceiling_bp, charges_bp, jar_goal_millimes, jar_split, starts_on')
+    .maybeSingle()
   const { error } = await sb()
     .from('prime_settings')
     .upsert({ id: true, ...after, updated_by: actor.userId }, { onConflict: 'id' })

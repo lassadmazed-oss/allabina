@@ -2,18 +2,17 @@
 
 import { useMemo, useState } from 'react'
 import AmountWords from '@/components/AmountWords'
-import { THIN_NBSP, currencyLabel, fillText, formatMoney, formatNumber, isolateNumbers } from '@/lib/format'
+import { CostCard, JarCard, PrimeLinesCard, primeMoney, primeRound } from '@/components/admin/prime/PrimeCards'
+import { fillText, formatNumber, isolateNumbers } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
 import type { PrimeDict } from '@/lib/i18n/prime'
 import {
   MONEY_SOURCES,
   PRIME_LIMITS,
   parseDinarMillimes,
-  pctLabel,
   personPrime,
   primeRoles,
   teamPrime,
-  tierProgress,
   type MoneySource,
   type PrimeRule,
   type PrimeSettings,
@@ -72,9 +71,8 @@ export default function PrimeSimulator({ rules, settings, locale, d }: { rules: 
 
   const pick = (ar: string | null, fr: string | null) => (locale === 'fr' && fr) || ar || ''
   const roleName = (ar: string) => pick(ar, roles.find((r) => r.ar === ar)?.fr ?? null)
-  const dt = (m: number) => formatMoney(m / 1000, locale)
-  const dtRound = (m: number) => `${formatNumber(m / 1000, m % 1000 === 0 ? 0 : 3)}${THIN_NBSP}${currencyLabel(locale)}`
-  const pct = pctLabel
+  const dt = (m: number) => primeMoney(m, locale)
+  const dtRound = (m: number) => primeRound(m, locale)
 
   if (!roles.length) return <p className="ak-notice">{d.noRules}</p>
 
@@ -92,7 +90,6 @@ export default function PrimeSimulator({ rules, settings, locale, d }: { rules: 
     counts: Object.fromEntries(Object.entries(tCounts).map(([k, v]) => [k, count(v)])),
   })
 
-  const lineLabel = (r: PrimeRule) => (r.source === 'activity' ? pick(r.unit_ar, r.unit_fr) : d.sourceShort[r.source])
   const numInput = (value: string, onChange: (v: string) => void, label: string, decimal = true) => (
     <label className="ak-field">
       <span className="ak-field-l">{label}</span>
@@ -146,48 +143,14 @@ export default function PrimeSimulator({ rules, settings, locale, d }: { rules: 
             </div>
           </section>
 
-          <section className="rounded-xl border border-gold bg-gold-soft p-3" aria-live="polite">
-            <h2 className="text-sm font-semibold text-ink-soft">{d.result}</h2>
-            <p className="mt-1 text-3xl font-extrabold text-ink">{dt(person.total)}</p>
-            <AmountWords amount={person.total / 1000} locale={locale} />
-            <ul className="mt-3 grid gap-2">
-              {person.lines.map((l) => {
-                const prog = l.rule.source !== 'activity' && l.rule.tiers.length ? tierProgress(l.base, l.rule.rate_bp ?? 0, l.rule.tiers) : null
-                const width = prog?.next ? Math.round(((l.base - prog.prevFrom) * 100) / Math.max(1, prog.next.from - prog.prevFrom)) : 100
-                return (
-                  <li key={l.rule.id} className="rounded-lg bg-surface px-3 py-2 text-sm">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="min-w-0">
-                        <bdi className="font-semibold text-ink">{lineLabel(l.rule)}</bdi>
-                        <span className="block text-xs text-muted">
-                          {l.rule.source === 'activity'
-                            ? fillText(d.lineUnit, { n: formatNumber(l.base), amount: dtRound(l.rule.amount_millimes ?? 0) })
-                            : l.rule.tiers.length
-                              ? fillText(d.lineTiered, { base: dtRound(l.base) })
-                              : fillText(d.lineMoney, { rate: pct(l.rule.rate_bp ?? 0), base: dtRound(l.base) })}
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-bold text-ink">{dt(l.amount)}</span>
-                    </div>
-                    {prog ? (
-                      <>
-                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
-                          <div className="h-full rounded-full bg-gold" style={{ width: `${Math.min(100, Math.max(0, width))}%` }} />
-                        </div>
-                        <p className="mt-1 text-xs font-semibold text-ink">
-                          {prog.next
-                            ? fillText(d.nextTier, { remaining: dtRound(prog.next.remaining), rate: pct(prog.next.rate) })
-                            : fillText(d.topTier, { rate: pct(prog.rate) })}
-                        </p>
-                        <p className="text-xs text-muted">{fillText(d.perThousand, { k: dtRound(1_000_000), amount: dtRound(prog.rate * 100) })}</p>
-                      </>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-            {hasJar ? <p className="mt-2 text-xs text-ink-soft">{d.plusJar}</p> : null}
-          </section>
+          <PrimeLinesCard
+            title={d.result}
+            total={person.total}
+            lines={person.lines}
+            locale={locale}
+            d={d}
+            footer={hasJar ? <p className="mt-2 text-xs text-ink-soft">{d.plusJar}</p> : null}
+          />
         </div>
       ) : (
         <div className="grid gap-4">
@@ -252,51 +215,23 @@ export default function PrimeSimulator({ rules, settings, locale, d }: { rules: 
 
           <div className="grid gap-4 @3xl:grid-cols-2">
             {hasJar ? (
-              <section className="rounded-xl border border-gold bg-gold-soft p-3">
-                <h2 className="text-sm font-semibold text-ink-soft">{d.jar}</h2>
-                <p className="mt-1 text-2xl font-extrabold text-ink">{dt(team.jar.total)}</p>
-                <AmountWords amount={team.jar.total / 1000} locale={locale} />
-                <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
-                  <div
-                    className="h-full rounded-full bg-gold"
-                    style={{ width: `${team.jar.goal > 0 ? Math.min(100, Math.round((team.jar.collected * 100) / team.jar.goal)) : 100}%` }}
-                  />
-                </div>
-                <p className="mt-1 text-xs text-muted">{fillText(d.jarFill, { collected: dtRound(team.jar.collected), goal: dtRound(team.jar.goal) })}</p>
-                <p className="mt-1 text-sm font-semibold text-ink">
-                  {team.jar.heads === 0
+              <JarCard
+                total={team.jar.total}
+                collected={team.jar.collected}
+                goal={team.jar.goal}
+                locale={locale}
+                d={d}
+                message={
+                  team.jar.heads === 0
                     ? d.jarNobody
                     : team.jar.released
                       ? fillText(settings.jar_split === 'days' ? d.jarReleasedDays : d.jarReleased, { n: formatNumber(team.jar.heads), each: dt(team.jar.perPerson) })
-                      : fillText(d.jarDeferred, { remaining: dtRound(team.jar.goal - team.jar.collected) })}
-                </p>
-              </section>
+                      : fillText(d.jarDeferred, { remaining: dtRound(team.jar.goal - team.jar.collected) })
+                }
+              />
             ) : null}
 
-            <section className={`rounded-xl border p-3 ${team.cost.level === 'over' ? 'border-bad' : team.cost.level === 'near' ? 'border-warn' : 'border-line'} bg-surface`}>
-              <h2 className="text-sm font-semibold text-ink-soft">{d.costTitle}</h2>
-              <dl className="mt-2 grid gap-1 text-sm">
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted">{d.costBonus}</dt>
-                  <dd className="num font-bold">{dt(team.cost.bonus)}</dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted">{fillText(d.costCharges, { rate: pct(settings.charges_bp) })}</dt>
-                  <dd className="text-end">
-                    <span className="num font-bold">{dt(team.cost.withCharges)}</span>
-                    <AmountWords amount={team.cost.withCharges / 1000} locale={locale} />
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3">
-                  <dt className="text-muted">{d.costMargin}</dt>
-                  <dd className="num">{dt(team.cost.margin)}</dd>
-                </div>
-              </dl>
-              <p className={`mt-2 text-lg font-extrabold ${team.cost.level === 'over' ? 'text-bad' : team.cost.level === 'near' ? 'text-warn' : 'text-ok'}`}>
-                {pct(team.cost.ratioBp)} {d.costRatio}
-              </p>
-              <p className="text-xs font-semibold text-ink-soft">{fillText(d.levels[team.cost.level], { ceiling: pct(settings.ceiling_bp) })}</p>
-            </section>
+            <CostCard cost={team.cost} settings={settings} locale={locale} d={d} />
           </div>
         </div>
       )}

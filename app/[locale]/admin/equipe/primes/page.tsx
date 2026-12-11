@@ -3,11 +3,13 @@ import { Btn, Field, FormGrid, MoreItem, PageHead, Pill, Section, Sheet, Submit 
 import PrimeNotice from '@/components/admin/prime/PrimeNotice'
 import { savePrimeRuleAction, savePrimeSettingsAction, setPrimeRuleActiveAction } from '@/lib/actions/prime'
 import { requireStaff } from '@/lib/auth'
+import { dayText } from '@/lib/fariq'
+import { getPositions } from '@/lib/fariq-queries'
 import { THIN_NBSP, currencyLabel, fillText, formatNumber } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
 import { primeDict, type PrimeDict } from '@/lib/i18n/prime'
-import { PRIME_LIMITS, PRIME_SOURCES, pctLabel, primeRoles, type PrimeRule, type PrimeSettings, type PrimeSource } from '@/lib/prime'
+import { PRIME_COUNTERS, PRIME_LIMITS, PRIME_SOURCES, pctLabel, primeRoles, type PrimeRule, type PrimeSettings, type PrimeSource } from '@/lib/prime'
 import { getPrimeBoard } from '@/lib/prime-queries'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -36,7 +38,7 @@ export default async function PrimeRulesPage({
   const d = primeDict(locale)
   const session = await requireStaff(locale, 'staff.read')
   const canManage = session.permissions.has('staff.manage')
-  const { rules, settings } = await getPrimeBoard()
+  const [{ rules, settings }, positions] = await Promise.all([getPrimeBoard(), getPositions()])
 
   const team = `/${locale}/admin/equipe`
   const path = `${team}/primes`
@@ -133,6 +135,15 @@ export default async function PrimeRulesPage({
               <Field label={d.unitFr} optional={d.optional}>
                 <input name="unit_fr" maxLength={PRIME_LIMITS.unit} dir="ltr" defaultValue={r?.unit_fr ?? ''} className="ui-input" />
               </Field>
+              <Field label={d.counter} hint={d.counterHint} wide>
+                <select name="counter" defaultValue={r?.counter ?? 'manual'} className="ui-input">
+                  {PRIME_COUNTERS.map((c) => (
+                    <option key={c} value={c}>
+                      {d.counters[c]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
               <Field label={d.amount} hint={isNew ? d.amountHint : undefined} required={activity ? d.required : undefined}>
                 <input name="amount" inputMode="decimal" dir="ltr" defaultValue={r?.amount_millimes != null ? plain(r.amount_millimes / 1000) : ''} className="ui-input num" />
               </Field>
@@ -173,7 +184,7 @@ export default async function PrimeRulesPage({
           <bdi className="font-semibold text-ink">{r.source === 'activity' ? pick(r.unit_ar, r.unit_fr) : who(r)}</bdi>
           {r.source === 'activity' ? (
             <span className="block text-xs text-muted">
-              <bdi>{who(r)}</bdi>
+              <bdi>{who(r)}</bdi> · {d.counterShort[r.counter ?? 'manual']}
             </span>
           ) : null}
           {pick(r.note_ar, r.note_fr) ? <span className="mt-0.5 block text-xs text-ink-soft">{pick(r.note_ar, r.note_fr)}</span> : null}
@@ -225,6 +236,7 @@ export default async function PrimeRulesPage({
         }
         more={
           <>
+            <MoreItem href={`${path}/trimestre`} ai="chart" label={d.quarterLink} hint={d.quarterLinkHint} />
             <MoreItem href={`${path}/simulateur`} ai="calculator" label={d.simulator} hint={d.simulatorHint} />
             {canManage ? <MoreItem href={`${path}?open=settings`} ai="toolbox" label={d.settings} hint={d.settingsHint} /> : null}
           </>
@@ -234,7 +246,7 @@ export default async function PrimeRulesPage({
       />
       {!refusedNew && !refusedSettings && !editing ? <PrimeNotice ok={sp.ok} err={sp.err} d={d} /> : null}
 
-      <SettingsLine settings={settings} d={d} locale={locale} canManage={canManage} simulator={`${path}/simulateur`} />
+      <SettingsLine settings={settings} d={d} locale={locale} canManage={canManage} simulator={`${path}/simulateur`} quarter={`${path}/trimestre`} />
 
       {PRIME_SOURCES.map((s) => {
         const list = active.filter((r) => r.source === s)
@@ -254,6 +266,33 @@ export default async function PrimeRulesPage({
           </Section>
         )
       })}
+
+      <Section id="positions" title={d.positionsTitle}>
+        <p className="-mt-1 mb-2 text-sm text-ink-soft">{d.positionsHint}</p>
+        {positions.filter((x) => x.active).length ? (
+          <ul className="grid gap-2 @3xl:grid-cols-2">
+            {positions
+              .filter((x) => x.active)
+              .map((x) => (
+                <li key={x.id} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+                  <span className="min-w-0">
+                    <bdi className="font-semibold text-ink">{(locale === 'fr' && x.title_fr) || x.title_ar}</bdi>
+                    <span className="block text-xs">
+                      {x.prime_role ? <bdi className="font-semibold text-ink-soft">{x.prime_role}</bdi> : <span className="text-warn">{d.noRole}</span>}
+                    </span>
+                  </span>
+                  {canManage ? (
+                    <Btn href={`${team}/fonctions?edit=${x.id}#pos-${x.id}`} kind="quiet" size="sm">
+                      {d.editPosition}
+                    </Btn>
+                  ) : null}
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">{d.positionsEmpty}</p>
+        )}
+      </Section>
 
       {archived.length ? (
         <Section id="archived" title={d.archived}>
@@ -346,6 +385,9 @@ export default async function PrimeRulesPage({
                   <option value="equal">{d.splits.equal}</option>
                 </select>
               </Field>
+              <Field label={d.startsOn} hint={d.startsOnHint} required={d.required}>
+                <input name="starts_on" type="date" required min="2026-01-01" max="2100-12-31" defaultValue={settings.starts_on} className="ui-input num" />
+              </Field>
             </FormGrid>
           </form>
         </Sheet>
@@ -355,13 +397,31 @@ export default async function PrimeRulesPage({
 }
 
 /** سطر الإعدادات فوق القواعد: الحدّ الأحمر، هدف الفريق، قسمة الصندوق */
-function SettingsLine({ settings, d, locale, canManage, simulator }: { settings: PrimeSettings; d: PrimeDict; locale: Locale; canManage: boolean; simulator: string }) {
+function SettingsLine({
+  settings,
+  d,
+  locale,
+  canManage,
+  simulator,
+  quarter,
+}: {
+  settings: PrimeSettings
+  d: PrimeDict
+  locale: Locale
+  canManage: boolean
+  simulator: string
+  quarter: string
+}) {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
       <Pill tone="warn">{fillText(d.pillCeiling, { v: pct(settings.ceiling_bp) })}</Pill>
       <Pill tone="gold">{fillText(d.pillGoal, { v: dt(settings.jar_goal_millimes, locale) })}</Pill>
       <Pill tone="dim">{fillText(d.pillSplit, { v: d.splits[settings.jar_split] })}</Pill>
-      <span className="flex gap-2">
+      <Pill tone="info">{fillText(d.pillStarts, { v: dayText(settings.starts_on) })}</Pill>
+      <span className="flex flex-wrap gap-2">
+        <Btn href={quarter} kind="primary" size="sm" ai="chart">
+          {d.quarterLink}
+        </Btn>
         <Btn href={simulator} kind="line" size="sm" ai="calculator">
           {d.simulator}
         </Btn>

@@ -38,6 +38,7 @@ const rule = (over: Partial<PrimeRule>): PrimeRule => ({
   rate_bp: 1200,
   tiers: [],
   amount_millimes: null,
+  counter: over.source === 'activity' ? 'manual' : null,
   active: true,
   sort: n * 10,
   ...over,

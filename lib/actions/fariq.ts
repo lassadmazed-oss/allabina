@@ -26,6 +26,10 @@ function refresh(locale: string, id?: string): void {
   revalidatePath(LIST(locale))
   revalidatePath(`${LIST(locale)}/organigramme`)
   if (id) revalidatePath(FILE(locale, id))
+  // «دور البريم» في بطاقة المنصب يبدّل «الثلاثي» و«بريمي»
+  revalidatePath(`${LIST(locale)}/primes`)
+  revalidatePath(`${LIST(locale)}/primes/trimestre`)
+  revalidatePath(`/${locale}/admin/compte/prime`)
 }
 
 /** النومرو: فارغ ← null؛ غالط ← false */
@@ -196,19 +200,24 @@ export async function savePositionAction(form: FormData): Promise<void> {
     skills: cleanLines(str(form, 'skills'), FARIQ_LIMITS.skills),
     experience_years: years,
     criteria: cleanLines(str(form, 'criteria'), FARIQ_LIMITS.criteria),
+    // «دور البريم» (قواعد البريم، القطعة 1): نفس اسم الدور في القواعد، ولّا فارغ
+    prime_role: opt(form, 'prime_role')?.replace(/\s+/g, ' ').trim().slice(0, 80) || null,
     active: id ? form.get('active') === 'on' : true,
     updated_by: actor.userId,
   }
   if (id) {
-    const { data: before } = await sb().from('staff_positions').select('id, ref, title_ar, department_id, reports_to, active').eq('id', id).maybeSingle()
+    const { data: before } = await sb().from('staff_positions').select('id, ref, title_ar, department_id, reports_to, prime_role, active').eq('id', id).maybeSingle()
     if (!before) redirect(withFlash(page, 'err', 'not_found'))
     const { error } = await sb().from('staff_positions').update(row).eq('id', id)
     if (error) fail(staffErrorCode(error.message))
-    await audit(actor, 'staff.position', 'staff_position', id, { before, after: { title_ar: row.title_ar, department_id: row.department_id, reports_to: row.reports_to, active: row.active } })
+    await audit(actor, 'staff.position', 'staff_position', id, {
+      before,
+      after: { title_ar: row.title_ar, department_id: row.department_id, reports_to: row.reports_to, prime_role: row.prime_role, active: row.active },
+    })
   } else {
     const { data: created, error } = await sb().from('staff_positions').insert({ ...row, created_by: actor.userId }).select('id, ref').single()
     if (error || !created) fail(staffErrorCode(error?.message))
-    await audit(actor, 'staff.position', 'staff_position', (created?.id as string | undefined) ?? null, { after: { ref: created?.ref, title_ar: row.title_ar } })
+    await audit(actor, 'staff.position', 'staff_position', (created?.id as string | undefined) ?? null, { after: { ref: created?.ref, title_ar: row.title_ar, prime_role: row.prime_role } })
   }
   revalidatePath(page)
   refresh(locale)

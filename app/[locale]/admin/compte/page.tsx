@@ -7,6 +7,7 @@ import { ltr } from '@/lib/format'
 import { getStaffFileIdOfUser } from '@/lib/fariq-queries'
 import { getDict, toLocale } from '@/lib/i18n'
 import { fariqDict } from '@/lib/i18n/fariq'
+import { primeDict } from '@/lib/i18n/prime'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).account.title }
@@ -52,6 +53,10 @@ export default async function AccountPage({
             <p className="mt-2 text-sm">
               <Link id="account-my-file" href={`/${locale}/admin/compte/dossier`} className="font-semibold text-brand underline-offset-4 hover:underline">
                 {fariqDict(locale).mineLink}
+              </Link>
+              {' · '}
+              <Link id="account-my-prime" href={`/${locale}/admin/compte/prime`} className="font-semibold text-brand underline-offset-4 hover:underline">
+                {primeDict(locale).mineLink}
               </Link>
             </p>
           ) : null}

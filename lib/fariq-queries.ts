@@ -19,6 +19,8 @@ export type Position = {
   skills: string | null
   experience_years: number | null
   criteria: string | null
+  /** «دور البريم» (نفس اسم الدور في «قواعد البريم») */
+  prime_role: string | null
   active: boolean
 }
 export type StaffFile = {
@@ -47,7 +49,7 @@ export type Assignment = {
 }
 
 const DEPT = 'id, name_ar, name_fr, active'
-const POS = 'id, ref, title_ar, title_fr, department_id, reports_to, duties, skills, experience_years, criteria, active'
+const POS = 'id, ref, title_ar, title_fr, department_id, reports_to, duties, skills, experience_years, criteria, prime_role, active'
 const FILE = 'id, ref, user_id, full_name, phone, status, left_on, left_reason, note, created_at'
 const ASG = 'id, staff_id, position_id, department_id, manager_id, starts_on, ends_on, kind, reason, created_at'
 

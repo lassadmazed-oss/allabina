@@ -15,6 +15,11 @@ export type MoneySource = (typeof MONEY_SOURCES)[number]
 
 export type PrimeTier = { from: number; rate: number }
 
+/** منين تتحسب وحدات قاعدة النشاط (القطعة 1): الزيارات، القصص المقبولة، الرابور المأكّد، ولّا يدوي */
+export const PRIME_COUNTERS = ['prospect_visit', 'story_approved', 'weekly_report', 'manual'] as const
+export type PrimeCounter = (typeof PRIME_COUNTERS)[number]
+export const isPrimeCounter = (v: unknown): v is PrimeCounter => typeof v === 'string' && (PRIME_COUNTERS as readonly string[]).includes(v)
+
 export type PrimeRule = {
   id: string
   source: PrimeSource
@@ -28,6 +33,8 @@ export type PrimeRule = {
   rate_bp: number | null
   tiers: PrimeTier[]
   amount_millimes: number | null
+  /** للنشاط برك */
+  counter: PrimeCounter | null
   active: boolean
   sort: number
 }
@@ -39,6 +46,8 @@ export type PrimeSettings = {
   charges_bp: number
   jar_goal_millimes: number
   jar_split: 'days' | 'equal'
+  /** البريم يتحسب من النهار هذا؛ قبلو الثلاثي «تجربة» */
+  starts_on: string
 }
 
 export const PRIME_DEFAULTS: PrimeSettings = {
@@ -48,6 +57,7 @@ export const PRIME_DEFAULTS: PrimeSettings = {
   charges_bp: 1657,
   jar_goal_millimes: 100_000_000,
   jar_split: 'days',
+  starts_on: '2027-01-01',
 }
 
 export const PRIME_LIMITS = { role: 80, unit: 120, note: 300, tiers: 6, amount: 100_000_000, goal: 100_000_000_000 } as const
@@ -232,11 +242,18 @@ export function teamPrime(rules: readonly PrimeRule[], settings: PrimeSettings, 
   const jar = { total: jarTotal, released, goal: settings.jar_goal_millimes, collected, heads: jarHeads, perPerson: released ? Math.round(jarTotal / jarHeads) : 0 }
 
   const bonus = roles.reduce((s, r) => s + r.total, 0) + jarTotal
-  const margin =
-    percentOf(money('platform_new') + money('platform_renewal'), settings.margin_platform_bp) + percentOf(money('construction'), settings.margin_construction_bp)
+  return { roles, jar, cost: costOf(bonus, input.money, settings) }
+}
+
+export type PrimeCost = TeamResult['cost']
+
+/** قدّاش يكلّف البريم (والصندوق معاه) من الربح الخام التقديري، وبالأعباء */
+export function costOf(bonus: number, money: Partial<Record<MoneySource, number>>, settings: PrimeSettings): PrimeCost {
+  const m = (s: MoneySource) => Math.max(0, money[s] ?? 0)
+  const margin = percentOf(m('platform_new') + m('platform_renewal'), settings.margin_platform_bp) + percentOf(m('construction'), settings.margin_construction_bp)
   const ratioBp = margin > 0 ? Math.round((bonus * 10000) / margin) : bonus > 0 ? 10000 : 0
   const level = ratioBp > settings.ceiling_bp ? 'over' : ratioBp > Math.round(settings.ceiling_bp * 0.8) ? 'near' : 'ok'
-  return { roles, jar, cost: { bonus, withCharges: bonus + percentOf(bonus, settings.charges_bp), margin, ratioBp, level } }
+  return { bonus, withCharges: bonus + percentOf(bonus, settings.charges_bp), margin, ratioBp, level }
 }
 
 /** «12 %» · «0,4 %» من نسبة بجزء من عشرة آلاف (للعرض) */
@@ -248,4 +265,138 @@ export const millimesToDinar = (m: number): number => m / 1000
 export const pctLabel = (bp: number): string => {
   const dec = bp % 100 === 0 ? 0 : bp % 10 === 0 ? 1 : 2
   return ltr(`${(bp / 100).toFixed(dec).replace('.', ',')}${THIN_NBSP}%`)
+}
+
+// ── الثلاثي الحقيقي (القطعة 1: «بريمي» والعدّاد) ─────────────────────
+
+export type Quarter = { key: string; year: number; q: 1 | 2 | 3 | 4; from: string; to: string }
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const LAST_DAY = ['03-31', '06-30', '09-30', '12-31'] as const
+
+const quarterAt = (year: number, q: number): Quarter => {
+  const qq = (((q - 1) % 4) + 4) % 4
+  const y = year + Math.floor((q - 1) / 4)
+  return { key: `${y}-Q${qq + 1}`, year: y, q: (qq + 1) as Quarter['q'], from: `${y}-${pad(qq * 3 + 1)}-01`, to: `${y}-${LAST_DAY[qq]}` }
+}
+
+/** الثلاثي اللي فيه النهار (YYYY-MM-DD): جانفي–مارس، أفريل–جوان، جويلية–سبتمبر، أكتوبر–ديسمبر */
+export function quarterOf(day: string): Quarter {
+  const [y, m] = day.split('-').map(Number)
+  return quarterAt(y, Math.floor((m - 1) / 3) + 1)
+}
+
+/** «2027-Q1» من الرابط، وإلّا ثلاثي النهار */
+export function quarterFromKey(key: unknown, today: string): Quarter {
+  const m = typeof key === 'string' ? /^(\d{4})-Q([1-4])$/.exec(key) : null
+  const y = m ? Number(m[1]) : 0
+  return m && y >= 2020 && y <= 2100 ? quarterAt(y, Number(m[2])) : quarterOf(today)
+}
+
+export const shiftQuarter = (q: Quarter, n: number): Quarter => quarterAt(q.year, q.q + n)
+
+const dayNumber = (day: string): number => Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000)
+
+/** نفس النهار بعد n شهر (31 جانفي + 1 = 28/29 فيفري) */
+export function addMonths(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number)
+  const t = y * 12 + (m - 1) + n
+  const yy = Math.floor(t / 12)
+  const mm = (t % 12) + 1
+  const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate()
+  return `${yy}-${pad(mm)}-${pad(Math.min(d, last))}`
+}
+
+/** فاتورة باك «العام الأوّل» كي تتخلّص قبل ما تكمل 12 شهر من أوّل فاتورة خالصة متاع نفس الشركة */
+export const isFirstYear = (paidOn: string, firstPaidOn: string): boolean => paidOn < addMonths(firstPaidOn, 12)
+
+/** HT من TTC بالـTVA متاع العقد (مليمات) */
+export const htFromTtc = (ttc: number, vatPercent: number): number => Math.round((ttc * 100) / (100 + Math.max(0, vatPercent)))
+
+/**
+ * شبّاك الحساب: الثلاثي من نهار البداية (ولّا الثلاثي كامل كي يكون «تجربة»)، وحتّى اليوم كي يكون الثلاثي هذا.
+ * null كي الثلاثي مازال ما بداش.
+ */
+export function quarterWindow(q: Quarter, startsOn: string, today: string): { from: string; to: string; trial: boolean; running: boolean } | null {
+  const trial = q.to < startsOn
+  const from = trial || q.from >= startsOn ? q.from : startsOn
+  const to = q.to < today ? q.to : today
+  if (from > to) return null
+  return { from, to, trial, running: q.to >= today }
+}
+
+/** أيّام الخدمة في الشبّاك: اتّحاد فترات التعيين (بلا ما نعدّو نهار مرّتين) */
+export function serviceDays(periods: readonly { starts_on: string; ends_on: string | null }[], from: string, to: string): number {
+  const a = dayNumber(from)
+  const b = dayNumber(to)
+  const spans = periods
+    .map((p) => [Math.max(a, dayNumber(p.starts_on)), Math.min(b, p.ends_on ? dayNumber(p.ends_on) : b)] as const)
+    .filter(([s, e]) => s <= e)
+    .sort((x, y) => x[0] - y[0])
+  let days = 0
+  let end = a - 1
+  for (const [s, e] of spans) {
+    const start = Math.max(s, end + 1)
+    if (e >= start) days += e - start + 1
+    end = Math.max(end, e)
+  }
+  return days
+}
+
+export type QuarterPerson = {
+  id: string
+  name: string
+  role: string | null
+  days: number
+  money: Partial<Record<MoneySource, number>>
+  counts: Partial<Record<PrimeCounter, number>>
+}
+
+export type QuarterRow = { person: QuarterPerson; lines: PrimeLine[]; total: number; jarShare: number; grand: number }
+
+export type QuarterResult = {
+  rows: QuarterRow[]
+  jar: { total: number; released: boolean; goal: number; collected: number; heads: number; days: number }
+  cost: PrimeCost
+}
+
+/**
+ * الثلاثي الحقيقي: كلّ واحد بقواعد دورو على فلوسو ونشاطو (العدّاد يعطي الوحدات بنوعها، والقاعدة تقول أيّ نوع)، والصندوق
+ * من القبض الكلّ — يتقسم بأيّام الخدمة (ولّا بالتساوي) كي القبض يوصل للهدف. اليدوي يجي في القطعة 2.
+ */
+export function quarterBoard(
+  rules: readonly PrimeRule[],
+  settings: PrimeSettings,
+  input: { people: readonly QuarterPerson[]; totals: Partial<Record<MoneySource, number>> }
+): QuarterResult {
+  const active = [...rules].filter((r) => r.active).sort((a, b) => a.sort - b.sort)
+  const money = (s: MoneySource) => Math.max(0, input.totals[s] ?? 0)
+
+  const base = input.people.map((person) => {
+    const counts: Record<string, number> = {}
+    for (const r of active) if (r.source === 'activity' && r.counter && r.counter !== 'manual') counts[r.id] = Math.max(0, person.counts[r.counter] ?? 0)
+    const { lines, total } = person.role ? personPrime(active, person.role, { money: person.money, counts }) : { lines: [] as PrimeLine[], total: 0 }
+    return { person, lines, total }
+  })
+
+  const jarTotal = active.filter((r) => r.to_jar && r.source !== 'activity').reduce((s, r) => s + percentOf(money(r.source as MoneySource), r.rate_bp ?? 0), 0)
+  const collected = MONEY_SOURCES.reduce((s, k) => s + money(k), 0)
+  const inTeam = input.people.filter((p) => p.days > 0)
+  const days = inTeam.reduce((s, p) => s + p.days, 0)
+  const released = collected >= settings.jar_goal_millimes && inTeam.length > 0
+  const shareOf = (p: QuarterPerson): number => {
+    if (!released || p.days <= 0) return 0
+    return settings.jar_split === 'days' ? Math.round((jarTotal * p.days) / days) : Math.round(jarTotal / inTeam.length)
+  }
+
+  const rows = base.map((r) => {
+    const jarShare = shareOf(r.person)
+    return { ...r, jarShare, grand: r.total + jarShare }
+  })
+  const bonus = rows.reduce((s, r) => s + r.total, 0) + jarTotal
+  return {
+    rows,
+    jar: { total: jarTotal, released, goal: settings.jar_goal_millimes, collected, heads: inTeam.length, days },
+    cost: costOf(bonus, input.totals, settings),
+  }
 }

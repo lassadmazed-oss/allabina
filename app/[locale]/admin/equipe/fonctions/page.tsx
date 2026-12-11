@@ -11,6 +11,9 @@ import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { fariqDict } from '@/lib/i18n/fariq'
+import { primeDict } from '@/lib/i18n/prime'
+import { primeRoles } from '@/lib/prime'
+import { getPrimeBoard } from '@/lib/prime-queries'
 import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -33,7 +36,10 @@ export default async function StaffPositionsPage({
   const d = fariqDict(locale)
   const session = await requireStaff(locale, 'staff.read')
   const canManage = session.permissions.has('staff.manage')
-  const { positions, departments, assignments } = await getStaffBoard()
+  const [{ positions, departments, assignments }, { rules }] = await Promise.all([getStaffBoard(), getPrimeBoard()])
+  const pd = primeDict(locale)
+  // «دور البريم»: نفس أسماء الأدوار في «قواعد البريم»
+  const primeRoleNames = primeRoles(rules).map((r) => r.ar)
 
   const list = `/${locale}/admin/equipe`
   const path = `${list}/fonctions`
@@ -86,6 +92,9 @@ export default async function StaffPositionsPage({
                 </option>
               ))}
           </select>
+        </Field>
+        <Field label={pd.primeRole} hint={pd.primeRoleHint} optional={d.optional}>
+          <input name="prime_role" list="prime-roles" maxLength={80} dir="auto" defaultValue={p?.prime_role ?? ''} className="ui-input" />
         </Field>
         <Field label={d.experienceField} optional={d.optional}>
           <input name="experience_years" type="number" inputMode="numeric" min={0} max={FARIQ_LIMITS.experience} step={1} defaultValue={p?.experience_years ?? ''} className="ui-input num" />
@@ -168,6 +177,9 @@ export default async function StaffPositionsPage({
                         </>
                       ) : null}
                     </span>
+                    <span className="mt-0.5 block text-xs font-normal text-muted">
+                      {pd.primeRole}: <bdi className="font-semibold text-ink-soft">{p.prime_role ?? pd.noRole}</bdi>
+                    </span>
                   </p>
                   <span className="shrink-0 text-end">
                     {p.active ? (
@@ -202,6 +214,12 @@ export default async function StaffPositionsPage({
           })}
         </ul>
       )}
+
+      <datalist id="prime-roles">
+        {primeRoleNames.map((r) => (
+          <option key={r} value={r} />
+        ))}
+      </datalist>
 
       <Section title={d.departments} id="departments">
         {departments.length === 0 ? (

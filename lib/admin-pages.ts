@@ -105,11 +105,13 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/compte', keys: 'حسابي كلمة السر مودباس اسمي تليفوني mot de passe mon compte profil modpass' },
   // the other PC's «فريق اللّبنة» phase 1 and the partners' bin (10/12/2026, merged by the manager)
   { path: '/compte/dossier', free: true, title: A('ملفّي', 'Mon dossier'), keys: 'ملفي ملفّي ملف الموظف عقدي وثائقي mon dossier dossier employe contrat documents' },
+  { path: '/compte/prime', free: true, title: A('بريمي', 'Ma prime'), keys: 'بريمي البريم متاعي بريم الثلاثي قدّاش ربحت الشريحة ma prime mes primes trimestre palier' },
   { path: '/equipe', right: 'staff.read', keys: 'الفريق فريق اللبنة ملفات الفريق موظفين موظف عمّال equipe dossiers de l equipe employes personnel' },
   { path: '/equipe/fonctions', right: 'staff.read', under: '/equipe', title: A('المناصب والأقسام', 'Postes et services'), keys: 'المناصب منصب الأقسام قسم postes poste services service fonctions' },
   { path: '/equipe/organigramme', right: 'staff.read', under: '/equipe', title: A('الهيكل', 'Organigramme'), keys: 'الهيكل هيكل التنظيم organigramme organisation hierarchie' },
   { path: '/equipe/primes', right: 'staff.read', under: '/equipe', title: A('قواعد البريم', 'Règles des primes'), keys: 'قواعد البريم بريم المردودية بريمة حوافز تحفيز نسبة شرائح صندوق الفريق primes prime de rendement bonus commissions paliers cagnotte' },
   { path: '/equipe/primes/simulateur', right: 'staff.read', under: '/equipe', title: A('محاكي البريم', 'Simulateur des primes'), keys: 'محاكي البريم محاكاة شنو يربح كلفة الفريق simulateur primes simulation cout equipe' },
+  { path: '/equipe/primes/trimestre', right: 'staff.read', under: '/equipe', title: A('البريم في الثلاثي', 'Les primes du trimestre'), keys: 'البريم في الثلاثي الثلاثي بريم الفريق شكون قدّاش العدّاد primes trimestre equipe compteur' },
   { path: '/corbeille/partenaires', right: 'suppliers.delete', under: '/corbeille', title: 'trash.partners.purgeTitle', keys: 'امسح الشركاء نهائيا حذف نهائي شركاء محذوفين purger partenaires suppression definitive corbeille' },
   { path: '/fournisseurs/supprimer', right: 'suppliers.delete', under: '/fournisseurs', title: 'trash.partners.pickTitle', keys: 'احذف شركاء حذف شريك فسخ شركة supprimer partenaires supprimer entreprise' },
   { path: '/outils', keys: 'كل الإعدادات إعدادات أدوات parametres tous les reglages outils' },
