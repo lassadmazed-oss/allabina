@@ -27,6 +27,7 @@ import { notifyStaffExcept } from '@/lib/notify-user'
 import { partnerResubmittedPayload } from '@/lib/notifications'
 import { humanCheck } from '@/lib/turnstile'
 import { parsePin } from '@/lib/shuraka'
+import { notifyPrimeCancellation } from '@/lib/prime-notify'
 
 /**
  * الشركاء والباكات — المرحلة 1 (وجهة صاحب المشروع، 18/11/2026).
@@ -597,6 +598,8 @@ export async function cancelPackInvoiceAction(form: FormData): Promise<void> {
     .select('id')
   if (error) redirect(withFlash(page, 'err', dbFlash('packs', error)))
   if (!done || done.length === 0) redirect(withFlash(page, 'err', 'invoice_closed'))
+  // البريم (القطعة 3ب): كان الفاتورة خالصة وتحسبت في ثلاثي مسكّر، اللي خذا عليها بريم يعرف وقتها
+  if (invoice.status === 'paid') await notifyPrimeCancellation('pack_invoice', id)
 
   // الباك متاعها يوقف معاها، بنفس السبب
   const { data: stopped } = await sb()

@@ -44,7 +44,10 @@ describe('the action', () => {
   })
 
   it('no message to the company: no SMS, no e-mail, no notice', () => {
-    expect(action).not.toMatch(/notify|email|sms|after\(/i)
+    // البريم، القطعة 3ب: الإشعار الوحيد يمشي للموظّف اللي خذا بريم على الفاتورة («تصحيح في بريمك»)، موش للشركة
+    const toEmployee = "if (invoice.status === 'paid') await notifyPrimeCancellation('pack_invoice', id)"
+    expect(action).toContain(toEmployee)
+    expect(action.replace(toEmployee, '')).not.toMatch(/notify|email|sms|after\(/i)
   })
 })
 

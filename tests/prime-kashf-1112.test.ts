@@ -66,7 +66,8 @@ describe('the migration', () => {
 
   it('the statement and its rows are written together, by one database function', () => {
     expect(SQL).toContain('create or replace function prime_close_statement(p_statement jsonb, p_rows jsonb) returns uuid')
-    expect(ACTIONS).toContain("sb().rpc('prime_close_statement', { p_statement: statement, p_rows: rows })")
+    // القطعة 3ب: نفس الدالّة تكتب زادة اللي تحسب (الفواتير والدفعات) والتصحيحات
+    expect(ACTIONS).toContain("sb().rpc('prime_close_statement', { p_statement: statement, p_rows: rows, p_items: items, p_corrections: corrections })")
   })
 
   it('the order is kept by the database: adjust only under review, pay only once approved, reopen only if nobody is paid', () => {
@@ -106,18 +107,21 @@ describe('when a quarter can be closed', () => {
   const q = (key: string) => quarterFromKey(key, '2027-01-01')
 
   it('never the trial quarters (before «the bonus counts from»)', () => {
-    expect(closeBlock(q('2026-Q4'), '2027-01-01', '2027-06-01', true)).toBe('trial')
+    expect(closeBlock(q('2026-Q4'), '2027-01-01', '2027-06-01', 'approved')).toBe('trial')
   })
 
   it('from the day after its last day', () => {
-    expect(closeBlock(q('2027-Q1'), '2027-01-01', '2027-03-31', false)).toBe('running')
-    expect(closeBlock(q('2027-Q1'), '2027-01-01', '2027-04-01', false)).toBeNull()
+    expect(closeBlock(q('2027-Q1'), '2027-01-01', '2027-03-31', 'none')).toBe('running')
+    expect(closeBlock(q('2027-Q1'), '2027-01-01', '2027-04-01', 'none')).toBeNull()
   })
 
   it('the quarter before must be closed first, unless it was a trial', () => {
-    expect(closeBlock(q('2027-Q2'), '2027-01-01', '2027-07-01', false)).toBe('previous')
-    expect(closeBlock(q('2027-Q2'), '2027-01-01', '2027-07-01', true)).toBeNull()
-    expect(closeBlock(q('2027-Q2'), '2027-04-01', '2027-07-01', false)).toBeNull()
+    expect(closeBlock(q('2027-Q2'), '2027-01-01', '2027-07-01', 'none')).toBe('previous')
+    expect(closeBlock(q('2027-Q2'), '2027-01-01', '2027-07-01', 'approved')).toBeNull()
+    expect(closeBlock(q('2027-Q2'), '2027-04-01', '2027-07-01', 'none')).toBeNull()
+    // القطعة 3ب: مسكّر أمّا مازال تحت المراجعة — الباقي متاعو يترحّل، لازم يتقبل قبل
+    expect(closeBlock(q('2027-Q2'), '2027-01-01', '2027-07-01', 'review')).toBe('previous_review')
+    expect(closeBlock(q('2027-Q2'), '2027-04-01', '2027-07-01', 'review')).toBeNull()
   })
 })
 

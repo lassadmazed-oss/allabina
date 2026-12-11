@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import { Btn, Empty, Field, FormGrid, PageHead, Pill, Section, Sheet, Submit } from '@/components/admin/kit'
+import { correctionWhat, quarterLabel } from '@/components/admin/prime/CorrectionsList'
 import { primeMoney, primeSigned } from '@/components/admin/prime/PrimeCards'
 import PrimeNotice from '@/components/admin/prime/PrimeNotice'
 import QuarterNav from '@/components/admin/prime/QuarterNav'
@@ -16,7 +17,7 @@ import { dayText } from '@/lib/fariq'
 import { fillText, formatNumber } from '@/lib/format'
 import { toLocale } from '@/lib/i18n'
 import { primeDict } from '@/lib/i18n/prime'
-import { PAY_METHODS, costOf, isPayMethod, pctLabel, primeRoles, quarterFromKey, statementTotal, type MoneySource, type PrimeSettings } from '@/lib/prime'
+import { PAY_METHODS, costOf, isPayMethod, pctLabel, primeRoles, quarterFromKey, shiftQuarter, statementLeftover, statementParts, statementTotal, type MoneySource, type PrimeSettings } from '@/lib/prime'
 import { getPrimeBoard, getPrimeStatement, type StatementRow } from '@/lib/prime-queries'
 import { tunisToday } from '@/lib/sites'
 
@@ -81,8 +82,11 @@ export default async function PrimeStatementPage({
   }
 
   const review = st.status === 'review'
-  const totalOf = (r: StatementRow) => statementTotal(r.prime, r.jar, r.adjustments.map((a) => a.amount))
-  const adjOf = (r: StatementRow) => r.adjustments.reduce((s, a) => s + a.amount, 0)
+  // القطعة 3ب: المبلغ النهائي = البريم + الصندوق + الزيادات/الخصومات + التصحيحات + الباقي المرحّل (ما يهبطش تحت الصفر)
+  const totalOf = (r: StatementRow) => statementTotal(r.prime, r.jar, statementParts(r))
+  const adjOf = (r: StatementRow) => statementParts(r).reduce((s, a) => s + a, 0)
+  const prevName = quarterLabel(shiftQuarter(quarter, -1).key, d)
+  const jarShared = Math.max(0, st.jarOwn + st.jarCarryIn + st.jarCorrection)
   const rows = [...st.rows].sort((a, b) => totalOf(b) - totalOf(a) || a.name.localeCompare(b.name))
   const sum = (f: (r: StatementRow) => number) => rows.reduce((s, r) => s + f(r), 0)
   const grand = sum(totalOf)
@@ -122,6 +126,9 @@ export default async function PrimeStatementPage({
               {d.approveBtn}
             </Btn>
           ) : null}
+          <Btn href={`${path}/imprimer?q=${quarter.key}`} kind="line" size="sm">
+            {d.printBtn}
+          </Btn>
           {!review && isGm && !anyPaid ? (
             <form action={reopenPrimeStatementAction}>
               <input type="hidden" name="locale" value={locale} />
@@ -156,11 +163,18 @@ export default async function PrimeStatementPage({
                   <tr key={r.id} id={`row-${r.id}`}>
                     <td className="ui-td">
                       <bdi className="font-semibold text-ink">{r.name}</bdi>
-                      <span className="block text-xs text-muted">
-                        {r.role ? <bdi>{roleName(r.role)}</bdi> : <span className="text-warn">{d.noRole}</span>}
-                        {' · '}
-                        {fillText(d.daysOf, { n: formatNumber(r.days) })}
-                      </span>
+                      {r.away ? (
+                        <span className="block text-xs text-warn">{d.corrAway}</span>
+                      ) : (
+                        <span className="block text-xs text-muted">
+                          {r.role ? <bdi>{roleName(r.role)}</bdi> : <span className="text-warn">{d.noRole}</span>}
+                          {' · '}
+                          {fillText(d.daysOf, { n: formatNumber(r.days) })}
+                        </span>
+                      )}
+                      <a href={`${path}/waraqa?q=${quarter.key}&row=${r.id}`} className="mt-1 inline-block text-xs font-semibold text-brand underline-offset-2 hover:underline">
+                        {d.slipBtn}
+                      </a>
                     </td>
                     <td className="ui-td text-end">
                       <span className="num">{dt(r.prime)}</span>
@@ -174,10 +188,22 @@ export default async function PrimeStatementPage({
                     </td>
                     <td className="ui-td num text-end">{st.jarReleased ? dt(r.jar) : <span className="text-muted">—</span>}</td>
                     <td className="ui-td">
-                      {r.adjustments.length === 0 ? (
+                      {r.adjustments.length === 0 && r.corrections.length === 0 && !r.debtIn ? (
                         <span className="text-muted">—</span>
                       ) : (
                         <ul className="grid gap-1">
+                          {r.corrections.map((c) => (
+                            <li key={c.id} className="min-w-0">
+                              <span className={`num font-semibold ${c.amount < 0 ? 'text-bad' : 'text-ok'}`}>{signed(c.amount)}</span>
+                              <span className="block text-xs text-ink-soft">{correctionWhat(c, d)}</span>
+                            </li>
+                          ))}
+                          {r.debtIn ? (
+                            <li className="min-w-0">
+                              <span className="num font-semibold text-bad">{signed(r.debtIn)}</span>
+                              <span className="block text-xs text-ink-soft">{fillText(d.debtLine, { q: prevName })}</span>
+                            </li>
+                          ) : null}
                           {r.adjustments.map((a) => (
                             <li key={a.id} className="flex items-start justify-between gap-2">
                               <span className="min-w-0">
@@ -203,6 +229,9 @@ export default async function PrimeStatementPage({
                     <td className="ui-td text-end">
                       <span className="num font-bold text-ink">{dt(total)}</span>
                       <AmountWords amount={total / 1000} locale={locale} />
+                      {statementLeftover(r.prime, r.jar, statementParts(r)) < 0 && !r.away ? (
+                        <span className="mt-1 block text-xs text-warn">{fillText(d.leftoverNote, { amount: signed(statementLeftover(r.prime, r.jar, statementParts(r))) })}</span>
+                      ) : null}
                     </td>
                     <td className="ui-td">
                       {r.paid ? (
@@ -263,11 +292,17 @@ export default async function PrimeStatementPage({
                 <dd className="num">{dt(st.jarCarryIn)}</dd>
               </div>
             ) : null}
+            {st.jarCorrections.map((c) => (
+              <div key={c.id} className="flex justify-between gap-3">
+                <dt className="text-muted">{correctionWhat(c, d)}</dt>
+                <dd className={`num ${c.amount < 0 ? 'text-bad' : 'text-ok'}`}>{signed(c.amount)}</dd>
+              </div>
+            ))}
             <div className="flex justify-between gap-3">
               <dt className="font-semibold text-ink">{st.jarReleased ? d.jarShared : d.jarCarryOut}</dt>
               <dd className="text-end">
-                <span className="num font-bold">{dt(st.jarReleased ? st.jarOwn + st.jarCarryIn : st.jarCarryOut)}</span>
-                <AmountWords amount={(st.jarReleased ? st.jarOwn + st.jarCarryIn : st.jarCarryOut) / 1000} locale={locale} />
+                <span className="num font-bold">{dt(st.jarReleased ? jarShared : st.jarCarryOut)}</span>
+                <AmountWords amount={(st.jarReleased ? jarShared : st.jarCarryOut) / 1000} locale={locale} />
               </dd>
             </div>
           </dl>

@@ -1,4 +1,4 @@
-import { fillText, formatDate, formatMoney, ltr } from '@/lib/format'
+import { fillText, formatDate, formatMoney, formatSignedMoney, isolate, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { primeDict } from '@/lib/i18n/prime'
 
@@ -316,6 +316,15 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (m) text = `${text}${locale === 'fr' ? '\u202F' : ''}: ${fillText(primeDict(locale as Locale).quarterName[Number(m[2]) as 1 | 2 | 3 | 4], { y: m[1] })}`
       const amount = typeof p.amount === 'number' ? p.amount : typeof p.total === 'number' ? p.total : null
       if (amount != null && amount > 0) text = `${text} (${formatMoney(amount, locale as Locale)})`
+      break
+    }
+    // البريم، القطعة 3ب: «تصحيح في بريمك: PK-0012 · الثلاثي الأوّل 2027 (−36,000 د.ت)»
+    case 'prime_correction': {
+      const label = str(p.label)
+      const m = /^(\d{4})-Q([1-4])$/.exec(str(p.origin) ?? '')
+      const what = [label ? isolate(label) : null, m ? fillText(primeDict(locale as Locale).quarterName[Number(m[2]) as 1 | 2 | 3 | 4], { y: m[1] }) : null].filter(Boolean).join(' · ')
+      if (what) text = `${text}${locale === 'fr' ? '\u202F' : ''}: ${what}`
+      if (typeof p.amount === 'number' && p.amount !== 0) text = `${text} (${formatSignedMoney(p.amount, locale as Locale)})`
       break
     }
     // مهمّة من الإدارة للعون (11/12/2026): الشركة، النهار والساعة، وكلمة الإدارة

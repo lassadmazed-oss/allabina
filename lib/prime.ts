@@ -359,7 +359,7 @@ export type QuarterRow = { person: QuarterPerson; lines: PrimeLine[]; total: num
 export type QuarterResult = {
   rows: QuarterRow[]
   /** total = own (من الثلاثي هذا) + carryIn (مرحّل من اللي قبلو)؛ carryOut = اللي يترحّل للجاي كي ما يتقسمش */
-  jar: { total: number; own: number; carryIn: number; carryOut: number; released: boolean; goal: number; collected: number; heads: number; days: number }
+  jar: { total: number; own: number; carryIn: number; correction: number; carryOut: number; released: boolean; goal: number; collected: number; heads: number; days: number }
   cost: PrimeCost
 }
 
@@ -371,7 +371,7 @@ export type QuarterResult = {
 export function quarterBoard(
   rules: readonly PrimeRule[],
   settings: PrimeSettings,
-  input: { people: readonly QuarterPerson[]; totals: Partial<Record<MoneySource, number>>; jarCarryIn?: number }
+  input: { people: readonly QuarterPerson[]; totals: Partial<Record<MoneySource, number>>; jarCarryIn?: number; jarCorrection?: number }
 ): QuarterResult {
   const active = [...rules].filter((r) => r.active).sort((a, b) => a.sort - b.sort)
   const money = (s: MoneySource) => Math.max(0, input.totals[s] ?? 0)
@@ -389,7 +389,9 @@ export function quarterBoard(
   const jarOwn = active.filter((r) => r.to_jar && r.source !== 'activity').reduce((s, r) => s + percentOf(money(r.source as MoneySource), r.rate_bp ?? 0), 0)
   // القطعة 3أ: الصندوق اللي ما تقسمش في الثلاثي اللي قبل (الكشف متاعو) يتزاد هنا
   const carryIn = Math.max(0, Math.round(input.jarCarryIn ?? 0))
-  const jarTotal = jarOwn + carryIn
+  // القطعة 3ب: تصحيح الصندوق (فاتورة تلغات بعد تسكير ثلاثي قديم: ينقص؛ دفعة تسجّلت متأخّرة: يزيد) — ما يهبطش تحت الصفر
+  const correction = Math.round(input.jarCorrection ?? 0)
+  const jarTotal = Math.max(0, jarOwn + carryIn + correction)
   const collected = MONEY_SOURCES.reduce((s, k) => s + money(k), 0)
   const inTeam = input.people.filter((p) => p.days > 0)
   const days = inTeam.reduce((s, p) => s + p.days, 0)
@@ -407,7 +409,7 @@ export function quarterBoard(
   const bonus = rows.reduce((s, r) => s + r.total, 0) + jarOwn
   return {
     rows,
-    jar: { total: jarTotal, own: jarOwn, carryIn, carryOut: released ? 0 : jarTotal, released, goal: settings.jar_goal_millimes, collected, heads: inTeam.length, days },
+    jar: { total: jarTotal, own: jarOwn, carryIn, correction, carryOut: released ? 0 : jarTotal, released, goal: settings.jar_goal_millimes, collected, heads: inTeam.length, days },
     cost: costOf(bonus, input.totals, settings),
   }
 }
@@ -429,10 +431,149 @@ export function statementTotal(prime: number, jar: number, adjustments: readonly
  * «سكّر الثلاثي» يولّي ممكن نهار بعد آخر نهار فيه، وكان الثلاثي موش «تجربة» (يكمل قبل نهار بداية البريم).
  * الثلاثي اللي قبلو، كان موش تجربة، لازم يكون تسكّر قبل (الصندوق المرحّل منّو).
  */
-export function closeBlock(q: Quarter, startsOn: string, today: string, previousClosed: boolean): 'trial' | 'running' | 'previous' | null {
+export type PreviousState = 'none' | 'review' | 'approved'
+
+export function closeBlock(q: Quarter, startsOn: string, today: string, previous: PreviousState): 'trial' | 'running' | 'previous' | 'previous_review' | null {
   if (q.to < startsOn) return 'trial'
   if (q.to >= today) return 'running'
   const prev = shiftQuarter(q, -1)
-  if (prev.to >= startsOn && !previousClosed) return 'previous'
+  if (prev.to >= startsOn && previous === 'none') return 'previous'
+  // القطعة 3ب: الباقي من خصم أكبر من البريم يترحّل من الكشف اللي قبل، فلازم يكون تقبل (ما عادش يتبدّل)
+  if (prev.to >= startsOn && previous === 'review') return 'previous_review'
   return null
+}
+
+// ── القطعة 3ب: التصحيحات بعد التسكير ──────────────────────────────────
+// Saif (11/12/2026، «ابنيها بالاقتراحات هذي»): فاتورة باك ولّا دفعة حريف تلغات بعد تسكير الثلاثي → سطر ناقص في الثلاثي
+// الجاي لنفس الموظّف بنفس النسبة اللي خذاها؛ دفعة تسجّلت متأخّرة بنهار في ثلاثي مسكّر → سطر زايد. نصيب الصندوق يمشي
+// للصندوق متاع الثلاثي الجاي. خصم أكبر من البريم: الباقي يترحّل.
+
+export const ITEM_KINDS = ['pack_invoice', 'client_payment'] as const
+export type PrimeItemKind = (typeof ITEM_KINDS)[number]
+
+/** فاتورة باك خالصة ولّا دفعة حريف كيفاش تحسبت في ثلاثي: المصدر، HT، ولشكون (كلّ واحد بالـHT متاعو) */
+export type PrimeItem = {
+  kind: PrimeItemKind
+  id: string
+  label: string
+  source: MoneySource
+  ht: number
+  takers: { staffId: string; role: string | null; ht: number }[]
+}
+
+/** نصيب واحد (ولّا الصندوق: staffId null) من فاتورة ولّا دفعة */
+export type ItemShare = { kind: PrimeItemKind; itemId: string; label: string; source: MoneySource; staffId: string | null; ht: number; amount: number }
+
+export type CorrectionReason = 'cancelled' | 'late'
+export type PrimeCorrection = ItemShare & { originQuarter: string; originStatementId: string; reason: CorrectionReason }
+
+type SourceLine = { source: string; base: number; amount: number }
+
+export const itemKey = (kind: string, id: string): string => `${kind}:${id}`
+
+/** «PRJ-0001 · 12/03/2027» — بلا عزل (يتخزّن في القاعدة)؛ العرض يعزلو */
+export const paymentLabel = (ref: string, paidOn: string): string => {
+  const [y, m, d] = paidOn.split('-')
+  return `${ref} · ${d}/${m}/${y}`
+}
+const shareKey = (kind: string, id: string, staffId: string | null): string => `${kind}:${id}:${staffId ?? 'jar'}`
+
+/** نسبة الصندوق على مصدر: مجموع قواعد «للصندوق» الماشية عليه */
+export function jarRateBp(rules: readonly PrimeRule[], source: MoneySource): number {
+  return rules.filter((r) => r.active && r.to_jar && r.source === source).reduce((s, r) => s + (r.rate_bp ?? 0), 0)
+}
+
+/** نصيب واحد من HT بنفس النسبة اللي خذاها على المصدر في الثلاثي (مجموع سطورو ÷ قاعدتهم)؛ null كي ما عندوش سطر عليه */
+function shareAtRate(lines: readonly SourceLine[], source: MoneySource, ht: number): number | null {
+  const own = lines.filter((l) => l.source === source)
+  const base = own[0]?.base ?? 0
+  if (!own.length || base <= 0) return null
+  return Math.round((own.reduce((s, l) => s + l.amount, 0) * ht) / base)
+}
+
+/** كي ما عندوش سطر على المصدر في الكشف: قواعد دورو الماشية توّا، على الـHT هذا وحدو */
+function shareByRules(rules: readonly PrimeRule[], role: string | null, source: MoneySource, ht: number): number {
+  if (!role) return 0
+  return rules.filter((r) => r.active && roleOf(r) === role && r.source === source).reduce((s, r) => s + ruleOnMoney(r, ht), 0)
+}
+
+/**
+ * عند التسكير: قدّاش عطات كلّ فاتورة ودفعة لكلّ واحد (بنسبة سطورو في الكشف) وللصندوق. سطر الصندوق يتكتب ديما
+ * (حتّى بـ0) باش نعرفو من بعد اللي تحسب واللي جا متأخّر.
+ */
+export function itemShares(items: readonly PrimeItem[], rows: readonly { staffId: string; lines: readonly SourceLine[] }[], rules: readonly PrimeRule[]): ItemShare[] {
+  const linesOf = new Map(rows.map((r) => [r.staffId, r.lines]))
+  const out: ItemShare[] = []
+  for (const it of items) {
+    const base = { kind: it.kind, itemId: it.id, label: it.label, source: it.source }
+    for (const t of it.takers) out.push({ ...base, staffId: t.staffId, ht: t.ht, amount: shareAtRate(linesOf.get(t.staffId) ?? [], it.source, t.ht) ?? 0 })
+    out.push({ ...base, staffId: null, ht: it.ht, amount: percentOf(it.ht, jarRateBp(rules, it.source)) })
+  }
+  return out
+}
+
+export type FrozenStatement = {
+  id: string
+  quarter: string
+  rows: readonly { staffId: string; role: string | null; lines: readonly SourceLine[] }[]
+  /** اللي تحسب نهار التسكير */
+  items: readonly ItemShare[]
+  /** التصحيحات اللي دخلت في كشوف من بعد */
+  applied: readonly ItemShare[]
+}
+
+/**
+ * التصحيحات اللي تستنّى على كشف مسكّر: لكلّ (فاتورة/دفعة، واحد ولّا الصندوق) — قدّاش لازم ياخذ توّا ناقص قدّاش خذا
+ * (نهار التسكير + التصحيحات اللي دخلت قبل). الملغاة: لازم 0. المتأخّرة (ما تحسبتش نهار التسكير): بنفس النسبة
+ * متاعو في الكشف، ولّا بقواعد دورو كي ما عندوش سطر؛ ومرّة وحدة (كي تدخل، ما تتعاودش تتحسب).
+ */
+export function pendingCorrections(st: FrozenStatement, cancelled: ReadonlySet<string>, late: readonly PrimeItem[], rules: readonly PrimeRule[]): PrimeCorrection[] {
+  const counted = new Map<string, ItemShare>()
+  const add = (s: ItemShare) => {
+    const k = shareKey(s.kind, s.itemId, s.staffId)
+    const was = counted.get(k)
+    counted.set(k, was ? { ...was, amount: was.amount + s.amount } : { ...s })
+  }
+  for (const s of st.items) add(s)
+  const appliedKeys = new Set<string>()
+  for (const a of st.applied) {
+    add(a)
+    appliedKeys.add(shareKey(a.kind, a.itemId, a.staffId))
+  }
+  const target = new Map<string, ItemShare>()
+  for (const [k, c] of counted) target.set(k, { ...c, amount: cancelled.has(itemKey(c.kind, c.itemId)) ? 0 : c.amount })
+
+  const frozenIds = new Set(st.items.map((s) => itemKey(s.kind, s.itemId)))
+  const rowOf = new Map(st.rows.map((r) => [r.staffId, r]))
+  for (const it of late) {
+    const ik = itemKey(it.kind, it.id)
+    if (frozenIds.has(ik) || cancelled.has(ik)) continue
+    const base = { kind: it.kind, itemId: it.id, label: it.label, source: it.source }
+    for (const t of it.takers) {
+      const k = shareKey(it.kind, it.id, t.staffId)
+      if (appliedKeys.has(k)) continue
+      const row = rowOf.get(t.staffId)
+      const amount = (row ? shareAtRate(row.lines, it.source, t.ht) : null) ?? shareByRules(rules, row?.role ?? t.role, it.source, t.ht)
+      target.set(k, { ...base, staffId: t.staffId, ht: t.ht, amount })
+    }
+    const k = shareKey(it.kind, it.id, null)
+    if (!appliedKeys.has(k)) target.set(k, { ...base, staffId: null, ht: it.ht, amount: percentOf(it.ht, jarRateBp(rules, it.source)) })
+  }
+
+  const out: PrimeCorrection[] = []
+  for (const [k, t] of target) {
+    const diff = t.amount - (counted.get(k)?.amount ?? 0)
+    if (diff !== 0) out.push({ ...t, amount: diff, originQuarter: st.quarter, originStatementId: st.id, reason: diff < 0 ? 'cancelled' : 'late' })
+  }
+  return out.sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0))
+}
+
+/** اللي يتزاد على البريم والصندوق في سطر كشف: الزيادات والخصومات، التصحيحات، والباقي المرحّل */
+export function statementParts(row: { adjustments: readonly { amount: number }[]; corrections?: readonly { amount: number }[]; debtIn?: number }): number[] {
+  return [...row.adjustments.map((a) => a.amount), ...(row.corrections ?? []).map((c) => c.amount), ...(row.debtIn ? [row.debtIn] : [])]
+}
+
+/** الباقي اللي يترحّل: كي الخصومات أكبر من البريم والصندوق، الفرق (سالب) يمشي للثلاثي الجاي؛ وإلّا 0 */
+export function statementLeftover(prime: number, jar: number, parts: readonly number[]): number {
+  return Math.min(0, prime + jar + parts.reduce((s, a) => s + a, 0))
 }

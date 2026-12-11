@@ -113,6 +113,8 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/equipe/primes/simulateur', right: 'staff.read', under: '/equipe', title: A('محاكي البريم', 'Simulateur des primes'), keys: 'محاكي البريم محاكاة شنو يربح كلفة الفريق simulateur primes simulation cout equipe' },
   { path: '/equipe/primes/trimestre', right: 'staff.read', under: '/equipe', title: A('البريم في الثلاثي', 'Les primes du trimestre'), keys: 'البريم في الثلاثي الثلاثي بريم الفريق شكون قدّاش العدّاد primes trimestre equipe compteur' },
   { path: '/equipe/primes/kashf', under: '/equipe', title: A('كشف البريم', 'Relevé des primes'), keys: 'كشف البريم كشف الثلاثي سكّر الثلاثي اقبل الكشف خلاص البريم زيادة خصم releve des primes cloture validation paiement prime retenue' },
+  { path: '/equipe/primes/kashf/imprimer', under: '/equipe', title: A('اطبع كشف البريم', 'Imprimer le relevé des primes'), keys: 'اطبع الكشف طباعة كشف البريم امضاء المالية imprimer releve primes signature finance' },
+  { path: '/equipe/primes/kashf/waraqa', under: '/equipe', title: A('ورقة البريم', 'Fiche de prime'), keys: 'ورقة البريم اطبع ورقتي استلمت امضاء الموظف fiche de prime imprimer recu signature employe' },
   { path: '/corbeille/partenaires', right: 'suppliers.delete', under: '/corbeille', title: 'trash.partners.purgeTitle', keys: 'امسح الشركاء نهائيا حذف نهائي شركاء محذوفين purger partenaires suppression definitive corbeille' },
   { path: '/fournisseurs/supprimer', right: 'suppliers.delete', under: '/fournisseurs', title: 'trash.partners.pickTitle', keys: 'احذف شركاء حذف شريك فسخ شركة supprimer partenaires supprimer entreprise' },
   { path: '/outils', keys: 'كل الإعدادات إعدادات أدوات parametres tous les reglages outils' },

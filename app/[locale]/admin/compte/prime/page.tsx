@@ -1,5 +1,6 @@
 import AmountWords from '@/components/AmountWords'
-import { Empty, PageHead, Pill } from '@/components/admin/kit'
+import { Btn, Empty, PageHead, Pill } from '@/components/admin/kit'
+import CorrectionsList, { correctionWhat, quarterLabel } from '@/components/admin/prime/CorrectionsList'
 import { JarCard, PrimeLinesCard, primeMoney, primeRound, primeSigned } from '@/components/admin/prime/PrimeCards'
 import QuarterNav from '@/components/admin/prime/QuarterNav'
 import { requireStaff } from '@/lib/auth'
@@ -8,8 +9,8 @@ import { getStaffFileIdOfUser } from '@/lib/fariq-queries'
 import { fillText, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { primeDict } from '@/lib/i18n/prime'
-import { isPayMethod, primeRoles, quarterBoard, quarterFromKey, quarterWindow, shiftQuarter, statementTotal } from '@/lib/prime'
-import { getJarCarryIn, getPrimeBoard, getPrimeQuarter, getPrimeStatement } from '@/lib/prime-queries'
+import { isPayMethod, primeRoles, quarterBoard, quarterFromKey, quarterWindow, shiftQuarter, statementLeftover, statementParts, statementTotal } from '@/lib/prime'
+import { debtsOf, getJarCarryIn, getPendingCorrections, getPrimeBoard, getPrimeQuarter, getPrimeStatement } from '@/lib/prime-queries'
 import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -61,11 +62,22 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
     )
   }
 
-  const [data, statement, prev] = await Promise.all([getPrimeQuarter(win.from, win.to, quarter.key), getPrimeStatement(quarter.key), getJarCarryIn(shiftQuarter(quarter, -1).key)])
-  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals, jarCarryIn: prev.carry })
+  const prevKey = shiftQuarter(quarter, -1).key
+  const [data, statement, prev, prevSt, pendingAll] = await Promise.all([
+    getPrimeQuarter(win.from, win.to, quarter.key),
+    getPrimeStatement(quarter.key),
+    getJarCarryIn(prevKey),
+    getPrimeStatement(prevKey),
+    getPendingCorrections(quarter.key, rules),
+  ])
+  // القطعة 3ب: كي الثلاثي مازال ما تسكّرش — تصحيحاتي اللي تستنّى، والباقي المرحّل من الكشف اللي قبل
+  const jarCorrection = statement ? 0 : pendingAll.filter((c) => !c.staffId).reduce((s, c) => s + c.amount, 0)
+  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals, jarCarryIn: prev.carry, jarCorrection })
   const mine = board.rows.find((r) => r.person.id === fileId)
   const stRow = statement?.rows.find((r) => r.staffId === fileId) ?? null
-  if (!mine && !stRow) {
+  const myPending = statement ? [] : pendingAll.filter((c) => c.staffId === fileId)
+  const myDebt = statement ? 0 : (debtsOf(prevSt).get(fileId) ?? 0)
+  if (!mine && !stRow && !myPending.length && !myDebt) {
     return (
       <>
         {head}
@@ -77,7 +89,9 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
   const dt = (m: number) => primeMoney(m, locale)
   const roles = primeRoles(rules)
   const roleName = mine?.person.role ? (locale === 'fr' && roles.find((r) => r.ar === mine.person.role)?.fr) || mine.person.role : null
-  const stTotal = stRow ? statementTotal(stRow.prime, stRow.jar, stRow.adjustments.map((a) => a.amount)) : 0
+  const stTotal = stRow ? statementTotal(stRow.prime, stRow.jar, statementParts(stRow)) : 0
+  const stLeft = stRow ? statementLeftover(stRow.prime, stRow.jar, statementParts(stRow)) : 0
+  const prevName = quarterLabel(prevKey, d)
   const signed = (m: number) => primeSigned(m, locale)
   // السطور اليدوية متاعي برك (الدراسات…)، بالسبب
   const myLines = data.lines.filter((l) => l.staffId === fileId)
@@ -117,7 +131,7 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
                 <dd className="num">{statement.jarReleased ? dt(stRow.jar) : '—'}</dd>
               </div>
             </dl>
-            {stRow.adjustments.length ? (
+            {stRow.adjustments.length || stRow.corrections.length || stRow.debtIn ? (
               <>
                 <h3 className="mt-3 text-sm font-semibold text-ink-soft">{d.mineAdjust}</h3>
                 <ul className="mt-1 grid gap-1 text-sm">
@@ -127,14 +141,51 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
                       <span className={`num shrink-0 font-semibold ${a.amount < 0 ? 'text-bad' : 'text-ok'}`}>{signed(a.amount)}</span>
                     </li>
                   ))}
+                  {stRow.corrections.map((c) => (
+                    <li key={c.id} className="flex justify-between gap-3">
+                      <span className="text-ink-soft">{correctionWhat(c, d)}</span>
+                      <span className={`num shrink-0 font-semibold ${c.amount < 0 ? 'text-bad' : 'text-ok'}`}>{signed(c.amount)}</span>
+                    </li>
+                  ))}
+                  {stRow.debtIn ? (
+                    <li className="flex justify-between gap-3">
+                      <span className="text-ink-soft">{fillText(d.debtLine, { q: prevName })}</span>
+                      <span className="num shrink-0 font-semibold text-bad">{signed(stRow.debtIn)}</span>
+                    </li>
+                  ) : null}
                 </ul>
               </>
             ) : null}
+            {stLeft < 0 && !stRow.away ? <p className="mt-2 text-xs text-warn">{fillText(d.leftoverNote, { amount: signed(stLeft) })}</p> : null}
             {!stRow.paid ? <p className="mt-3 text-xs text-ink-soft">{statement.status === 'approved' ? d.mineApproved : d.mineReview}</p> : null}
             <p className="mt-1 text-xs text-muted">{d.floorNote}</p>
+            <p className="mt-3">
+              <Btn href={`/${locale}/admin/equipe/primes/kashf/waraqa?q=${quarter.key}&row=${stRow.id}`} kind="line" size="sm">
+                {d.slipBtn}
+              </Btn>
+            </p>
           </section>
         ) : statement ? (
           <p className="ak-notice text-sm">{d.mineNotInStatement}</p>
+        ) : null}
+
+        {myPending.length || myDebt ? (
+          <section id="corrections" className="rounded-xl border border-line bg-surface p-3">
+            <h2 className="text-sm font-semibold text-ink-soft">{d.corrTitle}</h2>
+            <p className="mb-2 mt-1 text-xs text-muted">{d.corrMineHint}</p>
+            <CorrectionsList
+              items={myPending.map((c) => ({ key: `${c.originStatementId}:${c.kind}:${c.itemId}`, who: null, ...c }))}
+              locale={locale}
+              d={d}
+              showWho={false}
+            />
+            {myDebt ? (
+              <p className="mt-2 flex flex-wrap items-baseline justify-between gap-3 rounded-xl border border-line px-3 py-2 text-sm">
+                <span className="text-ink-soft">{fillText(d.debtLine, { q: prevName })}</span>
+                <span className="num font-bold text-bad">{signed(myDebt)}</span>
+              </p>
+            ) : null}
+          </section>
         ) : null}
 
         {mine?.person.role && !statement ? (

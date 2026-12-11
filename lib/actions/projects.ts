@@ -16,6 +16,7 @@ import { MAX_CONTRACT, contractAmounts, defaultProjectName, fitsContract, instal
 import { isPaymentMethod } from '@/lib/client-space-calc'
 import { notifyClientPayment } from '@/lib/payment-notices'
 import { sb } from '@/lib/supabase'
+import { notifyPrimeCancellation } from '@/lib/prime-notify'
 
 /**
  * المشاريع ولوطات الأشغال — كرّاس الشروط §5.2 و§5.3.
@@ -348,6 +349,8 @@ export async function cancelClientPaymentAction(form: FormData): Promise<void> {
 
   const { error } = await sb().from('client_payments').update({ cancelled_at: new Date().toISOString(), cancelled_by: actor.userId }).eq('id', id).eq('project_id', projectId).is('cancelled_at', null)
   if (error) redirect(back('err', 'generic'))
+  // البريم (القطعة 3ب): كان الدفعة تحسبت في ثلاثي مسكّر، اللي خذا عليها بريم يعرف وقتها
+  await notifyPrimeCancellation('client_payment', id)
 
   await audit(actor, 'project.payment_cancel', 'project', projectId, { before })
   revalidatePath(page)

@@ -12,17 +12,20 @@ import {
   closeBlock,
   isPayMethod,
   isPrimeCounter,
+  itemShares,
   parseDinarMillimes,
   parsePercentBp,
   quarterBoard,
   quarterFromKey,
   quarterWindow,
   shiftQuarter,
+  statementParts,
   statementTotal,
   type PrimeSource,
 } from '@/lib/prime'
-import { generalManagerIds, getJarCarryIn, getPrimeBoard, getPrimeQuarter, getPrimeStatement } from '@/lib/prime-queries'
+import { debtsOf, generalManagerIds, getJarCarryIn, getPendingCorrections, getPrimeBoard, getPrimeQuarter, getPrimeStatement } from '@/lib/prime-queries'
 import { notifyStaffExcept, notifyUser } from '@/lib/notify-user'
+import { notifyLateCorrections } from '@/lib/prime-notify'
 import { tunisToday } from '@/lib/sites'
 import { revalidatePath } from '@/lib/revalidate'
 import { sb } from '@/lib/supabase'
@@ -303,20 +306,25 @@ export async function closePrimeQuarterAction(form: FormData): Promise<void> {
   if (await getPrimeStatement(quarter.key)) return fail('already_closed')
 
   const { rules, settings } = await getPrimeBoard()
-  const prev = await getJarCarryIn(shiftQuarter(quarter, -1).key)
-  const block = closeBlock(quarter, settings.starts_on, today, prev.closed)
+  const prevKey = shiftQuarter(quarter, -1).key
+  const prev = await getJarCarryIn(prevKey)
+  const block = closeBlock(quarter, settings.starts_on, today, prev.state)
   if (block) return fail(`close_${block}`)
   const win = quarterWindow(quarter, settings.starts_on, today)
   if (!win) return fail('close_running')
 
-  const data = await getPrimeQuarter(win.from, win.to, quarter.key)
-  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals, jarCarryIn: prev.carry })
+  const [data, pending, prevSt] = await Promise.all([getPrimeQuarter(win.from, win.to, quarter.key), getPendingCorrections(quarter.key, rules), getPrimeStatement(prevKey)])
+  // القطعة 3ب: تصحيحات الكشوف القديمة (الصندوق يمشي للصندوق)، والباقي المرحّل من الكشف اللي قبل
+  const jarCorrection = pending.filter((c) => !c.staffId).reduce((s, c) => s + c.amount, 0)
+  const debts = debtsOf(prevSt)
+  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals, jarCarryIn: prev.carry, jarCorrection })
   const statement = {
     quarter: quarter.key,
     money: data.totals,
     collected_millimes: board.jar.collected,
     jar_own_millimes: board.jar.own,
     jar_carry_in_millimes: board.jar.carryIn,
+    jar_correction_millimes: board.jar.correction,
     jar_released: board.jar.released,
     jar_carry_out_millimes: board.jar.carryOut,
     settings: { ...settings, from: win.from, to: win.to, ratio_bp: board.cost.ratioBp, level: board.cost.level, margin_millimes: board.cost.margin },
@@ -330,18 +338,55 @@ export async function closePrimeQuarterAction(form: FormData): Promise<void> {
     lines: r.lines.map((l) => ({ rule_id: l.rule.id, unit_ar: l.rule.unit_ar, unit_fr: l.rule.unit_fr, source: l.rule.source, base: l.base, amount: l.amount })),
     prime_millimes: r.total,
     jar_millimes: r.jarShare,
+    debt_in_millimes: debts.get(r.person.id) ?? 0,
+    away: false,
   }))
-  // الكشف وسطورو مع بعضهم في القاعدة (prime_close_statement): يتكتبو الزوز ولّا حتّى واحد
-  const { data: made, error } = await sb().rpc('prime_close_statement', { p_statement: statement, p_rows: rows })
+  // عندو تصحيح أمّا ما خدمش في الثلاثي هذا: سطر بلا بريم، باش المدير يشوفو (والباقي متاعو ما يترحّلش)
+  const present = new Set(rows.map((r) => r.staff_id))
+  for (const c of pending) {
+    if (!c.staffId || present.has(c.staffId)) continue
+    present.add(c.staffId)
+    rows.push({ staff_id: c.staffId, full_name: c.staffName ?? '—', role_ar: null, days: 0, lines: [], prime_millimes: 0, jar_millimes: 0, debt_in_millimes: 0, away: true })
+  }
+  // شنوّة تحسب: كلّ فاتورة ودفعة، لشكون وقدّاش (بنسبة سطورو)، وللصندوق
+  const items = itemShares(
+    data.items,
+    board.rows.map((r) => ({ staffId: r.person.id, lines: r.lines.map((l) => ({ source: l.rule.source, base: l.base, amount: l.amount })) })),
+    rules
+  ).map((x) => ({ kind: x.kind, item_id: x.itemId, label: x.label.slice(0, 120), source: x.source, staff_id: x.staffId ?? '', ht_millimes: x.ht, amount_millimes: x.amount }))
+  const corrections = pending.map((c) => ({
+    origin_statement_id: c.originStatementId,
+    origin_quarter: c.originQuarter,
+    kind: c.kind,
+    item_id: c.itemId,
+    label: c.label.slice(0, 120),
+    source: c.source,
+    staff_id: c.staffId ?? '',
+    ht_millimes: c.ht,
+    reason: c.reason,
+    amount_millimes: c.amount,
+  }))
+  // الكشف، سطورو، اللي تحسب والتصحيحات مع بعضهم في القاعدة (prime_close_statement): الكلّ ولّا حتّى شي
+  const { data: made, error } = await sb().rpc('prime_close_statement', { p_statement: statement, p_rows: rows, p_items: items, p_corrections: corrections })
   if (error || !made) return fail(error?.code === '23505' ? 'already_closed' : 'generic')
-  const total = board.rows.reduce((s, r) => s + r.grand, 0)
+  const corrOf = (staffId: string) => pending.filter((c) => c.staffId === staffId).map((c) => c.amount)
+  const total = rows.reduce((s, r) => s + statementTotal(r.prime_millimes, r.jar_millimes, [...corrOf(r.staff_id), r.debt_in_millimes]), 0)
   await audit(actor, 'prime.close', 'prime_statement', made as string, {
-    after: { quarter: quarter.key, people: rows.length, total_millimes: total, jar_released: board.jar.released, jar_carry_out_millimes: board.jar.carryOut },
+    after: {
+      quarter: quarter.key,
+      people: rows.length,
+      total_millimes: total,
+      jar_released: board.jar.released,
+      jar_carry_out_millimes: board.jar.carryOut,
+      corrections: pending.length,
+      jar_correction_millimes: board.jar.correction,
+    },
   })
   const link = `/admin/equipe/primes/kashf?q=${quarter.key}`
   for (const id of await generalManagerIds()) {
     if (id !== actor.userId) await notifyUser(id, 'staff.prime_closed', { quarter: quarter.key, total: dinars(total), people: rows.length, by: actor.fullName }, link)
   }
+  await notifyLateCorrections(pending)
   refresh(locale)
   redirect(withFlash(kashfOf(locale, quarter.key), 'ok', 'closed'))
 }
@@ -431,7 +476,7 @@ export async function approvePrimeStatementAction(form: FormData): Promise<void>
     .select('id')
     .maybeSingle()
   if (!done) redirect(withFlash(back, 'err', 'statement_locked'))
-  const totals = st!.rows.map((r) => ({ r, total: statementTotal(r.prime, r.jar, r.adjustments.map((a) => a.amount)) }))
+  const totals = st!.rows.map((r) => ({ r, total: statementTotal(r.prime, r.jar, statementParts(r)) }))
   const sum = totals.reduce((s, x) => s + x.total, 0)
   await audit(actor, 'prime.approve', 'prime_statement', st!.id, { after: { quarter: quarter.key, total_millimes: sum } })
   const link = `/admin/equipe/primes/kashf?q=${quarter.key}`
@@ -459,6 +504,8 @@ export async function reopenPrimeStatementAction(form: FormData): Promise<void> 
   const st = await getPrimeStatement(quarter.key)
   if (!st || st.status !== 'approved') redirect(withFlash(back, 'err', 'statement_locked'))
   if (st!.rows.some((r) => r.paid)) redirect(withFlash(back, 'err', 'reopen_paid'))
+  // القطعة 3ب: الثلاثي الجاي تسكّر وخذا الباقي المرحّل من هذا — ما عادش يتبدّل
+  if (await getPrimeStatement(shiftQuarter(quarter, 1).key)) redirect(withFlash(back, 'err', 'reopen_next_closed'))
   const { data: done, error: reopenError } = await sb()
     .from('prime_statements')
     .update({ status: 'review', approved_at: null, approved_by: null })
@@ -495,7 +542,7 @@ export async function payPrimeRowAction(form: FormData): Promise<void> {
   if (!st || !row) redirect(withFlash(back, 'err', 'generic'))
   if (st!.status !== 'approved') return fail('pay_not_approved')
   if (row!.paid) redirect(withFlash(back, 'err', 'already_paid'))
-  const amount = statementTotal(row!.prime, row!.jar, row!.adjustments.map((a) => a.amount))
+  const amount = statementTotal(row!.prime, row!.jar, statementParts(row!))
   if (amount <= 0) redirect(withFlash(back, 'err', 'nothing_to_pay'))
 
   const after = { paid_on: paidOn, paid_method: method, paid_ref: ref, paid_amount_millimes: amount, paid_at: new Date().toISOString(), paid_by: actor.userId }

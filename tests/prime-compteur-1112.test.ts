@@ -108,8 +108,8 @@ describe('what the counter reads', () => {
   })
 
   it('reads only what really happened', () => {
-    expect(QUERIES).toContain(".from('pack_invoices').select('supplier_id, amount_ht, paid_on').eq('status', 'paid')")
-    expect(QUERIES).toContain(".from('client_payments').select('project_id, amount').is('cancelled_at', null)")
+    expect(QUERIES).toContain(".from('pack_invoices').select('id, ref, supplier_id, amount_ht, paid_on').eq('status', 'paid')")
+    expect(QUERIES).toContain(".from('client_payments').select('id, project_id, amount, paid_on').is('cancelled_at', null)")
     expect(QUERIES).toContain(".eq('kind', 'visit')")
     expect(QUERIES).toContain(".eq('outcome', 'reached')")
     expect(QUERIES).toContain(".from('partner_prospect_stories').select('agent_id').eq('status', 'approved')")

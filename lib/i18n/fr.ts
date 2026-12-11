@@ -3876,6 +3876,7 @@ export const fr: Dict = {
       'staff.prime_approved': 'Relevé des primes validé, à payer',
       prime_approved: 'Votre prime est validée',
       prime_paid: 'Votre prime est payée',
+      prime_correction: 'Correction de votre prime',
       'staff.prospect_story': 'Nouveau récit de réussite à valider',
       prospect_story_decided: 'Votre récit de réussite',
       prospect_story_approved: 'Votre récit de réussite est accepté',

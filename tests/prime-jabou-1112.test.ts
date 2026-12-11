@@ -103,7 +103,7 @@ describe('manual lines in the quarter', () => {
 
 describe('«جابو» in the counter', () => {
   it('the bringer takes on every payment of the project, under his role, once even if he is also a member', () => {
-    expect(QUERIES).toContain("select('id, contract_vat_rate, brought_by_staff')")
+    expect(QUERIES).toContain("select('id, ref, contract_vat_rate, brought_by_staff')")
     expect(QUERIES).toContain('const takers = new Set<number>()')
     expect(QUERIES).toContain('const b = bringer ? byStaff.get(bringer) : undefined')
     expect(QUERIES).toContain('if (b !== undefined) takers.add(b)')

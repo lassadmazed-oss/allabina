@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { Btn, Empty, Field, FormGrid, PageHead, Pill, Section, Sheet, Submit } from '@/components/admin/kit'
-import { CostCard, JarCard, primeMoney, primeRound } from '@/components/admin/prime/PrimeCards'
+import CorrectionsList, { quarterLabel } from '@/components/admin/prime/CorrectionsList'
+import { CostCard, JarCard, primeMoney, primeRound, primeSigned } from '@/components/admin/prime/PrimeCards'
 import PrimeNotice from '@/components/admin/prime/PrimeNotice'
 import QuarterNav from '@/components/admin/prime/QuarterNav'
 import { addPrimeLineAction, closePrimeQuarterAction, removePrimeLineAction } from '@/lib/actions/prime'
@@ -10,8 +11,8 @@ import { dayText } from '@/lib/fariq'
 import { fillText, formatNumber, ltr } from '@/lib/format'
 import { toLocale } from '@/lib/i18n'
 import { primeDict } from '@/lib/i18n/prime'
-import { MONEY_SOURCES, PRIME_COUNTERS, closeBlock, primeRoles, quarterBoard, quarterFromKey, quarterWindow, shiftQuarter, type PrimeRule } from '@/lib/prime'
-import { getJarCarryIn, getPrimeBoard, getPrimeLineProjects, getPrimeQuarter, getPrimeStatement } from '@/lib/prime-queries'
+import { MONEY_SOURCES, PRIME_COUNTERS, closeBlock, primeRoles, quarterBoard, quarterFromKey, quarterWindow, shiftQuarter, statementTotal, type PrimeRule } from '@/lib/prime'
+import { debtsOf, getJarCarryIn, getPendingCorrections, getPrimeBoard, getPrimeLineProjects, getPrimeQuarter, getPrimeStatement } from '@/lib/prime-queries'
 import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -75,15 +76,21 @@ export default async function PrimeQuarterPage({
   }
 
   const prevQ = shiftQuarter(quarter, -1)
-  const [data, projects, statement, prev] = await Promise.all([
+  const [data, projects, statement, prev, prevSt, pendingAll] = await Promise.all([
     getPrimeQuarter(win.from, win.to, quarter.key),
     canManage ? getPrimeLineProjects() : Promise.resolve([]),
     getPrimeStatement(quarter.key),
     getJarCarryIn(prevQ.key),
+    getPrimeStatement(prevQ.key),
+    getPendingCorrections(quarter.key, rules),
   ])
-  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals, jarCarryIn: prev.carry })
   const closed = !!statement
-  const block = closed ? null : closeBlock(quarter, settings.starts_on, today, prev.closed)
+  // القطعة 3ب: التصحيحات اللي تستنّى (كي الثلاثي مازال ما تسكّرش) والباقي المرحّل من الكشف اللي قبل
+  const pending = closed ? [] : pendingAll
+  const debts = closed ? new Map<string, number>() : debtsOf(prevSt)
+  const jarCorrection = pending.filter((c) => !c.staffId).reduce((s, c) => s + c.amount, 0)
+  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals, jarCarryIn: prev.carry, jarCorrection })
+  const block = closed ? null : closeBlock(quarter, settings.starts_on, today, prev.state)
   const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
   const kashf = `${team}/primes/kashf?q=${quarter.key}`
   const canAddLines = canManage && !closed
@@ -97,6 +104,14 @@ export default async function PrimeQuarterPage({
   const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((s, r) => s + f(r), 0)
   const collected = MONEY_SOURCES.reduce((s, k) => s + data.totals[k], 0)
   const sep = locale === 'fr' ? ', ' : '، '
+  // المجموع نهار التسكير: البريم والصندوق، والتصحيحات والباقي المرحّل (كلّ واحد ما يهبطش تحت الصفر)، والغايبين بتصحيحاتهم
+  const corrFor = (staffId: string) => pending.filter((c) => c.staffId === staffId).map((c) => c.amount)
+  const inBoard = new Set(rows.map((r) => r.person.id))
+  const awayIds = [...new Set(pending.filter((c) => c.staffId && !inBoard.has(c.staffId)).map((c) => c.staffId as string))]
+  const closeTotal =
+    rows.reduce((s, r) => s + statementTotal(r.total, r.jarShare, [...corrFor(r.person.id), debts.get(r.person.id) ?? 0]), 0) +
+    awayIds.reduce((s, id) => s + statementTotal(0, 0, corrFor(id)), 0)
+  const closeCount = rows.length + awayIds.length
 
   const moneyCell = (m: Partial<Record<(typeof MONEY_SOURCES)[number], number>>) => {
     const parts = MONEY_SOURCES.filter((k) => (m[k] ?? 0) > 0)
@@ -145,8 +160,8 @@ export default async function PrimeQuarterPage({
           <p className="text-ink-soft">
             {block === 'running'
               ? fillText(d.closeBlocked.running, { date: dayText(dayAfter(quarter.to)) })
-              : block === 'previous'
-                ? fillText(d.closeBlocked.previous, { q: fillText(d.quarterName[prevQ.q], { y: prevQ.year }) })
+              : block === 'previous' || block === 'previous_review'
+                ? fillText(d.closeBlocked[block], { q: fillText(d.quarterName[prevQ.q], { y: prevQ.year }) })
                 : d.closeHint}
           </p>
           {block === null ? (
@@ -155,6 +170,10 @@ export default async function PrimeQuarterPage({
             </Btn>
           ) : block === 'previous' ? (
             <Btn href={`${path}?q=${prevQ.key}`} kind="line" size="sm">
+              {fillText(d.quarterName[prevQ.q], { y: prevQ.year })}
+            </Btn>
+          ) : block === 'previous_review' ? (
+            <Btn href={`${team}/primes/kashf?q=${prevQ.key}`} kind="line" size="sm" ai="roadmap">
               {fillText(d.quarterName[prevQ.q], { y: prevQ.year })}
             </Btn>
           ) : null}
@@ -270,6 +289,34 @@ export default async function PrimeQuarterPage({
         ) : null}
       </Section>
 
+      {pending.length || debts.size ? (
+        <Section id="corrections" title={d.corrTitle}>
+          <p className="mb-3 text-sm text-ink-soft">{d.corrHint}</p>
+          <CorrectionsList
+            items={[
+              ...pending.map((c) => ({ key: `${c.originStatementId}:${c.kind}:${c.itemId}:${c.staffId ?? 'jar'}`, who: c.staffId ? (c.staffName ?? '—') : null, ...c })),
+            ]}
+            locale={locale}
+            d={d}
+          />
+          {debts.size ? (
+            <ul className="mt-2 grid gap-2">
+              {[...debts].map(([staffId, debt]) => (
+                <li key={staffId} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+                  <span>
+                    <b className="block text-ink">{prevSt?.rows.find((r) => r.staffId === staffId)?.name ?? '—'}</b>
+                    <span className="block text-ink-soft">
+                      {fillText(d.debtLine, { q: quarterLabel(prevQ.key, d) })} · {d.debtHint}
+                    </span>
+                  </span>
+                  <span className="num font-bold text-bad">{primeSigned(debt, locale)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Section>
+      ) : null}
+
       <Section
         id="prime-lines"
         title={d.linesTitle}
@@ -349,6 +396,7 @@ export default async function PrimeQuarterPage({
         <CostCard cost={board.cost} settings={settings} locale={locale} d={d} />
       </div>
       {board.jar.carryIn > 0 ? <p className="mt-2 text-xs text-muted">{fillText(d.carryInNote, { jar: dt(board.jar.carryIn) })}</p> : null}
+      {board.jar.correction !== 0 ? <p className="mt-1 text-xs text-muted">{fillText(d.jarCorrectionNote, { jar: primeSigned(board.jar.correction, locale) })}</p> : null}
 
       <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
         <Pill tone="info">{d.mineEstimate}</Pill>
@@ -370,8 +418,9 @@ export default async function PrimeQuarterPage({
             </Submit>
           }
         >
-          <p className="text-base font-bold text-ink">{fillText(d.closeSummary, { n: formatNumber(rows.length), total: dt(sum((r) => r.grand)) })}</p>
-          <AmountWords amount={sum((r) => r.grand) / 1000} locale={locale} />
+          <p className="text-base font-bold text-ink">{fillText(d.closeSummary, { n: formatNumber(closeCount), total: dt(closeTotal) })}</p>
+          <AmountWords amount={closeTotal / 1000} locale={locale} />
+          {pending.length ? <p className="mt-2 text-sm text-ink-soft">{fillText(d.closeCorrections, { n: pending.length })}</p> : null}
           {board.jar.total > 0 ? (
             <p className="mt-2 text-sm text-ink-soft">{board.jar.released ? d.closeJarReleased : fillText(d.closeJarCarry, { jar: dt(board.jar.total) })}</p>
           ) : null}

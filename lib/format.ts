@@ -72,6 +72,12 @@ export function formatMoney(value: number, locale: Locale): string {
   return `${formatNumber(value, 3)}${THIN_NBSP}${currencyLabel(locale)}`
 }
 
+/** مبلغ بإشارتو (+ ولّا −) داخل نفس العزل مع الرقم، باش ما تتقلبش في العربي */
+export function formatSignedMoney(value: number, locale: Locale): string {
+  if (!value) return formatMoney(0, locale)
+  return formatMoney(Math.abs(value), locale).replace(LRI, `${LRI}${value > 0 ? '+' : '\u2212'}`)
+}
+
 /** كمّية: بلا أصفار زائدة (12 · 5,2 · 0,125) */
 export function formatQuantity(value: number): string {
   const v = Number.isFinite(value) ? value : 0

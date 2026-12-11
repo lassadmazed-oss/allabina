@@ -4,10 +4,19 @@ import {
   htFromTtc,
   isFirstYear,
   isPrimeCounter,
+  itemKey,
+  paymentLabel,
+  pendingCorrections,
   serviceDays,
+  statementLeftover,
+  statementParts,
   tiersOf,
+  type ItemShare,
+  type PrimeCorrection,
   type PrimeCounter,
+  type PrimeItem,
   type PrimeRule,
+  type PreviousState,
   type PrimeSettings,
   type QuarterPerson,
 } from '@/lib/prime'
@@ -81,6 +90,8 @@ export type PrimeQuarterData = {
   positions: PrimePositionRole[]
   /** السطور اليدوية الماشية في الثلاثي (المنحّية لا) */
   lines: PrimeLineRow[]
+  /** القطعة 3ب: كلّ فاتورة باك ودفعة حريف تحسبت، بشكون خذا منها */
+  items: PrimeItem[]
 }
 
 /**
@@ -98,8 +109,8 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
     sb().from('staff_files').select('id, user_id, full_name, status, left_on').limit(1000),
     sb().from('staff_assignments').select('staff_id, position_id, starts_on, ends_on').lte('starts_on', to).limit(5000),
     sb().from('staff_positions').select('id, title_ar, title_fr, prime_role, active').order('title_ar').limit(500),
-    sb().from('pack_invoices').select('supplier_id, amount_ht, paid_on').eq('status', 'paid').gte('paid_on', from).lte('paid_on', to).limit(5000),
-    sb().from('client_payments').select('project_id, amount').is('cancelled_at', null).gte('paid_on', from).lte('paid_on', to).limit(5000),
+    sb().from('pack_invoices').select('id, ref, supplier_id, amount_ht, paid_on').eq('status', 'paid').gte('paid_on', from).lte('paid_on', to).limit(5000),
+    sb().from('client_payments').select('id, project_id, amount, paid_on').is('cancelled_at', null).gte('paid_on', from).lte('paid_on', to).limit(5000),
     sb()
       .from('partner_prospect_contacts')
       .select('prospect_id, created_by')
@@ -121,7 +132,7 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
   for (const r of [files, asg, pos, inv, pays, visits, stories, weeks, manual]) if (r.error) throw r.error
 
   // الباكات: أوّل فاتورة خالصة لكلّ شركة، والعون المسؤول عليها
-  const invoices = (inv.data ?? []).map((r) => ({ supplier: r.supplier_id as string, ht: millimes(r.amount_ht), paidOn: r.paid_on as string }))
+  const invoices = (inv.data ?? []).map((r) => ({ id: r.id as string, ref: (r.ref as string | null) ?? '', supplier: r.supplier_id as string, ht: millimes(r.amount_ht), paidOn: r.paid_on as string }))
   const suppliers = [...new Set(invoices.map((r) => r.supplier))]
   const [firsts, owners] = suppliers.length
     ? await Promise.all([
@@ -137,11 +148,11 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
   for (const r of owners.data ?? []) ownerOf.set(r.supplier_id as string, r.owner_id as string) // الأحدث يغلب
 
   // البناء: TVA المشروع وأعضاؤه
-  const payments = (pays.data ?? []).map((r) => ({ project: r.project_id as string, ttc: millimes(r.amount) }))
+  const payments = (pays.data ?? []).map((r) => ({ id: r.id as string, project: r.project_id as string, ttc: millimes(r.amount), paidOn: r.paid_on as string }))
   const projectIds = [...new Set(payments.map((p) => p.project))]
   const [projects, members] = projectIds.length
     ? await Promise.all([
-        sb().from('projects').select('id, contract_vat_rate, brought_by_staff').in('id', projectIds).is('deleted_at', null).limit(5000),
+        sb().from('projects').select('id, ref, contract_vat_rate, brought_by_staff').in('id', projectIds).is('deleted_at', null).limit(5000),
         sb().from('project_members').select('project_id, user_id').in('project_id', projectIds).limit(10000),
       ])
     : [{ data: [], error: null }, { data: [], error: null }]
@@ -149,6 +160,7 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
   if (members.error) throw members.error
   const vatOf = new Map((projects.data ?? []).map((p) => [p.id as string, Number(p.contract_vat_rate ?? 19)]))
   const bringerOf = new Map((projects.data ?? []).map((p) => [p.id as string, (p.brought_by_staff as string | null) ?? null]))
+  const refOf = new Map((projects.data ?? []).map((p) => [p.id as string, (p.ref as string | null) ?? '']))
   const projectHt = new Map<string, number>()
   for (const p of payments) if (vatOf.has(p.project)) projectHt.set(p.project, (projectHt.get(p.project) ?? 0) + htFromTtc(p.ttc, vatOf.get(p.project) ?? 19))
 
@@ -186,15 +198,23 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
   const add = (p: QuarterPerson, k: keyof typeof totals, v: number) => (p.money[k] = (p.money[k] ?? 0) + v)
   const bump = (p: QuarterPerson, k: PrimeCounter, n = 1) => (p.counts[k] = (p.counts[k] ?? 0) + n)
 
+  // القطعة 3ب: كلّ فاتورة ودفعة بشكون خذا منها، باش كي تتلغى ولّا تجي متأخّرة بعد التسكير نعرفو نصحّحو
+  const items: PrimeItem[] = []
+  const taker = (i: number, ht: number) => ({ staffId: people[i].staffId, role: people[i].role, ht })
   for (const i of invoices) {
     const first = firstPaid.get(i.supplier) ?? i.paidOn
     const k = isFirstYear(i.paidOn, first) ? 'platform_new' : 'platform_renewal'
     totals[k] += i.ht
-    credit(ownerOf.get(i.supplier), (p) => add(p, k, i.ht))
+    const owner = ownerOf.get(i.supplier)
+    const oi = owner ? byUser.get(owner) : undefined
+    credit(owner, (p) => add(p, k, i.ht))
+    const takers = oi !== undefined ? [taker(oi, i.ht)] : []
+    items.push({ kind: 'pack_invoice', id: i.id, label: i.ref, source: k, ht: i.ht, takers })
   }
 
   const membersOf = new Map<string, string[]>()
   for (const m of members.data ?? []) membersOf.set(m.project_id as string, [...(membersOf.get(m.project_id as string) ?? []), m.user_id as string])
+  const takersOf = new Map<string, number[]>()
   for (const [project, ht] of projectHt) {
     totals.construction += ht
     // اللي ياخذو على المشروع: أعضاؤه واللي «جابو»، كلّ واحد مرّة؛ اللي ما عندوش ملفّ موظّف يتسجّل باش يبان
@@ -208,10 +228,19 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
     const b = bringer ? byStaff.get(bringer) : undefined
     if (b !== undefined) takers.add(b)
     const list = [...takers]
+    takersOf.set(project, list)
     for (const i of list) {
       const same = list.filter((x) => people[x].role === people[i].role).length || 1
       add(people[i], 'construction', Math.round(ht / same))
     }
+  }
+  // كلّ دفعة وحدها، بنفس القسمة على اللي عندهم نفس الدور
+  for (const pay of payments) {
+    if (!vatOf.has(pay.project)) continue
+    const ht = htFromTtc(pay.ttc, vatOf.get(pay.project) ?? 19)
+    const list = takersOf.get(pay.project) ?? []
+    const takers = list.map((i) => taker(i, Math.round(ht / (list.filter((x) => people[x].role === people[i].role).length || 1))))
+    items.push({ kind: 'client_payment', id: pay.id, label: paymentLabel(refOf.get(pay.project) ?? '', pay.paidOn), source: 'construction', ht, takers })
   }
 
   const seen = new Set<string>()
@@ -256,7 +285,7 @@ export async function getPrimeQuarter(from: string, to: string, quarter: string)
     const { data } = await sb().from('users').select('id, full_name').in('id', [...orphans]).limit(500)
     withoutFile = (data ?? []).map((u) => ({ id: u.id as string, name: (u.full_name as string | null) ?? '—' }))
   }
-  return { people, totals, withoutFile, positions, lines }
+  return { people, totals, withoutFile, positions, lines, items }
 }
 
 /** المشاريع اللي ينجم السطر اليدوي يتربط بيها (اختياري): الموجودة، الأحدث أوّلاً */
@@ -281,8 +310,14 @@ export type StatementRow = {
   prime: number
   jar: number
   adjustments: StatementAdjustment[]
+  /** القطعة 3ب: تصحيحات على كشوف قديمة دخلت هنا، والباقي المرحّل من الكشف اللي قبل (≤ 0) */
+  corrections: StatementCorrection[]
+  debtIn: number
+  /** عندو تصحيح أمّا ما خدمش في الثلاثي هذا */
+  away: boolean
   paid: StatementPaid | null
 }
+export type StatementCorrection = { id: string; originQuarter: string; kind: string; label: string; reason: 'cancelled' | 'late'; amount: number }
 export type PrimeStatement = {
   id: string
   quarter: string
@@ -291,6 +326,9 @@ export type PrimeStatement = {
   collected: number
   jarOwn: number
   jarCarryIn: number
+  /** القطعة 3ب: تصحيح الصندوق (مجموع سطور الصندوق في التصحيحات) */
+  jarCorrection: number
+  jarCorrections: StatementCorrection[]
   jarReleased: boolean
   jarCarryOut: number
   settings: Record<string, unknown>
@@ -308,7 +346,7 @@ export async function getPrimeStatement(quarter: string): Promise<PrimeStatement
   const { data: st, error } = await sb()
     .from('prime_statements')
     .select(
-      'id, quarter, status, money, collected_millimes, jar_own_millimes, jar_carry_in_millimes, jar_released, jar_carry_out_millimes, settings, closed_at, approved_at, closer:users!prime_statements_closed_by_fkey(full_name), approver:users!prime_statements_approved_by_fkey(full_name)'
+      'id, quarter, status, money, collected_millimes, jar_own_millimes, jar_carry_in_millimes, jar_correction_millimes, jar_released, jar_carry_out_millimes, settings, closed_at, approved_at, closer:users!prime_statements_closed_by_fkey(full_name), approver:users!prime_statements_approved_by_fkey(full_name)'
     )
     .eq('quarter', quarter)
     .maybeSingle()
@@ -316,7 +354,7 @@ export async function getPrimeStatement(quarter: string): Promise<PrimeStatement
   if (!st) return null
   const { data: rows, error: e2 } = await sb()
     .from('prime_statement_rows')
-    .select('id, staff_id, full_name, role_ar, days, lines, prime_millimes, jar_millimes, paid_on, paid_method, paid_ref, paid_amount_millimes, payer:users!prime_statement_rows_paid_by_fkey(full_name)')
+    .select('id, staff_id, full_name, role_ar, days, lines, prime_millimes, jar_millimes, debt_in_millimes, away, paid_on, paid_method, paid_ref, paid_amount_millimes, payer:users!prime_statement_rows_paid_by_fkey(full_name)')
     .eq('statement_id', st.id)
     .order('full_name')
     .limit(1000)
@@ -332,6 +370,27 @@ export async function getPrimeStatement(quarter: string): Promise<PrimeStatement
         .limit(5000)
     : { data: [], error: null }
   if (e3) throw e3
+  const { data: corr, error: e4 } = await sb()
+    .from('prime_corrections')
+    .select('id, row_id, origin_quarter, kind, label, reason, amount_millimes')
+    .eq('statement_id', st.id)
+    .order('origin_quarter')
+    .limit(5000)
+  if (e4) throw e4
+  const corrOf = new Map<string, StatementCorrection[]>()
+  const jarCorrections: StatementCorrection[] = []
+  for (const c of corr ?? []) {
+    const one: StatementCorrection = {
+      id: c.id as string,
+      originQuarter: c.origin_quarter as string,
+      kind: c.kind as string,
+      label: (c.label as string) ?? '',
+      reason: c.reason === 'late' ? 'late' : 'cancelled',
+      amount: Number(c.amount_millimes),
+    }
+    if (!c.row_id) jarCorrections.push(one)
+    else corrOf.set(c.row_id as string, [...(corrOf.get(c.row_id as string) ?? []), one])
+  }
   const byRow = new Map<string, StatementAdjustment[]>()
   for (const a of adj ?? []) {
     const list = byRow.get(a.row_id as string) ?? []
@@ -349,6 +408,8 @@ export async function getPrimeStatement(quarter: string): Promise<PrimeStatement
     collected: num(st.collected_millimes),
     jarOwn: num(st.jar_own_millimes),
     jarCarryIn: num(st.jar_carry_in_millimes),
+    jarCorrection: num(st.jar_correction_millimes),
+    jarCorrections,
     jarReleased: !!st.jar_released,
     jarCarryOut: num(st.jar_carry_out_millimes),
     settings: (st.settings as Record<string, unknown> | null) ?? {},
@@ -375,6 +436,9 @@ export async function getPrimeStatement(quarter: string): Promise<PrimeStatement
       prime: num(r.prime_millimes),
       jar: num(r.jar_millimes),
       adjustments: byRow.get(r.id as string) ?? [],
+      corrections: corrOf.get(r.id as string) ?? [],
+      debtIn: num(r.debt_in_millimes),
+      away: !!r.away,
       paid: r.paid_on
         ? { on: r.paid_on as string, method: r.paid_method as string, ref: (r.paid_ref as string | null) ?? null, amount: num(r.paid_amount_millimes), by: nameOfUser(r.payer) }
         : null,
@@ -382,11 +446,115 @@ export async function getPrimeStatement(quarter: string): Promise<PrimeStatement
   }
 }
 
-/** الصندوق المرحّل للثلاثي هذا: اللي ما تقسمش في كشف الثلاثي اللي قبلو (0 كي ما فمّاش كشف) */
-export async function getJarCarryIn(previousQuarter: string): Promise<{ closed: boolean; carry: number }> {
-  const { data, error } = await sb().from('prime_statements').select('jar_carry_out_millimes').eq('quarter', previousQuarter).maybeSingle()
+/** الصندوق المرحّل للثلاثي هذا: اللي ما تقسمش في كشف الثلاثي اللي قبلو (0 كي ما فمّاش كشف)، وحالة الكشف هذاك */
+export async function getJarCarryIn(previousQuarter: string): Promise<{ closed: boolean; state: PreviousState; carry: number }> {
+  const { data, error } = await sb().from('prime_statements').select('status, jar_carry_out_millimes').eq('quarter', previousQuarter).maybeSingle()
   if (error) throw error
-  return { closed: !!data, carry: data ? Number(data.jar_carry_out_millimes ?? 0) : 0 }
+  const state: PreviousState = !data ? 'none' : data.status === 'approved' ? 'approved' : 'review'
+  return { closed: !!data, state, carry: data ? Number(data.jar_carry_out_millimes ?? 0) : 0 }
+}
+
+/** الباقي اللي يترحّل من كشف (خصم أكبر من البريم): لكلّ موظّف عندو باقي سالب */
+export function debtsOf(st: PrimeStatement | null): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const r of st?.rows ?? []) {
+    const left = statementLeftover(r.prime, r.jar, statementParts(r))
+    if (left < 0 && !r.away) out.set(r.staffId, left)
+  }
+  return out
+}
+
+/** التصحيحات اللي تستنّى (بإسم الموظّف)، للثلاثي الماشي ولّا نهار التسكير */
+export type PendingCorrection = PrimeCorrection & { staffName: string | null }
+
+const IN_CHUNK = 200
+async function validIds(table: 'pack_invoices' | 'client_payments', ids: string[]): Promise<Set<string>> {
+  const ok = new Set<string>()
+  for (let i = 0; i < ids.length; i += IN_CHUNK) {
+    const part = ids.slice(i, i + IN_CHUNK)
+    const q = table === 'pack_invoices' ? sb().from(table).select('id').in('id', part).eq('status', 'paid') : sb().from(table).select('id').in('id', part).is('cancelled_at', null)
+    const { data, error } = await q
+    if (error) throw error
+    for (const r of data ?? []) ok.add(r.id as string)
+  }
+  return ok
+}
+
+/**
+ * القطعة 3ب: التصحيحات اللي تستنّى على الكشوف المسكّرة قبل الثلاثي هذا (آخر أربعة، عام): الفواتير والدفعات اللي
+ * تحسبت وتلغات من بعد (ولّا تفسخت)، واللي تسجّلت متأخّرة بنهار في ثلاثي مسكّر. الحساب في `pendingCorrections`.
+ */
+export async function getPendingCorrections(quarter: string, rules: readonly PrimeRule[]): Promise<PendingCorrection[]> {
+  const { data: sts, error } = await sb().from('prime_statements').select('id, quarter, settings').lt('quarter', quarter).order('quarter', { ascending: false }).limit(4)
+  if (error) throw error
+  if (!sts?.length) return []
+  const ids = sts.map((s) => s.id as string)
+  const [rows, items, applied] = await Promise.all([
+    sb().from('prime_statement_rows').select('statement_id, staff_id, full_name, role_ar, lines').in('statement_id', ids).limit(5000),
+    sb().from('prime_statement_items').select('statement_id, kind, item_id, label, source, staff_id, ht_millimes, amount_millimes').in('statement_id', ids).limit(50000),
+    sb().from('prime_corrections').select('origin_statement_id, kind, item_id, label, source, staff_id, ht_millimes, amount_millimes').in('origin_statement_id', ids).limit(20000),
+  ])
+  for (const r of [rows, items, applied]) if (r.error) throw r.error
+  const share = (r: Record<string, unknown>): ItemShare => ({
+    kind: r.kind === 'client_payment' ? 'client_payment' : 'pack_invoice',
+    itemId: r.item_id as string,
+    label: (r.label as string) ?? '',
+    source: r.source as ItemShare['source'],
+    staffId: (r.staff_id as string | null) ?? null,
+    ht: Number(r.ht_millimes ?? 0),
+    amount: Number(r.amount_millimes ?? 0),
+  })
+  const itemsOf = (id: string) => (items.data ?? []).filter((r) => r.statement_id === id).map(share)
+  const appliedOf = (id: string) => (applied.data ?? []).filter((r) => r.origin_statement_id === id).map(share)
+
+  // الملغاة: اللي تحسبت (ولّا دخلت تصحيح) وما عادش «خالصة» / ما عادش دفعة ماشية
+  const all = [...(items.data ?? []), ...(applied.data ?? [])].map(share)
+  const invIds = [...new Set(all.filter((x) => x.kind === 'pack_invoice').map((x) => x.itemId))]
+  const payIds = [...new Set(all.filter((x) => x.kind === 'client_payment').map((x) => x.itemId))]
+  const [okInv, okPay] = await Promise.all([validIds('pack_invoices', invIds), validIds('client_payments', payIds)])
+  const cancelled = new Set<string>()
+  for (const id of invIds) if (!okInv.has(id)) cancelled.add(itemKey('pack_invoice', id))
+  for (const id of payIds) if (!okPay.has(id)) cancelled.add(itemKey('client_payment', id))
+
+  const names = new Map<string, string>()
+  for (const r of rows.data ?? []) names.set(r.staff_id as string, r.full_name as string)
+  const out: PendingCorrection[] = []
+  for (const st of sts) {
+    const id = st.id as string
+    const settings = (st.settings as Record<string, unknown> | null) ?? {}
+    const from = typeof settings.from === 'string' ? settings.from : null
+    const to = typeof settings.to === 'string' ? settings.to : null
+    const frozen = itemsOf(id)
+    const known = new Set(frozen.map((x) => itemKey(x.kind, x.itemId)))
+    // المتأخّرة: خالصة / ماشية بنهار في الثلاثي هذاك، وما تحسبتش نهار التسكير — نعاودو العدّاد كان فمّا برك
+    let late: PrimeItem[] = []
+    if (from && to) {
+      const [li, lp] = await Promise.all([
+        sb().from('pack_invoices').select('id').eq('status', 'paid').gte('paid_on', from).lte('paid_on', to).limit(5000),
+        sb().from('client_payments').select('id').is('cancelled_at', null).gte('paid_on', from).lte('paid_on', to).limit(5000),
+      ])
+      if (li.error) throw li.error
+      if (lp.error) throw lp.error
+      const newer = [...(li.data ?? []).map((r) => itemKey('pack_invoice', r.id as string)), ...(lp.data ?? []).map((r) => itemKey('client_payment', r.id as string))].filter((k) => !known.has(k))
+      if (newer.length) {
+        const wanted = new Set(newer)
+        const recount = await getPrimeQuarter(from, to, st.quarter as string)
+        late = recount.items.filter((it) => wanted.has(itemKey(it.kind, it.id)))
+        for (const p of recount.people) if (!names.has(p.staffId)) names.set(p.staffId, p.name)
+      }
+    }
+    const frozenRows = (rows.data ?? [])
+      .filter((r) => r.statement_id === id)
+      .map((r) => ({
+        staffId: r.staff_id as string,
+        role: (r.role_ar as string | null) ?? null,
+        lines: Array.isArray(r.lines) ? (r.lines as Record<string, unknown>[]).map((l) => ({ source: String(l.source ?? ''), base: Number(l.base ?? 0), amount: Number(l.amount ?? 0) })) : [],
+      }))
+    for (const c of pendingCorrections({ id, quarter: st.quarter as string, rows: frozenRows, items: frozen, applied: appliedOf(id) }, cancelled, late, rules)) {
+      out.push({ ...c, staffName: c.staffId ? (names.get(c.staffId) ?? null) : null })
+    }
+  }
+  return out
 }
 
 /** المدير العامّ (دور super_admin، حساب فريق ماشي): هو اللي يقبل الكشف */
