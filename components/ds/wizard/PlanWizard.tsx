@@ -135,7 +135,7 @@ const rangeOf = (n: number) => BUDGETS.find((b) => n >= b.lo && n < b.hi)?.v ?? 
 const FUND: Opt[] = [{ v: 'self', t: ['تمويل ذاتي', 'Fonds propres'] }, { v: 'bank', t: ['قرض بنكي', 'Prêt bancaire'] }, { v: 'mix', t: ['الزوز', 'Les deux'] }]
 const START: Opt[] = [{ v: 'now', t: ['في أقرب وقت', 'Au plus vite'] }, { v: 'm3', t: ['خلال 3 شهور', 'Sous 3 mois'] }, { v: 'm6', t: ['خلال 6 شهور', 'Sous 6 mois'] }, { v: 'later', t: ['مازلت نخمّم', 'J’y réfléchis encore'] }]
 const PLAN: Opt[] = [
-  { v: 'yes', t: ['إي، عندي بلان', 'Oui, j’ai un plan'], s: ['تبعثهولنا هنا', 'Vous nous l’envoyez ici'] },
+  { v: 'yes', t: ['إي، عندي بلان', 'Oui, j’ai un plan'], s: ['تبعثهولنا في الخطوة الأخيرة', 'Vous l’envoyez à la dernière étape'] },
   { v: 'sketch', t: ['عندي رسم أوّلي', 'J’ai une esquisse'], s: ['كروكي ولّا فكرة مرسومة', 'Un croquis ou une idée dessinée'] },
   { v: 'no', t: ['لا، نحتاج معماري', 'Non, il me faut un architecte'], s: ['نعرّفوك بمعماري من اللَّبنة', 'Nous vous présentons un architecte d’AL LABINA'] },
 ]
@@ -256,7 +256,7 @@ export default function PlanWizard({
   const stepNames = [L('الموقع', 'Le lieu'), L('القياس', 'Les mesures'), L('الميزانية', 'Le budget'), L('البلان', 'Le plan')]
   const rows: [string, string][][] = [
     [
-      [L('الولاية المطلوبة', 'Gouvernorat'), govName || none],
+      [L('الولاية', 'Gouvernorat'), govName || none],
       [L('المدينة', 'La ville'), s.city.trim() || L('ما كتبتش', 'Non renseignée')],
     ],
     K.measure.map((f) => [f.label ? X(f.label) : L('زيد', 'En plus'), show(f)]),
@@ -361,8 +361,8 @@ export default function PlanWizard({
   }
   const panes = [
     <>
-      <PaneTitle title={L('وين المشروع؟', 'Où est le projet ?')} lead={L('الولاية والمدينة اللي باش نبنيو فيها.', 'Le gouvernorat et la ville où nous allons construire.')} />
-      <WzSelect id="wilaya" name="gov" label={L('الولاية المطلوبة', 'Gouvernorat')} value={s.gov} options={governorates} placeholder={L('اختار الولاية', 'Choisissez le gouvernorat')} required bad={bad} err={L('اختار الولاية باش نكمّلو', 'Choisissez le gouvernorat pour continuer')} onChange={(x) => set({ gov: x })} />
+      <PaneTitle title={L('وين المشروع؟', 'Où est le projet ?')} lead={kind === 'existant' || kind === 'extension' ? L('الولاية والمدينة وين موجود البناء.', 'Le gouvernorat et la ville où se trouve le bâtiment.') : L('الولاية والمدينة اللي باش نبنيو فيها.', 'Le gouvernorat et la ville où nous allons construire.')} />
+      <WzSelect id="wilaya" name="gov" label={L('الولاية', 'Gouvernorat')} value={s.gov} options={governorates} placeholder={L('اختار الولاية', 'Choisissez le gouvernorat')} required bad={bad} err={L('اختار الولاية باش نكمّلو', 'Choisissez le gouvernorat pour continuer')} onChange={(x) => set({ gov: x })} />
       <WzText id="city" name="ville" label={L('المدينة', 'La ville')} optional={L('اختياري', 'facultatif')} value={s.city} placeholder={L('مثلاً: ساقية الزيت', 'Par exemple : Sakiet Ezzit')} onChange={(x) => set({ city: x })} />
     </>,
     <>

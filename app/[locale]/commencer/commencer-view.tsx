@@ -100,9 +100,9 @@ export default async function StartView({ locale, sp, session }: { locale: Local
           <span className="st-name">{x.title}</span>
           <span className={`st-tag st-tag--${x.calc ? 'now' : 'plan'}`}>
             <span className="st-tag-ic">
-              <Ic3d name={x.calc ? 'stopwatch' : 'blueprint'} size={18} eager />
+              <Ic3d name={x.key === 'amenagement' ? 'palette' : x.calc ? 'stopwatch' : 'blueprint'} size={18} eager />
             </span>
-            {x.calc ? L('تقدير في الحين', 'Estimation immédiate') : L('ديفي على البلان', 'Devis sur plan')}
+            {x.key === 'amenagement' ? L('على اختياراتك', 'Selon vos choix') : x.calc ? L('تقدير في الحين', 'Estimation immédiate') : L('ديفي على البلان', 'Devis sur plan')}
           </span>
         </span>
         <span className="st-go" aria-hidden="true">

@@ -81,7 +81,7 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
     expect(START).toContain('...WORK_KINDS.map((k) => ({ key: k, href: `/${locale}/simulateur?kind=${k}`')
     expect(START).toContain('...PLAN_WORK_KINDS.map((k) => ({ key: k, href: `${path}?type=${k}`')
     expect(START).not.toMatch(/groupCalc|id="calc-kinds"|id="plan-kinds"/)
-    expect(START).toContain("{x.calc ? L('تقدير في الحين', 'Estimation immédiate') : L('ديفي على البلان', 'Devis sur plan')}")
+    expect(START).toContain("{x.key === 'amenagement' ? L('على اختياراتك', 'Selon vos choix') : x.calc ? L('تقدير في الحين', 'Estimation immédiate') : L('ديفي على البلان', 'Devis sur plan')}")
   })
 })
 

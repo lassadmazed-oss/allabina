@@ -751,7 +751,7 @@ export default function SimWizard(props: SimWizardProps) {
                   </button>
                 )}
                 <button className={`wz-next${last ? ' wz-next--dark' : ''}${canNext ? '' : ' is-off'}`} type="button" data-next="" aria-disabled={!canNext} onClick={next}>
-                  {last ? (kind === 'construction' && hasiba ? h.see : sim.calculate) : wizard.next}
+                  {last ? (kind === 'construction' && hasiba ? h.see : kind === 'amenagement' ? L('كمّل', 'Continuer') : sim.calculate) : wizard.next}
                   <ArrowSwap />
                 </button>
               </div>
@@ -938,11 +938,11 @@ export default function SimWizard(props: SimWizardProps) {
           </div>
           <div className="sx-est-foot">
             <button className="est-cta" type="button" data-go="estimate" disabled={!ready} onClick={submit}>
-              {kind === 'construction' && hasiba ? h.see : sim.calculate}
+              {kind === 'construction' && hasiba ? h.see : kind === 'amenagement' ? L('كمّل', 'Continuer') : sim.calculate}
               <ArrowSwap />
             </button>
             <p className="est-note">
-              {L('تقدير تقريبي حسب أسعار السوق في تونس، يتثبّت بعد الدراسة.', 'Estimation approximative aux prix du marché tunisien, confirmée après étude.')}{' '}
+              {kind !== 'amenagement' && <>{L('تقدير تقريبي حسب أسعار السوق في تونس، يتثبّت بعد الدراسة.', 'Estimation approximative aux prix du marché tunisien, confirmée après étude.')}{' '}</>}
               <button className="wz-reset" type="button" data-reset="" onClick={reset}>
                 {x.restart}
               </button>
