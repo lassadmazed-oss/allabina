@@ -19,6 +19,12 @@ const CURRENCY = /د\.ت|\bDT\b/
 /** «13,200» ← 13.2 · «2 750» ← 2750 · «1.35» ← 1.35 */
 export const toNumber = (s: string): number => Number(s.replace(/[   ]/g, '').replace(',', '.'))
 
+/**
+ * السوم بالملّيم كيف بقيّة الموقع (11/12/2026): «1.35» ← «1,350»، «2.40» ← «2,400»، «13,200» يقعد كيف هو. نفس القيمة (toNumber)،
+ * أمّا الصفحة ما تخلّطش «1.35 – 2.40 د.ت» و«13,200 – 14,500 د.ت».
+ */
+const millimes = (s: string): string => s.replace(/[.,](\d{1,3})$/, (_, d: string) => `,${d.padEnd(3, '0')}`)
+
 /** «بلوك: 1.35 – 2.40 د.ت» ← «بلوك» + الباقي. اللاصقة كلام (موش رقم وحدو)، والباقي فيه رقم */
 export function splitLabel(text: string): { label: string | null; rest: string } {
   const clean = text.trim()
@@ -47,7 +53,9 @@ export function parsePrice(text: string): PxPrice {
   if (!m || (!m[3] && !CURRENCY.test(m[4]))) return { label, amount: null, loText: null, lo: null, hi: null, suffix: rest }
   const lo = toNumber(m[2])
   const hi = m[3] ? toNumber(m[3]) : lo
-  return { label, amount: `${m[1]}${m[2]}${m[3] ? ` – ${m[3]}` : ''}`, loText: m[2], lo, hi, suffix: m[4].trim() }
+  const a = millimes(m[2])
+  const b = m[3] ? millimes(m[3]) : null
+  return { label, amount: `${m[1]}${a}${b ? ` – ${b}` : ''}`, loText: a, lo, hi, suffix: m[4].trim() }
 }
 
 /** خيط المدى: من وين يبدا الأصفر («--lo: 91.0%» = 13,2 من 14,5) */

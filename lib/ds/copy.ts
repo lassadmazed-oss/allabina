@@ -16,7 +16,9 @@ export function rangeWords(lo: number, hi: number, locale: Locale): string {
   const a = Math.round(lo * 1000) / 1000
   const b = Math.round(hi * 1000) / 1000
   if (a === b) return amountWords(a, locale)
-  return locale === 'fr' ? `de ${amountWords(a, locale)} à ${amountWords(b, locale)}` : `من ${amountWords(a, locale)} إلى ${amountWords(b, locale)}`
+  // بعد «من» و«إلى» العدد مجرور: «من اثنين وثلاثين ديناراً إلى خمسين ديناراً» (11/12/2026)
+  const w = (v: number) => amountWords(v, locale, { afterPreposition: true })
+  return locale === 'fr' ? `de ${w(a)} à ${w(b)}` : `من ${w(a)} إلى ${w(b)}`
 }
 
 /**

@@ -377,7 +377,7 @@ export default function ModelsDs({
     const bar = (lo: number, hi: number) => ({ '--a': `${((lo / sf) * 100).toFixed(1)}%`, '--w': `${(((hi - lo) / sf) * 100).toFixed(1)}%` }) as CSSProperties
     const arch = archs.find((a) => a.s === m.a)
     const start = to(`/citoyen/projet?modele=${m.id}`)
-    const words = (v: number) => amountWords(Math.round(v / 1000) * 1000, locale)
+    const words = (v: number) => amountWords(Math.round(v / 1000) * 1000, locale, { afterPreposition: true })
     return (
       <>
         <p className="md-pi-by">

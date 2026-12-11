@@ -79,6 +79,19 @@ function arCount(n: number, noun: Counted, spell: (n: number) => string = arNumb
   return `${spell(n)} ${rest <= 10 ? noun.plural : noun.accusative}`
 }
 
+/**
+ * بعد حرف الجرّ («من … إلى …»، 11/12/2026): المثنّى وجمع العقود بالياء — «من اثنين وثلاثين ديناراً إلى خمسين ديناراً»،
+ * «من ألفين وسبعمائة وخمسين ديناراً»، «إلى دينارين وأربعمائة ملّيم»، «ومائتي دينار». التمييز المنصوب («ديناراً»، «ألفاً») ما يتبدّلش.
+ */
+const AR_GENITIVE: [RegExp, string][] = [
+  [/(^|\s|و)اثنان(?=\s|$)/g, '$1اثنين'],
+  [/(^|\s|و)اثنا(?=\s|$)/g, '$1اثني'],
+  [/(^|\s|و)(عشر|ثلاث|أربع|خمس|ستّ|سبع|ثمان|تسع)ون(?=\s|$)/g, '$1$2ين'],
+  [/(^|\s|و)(مائت|ألف|مليون|مليار|دينار|ملّيم)ان(?=\s|$)/g, '$1$2ين'],
+  [/(^|\s|و)(مائت|ألف|مليون|مليار)ا(?=\s|$)/g, '$1$2ي'],
+]
+const arGenitive = (words: string): string => AR_GENITIVE.reduce((s, [re, to]) => s.replace(re, to), words)
+
 function arAmount(dinars: number, millimes: number): string {
   if (dinars === 0 && millimes === 0) return 'صفر دينار'
   return [dinars ? arCount(dinars, DINAR) : '', millimes ? arCount(millimes, MILLIME) : ''].filter(Boolean).join(' و')
@@ -143,12 +156,12 @@ export const WORDS_LABEL: Record<Locale, string> = { ar: 'بلسان القلم'
  * مبلغ بالدينار، بالحروف: «مائة وستّة آلاف وتسعمائة وعشرون ديناراً»، «تسعة وعشرون ديناراً وخمسمائة ملّيم».
  * قيمة غير رقمية أو أكبر من الحدّ ← نصّ فارغ (لا حروف خاطئة).
  */
-export function amountWords(value: number, locale: Locale): string {
+export function amountWords(value: number, locale: Locale, opts: { afterPreposition?: boolean } = {}): string {
   if (!Number.isFinite(value)) return ''
   const total = Math.round(Math.abs(value) * 1000)
   const dinars = Math.floor(total / 1000)
   const millimes = total % 1000
   if (dinars > MAX_DINARS) return ''
-  const words = locale === 'fr' ? frAmount(dinars, millimes) : arAmount(dinars, millimes)
+  const words = locale === 'fr' ? frAmount(dinars, millimes) : opts.afterPreposition ? arGenitive(arAmount(dinars, millimes)) : arAmount(dinars, millimes)
   return value < 0 && total > 0 ? `${locale === 'fr' ? 'moins' : 'ناقص'} ${words}` : words
 }

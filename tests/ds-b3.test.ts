@@ -31,7 +31,7 @@ describe('«مرصد الأسوام» (prix.html)', () => {
 
   it('السوم يتقسم كيما التصميم: اللاصقة، المدى، الباقي', () => {
     expect(parsePrice('13,200 – 14,500 د.ت')).toMatchObject({ label: null, amount: '13,200 – 14,500', loText: '13,200', lo: 13.2, hi: 14.5, suffix: 'د.ت' })
-    expect(parsePrice('بلوك: 1.35 – 2.40 د.ت')).toMatchObject({ label: 'بلوك', amount: '1.35 – 2.40', lo: 1.35, hi: 2.4 })
+    expect(parsePrice('بلوك: 1.35 – 2.40 د.ت')).toMatchObject({ label: 'بلوك', amount: '1,350 – 2,400', loText: '1,350', lo: 1.35, hi: 2.4 })
     expect(parsePrice('تالة: 65 – 115 د.ت/م²')).toMatchObject({ label: 'تالة', lo: 65, hi: 115, suffix: 'د.ت/م²' })
     expect(parsePrice('2 750 – 3 050 DT')).toMatchObject({ lo: 2750, hi: 3050, suffix: 'DT' })
     expect(parsePrice('9 – 25 د.ت (بلاستيك)')).toMatchObject({ amount: '9 – 25', suffix: 'د.ت (بلاستيك)' })

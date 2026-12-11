@@ -50,7 +50,7 @@ export default async function PhasesPage({ params }: { params: Promise<{ locale:
   const f = etFacts(list)
   const count = countWord(f.count, fr)
   const Count = fr ? count.charAt(0).toUpperCase() + count.slice(1) : count
-  const bigLabel = f.big && f.big.no === 3 && f.big.designed ? L('تقريب للهيكل الأسود', 'environ pour le gros œuvre') : f.big ? L(`تقريب: ${f.big.row}`, `environ : ${f.big.row}`) : ''
+  const bigLabel = f.big && f.big.no === 3 && f.big.designed ? L('تقريبًا للهيكل الأسود', 'environ pour le gros œuvre') : f.big ? L(`تقريبًا: ${f.big.row}`, `environ : ${f.big.row}`) : ''
   const ticks: number[] = []
   for (let m = 0; m < f.max; m += 2) ticks.push(m)
   // أوّل رسمة: 180 000 (المتصفّح يرجّع المبلغ المحفوظ)
