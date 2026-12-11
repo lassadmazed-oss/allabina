@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
-import { DoorHead, Flash, Pill } from '@/components/espaces/kit'
+import { DoorHead, Flash, Pill, Stat } from '@/components/espaces/kit'
 import PageTabs from '@/components/espaces/partner/PageTabs'
 import { saveMyCardDiscountAction } from '@/lib/actions/carte'
 import { requireSupplier } from '@/lib/auth'
-import { CARD_DISCOUNT_MAX, CARD_DISCOUNT_MIN, CARD_TERMS_MAX, type CardUseStatus, cardDiscountLabel, cardDiscountOf, holderShort, savedTotal } from '@/lib/carte'
-import { usesOfSupplier } from '@/lib/carte-queries'
-import { fillText, formatDate, formatMoney, ltr } from '@/lib/format'
+import { CARD_DISCOUNT_MAX, CARD_DISCOUNT_MIN, CARD_TERMS_MAX, type CardUseStatus, cardDiscountLabel, cardDiscountOf, holderShort, partnerFigures } from '@/lib/carte'
+import { supplierUseTotals, usesOfSupplier } from '@/lib/carte-queries'
+import { fillText, formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { carteText } from '@/lib/i18n/carte'
 import { sb } from '@/lib/supabase'
@@ -30,6 +30,8 @@ const asField = (n: number | null, locale: string): string => (n === null ? '' :
  *
  * القطعة الثالثة (نفس النهار): تحت، الشراءات اللي سجّلها الشريك من رمز البطاقة وحالة كلّ وحدة (يستنّى، مأكّد، مرفوض)،
  * ومجموع التخفيض المأكّد. الحامل بالاسم الأوّل وأوّل حرف من اللقب برك.
+ *
+ * القطعة الرابعة: فوق القائمة أربعة أرقام (شراءات مأكّدة، مبيعاتو بالبطاقة، التخفيض اللي عطاه، الحرفاء) — متاعو هو برك.
  */
 export default async function PartnerCardPage({
   params,
@@ -44,14 +46,17 @@ export default async function PartnerCardPage({
   const c = carteText(locale)
   const w = c.partner
   const session = await requireSupplier(locale)
-  const [state, { data: row }, { data: listed }, uses] = await Promise.all([
+  const [state, { data: row }, { data: listed }, uses, totals] = await Promise.all([
     getPartnerState(session.supplierId, session.supplierStatus),
     sb().from('suppliers').select('company_name, card_discount, card_terms, card_terms_fr, card_updated_at').eq('id', session.supplierId).maybeSingle(),
     sb().from('partner_directory').select('supplier_id').eq('supplier_id', session.supplierId).maybeSingle(),
     usesOfSupplier(session.supplierId),
+    supplierUseTotals(session.supplierId),
   ])
   const u = c.uses
-  const given = savedTotal(uses)
+  // القطعة الرابعة: أرقامو هو برك، من شراءاتو الكلّ (القائمة تحت توري آخر 100)
+  const pf = partnerFigures(totals)
+  const pl = c.pfigs
   const discount = cardDiscountOf(row?.card_discount)
   const terms = (row?.card_terms as string | null) ?? null
   const termsFr = (row?.card_terms_fr as string | null) ?? null
@@ -150,17 +155,17 @@ export default async function PartnerCardPage({
       </div>
 
       <section className="es-card mt-4" id="card-uses" aria-labelledby="card-uses-title">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="card-uses-title" className="text-base font-bold">
-            {c.use.myUses}
-          </h2>
-          {given > 0 && (
-            <p className="text-sm" id="card-uses-total">
-              {u.given}: <b className="num">{formatMoney(given, locale)}</b>
-              <AmountWords amount={given} locale={locale} className="text-xs" />
-            </p>
-          )}
-        </div>
+        <h2 id="card-uses-title" className="text-base font-bold">
+          {c.use.myUses}
+        </h2>
+        {pf.count > 0 && (
+          <div className="es-grid mt-3" id="card-my-figures" role="group" aria-label={pl.label}>
+            <Stat value={formatNumber(pf.count)} label={pl.count} />
+            <Stat value={formatMoney(pf.sales, locale)} words={<AmountWords amount={pf.sales} locale={locale} className="es-words" />} label={pl.sales} />
+            <Stat value={formatMoney(pf.saved, locale)} words={<AmountWords amount={pf.saved} locale={locale} className="es-words" />} label={pl.saved} />
+            <Stat value={formatNumber(pf.clients)} label={pl.clients} />
+          </div>
+        )}
         <p className="es-words mt-1">{u.howTo}</p>
         {uses.length === 0 ? (
           <p className="es-words mt-2">{u.none}</p>

@@ -8,8 +8,13 @@
  *
  * القطعة الثانية (11/12/2026، «ابدا بالقطعة الثانية»): البطاقة نفسها (cards، الترحيل 20270424090000_bitaqa_cartes) —
  * تاريخ الصلوحية، الحالة، الاسم اللي يتطبع، تاريخ الخلاص، ورابط التحقّق اللي في رمز QR.
+ *
+ * القطعة الرابعة (11/12/2026، «باهي ابدا بالقطعة الرابعة»): الأرقام — الإدارة (البطاقات، الفلوس، الشراءات، الشركاء،
+ * «موش أنا»، اللي تنتهي قريب)، الشريك (أرقامو هو برك)، والحريف («البطاقة رجّعت سومها»). كلّ شي يتحسب من الجداول
+ * اللي موجودة، بلا ترحيل.
  */
 
+import { orderTotals } from '@/lib/calc'
 import { THIN_NBSP, ltr } from '@/lib/format'
 import { SITE_URL } from '@/lib/seo'
 
@@ -217,3 +222,136 @@ export function cardUseSplit(amount: number, discount: number): { amount: number
 export function savedTotal(uses: readonly { status: string; saving: number }[]): number {
   return uses.reduce((sum, u) => sum + (u.status === 'confirmed' ? Math.round(u.saving * 1000) : 0), 0) / 1000
 }
+
+// ── القطعة الرابعة: الأرقام ────────────────────────────────────────────────────────────────────────────────────────
+
+/** الفترة اللي تتحسب فيها الأرقام: هالشهر، هالعام، ولّا الكلّ */
+export const CARD_PERIODS = ['month', 'year', 'all'] as const
+export type CardPeriod = (typeof CARD_PERIODS)[number]
+export const isCardPeriod = (v: unknown): v is CardPeriod => typeof v === 'string' && (CARD_PERIODS as readonly string[]).includes(v)
+
+/** أوّل نهار في الفترة (بتوقيت تونس، YYYY-MM-DD)؛ null = من الأوّل */
+export function cardPeriodStart(period: CardPeriod, today: string): string | null {
+  if (period === 'month') return `${today.slice(0, 7)}-01`
+  if (period === 'year') return `${today.slice(0, 4)}-01-01`
+  return null
+}
+
+/** بداية نهار تونسي كوقت (تونس UTC+1 طول العام): باش نقارنو created_at */
+export const tunisDayStart = (day: string): string => `${day}T00:00:00+01:00`
+
+/** «تنتهي قريب» = صالحة وتوفى في الـ30 يوم الجايين (نهار اليوم داخل) */
+export const CARD_SOON_DAYS = 30
+
+/** نهار + n أيّام، YYYY-MM-DD (حساب بالـUTC باش ما يلعبش تغيير الساعة) */
+export function addDays(day: string, n: number): string {
+  const d = new Date(`${day}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+type FigureCard = { status: string; paid_on: string; valid_until: string; price_ttc: number; vat_percent: number }
+
+export type CardFigures = {
+  /** صالحة توّا (ما تهمّهاش الفترة) */
+  active: number
+  /** صالحة وتوفى في الـ30 يوم الجايين (ما تهمّهاش الفترة) */
+  soon: number
+  /** تباعت في الفترة (موش ملغاة) */
+  sold: number
+  /** تفعّلت في الفترة وتلغات من بعد (غلطة) */
+  cancelled: number
+  /** الفلوس اللي تقبضت على اللي تباعو: كلّ بطاقة بالأداء اللي تسجّل عليها، والمجموع بالملّيم */
+  ttc: number
+  ht: number
+  vat: number
+}
+
+/** أرقام البطاقات: الملغاة ما تتحسبش في الفلوس (تفعّلت غلط وتلغات) */
+export function cardFigures(cards: readonly FigureCard[], today: string, from: string | null): CardFigures {
+  const soonEnd = addDays(today, CARD_SOON_DAYS)
+  let active = 0
+  let soon = 0
+  let sold = 0
+  let cancelled = 0
+  let ttc = 0
+  let ht = 0
+  for (const card of cards) {
+    if (cardState(card, today) === 'active') {
+      active += 1
+      if (card.valid_until <= soonEnd) soon += 1
+    }
+    if (from && card.paid_on < from) continue
+    if (card.status === 'cancelled') {
+      cancelled += 1
+      continue
+    }
+    sold += 1
+    const totals = orderTotals([{ quantity: 1, unit_price: Number(card.price_ttc) }], { tax_mode: 'TTC', vat_rate: Number(card.vat_percent) })
+    ttc += Math.round(totals.ttc * 1000)
+    ht += Math.round(totals.ht * 1000)
+  }
+  return { active, soon, sold, cancelled, ttc: ttc / 1000, ht: ht / 1000, vat: (ttc - ht) / 1000 }
+}
+
+/** البطاقات اللي توفى قريب، الأقرب الأوّل */
+export function soonExpiring<T extends { status: string; valid_until: string }>(cards: readonly T[], today: string): T[] {
+  const soonEnd = addDays(today, CARD_SOON_DAYS)
+  return cards.filter((c) => cardState(c, today) === 'active' && c.valid_until <= soonEnd).sort((a, b) => a.valid_until.localeCompare(b.valid_until))
+}
+
+type FigureUse = { status: string; amount: number; saving: number }
+
+export type UseFigures = { confirmed: number; pending: number; refused: number; sales: number; saved: number }
+
+/** الشراءات بالبطاقة: العدد بالحالة، والمشتريات والتوفير المأكّدين بالملّيم */
+export function useFigures(uses: readonly FigureUse[]): UseFigures {
+  let confirmed = 0
+  let pending = 0
+  let refused = 0
+  let sales = 0
+  let saved = 0
+  for (const u of uses) {
+    if (u.status === 'pending') pending += 1
+    else if (u.status === 'refused') refused += 1
+    else if (u.status === 'confirmed') {
+      confirmed += 1
+      sales += Math.round(Number(u.amount) * 1000)
+      saved += Math.round(Number(u.saving) * 1000)
+    }
+  }
+  return { confirmed, pending, refused, sales: sales / 1000, saved: saved / 1000 }
+}
+
+export type PartnerLine = { supplierId: string | null; name: string; count: number; clients: number; sales: number; saved: number }
+
+/** الشركاء اللي خدمو أكثر بالبطاقة: المأكّد برك، بالمبيعات ثمّ بالعدد. الحرفاء = بطاقات مختلفة */
+export function partnerBoard(uses: readonly (FigureUse & { supplier_id: string | null; supplier_name: string; card_id: string })[]): PartnerLine[] {
+  const by = new Map<string, { line: PartnerLine; cards: Set<string>; sales: number; saved: number }>()
+  for (const u of uses) {
+    if (u.status !== 'confirmed') continue
+    const key = u.supplier_id ?? `name:${u.supplier_name}`
+    let row = by.get(key)
+    if (!row) {
+      row = { line: { supplierId: u.supplier_id, name: u.supplier_name, count: 0, clients: 0, sales: 0, saved: 0 }, cards: new Set(), sales: 0, saved: 0 }
+      by.set(key, row)
+    }
+    row.line.count += 1
+    row.cards.add(u.card_id)
+    row.sales += Math.round(Number(u.amount) * 1000)
+    row.saved += Math.round(Number(u.saving) * 1000)
+  }
+  return [...by.values()]
+    .map((r) => ({ ...r.line, clients: r.cards.size, sales: r.sales / 1000, saved: r.saved / 1000 }))
+    .sort((a, b) => b.sales - a.sales || b.count - a.count || a.name.localeCompare(b.name))
+}
+
+/** أرقام الشريك في فضاءو: شراءاتو المأكّدة، مبيعاتو، التخفيض اللي عطاه، وقدّاش من حريف (بطاقة) */
+export function partnerFigures(uses: readonly (FigureUse & { card_id: string })[]): { count: number; sales: number; saved: number; clients: number } {
+  const f = useFigures(uses)
+  const clients = new Set(uses.filter((u) => u.status === 'confirmed').map((u) => u.card_id)).size
+  return { count: f.confirmed, sales: f.sales, saved: f.saved, clients }
+}
+
+/** «البطاقة رجّعت سومها» كي التوفير المأكّد يوصل سومها ولّا يفوتو */
+export const cardPaidBack = (saved: number, price: number): boolean => price > 0 && Math.round(saved * 1000) >= Math.round(price * 1000)

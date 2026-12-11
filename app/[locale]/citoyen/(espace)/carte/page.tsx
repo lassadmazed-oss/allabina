@@ -5,7 +5,7 @@ import { Flash } from '@/components/espaces/kit'
 import { Pill, btnGhost, btnPrimary } from '@/components/ui'
 import { decideCardUseAction } from '@/lib/actions/carte'
 import { requireCitizen } from '@/lib/auth'
-import { CARD_PRICE_TTC, CARD_STATE_TONE, CARD_USE_TONE, cardDiscountLabel, cardState, cardUseSplit, cardVerifyUrl, savedTotal } from '@/lib/carte'
+import { CARD_PRICE_TTC, CARD_STATE_TONE, CARD_USE_TONE, cardDiscountLabel, cardPaidBack, cardState, cardUseSplit, cardVerifyUrl, savedTotal } from '@/lib/carte'
 import { latestCardOf, usesOfCitizen } from '@/lib/carte-queries'
 import { currencyLabel, fillText, formatDate, formatMoney, formatNumber, isolate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -24,6 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  *
  * القطعة الثالثة (نفس النهار): الشراءات اللي سجّلها الشركاء الفوق، «أكّد» ولّا «موش أنا» (هي اللي يلزمها جواب)، وتحت
  * البطاقة عدّاد «وفّرت حتّى توّا» (المأكّد برك) وقائمة الشراءات بالبطاقة.
+ *
+ * القطعة الرابعة: جنب العدّاد «البطاقة كلّفتك» (سومها)، و«البطاقة رجّعت سومها» كي التوفير المأكّد يوصلو.
  */
 export default async function MyCardPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -41,6 +43,10 @@ export default async function MyCardPage({ params, searchParams }: { params: Pro
   const u = c.uses
   const pending = uses.filter((x) => x.status === 'pending')
   const saved = savedTotal(uses)
+  // القطعة الرابعة: «البطاقة كلّفتك» بسوم البطاقة اللي خلّصها، و«رجّعت سومها» كي التوفير المأكّد يوصلو
+  const price = card ? Number(card.price_ttc) : CARD_PRICE_TTC
+  // بالفرنسي فراغ رقيق قبل «:» («économisé :»)
+  const colon = locale === 'fr' ? '\u202F:' : ':'
   const state = card ? cardState(card, today) : null
   const ask = `/${locale}/carte-labina/demande`
   const partners = `/${locale}/carte-labina#bq-partners`
@@ -177,11 +183,24 @@ export default async function MyCardPage({ params, searchParams }: { params: Pro
         <section id="bq-uses" className="bqu" aria-labelledby="bq-uses-t">
           <div className="bqu-head">
             <h2 id="bq-uses-t">{u.title}</h2>
-            <p className="bqu-saved">
-              {u.saved}: <b className="num">{formatMoney(saved, locale)}</b>
-              <AmountWords amount={saved} locale={locale} className="text-xs" />
-              <small>{u.savedHint}</small>
-            </p>
+            <div className="bqu-sums">
+              <p className="bqu-saved">
+                {u.saved}
+                {colon} <b className="num">{formatMoney(saved, locale)}</b>
+                <AmountWords amount={saved} locale={locale} className="text-xs" />
+                <small>{u.savedHint}</small>
+              </p>
+              <p className="bqu-cost" id="bq-cost">
+                {u.cost}
+                {colon} <b className="num">{formatMoney(price, locale)}</b>
+                <AmountWords amount={price} locale={locale} className="text-xs" />
+                {cardPaidBack(saved, price) && (
+                  <span className="bqu-back" id="bq-paid-back">
+                    {u.paidBack}
+                  </span>
+                )}
+              </p>
+            </div>
           </div>
           <ul className="bqu-list">
             {uses.map((x) => (

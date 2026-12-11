@@ -1,5 +1,5 @@
 import 'server-only'
-import { type CardUseStatus, cardDiscountOf, isCardUseStatus } from '@/lib/carte'
+import { type CardUseStatus, cardDiscountOf, isCardUseStatus, tunisDayStart } from '@/lib/carte'
 import { sb } from '@/lib/supabase'
 
 /** تخفيض شريك لحاملي «بطاقة اللّبنة» كيما يتقرا للصفحة العمومية (الظهور يتفحص مع «شركاء اللّبنة») */
@@ -180,4 +180,67 @@ export async function lastUseBy(cardId: string, supplierId: string): Promise<Car
     .limit(1)
     .maybeSingle()
   return data ? toUse(data) : null
+}
+
+/* ——— القطعة الرابعة (11/12/2026): الأرقام ——— */
+
+/** حدّ القراءة للأرقام: ياسر قدّام اللي عندنا توّا؛ كي يقرب، نحسبو في قاعدة البيانات */
+const FIGURES_MAX = 5000
+
+/** بطاقة كيما تلزم للأرقام و«تنتهي قريب»: مع تليفون الطلب باش الفريق يكلّمو */
+export type FigureCardRow = {
+  id: string
+  number: string
+  holder_name: string
+  request_id: string | null
+  status: string
+  paid_on: string
+  valid_until: string
+  price_ttc: number
+  vat_percent: number
+  phone: string | null
+}
+
+/** البطاقات الكلّ (الصالحة توّا ما تهمّهاش الفترة)؛ الفترة تتحسب في lib/carte.ts */
+export async function cardsForFigures(): Promise<FigureCardRow[]> {
+  const { data } = await sb()
+    .from('cards')
+    .select('id, number, holder_name, request_id, status, paid_on, valid_until, price_ttc, vat_percent, card_requests(phone)')
+    .order('paid_on', { ascending: false })
+    .limit(FIGURES_MAX)
+  return (data ?? []).map((r) => {
+    const req = (Array.isArray(r.card_requests) ? r.card_requests[0] : r.card_requests) as { phone?: string } | null
+    return {
+      id: r.id as string,
+      number: r.number as string,
+      holder_name: r.holder_name as string,
+      request_id: (r.request_id as string | null) ?? null,
+      status: r.status as string,
+      paid_on: r.paid_on as string,
+      valid_until: r.valid_until as string,
+      price_ttc: Number(r.price_ttc),
+      vat_percent: Number(r.vat_percent),
+      phone: req?.phone ?? null,
+    }
+  })
+}
+
+/** شراء مع بطاقتو (رقمها، حاملها، وطلبها باش الرابط يحلّ صفحتها في الإدارة) */
+export type FigureUseRow = CardUseWithCard & { request_id: string | null }
+
+/** الشراءات اللي تسجّلت في الفترة، الأحدث قبل */
+export async function usesForFigures(from: string | null): Promise<FigureUseRow[]> {
+  let query = sb().from('card_uses').select(`${USE_COLUMNS}, cards!inner(number, holder_name, request_id)`)
+  if (from) query = query.gte('created_at', tunisDayStart(from))
+  const { data } = await query.order('created_at', { ascending: false }).limit(FIGURES_MAX)
+  return (data ?? []).map((r) => {
+    const c = (Array.isArray(r.cards) ? r.cards[0] : r.cards) as { request_id?: string | null } | null
+    return { ...toUse(r), ...cardOf(r), request_id: c?.request_id ?? null }
+  })
+}
+
+/** أرقام الشريك: شراءاتو الكلّ (موش آخر 100 متاع القائمة)، الأعمدة اللي تلزم للحساب برك */
+export async function supplierUseTotals(supplierId: string): Promise<{ status: string; amount: number; saving: number; card_id: string }[]> {
+  const { data } = await sb().from('card_uses').select('status, amount, saving, card_id').eq('supplier_id', supplierId).limit(FIGURES_MAX)
+  return (data ?? []).map((r) => ({ status: r.status as string, amount: Number(r.amount), saving: Number(r.saving), card_id: r.card_id as string }))
 }
