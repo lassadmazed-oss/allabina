@@ -74,7 +74,7 @@ export default async function SupplierOrderPage({ params }: { params: Promise<{ 
           {items.map((i) => (
             <li key={i.id}>
               <p className="cs-line-name">
-                <b>{nameOf(locale, i.material)}</b> <small className="num">{ltr(i.material.ref)}</small>
+                <b>{nameOf(locale, i.material)}</b> {i.material.ref && <small className="num">{ltr(i.material.ref)}</small>}
               </p>
               <div className="cs-line-what">
                 <span className="cs-line-meta">

@@ -1,5 +1,6 @@
 import 'server-only'
 import { orderTotals, type TaxMode } from '@/lib/calc'
+import { lineMaterial } from '@/lib/need-lines'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -128,7 +129,7 @@ export async function getRfq(supplierId: string, requestId: string): Promise<Rfq
 
   const [{ data: request }, { data: itemData }, { data: quote }, { data: msgData }] = await Promise.all([
     sb().from('purchase_requests').select('id, ref, status, needed_by, submitted_at, projects(governorate_code), work_categories(name_ar, name_fr)').eq('id', requestId).maybeSingle(),
-    sb().from('purchase_request_items').select('id, quantity, unit_code, materials(ref, name_ar, name_fr)').eq('request_id', requestId).order('created_at'),
+    sb().from('purchase_request_items').select('id, quantity, unit_code, label, materials(ref, name_ar, name_fr)').eq('request_id', requestId).order('created_at'),
     sb()
       .from('supplier_quotes')
       .select('id, ref, status, response_kind, supply_mode, delivery_days, valid_until, payment_terms, note, submitted_at, supplier_quote_items(request_item_id, unit_price, alternative_text)')
@@ -155,11 +156,12 @@ export async function getRfq(supplierId: string, requestId: string): Promise<Rfq
       governorate_code: (request.projects as unknown as { governorate_code: string | null } | null)?.governorate_code ?? null,
       lot: request.work_categories as unknown as { name_ar: string; name_fr: string } | null,
     },
-    items: ((itemData ?? []) as unknown as { id: string; quantity: number; unit_code: string; materials: { ref: string; name_ar: string; name_fr: string } }[]).map((i) => ({
+    // السطر المكتوب باليد (طلب الشيف، 11/12/2026) بلا سلعة: ياخذ اسمو
+    items: ((itemData ?? []) as unknown as { id: string; quantity: number; unit_code: string; label: string | null; materials: { ref: string; name_ar: string; name_fr: string } | null }[]).map((i) => ({
       id: i.id,
       quantity: Number(i.quantity),
       unit_code: i.unit_code,
-      material: i.materials,
+      material: lineMaterial(i.materials, i.label),
     })),
     response: {
       kind: ((RFQ_RESPONSE_KINDS as readonly string[]).includes(c.response_kind ?? '') ? c.response_kind : 'pending') as RfqResponseKind,
@@ -219,20 +221,20 @@ export async function getSupplierOrder(supplierId: string, orderId: string): Pro
   if (!order) return null
 
   const [{ data: itemData }, { data: deliveryData }] = await Promise.all([
-    sb().from('purchase_order_items').select('id, unit_code, quantity, unit_price, materials(ref, name_ar, name_fr)').eq('order_id', orderId).order('created_at'),
+    sb().from('purchase_order_items').select('id, unit_code, quantity, unit_price, label, materials(ref, name_ar, name_fr)').eq('order_id', orderId).order('created_at'),
     sb().from('deliveries').select('delivery_items(order_item_id, quantity)').eq('order_id', orderId),
   ])
   const received = new Map<string, number>()
   for (const d of (deliveryData ?? []) as unknown as { delivery_items: { order_item_id: string; quantity: number }[] }[]) {
     for (const line of d.delivery_items) received.set(line.order_item_id, (received.get(line.order_item_id) ?? 0) + millimes(line.quantity))
   }
-  const items = ((itemData ?? []) as unknown as { id: string; unit_code: string; quantity: number; unit_price: number; materials: { ref: string; name_ar: string; name_fr: string } }[]).map((i) => ({
+  const items = ((itemData ?? []) as unknown as { id: string; unit_code: string; quantity: number; unit_price: number; label: string | null; materials: { ref: string; name_ar: string; name_fr: string } | null }[]).map((i) => ({
     id: i.id,
     unit_code: i.unit_code,
     quantity: Number(i.quantity),
     unit_price: Number(i.unit_price),
     received: (received.get(i.id) ?? 0) / 1000,
-    material: i.materials,
+    material: lineMaterial(i.materials, i.label),
   }))
 
   return {

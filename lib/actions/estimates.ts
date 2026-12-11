@@ -662,9 +662,10 @@ export async function importQuoteToDevisAction(form: FormData): Promise<void> {
     request_item_id: string
     unit_price: number | string
     alternative_text: string | null
-    purchase_request_items: { material_id: string; unit_code: string; quantity: number | string } | null
+    purchase_request_items: { material_id: string | null; unit_code: string; quantity: number | string } | null
   }[]
-  const validLines = lines.filter((l) => l.purchase_request_items && Number(l.unit_price) > 0)
+  // سطر مكتوب باليد (طلب الشيف، 11/12/2026) ما عندوش سلعة في الكاتالوج: ما يدخلش في الديفي متاع الحريف
+  const validLines = lines.filter((l) => l.purchase_request_items?.material_id && Number(l.unit_price) > 0)
   if (validLines.length === 0) redirect(withFlash(back, 'err', 'quote_empty'))
 
   const supplierName = (quote.suppliers as unknown as { company_name: string } | null)?.company_name ?? '—'
@@ -695,7 +696,7 @@ export async function importQuoteToDevisAction(form: FormData): Promise<void> {
   const factor = version.tax_mode === 'HT' ? 1 + version.vat_rate / 100 : 1
   const matRows = validLines.map((l, idx) => ({
     item_id: newItem.id as string,
-    material_id: l.purchase_request_items!.material_id,
+    material_id: l.purchase_request_items!.material_id as string,
     unit_code: l.purchase_request_items!.unit_code,
     quantity: Number(l.purchase_request_items!.quantity),
     waste_rate: 0,

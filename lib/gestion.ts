@@ -106,13 +106,19 @@ export async function getProjectDocuments(filter: { project_id?: string; request
  * المجموع ويُعدّ — لا يُخمَّن.
  */
 export async function priceRequestItems(
-  items: readonly { id: string; material_id: string; unit_code: string; quantity: number }[],
+  items: readonly { id: string; material_id: string | null; unit_code: string; quantity: number }[],
   governorate: string
 ): Promise<{ amount: number; unpriced: number; byItem: Map<string, { price: number; origin: string; amount: number } | null> }> {
   const byItem = new Map<string, { price: number; origin: string; amount: number } | null>()
   let millimes = 0
   let unpriced = 0
   for (const item of items) {
+    // سطر مكتوب باليد (طلب الشيف): ما عندوش سوم مرجعي، سومو يجي من عروض الشركات
+    if (!item.material_id) {
+      unpriced++
+      byItem.set(item.id, null)
+      continue
+    }
     const found = await resolveUnitPrice({ materialId: item.material_id, unit: item.unit_code, governorate, taxMode: 'TTC', vatRate: 19 })
     if (!found) {
       unpriced++

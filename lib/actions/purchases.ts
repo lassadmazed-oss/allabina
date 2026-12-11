@@ -227,12 +227,12 @@ export async function replyRfqMessageAction(form: FormData): Promise<void> {
   redirect(withFlash(`${page}#quotes`, 'ok', 'rfq_reply_sent'))
 }
 
-/** كلفة المطلب بالأسعار المرجعية يوم الإرسال */
+/** كلفة المطلب بالأسعار المرجعية يوم الإرسال (السطر المكتوب باليد ما يتحسبش: ما عندوش سوم مرجعي) */
 async function estimateRequest(requestId: string): Promise<number> {
   const { data: request } = await sb().from('purchase_requests').select('projects(governorate_code)').eq('id', requestId).maybeSingle()
   const governorate = ((request?.projects as unknown as { governorate_code: string } | null)?.governorate_code ?? '') as string
   const { data: items } = await sb().from('purchase_request_items').select('id, material_id, unit_code, quantity').eq('request_id', requestId)
-  return (await priceRequestItems((items ?? []) as { id: string; material_id: string; unit_code: string; quantity: number }[], governorate)).amount
+  return (await priceRequestItems((items ?? []) as { id: string; material_id: string | null; unit_code: string; quantity: number }[], governorate)).amount
 }
 
 /** من يُعدّ المطلب: يرسله، يسحبه، أو يلغيه */

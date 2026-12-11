@@ -7,6 +7,7 @@ import { Btn, Empty, MoreItem, Notice, PageHead, Sheet, Table, btn, type Col } f
 import Fit from '@/components/admin/kit/Fit'
 import { Banner, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, tdCls } from '@/components/ui'
 import { importQuoteToDevisAction } from '@/lib/actions/estimates'
+import { lineMaterial } from '@/lib/need-lines'
 import {
   addAlternativeSupplierAction,
   addRequestItemAction,
@@ -49,7 +50,9 @@ type Quote = {
 
 type Item = {
   id: string
-  material_id: string
+  /** فارغ = سطر مكتوب باليد من طلب الشيف (11/12/2026): اسمو في `label` */
+  material_id: string | null
+  label: string | null
   unit_code: string
   quantity: number
   note: string | null
@@ -100,7 +103,7 @@ export default async function PurchaseRequestPage({
         )
         .eq('id', id)
         .maybeSingle(),
-      sb().from('purchase_request_items').select('id, material_id, unit_code, quantity, note, materials(ref, name_ar, name_fr)').eq('request_id', id).order('created_at'),
+      sb().from('purchase_request_items').select('id, material_id, label, unit_code, quantity, note, materials(ref, name_ar, name_fr)').eq('request_id', id).order('created_at'),
       sb().from('purchase_request_suppliers').select('supplier_id').eq('request_id', id),
       sb().from('suppliers').select('id, ref, company_name').eq('status', 'active').order('company_name'),
       getLots(),
@@ -122,7 +125,7 @@ export default async function PurchaseRequestPage({
   const status = request.status as string
   const canManage = has('purchases.request')
   const editable = canManage && status === 'draft'
-  const items = ((itemData ?? []) as unknown as Item[]).map((i) => ({ ...i, quantity: Number(i.quantity) }))
+  const items = ((itemData ?? []) as unknown as Item[]).map((i) => ({ ...i, quantity: Number(i.quantity), materials: lineMaterial(i.materials, i.label) }))
   const consulted = new Set(((consultedData ?? []) as { supplier_id: string }[]).map((c) => c.supplier_id))
   const suppliers = (supplierData ?? []) as { id: string; ref: string; company_name: string }[]
   const order = orderData as { id: string; ref: string; status: string } | null
@@ -134,13 +137,13 @@ export default async function PurchaseRequestPage({
       : Promise.resolve({ data: [] }),
     priceRequestItems(items, project.governorate_code),
     has('budgets.read') ? getBudgetRows(project.id) : Promise.resolve([]),
-    items.length
+    items.some((i) => i.material_id)
       ? sb()
           .from('material_prices')
           .select('id, material_id, supplier_id, governorate_code, unit_code, amount, tax_mode, transport_included, transport_cost, suppliers(company_name, payment_terms, status)')
           .in(
             'material_id',
-            items.map((i) => i.material_id)
+            items.flatMap((i) => (i.material_id ? [i.material_id] : []))
           )
           .eq('price_type', 'fournisseur')
           .eq('status', 'validated')
@@ -212,7 +215,7 @@ export default async function PurchaseRequestPage({
         material: (
           <>
             <span className="font-semibold">{nameOf(locale, i.materials)}</span>
-            <span className="ms-2 text-xs text-faint">{i.materials ? ltr(i.materials.ref) : ''}</span>
+            {i.material_id ? <span className="ms-2 text-xs text-faint">{ltr(i.materials.ref)}</span> : <span className="ms-2 text-xs text-faint">{t.chantier.needs.handTyped}</span>}
             {i.note && <span className="block text-xs text-muted">{i.note}</span>}
           </>
         ),
@@ -615,7 +618,7 @@ export default async function PurchaseRequestPage({
               <p className="mb-2 text-xs leading-5 text-muted">{t.purchases.offersHint}</p>
               <div className="grid max-h-[50dvh] min-w-0 gap-4 overflow-y-auto">
                 {items.map((i) => {
-                  const mine = offers.filter((o) => o.material_id === i.material_id)
+                  const mine = i.material_id ? offers.filter((o) => o.material_id === i.material_id) : []
                   return (
                     <div key={i.id} className="min-w-0">
                       <p className="mb-1 text-sm font-bold text-brand">{nameOf(locale, i.materials)}</p>

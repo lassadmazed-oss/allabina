@@ -1,6 +1,7 @@
 import 'server-only'
 import { ORDER_AWAITING, floatState, lineAmount, remainingQuantity, type AdvanceRequestStatus, type AttendanceLine, type FloatState, type KnownWorker, type NeedStatus, type TransportStatus, type WorkerLine, type WorkerPaymentLine } from '@/lib/sites'
 import type { Session } from '@/lib/auth'
+import { lineMaterial } from '@/lib/need-lines'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -464,7 +465,7 @@ export type SiteReceipt = {
  * طلبية كما يراها الميدان: المرجع، المزوّد، السطور وكمّياتها. **بلا ثمن ولا مبلغ**: الأعمدة مسمّاة واحداً
  * واحداً والثمن ليس منها — من يستلم السلعة لا يرى كلفتها (tests/reception-chantier.test.ts يحرس ذلك).
  */
-const SITE_ORDER = 'id, ref, status, expected_date, sent_at, suppliers(company_name), purchase_order_items(id, unit_code, quantity, created_at, materials(name_ar, name_fr), delivery_items(quantity))'
+const SITE_ORDER = 'id, ref, status, expected_date, sent_at, suppliers(company_name), purchase_order_items(id, unit_code, quantity, created_at, label, materials(name_ar, name_fr), delivery_items(quantity))'
 
 type OrderRow = {
   id: string
@@ -473,7 +474,7 @@ type OrderRow = {
   expected_date: string | null
   sent_at: string | null
   suppliers: { company_name: string } | null
-  purchase_order_items: { id: string; unit_code: string; quantity: number; created_at: string; materials: Named | null; delivery_items: { quantity: number }[] }[]
+  purchase_order_items: { id: string; unit_code: string; quantity: number; created_at: string; label: string | null; materials: Named | null; delivery_items: { quantity: number }[] }[]
 }
 
 const toSiteOrder = (o: OrderRow): SiteOrder => ({
@@ -488,7 +489,8 @@ const toSiteOrder = (o: OrderRow): SiteOrder => ({
     .map((i) => {
       const ordered = Number(i.quantity)
       const received = i.delivery_items.reduce((sum, d) => sum + Math.round(Number(d.quantity) * 1000), 0) / 1000
-      return { id: i.id, unit_code: i.unit_code, material: i.materials, ordered, received, remaining: remainingQuantity(ordered, received) }
+      // السطر المكتوب باليد (طلب الشيف) ياخذ اسمو
+      return { id: i.id, unit_code: i.unit_code, material: lineMaterial(i.materials, i.label), ordered, received, remaining: remainingQuantity(ordered, received) }
     }),
 })
 

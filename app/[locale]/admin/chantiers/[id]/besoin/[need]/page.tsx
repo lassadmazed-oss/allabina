@@ -6,9 +6,10 @@ import { Notice, PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
-import { needLines, needSourcing, needUnits } from '@/lib/need-sourcing-queries'
+import { isQuoteOpen, needLines, needQuote, needSourcing, needUnits } from '@/lib/need-sourcing-queries'
 import { getSiteNeed } from '@/lib/site-day-queries'
 import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
+import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.needs.detailTitle }
@@ -50,7 +51,10 @@ export default async function SiteNeedDetailPage({
   // «شكون يبيع؟» (11/12/2026): للمكتب اللي يقرّر ولّا يشري برك، الأسوام موش للحضيرة
   const buyer = has('purchases.needs') || has('purchases.request')
   const [lines, units] = buyer ? await Promise.all([needLines(need.id), needUnits()]) : [[], []]
-  const sourcing = buyer ? await needSourcing(id, lines) : null
+  const [sourcing, quote] = buyer ? await Promise.all([needSourcing(id, lines), needQuote(need.id)]) : [null, null]
+  // «اطلب ديفي» (القطعة 2): لمن يعمل مطالب الشراء؛ والطلب اللي يستنّى يتوافق عليه معاه، لذا لازم ينجم يوافق زادة
+  const canAsk = has('purchases.request') && open && (need.status === 'approved' || (need.status === 'sent' && has('purchases.needs')))
+  const ask = buyer ? { needId: need.id, quote, quoteOpen: !!quote && isQuoteOpen(quote.status), canAsk, pending: need.status === 'sent', today: tunisToday() } : undefined
   const q = typeof sp.q === 'string' ? sp.q.slice(0, 60) : ''
   const purchaseHref = need.status === 'approved' && has('purchases.request') && has('purchases.read') && open ? `${base}/projets/${id}?tab=chantier#achats` : null
 
@@ -60,7 +64,7 @@ export default async function SiteNeedDetailPage({
       <Notice ok={sp.ok} err={sp.err} t={t} />
       <NeedDetailCard need={need} canDecide={has('purchases.needs')} againHref={againHref} purchaseHref={purchaseHref} locale={locale} t={t} />
       {purchaseHref && <p className="mt-2 text-sm text-muted">{n.toPurchaseHint}</p>}
-      {sourcing && <NeedSourcing sourcing={sourcing} units={units} q={q} here={`${base}/chantiers/${id}/besoin/${need.id}`} locale={locale} t={t} />}
+      {sourcing && <NeedSourcing sourcing={sourcing} units={units} q={q} here={`${base}/chantiers/${id}/besoin/${need.id}`} ask={ask} locale={locale} t={t} />}
       <nav id="need-links" aria-label={n.title} className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
         {siteSees && (
           <Link href={`${base}/chantiers/${id}#besoins`} className="font-semibold text-brand underline underline-offset-4">

@@ -119,7 +119,7 @@ export default async function SupplierRfqPage({
               return (
                 <li key={i.id}>
                   <p className="cs-line-name">
-                    <b>{nameOf(locale, i.material)}</b> <small className="num">{ltr(i.material.ref)}</small>
+                    <b>{nameOf(locale, i.material)}</b> {i.material.ref && <small className="num">{ltr(i.material.ref)}</small>}
                   </p>
                   <div className="cs-line-what">
                     {/* «12 Heure × 45,500 DT» on one line, the price's words under it */}
@@ -241,7 +241,7 @@ export default async function SupplierRfqPage({
               {items.map((i) => (
                 <li key={i.id}>
                   <p>
-                    <b>{nameOf(locale, i.material)}</b> <small className="num">{ltr(i.material.ref)}</small>
+                    <b>{nameOf(locale, i.material)}</b> {i.material.ref && <small className="num">{ltr(i.material.ref)}</small>}
                     <span className="cs-line-meta">
                       <span className="num font-semibold">{formatQuantity(i.quantity)}</span> {unitName(i.unit_code)}
                     </span>
@@ -249,7 +249,7 @@ export default async function SupplierRfqPage({
                   <label className="es-field">
                     <span>{t.portal.unitPrice}</span>
                     <input
-                      id={`price-${i.material.ref}`}
+                      id={`price-${i.material.ref || i.id}`}
                       name={`price_${i.id}`}
                       inputMode="decimal"
                       dir="ltr"

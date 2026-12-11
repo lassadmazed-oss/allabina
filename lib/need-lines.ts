@@ -112,3 +112,42 @@ export function cheapestPerLine(lines: readonly SourcingLine[], sellers: readonl
   }
   return out
 }
+
+// ───────────────────────────────────────────────── اطلب ديفي (القطعة 2)
+
+/** قدّاش من شركة مختارة من الأوّل، والحدّ في طلب ديفي واحد (Saif: «اي ابنيها بالاقتراحات هذي»: 3، حتّى 10) */
+export const QUOTE_PRESELECT = 3
+export const QUOTE_MAX_SUPPLIERS = 10
+
+/**
+ * الشركات المختارة من الأوّل: الأقرب اللي عندها أسوام على سلعة الطلب (بترتيب «شكون يبيع؟»)، وكان ما يكمّلوش،
+ * الأقرب من الباقي. `companies` مرتّبة بالقرب.
+ */
+export function preselectSuppliers(sellers: readonly { supplierId: string }[], companies: readonly { id: string }[], n: number = QUOTE_PRESELECT): string[] {
+  const out: string[] = []
+  for (const s of sellers) {
+    if (out.length >= n) break
+    if (!out.includes(s.supplierId)) out.push(s.supplierId)
+  }
+  for (const c of companies) {
+    if (out.length >= n) break
+    if (!out.includes(c.id)) out.push(c.id)
+  }
+  return out
+}
+
+/** الشركات اللي جات من الفورم: معرّفات صحيحة، بلا تكرار. الحدّ يتثبّت في الأكشن */
+export function pickedSuppliers(values: readonly string[], isId: (v: string) => boolean): string[] {
+  return [...new Set(values.map((v) => v.trim()).filter(isId))]
+}
+
+/**
+ * سطر المطلب كيما يتقرا: سلعة من الكاتالوج، ولّا الاسم اللي كتبو الشيف. الصفحات القديمة تستنّى `materials`
+ * {ref, name_ar, name_fr}؛ السطر المكتوب باليد ياخذ اسمو في الزوز لغات وref فارغ.
+ */
+export type NamedMaterial = { ref: string; name_ar: string; name_fr: string }
+export function lineMaterial(materials: { ref?: string; name_ar: string; name_fr: string } | null | undefined, label: string | null | undefined): NamedMaterial {
+  if (materials) return { ...materials, ref: materials.ref ?? '' }
+  const name = (label ?? '').trim() || '—'
+  return { ref: '', name_ar: name, name_fr: name }
+}

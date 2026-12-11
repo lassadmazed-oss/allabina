@@ -122,7 +122,7 @@ describe('ما يُقرأ للميدان: بلا ثمن ولا مبلغ، ومن
   it('أعمدة الطلبية مسمّاة واحداً واحداً، والثمن ليس منها', () => {
     expect(goods.length).toBeGreaterThan(500)
     for (const column of ['unit_price', 'vat_rate', 'tax_mode', 'price_ref_id', 'amount', 'payment_terms', "select('*"]) expect(goods, column).not.toContain(column)
-    expect(goods).toContain("const SITE_ORDER = 'id, ref, status, expected_date, sent_at, suppliers(company_name), purchase_order_items(id, unit_code, quantity, created_at, materials(name_ar, name_fr), delivery_items(quantity))'")
+    expect(goods).toContain("const SITE_ORDER = 'id, ref, status, expected_date, sent_at, suppliers(company_name), purchase_order_items(id, unit_code, quantity, created_at, label, materials(name_ar, name_fr), delivery_items(quantity))'")
   })
 
   it('طلبية واحدة: الشرط على الحضيرة في القراءة نفسها، ولا مسودّة ولا ملغاة', () => {

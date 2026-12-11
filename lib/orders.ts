@@ -1,12 +1,14 @@
 import 'server-only'
 import { orderTotals, type TaxMode } from '@/lib/calc'
+import { lineMaterial } from '@/lib/need-lines'
 import { sb } from '@/lib/supabase'
 
 /** قراءة طلبية كاملة — نفسها لصفحة الطلبية ولنسختها المطبوعة */
 
 export type OrderItem = {
   id: string
-  material_id: string
+  /** فارغ = سطر مكتوب باليد (من طلب الشيف، 11/12/2026): اسمو في `materials` من `label` */
+  material_id: string | null
   unit_code: string
   quantity: number
   unit_price: number
@@ -90,7 +92,7 @@ export async function loadOrder(id: string): Promise<LoadedOrder | null> {
   const [{ data: itemData }, { data: deliveryData }, { data: invoiceData }] = await Promise.all([
     sb()
       .from('purchase_order_items')
-      .select('id, material_id, unit_code, quantity, unit_price, price_ref_id, materials(ref, name_ar, name_fr)')
+      .select('id, material_id, label, unit_code, quantity, unit_price, price_ref_id, materials(ref, name_ar, name_fr)')
       .eq('order_id', id)
       .order('created_at'),
     sb()
@@ -111,8 +113,9 @@ export async function loadOrder(id: string): Promise<LoadedOrder | null> {
   type RawInvoice = Omit<Invoice, 'paid'> & { invoice_items: { order_item_id: string; quantity: number }[] }
   const rawInvoices = (invoiceData ?? []) as unknown as RawInvoice[]
 
-  const items = ((itemData ?? []) as unknown as Omit<OrderItem, 'received' | 'invoiced'>[]).map((i) => ({
+  const items = ((itemData ?? []) as unknown as (Omit<OrderItem, 'received' | 'invoiced'> & { label: string | null })[]).map(({ label, ...i }) => ({
     ...i,
+    materials: lineMaterial(i.materials, label),
     quantity: Number(i.quantity),
     unit_price: Number(i.unit_price),
     received: sumMillimes(deliveries.flatMap((d) => d.delivery_items.filter((x) => x.order_item_id === i.id).map((x) => x.quantity))),

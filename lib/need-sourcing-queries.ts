@@ -28,7 +28,8 @@ export async function needLines(needId: string): Promise<NeedLine[]> {
   return ((data ?? []) as NeedLine[]).map((l) => ({ ...l, quantity: Number(l.quantity) }))
 }
 
-export type SourcingCompany = { id: string; name: string; governorate: { name_ar: string; name_fr: string } | null; phone: string | null; near: Nearness }
+/** hasSpace: عندها حساب في الموقع ← طلب الديفي يوصلها إشعار وإيميل؛ بلاش ← نكلّموها بالتليفون */
+export type SourcingCompany = { id: string; name: string; governorate: { name_ar: string; name_fr: string } | null; phone: string | null; near: Nearness; hasSpace: boolean }
 export type Sourcing = {
   governorate: { name_ar: string; name_fr: string } | null
   lines: (NeedLine & { materialIds: string[] })[]
@@ -36,7 +37,10 @@ export type Sourcing = {
   companies: SourcingCompany[]
 }
 
-type SupplierRow = { id: string; company_name: string; phone: string | null; governorate_code: string | null; zones: string[] | null; governorates: { name_ar: string; name_fr: string } | null }
+type SupplierRow = { id: string; company_name: string; phone: string | null; user_id: string | null; governorate_code: string | null; zones: string[] | null; governorates: { name_ar: string; name_fr: string } | null }
+
+/** الشركات اللي تبيع سلعة: موش مكاتب الهندسة ولا البنوك */
+export const NOT_SELLERS = '(architecte,architecteinterieur,banque)'
 
 /**
  * «شكون يبيع؟» لطلب فيه سطور: أسوام الشركات المصادق عليها والجارية اليوم على موادّ السطور (العائلة تجيب مراجعها
@@ -49,10 +53,10 @@ export async function needSourcing(projectId: string, lines: NeedLine[]): Promis
     sb().from('projects').select('governorate_code, governorates(name_ar, name_fr)').eq('id', projectId).maybeSingle(),
     sb()
       .from('suppliers')
-      .select('id, company_name, phone, governorate_code, zones, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)')
+      .select('id, company_name, phone, user_id, governorate_code, zones, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)')
       .eq('status', 'active')
       .is('deleted_at', null)
-      .not('trade', 'in', '(architecte,architecteinterieur,banque)')
+      .not('trade', 'in', NOT_SELLERS)
       .order('company_name')
       .limit(500),
     picked.length > 0 ? sb().from('materials').select('id, parent_id').in('parent_id', picked).eq('status', 'validated') : Promise.resolve({ data: [] as { id: string; parent_id: string }[] }),
@@ -69,7 +73,7 @@ export async function needSourcing(projectId: string, lines: NeedLine[]): Promis
   const zoneHere = new Set((zones ?? []).map((z) => z.supplier_id as string))
   const nearOf = (s: SupplierRow): Nearness => (gov && (s.governorate_code === gov || branchHere.has(s.id)) ? 0 : gov && (zoneHere.has(s.id) || (s.zones ?? []).includes(gov)) ? 1 : 2)
   const companies: SourcingCompany[] = suppliers
-    .map((s) => ({ id: s.id, name: s.company_name, governorate: s.governorates, phone: s.phone, near: nearOf(s) }))
+    .map((s) => ({ id: s.id, name: s.company_name, governorate: s.governorates, phone: s.phone, near: nearOf(s), hasSpace: !!s.user_id }))
     .sort((a, b) => a.near - b.near || a.name.localeCompare(b.name, 'ar'))
   const byId = new Map(companies.map((c) => [c.id, c]))
 
@@ -101,3 +105,31 @@ export async function needSourcing(projectId: string, lines: NeedLine[]): Promis
   const sellers = rankSellers(sourcing, prices, (id) => byId.get(id)?.near ?? 2).map((s) => ({ ...s, company: byId.get(s.supplierId)! }))
   return { governorate: (project?.governorates as unknown as { name_ar: string; name_fr: string } | null) ?? null, lines: withIds, sellers, companies }
 }
+
+// ───────────────────────────────────────────────── اطلب ديفي (القطعة 2)
+
+export type NeedQuote = { id: string; ref: string; status: string; consulted: number; answered: number; createdAt: string }
+
+/** آخر طلب ديفي (مطلب شراء DA) تعمل من طلب الشيف هذا: لشكون تبعث وقدّاش ردّو */
+export async function needQuote(needId: string): Promise<NeedQuote | null> {
+  const { data } = await sb()
+    .from('purchase_requests')
+    .select('id, ref, status, created_at, purchase_request_suppliers(supplier_id, responded_at)')
+    .eq('need_id', needId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (!data) return null
+  const consulted = (data.purchase_request_suppliers ?? []) as { supplier_id: string; responded_at: string | null }[]
+  return {
+    id: data.id as string,
+    ref: data.ref as string,
+    status: data.status as string,
+    consulted: consulted.length,
+    answered: consulted.filter((c) => c.responded_at).length,
+    createdAt: data.created_at as string,
+  }
+}
+
+/** طلب الديفي مازال يخدم (موش ملغى ولا مرفوض): ما نعملوش ثاني لنفس طلب الشيف */
+export const isQuoteOpen = (status: string): boolean => !['cancelled', 'refused'].includes(status)
