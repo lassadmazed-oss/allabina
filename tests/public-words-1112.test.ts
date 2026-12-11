@@ -83,3 +83,19 @@ describe('«الإعدادات» متاع الحريف: الإيميل موش «
     expect(txt).not.toContain("optional: 'اختياري'")
   })
 })
+
+describe('فضاء المزوّد: الكلمة تتبع الرقم بالفرنسي والعربي', () => {
+  it('«1 article» / «5 موادّ»، و«Photos : 1 sur 20» بلا جمع غالط', async () => {
+    const { readFileSync } = await import('node:fs')
+    const page = readFileSync('app/[locale]/fournisseur/(portal)/demandes/page.tsx', 'utf8')
+    expect(page).toContain("locale === 'fr' ? (x.items > 1 ? r.itemsMany : r.items) : arCount(x.items, r.items, r.itemsMany)")
+    const esp = readFileSync('lib/i18n/v4/espaces.ts', 'utf8')
+    expect(esp).toContain("items: 'مادّة',\n    itemsMany: 'موادّ',")
+    expect(esp).toContain("items: 'article',\n    itemsMany: 'articles',")
+    expect(esp).not.toContain("\"L'équipe attend vos prix")
+    const pt = readFileSync('lib/i18n/esp-partenaire.ts', 'utf8')
+    expect(pt).toContain("usedPhotos: 'Photos : {x} sur {y}'")
+    expect(pt).not.toContain("'{x} photos sur {y}'")
+    expect(pt).not.toContain('modèle(s)')
+  })
+})

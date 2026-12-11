@@ -1,7 +1,7 @@
 import { DoorHead, Empty, Flash, Money, Pill, Row } from '@/components/espaces/kit'
 import RequestsTabs from '@/components/espaces/partner/RequestsTabs'
 import { requireSupplier } from '@/lib/auth'
-import { formatDate, formatNumber, ltr } from '@/lib/format'
+import { arCount, formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { countLeadTabs } from '@/components/espaces/server/leads'
 import { getPartnerState } from '../../_lib/state'
@@ -61,7 +61,7 @@ export default async function SupplierRfqsPage({
                 href={`${base}/${x.id}`}
                 icon={open && !x.quote ? 'calculator' : 'addressbook'}
                 title={<span className="num">{ltr(x.ref)}</span>}
-                sub={[formatDate(x.submitted_at), where, x.needed_by ? `${r.neededBy} ${formatDate(x.needed_by)}` : null, `${formatNumber(x.items)} ${r.items}`].filter(Boolean).join(' · ')}
+                sub={[formatDate(x.submitted_at), where, x.needed_by ? `${r.neededBy} ${formatDate(x.needed_by)}` : null, `${formatNumber(x.items)} ${locale === 'fr' ? (x.items > 1 ? r.itemsMany : r.items) : arCount(x.items, r.items, r.itemsMany)}`].filter(Boolean).join(' · ')}
                 end={
                   x.quote ? (
                     <>
