@@ -136,16 +136,37 @@ export async function emailAccountCode(typedEmail: string): Promise<SendOutcome 
   return emailUserCode(account, typedEmail, 'email')
 }
 
+/** صيغتا الرقم كما تُكتب في ملفّات الشركات: «74000000» و«74 000 000» (تُطابق resetAccountForPhone) */
+const phoneForms = (phone: string): string[] => [phone, `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}`]
+
 /**
- * يبلّغ الفريق أنّ حريفاً يستنّى اتّصالاً باش يرجّع كلمة سرّه: إشعار داخل المنصّة وإيميل للفريق.
- * مرّة واحدة لكلّ طلب. رقم بلا ملفّ: لا أحد يُبلَّغ (الصفحة جاوبت نفس الجواب).
+ * يبلّغ الفريق أنّ صاحبَ حسابٍ يستنّى اتّصالاً باش يرجّع كلمة سرّه: إشعار داخل المنصّة وإيميل للفريق، مرّة واحدة لكلّ طلب.
+ * - حريف (له ملفّ): فريق الحرفاء (citizens.access)، والرابط لملفّ الحريف.
+ * - شركة/مهندس يدخل بالإيميل بلا ملفّ حريف (المدير، 11/12/2026: «agent calls me»): فريق الشركاء (suppliers.approve)،
+ *   والرابط لملفّ الشركة — عونٌ يتثبّت منه بالتليفون ثمّ يبعث رمزاً بضغطة (issuePartnerCodeAction).
+ * رقم بلا ملفّ حريف ولا حساب شركة واحدٍ معروف: لا أحد يُبلَّغ (الصفحة جاوبت نفس الجواب).
  */
 export async function askAgent(request: ResetRequest): Promise<void> {
-  if (!request.citizen || request.agent_asked_at) return
+  if (request.agent_asked_at) return
+  let supplier: { id: string; company_name: string } | null = null
+  if (!request.citizen) {
+    const { data: companies } = await sb().from('suppliers').select('id, company_name').in('phone', phoneForms(request.phone)).not('user_id', 'is', null).limit(2)
+    // شركة واحدة برك بالرقم هذا (كيما resetAccountForPhone): مبهم = لا أحد
+    supplier = (companies ?? []).length === 1 ? ((companies as { id: string; company_name: string }[])[0]) : null
+    if (!supplier) return
+  }
   const { data: claimed } = await sb().from('password_reset_requests').update({ agent_asked_at: new Date().toISOString() }).eq('id', request.id).is('agent_asked_at', null).select('id').maybeSingle()
   if (!claimed) return
-  const payload = { name: request.citizen.full_name, client: request.citizen.full_name, phone: request.phone, ...(request.email ? { email: request.email } : {}) }
-  const link = `/admin/citoyens/${request.citizen.id}#account`
-  await sb().rpc('notify_staff', { p_permission: 'citizens.access', p_kind: 'staff.password_reset', p_payload: payload, p_link: link })
-  await sb().rpc('queue_email', { p_audience: 'team', p_kind: 'password_reset', p_citizen: null, p_supplier: null, p_payload: payload, p_link: link })
+  if (request.citizen) {
+    const payload = { name: request.citizen.full_name, client: request.citizen.full_name, phone: request.phone, ...(request.email ? { email: request.email } : {}) }
+    const link = `/admin/citoyens/${request.citizen.id}#account`
+    await sb().rpc('notify_staff', { p_permission: 'citizens.access', p_kind: 'staff.password_reset', p_payload: payload, p_link: link })
+    await sb().rpc('queue_email', { p_audience: 'team', p_kind: 'password_reset', p_citizen: null, p_supplier: null, p_payload: payload, p_link: link })
+    return
+  }
+  const s = supplier as { id: string; company_name: string }
+  const payload = { name: s.company_name, company: s.company_name, phone: request.phone, ...(request.email ? { email: request.email } : {}) }
+  const link = `/admin/fournisseurs/${s.id}#account-reset`
+  await sb().rpc('notify_staff', { p_permission: 'suppliers.approve', p_kind: 'staff.password_reset', p_payload: payload, p_link: link })
+  await sb().rpc('queue_email', { p_audience: 'team', p_kind: 'password_reset', p_citizen: null, p_supplier: s.id, p_payload: payload, p_link: link })
 }

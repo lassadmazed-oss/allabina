@@ -41,6 +41,7 @@ import {
 import { getGovernorates } from '@/lib/queries'
 import { tunisToday } from '@/lib/sites'
 import ApproveSheet from './ApproveSheet'
+import PartnerAccess from './PartnerAccess'
 import { attemptsOf, boardHref, isOpenSection, mainActionOf, sectionsFor, stepStates, type OpenSection } from './file'
 import { countProducts, getPartnerFile } from './file-data'
 import FileSection from './FileSection'
@@ -366,6 +367,11 @@ export default async function PartnerFile({
       ) : null}
 
       <Steps steps={steps} label={f.label} words={v.kit} />
+
+      {/* استرجاع الدخول لشريك يدخل بالإيميل (تكملة #5، 11/12/2026): لمن يقبل الشركاء، ولملفٍّ له حساب فعّال */}
+      {canApprove && account && account.user_id && !account.deleted_at ? (
+        <PartnerAccess locale={locale} t={t} supplierId={account.id} userId={account.user_id} phone={(account.phone as string | null) ?? null} />
+      ) : null}
 
       {/* «ما اتقبلش» بسبب: the partner reads it in its space and sends again once fixed */}
       {status === 'rejected' && account?.rejection_reason ? (

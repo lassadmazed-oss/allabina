@@ -14,6 +14,10 @@ import { emailPartnerActivated } from '@/lib/emails'
 import { notifyUser } from '@/lib/notify-user'
 import { partnerRejectedPayload } from '@/lib/notifications'
 import { parsePin } from '@/lib/shuraka'
+import { emailUserCode } from '@/lib/reset-flow'
+import { resetAccountOf } from '@/lib/reset-accounts'
+import { isEmail } from '@/lib/email-core'
+import { maskEmail, normalizeEmail, sameEmail } from '@/lib/password-reset'
 
 /** المزوّدون من جهة الإدارة — كرّاس الشروط §4.1 */
 
@@ -201,6 +205,46 @@ export async function verifySupplierAction(form: FormData): Promise<void> {
   await audit(actor, 'supplier.verify', 'supplier', id)
   revalidatePublic(base)
   redirect(withFlash(`${base}/${id}`, 'ok', 'supplier_verified'))
+}
+
+/**
+ * استرجاع الدخول لشريك يدخل بالإيميل (المدير، 11/12/2026: «agent calls me», تكملة استرجاع كلمة السرّ #5): العون
+ * يفتح ملفّ الشريك، يتثبّت من هويّته **بمكالمة على رقمه المسجّل** (نفس مبدأ emailResetCodeAction للحريف)، ثمّ يبعث
+ * رمزاً على إيميل **مكتوب على حسابه** (الدخول أو ملفّ الشركة) بضغطة. القيود:
+ * - يُطلب تثبّتٌ صريح بالتليفون (`confirmed`) قبل أيّ بعث — لا رمز يخرج بلا مكالمة.
+ * - الرمز لا يمشي إلّا لعنوانٍ مكتوبٍ على الحساب نفسه (emailUserCode يرفض سواه): لا تحويل للدخول إلى بريد غريب.
+ * - الرمز لا يراه العون، لا يُكتب في سجلّ الإيميلات (نسخة بلا أرقام)، ولا في التدقيق (العنوان مخفيّ الوسط).
+ * الشريك بعدها يرجّع كلمته وحده في /citoyen/mot-de-passe (redeemAccountCode، على حسابه نفسه).
+ */
+export async function issuePartnerCodeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.approve')
+  const base = `/${locale}/admin/fournisseurs`
+  const id = str(form, 'supplier_id')
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  const page = `/${locale}/admin/fournisseurs/${id}`
+
+  const { data: supplier } = await sb().from('suppliers').select('id, user_id, phone').eq('id', id).maybeSingle()
+  if (!supplier) redirect(withFlash(base, 'err', 'not_found'))
+  // ملفّ بلا حساب: ما فماش دخول يُسترجَع
+  if (!supplier.user_id) redirect(`${withFlash(page, 'err', 'no_account')}#account-reset`)
+  // العون تثبّت من الشريك بالتليفون قبل أيّ بعث
+  if (form.get('confirmed') !== 'on') redirect(`${withFlash(page, 'err', 'reset_confirm_call')}#account-reset`)
+
+  const account = await resetAccountOf(supplier.user_id as string)
+  if (!account) redirect(`${withFlash(page, 'err', 'no_account')}#account-reset`)
+  const to = normalizeEmail(str(form, 'email'))
+  if (!isEmail(to)) redirect(`${withFlash(page, 'err', 'email_invalid')}#account-reset`)
+  // لا نبعث إلّا لعنوانٍ مكتوبٍ على الحساب (الدخول أو ملفّ الشركة): العنوان تبدّل من الشاشة، أو عنوان غريب
+  if (!account.emails.some((e) => sameEmail(e, to))) redirect(`${withFlash(page, 'err', 'reset_email_changed')}#account-reset`)
+
+  const outcome = await emailUserCode(account, to, 'phone')
+  if (outcome !== 'sent') redirect(`${withFlash(page, 'err', 'email_not_sent')}#account-reset`)
+
+  // طلب «نسيت» المعلّق على رقم الشركة يتسكّر
+  if (supplier.phone) await sb().from('password_reset_requests').update({ status: 'handled', handled_by: actor.userId, handled_at: new Date().toISOString() }).eq('phone', supplier.phone).eq('status', 'pending')
+  await audit(actor, 'supplier.reset_code_emailed', 'supplier', id, { after: { email: maskEmail(to) } })
+  redirect(`${withFlash(page, 'ok', 'reset_code_emailed')}#account-reset`)
 }
 
 // ───────────────────────────────────────────────── الأصناف ومناطق التسليم (§4.1)

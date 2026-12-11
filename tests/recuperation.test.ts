@@ -253,11 +253,17 @@ describe('الفريق يُبلَّغ: إشعار وإيميل، مرّة واح
     expect(line.href).toBe('/ar/admin/citoyens/x#account')
   })
 
-  it('مرّة واحدة: الطلب يُعلَّم قبل الإشعار، ورقم بلا ملفّ لا يبلّغ أحداً', () => {
+  it('مرّة واحدة: الطلب يُعلَّم قبل الإشعار، ورقم بلا ملفّ حريف ولا شركة لا يبلّغ أحداً', () => {
     const ask = FLOW.slice(FLOW.indexOf('export async function askAgent('))
-    expect(ask).toContain('if (!request.citizen || request.agent_asked_at) return')
+    expect(ask).toContain('if (request.agent_asked_at) return')
+    // رقم بلا ملفّ حريف: نبحث عن حساب شركة واحد؛ ما لقيناش = لا مطالبة ولا إشعار
+    expect(ask).toContain('if (!request.citizen) {')
+    expect(ask).toContain('if (!supplier) return')
     expect(ask).toContain(".is('agent_asked_at', null)")
     expect(ask).toContain("p_permission: 'citizens.access', p_kind: 'staff.password_reset'")
+    // شركة تدخل بالإيميل (تكملة #5، 11/12/2026): فريق الشركاء، والرابط لملفّ الشركة
+    expect(ask).toContain("p_permission: 'suppliers.approve', p_kind: 'staff.password_reset'")
+    expect(ask).toContain('/admin/fournisseurs/${s.id}#account-reset')
     expect(ask.indexOf('if (!claimed) return')).toBeLessThan(ask.indexOf("rpc('notify_staff'"))
   })
 
