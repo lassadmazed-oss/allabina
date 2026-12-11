@@ -2,6 +2,7 @@ import { Notice, PageHead } from '@/components/admin/kit'
 import { btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { saveOpeningSettingsAction } from '@/lib/actions/referrals'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { ALTERNATES, architectCoverage, categoryCoverage, isReady, openingChecks } from '@/lib/opening'
@@ -26,11 +27,13 @@ export default async function OpeningPage({ params, searchParams }: { params: Pr
   const sp = await searchParams
   const t = getDict(locale)
   const o = t.opening
+  // speed (11/12/2026): the page's reads need no session: they start with the session check (a refused session drops them)
+  const reads = started(Promise.all([getOpeningSettings(), getOpeningPartners(), getVisibleExamples(), getTrials(), getGovernorates()]))
   const session = await requireStaff(locale, 'suppliers.read')
   const canManage = session.permissions.has('suppliers.followup')
   const wilaya = sp.wilaya && /^\d{2}$/.test(sp.wilaya) ? sp.wilaya : null
 
-  const [settings, partners, examples, trials, governorates] = await Promise.all([getOpeningSettings(), getOpeningPartners(), getVisibleExamples(), getTrials(), getGovernorates()])
+  const [settings, partners, examples, trials, governorates] = await reads
   const basic = settings.basic_categories
   const categories = categoryCoverage(basic, partners, wilaya)
   const architects = architectCoverage(partners, wilaya)

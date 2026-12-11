@@ -86,16 +86,16 @@ export type LoadedOrder = {
 const sumMillimes = (values: number[]): number => values.reduce((s, v) => s + Math.round(Number(v) * 1000), 0) / 1000
 
 export async function loadOrder(id: string): Promise<LoadedOrder | null> {
-  const { data: order } = await sb()
-    .from('purchase_orders')
-    .select(
-      '*, creator:users!purchase_orders_created_by_fkey(full_name), suppliers(company_name, ref, tax_id, address, phone), projects(id, ref, name, address, governorates(name_ar, name_fr)), purchase_requests(id, ref)'
-    )
-    .eq('id', id)
-    .maybeSingle()
-  if (!order) return null
-
-  const [{ data: itemData }, { data: deliveryData }, { data: invoiceData }] = await Promise.all([
+  // السرعة (11/12/2026، Agent 1): الطلبية وسطورها وتسليماتها وفواتيرها في رحلة وحدة — كلّهم بالمعرّف، والطلبية ما
+  // تزيد للباقي شيء. كي الطلبية ما توجدش: null كيما قبل، والباقي يتلغى
+  const [{ data: order }, { data: itemData }, { data: deliveryData }, { data: invoiceData }] = await Promise.all([
+    sb()
+      .from('purchase_orders')
+      .select(
+        '*, creator:users!purchase_orders_created_by_fkey(full_name), suppliers(company_name, ref, tax_id, address, phone), projects(id, ref, name, address, governorates(name_ar, name_fr)), purchase_requests(id, ref)'
+      )
+      .eq('id', id)
+      .maybeSingle(),
     sb()
       .from('purchase_order_items')
       .select('id, material_id, label, unit_code, quantity, unit_price, price_ref_id, materials(ref, name_ar, name_fr)')
@@ -114,6 +114,7 @@ export async function loadOrder(id: string): Promise<LoadedOrder | null> {
       .eq('order_id', id)
       .order('created_at'),
   ])
+  if (!order) return null
 
   const deliveries = (deliveryData ?? []) as unknown as Delivery[]
   type RawInvoice = Omit<Invoice, 'paid'> & { invoice_items: { order_item_id: string; quantity: number }[] }

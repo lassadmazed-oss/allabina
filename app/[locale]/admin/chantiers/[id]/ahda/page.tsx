@@ -11,6 +11,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { getAdvanceRequests, getFloats } from '@/lib/site-day-queries'
 import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { ADVANCE_REQUEST_REASON_MAX } from '@/lib/sites'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.float.requestTitle }
@@ -33,12 +34,16 @@ export default async function SiteAdvanceRequestPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getFloats(id)]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'sites.work')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
   const access = await getSiteAccess(session, id)
   if (!access || !access.costs) notFound()
 
-  const [project, floats, requests] = await Promise.all([getSiteProject(id), getFloats(id), access.member ? getAdvanceRequests(id, session.userId, 20) : Promise.resolve([])])
+  const [[project, floats], requests] = await Promise.all([dataRead.then((d) => d!), access.member ? getAdvanceRequests(id, session.userId, 20) : Promise.resolve([])])
   if (!project) notFound()
 
   const f = t.chantier.float

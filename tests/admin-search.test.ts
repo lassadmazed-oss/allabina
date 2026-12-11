@@ -286,8 +286,14 @@ describe('admin search · the lists read ?q= with the box’s own matching (mana
   })
   it('purchases: both tabs searched (their counts too); the status form keeps it; «waiting» is not searched', () => {
     const page = readFileSync('app/[locale]/admin/achats/page.tsx', 'utf8')
-    expect(page).toContain("searchIds(session, locale, 'purchase', sp.q),")
-    expect(page).toContain("searchIds(session, locale, 'order', sp.q),")
+    // speed (Agent 1, 11/12/2026): without a search text the lists start before the session (searchIds would return null
+    // without reading anything); with one, they wait for the search as before
+    expect(page).toContain("searching ? searchIds(session, locale, 'purchase', sp.q) : null,")
+    expect(page).toContain("searching ? searchIds(session, locale, 'order', sp.q) : null,")
+    expect(page).toContain("const searching = (typeof sp.q === 'string' ? sp.q.trim() : '') !== ''")
+    expect(page).toContain('await (plainLists ?? listsOf(foundRequests, foundOrders))')
+    expect(readFileSync('lib/admin-search-queries.ts', 'utf8')).toContain("const text = typeof raw === 'string' ? raw.trim().slice(0, 80) : ''")
+    expect(readFileSync('lib/admin-search-queries.ts', 'utf8')).toContain('if (!text || !searchable(p)) return null')
     expect(page).toContain("if (foundRequests) requestQuery = requestQuery.in('id', searchedIds(foundRequests))")
     expect(page).toContain("if (foundOrders) orderQuery = orderQuery.in('id', searchedIds(foundOrders))")
     expect(page).toContain("sp.list === 'requests' || status || searched ? 'requests'")
@@ -296,12 +302,18 @@ describe('admin search · the lists read ?q= with the box’s own matching (mana
   })
   it('expenses, missions, the team: the same ids; the chip beside their own filters; the rest of the page as it is', () => {
     const exp = readFileSync('app/[locale]/admin/depenses/page.tsx', 'utf8')
-    expect(exp).toContain("const found = await searchIds(session, locale, 'expense', sp.q)")
+    // speed (11/12/2026): a typed search still asks the box's own matching, with the session's rights; no text typed
+    // = no search (searchIds gives null then), so the list starts with the session check
+    expect(exp).toContain("const searching = typeof sp.q === 'string' && sp.q.trim() !== ''")
+    expect(exp).toContain("const foundRead = searching ? searchIds(session, locale, 'expense', sp.q) : Promise.resolve(null)")
+    expect(exp).toContain('const listRead = earlyList ?? foundRead.then(listOf)')
     expect(exp).toContain("if (found) query = query.in('id', searchedIds(found))")
     expect(exp).toContain('{found && <input type="hidden" name="q" value={found.text} />}')
     expect(exp).toContain('{found && <SearchChip text={found.text} clear={projectHref} w={adminSearchText(locale)} />}')
     const mis = readFileSync('app/[locale]/admin/missions/page.tsx', 'utf8')
-    expect(mis).toContain("searchIds(session, locale, 'mission', sp.q)])")
+    // speed (Agent 1, 11/12/2026): the same search, only when there is a text (searchIds returns null without one)
+    expect(mis).toContain("searching ? searchIds(session, locale, 'mission', sp.q) : null])")
+    expect(mis).toContain("const searching = (typeof sp.q === 'string' ? sp.q.trim() : '') !== ''")
     expect(mis).toContain('const missions = found ? listed.filter((x) => found.ids.has(x.id)) : listed')
     // the status chips keep the search; the chip's × drops it only
     expect(mis).toContain('projet: project, q: found?.text, ...over')

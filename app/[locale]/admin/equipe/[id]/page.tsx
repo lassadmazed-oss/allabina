@@ -6,6 +6,7 @@ import FariqNotice from '@/components/admin/fariq/FariqNotice'
 import PositionCard from '@/components/admin/fariq/PositionCard'
 import { assignStaffAction, leaveStaffAction, saveStaffFileAction } from '@/lib/actions/fariq'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { displayPhone } from '@/lib/citizens'
 import { FARIQ_LIMITS, dayText } from '@/lib/fariq'
 import { getAccountsWithoutFile, getDepartments, getPositions, getStaffBoard, getStaffFile } from '@/lib/fariq-queries'
@@ -34,13 +35,20 @@ export default async function StaffFilePage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const d = fariqDict(locale)
+  // speed (11/12/2026): the file, the positions and the departments need no session: they start with the session check
+  // (a refused session drops them); the manager's lists (by right) start right after it, together with them
+  const fileRead = isUuid(id) ? started(getStaffFile(id)) : null
+  const positionsRead = started(getPositions())
+  const departmentsRead = started(getDepartments())
   const session = await requireStaff(locale, 'staff.read')
-  if (!isUuid(id)) notFound()
+  if (!isUuid(id) || !fileRead) notFound()
   const canManage = session.permissions.has('staff.manage')
-  const [data, positions, departments] = await Promise.all([getStaffFile(id), getPositions(), getDepartments()])
+  const managerRead = canManage ? Promise.all([getStaffBoard(), getAccountsWithoutFile()]) : null
+  managerRead?.catch(() => {})
+  const [data, positions, departments] = await Promise.all([fileRead, positionsRead, departmentsRead])
   if (!data) notFound()
   const { file, assignments, reports, names, account } = data
-  const [board, accounts] = canManage ? await Promise.all([getStaffBoard(), getAccountsWithoutFile()]) : [null, []]
+  const [board, accounts] = managerRead ? await managerRead : [null, []]
 
   const list = `/${locale}/admin/equipe`
   const here = `${list}/${id}`

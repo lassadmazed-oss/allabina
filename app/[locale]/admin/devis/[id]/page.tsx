@@ -25,8 +25,21 @@ import { sb } from '@/lib/supabase'
 import { suggestedRate } from '@/lib/work-items'
 import '@/styles/v4/admin-fit.css'
 import KeepFold from '@/components/admin/kit/KeepFold'
+import { started } from '@/lib/early-read'
 
 // عنوان القسم، لا مرجع الديفي: العنوان يُحسب قبل فحص الصلاحية
+type LinkedRequest = { id: string; ref: string; status: string; citizens: { full_name: string } | null }
+
+/** مطالب المشروع اللي فيه الإصدار هذا، الأحدث أوّلاً (الربط projects!inner يفلتر برك، ويتنحّى) */
+async function linkedRequests(versionId: string): Promise<LinkedRequest[]> {
+  const { data } = await sb()
+    .from('housing_requests')
+    .select('id, ref, status, citizens(full_name), projects!inner(cost_estimates!inner(estimate_versions!inner(id)))')
+    .eq('projects.cost_estimates.estimate_versions.id', versionId)
+    .order('created_at', { ascending: false })
+  return ((data ?? []) as unknown as (LinkedRequest & { projects?: unknown })[]).map(({ projects: _join, ...r }) => r)
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).estimates.title }
 }
@@ -62,9 +75,17 @@ export default async function EstimatePage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): اللي ما يستحقّش الجلسة (الديفي، الوحدات، الاختصاصات، المعدّات، الميتري
+  // المفتوح) يبدا معاها، موش بعدها. نفس الأبواب بنفس الترتيب (الجلسة، ثمّ المعرّف، ثمّ الديفي)؛ القراية اللي تبدات قبل
+  // الباب ما تبان كان بعدو.
+  const valid = isUuid(id)
+  const detail = sp.vue === 'detail'
+  const loadedRead = started(valid ? loadVersion(id) : Promise.resolve(null))
+  const workingRead = started(valid && !detail ? workingMetreOf(id) : Promise.resolve(null))
+  const sharedRead = started(Promise.all([getAllUnits(), getLaborCategories(), getCurrentEquipment()]))
   const session = await requireStaff(locale, 'estimates.read')
   const has = (p: string) => session.permissions.has(p)
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
 
   const canManage = has('estimates.prepare')
   const canValidate = has('estimates.validate')
@@ -75,34 +96,30 @@ export default async function EstimatePage({
 
   // السرعة (25/11/2026): اللي ما يلزموش الديفي يبدا معاه؛ الكاتالوج والمكتبة (كان الديفي يتبدّل) ومطالب مشروعو
   // يبداو كيف يوصل — كانت ثلاث رحلات متتابعة بعد الصلاحيات.
-  const loadedRead = loadVersion(id)
   const editableOf = (l: Awaited<typeof loadedRead>) => !!l && canManage && isEditable(l.version.status)
   // الديفي يتحضّر في «حضّر الديفي» (29/11/2026، صاحب المشروع: «ما تبدل حتى شيء في الانترفاس نتاع الدوفيات»): إصدار
   // مازال يتكتب يتحلّ في الجدول (ميتري الخدمة متاعو). الشاشة المفصّلة القديمة تقعد بـ«?vue=detail» — ما تنحّاش.
   // السرعة (V4، 07/12): الميتري يتلوّج مع الديفي (كان رحلة بعد الكلّ)، وكي الصفحة باش تتحوّل للجدول ما نقراوش
   // الكاتالوج (3000 سلعة) ولا مكتبة البنود: كانو يتقراو ويترماو.
-  const detail = sp.vue === 'detail'
   const canOpen = has('estimates.metre') || has('estimates.prices') || canManage
-  const metreRead = Promise.all([loadedRead, detail ? Promise.resolve(null) : workingMetreOf(id)]).then(async ([l, working]) => {
+  const metreRead = Promise.all([loadedRead, workingRead]).then(async ([l, working]) => {
     if (!l || detail || !isEditable(l.version.status)) return null
     return working ?? (canOpen && fitsTable(l.items) ? await openWorkingMetre({ versionId: id, projectId: l.project.id, title: l.estimate.title, items: l.items, actor: session, locale }) : null)
   })
   const editorRead = Promise.all([loadedRead, metreRead]).then(([l, metre]) => !metre && editableOf(l))
-  const [loaded, metreId, units, laborCategories, equipment, offers, { data: catalogueData }, { data: libraryData }, { data: linkedData }] = await Promise.all([
+  const [loaded, metreId, [units, laborCategories, equipment], offers, { data: catalogueData }, { data: libraryData }, linkedData] = await Promise.all([
     loadedRead,
     metreRead,
-    getAllUnits(),
-    getLaborCategories(),
-    getCurrentEquipment(),
+    sharedRead,
     seeOffers ? getOffersByVersion(id) : Promise.resolve([]),
     editorRead.then(async (editor) => (editor ? await sb().from('materials').select('ref, name_ar, name_fr').eq('status', 'validated').order('name_fr').limit(3000) : { data: [] })),
     // مكتبة البنود: تسمية ووحدة وسعر يد عاملة جاهزة (قائمة صاحب المشروع)
     editorRead.then(async (editor) =>
       editor ? await sb().from('work_items').select('id, code, work_category_id, name_ar, name_fr, unit, labor_min, labor_max, labor_rate').eq('is_active', true).order('sort') : { data: [] }
     ),
-    loadedRead.then(async (l) =>
-      l && seeOffers ? await sb().from('housing_requests').select('id, ref, status, citizens(full_name)').eq('project_id', l.project.id).order('created_at', { ascending: false }) : { data: [] }
-    ),
+    // مطالب مشروع الديفي: تتقرا بالإصدار (الإصدار ← الديفي ← المشروع ← مطالبو) — نفس الصفوف ونفس الترتيب اللي كانت
+    // بـ`project_id = مشروع الديفي`، أما مع الديفي موش بعدو (11/12/2026)؛ والربط يتنحّى قبل ما يمشي للصفحة
+    seeOffers ? linkedRequests(id) : Promise.resolve([]),
   ])
   if (!loaded) notFound()
   if (metreId) redirect(`/${locale}/admin/metres/${metreId}${sp.ok ? `?ok=${encodeURIComponent(sp.ok)}` : ''}`)
@@ -110,7 +127,7 @@ export default async function EstimatePage({
   const editable = editableOf(loaded)
   const catalogue = (catalogueData ?? []) as CatalogueItem[]
   const library = (libraryData ?? []) as LibraryItem[]
-  const linked = (linkedData ?? []) as unknown as { id: string; ref: string; status: string; citizens: { full_name: string } | null }[]
+  const linked = linkedData
   // the next step after «صادق» is the offer to the client (manager's walk, 08/12): at the top, gold. It used to sit
   // ~1650 px down under the totals, while the loud button up here was «افتح إصداراً جديداً»
   // a request whose offer is out (sent, or accepted) gets no second one from here: «اسحب العرض» first

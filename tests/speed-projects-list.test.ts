@@ -19,7 +19,8 @@ describe('projects list: the files’ facts come with the rows', () => {
   })
 
   it('the steps are built from the embedded rows: no getFileFacts, no per-worksite read', () => {
-    expect(PAGE).toContain('getFileStepsOf(all.map(withContractPriced))')
+    // Agent 1 (11/12/2026): the same rows, as soon as the list is here
+    expect(PAGE).toContain('getFileStepsOf(rows.map(withContractPriced))')
     expect(PAGE).not.toMatch(/getFileSteps\(/)
     expect(PAGE).not.toContain('getFileFacts')
   })

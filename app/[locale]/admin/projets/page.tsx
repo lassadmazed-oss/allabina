@@ -5,6 +5,7 @@ import { FILE_CHIPS, chipHref, newestFirst, type FileChip } from '@/components/a
 import { getOpenRequests, getProjectCovers, getProjectFormData, getProjectList, LIST_CAP, type ProjectCardRow, type ProjectTab, type RequestCardRow } from '@/components/admin/projects/queries'
 import ProjectForm from '@/components/ProjectForm'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -44,16 +45,19 @@ export default async function FilesPage({
   const t = getDict(locale)
   const v = t.v4admin
   const w = v.projects
-  const session = await requireStaff(locale, 'projects.read')
-  const canManage = session.permissions.has('projects.file')
-  const seesRequests = session.permissions.has('citizens.read')
-  const base = `/${locale}/admin/projets`
-
   // the chip from `?status=`: done / archived, or one exact status from an old link (counted in the open files)
   const exact = sp.status && (PROJECT_STATUSES as readonly string[]).includes(sp.status) ? sp.status : null
   const tab: ProjectTab = exact === 'done' || exact === 'archived' ? exact : 'open'
   const status = exact && exact !== 'done' && exact !== 'archived' ? exact : null
   const q = (sp.q ?? '').trim().slice(0, 80)
+  // speed (Agent 1, 11/12/2026): the list needs only the address — it starts with the session, and each file's step as
+  // soon as the list is here (they waited for the session and the requests). Nothing is used before `requireStaff`
+  const listRead = started(getProjectList({ q, tab, status }))
+  const stepsRead = started(listRead.then(({ rows }) => (rows.length ? getFileStepsOf(rows.map(withContractPriced)) : new Map<string, FileStep>())))
+  const session = await requireStaff(locale, 'projects.read')
+  const canManage = session.permissions.has('projects.file')
+  const seesRequests = session.permissions.has('citizens.read')
+  const base = `/${locale}/admin/projets`
   // `?etape=` from old links still filters (no chips for it any more)
   const stage = sp.etape && (FILE_STAGES as readonly string[]).includes(sp.etape) ? (sp.etape as FileStage) : null
   const page = Math.max(1, Math.min(50, Number.parseInt(sp.page ?? '1', 10) || 1))
@@ -62,14 +66,14 @@ export default async function FilesPage({
   const me = session.userId
   const withRequests = seesRequests && !status
 
+  const seesPhotos = session.permissions.has('sites.all') || session.permissions.has('media.publish')
+  const coversRead = started(seesPhotos ? listRead.then(({ rows }) => getProjectCovers(rows.map((p) => p.id))) : Promise.resolve(new Map<string, string>()))
   const [{ rows: all, tabs }, form, requests] = await Promise.all([
-    getProjectList({ q, tab, status }),
+    listRead,
     creating ? getProjectFormData() : Promise.resolve(null),
     withRequests ? getOpenRequests(q) : Promise.resolve([] as RequestCardRow[]),
   ])
-  const ids = all.map((p) => p.id)
-  const seesPhotos = session.permissions.has('sites.all') || session.permissions.has('media.publish')
-  const [steps, covers] = await Promise.all([all.length ? getFileStepsOf(all.map(withContractPriced)) : Promise.resolve(new Map<string, FileStep>()), seesPhotos ? getProjectCovers(ids) : Promise.resolve(new Map<string, string>())])
+  const [steps, covers] = await Promise.all([stepsRead, coversRead])
 
   // «مشاريعي»: the projects I lead and the requests given to me (out of the rows already read, no extra query)
   const myProjects = all.filter((p) => p.technical_lead_id === me)

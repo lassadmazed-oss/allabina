@@ -8,6 +8,7 @@ import { isUuid, withFlash } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getReport, getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { isIsoDate, reportDateOk, tunisToday } from '@/lib/sites'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.reportVideoTitle }
@@ -23,12 +24,16 @@ export default async function ReportVideoPage({ params }: { params: Promise<{ lo
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
   const c = t.chantier
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id) && isIsoDate(date)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getReport(id, date)]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'sites.work')
-  if (!isUuid(id) || !isIsoDate(date)) notFound()
+  if (!valid) notFound()
   const access = await getSiteAccess(session, id)
   if (!access) notFound()
 
-  const [project, report] = await Promise.all([getSiteProject(id), getReport(id, date)])
+  const [project, report] = (await dataRead)!
   if (!project) notFound()
   // نفس القاعدة متاع تقرير اليوم: يومٌ بلا تقرير يتحلّ كان يتكتبلو واحد
   if (!report && !reportDateOk(date, tunisToday(), access.all)) notFound()

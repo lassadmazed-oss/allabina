@@ -549,15 +549,16 @@ export async function getSiteOrders(projectId: string): Promise<SiteOrder[]> {
  * معرّف طلبية حضيرة أخرى لا يفتح شيئاً: الشرط في القراءة نفسها.
  */
 export async function getSiteOrder(projectId: string, orderId: string): Promise<(SiteOrder & { receipts: SiteReceipt[]; notes: number }) | null> {
-  const { data } = await sb()
-    .from('purchase_orders')
-    .select(SITE_ORDER)
-    .eq('id', orderId)
-    .eq('project_id', projectId)
-    .in('status', [...ORDER_AWAITING, 'received'])
-    .maybeSingle()
-  if (!data) return null
-  const [{ data: receiptData }, { count }] = await Promise.all([
+  // السرعة (11/12/2026): الاستلامات وعدد البونات يلزمهم معرّف الطلبية برك: يتقراو مع الطلبية، موش بعدها. طلبية من
+  // حضيرة أخرى ولّا بحالة أخرى ← null كيما قبل (القرايات الزايدة ترمى)
+  const [{ data }, { data: receiptData }, { count }] = await Promise.all([
+    sb()
+      .from('purchase_orders')
+      .select(SITE_ORDER)
+      .eq('id', orderId)
+      .eq('project_id', projectId)
+      .in('status', [...ORDER_AWAITING, 'received'])
+      .maybeSingle(),
     sb()
       .from('deliveries')
       .select('id, ref, received_on, delivery_note_no, note, created_at, receiver:users!deliveries_received_by_fkey(full_name), delivery_items(order_item_id, quantity)')
@@ -566,6 +567,7 @@ export async function getSiteOrder(projectId: string, orderId: string): Promise<
       .limit(100),
     sb().from('project_documents').select('id', { count: 'exact', head: true }).eq('order_id', orderId).eq('kind', 'bon_livraison'),
   ])
+  if (!data) return null
   type ReceiptRow = Omit<SiteReceipt, 'receiver' | 'lines'> & { receiver: { full_name: string } | null; delivery_items: { order_item_id: string; quantity: number }[] }
   const receipts = ((receiptData ?? []) as unknown as ReceiptRow[]).map(({ receiver, delivery_items, ...r }) => ({
     id: r.id,

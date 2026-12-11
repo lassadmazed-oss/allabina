@@ -18,6 +18,7 @@ import { getFloatHolders, getFloats, getPaySites, getWorkerLedgers, getWorkerLis
 import { getLaborChoices, getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { OFFICE_METHODS, addDays, isSaturday, payableOf, recentSaturdays, tunisToday, weekEndOf, weekStartOf, workerWeek } from '@/lib/sites'
 import KeepFold from '@/components/admin/kit/KeepFold'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.pay.title }
@@ -40,20 +41,18 @@ export default async function SitePayPage({ params, searchParams }: { params: Pr
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getWorkerList(id), getWorkerLedgers(id), getLaborChoices(), getFloats(id), getFloatHolders(id)]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'sites.work')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
+  // الحضائر اللي ينجم يخلّص فيها (تستحقّ الجلسة برك): تبدا مع الباب، موش بعدو
+  const sitesRead = started(getPaySites(session))
   const access = await getSiteAccess(session, id)
   if (!access || !(access.pay || access.validator || access.all)) notFound()
 
-  const [project, workers, ledger, labor, floats, sites, people] = await Promise.all([
-    getSiteProject(id),
-    getWorkerList(id),
-    getWorkerLedgers(id),
-    getLaborChoices(),
-    getFloats(id),
-    getPaySites(session),
-    getFloatHolders(id),
-  ])
+  const [[project, workers, ledger, labor, floats, people], sites] = await Promise.all([dataRead.then((d) => d!), sitesRead])
   if (!project) notFound()
 
   const p = t.chantier.pay

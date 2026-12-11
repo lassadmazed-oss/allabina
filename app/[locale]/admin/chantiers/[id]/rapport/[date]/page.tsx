@@ -19,6 +19,7 @@ import {
   validateSiteReportAction,
 } from '@/lib/actions/sites'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { convertTax } from '@/lib/calc'
 import { getLots } from '@/lib/estimates'
 import { pastLines } from '@/lib/day-entry'
@@ -54,8 +55,46 @@ export default async function SiteReportPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، Agent 1): اللي يلزمو كان الحضيرة والنهار يبدا قبل الجلسة؛ واللي يلزمو الصلاحيّة يبدا مع فحص
+  // الحضيرة (getSiteAccess) — كانت ثلاثة رحلات وحدة ورا وحدة. الحقوق اللي تحكم فيه (sites.pay، sites.costs، والخطوة
+  // اللي تجي منهم) صلاحيّات برك، كيما في accessOf؛ «يصادق» تبدا لكلّ من عندو sites.validate. وكلّ قراية تتستعمل كان
+  // بنفس الباب متاعها بعد الفحص، كيما قبل — اللي ما يعدّيش يتلغى بلا ما يترسم. نفس الفحوص بنفس الترتيب
+  const valid = isUuid(id) && isIsoDate(date)
+  const reportRead = started(valid ? getReport(id, date) : Promise.resolve(null))
+  const baseRead = started(
+    valid
+      ? Promise.all([
+          getSiteProject(id),
+          reportRead,
+          getPhases(),
+          getPhaseRows(id),
+          reportRead.then((r) => (r ? getEntries([r.id]) : [])),
+          reportRead.then((r) => (r ? getMedia(id, { reportId: r.id }) : [])),
+        ])
+      : Promise.resolve(null),
+  )
   const session = await requireStaff(locale, 'sites.work')
-  if (!isUuid(id) || !isIsoDate(date)) notFound()
+  if (!valid) notFound()
+  const may = { pay: session.permissions.has('sites.pay'), expenses: session.permissions.has('sites.costs') }
+  const mayValidate = session.permissions.has('sites.validate')
+  const mayStep = stepOf(sp.step, may)
+  const restRead = started(
+    Promise.all([
+      reportRead.then((r) => (r && (may.pay || may.expenses || mayValidate) ? getCosts([r.id]) : [])),
+      may.pay ? getLaborChoices() : Promise.resolve([]),
+      mayValidate ? getLots() : Promise.resolve([]),
+      // «حاجة معمّرة» (24/11/2026): الخدّامة من تقارير الحضيرة السابقة، والمصاريف تقترح ما كُتب من قبل
+      may.pay ? getSiteWorkers(id) : Promise.resolve([]),
+      may.pay ? getLastCrew(id, date) : Promise.resolve(null),
+      may.expenses ? getCostHints(id) : Promise.resolve({ labels: [], payees: [] }),
+      // النقلات الموافَق عليها تُسجَّل في مصاريف اليوم بضغطة (25/11/2026) — في المسودّة برك (تحت)
+      mayStep === 'frais' && may.expenses ? getApprovedTransports(id) : Promise.resolve([]),
+      // «شنوّا عملت اليوم» بضغطة (25/11/2026): مهامّ الحضيرة المفتوحة، خدمة كلّ مرحلة، وما كتبه هو من قبل
+      mayStep === 'jour' ? getTaskTemplates() : Promise.resolve([]),
+      mayStep === 'jour' ? getTasks(id) : Promise.resolve([]),
+      mayStep === 'jour' ? getMyPastEntries(id, session.userId, date) : Promise.resolve({ last: null, bodies: [] }),
+    ]),
+  )
   const access = await getSiteAccess(session, id)
   if (!access) notFound()
 
@@ -66,28 +105,19 @@ export default async function SiteReportPage({
   // السرعة (25/11/2026): كلّ ما في الصفحة يتقرا مع بعضو — كانت أربعة رحلات متتابعة بعد الصلاحيات. اللي يلزمو
   // التقرير (أسطرو، مصاريفو، تصاويرو) يبدا كيف يوصل التقرير، مع الباقي. اللي يلزمو حالة التقرير (مسودّة، مصادَق)
   // يتقرا من قبل ويتعرض كان الحالة تسمح (تحت).
-  const reportRead = getReport(id, date)
-  const [project, report, phases, phaseRows, entries, costs, media, labor, lots, known, lastCrew, hints, approvedAll, templatesAll, tasksAll, myPastAll] = await Promise.all([
-    getSiteProject(id),
-    reportRead,
-    getPhases(),
-    getPhaseRows(id),
-    reportRead.then((r) => (r ? getEntries([r.id]) : [])),
-    reportRead.then((r) => (r && (access.costs || access.validator) ? getCosts([r.id]) : [])),
-    reportRead.then((r) => (r ? getMedia(id, { reportId: r.id }) : [])),
-    access.pay ? getLaborChoices() : Promise.resolve([]),
-    access.validator ? getLots() : Promise.resolve([]),
-    // «حاجة معمّرة» (24/11/2026): الخدّامة من تقارير الحضيرة السابقة، والمصاريف تقترح ما كُتب من قبل
-    access.pay ? getSiteWorkers(id) : Promise.resolve([]),
-    access.pay ? getLastCrew(id, date) : Promise.resolve(null),
-    access.expenses ? getCostHints(id) : Promise.resolve({ labels: [], payees: [] }),
-    // النقلات الموافَق عليها تُسجَّل في مصاريف اليوم بضغطة (25/11/2026) — في المسودّة برك (تحت)
-    step === 'frais' && access.expenses ? getApprovedTransports(id) : Promise.resolve([]),
-    // «شنوّا عملت اليوم» بضغطة (25/11/2026): مهامّ الحضيرة المفتوحة، خدمة كلّ مرحلة، وما كتبه هو من قبل
-    step === 'jour' ? getTaskTemplates() : Promise.resolve([]),
-    step === 'jour' ? getTasks(id) : Promise.resolve([]),
-    step === 'jour' ? getMyPastEntries(id, session.userId, date) : Promise.resolve({ last: null, bodies: [] }),
-  ])
+  const [[project, report, phases, phaseRows, entries, media], [costsAll, laborAll, lotsAll, knownAll, lastCrewAll, hintsAll, approvedRead, templatesRead, tasksRead, myPastRead]] =
+    await Promise.all([baseRead.then((b) => b!), restRead])
+  // كلّ قراية بالباب متاعها، كيما قبل (الصلاحيّة اللي بدات بيها ما تحلّش أكثر من الباب)
+  const costs = access.costs || access.validator ? costsAll : []
+  const labor = access.pay ? laborAll : []
+  const lots = access.validator ? lotsAll : []
+  const known = access.pay ? knownAll : []
+  const lastCrew = access.pay ? lastCrewAll : null
+  const hints = access.expenses ? hintsAll : { labels: [], payees: [] }
+  const approvedAll = step === 'frais' && access.expenses ? approvedRead : []
+  const templatesAll = step === 'jour' ? templatesRead : []
+  const tasksAll = step === 'jour' ? tasksRead : []
+  const myPastAll = step === 'jour' ? myPastRead : { last: null, bodies: [] }
   if (!project) notFound()
   // يومٌ بلا تقرير لا يُفتح إلّا إن كان يُكتب له واحد
   if (!report && !reportDateOk(date, tunisToday(), access.all)) notFound()

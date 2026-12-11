@@ -4,6 +4,7 @@ import { Empty, MoreItem, Notice, PageHead } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { Banner, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { addPartnerFollowupAction, approvePackRequestAction, dismissPackRequestAction, sendPartnerReminderAction } from '@/lib/actions/partners'
+import { started } from '@/lib/early-read'
 import { requirePartnerMoney } from '@/lib/partner-office-guard'
 import { getLastEmails } from '@/lib/emails'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -34,6 +35,23 @@ export default async function PackRequestsPage({ params, searchParams }: { param
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  // speed (11/12/2026): the page's reads need no session: they start with the session check (a refused session drops
+  // them); the follow-up starts as soon as the pack settings arrive, the extra branches as soon as the follow-up does
+  const settingsRead = started(getPackSettings())
+  const followupRead = started(settingsRead.then((x) => getPackFollowup(x.renewal_notice_days)))
+  const reads = started(
+    Promise.all([
+      getPacks(false),
+      settingsRead,
+      getLaunchOffer(),
+      followupRead,
+      getLastEmails(),
+      getRunningSubscriptions(),
+      getRequestedPayments(),
+      // الفروع الزايدة لكلّ طلب (04/12/2026): نفس حساب الفاتورة
+      followupRead.then((rows) => getBranchCounts(rows.filter((r) => r.kind === 'requested').map((r) => r.id))),
+    ]),
+  )
   const session = await requirePartnerMoney(locale)
   // طلبات الباكات مفصّلة (25/11/2026): ملاحظة المتابعة، قبول الطلب، والتذكير بالإيميل — كلٌّ بعلامته
   const canFollow = session.permissions.has('suppliers.followup')
@@ -42,8 +60,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
   const p = t.partners
   const s = t.subs
 
-  const [packs, settings, offer] = await Promise.all([getPacks(false), getPackSettings(), getLaunchOffer()])
-  const [followup, lastEmails, running, payments] = await Promise.all([getPackFollowup(settings.renewal_notice_days), getLastEmails(), getRunningSubscriptions(), getRequestedPayments()])
+  const [packs, settings, offer, followup, lastEmails, running, payments, branchCounts] = await reads
   const today = todayIso()
   const packName = (code: string | null) => (code ? nameOf(locale, packs.find((x) => x.code === code)) || code : '')
   const emKinds = p.emKinds as Record<string, string>
@@ -51,8 +68,6 @@ export default async function PackRequestsPage({ params, searchParams }: { param
   const kindTone = { requested: 'gold', ending: 'amber', pending: 'blue', ended: 'red', never: 'gray' } as const
   const invoiceTone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
   const requests = followup.filter((r) => r.kind === 'requested')
-  // الفروع الزايدة لكلّ طلب (04/12/2026): نفس حساب الفاتورة
-  const branchCounts = await getBranchCounts(requests.map((r) => r.id))
   // owner 10/12/2026: the branches are billed per pack — the form gets the count, each pack its price
   const branchesOf = (r: FollowupRow) => (tradeHasBranches(r.trade) ? (branchCounts.get(r.id) ?? 0) : 0)
   const others = FOLLOWUP_KINDS.filter((k) => k !== 'requested')

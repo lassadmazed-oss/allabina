@@ -5,6 +5,7 @@ import PrintButton from '@/components/PrintButton'
 import { PageHead, btn } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { orderLineAmount } from '@/lib/calc'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -24,10 +25,13 @@ export default async function PurchaseOrderPrintPage({ params }: { params: Promi
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
+  // السرعة (11/12/2026، Agent 1): القراءة تبدا مع الجلسة — ما يتستعمل منها شيء قبل `requireStaff` و`isUuid`
+  const valid = isUuid(id)
+  const dataRead = started(valid ? Promise.all([loadOrder(id), getAllUnits()]) : Promise.resolve(null))
   await requireStaff(locale, 'purchases.read')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
 
-  const [loaded, units] = await Promise.all([loadOrder(id), getAllUnits()])
+  const [loaded, units] = (await dataRead)!
   if (!loaded) notFound()
   const { order, supplier, project, items, totals } = loaded
   const sent = order.status !== 'draft' && order.status !== 'cancelled'

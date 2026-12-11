@@ -3,7 +3,8 @@ import { Card, Empty, Facts, Grid, PageHead, Pill, Section, Table } from '@/comp
 import PositionCard from '@/components/admin/fariq/PositionCard'
 import { requireStaff } from '@/lib/auth'
 import { dayText } from '@/lib/fariq'
-import { getDepartments, getPositions, getStaffFile, getStaffFileIdOfUser } from '@/lib/fariq-queries'
+import { started } from '@/lib/early-read'
+import { getDepartments, getPositions, getStaffFileOfUser } from '@/lib/fariq-queries'
 import { ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { fariqDict } from '@/lib/i18n/fariq'
@@ -20,18 +21,14 @@ export default async function MyStaffFilePage({ params }: { params: Promise<{ lo
   const locale = toLocale((await params).locale)
   const d = fariqDict(locale)
   const t = getDict(locale)
+  // speed (11/12/2026): the positions and departments start with the session check; the file is read by the account in
+  // one wave (before: the file's id, then the file, its assignments, then the people around it)
+  const positionsRead = started(getPositions())
+  const departmentsRead = started(getDepartments())
   const session = await requireStaff(locale)
-  const fileId = await getStaffFileIdOfUser(session.userId)
   const back = { href: `/${locale}/admin/compte`, label: t.account.title }
-  if (!fileId) {
-    return (
-      <>
-        <PageHead back={back} title={d.mineTitle} sub={d.mineSub} />
-        <Empty ai="addressbook" title={d.mineNone} />
-      </>
-    )
-  }
-  const [data, positions, departments] = await Promise.all([getStaffFile(fileId), getPositions(), getDepartments()])
+  const [data, positions, departments] = await Promise.all([getStaffFileOfUser(session.userId), positionsRead, departmentsRead])
+  // no file for this account (or a file that could not be read): the same empty page as before
   if (!data) {
     return (
       <>

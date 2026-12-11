@@ -7,8 +7,9 @@ import FieldMessages from '@/components/admin/kit/FieldMessages'
 import Fit from '@/components/admin/kit/Fit'
 import SearchChip from '@/components/admin/SearchChip'
 import { Field, Pill, btnDanger } from '@/components/ui'
-import { searchIds, searchedIds } from '@/lib/admin-search-queries'
+import { searchIds, searchedIds, type ListSearch } from '@/lib/admin-search-queries'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { getLots } from '@/lib/estimates'
 import { sumTax } from '@/lib/budget'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
@@ -53,28 +54,41 @@ export default async function ExpensesPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const session = await requireStaff(locale, 'budgets.read')
-  const canExpense = session.permissions.has('expenses.direct')
-  const canCancel = session.permissions.has('expenses.cancel')
   const here = `/${locale}/admin/depenses`
   // the filter: one project, or «مصاريف عامّة» (the office's expenses, with no project)
   const general = sp.project === 'general'
   const projectId = sp.project && isUuid(sp.project) ? sp.project : ''
 
-  let query = sb()
-    .from('actual_expenses')
-    .select('id, ref, project_id, work_category_id, kind, label, amount, expense_date, payee, source, payment_id, cancelled_at, cancel_reason, projects(ref, name)')
-  if (projectId) query = query.eq('project_id', projectId)
-  if (general) query = query.is('project_id', null)
+  const listOf = (found: ListSearch | null) => {
+    let query = sb()
+      .from('actual_expenses')
+      .select('id, ref, project_id, work_category_id, kind, label, amount, expense_date, payee, source, payment_id, cancelled_at, cancel_reason, projects(ref, name)')
+    if (projectId) query = query.eq('project_id', projectId)
+    if (general) query = query.is('project_id', null)
+    if (found) query = query.in('id', searchedIds(found))
+    return Promise.resolve(query.order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(300))
+  }
+  // speed (11/12/2026): with no search typed, the list, the projects and the lots need no session: they start with the
+  // session check (a refused session drops them), and the amounts as soon as the list is there. A search needs the
+  // session (its rights), so then the list waits for it, as before.
+  const searching = typeof sp.q === 'string' && sp.q.trim() !== ''
+  const earlyList = searching ? null : started(listOf(null))
+  const otherReads = started(
+    Promise.all([
+      Promise.resolve(sb().from('projects').select('id, ref, name').neq('status', 'archived').order('created_at', { ascending: false }).limit(200)),
+      getLots(),
+    ]),
+  )
+  const session = await requireStaff(locale, 'budgets.read')
+  const canExpense = session.permissions.has('expenses.direct')
+  const canCancel = session.permissions.has('expenses.cancel')
   // «بحث: …» (manager 10/12/2026): what the admin search box finds for expenses — code, label, payee, note
-  const found = await searchIds(session, locale, 'expense', sp.q)
-  if (found) query = query.in('id', searchedIds(found))
+  // (no text typed: no search, null, as searchIds gives)
+  const foundRead = searching ? searchIds(session, locale, 'expense', sp.q) : Promise.resolve(null)
+  const listRead = earlyList ?? foundRead.then(listOf)
+  const amountsRead = started(listRead.then(({ data }) => getExpenseAmounts(((data ?? []) as unknown as Row[]).map((r) => r.id))))
 
-  const [{ data }, { data: projectData }, lots] = await Promise.all([
-    query.order('expense_date', { ascending: false }).order('created_at', { ascending: false }).limit(300),
-    sb().from('projects').select('id, ref, name').neq('status', 'archived').order('created_at', { ascending: false }).limit(200),
-    getLots(),
-  ])
+  const [{ data }, [{ data: projectData }, lots], found] = await Promise.all([listRead, otherReads, foundRead])
   // the line just recorded comes first, highlighted (owner 09/12/2026): whatever its date, it is the one you look for
   const fresh = sp.new && isUuid(sp.new) ? sp.new : ''
   const listed = (data ?? []) as unknown as Row[]
@@ -86,7 +100,7 @@ export default async function ExpensesPage({
   const total = rows.filter((r) => !r.cancelled_at).reduce((sum, r) => sum + Math.round(Number(r.amount) * 1000), 0) / 1000
   const lotName = (id: string | null) => (id ? nameOf(locale, lots.find((l) => l.id === id)) : t.budget.general)
   // «تابلو TVA وهور TVA»: الأرقام الثلاثة لكلّ مصروف ولمجموعها، كما حسبتها القاعدة
-  const amounts = await getExpenseAmounts(rows.map((r) => r.id))
+  const amounts = await amountsRead
   const sum = sumTax(rows.filter((r) => !r.cancelled_at).map((r) => ({ ttc: Number(r.amount), ht: amounts.get(r.id)?.ht ?? 0 })))
 
   const NEW_SHEET = 'expense-new'

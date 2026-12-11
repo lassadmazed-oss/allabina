@@ -24,7 +24,8 @@ import {
   type BoardRow,
   type Range,
 } from '@/lib/prospection-board'
-import { getBoardEvents, getBoardRows } from '@/lib/prospection-board-queries'
+import { getBoardEventsNamed, getBoardRows, getBoardRowsNamed } from '@/lib/prospection-board-queries'
+import { started } from '@/lib/early-read'
 import { planOf } from '@/lib/prospect-missions'
 import { getAgentMissions } from '@/lib/prospect-missions-queries'
 import MissionList from './MissionList'
@@ -41,10 +42,24 @@ export type BoardParams = { moi?: string; type?: string; col?: string; periode?:
  * المدير يشوف الكلّ («الكلّ / متاعي») وحصيلة كلّ عون. البطاقة تحلّ باب «عرض الشركات» (الديمو، الباك، الواتساب، النتيجة)
  * لصاحب المهمّة، ولّا ملفّ الشريك للمدير. قراية برك: ما فمّا حتّى فورم هنا.
  */
-export default async function ProspectionBoard({ locale, session, sp }: { locale: Locale; session: Session; sp: BoardParams }) {
+/** the board's reads that need no session (the log of the day and of the range, the governorates), started by the page
+ * with its session check (speed, 11/12/2026) */
+export function startProspectionBoard(sp: BoardParams) {
+  const today = tunisToday()
+  const range: Range = isRange(sp.periode) ? sp.periode : 'day'
+  return {
+    today,
+    todayEvents: started(getBoardEventsNamed(today)),
+    rangeEvents: started(range === 'day' ? Promise.resolve(null) : getBoardEventsNamed(rangeStart(range, today))),
+    governorates: started(getGovernorates()),
+  }
+}
+
+export default async function ProspectionBoard({ locale, session, sp, early }: { locale: Locale; session: Session; sp: BoardParams; early?: ReturnType<typeof startProspectionBoard> }) {
   const d = prospectionBoardDict(locale)
   const base = `/${locale}/admin/prospection`
-  const today = tunisToday()
+  const reads = early ?? startProspectionBoard(sp)
+  const today = reads.today
   const everyone = session.permissions.has('suppliers.followup')
   const onlyMine = !everyone || sp.moi === '1'
   const group: BoardGroup = isBoardGroup(sp.type) ? sp.type : 'all'
@@ -52,14 +67,18 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
   const visitsDoor = scopeOf(session, 'commercial') !== null
   const col: BoardColumn = (BOARD_COLUMNS as readonly string[]).includes(sp.col ?? '') ? (sp.col as BoardColumn) : 'visit'
 
-  const [allRows, todayEvents, rangeEvents, governorates, missions] = await Promise.all([
-    getBoardRows(onlyMine ? session.userId : null),
-    getBoardEvents(today),
-    range === 'day' ? Promise.resolve(null) : getBoardEvents(rangeStart(range, today)),
-    getGovernorates(),
+  // the owners' and authors' names come with the cards and the log (speed, 11/12/2026: one read less, after them);
+  // only the manager sees names, as before
+  const [{ rows: allRows, names: ownerNames }, todayRead, rangeRead, governorates, missions] = await Promise.all([
+    everyone ? getBoardRowsNamed(onlyMine ? session.userId : null) : getBoardRows(session.userId).then((rows) => ({ rows, names: new Map<string, string>() })),
+    reads.todayEvents,
+    reads.rangeEvents,
+    reads.governorates,
     // «برنامجي» (11/12/2026): المهام اللي بعثتهالو الإدارة — للّي يشوف شركاتو هو
     onlyMine ? getAgentMissions(session.userId, today) : Promise.resolve(null),
   ])
+  const todayEvents = todayRead.events
+  const rangeEvents = rangeRead?.events ?? null
   const rows = allRows.filter((r) => inGroup(r.trade, group))
   // العون التجاري: 5 في «نزوروها»؛ المدير حتّى وهو على «متاعي» يشوف الكلّ
   const board = buildBoard(rows, today, everyone ? PER_COLUMN : DAILY_VISITS)
@@ -69,7 +88,7 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
   const owners = new Map(allRows.map((r) => [r.id, r.owner_id]))
   const lines = everyone && !onlyMine ? teamLines(rangeEvents ?? todayEvents, owners) : []
   const mineLine = figuresOf(rangeEvents ?? todayEvents, cards, onlyMine ? session.userId : undefined)
-  const names = everyone ? await getOwnerNames([...allRows.map((r) => r.owner_id ?? ''), ...lines.map((l) => l.userId)]) : new Map<string, string>()
+  const names = everyone ? namesOf([...allRows.map((r) => r.owner_id ?? ''), ...lines.map((l) => l.userId)], ownerNames, (rangeRead ?? todayRead).names) : new Map<string, string>()
   const govName = new Map(governorates.map((g) => [g.code, locale === 'fr' ? g.name_fr : g.name_ar]))
   const nowHour = tunisTimeOf(new Date().toISOString())
   const planned = missions ? planOf(missions.missions, missions.touches, today, nowHour) : null
@@ -309,4 +328,19 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
       </Sheet>
     </>
   )
+}
+
+/** the names of these people, from the names that came with the cards and the log (getOwnerNames gave the same) */
+function namesOf(ids: readonly string[], ...known: ReadonlyMap<string, string>[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const id of new Set(ids.filter(Boolean))) {
+    for (const map of known) {
+      const name = map.get(id)
+      if (name !== undefined) {
+        out.set(id, name)
+        break
+      }
+    }
+  }
+  return out
 }

@@ -1,6 +1,7 @@
 import PriceWatchForm from '@/components/PriceWatchForm'
 import { Notice, PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { getReferential } from '@/lib/hasiba-data'
 import { getDict, toLocale } from '@/lib/i18n'
 
@@ -19,8 +20,10 @@ export default async function NewPriceWatchPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  // speed (11/12/2026): the reference list needs no session: it starts with the session check (a refused session drops it)
+  const materialsRead = started(getReferential())
   await requireStaff(locale, 'prices.manage')
-  const materials = await getReferential()
+  const materials = await materialsRead
   return (
     <>
       {/* compact (owner 08/12/2026, «admin compact»): the way back on the title, no lede */}

@@ -10,6 +10,7 @@ import { Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from
 import { cancelPaymentAction, recordInvoiceAction, recordPaymentAction } from '@/lib/actions/expenses'
 import { moveOrderAction, recordDeliveryAction, saveOrderAction, saveOrderItemAction } from '@/lib/actions/purchases'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { PAYMENT_METHODS, threeWay } from '@/lib/budget'
 import { orderLineAmount, orderTotals } from '@/lib/calc'
 import { fillText, formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -42,12 +43,15 @@ export default async function PurchaseOrderPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، Agent 1): القراءات تبدا مع الجلسة — ما يتستعمل منها شيء قبل `requireStaff` و`isUuid`، بنفس الترتيب
+  const valid = isUuid(id)
+  const dataRead = started(valid ? Promise.all([loadOrder(id), getAllUnits(), getProjectDocuments({ order_id: id })]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'purchases.read')
   const has = (p: string) => session.permissions.has(p)
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
   const here = `/${locale}/admin/commandes/${id}`
 
-  const [loaded, units, docs] = await Promise.all([loadOrder(id), getAllUnits(), getProjectDocuments({ order_id: id })])
+  const [loaded, units, docs] = (await dataRead)!
   if (!loaded) notFound()
   const { order, supplier, project, request, items, deliveries, invoices, totals } = loaded
 

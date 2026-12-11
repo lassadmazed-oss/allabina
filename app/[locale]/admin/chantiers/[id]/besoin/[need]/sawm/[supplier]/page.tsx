@@ -11,6 +11,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { needQuote, needUnits, officeQuoteTarget, quoteTakesPrices, requestItems } from '@/lib/need-sourcing-queries'
 import { getSiteNeed } from '@/lib/site-day-queries'
 import { getSiteProject } from '@/lib/site-queries'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.needs.office.title }
@@ -34,13 +35,24 @@ export default async function NeedOfficeQuotePage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): كانت 4 موجات. الطلب والحضيرة وطلب الديفي مع الجلسة؛ الشركة وسطور الطلب
+  // وسومها كي يوصل طلب الديفي. نفس الأبواب بنفس الترتيب (الجلسة، المعرّفات، الطلب والحضيرة، طلب الديفي، الشركة)؛
+  // القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id) && isUuid(needId) && isUuid(supplierId)
+  const needRead = started(valid ? getSiteNeed(id, needId) : Promise.resolve(null))
+  const projectRead = started(valid ? getSiteProject(id) : Promise.resolve(null))
+  const quoteRead = started(valid ? needQuote(needId) : Promise.resolve(null))
+  const restRead = started(quoteRead.then((q) => (q ? Promise.all([officeQuoteTarget(q.id, supplierId), requestItems(q.id), quoteTakesPrices(q)]) : null)))
+  const unitsRead = started(needUnits())
   await requireStaff(locale, 'purchases.request')
-  if (!isUuid(id) || !isUuid(needId) || !isUuid(supplierId)) notFound()
-  const [need, project] = await Promise.all([getSiteNeed(id, needId), getSiteProject(id)])
+  if (!valid) notFound()
+  const [need, project] = await Promise.all([needRead, projectRead])
   if (!need || !project) notFound()
-  const quote = await needQuote(need.id)
+  const quote = await quoteRead
   if (!quote) notFound()
-  const [target, items, units, takes] = await Promise.all([officeQuoteTarget(quote.id, supplierId), requestItems(quote.id), needUnits(), quoteTakesPrices(quote)])
+  const [rest, units] = await Promise.all([restRead, unitsRead])
+  if (!rest) notFound()
+  const [target, items, takes] = rest
   if (!target) notFound()
 
   const o = t.chantier.needs.office

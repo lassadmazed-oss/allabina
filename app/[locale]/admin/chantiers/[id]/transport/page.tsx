@@ -9,6 +9,7 @@ import { getSiteTransports, getTransportHints } from '@/lib/site-day-queries'
 import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.transports.screenTitle }
@@ -30,17 +31,25 @@ export default async function SiteTransportPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id)
+  const dataRead = started(
+    valid
+      ? Promise.all([
+          getSiteProject(id),
+          getSiteTransports(id, 30),
+          getTransportHints(id),
+          sb().from('projects').select('address').eq('id', id).maybeSingle(),
+        ])
+      : Promise.resolve(null),
+  )
   const session = await requireStaff(locale, 'sites.transport')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
   const access = await getSiteAccess(session, id)
   if (!access) notFound()
 
-  const [project, transports, hints, { data: place }] = await Promise.all([
-    getSiteProject(id),
-    getSiteTransports(id, 30),
-    getTransportHints(id),
-    sb().from('projects').select('address').eq('id', id).maybeSingle(),
-  ])
+  const [project, transports, hints, { data: place }] = (await dataRead)!
   if (!project) notFound()
 
   const n = t.chantier.transports

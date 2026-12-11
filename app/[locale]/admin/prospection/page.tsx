@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { forwardHref, type Query } from '@/components/admin/areas/forward'
-import ProspectionBoard from '@/components/admin/prospection/ProspectionBoard'
+import ProspectionBoard, { startProspectionBoard } from '@/components/admin/prospection/ProspectionBoard'
 import { requireStaff } from '@/lib/auth'
 import { toLocale } from '@/lib/i18n'
 import { prospectionBoardDict } from '@/lib/i18n/prospection-board'
@@ -29,8 +29,11 @@ const one = (v: string | string[] | undefined): string | undefined => (Array.isA
  */
 export default async function ProspectionPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Query> }) {
   const locale = toLocale((await params).locale)
-  const session = await requireStaff(locale, 'suppliers.read')
   const sp = await searchParams
+  // speed (11/12/2026): the board's reads that need no session start with the session check (a refused session drops
+  // them; an old link still forwards after the check, as before)
+  const early = OLD_LIST.some((k) => sp[k] !== undefined) ? undefined : startProspectionBoard({ periode: one(sp.periode) })
+  const session = await requireStaff(locale, 'suppliers.read')
   if (OLD_LIST.some((k) => sp[k] !== undefined)) {
     const late: Record<string, string> = sp.retard === '1' ? { todo: 'late' } : {}
     redirect(
@@ -41,5 +44,5 @@ export default async function ProspectionPage({ params, searchParams }: { params
       })
     )
   }
-  return <ProspectionBoard locale={locale} session={session} sp={{ moi: one(sp.moi), type: one(sp.type), col: one(sp.col), periode: one(sp.periode) }} />
+  return <ProspectionBoard locale={locale} session={session} sp={{ moi: one(sp.moi), type: one(sp.type), col: one(sp.col), periode: one(sp.periode) }} early={early} />
 }

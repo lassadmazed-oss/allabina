@@ -102,7 +102,11 @@ describe('batch 2: clients, consultations, quotes', () => {
     expect(src.indexOf('id="client-projects"')).toBeLessThan(src.indexOf('{t.citizens.identity}</summary>'))
     expect(src).toContain('<details className="ak-fold" open={!!pendingReset}>')
     expect(src).toContain('<div id="finance" className="scroll-mt-4">')
-    expect(src).toContain('<MailHistory citizenId={id} t={t} fold />')
+    // speed (11/12/2026): the same history, its read (this citizen, the last 20) started with the page's first reads
+    expect(src).toContain('<MailHistory citizenId={id} t={t} fold read={early.mail} />')
+    expect(src).toContain('const mail = startMailHistory({ citizenId: id })')
+    expect(read('components/MailHistory.tsx')).toContain('const read = getOutbox({ ...filter, limit: 20 })')
+    expect(read('components/MailHistory.tsx')).toContain('const lines = await (read ?? getOutbox({ citizenId, supplierId, limit: 20 }))')
     expect(read('components/MailHistory.tsx')).toContain('{m.history} (<span className="num">{lines.length}</span>)')
   })
 

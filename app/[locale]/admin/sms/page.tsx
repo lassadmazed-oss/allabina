@@ -4,6 +4,7 @@ import Fit from '@/components/admin/kit/Fit'
 import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { saveSmsSettingsAction } from '@/lib/actions/phone-code'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
@@ -63,31 +64,40 @@ export default async function SmsPage({
   const sp = await searchParams
   const t = getDict(locale)
   const s = t.sms
-  await requireStaff(locale, 'users.manage')
-
   const dayAgo = new Date(Date.now() - 24 * 3600_000).toISOString()
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
-  const [settings, flow, { count: day }, { count: month }, { count: failed }, { data: logData }] = await Promise.all([
-    getSmsSettings(),
-    codeFlow(),
-    sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'sent').eq('template', 'code').gte('created_at', dayAgo),
-    sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'sent').gte('created_at', monthStart),
-    sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'failed').gte('created_at', monthStart),
-    sb()
-      .from('sms_log')
-      .select('id, phone, template, status, segments, sender, error, provider_ref, created_at')
-      .order('created_at', { ascending: false })
-      .limit(20),
-  ])
-  const log = (logData ?? []) as LogRow[]
-  // each SMS's code (lib/sms-log.ts): the codes of these phones from just before the oldest line on (newer ones too)
-  const phones = [...new Set(log.map((r) => r.phone))]
-  const since = log.length ? new Date(Date.parse(log[log.length - 1].created_at) - LOG_LAG_MS).toISOString() : null
-  const { data: codeData } =
-    phones.length && since
-      ? await sb().from('phone_codes').select('phone, created_at, used_at, expires_at, attempts').in('phone', phones).gte('created_at', since)
-      : { data: [] }
-  const codes = (codeData ?? []) as LoggedCode[]
+  // speed (11/12/2026): the page's reads need no session: they start with the session check (a refused session drops
+  // them); each SMS's codes as soon as the log is there
+  const reads = started(
+    Promise.all([
+      getSmsSettings(),
+      codeFlow(),
+      sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'sent').eq('template', 'code').gte('created_at', dayAgo),
+      sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'sent').gte('created_at', monthStart),
+      sb().from('sms_log').select('id', { count: 'exact', head: true }).eq('status', 'failed').gte('created_at', monthStart),
+    ]),
+  )
+  const logRead = started(
+    Promise.resolve(
+      sb()
+        .from('sms_log')
+        .select('id, phone, template, status, segments, sender, error, provider_ref, created_at')
+        .order('created_at', { ascending: false })
+        .limit(20),
+    ).then(async ({ data: logData }) => {
+      const log = (logData ?? []) as LogRow[]
+      // each SMS's code (lib/sms-log.ts): the codes of these phones from just before the oldest line on (newer ones too)
+      const phones = [...new Set(log.map((r) => r.phone))]
+      const since = log.length ? new Date(Date.parse(log[log.length - 1].created_at) - LOG_LAG_MS).toISOString() : null
+      const { data: codeData } =
+        phones.length && since
+          ? await sb().from('phone_codes').select('phone, created_at, used_at, expires_at, attempts').in('phone', phones).gte('created_at', since)
+          : { data: [] }
+      return { log, codes: (codeData ?? []) as LoggedCode[] }
+    }),
+  )
+  await requireStaff(locale, 'users.manage')
+  const [[settings, flow, { count: day }, { count: month }, { count: failed }], { log, codes }] = await Promise.all([reads, logRead])
   const now = Date.now()
   const w = LOG_WORDS[locale]
   // المفتاح والإذن من البيئة: يُقال هل هما موجودان، ولا يُعرض منهما شيء

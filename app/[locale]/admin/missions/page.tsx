@@ -6,6 +6,7 @@ import { createMissionAction } from '@/lib/actions/missions'
 import SearchChip from '@/components/admin/SearchChip'
 import { searchIds } from '@/lib/admin-search-queries'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { formatDate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { adminSearchText } from '@/lib/i18n/v4/admin-search'
@@ -33,22 +34,26 @@ export default async function MissionsPage({
   const sp = await searchParams
   const t = getDict(locale)
   const m = t.missions
-  const session = await requireStaff(locale, 'projects.read')
-  const canManage = session.permissions.has('projects.missions')
   const status = sp.statut && isMissionStatus(sp.statut) ? sp.statut : undefined
   const uuid = (v?: string) => (v && /^[0-9a-f-]{36}$/.test(v) ? v : undefined)
   const architect = uuid(sp.architecte)
   const project = uuid(sp.projet)
+  // speed (Agent 1, 11/12/2026): the list needs only the filters — it starts with the session; without a search text
+  // (searchIds would return null without reading) its projects and partners start as soon as it is here. Nothing is
+  // used before `requireStaff`
+  const listedRead = started(getMissions({ supplierId: architect, projectId: project }))
+  const searching = (typeof sp.q === 'string' ? sp.q.trim() : '') !== ''
+  const namesOf = (list: readonly { project_id: string; supplier_id: string }[]) =>
+    Promise.all([getMissionProjects(list.map((x) => x.project_id)), getMissionPartners(list.map((x) => x.supplier_id))])
+  const plainNames = searching ? null : started(listedRead.then(namesOf))
+  const session = await requireStaff(locale, 'projects.read')
+  const canManage = session.permissions.has('projects.missions')
+  const manageRead = started(Promise.all([canManage ? getArchitects() : Promise.resolve([]), canManage ? getProjectsForMissions() : Promise.resolve([])]))
 
   // «بحث: …» (manager 10/12/2026): what the admin search box finds for missions — code, title — among this list
-  const [listed, found] = await Promise.all([getMissions({ supplierId: architect, projectId: project }), searchIds(session, locale, 'mission', sp.q)])
+  const [listed, found] = await Promise.all([listedRead, searching ? searchIds(session, locale, 'mission', sp.q) : null])
   const missions = found ? listed.filter((x) => found.ids.has(x.id)) : listed
-  const [projects, partners, architects, openProjects] = await Promise.all([
-    getMissionProjects(missions.map((x) => x.project_id)),
-    getMissionPartners(missions.map((x) => x.supplier_id)),
-    canManage ? getArchitects() : Promise.resolve([]),
-    canManage ? getProjectsForMissions() : Promise.resolve([]),
-  ])
+  const [[projects, partners], [architects, openProjects]] = await Promise.all([plainNames ?? namesOf(missions), manageRead])
   const counts: Record<string, number> = {}
   for (const x of missions) counts[x.status] = (counts[x.status] ?? 0) + 1
   const shown = status ? missions.filter((x) => x.status === status) : missions

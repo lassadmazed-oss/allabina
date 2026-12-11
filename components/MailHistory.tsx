@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import MailResult from '@/components/MailResult'
 import { Card, Empty, btnGhost, btnPrimary } from '@/components/ui'
-import { emailReady, getOutbox, getOutboxLine } from '@/lib/emails'
+import { emailReady, getOutbox, getOutboxLine, type OutboxLine } from '@/lib/emails'
 import { formatDate } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import type { Dict } from '@/lib/i18n'
@@ -34,12 +34,32 @@ export async function SheetMailResult({ mail, t }: { mail: string | undefined; t
   return line ? <MailResult line={line} t={t} mainAddress={emailReady()?.from.email ?? null} /> : null
 }
 
+/** MailHistory's own read, started by a page before it renders (speed, 11/12/2026) */
+export function startMailHistory(filter: { citizenId?: string; supplierId?: string }): Promise<OutboxLine[]> {
+  const read = getOutbox({ ...filter, limit: 20 })
+  read.catch(() => {})
+  return read
+}
+
 /**
  * الإيميلات اللي خرجتلو: من أنا عنوان، الموضوع، الحالة.
  * `fold` (admin compact, 08/12/2026): سطر واحد بالعدد («سجلّ الإيميلات (3)») يتحلّ، في عوض كارطة كاملة.
  */
-export async function MailHistory({ citizenId, supplierId, t, fold = false }: { citizenId?: string; supplierId?: string; t: Dict; fold?: boolean }) {
-  const lines = await getOutbox({ citizenId, supplierId, limit: 20 })
+export async function MailHistory({
+  citizenId,
+  supplierId,
+  t,
+  fold = false,
+  read,
+}: {
+  citizenId?: string
+  supplierId?: string
+  t: Dict
+  fold?: boolean
+  /** speed (11/12/2026): the same read, started earlier by the page (`startMailHistory`); without it, read here as before */
+  read?: Promise<OutboxLine[]>
+}) {
+  const lines = await (read ?? getOutbox({ citizenId, supplierId, limit: 20 }))
   const m = t.mailbox
   const p = t.partners
   const main = emailReady()?.from.email ?? null

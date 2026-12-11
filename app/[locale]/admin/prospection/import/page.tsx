@@ -1,6 +1,7 @@
 import ImportProspectsForm from '@/components/ImportProspectsForm'
 import { PageHead } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { TRADES } from '@/lib/partners'
 import { defaultBatchName } from '@/lib/prospect-import'
@@ -22,8 +23,11 @@ export default async function ImportProspectsPage({ params }: { params: Promise<
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const p = t.prospects
+  // speed (11/12/2026): the owners and the governorates need no session: they start with the session check (a refused
+  // session drops them)
+  const reads = started(Promise.all([getProspectOwners(), getGovernorates()]))
   const session = await requireStaff(locale, 'suppliers.followup')
-  const [owners, governorates] = await Promise.all([getProspectOwners(), getGovernorates()])
+  const [owners, governorates] = await reads
 
   return (
     <>

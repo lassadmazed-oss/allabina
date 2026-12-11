@@ -11,6 +11,7 @@ import { getNeedSuppliers, getSiteNeeds } from '@/lib/site-day-queries'
 import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.needs.screenTitle }
@@ -35,19 +36,27 @@ export default async function SiteNeedPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id)
+  const dataRead = started(
+    valid
+      ? Promise.all([
+          getSiteProject(id),
+          getNeedSuppliers(),
+          getSiteNeeds(id, 30),
+          sb().from('projects').select('address').eq('id', id).maybeSingle(),
+          needCatalogue(),
+          needUnits(),
+        ])
+      : Promise.resolve(null),
+  )
   const session = await requireStaff(locale, 'sites.supply')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
   const access = await getSiteAccess(session, id)
   if (!access) notFound()
 
-  const [project, suppliers, needs, { data: place }, catalogue, units] = await Promise.all([
-    getSiteProject(id),
-    getNeedSuppliers(),
-    getSiteNeeds(id, 30),
-    sb().from('projects').select('address').eq('id', id).maybeSingle(),
-    needCatalogue(),
-    needUnits(),
-  ])
+  const [project, suppliers, needs, { data: place }, catalogue, units] = (await dataRead)!
   if (!project) notFound()
 
   const n = t.chantier.needs

@@ -5,6 +5,7 @@ import { Pill, type Tone } from '@/components/ui'
 import { Empty, Notice, PageHead, Pager, Table, btn, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { formatDate, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -49,6 +50,10 @@ export default async function MaterialsPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  // speed (11/12/2026): the categories and units need no session: they start with the session check (a refused session
+  // drops them); the list depends on the viewer's rights (price columns), so it starts right after
+  const categoriesRead = started(getCategories())
+  const unitsRead = started(getUnits())
   const session = await requireStaff(locale, 'catalog.read')
   const canManage = session.permissions.has('catalog.materials')
   const canSeePrices = session.permissions.has('prices.read')
@@ -62,7 +67,6 @@ export default async function MaterialsPage({
   const page = Math.max(1, Number.parseInt(sp.p ?? '1', 10) || 1)
 
   // السرعة (25/11/2026): القائمة ما تستنّاش الأصناف كان ما فمّاش تصفية بصنف؛ والصور كيف توصل القائمة
-  const categoriesRead = getCategories()
   const listRead = (async () => {
     let query = sb()
       .from('material_overview')
@@ -91,21 +95,21 @@ export default async function MaterialsPage({
     const [{ data: photos }, { data: kinship }, { data: children }] = found.length
       ? await Promise.all([
           sb().from('material_images').select('id, material_id').eq('is_primary', true).in('material_id', ids),
-          sb().from('materials').select('id, is_family, parent_id').in('id', ids),
+          // the family's ref comes with each reference (speed, 11/12/2026: was one more read, by the parents' ids). Embedded by
+          // the column (many-to-one, the parent): a self key by its name is refused (PGRST200), and `materials!parent_id` is
+          // the other way (the children)
+          sb().from('materials').select('id, is_family, parent_id, family:parent_id(ref)').in('id', ids),
           sb().from('materials').select('parent_id').in('parent_id', ids).neq('status', 'refused'),
         ])
       : [{ data: [] }, { data: [] }, { data: [] }]
     // رمز العائلة لكلّ مرجع في الصفحة
-    const parentIds = [...new Set(((kinship ?? []) as { parent_id: string | null }[]).map((k) => k.parent_id).filter((p): p is string => !!p))]
-    const { data: parents } = parentIds.length ? await sb().from('materials').select('id, ref').in('id', parentIds) : { data: [] }
-    const parentRef = new Map(((parents ?? []) as { id: string; ref: string }[]).map((p) => [p.id, p.ref]))
-    const kinshipData = ((kinship ?? []) as { id: string; is_family: boolean; parent_id: string | null }[]).map((k) => ({
+    const kinshipData = ((kinship ?? []) as unknown as { id: string; is_family: boolean; parent_id: string | null; family: { ref: string } | null }[]).map(({ family, ...k }) => ({
       ...k,
-      parent: k.parent_id ? { ref: parentRef.get(k.parent_id) ?? '' } : null,
+      parent: k.parent_id ? { ref: family?.ref ?? '' } : null,
     }))
     return { rows: found, total: count ?? 0, photoData: photos, kinshipData, childData: children }
   })()
-  const [categories, units, { rows, total, photoData, kinshipData, childData }] = await Promise.all([categoriesRead, getUnits(), listRead])
+  const [categories, units, { rows, total, photoData, kinshipData, childData }] = await Promise.all([categoriesRead, unitsRead, listRead])
   // العائلة وعدد مراجعها؛ المرجع وعائلته
   const kin = new Map(kinshipData.map((k) => [k.id, k]))
   const childCount = new Map<string, number>()

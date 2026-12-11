@@ -84,7 +84,9 @@ describe('الشاشة', () => {
   it('الصفحة: الاختيارات من مهامّ الحضيرة، قوالب المراحل، وما كتبه هو — لمن يكتب، لا لتقرير مصادَق عليه', () => {
     expect(PAGE).toContain("const writing = step === 'jour' && status !== 'validated'")
     // تتقرا مع الباقي في رحلة وحدة، وتتعرض لمن يكتب برك (السرعة، 25/11/2026)
-    expect(PAGE).toContain("step === 'jour' ? getMyPastEntries(id, session.userId, date)")
+    // السرعة (11/12/2026): تبدا بالخطوة المحسوبة من الصلاحيّات، وتتستعمل كان بالخطوة متاع الباب (step) — نفس الشيء
+    expect(PAGE).toContain("mayStep === 'jour' ? getMyPastEntries(id, session.userId, date)")
+    expect(PAGE).toContain("const myPastAll = step === 'jour' ? myPastRead : { last: null, bodies: [] }")
     expect(PAGE).toContain('const myPast = writing ? myPastAll : { last: null, bodies: [] }')
     expect(PAGE).toContain('const templates = writing ? templatesAll : []')
     expect(PAGE).toContain("x.status !== 'done' && (access.costs || access.tasks || x.assigned_to === session.userId || x.assigned_to === null)")

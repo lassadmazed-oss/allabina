@@ -7,6 +7,7 @@ import { Notice, PageHead } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { resetUserPermissionsAction, setUserPermissionsAction } from '@/lib/actions/users'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { normalizePhone } from '@/lib/citizens'
 import { formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -57,38 +58,26 @@ export default async function UserRightsPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // «ولّا لقى حساب عادي بنومرو التليفون»: يمشي لبطاقتو
+  const tel = sp.tel !== undefined ? normalizePhone(sp.tel.slice(0, 30)) : null
+  // speed (11/12/2026): the card's reads need no session: they all start together with the session check (a refused
+  // session drops them); the checks run in the same order as before (no such account, then the phone's card)
+  const reads = isUuid(id) ? started(userReads(id, tel)) : null
   const session = await requireStaff(locale, 'users.manage')
-  if (!isUuid(id)) notFound()
+  if (!isUuid(id) || !reads) notFound()
 
-  const [{ data: user }, { data: roleData }, { data: overrideData }, { data: permissionData }, { data: siteData }] = await Promise.all([
-    sb().from('users').select('id, full_name, email, kind, status').eq('id', id).maybeSingle(),
-    sb().from('user_roles').select('roles(code, name_ar, name_fr, role_permissions(permission_code))').eq('user_id', id),
-    sb().from('user_permissions').select('permission_code, granted').eq('user_id', id),
-    sb().from('permissions').select('code, label_ar, label_fr, module').order('code'),
-    sb().from('project_members').select('site_role, projects(id, ref, name, status)').eq('user_id', id),
-  ])
+  const [
+    [{ data: user }, { data: roleData }, { data: overrideData }, { data: permissionData }, { data: siteData }],
+    { data: file },
+    [{ data: taskRows }, { data: openSites }, { data: peopleData }, { data: taskPeople }],
+  ] = await reads
   // المهام بالكعبة (T0): تتعطى حتّى لحساب عادي (حريف) — بطاقة الصلاحيات تقعد للفريق برك
   if (!user || (user.kind !== 'staff' && user.kind !== 'citizen')) notFound()
   const w = equipeDict(locale)
 
-  // «ولّا لقى حساب عادي بنومرو التليفون»: يمشي لبطاقتو
-  const tel = sp.tel !== undefined ? normalizePhone(sp.tel.slice(0, 30)) : null
   if (tel) {
-    const { data: file } = await sb().from('citizens').select('user_id').eq('phone', tel).not('user_id', 'is', null).maybeSingle()
     if (file?.user_id) redirect(`/${locale}/admin/utilisateurs/${file.user_id}#taches`)
   }
-  const [{ data: taskRows }, { data: openSites }, { data: peopleData }, { data: taskPeople }] = await Promise.all([
-    sb().from('user_tasks').select('task, project_id').eq('user_id', id),
-    sb()
-      .from('projects')
-      .select('id, ref, name')
-      .neq('status', 'archived')
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false })
-      .limit(200),
-    sb().from('users').select('id, full_name').eq('kind', 'staff').eq('status', 'active').order('full_name').limit(60),
-    sb().from('user_tasks').select('user_id, users!user_tasks_user_id_fkey(id, full_name)').limit(500),
-  ])
   const initial: Partial<Record<TacheKey, Grant>> = {}
   for (const row of (taskRows ?? []) as { task: TacheKey; project_id: string | null }[]) {
     const now = initial[row.task]
@@ -400,4 +389,31 @@ export default async function UserRightsPage({
       </Fit>
     </>
   )
+}
+
+/** the rights card's reads (speed, 11/12/2026): started by the page with its session check */
+function userReads(id: string, tel: string | null) {
+  return Promise.all([
+    Promise.all([
+      sb().from('users').select('id, full_name, email, kind, status').eq('id', id).maybeSingle(),
+      sb().from('user_roles').select('roles(code, name_ar, name_fr, role_permissions(permission_code))').eq('user_id', id),
+      sb().from('user_permissions').select('permission_code, granted').eq('user_id', id),
+      sb().from('permissions').select('code, label_ar, label_fr, module').order('code'),
+      sb().from('project_members').select('site_role, projects(id, ref, name, status)').eq('user_id', id),
+    ]),
+    // the account found by the phone typed in «ولّا لقى حساب عادي»
+    Promise.resolve(tel ? sb().from('citizens').select('user_id').eq('phone', tel).not('user_id', 'is', null).maybeSingle() : { data: null }),
+    Promise.all([
+      sb().from('user_tasks').select('task, project_id').eq('user_id', id),
+      sb()
+        .from('projects')
+        .select('id, ref, name')
+        .neq('status', 'archived')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .limit(200),
+      sb().from('users').select('id, full_name').eq('kind', 'staff').eq('status', 'active').order('full_name').limit(60),
+      sb().from('user_tasks').select('user_id, users!user_tasks_user_id_fkey(id, full_name)').limit(500),
+    ]),
+  ])
 }

@@ -4,6 +4,7 @@ import PrintButton from '@/components/PrintButton'
 import { Chips, Empty, PageHead, Sheet, Table, btn, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { getLots } from '@/lib/estimates'
 import {
   byMonth,
@@ -52,18 +53,23 @@ export default async function ExpenseAnalyticsPage({ params, searchParams }: { p
   const sp = await searchParams
   const t = getDict(locale)
   const x = expenseAnalytics(locale)
-  await requireStaff(locale, 'expenses.analytics')
   const here = `/${locale}/admin/depenses/analyse`
 
   const period = periodOf(sp, tunisToday())
   const filter = cleanFilter(sp)
   const months = monthsEnding(period.to)
   const windowFrom = `${months[0]}-01`
-  const [facts, projects, lots] = await Promise.all([
-    loadExpenseFacts(windowFrom < period.prevFrom ? windowFrom : period.prevFrom, period.to, filter),
-    loadProjectChoices(),
-    getLots(),
-  ])
+  // speed (11/12/2026): the ledger's reads need no session: they start with the session check (a refused session drops
+  // them, and a failed read still fails the page after it, as before)
+  const reads = started(
+    Promise.all([
+      loadExpenseFacts(windowFrom < period.prevFrom ? windowFrom : period.prevFrom, period.to, filter),
+      loadProjectChoices(),
+      getLots(),
+    ]),
+  )
+  await requireStaff(locale, 'expenses.analytics')
+  const [facts, projects, lots] = await reads
   const rows = within(facts, period.from, period.to)
   const sum = sumOf(rows)
   const before = sumOf(within(facts, period.prevFrom, period.prevTo))

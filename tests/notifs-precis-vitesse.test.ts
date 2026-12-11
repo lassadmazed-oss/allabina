@@ -59,7 +59,8 @@ describe('الإشعار يهزّ للطلب بعينو', () => {
   })
 
   it('شاشة طلب النقلة: نفس القاعدة', () => {
-    expect(transportPage).toContain('if (!isUuid(id) || !isUuid(transportId)) notFound()')
+    expect(transportPage).toContain('const valid = isUuid(id) && isUuid(transportId)')
+    expect(transportPage.indexOf('const session = await requireStaff(locale)')).toBeLessThan(transportPage.indexOf('if (!valid) notFound()'))
     expect(transportPage).toContain('const siteSees = !!access && seesTransports(access)')
     expect(transportPage).toContain("const officeSees = has('purchases.read') || has('purchases.transport')")
     expect(transportPage).toContain('if (!siteSees && !officeSees) notFound()')

@@ -19,6 +19,7 @@ import { getMedia, getSiteProject, getStory, isVideoFile, type Media } from '@/l
 import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
 import { VIDEO_MAX_BYTES } from '@/lib/story-media'
 import KeepFold from '@/components/admin/kit/KeepFold'
+import { started } from '@/lib/early-read'
 
 // «انشر مباشرة» على إنستغرام يستنّى الفيديو يتحضّر (حتّى نصف دقيقة) داخل نفس العملية: المدّة العادية (300 ثانية)
 // تكفي (السرعة 6، 03/12/2026) — والصفحة في نفس الخادم متاع بقيّة الإدارة، اللي يقعد سخون
@@ -47,20 +48,36 @@ export default async function MontageProjectPage({
   const sp = await searchParams
   const t = getDict(locale)
   const m = t.montage
+  // السرعة (11/12/2026، «الإدارة رزينة»): كانت 4 موجات. الحضيرة والقصّة والصور وربط Meta يبداو مع الجلسة؛ روابط
+  // الفيديوهات والمنشورات كي توصل الصور (مع بعضهم، موش وحدة ورا وحدة). نفس الأبواب بنفس الترتيب (الجلسة، المعرّف،
+  // الحضيرة)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو.
+  const valid = isUuid(id)
+  const projectRead = started(valid ? getSiteProject(id) : Promise.resolve(null))
+  const storyRead = started(valid ? getStory(id) : Promise.resolve(null))
+  const mediaRead = started(valid ? getMedia(id) : Promise.resolve(null))
+  // المنشورات على الفيديوهات «النهائية» برك (نفس الفرز اللي تحت)
+  const postsRead = started(mediaRead.then((media) => getMediaPosts((media ?? []).filter((x) => sectionOf(x) === 'final').map((f) => f.id))))
+  const metaRead = started(getMetaConnection())
   await requireStaff(locale, 'media.publish')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
+  // الروابط الموقّعة ما تتعملش قبل الجلسة: تبدا هنا، كيف توصل الصور
+  const linksRead = started(
+    mediaRead.then((media) => {
+      const files = (media ?? []).filter(isVideoFile).map((v) => v.storage_path as string)
+      return Promise.all([videoLinks(files), videoDownloadLinks(files)])
+    }),
+  )
 
-  const [project, story, media] = await Promise.all([getSiteProject(id), getStory(id), getMedia(id)])
+  const [project, story, mediaRows] = await Promise.all([projectRead, storyRead, mediaRead])
   if (!project) notFound()
+  const media = mediaRows ?? []
   // الجديد في الأوّل
   const newest = [...media].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
-  const files = media.filter(isVideoFile).map((v) => v.storage_path as string)
-  const [play, download] = await Promise.all([videoLinks(files), videoDownloadLinks(files)])
+  const [[play, download], posts, meta] = await Promise.all([linksRead, postsRead, metaRead])
   const finals = newest.filter((x) => sectionOf(x) === 'final')
   const raw = newest.filter((x) => sectionOf(x) === 'raw')
   const chosen = newest.filter((x) => sectionOf(x) === 'story')
   const discarded = newest.filter((x) => sectionOf(x) === 'discarded')
-  const [posts, meta] = await Promise.all([getMediaPosts(finals.map((f) => f.id)), getMetaConnection()])
 
   const page = `/${locale}/admin/montage/${id}`
   const storyPage = `/${locale}/admin/chantiers/${id}/histoire`

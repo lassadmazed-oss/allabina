@@ -8,6 +8,7 @@ import { getDict, toLocale } from '@/lib/i18n'
 import { getSiteTransport } from '@/lib/site-day-queries'
 import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { seesTransports } from '@/lib/sites'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.transports.detailTitle }
@@ -28,11 +29,16 @@ export default async function SiteTransportDetailPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id) && isUuid(transportId)
+  const transportRead = started(valid ? getSiteTransport(id, transportId) : Promise.resolve(null))
+  const projectRead = started(valid ? getSiteProject(id) : Promise.resolve(null))
   const session = await requireStaff(locale)
-  if (!isUuid(id) || !isUuid(transportId)) notFound()
+  if (!valid) notFound()
   const has = (p: string) => session.permissions.has(p)
 
-  const [transport, access, project] = await Promise.all([getSiteTransport(id, transportId), getSiteAccess(session, id), getSiteProject(id)])
+  const [transport, access, project] = await Promise.all([transportRead, getSiteAccess(session, id), projectRead])
   if (!transport || !project) notFound()
   const siteSees = !!access && seesTransports(access)
   const officeSees = has('purchases.read') || has('purchases.transport')

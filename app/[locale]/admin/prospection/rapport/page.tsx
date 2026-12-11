@@ -5,6 +5,7 @@ import { PageHead } from '@/components/admin/kit'
 import { Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import '@/styles/v4/admin-compact-partners.css'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { formatDate, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { SUPPLIER_CATEGORIES } from '@/lib/partners'
@@ -40,23 +41,40 @@ export default async function ProspectReportPage({
   const t = getDict(locale)
   const p = t.prospects
   const r = p.report
-  const session = await requireStaff(locale, 'suppliers.read')
   const today = tunisToday()
   const current = weekStart(today)
   const monday = sp.semaine && isIsoDate(sp.semaine) ? weekStart(sp.semaine) : current
   const wilaya = sp.wilaya && /^\d{2}$/.test(sp.wilaya) ? sp.wilaya : null
   const { from, to } = weekBounds(monday)
 
-  const [everyone, governorates, logs] = await Promise.all([getProspects(), getGovernorates(), getReportLogs(from, to)])
-  const prospects = everyone.filter((x) => inGovernorate(x, wilaya))
-  const linked = prospects.filter((x) => x.supplier_id && x.status !== 'active' && x.status !== 'refused').map((x) => ({ id: x.id, supplier_id: x.supplier_id as string }))
-  const partners = await getLinkedPartners(linked)
-  const activation = new Map<string, ActivationItem[]>([...partners].map(([id, partner]) => [id, activationOf(partner)]))
-  const report = weekReport({ prospects, logs, activation, categories: SUPPLIER_CATEGORIES, today })
-  const names = await getStaffNames([...report.agents.keys()])
+  // speed (11/12/2026): the week's reads need no session: they start with the session check (a refused session drops
+  // them), each as soon as what it needs is there (before: one after the other). Same reads, same report.
+  const week = started(
+    Promise.all([getProspects(), getGovernorates(), getReportLogs(from, to)]).then(([everyone, governorates, logs]) => ({
+      governorates,
+      logs,
+      prospects: everyone.filter((x) => inGovernorate(x, wilaya)),
+    })),
+  )
+  const reportRead = started(
+    week.then(async ({ prospects, logs }) => {
+      const linked = prospects.filter((x) => x.supplier_id && x.status !== 'active' && x.status !== 'refused').map((x) => ({ id: x.id, supplier_id: x.supplier_id as string }))
+      const partners = await getLinkedPartners(linked)
+      const activation = new Map<string, ActivationItem[]>([...partners].map(([id, partner]) => [id, activationOf(partner)]))
+      const report = weekReport({ prospects, logs, activation, categories: SUPPLIER_CATEGORIES, today })
+      const names = await getStaffNames([...report.agents.keys()])
+      return { report, names }
+    }),
+  )
   // «النشط جاوب على طلب سعر أو تعامل مع مهمة فعلية»: من المفعّلين
-  const activeLinked = prospects.filter((x) => x.status === 'active' && x.supplier_id)
-  const activity = await getPartnerActivity(activeLinked.map((x) => x.supplier_id as string))
+  const activityRead = started(
+    week.then(({ prospects }) => {
+      const activeLinked = prospects.filter((x) => x.status === 'active' && x.supplier_id)
+      return getPartnerActivity(activeLinked.map((x) => x.supplier_id as string)).then((activity) => ({ activeLinked, activity }))
+    }),
+  )
+  const session = await requireStaff(locale, 'suppliers.read')
+  const [{ governorates, prospects }, { report, names }, { activeLinked, activity }] = await Promise.all([week, reportRead, activityRead])
   const activeCount = activeLinked.filter((x) => activeReason(x.trade, activity.get(x.supplier_id as string) ?? { quotes: 0, missions: 0 })).length
 
   const path = `/${locale}/admin/prospection`

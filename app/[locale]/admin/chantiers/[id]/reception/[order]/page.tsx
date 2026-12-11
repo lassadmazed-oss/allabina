@@ -15,6 +15,7 @@ import { getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { BACKFILL_DAYS, DELIVERY_NOTES_PER_ORDER, DELIVERY_NOTES_PER_UPLOAD, isAwaiting, tunisToday } from '@/lib/sites'
 import '@/styles/v4/admin-fit.css'
 import KeepFold from '@/components/admin/kit/KeepFold'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.goods.screenTitle }
@@ -39,13 +40,17 @@ export default async function SiteReceptionPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id) && isUuid(orderId)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getSiteOrder(id, orderId), getAllUnits()]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'sites.receive')
-  if (!isUuid(id) || !isUuid(orderId)) notFound()
+  if (!valid) notFound()
   const access = await getSiteAccess(session, id)
   if (!access) notFound()
 
   // الطلبية من طلبيات هذه الحضيرة وحدها: معرّف طلبية حضيرة أخرى في العنوان لا يفتح شيئاً
-  const [project, order, units] = await Promise.all([getSiteProject(id), getSiteOrder(id, orderId), getAllUnits()])
+  const [project, order, units] = (await dataRead)!
   if (!project || !order) notFound()
 
   const g = t.chantier.goods

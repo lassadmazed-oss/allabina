@@ -5,6 +5,7 @@ import { Notice, PageHead } from '@/components/admin/kit'
 import { Card, Empty, Field, Pill, btnGhost, btnPrimary, btnSmall } from '@/components/ui'
 import { decideMissionAction, replyMissionMessageAction, shareMissionDocumentsAction } from '@/lib/actions/missions'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { fileTypeLabel, sizeLabel } from '@/lib/files'
 import { formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -32,16 +33,29 @@ export default async function MissionPage({
   const sp = await searchParams
   const t = getDict(locale)
   const m = t.missions
+  // speed (Agent 1, 11/12/2026): the mission needs only its code — it starts with the session, and what needs only the
+  // mission starts as soon as it is here. Nothing is used before `requireStaff`. A malformed code reads nothing early and
+  // fails after the session, as before
+  const decoded = (() => {
+    try {
+      return decodeURIComponent(ref)
+    } catch {
+      return null
+    }
+  })()
+  const missionRead = started(decoded !== null ? getMissionByRef(decoded) : Promise.resolve(null))
+  const restRead = started(
+    missionRead.then((x) =>
+      x ? Promise.all([getMissionProjects([x.project_id]), getMissionPartners([x.supplier_id]), getMissionDocuments(x.id), getMissionMessages(x.id)]) : null,
+    ),
+  )
   const session = await requireStaff(locale, 'projects.read')
   const canManage = session.permissions.has('projects.missions')
-  const mission = await getMissionByRef(decodeURIComponent(ref))
+  const mission = decoded !== null ? await missionRead : await getMissionByRef(decodeURIComponent(ref))
   if (!mission) notFound()
 
-  const [projects, partners, docs, messages, projectDocs] = await Promise.all([
-    getMissionProjects([mission.project_id]),
-    getMissionPartners([mission.supplier_id]),
-    getMissionDocuments(mission.id),
-    getMissionMessages(mission.id),
+  const [[projects, partners, docs, messages], projectDocs] = await Promise.all([
+    restRead.then((r) => r!),
     canManage && teamCan(mission.status, 'share') ? getProjectDocuments(mission.project_id) : Promise.resolve([] as MissionDocument[]),
   ])
   const project = projects.get(mission.project_id)

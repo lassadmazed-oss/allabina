@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Card, Empty, Field, FormActions, FormGrid, Input, Notice, PageHead, Select, Submit, Textarea, btn } from '@/components/admin/kit'
 import { createProspectMissionAction } from '@/lib/actions/prospect-missions'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { displayPhone } from '@/lib/citizens'
 import { isUuid } from '@/lib/form'
 import { ltr } from '@/lib/format'
@@ -33,6 +34,15 @@ export default async function ProspectMissionPage({
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
+  // speed (11/12/2026): the chosen company, its owner, the agents and the recent companies need no session: they start
+  // with the session check (a refused session drops them). A search reads by the viewer (its own companies first), so
+  // it waits for the session, as before.
+  const pick = sp.p && isUuid(sp.p) ? sp.p : null
+  const companyRead = started(pick ? prospectCard(pick) : Promise.resolve(null))
+  const ownerRead = started(Promise.resolve(pick ? sb().from('partner_prospects').select('owner_id').eq('id', pick).maybeSingle() : { data: null }))
+  const agentsRead = started(getProspectOwners())
+  const searching = (sp.q ?? '').trim().length >= 2
+  const recentRead = searching ? null : started(companyRead.then((c) => (c ? [] : recentProspects())))
   const session = await requireStaff(locale, 'suppliers.followup')
   const t = getDict(locale)
   const d = prospectionBoardDict(locale)
@@ -42,13 +52,10 @@ export default async function ProspectMissionPage({
   const agentParam = sp.agent && isUuid(sp.agent) ? sp.agent : ''
   const today = tunisToday()
 
-  const company = sp.p && isUuid(sp.p) ? await prospectCard(sp.p) : null
-  const [found, agents, owner] = await Promise.all([
-    company ? Promise.resolve([]) : (sp.q ?? '').trim().length >= 2 ? findProspects(sp.q ?? '', session.userId) : recentProspects(),
-    getProspectOwners(),
-    company ? sb().from('partner_prospects').select('owner_id').eq('id', company.id).maybeSingle() : Promise.resolve({ data: null }),
-  ])
-  const ownerId = (owner.data as { owner_id: string | null } | null)?.owner_id ?? ''
+  const foundRead = recentRead ?? companyRead.then((c) => (c ? [] : findProspects(sp.q ?? '', session.userId)))
+  const [company, found, agents, owner] = await Promise.all([companyRead, foundRead, agentsRead, ownerRead])
+  // the owner of the chosen company (same row as the card: none without the card, as before)
+  const ownerId = company ? ((owner.data as { owner_id: string | null } | null)?.owner_id ?? '') : ''
   const chosenAgent = agents.some((a) => a.id === agentParam) ? agentParam : agents.some((a) => a.id === ownerId) ? ownerId : ''
   const back = agentParam ? `${base}/agent/${agentParam}` : base
   const keep = (extra: Record<string, string>) => {

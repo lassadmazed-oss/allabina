@@ -7,6 +7,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPhaseRows, getPhases, getSiteProject, getStoryAccess } from '@/lib/site-queries'
 import { currentPhase } from '@/lib/sites'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.storyVideoTitle }
@@ -23,12 +24,16 @@ export default async function StoryVideoPage({ params }: { params: Promise<{ loc
   const t = getDict(locale)
   const c = t.chantier
   // باب القصّة (25/11/2026): مكلَّف بها، أو يحضّر القصص في حضيرة يدخلها
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getPhases(), getPhaseRows(id)]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'sites.work')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
   const access = await getStoryAccess(session, id)
   if (!access?.prepare) notFound()
 
-  const [project, phases, phaseRows] = await Promise.all([getSiteProject(id), getPhases(), getPhaseRows(id)])
+  const [project, phases, phaseRows] = (await dataRead)!
   if (!project) notFound()
 
   return (

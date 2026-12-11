@@ -4,6 +4,7 @@ import { Pill } from '@/components/ui'
 import { Chips, Empty, Notice, PageHead, Stat, Stats, Table, Tabs, withParam, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import {
   CARD_PERIODS,
   CARD_STATE_TONE,
@@ -72,7 +73,6 @@ export default async function CardRequestsPage({
   const text = carteText(locale)
   const c = text.admin
   const f = text.figs
-  await requireStaff(locale, 'citizens.requests')
   const base = `/${locale}/admin/cartes`
   const status = sp.status && isCardStatus(sp.status) ? sp.status : ''
   const period = isCardPeriod(sp.period) ? sp.period : 'all'
@@ -80,25 +80,36 @@ export default async function CardRequestsPage({
   const today = tunisToday()
   const from = cardPeriodStart(period, today)
 
-  const [allCards, uses, renewals, { count: openCount }] = await Promise.all([
-    cardsForFigures(),
-    usesForFigures(from),
-    renewalsForFigures(from),
-    sb().from('card_requests').select('id', { count: 'exact', head: true }).neq('status', 'closed'),
-  ])
+  // speed (11/12/2026): the figures and the list need no session: they start with the session check (a refused session
+  // drops them); the list's cards as soon as the list is there (before: figures, then the list, then its cards)
+  const figuresRead = started(
+    Promise.all([
+      cardsForFigures(),
+      usesForFigures(from),
+      renewalsForFigures(from),
+      sb().from('card_requests').select('id', { count: 'exact', head: true }).neq('status', 'closed'),
+    ]),
+  )
+  const listRead = started(
+    (async () => {
+      let rows: Row[] = []
+      if (list === 'requests') {
+        let query = sb().from('card_requests').select('id, full_name, phone, status, created_at, card_id')
+        if (status) query = query.eq('status', status)
+        const { data } = await query.order('created_at', { ascending: false }).limit(300)
+        rows = (data ?? []) as Row[]
+      }
+      // القطعة الثانية: رقم البطاقة اللي تفعّلت من كلّ طلب، بلون حالتها؛ طلب التجديد: البطاقة اللي يجدّدها
+      const [cards, renewing] = await Promise.all([cardsOfRequests(rows.map((r) => r.id)), cardsByIds(rows.flatMap((r) => (r.card_id ? [r.card_id] : [])))])
+      return { rows, cards, renewing }
+    })(),
+  )
+  await requireStaff(locale, 'citizens.requests')
+  const [[allCards, uses, renewals, { count: openCount }], { rows, cards, renewing }] = await Promise.all([figuresRead, listRead])
   const fig = cardFigures(allCards, today, from, renewals)
   const uf = useFigures(uses)
   const open = openCount ?? 0
 
-  let rows: Row[] = []
-  if (list === 'requests') {
-    let query = sb().from('card_requests').select('id, full_name, phone, status, created_at, card_id')
-    if (status) query = query.eq('status', status)
-    const { data } = await query.order('created_at', { ascending: false }).limit(300)
-    rows = (data ?? []) as Row[]
-  }
-  // القطعة الثانية: رقم البطاقة اللي تفعّلت من كلّ طلب، بلون حالتها؛ طلب التجديد: البطاقة اللي يجدّدها
-  const [cards, renewing] = await Promise.all([cardsOfRequests(rows.map((r) => r.id)), cardsByIds(rows.flatMap((r) => (r.card_id ? [r.card_id] : [])))])
   const k = c.card
 
   const tab = (key: List) => withParam(base, sp, 'list', key === 'requests' ? '' : key)

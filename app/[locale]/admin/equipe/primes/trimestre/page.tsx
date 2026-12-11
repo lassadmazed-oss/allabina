@@ -7,6 +7,7 @@ import PrimeNotice from '@/components/admin/prime/PrimeNotice'
 import QuarterNav from '@/components/admin/prime/QuarterNav'
 import { addPrimeLineAction, closePrimeQuarterAction, removePrimeLineAction } from '@/lib/actions/prime'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { dayText } from '@/lib/fariq'
 import { fillText, formatNumber, ltr } from '@/lib/format'
 import { toLocale } from '@/lib/i18n'
@@ -37,11 +38,24 @@ export default async function PrimeQuarterPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const d = primeDict(locale)
-  const session = await requireStaff(locale, 'staff.read')
-  const canManage = session.permissions.has('staff.manage')
   const today = tunisToday()
   const quarter = quarterFromKey(sp.q, today)
-  const { rules, settings } = await getPrimeBoard()
+  const prevQ = shiftQuarter(quarter, -1)
+  // speed (11/12/2026), as «بريمي»: the quarter's reads need no session: they start with the session check (a refused
+  // session drops them). The quarter's counter starts as soon as the rules give its window (none: not started, nothing
+  // read, as before); the statements and the carry-in at once; the corrections as soon as the rules are there.
+  const boardRead = started(getPrimeBoard())
+  const windowRead = boardRead.then(({ settings }) => quarterWindow(quarter, settings.starts_on, today))
+  const quarterRead = started(windowRead.then((w) => (w ? getPrimeQuarter(w.from, w.to, quarter.key) : null)))
+  const statementRead = started(getPrimeStatement(quarter.key))
+  const prevRead = started(getJarCarryIn(prevQ.key))
+  const prevStRead = started(getPrimeStatement(prevQ.key))
+  const pendingRead = started(boardRead.then(({ rules }) => getPendingCorrections(quarter.key, rules)))
+  const session = await requireStaff(locale, 'staff.read')
+  const canManage = session.permissions.has('staff.manage')
+  // the projects of a manual line: by right, once the quarter has a window (as before)
+  const projectsRead = started(canManage ? windowRead.then((w) => (w ? getPrimeLineProjects() : [])) : Promise.resolve([]))
+  const { rules, settings } = await boardRead
 
   const team = `/${locale}/admin/equipe`
   const path = `${team}/primes/trimestre`
@@ -75,15 +89,9 @@ export default async function PrimeQuarterPage({
     )
   }
 
-  const prevQ = shiftQuarter(quarter, -1)
-  const [data, projects, statement, prev, prevSt, pendingAll] = await Promise.all([
-    getPrimeQuarter(win.from, win.to, quarter.key),
-    canManage ? getPrimeLineProjects() : Promise.resolve([]),
-    getPrimeStatement(quarter.key),
-    getJarCarryIn(prevQ.key),
-    getPrimeStatement(prevQ.key),
-    getPendingCorrections(quarter.key, rules),
-  ])
+  const [quarterData, projects, statement, prev, prevSt, pendingAll] = await Promise.all([quarterRead, projectsRead, statementRead, prevRead, prevStRead, pendingRead])
+  // the same window as `win` (same rules, same day): never null here
+  const data = quarterData!
   const closed = !!statement
   // القطعة 3ب: التصحيحات اللي تستنّى (كي الثلاثي مازال ما تسكّرش) والباقي المرحّل من الكشف اللي قبل
   const pending = closed ? [] : pendingAll

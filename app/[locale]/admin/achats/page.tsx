@@ -6,7 +6,8 @@ import SearchChip from '@/components/admin/SearchChip'
 import { OrderStatusPill, RequestStatusPill } from '@/components/gestion'
 import { PendingNeedsCard, PendingTransportsCard } from '@/components/SiteDay'
 import { Pill, btnGhost } from '@/components/ui'
-import { searchIds, searchedIds } from '@/lib/admin-search-queries'
+import { searchIds, searchedIds, type ListSearch } from '@/lib/admin-search-queries'
+import { started } from '@/lib/early-read'
 import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/budget'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
@@ -54,33 +55,42 @@ export default async function PurchasesPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، Agent 1): اللي ما يستنّاش الجلسة يبدا قبلها — طلبات الحضائر، وكي ما فمّاش بحث القائمتين زادة.
+  // ما يتستعمل منها شيء قبل ما يعدّي `requireStaff`. وطريقة الخلاص تبدا كيف توصل الطلبيات، موش بعد الطلبات
+  const status = sp.status && (REQUEST_STATUSES as readonly string[]).includes(sp.status) ? sp.status : ''
+  const listsOf = (foundRequests: ListSearch | null, foundOrders: ListSearch | null) => {
+    let requestQuery = sb().from('purchase_requests').select('id, ref, reason, status, needed_by, estimated_amount, created_at, projects(id, ref, name)')
+    if (status) requestQuery = requestQuery.eq('status', status)
+    if (foundRequests) requestQuery = requestQuery.in('id', searchedIds(foundRequests))
+    let orderQuery = sb().from('purchase_order_overview').select('id, ref, status, supplier_name, project_id, project_name, total_ttc, invoiced_ttc, paid, created_at')
+    if (foundOrders) orderQuery = orderQuery.in('id', searchedIds(foundOrders))
+    const ordersRead = Promise.resolve(orderQuery.order('created_at', { ascending: false }).limit(200))
+    // القطعة 3أ: كيفاش تتخلّص الطلبية (الفيو ما فيهاش) — المالية تشوف «تستنّى الخلاص · فيرمون» في القائمة
+    const waysRead = ordersRead.then(async ({ data }): Promise<{ data: { id: string; payment_way: string }[] | null }> =>
+      data && data.length > 0
+        ? await sb().from('purchase_orders').select('id, payment_way').in('id', (data as OrderRow[]).map((o) => o.id)).not('payment_way', 'is', null)
+        : { data: [] },
+    )
+    return Promise.all([requestQuery.order('created_at', { ascending: false }).limit(200), ordersRead, waysRead])
+  }
+  // searchIds يرجّع null بلا ما يقرا شيء كي النصّ فارغ — هاذاك علاش القائمتين ينجمو يبداو قبل الجلسة
+  const searching = (typeof sp.q === 'string' ? sp.q.trim() : '') !== ''
+  const pendingRead = started(Promise.all([getPendingNeeds(), getPendingTransports()]))
+  const plainLists = searching ? null : started(listsOf(null, null))
   const session = await requireStaff(locale, 'purchases.read')
   // طلبات سلعة من الحضائر تنتظر القرار (24/11/2026)، وطلبات النقلة (25/11/2026)
   // «بحث: …» (manager 10/12/2026): what the admin search box finds, for each of the two lists
-  const [pendingNeeds, pendingTransports, foundRequests, foundOrders] = await Promise.all([
-    getPendingNeeds(),
-    getPendingTransports(),
-    searchIds(session, locale, 'purchase', sp.q),
-    searchIds(session, locale, 'order', sp.q),
+  const [[pendingNeeds, pendingTransports], foundRequests, foundOrders] = await Promise.all([
+    pendingRead,
+    searching ? searchIds(session, locale, 'purchase', sp.q) : null,
+    searching ? searchIds(session, locale, 'order', sp.q) : null,
   ])
   const searched = foundRequests ?? foundOrders
   const base = `/${locale}/admin`
-  const status = sp.status && (REQUEST_STATUSES as readonly string[]).includes(sp.status) ? sp.status : ''
 
-  let requestQuery = sb().from('purchase_requests').select('id, ref, reason, status, needed_by, estimated_amount, created_at, projects(id, ref, name)')
-  if (status) requestQuery = requestQuery.eq('status', status)
-  if (foundRequests) requestQuery = requestQuery.in('id', searchedIds(foundRequests))
-  let orderQuery = sb().from('purchase_order_overview').select('id, ref, status, supplier_name, project_id, project_name, total_ttc, invoiced_ttc, paid, created_at')
-  if (foundOrders) orderQuery = orderQuery.in('id', searchedIds(foundOrders))
-
-  const [{ data: requestData }, { data: orderData }] = await Promise.all([
-    requestQuery.order('created_at', { ascending: false }).limit(200),
-    orderQuery.order('created_at', { ascending: false }).limit(200),
-  ])
+  const [{ data: requestData }, { data: orderData }, { data: wayData }] = await (plainLists ?? listsOf(foundRequests, foundOrders))
   const requests = (requestData ?? []) as unknown as RequestRow[]
   const orders = (orderData ?? []) as OrderRow[]
-  // القطعة 3أ: كيفاش تتخلّص الطلبية (الفيو ما فيهاش) — المالية تشوف «تستنّى الخلاص · فيرمون» في القائمة
-  const { data: wayData } = orders.length > 0 ? await sb().from('purchase_orders').select('id, payment_way').in('id', orders.map((o) => o.id)).not('payment_way', 'is', null) : { data: [] }
   const wayOf = new Map(((wayData ?? []) as { id: string; payment_way: string }[]).map((w) => [w.id, w.payment_way]))
   const ways = t.chantier.needs.pickup.ways
 

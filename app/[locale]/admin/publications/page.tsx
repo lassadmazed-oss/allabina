@@ -8,6 +8,7 @@ import Fit from '@/components/admin/kit/Fit'
 import { Card, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { approveSocialAction, markSocialDoneAction, refuseSocialAction, reopenSocialAction, retrySocialAction, saveSocialTextAction } from '@/lib/actions/social'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { siteUrl } from '@/lib/emails'
 import { fileImage } from '@/lib/file-image'
 import { formatDate, formatNumber } from '@/lib/format'
@@ -53,15 +54,20 @@ export default async function PublicationsPage({ params, searchParams }: { param
   const sp = await searchParams
   const t = getDict(locale)
   const s = t.social
-  await requireStaff(locale, 'media.publish')
   const tab: Tab = isTab(sp.tab) ? sp.tab : 'review'
   // عشرة في الصفحة (03/12/2026، «صغّر صفحة المنشورات»)
   let pageNo = toPage(sp.page)
-  const [counts, first, meta] = await Promise.all([
-    countSocialTabs(),
-    tab === 'accounts' ? Promise.resolve([] as SocialPost[]) : getSocialPosts(TAB_STATUSES[tab], tab === 'review', pageNo),
-    getMetaConnection(),
-  ])
+  // speed (11/12/2026): the tab counts, the page's posts and the Meta link need no session: they start with the session
+  // check (a refused session drops them). Same reads as before.
+  const reads = started(
+    Promise.all([
+      countSocialTabs(),
+      tab === 'accounts' ? Promise.resolve([] as SocialPost[]) : getSocialPosts(TAB_STATUSES[tab], tab === 'review', pageNo),
+      getMetaConnection(),
+    ]),
+  )
+  await requireStaff(locale, 'media.publish')
+  const [counts, first, meta] = await reads
   let posts = first
   const pages = tab === 'accounts' ? 1 : pageCount(counts[tab])
   // آخر منشور في آخر صفحة تصادق ولّا ترفض: الصفحة اللي قبلها، بلا ما يضيع الخبر اللي فوق

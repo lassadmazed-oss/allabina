@@ -14,7 +14,7 @@ import { FileHero, FileStory, FileWho } from '@/components/admin/projects/FileTo
 import { requestPhoto } from '@/components/admin/projects/files'
 import { preferredMove, requestNext, requestStory, storyText } from '@/components/admin/requests/next'
 import { RequestNext, RequestStart } from '@/components/admin/requests/RequestTop'
-import DocumentAsks from '@/components/admin/requests/DocumentAsks'
+import DocumentAsks, { readDocumentAsks } from '@/components/admin/requests/DocumentAsks'
 import { PHOTOS, photoFile } from '@/components/ds/v4/photos'
 import Icon from '@/components/Icon'
 import { tunisToday } from '@/lib/sites'
@@ -46,6 +46,7 @@ import { wilayaPlace, type HasibaSnapshot } from '@/lib/hasiba'
 import { getGovernorates } from '@/lib/queries'
 import { workLabel } from '@/lib/work-kinds'
 import type { RequestPath } from '@/lib/request-project'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).requests.title }
@@ -87,26 +88,61 @@ export default async function HousingRequestPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
-  const session = await requireStaff(locale, 'citizens.read')
-  const has = (p: string) => session.permissions.has(p)
-  if (!isUuid(id)) notFound()
-
   // السرعة (25/11/2026): كلّ ما يلزمو المعرّف برك يتقرا مع بعضو — كانت سبعة رحلات متتابعة.
+  // (11/12/2026، «الإدارة رزينة»): واللي ما يستحقّش الجلسة يبدا معاها، موش بعدها. الأبواب هي هي وبنفس الترتيب (الجلسة،
+  // ثمّ المعرّف، ثمّ المطلب)، والقراية اللي تبدات قبل الباب ما تبان كان بعدو. والمطلب يتقرا مرّة وحدة (Promise.resolve):
+  // طلب supabase يتعاود كلّ ما نعملولو .then، وكان يتقرا 3 مرّات.
+  const valid = isUuid(id)
   // المطلب جاء من «مشروعي»؟ لوحته كما رآها الحريف يوم بعثها، وآخر نسخة من ديفيها تبدا كيف توصل اللوحة.
-  const boardRead = getBoardByRequest(id)
-  const requestRead = sb()
-    .from('housing_requests')
-    .select(
-      '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name, status), housing_simulations(area_m2, floors, result, completion_stage, construction_method), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
-    )
-    .eq('id', id)
-    .maybeSingle()
+  const boardRead = started(valid ? getBoardByRequest(id) : Promise.resolve(null))
+  const requestRead = started(
+    Promise.resolve(
+      valid
+        ? sb()
+            .from('housing_requests')
+            .select(
+              '*, citizens(id, ref, full_name, phone, user_id), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), decider:users!housing_requests_decided_by_fkey(full_name), projects(id, ref, name, status), housing_simulations(area_m2, floors, result, completion_stage, construction_method), housing_offers(id, ref, title_ar, title_fr), house_models(id, ref, title_ar, title_fr), architect:suppliers!housing_requests_architect_id_fkey(ref, company_name)'
+            )
+            .eq('id', id)
+            .maybeSingle()
+        : null,
+    ).then((r) => r ?? { data: null }),
+  )
   // السرعة (09/12/2026، تقرير السرعة #5): اللي يلزمو المطلب نفسو يبدا كي يوصل المطلب، مع باقي القراءات — كان جولتين
   // بعدهم (الولاية متاع الحاسبة، ثمّ ميتريات المشروع وآخر ديفي). وإعدادات المحاكي (قرابة 8 طلبات) كان المطلب فيه تقدير برك.
-  const canSeeEstimates = has('estimates.read')
   const simulationRead = requestRead.then(({ data }) => (data?.housing_simulations ?? null) as { result?: { hasiba?: HasibaSnapshot } } | null)
-  const configRead = simulationRead.then((s) => (s ? getSimulatorConfig() : null))
-  const governoratesRead = simulationRead.then((s) => (s?.result?.hasiba?.wilaya ? getGovernorates() : null))
+  const configRead = started(simulationRead.then((s) => (s ? getSimulatorConfig() : null)))
+  const governoratesRead = started(simulationRead.then((s) => (s?.result?.hasiba?.wilaya ? getGovernorates() : null)))
+  const otherReads = started(
+    Promise.all([
+      valid
+        ? sb()
+            .from('application_history')
+            .select('id, kind, from_status, to_status, note, created_at, author:users!application_history_created_by_fkey(full_name)')
+            .eq('request_id', id)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+        : Promise.resolve({ data: [] }),
+      valid ? sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }) : Promise.resolve({ data: [] }),
+      getActiveStaff(),
+      getFinishingLevels(),
+      getConstructionMethods(false),
+      boardRead.then(async (b) =>
+        b?.project.estimate_id
+          ? (await sb().from('estimate_versions').select('id, version_no').eq('estimate_id', b.project.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()).data
+          : null
+      ),
+      // عرض الأشغال (21/11/2026): ما بُعث للحريف من ديفي مشروعه، وجوابه
+      valid ? getOffersByRequest(id) : Promise.resolve([]),
+    ]),
+  )
+  // «طلبت منو وثائق» (بطاقة تحت): تبدا هنا، والبطاقة تاخذ نفس القراية (cache) — كانت رحلة بعد الصفحة الكلّ
+  if (valid) started(readDocumentAsks(id))
+  const session = await requireStaff(locale, 'citizens.read')
+  const has = (p: string) => session.permissions.has(p)
+  if (!valid) notFound()
+
+  const canSeeEstimates = has('estimates.read')
   // «من المطلب للديفي» (26/11/2026): وين وصل المطلب — ميتريات مشروعه وآخر ديفي (لمن يرى الديفيات)
   const pathRead = requestRead.then(({ data }) => {
     const linked = (data?.projects ?? null) as { id: string } | null
@@ -117,30 +153,14 @@ export default async function HousingRequestPage({
         ])
       : null
   })
-  const [{ data: request }, { data: historyData }, { data: documentData }, staff, levels, { data: projectData }, methods, simulatorConfig, board, boardEstimate, offers, governorates, pathRes] = await Promise.all([
+  const [{ data: request }, [{ data: historyData }, { data: documentData }, staff, levels, methods, boardEstimate, offers], { data: projectData }, simulatorConfig, board, governorates, pathRes] = await Promise.all([
     requestRead,
-    sb()
-      .from('application_history')
-      .select('id, kind, from_status, to_status, note, created_at, author:users!application_history_created_by_fkey(full_name)')
-      .eq('request_id', id)
-      .order('created_at', { ascending: false })
-      .order('id', { ascending: false }),
-    sb().from('application_documents').select('id, kind, title, mime, size_bytes, created_at').eq('request_id', id).order('created_at', { ascending: false }),
-    getActiveStaff(),
-    getFinishingLevels(),
+    otherReads,
     has('projects.read')
       ? sb().from('projects').select('id, ref, name').neq('status', 'archived').order('created_at', { ascending: false }).limit(200)
       : Promise.resolve({ data: [] }),
-    getConstructionMethods(false),
     configRead,
     boardRead,
-    boardRead.then(async (b) =>
-      b?.project.estimate_id
-        ? (await sb().from('estimate_versions').select('id, version_no').eq('estimate_id', b.project.estimate_id).order('version_no', { ascending: false }).limit(1).maybeSingle()).data
-        : null
-    ),
-    // عرض الأشغال (21/11/2026): ما بُعث للحريف من ديفي مشروعه، وجوابه
-    getOffersByRequest(id),
     governoratesRead,
     pathRead,
   ])

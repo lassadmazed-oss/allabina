@@ -12,6 +12,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getCosts, getEntries, getMedia, getPhaseRows, getPhases, getReports, getSiteAccess, getSiteProject, getTasks, isVideoFile } from '@/lib/site-queries'
 import { videoLinks } from '@/lib/site-video'
 import { byPhase, costTotals, overallProgress } from '@/lib/sites'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.dossierTitle }
@@ -26,19 +27,26 @@ export default async function SiteDossierPage({ params }: { params: Promise<{ lo
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  // روابط الفيديوهات كي توصل الصور، والسطور كي توصل التقارير؛ المصاريف بعد الباب (لمن يشوف الفلوس برك)
+  const valid = isUuid(id)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getPhases(), getPhaseRows(id), getReports(id), getMedia(id), getTasks(id)]) : Promise.resolve(null))
+  const entriesRead = started(dataRead.then((d) => getEntries((d?.[3] ?? []).map((r) => r.id))))
   const session = await requireStaff(locale, 'sites.work')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
+  // الروابط الموقّعة ما تتعملش قبل الجلسة: تبدا هنا، مع فحص الحضيرة
+  const linksRead = started(dataRead.then((d) => videoLinks((d?.[4] ?? []).filter(isVideoFile).map((m) => m.storage_path as string))))
   const access = await getSiteAccess(session, id)
   if (!access) notFound()
 
   const site = `/${locale}/admin/chantiers/${id}`
-  const [project, phases, phaseRows, reports, media, tasks] = await Promise.all([getSiteProject(id), getPhases(), getPhaseRows(id), getReports(id), getMedia(id), getTasks(id)])
+  const [project, phases, phaseRows, reports, media, tasks] = (await dataRead)!
   if (!project) notFound()
   // الفيديو المرفوع (قصّة النجاح) يتشاف برابط موقّع قصير الأجل
-  const links = await videoLinks(media.filter(isVideoFile).map((m) => m.storage_path as string))
   const seesMoney = access.costs || access.validator
   const reportIds = reports.map((r) => r.id)
-  const [entries, costs] = await Promise.all([getEntries(reportIds), seesMoney ? getCosts(reportIds) : Promise.resolve([])])
+  const [links, entries, costs] = await Promise.all([linksRead, entriesRead, seesMoney ? getCosts(reportIds) : Promise.resolve([])])
 
   // من الأقدم إلى الأحدث: الدوسي يُقرأ كقصّة
   const days = [...reports].sort((a, b) => a.report_date.localeCompare(b.report_date))

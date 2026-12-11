@@ -11,16 +11,17 @@ const PAGE = readFileSync('app/[locale]/admin/demandes/[id]/page.tsx', 'utf8')
 
 describe('admin request page: the session, then one round', () => {
   it('reads that need the request are chained on it, inside the same Promise.all', () => {
-    expect(PAGE).toContain('const requestRead = sb()')
+    // 11/12/2026: started with the session, and read ONCE (a supabase query re-runs on every .then; Promise.resolve keeps one)
+    expect(PAGE).toContain('const requestRead = started(\n    Promise.resolve(')
     expect(PAGE).toContain('const pathRead = requestRead.then(({ data }) => {')
-    expect(PAGE).toContain('const governoratesRead = simulationRead.then((s) => (s?.result?.hasiba?.wilaya ? getGovernorates() : null))')
+    expect(PAGE).toContain('const governoratesRead = started(simulationRead.then((s) => (s?.result?.hasiba?.wilaya ? getGovernorates() : null)))')
     expect(PAGE).toContain('    governoratesRead,\n    pathRead,\n  ])')
     expect(PAGE).not.toContain('await getGovernorates()')
     expect(PAGE).not.toContain('await pathRead')
   })
 
   it('the simulator settings only for a request with an estimate', () => {
-    expect(PAGE).toContain('const configRead = simulationRead.then((s) => (s ? getSimulatorConfig() : null))')
+    expect(PAGE).toContain('const configRead = started(simulationRead.then((s) => (s ? getSimulatorConfig() : null)))')
     expect(PAGE.match(/getSimulatorConfig\(\)/g)).toHaveLength(1)
     expect(PAGE).toContain('const advancePercent = simulation && simulatorConfig ? simulatorConfig.settings.advance_percent : 0')
   })

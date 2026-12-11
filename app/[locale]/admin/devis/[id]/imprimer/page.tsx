@@ -4,6 +4,7 @@ import EstimateDocument from '@/components/EstimateDocument'
 import PrintButton from '@/components/PrintButton'
 import { Banner, btnGhost, btnGold } from '@/components/ui'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { versionTotals } from '@/lib/calc'
 import { loadVersion } from '@/lib/estimates'
 import { isUuid } from '@/lib/form'
@@ -29,10 +30,16 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
   const t = getDict(locale)
+  // speed (Agent 1, 11/12/2026): the quote needs only its id — it starts with the session, and the lines' exclusions as
+  // soon as it is here (they waited for the page to render). Same gates, same order; a bad id reads nothing
+  const valid = isUuid(id)
+  const loadedRead = started(valid ? loadVersion(id) : Promise.resolve(null))
+  const unitsRead = started(getAllUnits())
+  const excludesRead = started(loadedRead.then((l) => (l ? getItemExcludes(l.items.map((i) => i.work_item_id), locale) : {})))
   await requireStaff(locale, 'estimates.read')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
 
-  const [loaded, units] = await Promise.all([loadVersion(id), getAllUnits()])
+  const [loaded, units] = await Promise.all([loadedRead, unitsRead])
   if (!loaded) notFound()
   const { version, items } = loaded
 
@@ -55,7 +62,7 @@ export default async function EstimatePrintPage({ params }: { params: Promise<{ 
         </div>
       )}
 
-      <EstimateDocument loaded={loaded} units={units} locale={locale} t={t} excludes={await getItemExcludes(loaded.items.map((i) => i.work_item_id), locale)} />
+      <EstimateDocument loaded={loaded} units={units} locale={locale} t={t} excludes={await excludesRead} />
     </>
   )
 }

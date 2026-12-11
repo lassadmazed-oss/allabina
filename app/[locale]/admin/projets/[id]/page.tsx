@@ -27,6 +27,7 @@ import { Pill, type Tone } from '@/components/ui'
 import { createEstimateAction } from '@/lib/actions/estimates'
 import { setProjectStatusAction } from '@/lib/actions/projects'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { getOffersByVersions } from '@/lib/client-offer-queries'
 import { PROJECT_STATUSES } from '@/lib/estimate-rules'
 import { getLots } from '@/lib/estimates'
@@ -103,9 +104,24 @@ export default async function ProjectPage({
   const t = getDict(locale)
   const f = t.projectFile
   const v = t.v4admin
+  // speed (Agent 1, 11/12/2026): the project row needs only the id — it starts with the session. Same gates, same order;
+  // a bad id reads nothing. The file's facts and its client then start as soon as the row is here, beside the access
+  // check and the photo (they waited for both before)
+  const valid = isUuid(id)
+  const projectRead = started(
+    valid
+      ? Promise.resolve(
+          sb()
+            .from('projects')
+            .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name), contract_offer:client_offers!projects_contract_offer_id_fkey(ref, amount_ht), bringer:staff_files!projects_brought_by_staff_fkey(id, full_name)')
+            .eq('id', id)
+            .maybeSingle(),
+        )
+      : Promise.resolve(null),
+  )
   const session = await requireStaff(locale, 'projects.read')
   const has = (p: string) => session.permissions.has(p)
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
 
   const base = `/${locale}/admin/projets`
   const here = `${base}/${id}`
@@ -140,26 +156,28 @@ export default async function ProjectPage({
   const accessRead = getSiteAccess(session, id)
   // the file's photo: the last worksite photo for those the file route lets see it, else the photo of its kind of building
   const seesPhotos = has('sites.all') || has('media.publish')
-  const [{ data: project }, form, footprint, covers] = await Promise.all([
-    sb()
-      .from('projects')
-      .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name), contract_offer:client_offers!projects_contract_offer_id_fkey(ref, amount_ht), bringer:staff_files!projects_brought_by_staff_fkey(id, full_name)')
-      .eq('id', id)
-      .maybeSingle(),
-    editing ? getProjectFormData() : Promise.resolve(null),
-    trashing ? getProjectFootprint(id) : Promise.resolve(null),
-    seesPhotos ? getProjectCovers([id]) : Promise.resolve(new Map<string, string>()),
-  ])
+  const extrasRead = started(
+    Promise.all([
+      editing ? getProjectFormData() : Promise.resolve(null),
+      trashing ? getProjectFootprint(id) : Promise.resolve(null),
+      seesPhotos ? getProjectCovers([id]) : Promise.resolve(new Map<string, string>()),
+    ]),
+  )
+  const { data: project } = (await projectRead)!
   if (!project) notFound()
   const status = project.status as string
   const deletedAt = (project.deleted_at as string | null) ?? null
 
-  const factsRead = getFileFacts([{ id, status, created_at: project.created_at as string, contract_signed_on: project.contract_signed_on as string | null, contract_priced: project.contract_amount !== null }]).then(
-    (facts) => facts.get(id)!,
+  // started: while the photo (extrasRead) is awaited below, an error there must not leave these two unhandled
+  const factsRead = started(
+    getFileFacts([{ id, status, created_at: project.created_at as string, contract_signed_on: project.contract_signed_on as string | null, contract_priced: project.contract_amount !== null }]).then(
+      (facts) => facts.get(id)!,
+    ),
   )
   const stepRead = factsRead.then(fileStep)
   // who the file is for: read once, for the top (call · WhatsApp) and the card under «كلّ التفاصيل»
-  const clientRead = getProjectClient({ id, client_name: project.client_name as string | null, client_phone: project.client_phone as string | null }, seesClients)
+  const clientRead = started(getProjectClient({ id, client_name: project.client_name as string | null, client_phone: project.client_phone as string | null }, seesClients))
+  const [form, footprint, covers] = await extrasRead
   const leadName = (project.lead as unknown as { full_name: string } | null)?.full_name ?? '—'
   const bringer = (project.bringer as unknown as { id: string; full_name: string } | null) ?? null
   // under the title: ref · city · area (the creation date is on the card)

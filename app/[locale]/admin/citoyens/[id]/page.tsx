@@ -2,7 +2,7 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AccountCodeIssuer from '@/components/AccountCodeIssuer'
-import { MailHistory, SheetMailResult } from '@/components/MailHistory'
+import { MailHistory, SheetMailResult, startMailHistory } from '@/components/MailHistory'
 import PaymentPlanTable from '@/components/PaymentPlanTable'
 import { FileStagePill, NextActionLine } from '@/components/ProjectFile'
 import { HousingStatusPill } from '@/components/status'
@@ -12,6 +12,7 @@ import '@/styles/v4/admin-fit.css'
 import TrashBar from '@/components/TrashBar'
 import { createHousingRequestAction, emailResetCodeAction, saveCitizenAction, saveFinancialProfileAction } from '@/lib/actions/citizens'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { getConstructionMethods } from '@/lib/construction-queries'
 import { FAMILY_FINANCE_FILE, FAMILY_STATUSES, HOUSING_TYPES, displayPhone, financialSummary } from '@/lib/citizens'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -53,9 +54,12 @@ export default async function CitizenPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // speed (11/12/2026): the reads that need no rights start with the session check (a refused session drops them); the
+  // ones behind a right (finance profile, projects) start right after it, all together. Same reads, same rights.
+  const early = isUuid(id) ? citizenReads(id) : null
   const session = await requireStaff(locale, 'citizens.read')
   const has = (p: string) => session.permissions.has(p)
-  if (!isUuid(id)) notFound()
+  if (!isUuid(id) || !early) notFound()
 
   const base = `/${locale}/admin/citoyens`
   // بطاقة الحريف مفصّلة (25/11/2026): من يعدّل البطاقة ليس من يولّد رمز الدخول، ولا من يفتح المطلب، ولا من يراسله
@@ -65,30 +69,27 @@ export default async function CitizenPage({
   // الملفّ العائلي والمالي مخبّى (21/11/2026): يُطلب في طلب التمويل وحده
   const canFinance = FAMILY_FINANCE_FILE && has('citizens.finance')
 
-  const [{ data: citizen }, governorates, levels, { data: requestData }, { data: profile }, { data: pendingReset }, { data: simulationData }, methods] = await Promise.all([
-    sb().from('citizens').select('*').eq('id', id).maybeSingle(),
-    getGovernorates(),
-    getFinishingLevels(),
-    sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at, deleted_at').eq('citizen_id', id).order('created_at', { ascending: false }),
-    canFinance ? sb().from('financial_profiles').select('*').eq('citizen_id', id).maybeSingle() : Promise.resolve({ data: null }),
-    sb().from('password_reset_requests').select('created_at, channel, email, code_sent_at').eq('citizen_id', id).eq('status', 'pending').order('created_at').limit(1).maybeSingle(),
-    // ما حسبه في المحاكي: يُحفظ في ملفّه حين يدخل بالكود (وحين يحفظ أو يبعث) — الفريق يلقاه قبل ما يكلّمه
-    sb().from('housing_simulations').select('id, housing_type, area_m2, floors, completion_stage, construction_method, result, created_at').eq('citizen_id', id).order('created_at', { ascending: false }).limit(5),
-    getConstructionMethods(false),
-  ])
+  const profileRead = started(
+    Promise.resolve(canFinance ? sb().from('financial_profiles').select('*').eq('citizen_id', id).maybeSingle() : { data: null }),
+  )
+  // ملفّ المشروع الواحد (26/11/2026): «نفس الحريف ينجم يكون عنده أكثر من مشروع» — مشاريعو من مطالبو
+  const seesProjects = has('projects.read')
+  const projectsRead = started(
+    Promise.resolve(
+      seesProjects
+        ? sb().from('housing_requests').select('project:projects(id, ref, name, status, created_at, contract_signed_on, contract_amount)').eq('citizen_id', id).not('project_id', 'is', null)
+        : { data: [] },
+    ).then(({ data: projectData }) => {
+      const clientProjects = projectsOfClient((projectData ?? []) as unknown as { project: ClientProject | null }[])
+      return getFileSteps(clientProjects.map(withContractPriced)).then((projectSteps) => ({ clientProjects, projectSteps }))
+    }),
+  )
+  const [[{ data: citizen }, governorates, levels, { data: requestData }, { data: pendingReset }, { data: simulationData }, methods], advancePercent, { data: profile }, { clientProjects, projectSteps }] =
+    await Promise.all([early.reads, early.advancePercent, profileRead, projectsRead])
   if (!citizen) notFound()
   // السلّة (29/11/2026): مطلب محذوف وحدو ما يبانش؛ كي الحريف الكلّ في السلّة، مطالبو يبانو معاه
   const requests = ((requestData ?? []) as (RequestLine & { deleted_at: string | null })[]).filter((r) => !r.deleted_at || !!citizen?.deleted_at)
-  // ملفّ المشروع الواحد (26/11/2026): «نفس الحريف ينجم يكون عنده أكثر من مشروع» — مشاريعو من مطالبو
-  const seesProjects = has('projects.read')
-  const { data: projectData } = seesProjects
-    ? await sb().from('housing_requests').select('project:projects(id, ref, name, status, created_at, contract_signed_on, contract_amount)').eq('citizen_id', id).not('project_id', 'is', null)
-    : { data: [] }
-  const clientProjects = projectsOfClient((projectData ?? []) as unknown as { project: ClientProject | null }[])
-  const projectSteps = await getFileSteps(clientProjects.map(withContractPriced))
   const simulations = (simulationData ?? []) as SimulationLine[]
-  // «كيفاش نخلّص؟» عند الفريق (24/11/2026): نسبة التسبقة متاع اليوم
-  const advancePercent = simulations.length > 0 ? (await getSimulatorConfig()).settings.advance_percent : 0
   const summary = profile ? financialSummary({ income: Number(profile.income ?? 0), spouse_income: Number(profile.spouse_income ?? 0), charges: Number(profile.charges ?? 0) }) : null
 
   const REQUEST_SHEET = 'citizen-request-new'
@@ -399,7 +400,7 @@ export default async function CitizenPage({
           </div>
         </details>
       )}
-        <MailHistory citizenId={id} t={t} fold />
+        <MailHistory citizenId={id} t={t} fold read={early.mail} />
       </div>
       {canRequests && (
         <Sheet id={REQUEST_SHEET} title={t.citizens.newRequest} kicker={citizen.full_name} closeLabel={t.v4admin.close}>
@@ -456,4 +457,25 @@ export default async function CitizenPage({
       )}
     </>
   )
+}
+
+/** the citizen file's reads that need no rights (speed, 11/12/2026): started by the page with its session check */
+function citizenReads(id: string) {
+  const reads = started(
+    Promise.all([
+      sb().from('citizens').select('*').eq('id', id).maybeSingle(),
+      getGovernorates(),
+      getFinishingLevels(),
+      sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, status, created_at, deleted_at').eq('citizen_id', id).order('created_at', { ascending: false }),
+      sb().from('password_reset_requests').select('created_at, channel, email, code_sent_at').eq('citizen_id', id).eq('status', 'pending').order('created_at').limit(1).maybeSingle(),
+      // ما حسبه في المحاكي: يُحفظ في ملفّه حين يدخل بالكود (وحين يحفظ أو يبعث) — الفريق يلقاه قبل ما يكلّمه
+      sb().from('housing_simulations').select('id, housing_type, area_m2, floors, completion_stage, construction_method, result, created_at').eq('citizen_id', id).order('created_at', { ascending: false }).limit(5),
+      getConstructionMethods(false),
+    ]),
+  )
+  // «كيفاش نخلّص؟» عند الفريق (24/11/2026): نسبة التسبقة متاع اليوم — read only when the file has simulations, as before
+  const advancePercent = started(reads.then(([, , , , , { data: simulationData }]) => ((simulationData ?? []).length > 0 ? getSimulatorConfig().then((c) => c.settings.advance_percent) : 0)))
+  // the e-mails sent to the citizen (MailHistory's read), unconditional as before
+  const mail = startMailHistory({ citizenId: id })
+  return { reads, advancePercent, mail }
 }

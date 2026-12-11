@@ -7,6 +7,7 @@ import Fit from '@/components/admin/kit/Fit'
 import { dayLabel } from '@/components/site'
 import { updateIqtirahiStatusAction } from '@/lib/actions/iqtirahi'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { formatDate, formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMontageFeedback } from '@/lib/iqtirahi-queries'
@@ -29,8 +30,11 @@ export default async function MontagePage({ params, searchParams }: { params: Pr
   const sp = await searchParams
   const t = getDict(locale)
   const m = t.montage
+  // speed (Agent 1, 11/12/2026): the three reads need no session — they start with it; nothing is used before
+  // `requireStaff`. The signed video links stay after it
+  const dataRead = started(Promise.all([getMontageProjects(), getMetaConnection(), getMontageFeedback()]))
   await requireStaff(locale, 'media.publish')
-  const [projects, meta, feedbacks] = await Promise.all([getMontageProjects(), getMetaConnection(), getMontageFeedback()])
+  const [projects, meta, feedbacks] = await dataRead
   const feedbackPaths = feedbacks.map((f) => f.video_path).filter((p): p is string => Boolean(p))
   const [feedbackPlay, feedbackDown] = feedbackPaths.length > 0 ? await Promise.all([videoLinks(feedbackPaths), videoDownloadLinks(feedbackPaths)]) : [new Map<string, string>(), new Map<string, string>()]
   const ready = metaReady()

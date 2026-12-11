@@ -9,6 +9,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getMembers, getSiteAccess, getSiteProject, getSiteStaff } from '@/lib/site-queries'
 import { defaultSiteRole, SITE_ROLES } from '@/lib/sites'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.teamTitle }
@@ -30,12 +31,16 @@ export default async function SiteTeamPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getMembers(id), getSiteStaff()]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'sites.team')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
   const access = await getSiteAccess(session, id)
   if (!access?.team) notFound()
 
-  const [project, members, staff] = await Promise.all([getSiteProject(id), getMembers(id), getSiteStaff()])
+  const [project, members, staff] = (await dataRead)!
   if (!project) notFound()
   const c = t.chantier
   const candidates = staff.filter((u) => !members.some((m) => m.user_id === u.id))

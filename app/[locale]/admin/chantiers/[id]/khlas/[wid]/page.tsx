@@ -14,6 +14,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getWorker, getWorkerLedgers } from '@/lib/site-day-queries'
 import { getLaborChoices, getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { tunisToday, weekEndOf, workerWeek } from '@/lib/sites'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return {
@@ -30,12 +31,16 @@ export default async function SiteWorkerPage({ params, searchParams }: { params:
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id) && isUuid(wid)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getWorker(id, wid), getWorkerLedgers(id, wid), getLaborChoices()]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'sites.work')
-  if (!isUuid(id) || !isUuid(wid)) notFound()
+  if (!valid) notFound()
   const access = await getSiteAccess(session, id)
   if (!access || !(access.pay || access.validator || access.all)) notFound()
 
-  const [project, worker, ledger, labor] = await Promise.all([getSiteProject(id), getWorker(id, wid), getWorkerLedgers(id, wid), getLaborChoices()])
+  const [project, worker, ledger, labor] = (await dataRead)!
   if (!project || !worker) notFound()
 
   const p = t.chantier.pay

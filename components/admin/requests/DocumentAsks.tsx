@@ -4,10 +4,24 @@ import { APPLICATION_DOCUMENT_KINDS, isFinancialDocument } from '@/lib/citizens'
 import { formatDate } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
+import { cache } from 'react'
 
 type Ask = { id: string; kind: string; title: string; note: string | null; status: string; review_note: string | null; document_id: string | null; sent_at: string | null; created_at: string }
 
 const TONE: Record<string, Tone> = { open: 'amber', sent: 'blue', accepted: 'green', refused: 'red', cancelled: 'gray' }
+
+/**
+ * The asks of one request, oldest first. Cached for the request (speed, 11/12/2026): the page starts it with its own
+ * reads (`readDocumentAsks(id)` before the session), and the card below gets the same promise instead of a new trip.
+ */
+export const readDocumentAsks = cache(async (requestId: string): Promise<Ask[]> => {
+  const { data } = await sb()
+    .from('document_asks')
+    .select('id, kind, title, note, status, review_note, document_id, sent_at, created_at')
+    .eq('request_id', requestId)
+    .order('created_at', { ascending: true })
+  return (data ?? []) as Ask[]
+})
 
 /**
  * The team's side of the client's «وثائقي» (owner, 08/12/2026), kept minimal: ask the client for one paper (it shows in
@@ -17,12 +31,7 @@ const TONE: Record<string, Tone> = { open: 'amber', sent: 'blue', accepted: 'gre
 export default async function DocumentAsks({ locale, t, requestId, open, canManage, canFinance }: { locale: Locale; t: Dict; requestId: string; open: boolean; canManage: boolean; canFinance: boolean }) {
   const a = t.v4espaces.cx.asks
   const kinds = t.requests.documentKinds as Record<string, string>
-  const { data } = await sb()
-    .from('document_asks')
-    .select('id, kind, title, note, status, review_note, document_id, sent_at, created_at')
-    .eq('request_id', requestId)
-    .order('created_at', { ascending: true })
-  const asks = (data ?? []) as Ask[]
+  const asks = await readDocumentAsks(requestId)
 
   return (
     <div id="asks" className="scroll-mt-4">

@@ -10,6 +10,7 @@ import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getPhaseRows, getPhases, getSiteAccess, getSiteProject } from '@/lib/site-queries'
 import { currentPhase, overallProgress } from '@/lib/sites'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.phasesScreen }
@@ -31,12 +32,16 @@ export default async function SitePhasesPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getPhases(), getPhaseRows(id)]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'sites.tasks')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
   const access = await getSiteAccess(session, id)
   if (!access?.tasks) notFound()
 
-  const [project, phases, phaseRows] = await Promise.all([getSiteProject(id), getPhases(), getPhaseRows(id)])
+  const [project, phases, phaseRows] = (await dataRead)!
   if (!project) notFound()
   const c = t.chantier
   const now = currentPhase(phases, phaseRows)

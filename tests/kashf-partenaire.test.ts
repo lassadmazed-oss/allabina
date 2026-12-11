@@ -67,7 +67,9 @@ describe('كشف حساب الشريك: الشاشة', () => {
   it('نفس حساب الفاتورة والإعدادات، والشركاء اللي عندهم فواتير برك', () => {
     expect(page).toContain('partnerStatement(invoices, { rate: settings.withholding_rate, threshold: settings.withholding_threshold }, until)')
     // V4 speed (agent 3): read with the partner list, used only when the partner is in it
-    expect(page).toContain('asked ? getInvoices({ supplierId: asked, limit: 2000 }) : Promise.resolve([])')
+    // speed (Agent 1, 11/12/2026): the same read, started with the session when the address asks for the partner statement
+    expect(page).toContain('askedPartner ? getInvoices({ supplierId: askedPartner, limit: 2000 }) : Promise.resolve([])')
+    expect(page).toContain('const asked = askedPartner')
     expect(page).toContain('const invoices = partner ? askedInvoices : []')
     expect(read('lib/partner-queries.ts')).toContain("from('pack_invoices').select('supplier_id, suppliers(ref, company_name)')")
   })

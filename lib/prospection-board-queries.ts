@@ -21,6 +21,41 @@ export async function getBoardRows(owner: string | null): Promise<BoardRow[]> {
   return (data ?? []) as BoardRow[]
 }
 
+type Named = { who: { full_name: string | null } | null }
+
+/**
+ * the same cards as getBoardRows, with each owner's name embedded by the owner's key (speed, 11/12/2026: the board read
+ * the names afterwards, by the owners' ids). The names map holds the owners' names, as getOwnerNames gave them.
+ */
+export async function getBoardRowsNamed(owner: string | null): Promise<{ rows: BoardRow[]; names: Map<string, string> }> {
+  let q = sb().from('partner_prospects').select(`${ROW}, who:users!partner_prospects_owner_id_fkey(full_name)`)
+  if (owner) q = q.eq('owner_id', owner)
+  const { data } = await q.order('created_at', { ascending: true }).limit(5000)
+  const names = new Map<string, string>()
+  const rows = ((data ?? []) as unknown as (BoardRow & Named)[]).map(({ who, ...row }) => {
+    if (row.owner_id && who) names.set(row.owner_id, who.full_name ?? '')
+    return row as BoardRow
+  })
+  return { rows, names }
+}
+
+/** the same log as getBoardEvents, with each author's name embedded by its key (speed, 11/12/2026) */
+export async function getBoardEventsNamed(since: string): Promise<{ events: BoardEvent[]; names: Map<string, string> }> {
+  const { data } = await sb()
+    .from('partner_prospect_contacts')
+    .select('prospect_id, kind, stage_from, stage_to, created_by, created_at, who:users!partner_prospect_contacts_created_by_fkey(full_name)')
+    .in('kind', ['visit', 'stage'])
+    .gte('created_at', tunisDayStart(since))
+    .order('created_at', { ascending: true })
+    .limit(5000)
+  const names = new Map<string, string>()
+  const events = ((data ?? []) as unknown as (BoardEvent & Named)[]).map(({ who, ...event }) => {
+    if (event.created_by && who) names.set(event.created_by, who.full_name ?? '')
+    return event as BoardEvent
+  })
+  return { events, names }
+}
+
 /**
  * السجلّ من نهار `since`: الزيارات وتبديلات المرحلة، للفريق الكلّ. الفرز على عون واحد يصير في `figuresOf`
  * (lib/prospection-board.ts) — قائمة بطاقاتو في الرابط تولّي طويلة برشا، والسجلّ متاع شهر صغير.

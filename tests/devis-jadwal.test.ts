@@ -38,7 +38,9 @@ describe('الديفي يتحلّ في الجدول', () => {
   it('شاشة الديفي: الإصدار اللي يتكتب يمشي للجدول، و«?vue=detail» يحلّ القديمة', () => {
     // V4 speed (agent 3): the working sheet is looked up with the quote, in parallel, and the catalogue is not read when it redirects
     expect(DEVIS).toContain("const detail = sp.vue === 'detail'")
-    expect(DEVIS).toContain('Promise.all([loadedRead, detail ? Promise.resolve(null) : workingMetreOf(id)])')
+    // Agent 1 (11/12): the working sheet starts with the quote, before the session; still not read with «?vue=detail»
+    expect(DEVIS).toContain('const workingRead = started(valid && !detail ? workingMetreOf(id) : Promise.resolve(null))')
+    expect(DEVIS).toContain('const metreRead = Promise.all([loadedRead, workingRead]).then(')
     expect(DEVIS).toContain('if (!l || detail || !isEditable(l.version.status)) return null')
     expect(DEVIS).toContain('canOpen && fitsTable(l.items) ? await openWorkingMetre(')
     expect(DEVIS).toContain('const editorRead = Promise.all([loadedRead, metreRead]).then(([l, metre]) => !metre && editableOf(l))')

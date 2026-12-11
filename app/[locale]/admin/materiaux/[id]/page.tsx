@@ -20,6 +20,7 @@ import { Btn, MoreItem, Notice, PageHead, Sheet, btn } from '@/components/admin/
 import { setMaterialStatusAction } from '@/lib/actions/catalog'
 import { decidePriceAction, recordIndicativeAction, setReferenceAction } from '@/lib/actions/prices'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -77,79 +78,96 @@ export default async function MaterialPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // speed (11/12/2026): the card's reads that need no rights start with the session check (a refused session drops
+  // them); the ones that depend on the viewer's rights (sellers, prices, the references' price columns) start right
+  // after it, all together with the family reads. Same reads, same rights, as before.
+  const valid = isUuid(id)
+  const materialRead = valid
+    ? started(
+        Promise.resolve(
+          sb()
+            .from('materials')
+            .select('*, proposer:suppliers!materials_proposed_by_supplier_fkey(company_name, ref)')
+            .eq('id', id)
+            .maybeSingle(),
+        ),
+      )
+    : null
+  const cardRead = valid ? started(cardReads(id)) : null
+  // العائلات والمراجع (26/11/2026): العائلة (المرجع وعائلتو) كي توصل المادّة
+  const parentRead = materialRead
+    ? started(
+        materialRead.then(async ({ data: m }): Promise<{ data: unknown }> =>
+          m?.parent_id ? await sb().from('materials').select('id, ref, name_ar, name_fr').eq('id', m.parent_id).maybeSingle() : { data: null },
+        ),
+      )
+    : null
   const session = await requireStaff(locale, 'catalog.read')
   const has = (p: string) => session.permissions.has(p)
-  if (!isUuid(id)) notFound()
+  if (!isUuid(id) || !materialRead || !cardRead || !parentRead) notFound()
 
   const base = `/${locale}/admin/materiaux`
   const here = `${base}/${id}`
 
-  const [
-    { data: material },
-    categories,
-    units,
-    allUnits,
-    governorates,
-    sources,
-    conversions,
-    { data: photoData },
-    { data: specData },
-    { data: documentData },
-    { data: conversionData },
-    { data: sellerData },
-  ] = await Promise.all([
-    sb()
-      .from('materials')
-      .select('*, proposer:suppliers!materials_proposed_by_supplier_fkey(company_name, ref)')
-      .eq('id', id)
-      .maybeSingle(),
-    getCategories(),
-    getUnits(),
-    getAllUnits(),
-    getGovernorates(),
-    getPriceSources(),
-    getConversions(),
-    sb().from('material_images').select('id, is_primary').eq('material_id', id).order('is_primary', { ascending: false }).order('sort').order('id'),
-    sb().from('material_specifications').select('id, label_ar, label_fr, value').eq('material_id', id).order('sort').order('id'),
-    sb()
-      .from('material_documents')
-      .select('id, title, mime, size_bytes, created_at, supplier_id, suppliers(company_name)')
-      .eq('material_id', id)
-      .order('created_at', { ascending: false }),
-    sb()
-      .from('unit_conversions')
-      .select('id, material_id, from_unit, to_unit, factor, note, validated_at, validator:users!unit_conversions_validated_by_fkey(full_name)')
-      .eq('material_id', id)
-      .order('id'),
-    has('suppliers.read')
-      ? sb()
-          .from('supplier_products')
-          .select('supplier_id, availability, lead_time_days, suppliers(company_name, ref, status, governorate_code)')
-          .eq('material_id', id)
-          .eq('is_active', true)
-      : Promise.resolve({ data: [] }),
-  ])
-  if (!material) notFound()
-  // العائلات والمراجع (26/11/2026): العائلة ومراجعها، والمرجع وعائلتو
-  const isFamily = material.is_family === true
-  const [{ data: childData }, { data: parentData }] = await Promise.all([
-    isFamily ? sb().from('materials').select('id').eq('parent_id', id).neq('status', 'refused') : Promise.resolve({ data: [] }),
-    material.parent_id ? sb().from('materials').select('id, ref, name_ar, name_fr').eq('id', material.parent_id).maybeSingle() : Promise.resolve({ data: null }),
-  ])
-  const childIds = ((childData ?? []) as { id: string }[]).map((c) => c.id)
+  const sellerRead = started(
+    Promise.resolve(
+      has('suppliers.read')
+        ? sb()
+            .from('supplier_products')
+            .select('supplier_id, availability, lead_time_days, suppliers(company_name, ref, status, governorate_code)')
+            .eq('material_id', id)
+            .eq('is_active', true)
+        : { data: [] },
+    ),
+  )
   // الأسوام ما تتقراش أصلاً لمن ما عندوش «prices.read» (26/11/2026: check-access لقى «TTC» في بطاقة العون
   // التجاري — الأسوام كانت توصل في معطيات الصفحة ولو ما تبانش)
-  const { data: referenceData } = childIds.length
-    ? await sb()
-        .from('material_overview')
-        .select(
-          has('prices.read')
-            ? 'id, ref, name_ar, name_fr, unit_code, status, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax, price_state'
-            : 'id, ref, name_ar, name_fr, unit_code, status'
-        )
-        .in('id', childIds)
-        .order('ref')
-    : { data: [] }
+  const canPrices = has('prices.read')
+  type Read = { data: unknown }
+  const pricesRead = started<readonly [Read, Read, Read]>(
+    canPrices
+      ? Promise.all([
+          sb()
+            .from('material_prices')
+            .select(
+              'id, price_type, supplier_id, governorate_code, unit_code, amount, amount_min, amount_max, tax_mode, transport_included, transport_cost, valid_to, status, is_reference, pack_quantity, pack_unit, min_quantity, installation_included, note, proposed_at, decided_at, decision_note, suppliers(company_name, ref, payment_terms), price_sources(name_ar, name_fr), decider:users!material_prices_decided_by_fkey(full_name)'
+            )
+            .eq('material_id', id)
+            .order('proposed_at', { ascending: false })
+            .limit(300),
+          sb().from('supplier_products').select('supplier_id, availability, lead_time_days').eq('material_id', id),
+          // حالة السوم للمادّة (المرحلة 2): من القاعدة، بنفس القاعدة اللي تحسبها للقائمة
+          sb().from('material_overview').select('price_state').eq('id', id).maybeSingle(),
+        ])
+      : Promise.resolve([{ data: [] }, { data: [] }, { data: null }]),
+  )
+  // the family's references, straight from the overview by parent (before: the children's ids, then the overview by
+  // those ids — the same rows: same parent, same «not refused», same order by ref)
+  const referenceRead = started(
+    materialRead.then(async ({ data: m }): Promise<{ data: unknown }> =>
+      m?.is_family === true
+        ? await sb()
+            .from('material_overview')
+            .select(
+              canPrices
+                ? 'id, ref, name_ar, name_fr, unit_code, status, reference_amount, reference_unit, reference_tax, indicative_amount, indicative_unit, indicative_tax, price_state'
+                : 'id, ref, name_ar, name_fr, unit_code, status'
+            )
+            .eq('parent_id', id)
+            .neq('status', 'refused')
+            .order('ref')
+        : { data: [] },
+    ),
+  )
+
+  const [
+    { data: material },
+    [categories, units, allUnits, governorates, sources, conversions, { data: photoData }, { data: specData }, { data: documentData }, { data: conversionData }],
+    { data: sellerData },
+  ] = await Promise.all([materialRead, cardRead, sellerRead])
+  if (!material) notFound()
+  const isFamily = material.is_family === true
+  const [{ data: parentData }, { data: referenceData }, [{ data: priceData }, { data: productData }, { data: stateData }]] = await Promise.all([parentRead, referenceRead, pricesRead])
   const familyReferences = ((referenceData ?? []) as unknown as Partial<ReferenceRow>[]).map((r) => ({
     reference_amount: null,
     reference_unit: null,
@@ -172,22 +190,6 @@ export default async function MaterialPage({
   // نماذج الأسعار تعرض الوحدات الجائزة لهذه المادّة وحدها
   const priceUnits = unitsFor(units, material.unit_code, conversions, material.id)
 
-  const canPrices = has('prices.read')
-  const [{ data: priceData }, { data: productData }, { data: stateData }] = canPrices
-    ? await Promise.all([
-        sb()
-          .from('material_prices')
-          .select(
-            'id, price_type, supplier_id, governorate_code, unit_code, amount, amount_min, amount_max, tax_mode, transport_included, transport_cost, valid_to, status, is_reference, pack_quantity, pack_unit, min_quantity, installation_included, note, proposed_at, decided_at, decision_note, suppliers(company_name, ref, payment_terms), price_sources(name_ar, name_fr), decider:users!material_prices_decided_by_fkey(full_name)'
-          )
-          .eq('material_id', id)
-          .order('proposed_at', { ascending: false })
-          .limit(300),
-        sb().from('supplier_products').select('supplier_id, availability, lead_time_days').eq('material_id', id),
-        // حالة السوم للمادّة (المرحلة 2): من القاعدة، بنفس القاعدة اللي تحسبها للقائمة
-        sb().from('material_overview').select('price_state').eq('id', id).maybeSingle(),
-      ])
-    : [{ data: [] }, { data: [] }, { data: null }]
   const priceState = (stateData as { price_state: string } | null)?.price_state ?? 'manquant'
   const today = new Date().toISOString().slice(0, 10)
 
@@ -703,4 +705,28 @@ function StatusButton({ locale, id, to, label, cls }: { locale: string; id: stri
       </button>
     </form>
   )
+}
+
+/** the card's reads that need no session or rights (speed, 11/12/2026): started by the page with its session check */
+function cardReads(id: string) {
+  return Promise.all([
+    getCategories(),
+    getUnits(),
+    getAllUnits(),
+    getGovernorates(),
+    getPriceSources(),
+    getConversions(),
+    sb().from('material_images').select('id, is_primary').eq('material_id', id).order('is_primary', { ascending: false }).order('sort').order('id'),
+    sb().from('material_specifications').select('id, label_ar, label_fr, value').eq('material_id', id).order('sort').order('id'),
+    sb()
+      .from('material_documents')
+      .select('id, title, mime, size_bytes, created_at, supplier_id, suppliers(company_name)')
+      .eq('material_id', id)
+      .order('created_at', { ascending: false }),
+    sb()
+      .from('unit_conversions')
+      .select('id, material_id, from_unit, to_unit, factor, note, validated_at, validator:users!unit_conversions_validated_by_fkey(full_name)')
+      .eq('material_id', id)
+      .order('id'),
+  ])
 }

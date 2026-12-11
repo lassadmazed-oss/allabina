@@ -7,6 +7,7 @@ import { Btn, Notice, PageHead } from '@/components/admin/kit'
 import KeepFold from '@/components/admin/kit/KeepFold'
 import { publishSimulatorAction, saveConstructionMethodAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { HOUSING_TYPES, PUBLIC_STAGES, STAGE_PARTS, stageReady, type Stage } from '@/lib/simulator'
@@ -36,12 +37,14 @@ export default async function SimulatorSettingsPage({
   const sp = await searchParams
   const t = getDict(locale)
   // الأثمان علامة، والنشر للعموم علامة أخرى (25/11/2026): من يحمل واحدة يفتح الشاشة، ويبدّل ما أُعطي له وحده
+  // speed (11/12/2026): the simulator's settings and the construction methods need no session: they start together with
+  // the session check (a refused session drops them; before, one after the other)
+  const reads = started(Promise.all([getSimulatorConfig(), getConstructionMethods(false)]))
   const session = await requireStaff(locale, 'estimates.read')
   const canEdit = session.permissions.has('rates.simulator')
   const canPublish = session.permissions.has('rates.publish')
   if (!canEdit && !canPublish) redirect(`/${locale}/interdit`)
-  const config = await getSimulatorConfig()
-  const methods = await getConstructionMethods(false)
+  const [config, methods] = await reads
   const { published } = config.settings
   const { rates } = config
   // لا يُنشر وأحد القسمين بلا سعر: المواطن يرى المرحلتين. التشطيبات لا تُسعَّر هنا (من اختياراته)

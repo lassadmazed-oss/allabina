@@ -8,6 +8,7 @@ import Fit from '@/components/admin/kit/Fit'
 import { Banner, Card, Empty, Field, Pill, btnDanger, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { adoptBudgetAction, cancelExpenseAction, reviseBudgetAction } from '@/lib/actions/expenses'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { budgetTotals, taxTotals } from '@/lib/budget'
 import { getLots } from '@/lib/estimates'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
@@ -67,45 +68,55 @@ export default async function ProjectBudgetPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، Agent 1): كلّهم بالمعرّف برك — يبداو مع الجلسة. ما يتستعمل منهم شيء قبل `requireStaff` و`isUuid`،
+  // بنفس الترتيب؛ والرقم الغالط ما يقرا شيء
+  const valid = isUuid(id)
+  // السرعة (25/11/2026): كلّ شيء مع بعضو؛ مبالغ المصاريف تبدا كيف توصل المصاريف — كانت ثلاث رحلات متتابعة
+  const expensesRead = valid
+    ? Promise.resolve(
+        sb()
+          .from('actual_expenses')
+          .select('id, ref, work_category_id, kind, label, amount, expense_date, payee, payment_id, cancelled_at, cancel_reason')
+          .eq('project_id', id)
+          .order('expense_date', { ascending: false })
+          .order('created_at', { ascending: false })
+          .limit(200)
+      )
+    : null
+  const dataRead = started(
+    valid
+      ? Promise.all([
+          sb().from('projects').select('id, ref, name, status').eq('id', id).maybeSingle(),
+          getLots(),
+          getBudgetRows(id),
+          sb()
+            .from('estimate_version_overview')
+            .select('id, ref, title, version_no, total, tax_mode')
+            .eq('project_id', id)
+            .eq('status', 'validated')
+            .order('decided_at', { ascending: false }),
+          sb()
+            .from('project_budget_revisions')
+            .select('id, previous_amount, new_amount, reason, created_at, author:users!project_budget_revisions_created_by_fkey(full_name), project_budgets!inner(project_id, work_category_id)')
+            .eq('project_budgets.project_id', id)
+            .order('created_at', { ascending: false })
+            .limit(50),
+          expensesRead!,
+          expensesRead!.then(({ data }) => getExpenseAmounts(((data ?? []) as Expense[]).map((e) => e.id))),
+          // العهدة (24/11/2026): ما سُلّم لمن يسيّر الحضيرة وما صرفه منه
+          getAdvances(id),
+          getFloats(id),
+          getAdvanceRequests(id),
+          getMembers(id),
+        ])
+      : Promise.resolve(null),
+  )
   const session = await requireStaff(locale, 'budgets.read')
   const has = (p: string) => session.permissions.has(p)
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
   const here = `/${locale}/admin/projets/${id}/budget`
 
-  // السرعة (25/11/2026): كلّ شيء مع بعضو؛ مبالغ المصاريف تبدا كيف توصل المصاريف — كانت ثلاث رحلات متتابعة
-  const expensesRead = Promise.resolve(
-    sb()
-      .from('actual_expenses')
-      .select('id, ref, work_category_id, kind, label, amount, expense_date, payee, payment_id, cancelled_at, cancel_reason')
-      .eq('project_id', id)
-      .order('expense_date', { ascending: false })
-      .order('created_at', { ascending: false })
-      .limit(200)
-  )
-  const [{ data: project }, lots, rows, { data: versionData }, { data: revisionData }, { data: expenseData }, amounts, advances, floats, advanceRequests, team] = await Promise.all([
-    sb().from('projects').select('id, ref, name, status').eq('id', id).maybeSingle(),
-    getLots(),
-    getBudgetRows(id),
-    sb()
-      .from('estimate_version_overview')
-      .select('id, ref, title, version_no, total, tax_mode')
-      .eq('project_id', id)
-      .eq('status', 'validated')
-      .order('decided_at', { ascending: false }),
-    sb()
-      .from('project_budget_revisions')
-      .select('id, previous_amount, new_amount, reason, created_at, author:users!project_budget_revisions_created_by_fkey(full_name), project_budgets!inner(project_id, work_category_id)')
-      .eq('project_budgets.project_id', id)
-      .order('created_at', { ascending: false })
-      .limit(50),
-    expensesRead,
-    expensesRead.then(({ data }) => getExpenseAmounts(((data ?? []) as Expense[]).map((e) => e.id))),
-    // العهدة (24/11/2026): ما سُلّم لمن يسيّر الحضيرة وما صرفه منه
-    getAdvances(id),
-    getFloats(id),
-    getAdvanceRequests(id),
-    getMembers(id),
-  ])
+  const [{ data: project }, lots, rows, { data: versionData }, { data: revisionData }, { data: expenseData }, amounts, advances, floats, advanceRequests, team] = (await dataRead)!
   if (!project) notFound()
 
   const versions = (versionData ?? []) as Version[]

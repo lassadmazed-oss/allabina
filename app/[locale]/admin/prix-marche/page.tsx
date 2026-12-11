@@ -5,6 +5,7 @@ import { MoreItem, Notice, PageHead, Table, btn, type Col } from '@/components/a
 import Fit from '@/components/admin/kit/Fit'
 import { togglePriceWatchAction } from '@/lib/actions/hasiba'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { formatMoney, formatNumber, isolateNumbers } from '@/lib/format'
 import { PRICE_WATCH_CATS, getPriceWatchAll, getReferential } from '@/lib/hasiba-data'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -30,8 +31,10 @@ export default async function PriceWatchAdminPage({
   const sp = await searchParams
   const t = getDict(locale)
   const w = t.priceWatch
+  // speed (11/12/2026): the page's reads need no session: they start with the session check (a refused session drops them)
+  const reads = started(Promise.all([getPriceWatchAll(), getReferential(), getUnits()]))
   await requireStaff(locale, 'prices.manage')
-  const [rows, referential, units] = await Promise.all([getPriceWatchAll(), getReferential(), getUnits()])
+  const [rows, referential, units] = await reads
   const unitName = (code: string) => {
     const u = units.find((x) => x.code === code)
     return u ? (locale === 'fr' ? u.name_fr : u.name_ar) : code

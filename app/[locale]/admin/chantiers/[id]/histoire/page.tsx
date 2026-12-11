@@ -23,6 +23,7 @@ import { photoLink, photoMeta } from '@/lib/photo-view'
 import Fit from '@/components/admin/kit/Fit'
 import '@/styles/v4/admin-fit.css'
 import KeepFold from '@/components/admin/kit/KeepFold'
+import { started } from '@/lib/early-read'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).chantier.storyTitle }
@@ -52,24 +53,28 @@ export default async function SiteStoryPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // السرعة (11/12/2026، «الإدارة رزينة»): قرايات الحضيرة تبدا مع الجلسة، موش بعد «يشوفها؟». الأبواب هي هي وبنفس
+  // الترتيب (الجلسة، المعرّف، الباب)؛ القراية اللي تبدات قبل الباب ما تبان كان بعدو (lib/early-read.ts).
+  const valid = isUuid(id)
+  const dataRead = started(valid ? Promise.all([getSiteProject(id), getStory(id), getMedia(id), getPhases(), getStoryMembers(id)]) : Promise.resolve(null))
   const session = await requireStaff(locale, 'sites.work')
-  if (!isUuid(id)) notFound()
+  if (!valid) notFound()
+  // الفيديو المرفوع يتشاف برابط موقّع قصير الأجل (يبدا كي توصل الصور، وموش قبل الجلسة)
+  const linksRead = started(dataRead.then((d) => videoLinks((d?.[2] ?? []).filter(isVideoFile).map((m) => m.storage_path as string))))
+  // فريق القصّة يتكوّن (access.manage = باب الحضيرة + sites.team، lib/sites.ts storyAccessOf): قائمة الخدّامة تبدا مع
+  // الباب لمن عندو sites.team، وتتستعمل كان access.manage كيما قبل
+  const staffRead = started(session.permissions.has('sites.team') ? getSiteStaff() : Promise.resolve([]))
   const access = await getStoryAccess(session, id)
   if (!access) notFound()
 
   const site = `/${locale}/admin/chantiers/${id}`
-  const [project, story, media, phases, h, team, staff] = await Promise.all([
-    getSiteProject(id),
-    getStory(id),
-    getMedia(id),
-    getPhases(),
+  const [[project, story, media, phases, team], h, staff, links] = await Promise.all([
+    dataRead.then((d) => d!),
     headers(),
-    getStoryMembers(id),
-    access.manage ? getSiteStaff() : Promise.resolve([]),
+    access.manage ? staffRead : Promise.resolve([]),
+    linksRead,
   ])
   if (!project) notFound()
-  // الفيديو المرفوع يتشاف برابط موقّع قصير الأجل
-  const links = await videoLinks(media.filter(isVideoFile).map((m) => m.storage_path as string))
 
   const e = espAdmin(locale)
   const st = e.story

@@ -226,7 +226,9 @@ describe('رابط «تقرير ورشة يستنّى المصادقة» (25/11/
 
   it('الرابط بالتاريخ، كيما الصفحة /rapport/[date] — موش برقم التقرير', () => {
     expect(existsSync('app/[locale]/admin/chantiers/[id]/rapport/[date]/page.tsx')).toBe(true)
-    expect(read('app/[locale]/admin/chantiers/[id]/rapport/[date]/page.tsx')).toContain('if (!isUuid(id) || !isIsoDate(date)) notFound()')
+    const report = read('app/[locale]/admin/chantiers/[id]/rapport/[date]/page.tsx')
+    expect(report).toContain('const valid = isUuid(id) && isIsoDate(date)')
+    expect(report.indexOf("const session = await requireStaff(locale, 'sites.work')")).toBeLessThan(report.indexOf('if (!valid) notFound()'))
     expect(FIX).toContain('create or replace function on_report_submitted()')
     expect(FIX).toContain(LINK)
     expect(FIX).not.toContain("'/rapport/' || new.id")

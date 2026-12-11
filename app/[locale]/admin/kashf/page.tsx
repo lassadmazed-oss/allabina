@@ -9,6 +9,7 @@ import Fit from '@/components/admin/kit/Fit'
 import { Field, Pill, btnDanger, btnPrimary, btnSmall, inputCls } from '@/components/ui'
 import { cancelFloatReturnAction, recordFloatReturnAction, recordOfficePaymentAction } from '@/lib/actions/kashf'
 import { requireStaff } from '@/lib/auth'
+import { started } from '@/lib/early-read'
 import { COMPANY } from '@/lib/company'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -40,6 +41,26 @@ export default async function StatementPage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
+  // speed (Agent 1, 11/12/2026): both statements need only the address — the one the address asks for starts with the
+  // session (the partner one only for who may see partners, checked after it; else the site one starts then, as before).
+  // Nothing is used before `requireStaff`
+  const askedPartner = sp.partenaire && isUuid(sp.partenaire) ? sp.partenaire : null
+  const partnerAsked = sp.type === 'partenaire'
+  const partnerReads = () => Promise.all([getInvoicedPartners(), getPackSettings(), askedPartner ? getInvoices({ supplierId: askedPartner, limit: 2000 }) : Promise.resolve([])])
+  const siteId = sp.chantier && isUuid(sp.chantier) ? sp.chantier : null
+  const person = sp.personne ?? ''
+  const workerId = person.startsWith('w:') && isUuid(person.slice(2)) ? person.slice(2) : null
+  const userId = person.startsWith('u:') && isUuid(person.slice(2)) ? person.slice(2) : null
+  const siteReads = () =>
+    Promise.all([
+      getStatementSites(),
+      siteId ? getWorkerList(siteId) : Promise.resolve([]),
+      siteId ? getFloatHolders(siteId) : Promise.resolve([]),
+      siteId && workerId ? getWorkerLedgers(siteId, workerId) : Promise.resolve(null),
+      siteId && userId ? getFloatLedger(siteId, userId) : Promise.resolve(null),
+    ])
+  const partnerRead = partnerAsked ? started(partnerReads()) : null
+  const siteRead = partnerAsked ? null : started(siteReads())
   const session = await requireStaff(locale, 'budgets.read')
   const k = t.kashf
   const today = tunisToday()
@@ -74,8 +95,8 @@ export default async function StatementPage({
 
   if (partnerMode) {
     // السرعة (V4، 07/12): الشريك من العنوان، فواتيرو تتقرا مع القائمة (كانت رحلة بعدها) وما تتحسبش إلّا كي يكون فيها
-    const asked = sp.partenaire && isUuid(sp.partenaire) ? sp.partenaire : null
-    const [partners, settings, askedInvoices] = await Promise.all([getInvoicedPartners(), getPackSettings(), asked ? getInvoices({ supplierId: asked, limit: 2000 }) : Promise.resolve([])])
+    const asked = askedPartner
+    const [partners, settings, askedInvoices] = await (partnerRead ?? partnerReads())
     const partner = asked ? (partners.find((x) => x.id === asked) ?? null) : null
     const invoices = partner ? askedInvoices : []
     const st = partner ? partnerStatement(invoices, { rate: settings.withholding_rate, threshold: settings.withholding_threshold }, until) : null
@@ -134,17 +155,7 @@ export default async function StatementPage({
 
   // السرعة (V4، 07/12): الحضيرة والشخص في العنوان، فالقوائم والكشف يتقراو مع بعضهم (كانو ثلاث رحلات متتابعة).
   // النتيجة ما تتستعملش إلّا كي الحضيرة في قائمة الكشف والشخص في قائمتها: عنوان مبدّل ما يورّي شيء.
-  const siteId = sp.chantier && isUuid(sp.chantier) ? sp.chantier : null
-  const person = sp.personne ?? ''
-  const workerId = person.startsWith('w:') && isUuid(person.slice(2)) ? person.slice(2) : null
-  const userId = person.startsWith('u:') && isUuid(person.slice(2)) ? person.slice(2) : null
-  const [sites, askedWorkers, askedHolders, askedWorkerLedger, askedFloatLedger] = await Promise.all([
-    getStatementSites(),
-    siteId ? getWorkerList(siteId) : Promise.resolve([]),
-    siteId ? getFloatHolders(siteId) : Promise.resolve([]),
-    siteId && workerId ? getWorkerLedgers(siteId, workerId) : Promise.resolve(null),
-    siteId && userId ? getFloatLedger(siteId, userId) : Promise.resolve(null),
-  ])
+  const [sites, askedWorkers, askedHolders, askedWorkerLedger, askedFloatLedger] = await (siteRead ?? siteReads())
   const site = siteId ? (sites.find((s) => s.id === siteId) ?? null) : null
   const workers = site ? askedWorkers : []
   const holders = site ? askedHolders : []

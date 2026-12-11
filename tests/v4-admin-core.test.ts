@@ -97,8 +97,10 @@ describe('V4 projets: photo cards, one job, the sheet for a new project', () => 
     expect(view).toContain('revoke all on project_covers from anon, authenticated;')
   })
   it('two waits after the session: rows with counts, then steps with photos; the form only when the sheet is open', () => {
-    expect(list).toContain('getProjectList({ q, tab, status }),\n    creating ? getProjectFormData() : Promise.resolve(null),\n    withRequests ? getOpenRequests(q) : Promise.resolve([] as RequestCardRow[]),')
-    expect(list).toContain('const [steps, covers] = await Promise.all([')
+    // Agent 1 (11/12/2026): the rows start with the session; steps and photos as soon as they are here
+    expect(list).toContain('const listRead = started(getProjectList({ q, tab, status }))')
+    expect(list).toContain('listRead,\n    creating ? getProjectFormData() : Promise.resolve(null),\n    withRequests ? getOpenRequests(q) : Promise.resolve([] as RequestCardRow[]),')
+    expect(list).toContain('const [steps, covers] = await Promise.all([stepsRead, coversRead])')
     expect(list).toContain('defaultOpen closeHref={here}')
     expect(read('app/[locale]/admin/projets/nouveau/page.tsx')).toContain("const q = new URLSearchParams({ nouveau: '1' })")
   })
