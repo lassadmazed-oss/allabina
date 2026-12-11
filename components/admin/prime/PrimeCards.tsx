@@ -11,6 +11,9 @@ import { pctLabel, tierProgress, type PrimeCost, type PrimeLine, type PrimeRule,
  */
 
 export const primeMoney = (m: number, locale: Locale) => formatMoney(m / 1000, locale)
+/** زيادة ولّا خصم: الإشارة (+ ولّا −) داخل العزل مع الرقم، باش ما تتقلبش في العربي */
+export const primeSigned = (m: number, locale: Locale) =>
+  m === 0 ? formatMoney(0, locale) : formatMoney(Math.abs(m) / 1000, locale).replace('\u2066', `\u2066${m > 0 ? '+' : '\u2212'}`)
 export const primeRound = (m: number, locale: Locale) => `${formatNumber(m / 1000, m % 1000 === 0 ? 0 : 3)}${THIN_NBSP}${currencyLabel(locale)}`
 const pick = (locale: Locale, ar: string | null, fr: string | null) => (locale === 'fr' && fr) || ar || ''
 export const primeLineLabel = (r: PrimeRule, locale: Locale, d: PrimeDict) => (r.source === 'activity' ? pick(locale, r.unit_ar, r.unit_fr) : d.sourceShort[r.source])

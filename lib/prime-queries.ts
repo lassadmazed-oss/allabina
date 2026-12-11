@@ -265,3 +265,138 @@ export async function getPrimeLineProjects(): Promise<{ id: string; ref: string;
   if (error) throw error
   return (data ?? []) as { id: string; ref: string; name: string }[]
 }
+
+// ── القطعة 3أ: الكشف ───────────────────────────────────────────
+
+export type StatementLine = { ruleId: string; unitAr: string | null; unitFr: string | null; source: string; base: number; amount: number }
+export type StatementAdjustment = { id: string; amount: number; note: string; createdAt: string; createdBy: string | null }
+export type StatementPaid = { on: string; method: string; ref: string | null; amount: number; by: string | null }
+export type StatementRow = {
+  id: string
+  staffId: string
+  name: string
+  role: string | null
+  days: number
+  lines: StatementLine[]
+  prime: number
+  jar: number
+  adjustments: StatementAdjustment[]
+  paid: StatementPaid | null
+}
+export type PrimeStatement = {
+  id: string
+  quarter: string
+  status: 'review' | 'approved'
+  money: Record<string, number>
+  collected: number
+  jarOwn: number
+  jarCarryIn: number
+  jarReleased: boolean
+  jarCarryOut: number
+  settings: Record<string, unknown>
+  closedAt: string
+  closedBy: string | null
+  approvedAt: string | null
+  approvedBy: string | null
+  rows: StatementRow[]
+}
+
+const nameOfUser = (u: unknown): string | null => (u as { full_name: string | null } | null)?.full_name ?? null
+
+/** الكشف متاع ثلاثي (null كي مازال ما تسكّرش): الأرقام المثبّتة، الزيادات والخصومات الماشية، والخلاص */
+export async function getPrimeStatement(quarter: string): Promise<PrimeStatement | null> {
+  const { data: st, error } = await sb()
+    .from('prime_statements')
+    .select(
+      'id, quarter, status, money, collected_millimes, jar_own_millimes, jar_carry_in_millimes, jar_released, jar_carry_out_millimes, settings, closed_at, approved_at, closer:users!prime_statements_closed_by_fkey(full_name), approver:users!prime_statements_approved_by_fkey(full_name)'
+    )
+    .eq('quarter', quarter)
+    .maybeSingle()
+  if (error) throw error
+  if (!st) return null
+  const { data: rows, error: e2 } = await sb()
+    .from('prime_statement_rows')
+    .select('id, staff_id, full_name, role_ar, days, lines, prime_millimes, jar_millimes, paid_on, paid_method, paid_ref, paid_amount_millimes, payer:users!prime_statement_rows_paid_by_fkey(full_name)')
+    .eq('statement_id', st.id)
+    .order('full_name')
+    .limit(1000)
+  if (e2) throw e2
+  const ids = (rows ?? []).map((r) => r.id as string)
+  const { data: adj, error: e3 } = ids.length
+    ? await sb()
+        .from('prime_adjustments')
+        .select('id, row_id, amount_millimes, note, created_at, author:users!prime_adjustments_created_by_fkey(full_name)')
+        .in('row_id', ids)
+        .is('removed_at', null)
+        .order('created_at')
+        .limit(5000)
+    : { data: [], error: null }
+  if (e3) throw e3
+  const byRow = new Map<string, StatementAdjustment[]>()
+  for (const a of adj ?? []) {
+    const list = byRow.get(a.row_id as string) ?? []
+    list.push({ id: a.id as string, amount: Number(a.amount_millimes), note: a.note as string, createdAt: a.created_at as string, createdBy: nameOfUser(a.author) })
+    byRow.set(a.row_id as string, list)
+  }
+  const num = (v: unknown) => Number(v ?? 0)
+  const money: Record<string, number> = {}
+  for (const [k, v] of Object.entries((st.money as Record<string, unknown> | null) ?? {})) money[k] = num(v)
+  return {
+    id: st.id as string,
+    quarter: st.quarter as string,
+    status: st.status === 'approved' ? 'approved' : 'review',
+    money,
+    collected: num(st.collected_millimes),
+    jarOwn: num(st.jar_own_millimes),
+    jarCarryIn: num(st.jar_carry_in_millimes),
+    jarReleased: !!st.jar_released,
+    jarCarryOut: num(st.jar_carry_out_millimes),
+    settings: (st.settings as Record<string, unknown> | null) ?? {},
+    closedAt: st.closed_at as string,
+    closedBy: nameOfUser(st.closer),
+    approvedAt: (st.approved_at as string | null) ?? null,
+    approvedBy: nameOfUser(st.approver),
+    rows: (rows ?? []).map((r) => ({
+      id: r.id as string,
+      staffId: r.staff_id as string,
+      name: r.full_name as string,
+      role: (r.role_ar as string | null) ?? null,
+      days: num(r.days),
+      lines: Array.isArray(r.lines)
+        ? (r.lines as Record<string, unknown>[]).map((l) => ({
+            ruleId: String(l.rule_id ?? ''),
+            unitAr: (l.unit_ar as string | null) ?? null,
+            unitFr: (l.unit_fr as string | null) ?? null,
+            source: String(l.source ?? ''),
+            base: num(l.base),
+            amount: num(l.amount),
+          }))
+        : [],
+      prime: num(r.prime_millimes),
+      jar: num(r.jar_millimes),
+      adjustments: byRow.get(r.id as string) ?? [],
+      paid: r.paid_on
+        ? { on: r.paid_on as string, method: r.paid_method as string, ref: (r.paid_ref as string | null) ?? null, amount: num(r.paid_amount_millimes), by: nameOfUser(r.payer) }
+        : null,
+    })),
+  }
+}
+
+/** الصندوق المرحّل للثلاثي هذا: اللي ما تقسمش في كشف الثلاثي اللي قبلو (0 كي ما فمّاش كشف) */
+export async function getJarCarryIn(previousQuarter: string): Promise<{ closed: boolean; carry: number }> {
+  const { data, error } = await sb().from('prime_statements').select('jar_carry_out_millimes').eq('quarter', previousQuarter).maybeSingle()
+  if (error) throw error
+  return { closed: !!data, carry: data ? Number(data.jar_carry_out_millimes ?? 0) : 0 }
+}
+
+/** المدير العامّ (دور super_admin، حساب فريق ماشي): هو اللي يقبل الكشف */
+export async function generalManagerIds(): Promise<string[]> {
+  const { data, error } = await sb().from('user_roles').select('user_id, role:roles!inner(code), user:users!user_roles_user_id_fkey!inner(kind, status)').eq('role.code', 'super_admin').limit(50)
+  if (error) return []
+  return (data ?? [])
+    .filter((r) => {
+      const u = r.user as unknown as { kind: string; status: string } | null
+      return u?.kind === 'staff' && u.status === 'active'
+    })
+    .map((r) => r.user_id as string)
+}

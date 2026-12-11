@@ -1,6 +1,6 @@
 import AmountWords from '@/components/AmountWords'
 import { Empty, PageHead, Pill } from '@/components/admin/kit'
-import { JarCard, PrimeLinesCard, primeMoney, primeRound } from '@/components/admin/prime/PrimeCards'
+import { JarCard, PrimeLinesCard, primeMoney, primeRound, primeSigned } from '@/components/admin/prime/PrimeCards'
 import QuarterNav from '@/components/admin/prime/QuarterNav'
 import { requireStaff } from '@/lib/auth'
 import { dayText } from '@/lib/fariq'
@@ -8,8 +8,8 @@ import { getStaffFileIdOfUser } from '@/lib/fariq-queries'
 import { fillText, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { primeDict } from '@/lib/i18n/prime'
-import { primeRoles, quarterBoard, quarterFromKey, quarterWindow } from '@/lib/prime'
-import { getPrimeBoard, getPrimeQuarter } from '@/lib/prime-queries'
+import { isPayMethod, primeRoles, quarterBoard, quarterFromKey, quarterWindow, shiftQuarter, statementTotal } from '@/lib/prime'
+import { getJarCarryIn, getPrimeBoard, getPrimeQuarter, getPrimeStatement } from '@/lib/prime-queries'
 import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -20,6 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * «بريمي» — القطعة 1 (11/12/2026): كلّ موظّف يشوف بريمو في الثلاثي (تقديري)، من وين، و«باقيلك … وتولّي …» للشريحة
  * الجاية، ونصيبو من صندوق الفريق. يشوف أرقامو هو برك: الحساب يدور على الفريق (الصندوق بأيّام الخدمة) والصفحة تورّي
  * سطرو.
+ * القطعة 3أ (11/12/2026): كي الثلاثي يتسكّر، «الكشف» فوق: المبلغ النهائي، الزيادات والخصومات بسبابها، والحالة
+ * (تحت المراجعة، تقبل، تخلّص).
  */
 export default async function MyPrimePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ q?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -59,10 +61,11 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
     )
   }
 
-  const data = await getPrimeQuarter(win.from, win.to, quarter.key)
-  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals })
+  const [data, statement, prev] = await Promise.all([getPrimeQuarter(win.from, win.to, quarter.key), getPrimeStatement(quarter.key), getJarCarryIn(shiftQuarter(quarter, -1).key)])
+  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals, jarCarryIn: prev.carry })
   const mine = board.rows.find((r) => r.person.id === fileId)
-  if (!mine) {
+  const stRow = statement?.rows.find((r) => r.staffId === fileId) ?? null
+  if (!mine && !stRow) {
     return (
       <>
         {head}
@@ -73,7 +76,9 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
 
   const dt = (m: number) => primeMoney(m, locale)
   const roles = primeRoles(rules)
-  const roleName = mine.person.role ? (locale === 'fr' && roles.find((r) => r.ar === mine.person.role)?.fr) || mine.person.role : null
+  const roleName = mine?.person.role ? (locale === 'fr' && roles.find((r) => r.ar === mine.person.role)?.fr) || mine.person.role : null
+  const stTotal = stRow ? statementTotal(stRow.prime, stRow.jar, stRow.adjustments.map((a) => a.amount)) : 0
+  const signed = (m: number) => primeSigned(m, locale)
   // السطور اليدوية متاعي برك (الدراسات…)، بالسبب
   const myLines = data.lines.filter((l) => l.staffId === fileId)
   const ruleById = new Map(rules.map((r) => [r.id, r]))
@@ -86,10 +91,53 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
       ) : win.from > quarter.from ? (
         <p className="ak-notice mb-3">{fillText(d.partialBanner, { date: dayText(win.from) })}</p>
       ) : null}
-      {!mine.person.role ? <p className="ak-notice mb-3">{d.mineNoRole}</p> : null}
+      {mine && !mine.person.role && !stRow ? <p className="ak-notice mb-3">{d.mineNoRole}</p> : null}
 
       <div className="grid max-w-3xl gap-4">
-        {mine.person.role ? (
+        {statement && stRow ? (
+          <section id="my-statement" className="rounded-xl border border-gold bg-gold-soft p-3">
+            <h2 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink-soft">
+              {d.mineStatement}
+              <Pill tone={stRow.paid ? 'ok' : statement.status === 'approved' ? 'info' : 'warn'}>
+                {stRow.paid
+                  ? fillText(d.paidOn, { date: dayText(stRow.paid.on), method: isPayMethod(stRow.paid.method) ? d.methods[stRow.paid.method] : stRow.paid.method })
+                  : d.status[statement.status]}
+              </Pill>
+            </h2>
+            <p className="mt-2 text-xs text-muted">{d.mineFinal}</p>
+            <p className="text-2xl font-extrabold text-ink">{dt(stRow.paid?.amount ?? stTotal)}</p>
+            <AmountWords amount={(stRow.paid?.amount ?? stTotal) / 1000} locale={locale} />
+            <dl className="mt-3 grid gap-1 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">{d.kCols.prime}</dt>
+                <dd className="num">{dt(stRow.prime)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted">{d.kCols.jar}</dt>
+                <dd className="num">{statement.jarReleased ? dt(stRow.jar) : '—'}</dd>
+              </div>
+            </dl>
+            {stRow.adjustments.length ? (
+              <>
+                <h3 className="mt-3 text-sm font-semibold text-ink-soft">{d.mineAdjust}</h3>
+                <ul className="mt-1 grid gap-1 text-sm">
+                  {stRow.adjustments.map((a) => (
+                    <li key={a.id} className="flex justify-between gap-3">
+                      <span className="text-ink-soft">{locale === 'fr' ? `«\u202F${a.note}\u202F»` : `«${a.note}»`}</span>
+                      <span className={`num shrink-0 font-semibold ${a.amount < 0 ? 'text-bad' : 'text-ok'}`}>{signed(a.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            {!stRow.paid ? <p className="mt-3 text-xs text-ink-soft">{statement.status === 'approved' ? d.mineApproved : d.mineReview}</p> : null}
+            <p className="mt-1 text-xs text-muted">{d.floorNote}</p>
+          </section>
+        ) : statement ? (
+          <p className="ak-notice text-sm">{d.mineNotInStatement}</p>
+        ) : null}
+
+        {mine?.person.role && !statement ? (
           <PrimeLinesCard
             id="my-prime"
             title={d.mineTotal}
@@ -137,7 +185,7 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
           </section>
         ) : null}
 
-        {rules.some((r) => r.active && r.to_jar) ? (
+        {mine && !statement && rules.some((r) => r.active && r.to_jar) ? (
           <JarCard
             total={board.jar.total}
             collected={board.jar.collected}
@@ -158,12 +206,14 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
           />
         ) : null}
 
-        <section className="rounded-xl border border-line bg-surface p-3">
-          <h2 className="text-sm font-semibold text-ink-soft">{d.mineGrand}</h2>
-          <p className="mt-1 text-2xl font-extrabold text-ink">{dt(mine.grand)}</p>
-          <AmountWords amount={mine.grand / 1000} locale={locale} />
-          <p className="mt-2 text-xs text-muted">{d.estimateNote}</p>
-        </section>
+        {mine && !statement ? (
+          <section className="rounded-xl border border-line bg-surface p-3">
+            <h2 className="text-sm font-semibold text-ink-soft">{d.mineGrand}</h2>
+            <p className="mt-1 text-2xl font-extrabold text-ink">{dt(mine.grand)}</p>
+            <AmountWords amount={mine.grand / 1000} locale={locale} />
+            <p className="mt-2 text-xs text-muted">{d.estimateNote}</p>
+          </section>
+        ) : null}
       </div>
     </>
   )

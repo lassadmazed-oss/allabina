@@ -668,6 +668,13 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // السطور اليدوية (القطعة 2، 11/12/2026)
       addPrimeLineAction: "requireStaff(locale, 'staff.manage')",
       removePrimeLineAction: "requireStaff(locale, 'staff.manage')",
+      // كشف البريم (القطعة 3أ، 11/12/2026): التسكير والمراجعة والقبول بـstaff.manage (والقبول للمدير العامّ في الشفرة)، والخلاص بحقّ الخلاص
+      closePrimeQuarterAction: "requireStaff(locale, 'staff.manage')",
+      addPrimeAdjustmentAction: "requireStaff(locale, 'staff.manage')",
+      removePrimeAdjustmentAction: "requireStaff(locale, 'staff.manage')",
+      approvePrimeStatementAction: "requireStaff(locale, 'staff.manage')",
+      reopenPrimeStatementAction: "requireStaff(locale, 'staff.manage')",
+      payPrimeRowAction: "requireStaff(locale, 'expenses.pay')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

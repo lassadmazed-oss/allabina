@@ -1,5 +1,6 @@
 import { fillText, formatDate, formatMoney, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
+import { primeDict } from '@/lib/i18n/prime'
 
 /**
  * الإشعارات داخل المنصّة — نصّها ورابطها (المرحلة الثانية من خطّة 21/11/2026: «بوب اب بتاع
@@ -304,6 +305,17 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (unit) text = `${text}: ${unit}${typeof p.quantity === 'number' ? ` × ${p.quantity}` : ''}`
       if (typeof p.amount === 'number' && p.amount > 0) text = `${text} (${formatMoney(p.amount, locale as Locale)})`
       if (str(p.note)) text = `${text} · «${str(p.note)}»`
+      break
+    }
+    // كشف البريم (القطعة 3أ، 11/12/2026): الثلاثي، والمبلغ (المجموع ولّا متاع الموظّف)
+    case 'staff.prime_closed':
+    case 'staff.prime_approved':
+    case 'prime_approved':
+    case 'prime_paid': {
+      const m = /^(\d{4})-Q([1-4])$/.exec(str(p.quarter) ?? '')
+      if (m) text = `${text}${locale === 'fr' ? '\u202F' : ''}: ${fillText(primeDict(locale as Locale).quarterName[Number(m[2]) as 1 | 2 | 3 | 4], { y: m[1] })}`
+      const amount = typeof p.amount === 'number' ? p.amount : typeof p.total === 'number' ? p.total : null
+      if (amount != null && amount > 0) text = `${text} (${formatMoney(amount, locale as Locale)})`
       break
     }
     // مهمّة من الإدارة للعون (11/12/2026): الشركة، النهار والساعة، وكلمة الإدارة

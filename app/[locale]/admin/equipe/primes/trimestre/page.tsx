@@ -4,14 +4,14 @@ import { Btn, Empty, Field, FormGrid, PageHead, Pill, Section, Sheet, Submit } f
 import { CostCard, JarCard, primeMoney, primeRound } from '@/components/admin/prime/PrimeCards'
 import PrimeNotice from '@/components/admin/prime/PrimeNotice'
 import QuarterNav from '@/components/admin/prime/QuarterNav'
-import { addPrimeLineAction, removePrimeLineAction } from '@/lib/actions/prime'
+import { addPrimeLineAction, closePrimeQuarterAction, removePrimeLineAction } from '@/lib/actions/prime'
 import { requireStaff } from '@/lib/auth'
 import { dayText } from '@/lib/fariq'
 import { fillText, formatNumber, ltr } from '@/lib/format'
 import { toLocale } from '@/lib/i18n'
 import { primeDict } from '@/lib/i18n/prime'
-import { MONEY_SOURCES, PRIME_COUNTERS, primeRoles, quarterBoard, quarterFromKey, quarterWindow, type PrimeRule } from '@/lib/prime'
-import { getPrimeBoard, getPrimeLineProjects, getPrimeQuarter } from '@/lib/prime-queries'
+import { MONEY_SOURCES, PRIME_COUNTERS, closeBlock, primeRoles, quarterBoard, quarterFromKey, quarterWindow, shiftQuarter, type PrimeRule } from '@/lib/prime'
+import { getJarCarryIn, getPrimeBoard, getPrimeLineProjects, getPrimeQuarter, getPrimeStatement } from '@/lib/prime-queries'
 import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -23,6 +23,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * الخالصة، دفعات الحرفاء، الزيارات، القصص المقبولة والرابورات المأكّدة، على «قواعد البريم» الماشية. تقديري: الكشف
  * والخلاص في القطعة 3. قبل نهار البداية (الإعدادات) الثلاثي «تجربة».
  * القطعة 2 (11/12/2026): «السطور اليدوية» — المدير يزيد وحدات من قاعدة «يدوي» (الدراسات) لموظّف، بالسبب.
+ * القطعة 3أ (11/12/2026): «سكّر الثلاثي» يثبّت الأرقام في الكشف (بعد آخر نهار، موش «تجربة»، واللي قبلو مسكّر)؛ بعد
+ * التسكير السطور اليدوية تتقفل. الصندوق المرحّل من كشف الثلاثي اللي قبل يتزاد هنا.
  */
 export default async function PrimeQuarterPage({
   params,
@@ -72,12 +74,24 @@ export default async function PrimeQuarterPage({
     )
   }
 
-  const [data, projects] = await Promise.all([getPrimeQuarter(win.from, win.to, quarter.key), canManage ? getPrimeLineProjects() : Promise.resolve([])])
-  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals })
+  const prevQ = shiftQuarter(quarter, -1)
+  const [data, projects, statement, prev] = await Promise.all([
+    getPrimeQuarter(win.from, win.to, quarter.key),
+    canManage ? getPrimeLineProjects() : Promise.resolve([]),
+    getPrimeStatement(quarter.key),
+    getJarCarryIn(prevQ.key),
+  ])
+  const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals, jarCarryIn: prev.carry })
+  const closed = !!statement
+  const block = closed ? null : closeBlock(quarter, settings.starts_on, today, prev.closed)
+  const dayAfter = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+  const kashf = `${team}/primes/kashf?q=${quarter.key}`
+  const canAddLines = canManage && !closed
   const manualRules = rules.filter((r) => r.active && r.source === 'activity' && r.counter === 'manual')
   const ruleById = new Map(rules.map((r) => [r.id, r]))
   const unitOf = (r: PrimeRule | undefined) => (r ? (locale === 'fr' && r.unit_fr) || r.unit_ar || '—' : '—')
   const refusedLine = sp.open === 'new-line' && !!sp.err
+  const refusedClose = sp.open === 'close' && !!sp.err
   const rows = [...board.rows].sort((a, b) => b.grand - a.grand || a.person.name.localeCompare(b.person.name))
   const noRole = rows.filter((r) => !r.person.role)
   const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((s, r) => s + f(r), 0)
@@ -116,7 +130,36 @@ export default async function PrimeQuarterPage({
   return (
     <>
       {head}
-      {!refusedLine ? <PrimeNotice ok={sp.ok} err={sp.err} d={d} /> : null}
+      {!refusedLine && !refusedClose ? <PrimeNotice ok={sp.ok} err={sp.err} d={d} /> : null}
+      {closed ? (
+        <div className="ak-notice mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <p>
+            <Pill tone={statement.status === 'approved' ? 'ok' : 'warn'}>{d.status[statement.status]}</Pill> {d.closedNote}
+          </p>
+          <Btn href={kashf} kind="line" size="sm" ai="roadmap">
+            {d.kOpen}
+          </Btn>
+        </div>
+      ) : canManage && !win.trial ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
+          <p className="text-ink-soft">
+            {block === 'running'
+              ? fillText(d.closeBlocked.running, { date: dayText(dayAfter(quarter.to)) })
+              : block === 'previous'
+                ? fillText(d.closeBlocked.previous, { q: fillText(d.quarterName[prevQ.q], { y: prevQ.year }) })
+                : d.closeHint}
+          </p>
+          {block === null ? (
+            <Btn sheet="close" kind="gold" size="sm" ai="key">
+              {d.closeBtn}
+            </Btn>
+          ) : block === 'previous' ? (
+            <Btn href={`${path}?q=${prevQ.key}`} kind="line" size="sm">
+              {fillText(d.quarterName[prevQ.q], { y: prevQ.year })}
+            </Btn>
+          ) : null}
+        </div>
+      ) : null}
       {win.trial ? (
         <p className="ak-notice mb-3">{fillText(d.trialBanner, { date: dayText(settings.starts_on) })}</p>
       ) : win.from > quarter.from ? (
@@ -231,7 +274,7 @@ export default async function PrimeQuarterPage({
         id="prime-lines"
         title={d.linesTitle}
         action={
-          canManage && manualRules.length && rows.length ? (
+          canAddLines && manualRules.length && rows.length ? (
             <Btn sheet="new-line" kind="gold" size="sm" ai="coins">
               {d.addLine}
             </Btn>
@@ -268,7 +311,7 @@ export default async function PrimeQuarterPage({
                       {fillText(d.lineBy, { name: l.createdBy ?? '—', date: dayText(l.createdAt.slice(0, 10)) })}
                     </p>
                   </div>
-                  {canManage ? (
+                  {canAddLines ? (
                     <form action={removePrimeLineAction} className="shrink-0">
                       <input type="hidden" name="locale" value={locale} />
                       <input type="hidden" name="id" value={l.id} />
@@ -305,13 +348,42 @@ export default async function PrimeQuarterPage({
         />
         <CostCard cost={board.cost} settings={settings} locale={locale} d={d} />
       </div>
+      {board.jar.carryIn > 0 ? <p className="mt-2 text-xs text-muted">{fillText(d.carryInNote, { jar: dt(board.jar.carryIn) })}</p> : null}
 
       <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
         <Pill tone="info">{d.mineEstimate}</Pill>
         {d.estimateNote}
       </p>
 
-      {canManage && manualRules.length && rows.length ? (
+      {canManage && !closed && block === null ? (
+        <Sheet
+          id="close"
+          title={d.closeTitle}
+          kicker={fillText(d.quarterName[quarter.q], { y: quarter.year })}
+          closeLabel={d.close}
+          defaultOpen={refusedClose}
+          closeHref={`${path}?q=${quarter.key}`}
+          notice={refusedClose ? <PrimeNotice err={sp.err} d={d} /> : undefined}
+          footer={
+            <Submit form="close-form" kind="gold" pending={d.saving}>
+              {d.closeConfirm}
+            </Submit>
+          }
+        >
+          <p className="text-base font-bold text-ink">{fillText(d.closeSummary, { n: formatNumber(rows.length), total: dt(sum((r) => r.grand)) })}</p>
+          <AmountWords amount={sum((r) => r.grand) / 1000} locale={locale} />
+          {board.jar.total > 0 ? (
+            <p className="mt-2 text-sm text-ink-soft">{board.jar.released ? d.closeJarReleased : fillText(d.closeJarCarry, { jar: dt(board.jar.total) })}</p>
+          ) : null}
+          <p className="mt-3 text-sm text-ink-soft">{d.closeHint}</p>
+          <form id="close-form" action={closePrimeQuarterAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="quarter" value={quarter.key} />
+          </form>
+        </Sheet>
+      ) : null}
+
+      {canAddLines && manualRules.length && rows.length ? (
         <Sheet
           id="new-line"
           title={d.newLine}

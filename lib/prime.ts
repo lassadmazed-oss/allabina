@@ -358,7 +358,8 @@ export type QuarterRow = { person: QuarterPerson; lines: PrimeLine[]; total: num
 
 export type QuarterResult = {
   rows: QuarterRow[]
-  jar: { total: number; released: boolean; goal: number; collected: number; heads: number; days: number }
+  /** total = own (من الثلاثي هذا) + carryIn (مرحّل من اللي قبلو)؛ carryOut = اللي يترحّل للجاي كي ما يتقسمش */
+  jar: { total: number; own: number; carryIn: number; carryOut: number; released: boolean; goal: number; collected: number; heads: number; days: number }
   cost: PrimeCost
 }
 
@@ -370,7 +371,7 @@ export type QuarterResult = {
 export function quarterBoard(
   rules: readonly PrimeRule[],
   settings: PrimeSettings,
-  input: { people: readonly QuarterPerson[]; totals: Partial<Record<MoneySource, number>> }
+  input: { people: readonly QuarterPerson[]; totals: Partial<Record<MoneySource, number>>; jarCarryIn?: number }
 ): QuarterResult {
   const active = [...rules].filter((r) => r.active).sort((a, b) => a.sort - b.sort)
   const money = (s: MoneySource) => Math.max(0, input.totals[s] ?? 0)
@@ -385,7 +386,10 @@ export function quarterBoard(
     return { person, lines, total }
   })
 
-  const jarTotal = active.filter((r) => r.to_jar && r.source !== 'activity').reduce((s, r) => s + percentOf(money(r.source as MoneySource), r.rate_bp ?? 0), 0)
+  const jarOwn = active.filter((r) => r.to_jar && r.source !== 'activity').reduce((s, r) => s + percentOf(money(r.source as MoneySource), r.rate_bp ?? 0), 0)
+  // القطعة 3أ: الصندوق اللي ما تقسمش في الثلاثي اللي قبل (الكشف متاعو) يتزاد هنا
+  const carryIn = Math.max(0, Math.round(input.jarCarryIn ?? 0))
+  const jarTotal = jarOwn + carryIn
   const collected = MONEY_SOURCES.reduce((s, k) => s + money(k), 0)
   const inTeam = input.people.filter((p) => p.days > 0)
   const days = inTeam.reduce((s, p) => s + p.days, 0)
@@ -399,10 +403,36 @@ export function quarterBoard(
     const jarShare = shareOf(r.person)
     return { ...r, jarShare, grand: r.total + jarShare }
   })
-  const bonus = rows.reduce((s, r) => s + r.total, 0) + jarTotal
+  // الكلفة: الصندوق متاع الثلاثي هذا برك (المرحّل تحسب في ثلاثيه)
+  const bonus = rows.reduce((s, r) => s + r.total, 0) + jarOwn
   return {
     rows,
-    jar: { total: jarTotal, released, goal: settings.jar_goal_millimes, collected, heads: inTeam.length, days },
+    jar: { total: jarTotal, own: jarOwn, carryIn, carryOut: released ? 0 : jarTotal, released, goal: settings.jar_goal_millimes, collected, heads: inTeam.length, days },
     cost: costOf(bonus, input.totals, settings),
   }
+}
+
+// ── القطعة 3أ: الكشف ───────────────────────────────────────────
+
+export const STATEMENT_STATUSES = ['review', 'approved'] as const
+export type StatementStatus = (typeof STATEMENT_STATUSES)[number]
+export const PAY_METHODS = ['transfer', 'cheque', 'cash'] as const
+export type PayMethod = (typeof PAY_METHODS)[number]
+export const isPayMethod = (v: unknown): v is PayMethod => typeof v === 'string' && (PAY_METHODS as readonly string[]).includes(v)
+
+/** المبلغ النهائي متاع موظّف في الكشف: البريم + نصيبو من الصندوق + الزيادات والخصومات — وما يهبطش تحت الصفر */
+export function statementTotal(prime: number, jar: number, adjustments: readonly number[]): number {
+  return Math.max(0, prime + jar + adjustments.reduce((s, a) => s + a, 0))
+}
+
+/**
+ * «سكّر الثلاثي» يولّي ممكن نهار بعد آخر نهار فيه، وكان الثلاثي موش «تجربة» (يكمل قبل نهار بداية البريم).
+ * الثلاثي اللي قبلو، كان موش تجربة، لازم يكون تسكّر قبل (الصندوق المرحّل منّو).
+ */
+export function closeBlock(q: Quarter, startsOn: string, today: string, previousClosed: boolean): 'trial' | 'running' | 'previous' | null {
+  if (q.to < startsOn) return 'trial'
+  if (q.to >= today) return 'running'
+  const prev = shiftQuarter(q, -1)
+  if (prev.to >= startsOn && !previousClosed) return 'previous'
+  return null
 }
