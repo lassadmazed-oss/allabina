@@ -3,7 +3,7 @@ import { Amount, Fold, Steps, TacheFlash, TaskEmpty, TaskHead } from '@/componen
 import { Card, Pill, btnGhost, btnGold, btnPrimary, btnSmall } from '@/components/ui'
 import { tachePackOfferAction, tacheProspectCreateAction, tacheVisitResultAction } from '@/lib/actions/taches'
 import { displayPhone } from '@/lib/citizens'
-import { formatMoney, ltr } from '@/lib/format'
+import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { equipeDict } from '@/lib/i18n/esp-equipe'
@@ -14,6 +14,9 @@ import { tunisToday } from '@/lib/sites'
 import { VISIT_RESULTS, deckPath, pitchPdfPath } from '@/lib/tache'
 import { requireTask } from '@/lib/tache-access'
 import { findProspects, packChoices, prospectCard, visitsToday } from '@/lib/tache-queries'
+import { hourOf } from '@/lib/prospect-missions'
+import { getOpenMissionsFor } from '@/lib/prospect-missions-queries'
+import { prospectionBoardDict } from '@/lib/i18n/prospection-board'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: equipeDict(toLocale((await params).locale)).tasks.commercial.label }
@@ -39,12 +42,15 @@ export default async function TacheCommercialPage({
   const { session } = await requireTask(locale, 'commercial')
   const base = `/${locale}/tache/commercial`
   const prospect = sp.p && isUuid(sp.p) ? await prospectCard(sp.p) : null
-  const [found, packs, visits, governorates] = await Promise.all([
+  const [found, packs, visits, governorates, fromOffice] = await Promise.all([
     prospect ? Promise.resolve([]) : findProspects(sp.q ?? '', session.userId),
     packChoices(),
     visitsToday(session.userId),
     prospect ? Promise.resolve([]) : getGovernorates(),
+    // كلمة الإدارة على الشركة هذي (مهمّة ما تعملتش، 11/12/2026)
+    prospect ? getOpenMissionsFor(session.userId, prospect.id, tunisToday()) : Promise.resolve([]),
   ])
+  const plan = prospectionBoardDict(locale).plan
 
   const architect = prospect?.trade === 'architecte' || prospect?.trade === 'architecteinterieur'
   const audience = architect ? 'architectes' : 'fournisseurs'
@@ -75,6 +81,22 @@ export default async function TacheCommercialPage({
     <>
       <TaskHead code="T3" title={w.tasks.commercial.label} lede={w.tasks.commercial.desc} />
       <TacheFlash ok={sp.ok} err={sp.err} w={w} t={t} />
+      {fromOffice.length > 0 && (
+        <ul id="t3-mission" className="mb-3 grid gap-2">
+          {fromOffice.map((m) => (
+            <li key={m.id} className="rounded-[14px] border-[1.5px] border-gold-light bg-gold-soft px-3.5 py-2.5 text-sm">
+              <span className="font-bold text-ink">
+                {plan.one} · <span className="num">{m.due_on === tunisToday() ? plan.today : formatDate(m.due_on)}{hourOf(m.due_time) ? ` ${ltr(hourOf(m.due_time) as string)}` : ''}</span>
+              </span>
+              {m.note && (
+                <span className="mt-0.5 block whitespace-pre-line text-ink" dir="auto">
+                  {m.note}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {/* compact (09/12/2026): one screen at 375×812 and 1366×768 — the day's counts beside the steps on a computer, and
           on a phone they give way while facing a company */}

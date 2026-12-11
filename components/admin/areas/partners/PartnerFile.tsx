@@ -46,6 +46,7 @@ import { attemptsOf, boardHref, isOpenSection, mainActionOf, sectionsFor, stepSt
 import { countProducts, getPartnerFile } from './file-data'
 import FileSection from './FileSection'
 import { seesPartnerMoney } from '@/lib/partner-office'
+import { prospectionBoardDict } from '@/lib/i18n/prospection-board'
 import '@/styles/v4/admin-compact-partners.css'
 
 /**
@@ -242,6 +243,10 @@ export default async function PartnerFile({
       ))}
       {id && session.permissions.has('suppliers.email') ? <MoreItem href={`${base}/fournisseurs/${id}/email`} ai="mail" label={w.more.write} hint={w.more.writeHint} /> : null}
       {account ? <MoreItem href={pitchHref} ai="megaphone" label={t.admin3.commercial.openPitch} /> : null}
+      {/* مهمّة من الإدارة (11/12/2026): ابعث عون للشركة هذي، بنهار وساعة وكلمة */}
+      {prospect && has('suppliers.followup') ? (
+        <MoreItem href={`${base}/prospection/mission?p=${prospect.id}`} ai="megaphone" label={prospectionBoardDict(locale).mission.title} hint={prospectionBoardDict(locale).mission.notice} />
+      ) : null}
       {/* سلّة الشركاء (09/12/2026): «احذف الشريك» يحلّ شاشة التأكيد بيه وحدو */}
       {id && account && !account.deleted_at && has('suppliers.delete') ? (
         <MoreItem href={`${base}/fournisseurs/supprimer?ids=${id}`} ai="toolbox" label={t.trash.partners.deletePartner} hint={t.trash.partners.deletePartnerHint} />

@@ -18,12 +18,16 @@ import {
   isRange,
   rangeStart,
   teamLines,
+  tunisTimeOf,
   type BoardColumn,
   type BoardGroup,
   type BoardRow,
   type Range,
 } from '@/lib/prospection-board'
 import { getBoardEvents, getBoardRows } from '@/lib/prospection-board-queries'
+import { planOf } from '@/lib/prospect-missions'
+import { getAgentMissions } from '@/lib/prospect-missions-queries'
+import MissionList from './MissionList'
 import { getGovernorates } from '@/lib/queries'
 import { tunisToday } from '@/lib/sites'
 import { scopeOf } from '@/lib/tache'
@@ -48,11 +52,13 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
   const visitsDoor = scopeOf(session, 'commercial') !== null
   const col: BoardColumn = (BOARD_COLUMNS as readonly string[]).includes(sp.col ?? '') ? (sp.col as BoardColumn) : 'visit'
 
-  const [allRows, todayEvents, rangeEvents, governorates] = await Promise.all([
+  const [allRows, todayEvents, rangeEvents, governorates, missions] = await Promise.all([
     getBoardRows(onlyMine ? session.userId : null),
     getBoardEvents(today),
     range === 'day' ? Promise.resolve(null) : getBoardEvents(rangeStart(range, today)),
     getGovernorates(),
+    // «برنامجي» (11/12/2026): المهام اللي بعثتهالو الإدارة — للّي يشوف شركاتو هو
+    onlyMine ? getAgentMissions(session.userId, today) : Promise.resolve(null),
   ])
   const rows = allRows.filter((r) => inGroup(r.trade, group))
   // العون التجاري: 5 في «نزوروها»؛ المدير حتّى وهو على «متاعي» يشوف الكلّ
@@ -65,6 +71,10 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
   const mineLine = figuresOf(rangeEvents ?? todayEvents, cards, onlyMine ? session.userId : undefined)
   const names = everyone ? await getOwnerNames([...allRows.map((r) => r.owner_id ?? ''), ...lines.map((l) => l.userId)]) : new Map<string, string>()
   const govName = new Map(governorates.map((g) => [g.code, locale === 'fr' ? g.name_fr : g.name_ar]))
+  const nowHour = tunisTimeOf(new Date().toISOString())
+  const planned = missions ? planOf(missions.missions, missions.touches, today, nowHour) : null
+  const planList = planned ? [...planned.late, ...planned.today, ...planned.later] : []
+  const planNames = missions && planList.length > 0 ? await getOwnerNames(planList.map((m) => m.created_by ?? '')) : new Map<string, string>()
 
   const n = (v: number) => formatNumber(v)
   const fill = (s: string, v: number) => s.replace('{n}', n(v))
@@ -138,6 +148,7 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
         more={
           <>
             {everyone && <MoreItem href={`/${locale}/admin/fournisseurs`} ai="handshake" label={d.partners} hint={d.partnersHint} />}
+            {everyone && <MoreItem href={`${base}/mission`} ai="megaphone" label={d.mission.title} hint={d.mission.notice} />}
             <MoreItem href={`${base}/rapport`} ai="calculator" label={d.report} hint={d.reportHint} />
           </>
         }
@@ -157,6 +168,24 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
         <Stat value={n(day.accounts)} label={d.tiles.accounts} ai="shop" />
         <Stat value={n(board.due)} label={d.tiles.due} hint={board.due > 0 ? d.tiles.dueHint : undefined} ai="stopwatch" tone={board.due > 0 ? 'warn' : undefined} />
       </Stats>
+
+      {missions && planList.length > 0 && (
+        <section className="apz-agent apz-plan" aria-labelledby="apz-plan">
+          <h2 id="apz-plan" className="apz-agent-h">
+            {d.plan.title} <span className="num">{n(planList.length)}</span>
+          </h2>
+          <MissionList
+            data={missions}
+            list={planList}
+            today={today}
+            now={nowHour}
+            locale={locale}
+            d={d}
+            names={planNames}
+            hrefOf={(m) => (visitsDoor ? `/${locale}/tache/commercial?p=${m.prospect_id}` : `${base}/${encodeURIComponent(missions.companies.get(m.prospect_id)?.ref ?? '')}`)}
+          />
+        </section>
+      )}
 
       <div className="apz-filters">
         {everyone && (

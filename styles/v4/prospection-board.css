@@ -367,3 +367,40 @@
     justify-self: start;
   }
 }
+
+/* missions from the management (11/12/2026): the agent's programme above his board, and the list on his page */
+.apz-plan {
+  margin-block: 4px 12px;
+}
+.apz-missions > li {
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+}
+.apz-missions > li.is-late {
+  background: var(--ak-bad-bg);
+}
+.apz-mission-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.apz-mission-search {
+  display: flex;
+  gap: 8px;
+  margin-block-end: 10px;
+}
+.apz-mission-search > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .apz-missions > li {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+  .apz-mission-end {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+  }
+}

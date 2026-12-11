@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { Btn, Chips, PageHead, Stat, Stats } from '@/components/admin/kit'
+import { Btn, Chips, MoreItem, Notice, PageHead, Stat, Stats } from '@/components/admin/kit'
+import MissionList from '@/components/admin/prospection/MissionList'
+import { getOwnerNames } from '@/components/admin/areas/partners/data'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
 import { isUuid } from '@/lib/form'
@@ -22,6 +24,8 @@ import {
 } from '@/lib/prospection-board'
 import { getAgentEntries, getBoardEvents, getBoardRows } from '@/lib/prospection-board-queries'
 import { isProspectStatus } from '@/lib/prospects'
+import { byWhen, hourOf, missionState } from '@/lib/prospect-missions'
+import { getAgentMissions } from '@/lib/prospect-missions-queries'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 import '@/styles/v4/prospection-board.css'
@@ -35,14 +39,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * عملش»). المدير (اللي يتابع الشركاء) يحلّها من «حصيلة الفريق» ولّا من البحث؛ العون يحلّ متاعو برك.
  * - «شنو عمل»: كلّ سطر كتبو في المدّة (زيارة، مكالمة، مرحلة…) بالساعة، والحسابات اللي تحلّو من الرابط متاعو.
  * - «شنو ما عملش اليوم»: شركاتو اللي جا نهارها وما تعدّاش عليها اليوم، واللي فات نهارها (موعد فات بلا زيارة) فوق.
- * قراية برك: ما فمّا حتّى فورم هنا.
+ * - «مهام من الإدارة» (11/12/2026): اللي بعثهالو المدير وحالتها، وزرّ «أعطيه مهمّة».
  */
 export default async function AgentPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string; id: string }>
-  searchParams: Promise<{ periode?: string }>
+  searchParams: Promise<{ periode?: string; ok?: string; err?: string }>
 }) {
   const { locale: raw, id } = await params
   const locale = toLocale(raw)
@@ -59,11 +63,13 @@ export default async function AgentPage({
   const range: Range = isRange(sp.periode) ? sp.periode : 'day'
   const since = rangeStart(range, today)
 
-  const [{ data: person }, allRows, own, team] = await Promise.all([
+  const manager = session.permissions.has('suppliers.followup')
+  const [{ data: person }, allRows, own, team, missions] = await Promise.all([
     sb().from('users').select('id, full_name, kind').eq('id', id).maybeSingle(),
     getBoardRows(null),
     getAgentEntries(id, since),
     getBoardEvents(since),
+    getAgentMissions(id, today, since),
   ])
   if (!person) notFound()
   const name = (person.full_name as string | null) || '—'
@@ -78,6 +84,14 @@ export default async function AgentPage({
   const missed = missedToday(rows, range === 'day' ? own : own.filter((e) => tunisDayOf(e.created_at) === today), today)
   const visitedToday = range === 'day' ? figures.visits : new Set(own.filter((e) => e.kind === 'visit' && tunisDayOf(e.created_at) === today).map((e) => e.prospect_id)).size
   const left = Math.max(0, DAILY_VISITS - visitedToday)
+  // المهام من الإدارة (11/12/2026): اللي نهارها في المدّة، واللي فاتت وما تعملتش مهما كان نهارها
+  const nowHour = tunisTimeOf(new Date().toISOString())
+  const missionList = missions.missions.filter((m) => m.due_on >= since || missionState(m, missions.touches, today, nowHour) === 'late').sort(byWhen)
+  // «شنو ما عملش»: المهام اللي فاتت (نهارها فات، ولّا الرونديفو فات بساعة) فوق، من بعد شركاتو اللي جا نهارها
+  const missedMissions = missions.missions.filter((m) => missionState(m, missions.touches, today, nowHour) === 'late').sort(byWhen)
+  const missedCards = missed.filter((r) => !missedMissions.some((m) => m.prospect_id === r.id))
+  const missedCount = missedMissions.length + missedCards.length
+  const creators = missionList.length > 0 ? await getOwnerNames(missionList.map((m) => m.created_by ?? '')) : new Map<string, string>()
 
   const n = (v: number) => formatNumber(v)
   // French puts a narrow no-break space before «:»
@@ -99,16 +113,19 @@ export default async function AgentPage({
   return (
     <>
       <PageHead
-        back={{ href: session.permissions.has('suppliers.followup') ? `${base}?periode=${range}` : base, label: a.back }}
+        back={{ href: manager ? `${base}?periode=${range}` : base, label: a.back }}
         kicker={a.kicker}
         title={<bdi>{name}</bdi>}
         action={
-          session.permissions.has('users.manage') ? (
-            <Btn href={`/${locale}/admin/utilisateurs/${id}`} kind="line" prefetch={false}>
-              {a.account}
+          manager ? (
+            <Btn href={`${base}/mission?agent=${id}`} kind="gold" ai="megaphone" prefetch={false}>
+              {d.mission.give}
             </Btn>
           ) : undefined
         }
+        more={session.permissions.has('users.manage') ? <MoreItem href={`/${locale}/admin/utilisateurs/${id}`} ai="addressbook" label={a.account} /> : undefined}
+        moreLabel={d.more}
+        closeLabel={d.close}
       >
         <Chips label={d.team.title} items={RANGES.map((r) => ({ href: href(r), label: d.team.ranges[r], on: r === range }))} />
       </PageHead>
@@ -123,19 +140,70 @@ export default async function AgentPage({
         />
         <Stat value={n(figures.yes)} label={d.team.yes} ai="handshake" />
         <Stat value={n(figures.accounts)} label={d.team.accounts} ai="shop" />
-        <Stat value={n(missed.length)} label={a.missed} ai="stopwatch" tone={missed.length > 0 ? 'warn' : undefined} />
+        <Stat value={n(missedCount)} label={a.missed} ai="stopwatch" tone={missedCount > 0 ? 'warn' : undefined} />
       </Stats>
+      <Notice ok={sp.ok} err={sp.err} t={t} />
+
+      {(manager || missionList.length > 0) && (
+        <section className="apz-agent" aria-labelledby="apz-missions">
+          <h2 id="apz-missions" className="apz-agent-h">
+            {d.plan.titleOf} <span className="num">{n(missionList.length)}</span>
+          </h2>
+          {missionList.length === 0 ? (
+            <p className="apz-empty">{d.plan.empty}</p>
+          ) : (
+            <MissionList
+              data={missions}
+              list={missionList}
+              today={today}
+              now={nowHour}
+              locale={locale}
+              d={d}
+              names={creators}
+              manage={manager}
+              hrefOf={(m) =>
+                manager ? `${base}/${encodeURIComponent(missions.companies.get(m.prospect_id)?.ref ?? '')}` : `/${locale}/tache/commercial?p=${m.prospect_id}`
+              }
+            />
+          )}
+        </section>
+      )}
 
       <section className="apz-agent" aria-labelledby="apz-missed">
         <h2 id="apz-missed" className="apz-agent-h">
-          {a.missed} <span className="num">{n(missed.length)}</span>
+          {a.missed} <span className="num">{n(missedCount)}</span>
         </h2>
         <p className="apz-note">{a.missedHint}</p>
-        {missed.length === 0 ? (
+        {missedCount === 0 ? (
           <p className="apz-empty">{a.missedEmpty}</p>
         ) : (
           <ul className="apz-log">
-            {missed.map((r) => (
+            {missedMissions.map((m) => {
+              const c = missions.companies.get(m.prospect_id)
+              const hour = hourOf(m.due_time)
+              return (
+                <li key={`m-${m.id}`} className="is-late">
+                  <span className="apz-log-when num">
+                    <span>{hour ? ltr(hour) : d.plan.allDay}</span>
+                    {m.due_on !== today && <span className="apz-log-day">{formatDate(m.due_on)}</span>}
+                  </span>
+                  <span className="apz-log-main">
+                    {companyLink(m.prospect_id)}
+                    <span className="apz-meta num">
+                      {c ? ltr(c.ref) : ''}
+                      {` · ${d.plan.titleOf}`}
+                    </span>
+                    {m.note && (
+                      <span className="apz-log-note" dir="auto">
+                        {m.note}
+                      </span>
+                    )}
+                  </span>
+                  <span className="apz-tag is-bad">{d.plan.late}</span>
+                </li>
+              )
+            })}
+            {missedCards.map((r) => (
               <li key={r.id}>
                 <span className="apz-log-when num">{r.late ? formatDate(r.since) : a.today}</span>
                 <span className="apz-log-main">

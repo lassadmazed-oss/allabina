@@ -422,6 +422,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       linkProspectPartnerAction: "requireStaff(locale, 'suppliers.followup')",
       // الدفعة الثانية (25/11/2026): التوزيع، إدخال قائمة، الدعوة
       assignProspectsAction: "requireStaff(locale, 'suppliers.followup')",
+      // مهمّة من الإدارة للعون (11/12/2026)
+      createProspectMissionAction: "requireStaff(locale, 'suppliers.followup')",
+      cancelProspectMissionAction: "requireStaff(locale, 'suppliers.followup')",
       importProspectsAction: "requireStaff(locale, 'suppliers.followup')",
       inviteProspectAction: "requireStaff(locale, 'suppliers.followup')",
       // مهام المعماريين (25/11/2026): الفريق يكلّف ويقرّر، والمعماري يجاوب على مهامو هو

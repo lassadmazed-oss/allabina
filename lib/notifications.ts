@@ -263,6 +263,16 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (count > 1) ref = null
       break
     }
+    // مهمّة من الإدارة للعون (11/12/2026): الشركة، النهار والساعة، وكلمة الإدارة
+    case 'prospect_mission': {
+      const name = str(p.name)
+      if (name) text = `${text}: ${name}`
+      const day = str(p.day)
+      const time = str(p.time)
+      if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) text = `${text} — ${formatDate(day)}${time && /^\d{2}:\d{2}/.test(time) ? ` ${time.slice(0, 5)}` : ''}`
+      if (str(p.note)) text = `${text} · «${str(p.note)}»`
+      break
+    }
     case 'prospect_signed_up':
     case 'staff.prospect_referred': {
       const name = str(p.name)
