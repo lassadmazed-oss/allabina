@@ -1,5 +1,5 @@
 import 'server-only'
-import { cardDiscountOf } from '@/lib/carte'
+import { type CardUseStatus, cardDiscountOf, isCardUseStatus } from '@/lib/carte'
 import { sb } from '@/lib/supabase'
 
 /** تخفيض شريك لحاملي «بطاقة اللّبنة» كيما يتقرا للصفحة العمومية (الظهور يتفحص مع «شركاء اللّبنة») */
@@ -97,4 +97,87 @@ export async function cardsOfRequests(requestIds: readonly string[]): Promise<Ma
   if (requestIds.length === 0) return new Map()
   const { data } = await sb().from('cards').select('request_id, number, status, valid_until').in('request_id', [...requestIds])
   return new Map((data ?? []).map((r) => [r.request_id as string, { number: r.number as string, status: r.status === 'cancelled' ? 'cancelled' : 'active', valid_until: r.valid_until as string }]))
+}
+
+/* ——— القطعة الثالثة (11/12/2026): الشراءات بالبطاقة ——— */
+
+/** شراء سجّلو شريك (card_uses، الترحيل 20270425090000_bitaqa_achats): المبلغ والنسبة والتخفيض كيما كانو نهارها */
+export type CardUseRow = {
+  id: string
+  card_id: string
+  supplier_id: string | null
+  supplier_name: string
+  amount: number
+  discount_percent: number
+  saving: number
+  status: CardUseStatus
+  created_at: string
+  decided_at: string | null
+}
+
+/** مع رقم البطاقة واسم حاملها (للشريك والحريف) */
+export type CardUseWithCard = CardUseRow & { number: string; holder_name: string }
+
+const USE_COLUMNS = 'id, card_id, supplier_id, supplier_name, amount, discount_percent, saving, status, created_at, decided_at'
+
+const toUse = (r: Record<string, unknown>): CardUseRow => ({
+  id: r.id as string,
+  card_id: r.card_id as string,
+  supplier_id: (r.supplier_id as string | null) ?? null,
+  supplier_name: r.supplier_name as string,
+  amount: Number(r.amount),
+  discount_percent: Number(r.discount_percent),
+  saving: Number(r.saving),
+  status: isCardUseStatus(r.status) ? r.status : 'pending',
+  created_at: r.created_at as string,
+  decided_at: (r.decided_at as string | null) ?? null,
+})
+
+/** البطاقة المربوطة (PostgREST يرجّعها كائن، ساعات قائمة) */
+const cardOf = (r: Record<string, unknown>): { number: string; holder_name: string } => {
+  const c = (Array.isArray(r.cards) ? r.cards[0] : r.cards) as { number?: string; holder_name?: string } | null
+  return { number: c?.number ?? '', holder_name: c?.holder_name ?? '' }
+}
+
+/** صفحة البطاقة في الإدارة: شراءاتها، الأحدث قبل */
+export async function usesOfCard(cardId: string): Promise<CardUseRow[]> {
+  const { data } = await sb().from('card_uses').select(USE_COLUMNS).eq('card_id', cardId).order('created_at', { ascending: false }).limit(100)
+  return (data ?? []).map(toUse)
+}
+
+/** «بطاقتي»: شراءات الحريف بكلّ بطاقاتو، الأحدث قبل */
+export async function usesOfCitizen(citizenId: string): Promise<CardUseWithCard[]> {
+  const { data } = await sb()
+    .from('card_uses')
+    .select(`${USE_COLUMNS}, cards!inner(number, holder_name, citizen_id)`)
+    .eq('cards.citizen_id', citizenId)
+    .order('created_at', { ascending: false })
+    .limit(100)
+  return (data ?? []).map((r) => ({ ...toUse(r), ...cardOf(r) }))
+}
+
+/** تبويب الشريك: الشراءات اللي سجّلها، الأحدث قبل */
+export async function usesOfSupplier(supplierId: string): Promise<CardUseWithCard[]> {
+  const { data } = await sb()
+    .from('card_uses')
+    .select(`${USE_COLUMNS}, cards!inner(number, holder_name)`)
+    .eq('supplier_id', supplierId)
+    .order('created_at', { ascending: false })
+    .limit(100)
+  return (data ?? []).map((r) => ({ ...toUse(r), ...cardOf(r) }))
+}
+
+/** صفحة التحقّق بعد «سجّل الشراء»: آخر شراء سجّلو الشريك على البطاقة هذي (في الساعة الأخيرة) */
+export async function lastUseBy(cardId: string, supplierId: string): Promise<CardUseRow | null> {
+  const since = new Date(Date.now() - 60 * 60_000).toISOString()
+  const { data } = await sb()
+    .from('card_uses')
+    .select(USE_COLUMNS)
+    .eq('card_id', cardId)
+    .eq('supplier_id', supplierId)
+    .gte('created_at', since)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  return data ? toUse(data) : null
 }

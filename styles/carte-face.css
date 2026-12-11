@@ -265,3 +265,124 @@
     height: 120px;
   }
 }
+
+/* «بطاقتي»، القطعة الثالثة: الشراءات اللي تستنّى الجواب الفوق، والعدّاد والقائمة تحت البطاقة */
+.bqu-pending {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+  scroll-margin-top: 90px;
+}
+.bqu-pending h2,
+.bqu-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.bqu-item {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #fff8e1;
+  box-shadow: inset 0 0 0 1.5px #f1d98a;
+}
+.bqu-lead {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.7;
+}
+.bqu-date {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--muted, #5f646b);
+}
+.bqu-nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.bqu-nums dt {
+  font-size: 0.8rem;
+  color: var(--muted, #5f646b);
+}
+.bqu-nums dd {
+  margin: 0;
+  font-weight: 700;
+}
+.bqu-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bqu {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+  scroll-margin-top: 90px;
+}
+.bqu-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.bqu-saved {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  text-align: end;
+}
+.bqu-saved b {
+  font-size: 1.25rem;
+  color: #1f7a3a;
+}
+.bqu-saved small {
+  font-size: 0.78rem;
+  color: var(--muted, #5f646b);
+}
+.bqu-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bqu-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line, #e5e2da);
+  border-radius: 14px;
+  background: #fff;
+}
+.bqu-who,
+.bqu-money {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.bqu-who small {
+  font-size: 0.8rem;
+  color: var(--muted, #5f646b);
+}
+@media (max-width: 700px) {
+  .bqu-nums {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bqu-list li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  .bqu-list li > :nth-child(even) {
+    justify-self: end;
+    text-align: end;
+  }
+  .bqu-saved {
+    text-align: start;
+  }
+}

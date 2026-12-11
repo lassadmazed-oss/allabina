@@ -176,6 +176,22 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       link ??= '/citoyen/carte'
       break
     }
+    // القطعة الثالثة: شريك سجّل شراء ← الحريف يأكّد (اسم الشركة بعد الجملة)
+    case 'card_use': {
+      const who = str(p.name)
+      if (who) text = `${text}: ${who}`
+      link ??= '/citoyen/carte'
+      break
+    }
+    // الحريف جاوب ← الشريك: الحدث يختار الجملة، ورقم البطاقة بعدها
+    case 'card_use_decided': {
+      const event = str(p.event)
+      if (event && k[`card_use_${event}`]) text = k[`card_use_${event}`]
+      const number = str(p.number)
+      if (number) text = `${text}: ${ltr(number)}`
+      link ??= '/fournisseur/carte'
+      break
+    }
     case 'request_status': {
       const status = str(p.status)
       text = `${k.request_status}: ${status ? ((t.requests.status as Record<string, string>)[status] ?? status) : ''}`
@@ -437,6 +453,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'staff.consultation':
     // «بطاقة اللّبنة» (11/12/2026): الاسم بعد الجملة، بلا رقم
     case 'staff.card_request':
+    case 'staff.card_use_refused':
     case 'staff.password_reset':
     case 'staff.citizen_new':
     case 'partner.lead':

@@ -121,3 +121,22 @@
 :where(.ds) .bq-verify.is-unknown h1 { color: var(--muted); }
 :where(.ds) .bq-verify.is-cancelled h1 { color: #b42318; }
 :where(.ds) .bq-verify-note { font-size: 13px; color: var(--muted); }
+
+/* الشريك يسجّل الشراء (القطعة الثالثة 11/12/2026): الفورم تحت «البطاقة صالحة»، والنتيجة الفوق بعد التسجيل */
+:where(.ds) .bq-use { justify-self: stretch; display: grid; gap: 12px; margin-top: 6px; padding-top: 18px; border-top: 1.5px dashed var(--line, #e6e1d6); text-align: start; scroll-margin-top: calc(var(--header-h) + 16px); }
+:where(.ds) .bq-use h2 { margin: 0; font-size: 20px; font-weight: 700; }
+:where(.ds) .bq-use-lead { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+:where(.ds) .bq-use-terms { margin: 0; font-size: 13.5px; color: var(--muted); }
+:where(.ds) .bq-use-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+:where(.ds) .bq-use-field small { font-size: 12.5px; font-weight: 400; line-height: 1.6; color: var(--muted); }
+:where(.ds) .bq-use-in { width: 100%; min-height: 54px; padding: 10px 16px; border: 1.5px solid var(--line, #e6e1d6); border-radius: 14px; background: #fff; font: 700 20px/1.2 var(--font-head); text-align: center; color: var(--ink); }
+:where(.ds) .bq-use-in:focus-visible { outline: 3px solid var(--brand, #f5c518); outline-offset: 2px; }
+:where(.ds) .bq-use-done { justify-self: stretch; display: grid; gap: 8px; margin-bottom: 8px; padding: 16px 18px; border-radius: 18px; background: #eef8f0; box-shadow: inset 0 0 0 1.5px #b9e2c3; text-align: start; scroll-margin-top: calc(var(--header-h) + 16px); }
+:where(.ds) .bq-use-done h2 { margin: 0; font-size: 20px; font-weight: 700; color: #1f7a3a; }
+:where(.ds) .bq-use-done p { max-width: none; margin: 0; font-size: 13.5px; }
+:where(.ds) .bq-use-done .btn { justify-self: start; width: auto; }
+:where(.ds) .bq-use-pay dt, :where(.ds) .bq-use-pay dd .num { font-size: 18px; font-weight: 800; color: var(--ink); }
+:where(.ds) .bq-use-note { margin: 0; font-size: 14px; line-height: 1.7; }
+:where(.ds) .bq-use-note a { font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+:where(.ds) .bq-use-login { justify-self: stretch; display: grid; gap: 8px; padding-top: 14px; border-top: 1.5px dashed var(--line, #e6e1d6); }
+:where(.ds) .bq-use-login p { margin: 0; font-weight: 600; color: var(--ink); }

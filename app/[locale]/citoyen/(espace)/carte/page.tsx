@@ -3,10 +3,11 @@ import AmountWords from '@/components/AmountWords'
 import { CardFront, QrCode } from '@/components/carte/CardFace'
 import { Flash } from '@/components/espaces/kit'
 import { Pill, btnGhost, btnPrimary } from '@/components/ui'
+import { decideCardUseAction } from '@/lib/actions/carte'
 import { requireCitizen } from '@/lib/auth'
-import { CARD_PRICE_TTC, CARD_STATE_TONE, cardState, cardVerifyUrl } from '@/lib/carte'
-import { latestCardOf } from '@/lib/carte-queries'
-import { currencyLabel, fillText, formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
+import { CARD_PRICE_TTC, CARD_STATE_TONE, CARD_USE_TONE, cardDiscountLabel, cardState, cardUseSplit, cardVerifyUrl, savedTotal } from '@/lib/carte'
+import { latestCardOf, usesOfCitizen } from '@/lib/carte-queries'
+import { currencyLabel, fillText, formatDate, formatMoney, formatNumber, isolate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { carteText } from '@/lib/i18n/carte'
 import { tunisToday } from '@/lib/sites'
@@ -20,6 +21,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * «بطاقتي» (القطعة الثانية من «بطاقة اللّبنة»، 11/12/2026): البطاقة مرسومة باسم الحريف ورقمها، ورمز QR كبير يمسحو
  * الشريك من التليفون، ونهار الخلاص. انتهات ولّا تلغات: تضعف، والجملة تقول علاش. ما عندوش: «اطلب البطاقة» (ولّا «طلبك
  * وصل» كي يكون عندو طلب مفتوح). القراءة بحساب الجلسة برك.
+ *
+ * القطعة الثالثة (نفس النهار): الشراءات اللي سجّلها الشركاء الفوق، «أكّد» ولّا «موش أنا» (هي اللي يلزمها جواب)، وتحت
+ * البطاقة عدّاد «وفّرت حتّى توّا» (المأكّد برك) وقائمة الشراءات بالبطاقة.
  */
 export default async function MyCardPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -29,10 +33,14 @@ export default async function MyCardPage({ params, searchParams }: { params: Pro
   const m = c.mine
   const session = await requireCitizen(locale)
   const today = tunisToday()
-  const [card, { data: open }] = await Promise.all([
+  const [card, { data: open }, uses] = await Promise.all([
     latestCardOf(session.citizenId, today),
     sb().from('card_requests').select('id').eq('citizen_id', session.citizenId).neq('status', 'closed').limit(1).maybeSingle(),
+    usesOfCitizen(session.citizenId),
   ])
+  const u = c.uses
+  const pending = uses.filter((x) => x.status === 'pending')
+  const saved = savedTotal(uses)
   const state = card ? cardState(card, today) : null
   const ask = `/${locale}/carte-labina/demande`
   const partners = `/${locale}/carte-labina#bq-partners`
@@ -43,6 +51,65 @@ export default async function MyCardPage({ params, searchParams }: { params: Pro
         <h1>{m.title}</h1>
       </header>
       <Flash ok={sp.ok} err={sp.err} t={t} />
+
+      {pending.length > 0 && (
+        <section id="bq-pending" className="bqu-pending" aria-labelledby="bq-pending-t">
+          <h2 id="bq-pending-t">{u.pendingTitle}</h2>
+          {pending.map((x) => {
+            const split = cardUseSplit(x.amount, x.discount_percent)
+            return (
+              <article key={x.id} className="bqu-item">
+                <p className="bqu-lead">
+                  {fillText(u.pendingLead, { company: isolate(x.supplier_name), number: ltr(x.number) })} <span className="bqu-date">{formatDate(x.created_at)}</span>
+                </p>
+                <dl className="bqu-nums">
+                  <div>
+                    <dt>{u.amount}</dt>
+                    <dd>
+                      <span className="num">{formatMoney(split.amount, locale)}</span>
+                      <AmountWords amount={split.amount} locale={locale} className="text-xs" />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>
+                      {u.saving} {cardDiscountLabel(x.discount_percent)}
+                    </dt>
+                    <dd>
+                      <span className="num">{formatMoney(split.saving, locale)}</span>
+                      <AmountWords amount={split.saving} locale={locale} className="text-xs" />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{u.toPay}</dt>
+                    <dd>
+                      <span className="num">{formatMoney(split.toPay, locale)}</span>
+                      <AmountWords amount={split.toPay} locale={locale} className="text-xs" />
+                    </dd>
+                  </div>
+                </dl>
+                <div className="bqu-acts">
+                  <form action={decideCardUseAction}>
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="id" value={x.id} />
+                    <input type="hidden" name="decision" value="confirmed" />
+                    <button type="submit" className={btnPrimary}>
+                      {u.confirm}
+                    </button>
+                  </form>
+                  <form action={decideCardUseAction}>
+                    <input type="hidden" name="locale" value={locale} />
+                    <input type="hidden" name="id" value={x.id} />
+                    <input type="hidden" name="decision" value="refused" />
+                    <button type="submit" className={btnGhost}>
+                      {u.refuse}
+                    </button>
+                  </form>
+                </div>
+              </article>
+            )
+          })}
+        </section>
+      )}
 
       {card && state ? (
         <div className="bqm-grid">
@@ -103,6 +170,42 @@ export default async function MyCardPage({ params, searchParams }: { params: Pro
               {m.partners}
             </Link>
           </p>
+        </section>
+      )}
+
+      {uses.length > 0 && (
+        <section id="bq-uses" className="bqu" aria-labelledby="bq-uses-t">
+          <div className="bqu-head">
+            <h2 id="bq-uses-t">{u.title}</h2>
+            <p className="bqu-saved">
+              {u.saved}: <b className="num">{formatMoney(saved, locale)}</b>
+              <AmountWords amount={saved} locale={locale} className="text-xs" />
+              <small>{u.savedHint}</small>
+            </p>
+          </div>
+          <ul className="bqu-list">
+            {uses.map((x) => (
+              <li key={x.id}>
+                <span className="bqu-who">
+                  <b dir="auto">{x.supplier_name}</b>
+                  <small>
+                    {formatDate(x.created_at)} · {ltr(x.number)}
+                  </small>
+                </span>
+                <span className="bqu-money">
+                  <span className="num">{formatMoney(x.amount, locale)}</span>
+                  <AmountWords amount={x.amount} locale={locale} className="text-xs" />
+                </span>
+                <span className="bqu-money">
+                  <span className="num">
+                    {cardDiscountLabel(x.discount_percent)} · {formatMoney(x.saving, locale)}
+                  </span>
+                  <AmountWords amount={x.saving} locale={locale} className="text-xs" />
+                </span>
+                <Pill tone={CARD_USE_TONE[x.status]}>{u.statuses[x.status]}</Pill>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>

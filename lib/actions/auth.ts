@@ -11,7 +11,7 @@ import { DEV_ACCOUNTS, devLoginEnabled } from '@/lib/dev-login'
 import { HINT_COOKIE, SHORT_SESSION_COOKIE } from '@/lib/ds/remember'
 import { signupEmailError } from '@/lib/email-check'
 import { resetAccountForPhone } from '@/lib/reset-accounts'
-import { citizenNext, EMAIL_MAX, isEmailAddress, withFlash } from '@/lib/form'
+import { citizenNext, EMAIL_MAX, isCardVerifyPath, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { tradeForKind } from '@/lib/partners'
@@ -144,7 +144,10 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     profile.kind === 'staff'
       ? await staffStart(data.user.id, locale)
       : profile.kind === 'supplier'
-        ? `/${locale}/fournisseur`
+        ? // «بطاقة اللّبنة» (القطعة الثالثة): الشريك اللي مسح رمز البطاقة يرجعلها باش يسجّل الشراء
+          isCardVerifyPath(asked, locale)
+          ? asked
+          : `/${locale}/fournisseur`
         : citizenNext(asked, locale)
   )
 }

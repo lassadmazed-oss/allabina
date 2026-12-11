@@ -4,8 +4,24 @@ import { randomBytes } from 'node:crypto'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireCitizen, requireStaff, requireSupplier } from '@/lib/auth'
-import { CARD_PRICE_TTC, cardValidUntil, isCardStatus, parseCancelReason, parseCardDiscount, parseCardTerms, parseHolderName, parsePaidOn } from '@/lib/carte'
-import { activeCardOf } from '@/lib/carte-queries'
+import {
+  CARD_PRICE_TTC,
+  CARD_TOKEN_RE,
+  CARD_USE_REPEAT_SECONDS,
+  cardDiscountOf,
+  cardState,
+  cardUseSplit,
+  cardValidUntil,
+  isCardStatus,
+  isCardUseDecision,
+  parseCancelReason,
+  parseCardDiscount,
+  parseCardTerms,
+  parseCardUseAmount,
+  parseHolderName,
+  parsePaidOn,
+} from '@/lib/carte'
+import { activeCardOf, cardByToken } from '@/lib/carte-queries'
 import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { notifyStaffExcept, notifyUser } from '@/lib/notify-user'
@@ -18,6 +34,7 @@ import { getVatRate } from '@/lib/vat-settings'
  * «بطاقة اللّبنة» — القطعة الأولى (11/12/2026، «باهي ابدا بالقطعة الأولى»): الحريف يطلب البطاقة، الشريك يحدّد تخفيضو،
  * والفريق يصلّح التخفيض ويتبع الطلبات. حتّى طلب ما يتمحى؛ التخفيض الفارغ = الشريك ما يشاركش.
  * القطعة الثانية (نفس النهار، «ابدا بالقطعة الثانية»): الفريق يفعّل البطاقة كي يقبض الكاش، ويلغيها كي تكون غلطة.
+ * القطعة الثالثة (نفس النهار، «باهي ابدا بالقطعة الثالثة»): الشريك يسجّل الشراء من صفحة الرمز، والحريف يأكّدو ولّا لا.
  */
 
 type CardFields = {
@@ -236,4 +253,94 @@ export async function cancelCardAction(form: FormData): Promise<void> {
     after: { status: 'cancelled', number: before.number, reason },
   })
   redirect(withFlash(page, 'ok', 'card_cancelled'))
+}
+
+/**
+ * «سجّل الشراء» (القطعة الثالثة) من صفحة التحقّق اللي يحلّها رمز البطاقة: الشريك داخل بحساب شركتو (مفعّل، وحاطط نسبة)،
+ * البطاقة صالحة اليوم، وموش بطاقتو هو. يكتب المبلغ قبل التخفيض؛ النسبة متاعو هو (ما يبدّلهاش هنا)، والتخفيض يتحسب
+ * للملّيم. الشراء «يستنّى» لين يأكّدو الحريف، اللي يلقى إشعار في الجرس (بلا SMS ولا إيميل). ضغطتين = سطر واحد.
+ * ما نمسّو حتّى فلوس: الخلاص بين الحريف والشريك.
+ */
+export async function recordCardUseAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const token = str(form, 'token')
+  if (!CARD_TOKEN_RE.test(token)) redirect(`/${locale}/carte-labina`)
+  const page = `/${locale}/carte-labina/v/${token}`
+  const session = await requireSupplier(locale)
+  const formAt = `${page}#bq-use`
+  if (session.supplierStatus !== 'active') redirect(withFlash(formAt, 'err', 'card_use_not_allowed'))
+
+  const [{ data: me }, card] = await Promise.all([sb().from('suppliers').select('company_name, card_discount').eq('id', session.supplierId).maybeSingle(), cardByToken(token)])
+  const discount = cardDiscountOf(me?.card_discount)
+  if (!me || discount === null) redirect(withFlash(formAt, 'err', 'card_use_no_discount'))
+  if (!card || cardState(card, tunisToday()) !== 'active') redirect(withFlash(page, 'err', 'card_use_card_invalid'))
+  if (card.citizen_id && card.citizen_id === session.citizenId) redirect(withFlash(formAt, 'err', 'card_use_own'))
+  const amount = parseCardUseAmount(str(form, 'amount'))
+  if (amount === 'invalid') redirect(withFlash(formAt, 'err', 'card_use_amount_invalid'))
+
+  const split = cardUseSplit(amount, discount)
+  const done = withFlash(`${page}#bq-use-done`, 'ok', 'card_use_recorded')
+  const since = new Date(Date.now() - CARD_USE_REPEAT_SECONDS * 1000).toISOString()
+  const { data: twin } = await sb().from('card_uses').select('id').eq('card_id', card.id).eq('supplier_id', session.supplierId).eq('amount', split.amount).gte('created_at', since).limit(1).maybeSingle()
+  if (twin) redirect(done)
+
+  const company = ((me.company_name as string | null) ?? '').trim() || '—'
+  const { data: use, error } = await sb()
+    .from('card_uses')
+    .insert({
+      card_id: card.id,
+      supplier_id: session.supplierId,
+      supplier_name: company.slice(0, 200),
+      amount: split.amount,
+      discount_percent: discount,
+      saving: split.saving,
+      recorded_by: session.userId,
+    })
+    .select('id')
+    .single()
+  if (error || !use) redirect(withFlash(formAt, 'err', 'generic'))
+  await audit(session, 'card.use_record', 'card_use', use.id as string, {
+    after: { card: card.number, supplier: company, amount: split.amount, discount_percent: discount, saving: split.saving },
+  })
+  if (card.citizen_id) {
+    const { data: citizen } = await sb().from('citizens').select('user_id').eq('id', card.citizen_id).maybeSingle()
+    if (citizen?.user_id) await notifyUser(citizen.user_id as string, 'card_use', { name: company, amount: split.amount, saving: split.saving }, '/citoyen/carte')
+  }
+  redirect(done)
+}
+
+/**
+ * «أكّد» ولّا «موش أنا» (القطعة الثالثة) في «بطاقتي»: الحريف برك، على شراء «يستنّى» في بطاقة متاعو. المأكّد يدخل في
+ * عدّاد «وفّرت حتّى توّا». الشريك يتبلّغ بالجواب، و«موش أنا» يبلّغ الفريق اللي يتبع الطلبات. حتّى سطر ما يتمحى.
+ */
+export async function decideCardUseAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireCitizen(locale)
+  const page = `/${locale}/citoyen/carte`
+  const id = str(form, 'id')
+  const decision = str(form, 'decision')
+  if (!isUuid(id) || !isCardUseDecision(decision)) redirect(page)
+
+  const { data: use } = await sb().from('card_uses').select('id, status, supplier_id, supplier_name, amount, saving, cards!inner(number, citizen_id, request_id)').eq('id', id).maybeSingle()
+  const card = (use ? (Array.isArray(use.cards) ? use.cards[0] : use.cards) : null) as { number: string; citizen_id: string | null; request_id: string | null } | null
+  if (!use || !card || card.citizen_id !== session.citizenId) redirect(page)
+  const answered = (s: string) => withFlash(page, 'ok', s === 'refused' ? 'card_use_refused' : 'card_use_confirmed')
+  if (use.status !== 'pending') redirect(answered(use.status as string))
+
+  const { data: changed, error } = await sb().from('card_uses').update({ status: decision, decided_at: new Date().toISOString() }).eq('id', id).eq('status', 'pending').select('id')
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  // ضغطتين: الثانية تلقى الأولى جاوبت
+  if (!changed || changed.length === 0) redirect(answered(decision))
+  await audit(session, decision === 'confirmed' ? 'card.use_confirm' : 'card.use_refuse', 'card_use', id, {
+    before: { status: 'pending' },
+    after: { status: decision, card: card.number, supplier: use.supplier_name, amount: Number(use.amount), saving: Number(use.saving) },
+  })
+  if (use.supplier_id) {
+    const { data: partner } = await sb().from('suppliers').select('user_id').eq('id', use.supplier_id).maybeSingle()
+    if (partner?.user_id) await notifyUser(partner.user_id as string, 'card_use_decided', { event: decision, number: card.number, amount: Number(use.amount) }, '/fournisseur/carte#card-uses')
+  }
+  if (decision === 'refused') {
+    await notifyStaffExcept('citizens.requests', 'staff.card_use_refused', { name: use.supplier_name, number: card.number }, card.request_id ? `/admin/cartes/${card.request_id}#card-uses` : '/admin/cartes', null)
+  }
+  redirect(answered(decision))
 }

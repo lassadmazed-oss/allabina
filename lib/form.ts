@@ -43,10 +43,20 @@ export function withOpen(path: string, sheet: string): string {
 }
 
 /**
+ * صفحة التحقّق من «بطاقة اللّبنة» (القطعة الثالثة، 11/12/2026): الشريك يمسح الرمز، يدخل بحساب شركتو، ويرجع لنفس
+ * البطاقة باش يسجّل الشراء. السرّ برك بعد «/v/»، بلا وسائط ولا علامات أخرى.
+ */
+export function isCardVerifyPath(next: string, locale: string): boolean {
+  return new RegExp(`^/${locale}/carte-labina/v/[A-Za-z0-9_-]{16,64}$`).test(next)
+}
+
+/**
  * وجهة المواطن بعد الدخول أو التسجيل: فضاؤه، المحاكي أو كاتالوج الاختيارات بلغته، لا غير.
  * عنوان خارجي أو فضاء آخر ← بيت المواطن.
  */
 export function citizenNext(next: string, locale: string): string {
+  // «بطاقة اللّبنة»، القطعة الثالثة: الشريك اللي حسابو حريف زادة يرجع لنفس البطاقة باش يسجّل الشراء
+  if (isCardVerifyPath(next, locale)) return next
   // «سجّل شركتك» زادة (الحساب الواحد، 26/11/2026): الزائر يدخل برقمو ويرجع لاستمارة الشركة
   // «بطاقة اللّبنة» (11/12/2026): الزائر يدخل ويرجع لشاشة الطلب — هي برك، بلا وسائط
   const inside = new RegExp(`^/${locale}/(citoyen|simulateur|choix|fournisseur/inscription)(/|[?]|$)`).test(next) || next === `/${locale}/carte-labina/demande`

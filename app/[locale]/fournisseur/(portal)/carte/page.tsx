@@ -1,18 +1,24 @@
 import Link from 'next/link'
+import AmountWords from '@/components/AmountWords'
 import { DoorHead, Flash, Pill } from '@/components/espaces/kit'
 import PageTabs from '@/components/espaces/partner/PageTabs'
 import { saveMyCardDiscountAction } from '@/lib/actions/carte'
 import { requireSupplier } from '@/lib/auth'
-import { CARD_DISCOUNT_MAX, CARD_DISCOUNT_MIN, CARD_TERMS_MAX, cardDiscountLabel, cardDiscountOf } from '@/lib/carte'
-import { fillText, formatDate } from '@/lib/format'
+import { CARD_DISCOUNT_MAX, CARD_DISCOUNT_MIN, CARD_TERMS_MAX, type CardUseStatus, cardDiscountLabel, cardDiscountOf, holderShort, savedTotal } from '@/lib/carte'
+import { usesOfSupplier } from '@/lib/carte-queries'
+import { fillText, formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { carteText } from '@/lib/i18n/carte'
 import { sb } from '@/lib/supabase'
 import { getPartnerState } from '../../_lib/state'
+import '@/styles/carte-face.css'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: carteText(toLocale((await params).locale)).partner.title }
 }
+
+/** لون حالة الشراء في فضاء الشريك: يستنّى ذهبي، مأكّد أخضر، مرفوض أحمر */
+const USE_TONE: Record<CardUseStatus, 'hot' | 'ok' | 'bad'> = { pending: 'hot', confirmed: 'ok', refused: 'bad' }
 
 /** «7.5» ← 7.5 ولّا «7,5» بالفرنسي: كيما يكتبها الشريك */
 const asField = (n: number | null, locale: string): string => (n === null ? '' : locale === 'fr' ? String(n).replace('.', ',') : String(n))
@@ -21,6 +27,9 @@ const asField = (n: number | null, locale: string): string => (n === null ? '' :
  * فضاء الشريك، باب «صفحتي»، تبويب «بطاقة اللّبنة» (القطعة الأولى، 11/12/2026؛ «الشركاء الكل وكل حد قداش يعطي تخفيض»).
  * الشريك يحطّ النسبة اللي يعطيها لحامل البطاقة وشرط قصير، ويشوف كيفاش تبان في صفحة البطاقة. فارغ = ما يشاركش.
  * الفريق ينجم يصلّحها ولّا ينحّيها من ملفّو. تبان كي الشركة تكون ظاهرة في «شركاء اللّبنة».
+ *
+ * القطعة الثالثة (نفس النهار): تحت، الشراءات اللي سجّلها الشريك من رمز البطاقة وحالة كلّ وحدة (يستنّى، مأكّد، مرفوض)،
+ * ومجموع التخفيض المأكّد. الحامل بالاسم الأوّل وأوّل حرف من اللقب برك.
  */
 export default async function PartnerCardPage({
   params,
@@ -35,11 +44,14 @@ export default async function PartnerCardPage({
   const c = carteText(locale)
   const w = c.partner
   const session = await requireSupplier(locale)
-  const [state, { data: row }, { data: listed }] = await Promise.all([
+  const [state, { data: row }, { data: listed }, uses] = await Promise.all([
     getPartnerState(session.supplierId, session.supplierStatus),
     sb().from('suppliers').select('company_name, card_discount, card_terms, card_terms_fr, card_updated_at').eq('id', session.supplierId).maybeSingle(),
     sb().from('partner_directory').select('supplier_id').eq('supplier_id', session.supplierId).maybeSingle(),
+    usesOfSupplier(session.supplierId),
   ])
+  const u = c.uses
+  const given = savedTotal(uses)
   const discount = cardDiscountOf(row?.card_discount)
   const terms = (row?.card_terms as string | null) ?? null
   const termsFr = (row?.card_terms_fr as string | null) ?? null
@@ -136,6 +148,48 @@ export default async function PartnerCardPage({
           )}
         </div>
       </div>
+
+      <section className="es-card mt-4" id="card-uses" aria-labelledby="card-uses-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="card-uses-title" className="text-base font-bold">
+            {c.use.myUses}
+          </h2>
+          {given > 0 && (
+            <p className="text-sm" id="card-uses-total">
+              {u.given}: <b className="num">{formatMoney(given, locale)}</b>
+              <AmountWords amount={given} locale={locale} className="text-xs" />
+            </p>
+          )}
+        </div>
+        <p className="es-words mt-1">{u.howTo}</p>
+        {uses.length === 0 ? (
+          <p className="es-words mt-2">{u.none}</p>
+        ) : (
+          <ul className="bqu-list mt-3">
+            {uses.map((x) => (
+              <li key={x.id}>
+                <span className="bqu-who">
+                  <b dir="auto">{holderShort(x.holder_name)}</b>
+                  <small>
+                    {formatDate(x.created_at)} · {ltr(x.number)}
+                  </small>
+                </span>
+                <span className="bqu-money text-sm">
+                  <span className="num font-semibold">{formatMoney(x.amount, locale)}</span>
+                  <AmountWords amount={x.amount} locale={locale} className="text-xs" />
+                </span>
+                <span className="bqu-money text-sm">
+                  <span className="num">
+                    {cardDiscountLabel(x.discount_percent)} · {formatMoney(x.saving, locale)}
+                  </span>
+                  <AmountWords amount={x.saving} locale={locale} className="text-xs" />
+                </span>
+                <Pill tone={USE_TONE[x.status]}>{u.statuses[x.status]}</Pill>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   )
 }

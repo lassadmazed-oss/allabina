@@ -14,11 +14,14 @@ import {
   CARD_STATE_TONE,
   CARD_STATUSES,
   CARD_TONE,
+  CARD_USE_TONE,
+  cardDiscountLabel,
   cardState,
   cardVerifyUrl,
   isCardStatus,
+  savedTotal,
 } from '@/lib/carte'
-import { activeCardOf, cardOfRequest } from '@/lib/carte-queries'
+import { activeCardOf, cardOfRequest, usesOfCard } from '@/lib/carte-queries'
 import { displayPhone } from '@/lib/citizens'
 import { currencyLabel, fillText, formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -73,7 +76,12 @@ export default async function CardRequestPage({
   const k = carteText(locale).admin
   const today = tunisToday()
   const [card, other] = await Promise.all([cardOfRequest(r.id), r.citizen_id ? activeCardOf(r.citizen_id, today) : Promise.resolve(null)])
-  const { data: receiver } = card?.received_by ? await sb().from('users').select('full_name').eq('id', card.received_by).maybeSingle() : { data: null }
+  const [{ data: receiver }, uses] = await Promise.all([
+    card?.received_by ? sb().from('users').select('full_name').eq('id', card.received_by).maybeSingle() : Promise.resolve({ data: null }),
+    card ? usesOfCard(card.id) : Promise.resolve([]),
+  ])
+  const u = carteText(locale).uses
+  const saved = savedTotal(uses)
   const state = card ? cardState(card, today) : null
   const oldest = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)) - CARD_BACKDATE_DAYS)).toISOString().slice(0, 10)
   const base = `/${locale}/admin/cartes/${r.id}`
@@ -284,6 +292,50 @@ export default async function CardRequestPage({
                   </Submit>
                 </FormActions>
               </form>
+            )}
+          </Card>
+        </section>
+      )}
+
+      {card && (
+        <section id="card-uses" className="mt-3 scroll-mt-24">
+          <Card title={u.title}>
+            {saved > 0 && (
+              <p className="mb-3 text-sm" id="card-uses-total">
+                {u.total}: <b className="num">{formatMoney(saved, locale)}</b>
+                <AmountWords amount={saved} locale={locale} className="text-xs" />
+              </p>
+            )}
+            {uses.length === 0 ? (
+              <p className="text-sm text-muted">{u.none}</p>
+            ) : (
+              <ul className="grid gap-2">
+                {uses.map((x) => (
+                  <li key={x.id} className="grid items-center gap-3 rounded-xl border border-line p-3 text-sm sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+                    <span className="grid">
+                      {x.supplier_id ? (
+                        <Link href={`/${locale}/admin/fournisseurs/${x.supplier_id}`} dir="auto" className="font-semibold text-brand underline-offset-4 hover:underline">
+                          {x.supplier_name}
+                        </Link>
+                      ) : (
+                        <b dir="auto">{x.supplier_name}</b>
+                      )}
+                      <small className="text-muted">{formatDate(x.created_at)}</small>
+                    </span>
+                    <span>
+                      <span className="num font-semibold">{formatMoney(x.amount, locale)}</span>
+                      <AmountWords amount={x.amount} locale={locale} className="text-xs" />
+                    </span>
+                    <span>
+                      <span className="num">
+                        {cardDiscountLabel(x.discount_percent)} · {formatMoney(x.saving, locale)}
+                      </span>
+                      <AmountWords amount={x.saving} locale={locale} className="text-xs" />
+                    </span>
+                    <Pill tone={CARD_USE_TONE[x.status]}>{u.statuses[x.status]}</Pill>
+                  </li>
+                ))}
+              </ul>
             )}
           </Card>
         </section>

@@ -166,3 +166,54 @@ export function holderShort(name: string): string {
 
 /** الرابط اللي في رمز QR: صفحة التحقّق، بلغة الحريف */
 export const cardVerifyUrl = (locale: 'ar' | 'fr', token: string): string => `${SITE_URL}/${locale}/carte-labina/v/${token}`
+
+/* ——— القطعة الثالثة (11/12/2026، «باهي ابدا بالقطعة الثالثة»): الشريك يسجّل الشراء ——— */
+
+/** مبلغ الشراء قبل التخفيض، بالدينار: من 1 إلى 9 999 999 (numeric(12, 3) في القاعدة) */
+export const CARD_USE_MIN = 1
+export const CARD_USE_MAX = 9_999_999
+
+/** نفس الشراء (نفس البطاقة، نفس الشريك، نفس المبلغ) في دقيقتين = ضغطتين، سطر واحد */
+export const CARD_USE_REPEAT_SECONDS = 120
+
+/** يستنّى تأكيد الحريف · أكّدو · قال «موش أنا» */
+export const CARD_USE_STATUSES = ['pending', 'confirmed', 'refused'] as const
+export type CardUseStatus = (typeof CARD_USE_STATUSES)[number]
+export const isCardUseStatus = (v: unknown): v is CardUseStatus => typeof v === 'string' && (CARD_USE_STATUSES as readonly string[]).includes(v)
+export const isCardUseDecision = (v: unknown): v is 'confirmed' | 'refused' => v === 'confirmed' || v === 'refused'
+
+export const CARD_USE_TONE: Record<CardUseStatus, 'gold' | 'green' | 'red'> = {
+  pending: 'gold',
+  confirmed: 'green',
+  refused: 'red',
+}
+
+/**
+ * المبلغ كيما يكتبو الشريك: «1250»، «1 250,500»، «1250.5»، «١٢٥٠». الفاصلة ولّا النقطة = الملّيمات (3 أرقام على
+ * الأكثر)، والفراغ يفرّق الآلاف. خارج الحدود ولّا ملتبس («1.250,500») = غلطة.
+ */
+export function parseCardUseAmount(raw: string): number | 'invalid' {
+  const v = raw
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\s\u00A0\u202F]/g, '')
+    .replace(/[٫,]/, '.')
+  if (!/^\d{1,7}(\.\d{1,3})?$/.test(v)) return 'invalid'
+  const n = Number(v)
+  return n >= CARD_USE_MIN && n <= CARD_USE_MAX ? n : 'invalid'
+}
+
+/**
+ * التخفيض بالملّيم: المبلغ × النسبة (رقم واحد بعد الفاصل)، مدوّر للملّيم الأقرب. «الحريف يخلّص» = المبلغ − التخفيض.
+ * 1 250,500 × 10 % ← 125,050 والحريف يخلّص 1 125,450.
+ */
+export function cardUseSplit(amount: number, discount: number): { amount: number; saving: number; toPay: number } {
+  const m = Math.round(amount * 1000)
+  const d10 = Math.round(discount * 10)
+  const saving = Math.round((m * d10) / 1000)
+  return { amount: m / 1000, saving: saving / 1000, toPay: (m - saving) / 1000 }
+}
+
+/** عدّاد «وفّرت حتّى توّا»: الشراءات اللي أكّدها الحريف برك، بالملّيم باش ما يتجمّعش غلط الفاصل */
+export function savedTotal(uses: readonly { status: string; saving: number }[]): number {
+  return uses.reduce((sum, u) => sum + (u.status === 'confirmed' ? Math.round(u.saving * 1000) : 0), 0) / 1000
+}
