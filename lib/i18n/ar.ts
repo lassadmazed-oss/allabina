@@ -1900,6 +1900,8 @@ export const ar = {
       // «بطاقة اللّبنة» (11/12/2026)
       'card_request.status': 'تبديل حالة طلب بطاقة اللَّبنة',
       'supplier.card': 'تخفيض بطاقة اللَّبنة',
+      'card.activate': 'تفعيل بطاقة اللَّبنة (خلاص كاش)',
+      'card.cancel': 'إلغاء بطاقة اللَّبنة',
       'category.create': 'إضافة صنف',
       'category.update': 'تعديل صنف',
       'category.enable': 'تفعيل صنف',
@@ -2234,6 +2236,7 @@ export const ar = {
       consultation_request: 'طلب استشارة',
       // «بطاقة اللّبنة» (11/12/2026)
       card_request: 'طلب بطاقة اللَّبنة',
+      card: 'بطاقة اللَّبنة',
       sms_settings: 'إعدادات الرسائل القصيرة',
       email_outbox: 'إيميل',
       material_category: 'صنف',
@@ -2741,6 +2744,8 @@ export const ar = {
     card_saved: 'تسجّل التخفيض. يبان في صفحة بطاقة اللَّبنة.',
     card_removed: 'تنحّى التخفيض: ما عادش تشارك في بطاقة اللَّبنة.',
     card_status: 'تبدّلت حالة الطلب.',
+    card_activated: 'تفعّلت البطاقة، والطلب تسكّر. اطبع البطاقة والوصل.',
+    card_cancelled: 'تلغات البطاقة. تقعد في القائمة «ملغاة».',
     financing_sent: 'وصل طلبك للبنك. يتّصل بك.',
     architect_chosen: 'تسجّل معماري مشروعك.',
     report_submitted: 'بُعث التقرير للإدارة.',
@@ -2857,6 +2862,10 @@ export const ar = {
     card_discount_invalid: 'التخفيض: رقم من 1 إلى 50، برقم واحد بعد الفاصل على الأكثر.',
     card_terms_invalid: 'الشرط: بين 2 و160 حرف.',
     card_open_exists: 'الحريف هذا عندو طلب آخر مفتوح.',
+    card_name_invalid: 'الاسم على البطاقة: من 2 إلى 60 حرف.',
+    card_paid_on_invalid: 'نهار الخلاص: اليوم، ولّا نهار فات (30 يوم على الأكثر).',
+    card_already_active: 'الحريف هذا عندو بطاقة صالحة.',
+    card_reason_invalid: 'اكتب سبب الإلغاء (من 3 إلى 300 حرف).',
     maps_invalid: 'رابط الخريطة لازم يكون من Google Maps (يبدا بـ https://maps.app.goo.gl أو https://www.google.com/maps).',
     branch_label: 'اكتب اسم الفرع.',
     branches_full: 'وصلت لعشرين فرع. انزع واحد باش تزيد.',
@@ -3815,6 +3824,8 @@ export const ar = {
       'staff.choices_sent': 'حريف بعث اختيارات التشطيبات',
       // «بطاقة اللّبنة» (11/12/2026): حريف طلب البطاقة — للّي يتبعو المطالب
       'staff.card_request': 'حريف طلب بطاقة اللَّبنة',
+      // القطعة الثانية: الفريق فعّل بطاقة الحريف
+      card_activated: 'بطاقة اللَّبنة متاعك تفعّلت',
       'staff.estimate_validated': 'ديفي تصادق عليه، تنجّم تبعث العرض للحريف',
       'staff.metre_validated': 'ميتري تصادق عليه، تنجّم تحضّر الديفي',
       // الحسابات والمتابعة (28/11/2026)

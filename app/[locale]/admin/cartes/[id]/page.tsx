@@ -1,16 +1,30 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
+import { CardFront } from '@/components/carte/CardFace'
 import { Card, Pill, btnGhost, btnPrimary } from '@/components/ui'
-import { Notice, PageHead } from '@/components/admin/kit'
-import { setCardRequestStatusAction } from '@/lib/actions/carte'
+import { Field, FormActions, FormGrid, Input, Notice, PageHead, Submit, Textarea } from '@/components/admin/kit'
+import { activateCardAction, cancelCardAction, setCardRequestStatusAction } from '@/lib/actions/carte'
 import { requireStaff } from '@/lib/auth'
-import { CARD_PRICE_TTC, CARD_STATUSES, CARD_TONE, isCardStatus } from '@/lib/carte'
+import {
+  CARD_BACKDATE_DAYS,
+  CARD_NAME_MAX,
+  CARD_PRICE_TTC,
+  CARD_REASON_MAX,
+  CARD_STATE_TONE,
+  CARD_STATUSES,
+  CARD_TONE,
+  cardState,
+  cardVerifyUrl,
+  isCardStatus,
+} from '@/lib/carte'
+import { activeCardOf, cardOfRequest } from '@/lib/carte-queries'
 import { displayPhone } from '@/lib/citizens'
-import { currencyLabel, formatDate, formatNumber } from '@/lib/format'
+import { currencyLabel, fillText, formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { carteText } from '@/lib/i18n/carte'
+import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -19,7 +33,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /**
  * طلب «بطاقة اللّبنة» واحد (القطعة الأولى، 11/12/2026): شكون، رقمو، حسابو، ووقتاش. الحالة: «كلّمناه» · «سكّر الطلب»
- * · «رجّعو جديد» — الجواب فوق. ما يتمحى. التفعيل (رقم البطاقة، الـQR، الطباعة) في القطعة الثانية.
+ * · «رجّعو جديد» — الجواب فوق. ما يتمحى.
+ * القطعة الثانية (نفس النهار): «قبضنا 50 د كاش — فعّل البطاقة» (الاسم اللي يتطبع ونهار الخلاص)، ثمّ البطاقة نفسها:
+ * الرسمة برمز QR، الرقم، الحالة، «اطبع البطاقة» و«اطبع الوصل»، و«ألغي البطاقة» بسبب. بعد التفعيل، أزرار الحالة تتخبّى.
  */
 export default async function CardRequestPage({
   params,
@@ -54,6 +70,13 @@ export default async function CardRequestPage({
   }
   const status = isCardStatus(r.status) ? r.status : 'new'
   const next = CARD_STATUSES.filter((s) => s !== status)
+  const k = carteText(locale).admin
+  const today = tunisToday()
+  const [card, other] = await Promise.all([cardOfRequest(r.id), r.citizen_id ? activeCardOf(r.citizen_id, today) : Promise.resolve(null)])
+  const { data: receiver } = card?.received_by ? await sb().from('users').select('full_name').eq('id', card.received_by).maybeSingle() : { data: null }
+  const state = card ? cardState(card, today) : null
+  const oldest = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)) - CARD_BACKDATE_DAYS)).toISOString().slice(0, 10)
+  const base = `/${locale}/admin/cartes/${r.id}`
   const label = {
     new: c.reopen,
     called: c.markCalled,
@@ -107,6 +130,7 @@ export default async function CardRequestPage({
             )}
           </dl>
 
+          {!card && (
           <div id="card-request-actions" className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
             {next.map((s) => (
               <form key={s} action={setCardRequestStatusAction}>
@@ -119,6 +143,7 @@ export default async function CardRequestPage({
               </form>
             ))}
           </div>
+          )}
         </Card>
 
         <Card title={c.howTitle}>
@@ -139,6 +164,130 @@ export default async function CardRequestPage({
           </Link>
         </Card>
       </div>
+
+      {card && state ? (
+        <section id="card-issued" className="mt-3 scroll-mt-24">
+          <Card title={k.card.title}>
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+              <CardFront locale={locale} name={card.holder_name} number={card.number} validUntil={formatDate(card.valid_until)} qr={cardVerifyUrl(card.locale, card.token)} dim={state !== 'active'} />
+              <div className="grid gap-3">
+                <dl id="card-facts" className="grid gap-2 text-sm">
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <dt className="text-muted">{k.card.number}</dt>
+                    <dd className="num font-bold">{ltr(card.number)}</dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <dt className="text-muted">{k.card.state}</dt>
+                    <dd>
+                      <Pill tone={CARD_STATE_TONE[state]}>{k.card.states[state]}</Pill>
+                    </dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <dt className="text-muted">{k.card.holder}</dt>
+                    <dd className="font-semibold">{card.holder_name}</dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <dt className="text-muted">{k.card.paidOn}</dt>
+                    <dd>{formatDate(card.paid_on)}</dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <dt className="text-muted">{k.card.validUntil}</dt>
+                    <dd className="font-semibold">{formatDate(card.valid_until)}</dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <dt className="text-muted">{k.card.amount}</dt>
+                    <dd className="text-end">
+                      <span className="num font-semibold">{formatMoney(card.price_ttc, locale)}</span> · {k.card.cash}
+                      <AmountWords amount={card.price_ttc} locale={locale} className="text-xs" />
+                    </dd>
+                  </div>
+                  {receiver?.full_name ? (
+                    <div className="flex flex-wrap justify-between gap-3">
+                      <dt className="text-muted">{k.card.receivedBy}</dt>
+                      <dd>{receiver.full_name as string}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+                {state === 'cancelled' ? (
+                  <p id="card-cancelled" className="text-sm text-bad">
+                    {fillText(k.card.cancelled, { date: formatDate(card.cancelled_at), reason: card.cancel_reason ?? '' })}
+                  </p>
+                ) : (
+                  <p className="flex flex-wrap gap-2">
+                    <Link id="card-print" href={`${base}/imprimer`} className={btnPrimary}>
+                      {k.card.printCard}
+                    </Link>
+                    <Link id="card-receipt" href={`${base}/recu`} className={btnGhost}>
+                      {k.card.printReceipt}
+                    </Link>
+                  </p>
+                )}
+                {state === 'cancelled' ? (
+                  <p>
+                    <Link href={`${base}/recu`} className={btnGhost}>
+                      {k.card.printReceipt}
+                    </Link>
+                  </p>
+                ) : (
+                  <details id="card-cancel" className="rounded-xl border border-line p-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-bad">{k.card.cancelTitle}</summary>
+                    <p className="mt-2 text-xs leading-6 text-muted">{k.card.cancelHint}</p>
+                    <form action={cancelCardAction} className="mt-2">
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="card" value={card.id} />
+                      <Field label={k.card.reason} htmlFor="card-reason">
+                        <Textarea id="card-reason" name="reason" required minLength={3} maxLength={CARD_REASON_MAX} rows={2} />
+                      </Field>
+                      <FormActions>
+                        <Submit kind="danger" pending={t.v4admin.kit.saving}>
+                          {k.card.cancel}
+                        </Submit>
+                      </FormActions>
+                    </form>
+                  </details>
+                )}
+              </div>
+            </div>
+          </Card>
+        </section>
+      ) : (
+        <section id="card-activate" className="mt-3">
+          <Card title={k.act.title}>
+            {!r.citizen_id ? (
+              <p className="text-sm text-muted">{k.act.noAccount}</p>
+            ) : other ? (
+              <p className="text-sm">
+                {fillText(k.act.hasActive, { number: ltr(other.number), date: formatDate(other.valid_until) })}{' '}
+                {other.request_id ? (
+                  <Link href={`/${locale}/admin/cartes/${other.request_id}#card-issued`} className="text-brand underline-offset-4 hover:underline">
+                    {k.card.title}
+                  </Link>
+                ) : null}
+              </p>
+            ) : (
+              <form action={activateCardAction}>
+                <p className="mb-3 text-sm leading-7 text-muted">{k.act.lead}</p>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="id" value={r.id} />
+                <FormGrid>
+                  <Field label={k.act.name} hint={k.act.nameHint} htmlFor="card-holder">
+                    <Input id="card-holder" name="holder_name" required minLength={2} maxLength={CARD_NAME_MAX} defaultValue={r.full_name.slice(0, CARD_NAME_MAX)} />
+                  </Field>
+                  <Field label={k.act.paidOn} hint={k.act.paidOnHint} htmlFor="card-paid-on">
+                    <Input id="card-paid-on" name="paid_on" type="date" required defaultValue={today} min={oldest} max={today} dir="ltr" />
+                  </Field>
+                </FormGrid>
+                <FormActions>
+                  <Submit kind="gold" pending={t.v4admin.kit.saving}>
+                    {fillText(k.act.submit, { amount: formatMoney(CARD_PRICE_TTC, locale) })}
+                  </Submit>
+                </FormActions>
+              </form>
+            )}
+          </Card>
+        </section>
+      )}
     </>
   )
 }

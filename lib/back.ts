@@ -63,6 +63,8 @@ export const GAPS = [
   '/commencer/f',
   '/partenaires/f',
   '/simulateur/r',
+  // «بطاقة اللّبنة» (11/12/2026): صفحة التحقّق /carte-labina/v/<السرّ> — «v» موش صفحة، أمّها صفحة البطاقة
+  '/carte-labina/v',
 ]
 
 /**

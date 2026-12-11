@@ -587,6 +587,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveMyCardDiscountAction: 'requireSupplier(locale)',
       saveSupplierCardAction: "requireStaff(locale, 'suppliers.file')",
       setCardRequestStatusAction: "requireStaff(locale, 'citizens.requests')",
+  activateCardAction: "requireStaff(locale, 'citizens.requests')",
+  cancelCardAction: "requireStaff(locale, 'citizens.requests')",
       // «اقتراحي وتجربتي» (06/12/2026): الحريف يبعث تقييمه وفيديو تجربته، والمونتاج يدير النشر
       prepareIqtirahiVideoAction: 'requireCitizen(locale)',
       submitIqtirahiAction: 'requireCitizen(locale)',

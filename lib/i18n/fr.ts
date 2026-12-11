@@ -1882,6 +1882,8 @@ export const fr: Dict = {
       // « Carte Al Labina » (11/12/2026)
       'card_request.status': 'Changement du statut d’une demande de carte Al Labina',
       'supplier.card': 'Remise carte Al Labina',
+      'card.activate': 'Activation d’une carte Al Labina (paiement en espèces)',
+      'card.cancel': 'Annulation d’une carte Al Labina',
       'category.create': 'Ajout d’une catégorie',
       'category.update': 'Modification d’une catégorie',
       'category.enable': 'Activation d’une catégorie',
@@ -2216,6 +2218,7 @@ export const fr: Dict = {
       consultation_request: 'Demande de consultation',
       // « Carte Al Labina » (11/12/2026)
       card_request: 'Demande de carte Al Labina',
+      card: 'Carte Al Labina',
       sms_settings: 'Réglages SMS',
       email_outbox: 'E-mail',
       material_category: 'Catégorie',
@@ -2717,6 +2720,8 @@ export const fr: Dict = {
     // « Carte Al Labina » (11/12/2026)
     card_requested: 'Demande reçue. L’équipe Al Labina vous appelle à votre numéro.',
     card_saved: 'Remise enregistrée. Elle s’affiche sur la page de la carte Al Labina.',
+    card_activated: 'Carte activée, demande close. Imprimez la carte et le reçu.',
+    card_cancelled: 'Carte annulée. Elle reste dans la liste, « annulée ».',
     card_removed: 'Remise retirée : vous ne participez plus à la carte Al Labina.',
     card_status: 'Statut de la demande modifié.',
     financing_sent: 'Demande transmise à la banque. Elle vous rappelle.',
@@ -2833,6 +2838,10 @@ export const fr: Dict = {
     perk_invalid: 'Avantage : ligne courte entre 2 et 60 caractères, détail entre 2 et 400.',
     // « Carte Al Labina » (11/12/2026)
     card_discount_invalid: 'Remise : un nombre de 1 à 50, avec au plus un chiffre après la virgule.',
+    card_name_invalid: 'Nom sur la carte : de 2 à 60 caractères.',
+    card_paid_on_invalid: 'Date du paiement : aujourd’hui, ou un jour passé (30 jours au plus).',
+    card_already_active: 'Ce client a déjà une carte valable.',
+    card_reason_invalid: 'Écrivez le motif de l’annulation (de 3 à 300 caractères).',
     card_terms_invalid: 'Condition : entre 2 et 160 caractères.',
     card_open_exists: 'Ce client a déjà une autre demande en cours.',
     maps_invalid: 'Le lien doit venir de Google Maps (https://maps.app.goo.gl ou https://www.google.com/maps).',
@@ -3778,6 +3787,7 @@ export const fr: Dict = {
       'staff.choices_sent': 'Un client a envoyé ses choix de finitions',
       // « Carte Al Labina » (11/12/2026) : un client demande la carte — à ceux qui suivent les demandes
       'staff.card_request': 'Un client demande la carte Al Labina',
+      card_activated: 'Votre carte Al Labina est activée',
       'staff.estimate_validated': 'Devis validé, prêt à envoyer au client',
       'staff.metre_validated': 'Métré validé, prêt pour le devis',
       account_rights_changed: 'Vos droits dans l’administration ont changé',

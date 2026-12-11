@@ -6,11 +6,13 @@ import { Ic3d, Ico } from '@/components/ds/parts'
 import { requestCardAction } from '@/lib/actions/carte'
 import { getSession } from '@/lib/auth'
 import { CARD_MONTHS, CARD_PRICE_TTC, isCardStatus } from '@/lib/carte'
+import { activeCardOf } from '@/lib/carte-queries'
 import { displayPhone } from '@/lib/citizens'
 import { currencyLabel, fillText, formatDate, formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { carteText } from '@/lib/i18n/carte'
 import { NOINDEX } from '@/lib/seo'
+import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 import '@/styles/ds/legal.css'
 import '@/styles/ds-b6.css'
@@ -41,6 +43,8 @@ export default async function CardRequestPage({
   const session = await getSession()
   if (!session) redirect(`/${locale}/citoyen/entrer?next=${encodeURIComponent(here)}`)
   if (!session.citizenId) redirect(`/${locale}/citoyen/inscription?next=${encodeURIComponent(here)}`)
+  // القطعة الثانية: عندو بطاقة صالحة = يشوفها في «بطاقتي»، ما يطلبش وحدة أخرى
+  if (await activeCardOf(session.citizenId, tunisToday())) redirect(`/${locale}/citoyen/carte`)
 
   const t = getDict(locale)
   const c = carteText(locale)

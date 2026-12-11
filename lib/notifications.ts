@@ -1,4 +1,4 @@
-import { fillText, formatDate, formatMoney } from '@/lib/format'
+import { fillText, formatDate, formatMoney, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 
 /**
@@ -169,6 +169,13 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
   // الإشعارات القديمة (قبل هذه المرحلة) بلا رابط: نفس روابطها في فضاءاتها
   let link = n.link
   switch (n.kind) {
+    // «بطاقة اللّبنة»، القطعة الثانية (11/12/2026): الفريق فعّل بطاقة الحريف — الرقم بعد الجملة
+    case 'card_activated': {
+      const number = str(p.number)
+      if (number) text = `${text}: ${ltr(number)}`
+      link ??= '/citoyen/carte'
+      break
+    }
     case 'request_status': {
       const status = str(p.status)
       text = `${k.request_status}: ${status ? ((t.requests.status as Record<string, string>)[status] ?? status) : ''}`

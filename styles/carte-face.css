@@ -1,0 +1,267 @@
+/* «بطاقة اللّبنة» مرسومة (components/carte/CardFace.tsx، القطعة الثانية 11/12/2026). كلّ القياسات بالـcqw (نسبة من
+   عرض البطاقة): نفس الشكل في الشاشة وفي الورقة (85,6 × 54 مم). الألوان نفس رسمة الصفحة العمومية (styles/ds-carte.css). */
+
+.bqf {
+  container-type: inline-size;
+  width: 100%;
+  max-width: 430px;
+}
+.bqf-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 85.6 / 54;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5cqw;
+  padding: 5cqw 5.4cqw;
+  border-radius: 4.4cqw;
+  color: #fff;
+  font-family: var(--font-head, var(--font-display, 'Cairo')), system-ui, sans-serif;
+  background:
+    radial-gradient(120% 140% at 100% 0%, #3a3324 0%, transparent 55%),
+    linear-gradient(140deg, #1b1f23 0%, #14171a 60%, #0e1013 100%);
+  box-shadow: inset 0 0 0 1px rgba(246, 195, 36, 0.25);
+}
+.bqf-card::before {
+  content: '';
+  position: absolute;
+  inset: auto -30% -60% auto;
+  z-index: -1;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(246, 195, 36, 0.22), transparent);
+}
+.bqf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3cqw;
+}
+.bqf-brand {
+  display: flex;
+  align-items: center;
+  gap: 2.2cqw;
+  font-size: 4.4cqw;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.bqf-brand svg {
+  width: 8.4cqw;
+  height: 8.4cqw;
+  flex: none;
+}
+.bqf-chip {
+  width: 10cqw;
+  height: 7.4cqw;
+  border-radius: 1.6cqw;
+  background: linear-gradient(135deg, #f7cd5c, #c98f2e);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+.bqf-name {
+  margin: 0;
+  font-size: 6cqw;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.bqf-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3cqw;
+}
+.bqf-meta {
+  display: grid;
+  gap: 1.2cqw;
+  margin: 0;
+}
+.bqf-meta dt {
+  font-size: 2.6cqw;
+  color: #b9bec4;
+}
+.bqf-meta dd {
+  margin: 0;
+  font-size: 3.8cqw;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.bqf-qr {
+  flex: none;
+  width: 22cqw;
+  height: 22cqw;
+  border-radius: 1.4cqw;
+  background: #fff;
+}
+
+/* الظهر */
+.bqf-back {
+  justify-content: flex-start;
+  gap: 2.4cqw;
+}
+.bqf-slogan {
+  margin: 0;
+  text-wrap: balance;
+  font-size: 5.4cqw;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #f6c324;
+}
+.bqf-use {
+  margin: 0;
+  font-size: 3.4cqw;
+  line-height: 1.6;
+  color: #e6e8eb;
+}
+.bqf-back-foot {
+  margin-top: auto;
+  align-items: flex-end;
+}
+.bqf-back-foot > span {
+  display: grid;
+  gap: 0.6cqw;
+}
+.bqf-back-foot small {
+  font-size: 2.5cqw;
+  color: #b9bec4;
+}
+.bqf-back-foot b {
+  color: #fff;
+  font-size: 3.3cqw;
+  white-space: nowrap;
+}
+
+/* انتهات ولّا تلغات */
+.bqf-dim .bqf-card {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+/* ورقة الطباعة: البطاقة بقياسها الحقيقي، والقصّ حواليها */
+.bqf-sheet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10mm;
+  justify-content: center;
+}
+.bqf-sheet figure {
+  margin: 0;
+  display: grid;
+  gap: 2mm;
+  justify-items: center;
+}
+.bqf-sheet figcaption {
+  font-size: 11px;
+  color: #6b7280;
+}
+.bqf-sheet .bqf {
+  width: 85.6mm;
+  max-width: none;
+}
+.bqf-sheet .bqf-card {
+  border-radius: 3.2mm;
+  outline: 0.2mm dashed #c4c8cc;
+  outline-offset: 1.5mm;
+}
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  .bqf-sheet figcaption {
+    display: none;
+  }
+}
+
+/* «بطاقتي» عند الحريف (app/[locale]/citoyen/(espace)/carte): البطاقة وجنبها الرمز الكبير والخلاص — شاشة وحدة */
+.bqm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 430px) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.bqm-side,
+.bqm-none {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.bqm-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 700;
+}
+.bqm-lead,
+.bqm-paid {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.7;
+  color: var(--muted, #5f646b);
+}
+.bqm-paid b {
+  color: var(--ink, #14171a);
+}
+.bqm-qr {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line, #e5e2da);
+  border-radius: 16px;
+  background: #fff;
+}
+.bqm-qr svg {
+  width: 150px;
+  height: 150px;
+  display: block;
+}
+.bqm-qr figcaption {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--muted, #5f646b);
+}
+.bqm-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.bqm-none h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.bqm-price {
+  margin: 0;
+}
+.bqm-price b {
+  font-size: 1.3rem;
+}
+@media (max-width: 900px) {
+  .bqm-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .bqm-grid > .bqf {
+    max-width: 360px;
+  }
+  .bqm-qr {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+  .bqm-qr svg {
+    width: 120px;
+    height: 120px;
+  }
+}

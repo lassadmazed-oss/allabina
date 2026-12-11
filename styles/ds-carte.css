@@ -114,3 +114,10 @@
   :where(.ds) .bq-partner { transition: none; }
   :where(.ds) .bq-partner:hover { transform: none; }
 }
+
+/* صفحة التحقّق (رمز QR، القطعة الثانية 11/12/2026): العنوان بلون الحالة */
+:where(.ds) .bq-verify.is-active h1 { color: #1f7a3a; }
+:where(.ds) .bq-verify.is-expired h1,
+:where(.ds) .bq-verify.is-unknown h1 { color: var(--muted); }
+:where(.ds) .bq-verify.is-cancelled h1 { color: #b42318; }
+:where(.ds) .bq-verify-note { font-size: 13px; color: var(--muted); }
