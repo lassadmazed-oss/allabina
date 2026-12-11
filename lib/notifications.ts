@@ -298,6 +298,14 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (str(p.by)) text = `${text} — ${str(p.by)}`
       break
     }
+    // سطر يدوي في البريم (11/12/2026): الوحدة × العدد، المبلغ، والسبب
+    case 'prime_line_added': {
+      const unit = (locale === 'fr' ? str(p.unit_fr) : null) ?? str(p.unit)
+      if (unit) text = `${text}: ${unit}${typeof p.quantity === 'number' ? ` × ${p.quantity}` : ''}`
+      if (typeof p.amount === 'number' && p.amount > 0) text = `${text} (${formatMoney(p.amount, locale as Locale)})`
+      if (str(p.note)) text = `${text} · «${str(p.note)}»`
+      break
+    }
     // مهمّة من الإدارة للعون (11/12/2026): الشركة، النهار والساعة، وكلمة الإدارة
     case 'prospect_mission': {
       const name = str(p.name)

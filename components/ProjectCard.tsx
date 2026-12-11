@@ -166,6 +166,7 @@ export function ContractCard({
   signedOn,
   contractRef,
   fromOffer = null,
+  broughtBy,
   editHref,
   locale,
   t,
@@ -176,6 +177,8 @@ export function ContractCard({
   contractRef: string | null
   /** مرجع العرض المقبول اللي تعمّر منو المبلغ (30/11/2026) — ما دام المبلغ هو نفسو */
   fromOffer?: string | null
+  /** «جابو» (البريم، القطعة 2): اسم اللي جاب الحريف، null = جا وحدو من الموقع؛ undefined = ما يتعرضش */
+  broughtBy?: string | null
   /** رابط «عدّل البطاقة» لمن يحقّ له */
   editHref: string | null
   locale: Locale
@@ -224,6 +227,17 @@ export function ContractCard({
             </>
           )}
         </Empty>
+      )}
+      {broughtBy !== undefined && (
+        <p id="contract-brought-by" className="mt-3 text-sm text-muted">
+          {broughtBy ? (
+            <>
+              {p.broughtByLine}: <span className="font-semibold text-ink">{broughtBy}</span>
+            </>
+          ) : (
+            p.broughtBySite
+          )}
+        </p>
       )}
     </Card>
   )

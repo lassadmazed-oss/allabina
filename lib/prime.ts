@@ -350,6 +350,8 @@ export type QuarterPerson = {
   days: number
   money: Partial<Record<MoneySource, number>>
   counts: Partial<Record<PrimeCounter, number>>
+  /** السطور اليدوية (القطعة 2): وحدات كلّ قاعدة «يدوي»، بمعرّف القاعدة — الدراسة العادية والمعقّدة ما يتخلّطوش */
+  manual?: Partial<Record<string, number>>
 }
 
 export type QuarterRow = { person: QuarterPerson; lines: PrimeLine[]; total: number; jarShare: number; grand: number }
@@ -362,7 +364,8 @@ export type QuarterResult = {
 
 /**
  * الثلاثي الحقيقي: كلّ واحد بقواعد دورو على فلوسو ونشاطو (العدّاد يعطي الوحدات بنوعها، والقاعدة تقول أيّ نوع)، والصندوق
- * من القبض الكلّ — يتقسم بأيّام الخدمة (ولّا بالتساوي) كي القبض يوصل للهدف. اليدوي يجي في القطعة 2.
+ * من القبض الكلّ — يتقسم بأيّام الخدمة (ولّا بالتساوي) كي القبض يوصل للهدف. القاعدة «يدوي» تاخذ وحداتها من السطور
+ * اليدوية متاع المدير (القطعة 2)، كلّ قاعدة وحدها.
  */
 export function quarterBoard(
   rules: readonly PrimeRule[],
@@ -374,7 +377,10 @@ export function quarterBoard(
 
   const base = input.people.map((person) => {
     const counts: Record<string, number> = {}
-    for (const r of active) if (r.source === 'activity' && r.counter && r.counter !== 'manual') counts[r.id] = Math.max(0, person.counts[r.counter] ?? 0)
+    for (const r of active) {
+      if (r.source !== 'activity' || !r.counter) continue
+      counts[r.id] = Math.max(0, r.counter === 'manual' ? (person.manual?.[r.id] ?? 0) : (person.counts[r.counter] ?? 0))
+    }
     const { lines, total } = person.role ? personPrime(active, person.role, { money: person.money, counts }) : { lines: [] as PrimeLine[], total: 0 }
     return { person, lines, total }
   })

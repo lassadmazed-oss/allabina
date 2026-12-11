@@ -661,6 +661,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       savePrimeRuleAction: "requireStaff(locale, 'staff.manage')",
       setPrimeRuleActiveAction: "requireStaff(locale, 'staff.manage')",
       savePrimeSettingsAction: "requireStaff(locale, 'staff.manage')",
+      // السطور اليدوية (القطعة 2، 11/12/2026)
+      addPrimeLineAction: "requireStaff(locale, 'staff.manage')",
+      removePrimeLineAction: "requireStaff(locale, 'staff.manage')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

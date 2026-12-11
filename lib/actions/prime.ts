@@ -5,7 +5,9 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid, opt, str, withFlash, withOpen } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
-import { PRIME_LIMITS, PRIME_SOURCES, cleanTiers, isPrimeCounter, parseDinarMillimes, parsePercentBp, type PrimeSource } from '@/lib/prime'
+import { PRIME_LIMITS, PRIME_SOURCES, cleanTiers, isPrimeCounter, parseDinarMillimes, parsePercentBp, quarterFromKey, type PrimeSource } from '@/lib/prime'
+import { notifyUser } from '@/lib/notify-user'
+import { tunisToday } from '@/lib/sites'
 import { revalidatePath } from '@/lib/revalidate'
 import { sb } from '@/lib/supabase'
 
@@ -173,4 +175,88 @@ export async function savePrimeSettingsAction(form: FormData): Promise<void> {
   await audit(actor, 'prime.settings', 'prime_settings', null, { before, after })
   refresh(locale)
   redirect(withFlash(page, 'ok', 'settings_saved'))
+}
+
+/**
+ * السطور اليدوية (القطعة 2، 11/12/2026): المدير يزيد لموظّف وحدات من قاعدة نشاط «يدوي» (الدراسات) في ثلاثي، بالسبب.
+ * القاعدة لازم تكون متاع دور الموظّف في آخر الثلاثي (وإلّا السطر ما يتحسب). الموظّف ياخذ إشعار، والكلّ في السجلّ.
+ */
+export async function addPrimeLineAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'staff.manage')
+  const rawQuarter = str(form, 'quarter')
+  const quarter = quarterFromKey(rawQuarter, tunisToday())
+  const back = `${QUARTER(locale)}?q=${quarter.key}`
+  const fail = (code: string): never => redirect(withOpen(withFlash(back, 'err', code), 'new-line'))
+  if (quarter.key !== rawQuarter) return fail('generic')
+
+  const staffId = str(form, 'staff_id')
+  const ruleId = str(form, 'rule_id')
+  if (!isUuid(staffId)) return fail('line_person')
+  if (!isUuid(ruleId)) return fail('line_rule')
+  const qtyRaw = str(form, 'quantity')
+  const quantity = /^[0-9]{1,3}$/.test(qtyRaw) ? Number(qtyRaw) : 0
+  if (quantity < 1 || quantity > 999) return fail('line_quantity')
+  const note = clip(str(form, 'note'), 300)
+  if (!note || note.length < 2) return fail('line_note')
+  const projectRaw = str(form, 'project_id')
+  if (projectRaw && !isUuid(projectRaw)) return fail('generic')
+
+  const [file, rule, asg, project] = await Promise.all([
+    sb().from('staff_files').select('id, user_id, full_name').eq('id', staffId).maybeSingle(),
+    sb().from('prime_rules').select('id, source, counter, active, role_ar, unit_ar, unit_fr, amount_millimes').eq('id', ruleId).maybeSingle(),
+    sb()
+      .from('staff_assignments')
+      .select('starts_on, position:staff_positions(prime_role)')
+      .eq('staff_id', staffId)
+      .lte('starts_on', quarter.to)
+      .order('starts_on', { ascending: false })
+      .limit(1),
+    projectRaw ? sb().from('projects').select('id, ref').eq('id', projectRaw).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null }),
+  ])
+  if (!file.data) return fail('line_person')
+  const r = rule.data
+  if (!r || !r.active || r.source !== 'activity' || r.counter !== 'manual') return fail('line_rule')
+  const pos = asg.data?.[0]?.position as unknown as { prime_role: string | null } | null
+  const role = (pos?.prime_role ?? '').trim()
+  if (!role || role !== r.role_ar) return fail('line_role')
+  if (projectRaw && !project.data) return fail('generic')
+
+  const row = { quarter: quarter.key, staff_id: staffId, rule_id: ruleId, quantity, note, project_id: projectRaw || null, created_by: actor.userId }
+  const { data: made, error } = await sb().from('prime_lines').insert(row).select('id').single()
+  if (error || !made) return fail('generic')
+  await audit(actor, 'prime.line_add', 'prime_line', made.id, { after: row })
+  if (file.data.user_id) {
+    await notifyUser(
+      file.data.user_id as string,
+      'prime_line_added',
+      { unit: r.unit_ar, unit_fr: r.unit_fr, quantity, amount: (quantity * Number(r.amount_millimes ?? 0)) / 1000, quarter: quarter.key, note: note.slice(0, 160) },
+      `/admin/compte/prime?q=${quarter.key}#prime-lines`,
+    )
+  }
+  refresh(locale)
+  redirect(withFlash(back, 'ok', 'line_added') + '#prime-lines')
+}
+
+/** «نحّيه»: السطر ما يتمسحش، يتعلّم منحّى (شكون ووقتاش) ويخرج من الحساب */
+export async function removePrimeLineAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'staff.manage')
+  const id = str(form, 'id')
+  const quarter = quarterFromKey(str(form, 'quarter'), tunisToday())
+  const back = `${QUARTER(locale)}?q=${quarter.key}`
+  if (!isUuid(id)) redirect(withFlash(back, 'err', 'generic'))
+  const { data: before } = await sb().from('prime_lines').select('quarter, staff_id, rule_id, quantity, note, project_id').eq('id', id).is('removed_at', null).maybeSingle()
+  if (!before) redirect(withFlash(back, 'err', 'line_gone'))
+  const { data: done } = await sb()
+    .from('prime_lines')
+    .update({ removed_at: new Date().toISOString(), removed_by: actor.userId })
+    .eq('id', id)
+    .is('removed_at', null)
+    .select('id')
+    .maybeSingle()
+  if (!done) redirect(withFlash(back, 'err', 'line_gone'))
+  await audit(actor, 'prime.line_remove', 'prime_line', id, { before })
+  refresh(locale)
+  redirect(withFlash(`${QUARTER(locale)}?q=${before!.quarter}`, 'ok', 'line_removed') + '#prime-lines')
 }

@@ -67,6 +67,15 @@ export async function saveProjectAction(form: FormData): Promise<void> {
   const vatRate = rateRaw ? parseDecimal(rateRaw) : await getVatRate()
   if (vatRate === null || vatRate < 0 || vatRate > 100) redirect(withFlash(page, 'err', 'rate_invalid'))
   const signedOn = (canContract && str(form, 'contract_signed_on')) || null
+  // «جابو» (البريم، القطعة 2، 11/12/2026): شكون من الفريق جاب الحريف — ملفّ موظّف، ولّا فارغة (جا وحدو من الموقع).
+  // مع العقد: اللي ما عندوش حقّ العقد ما يقراهاش ما يكتبهاش، ونموذج بلا الخانة ما يبدّلهاش.
+  const broughtTouched = canContract && form.has('brought_by_staff')
+  const broughtBy = broughtTouched ? str(form, 'brought_by_staff') || null : null
+  if (broughtBy) {
+    if (!isUuid(broughtBy)) redirect(withFlash(page, 'err', 'brought_by_invalid'))
+    const { data: file } = await sb().from('staff_files').select('id').eq('id', broughtBy).maybeSingle()
+    if (!file) redirect(withFlash(page, 'err', 'brought_by_invalid'))
+  }
 
   // الرزنامة (§7.1) اختيارية، لكن نهايتها لا تسبق بدايتها
   const plannedStart = str(form, 'planned_start') || null
@@ -140,6 +149,7 @@ export async function saveProjectAction(form: FormData): Promise<void> {
           contract_ref: opt(form, 'contract_ref')?.slice(0, 60) ?? null,
         }
       : {}),
+    ...(broughtTouched ? { brought_by_staff: broughtBy } : {}),
   }
 
   if (id) {

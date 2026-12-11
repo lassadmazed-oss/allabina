@@ -115,6 +115,12 @@ export async function getProjectCovers(ids: readonly string[]): Promise<Map<stri
  * (`?nouveau=1`, `?modifier=1`), in one wait.
  */
 export async function getProjectFormData() {
-  const [types, levels, governorates, staff, defaultVat, methods] = await Promise.all([getProjectTypes(), getFinishingLevels(), getGovernorates(), getActiveStaff(), getVatRate(), getConstructionMethods(false)])
-  return { types, levels, governorates, staff, defaultVat, methods }
+  const [types, levels, governorates, staff, defaultVat, methods, bringers] = await Promise.all([getProjectTypes(), getFinishingLevels(), getGovernorates(), getActiveStaff(), getVatRate(), getConstructionMethods(false), getBringers()])
+  return { types, levels, governorates, staff, defaultVat, methods, bringers }
+}
+
+/** «شكون جاب الحريف؟» (البريم، القطعة 2): ملفّات الموظّفين اللي مازالو يخدمو */
+async function getBringers(): Promise<{ id: string; full_name: string }[]> {
+  const { data } = await sb().from('staff_files').select('id, full_name').eq('status', 'active').order('full_name').limit(500)
+  return (data ?? []) as { id: string; full_name: string }[]
 }

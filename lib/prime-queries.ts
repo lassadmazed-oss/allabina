@@ -60,24 +60,41 @@ const dayEnd = (day: string) => `${day}T23:59:59.999+01:00`
 
 export type PrimePositionRole = { id: string; title_ar: string; title_fr: string | null; prime_role: string | null; active: boolean }
 
+/** سطر يدوي (القطعة 2): وحدات من قاعدة «يدوي» لموظّف في ثلاثي، بالسبب */
+export type PrimeLineRow = {
+  id: string
+  staffId: string
+  staffName: string
+  ruleId: string
+  quantity: number
+  note: string
+  project: { id: string; ref: string; name: string } | null
+  createdAt: string
+  createdBy: string | null
+}
+
 export type PrimeQuarterData = {
   people: (QuarterPerson & { staffId: string; userId: string | null })[]
   totals: { platform_new: number; platform_renewal: number; construction: number }
   /** ناس عندهم فلوس ولّا نشاط في الثلاثي، أمّا ما عندهمش ملفّ موظّف */
   withoutFile: { id: string; name: string }[]
   positions: PrimePositionRole[]
+  /** السطور اليدوية الماشية في الثلاثي (المنحّية لا) */
+  lines: PrimeLineRow[]
 }
 
 /**
  * العدّاد (القطعة 1): يقرا من القاعدة اللي صار في الشبّاك [from, to] ويرجّع لكلّ موظّف فلوسو ونشاطو.
  *  · الباكات: الفواتير «خالصة» (الملغاة لا) HT، للعون المسؤول على الشركة في «الشركاء المحتملون» (owner_id)؛
  *    «العام الأوّل» كي تتخلّص قبل 12 شهر من أوّل فاتورة خالصة متاع الشركة، وإلّا «تجديد»؛
- *  · البناء: دفعات الحريف (موش الملغاة) HT بالـTVA متاع العقد، لأعضاء المشروع، وتتقسم على اللي عندهم نفس الدور فيه؛
+ *  · البناء: دفعات الحريف (موش الملغاة) HT بالـTVA متاع العقد، لأعضاء المشروع واللي «جابو» (مرّة وحدة للواحد)، وتتقسم
+ *    على اللي عندهم نفس الدور فيه؛
  *  · الزيارات: «زيارة» «تلاقينا»، شركة وحدة مرّة في الثلاثي؛ القصص: المقبولة؛ الرابور الأسبوعي: المأكّد.
+ *  · اليدوي: السطور اللي زادها المدير للثلاثي هذا (`quarter`)، والمنحّية لا.
  * الدور: «دور البريم» متاع المنصب في آخر نهار من الشبّاك. الفريق صغير: نقراو ونربطو في الشفرة.
  */
-export async function getPrimeQuarter(from: string, to: string): Promise<PrimeQuarterData> {
-  const [files, asg, pos, inv, pays, visits, stories, weeks] = await Promise.all([
+export async function getPrimeQuarter(from: string, to: string, quarter: string): Promise<PrimeQuarterData> {
+  const [files, asg, pos, inv, pays, visits, stories, weeks, manual] = await Promise.all([
     sb().from('staff_files').select('id, user_id, full_name, status, left_on').limit(1000),
     sb().from('staff_assignments').select('staff_id, position_id, starts_on, ends_on').lte('starts_on', to).limit(5000),
     sb().from('staff_positions').select('id, title_ar, title_fr, prime_role, active').order('title_ar').limit(500),
@@ -93,8 +110,15 @@ export async function getPrimeQuarter(from: string, to: string): Promise<PrimeQu
       .limit(10000),
     sb().from('partner_prospect_stories').select('agent_id').eq('status', 'approved').gte('reviewed_at', dayStart(from)).lte('reviewed_at', dayEnd(to)).limit(5000),
     sb().from('site_weekly_reports').select('sent_by').eq('status', 'validated').gte('decided_at', dayStart(from)).lte('decided_at', dayEnd(to)).limit(5000),
+    sb()
+      .from('prime_lines')
+      .select('id, staff_id, rule_id, quantity, note, project_id, created_at, created_by, project:projects(id, ref, name), author:users!prime_lines_created_by_fkey(full_name)')
+      .eq('quarter', quarter)
+      .is('removed_at', null)
+      .order('created_at', { ascending: false })
+      .limit(2000),
   ])
-  for (const r of [files, asg, pos, inv, pays, visits, stories, weeks]) if (r.error) throw r.error
+  for (const r of [files, asg, pos, inv, pays, visits, stories, weeks, manual]) if (r.error) throw r.error
 
   // الباكات: أوّل فاتورة خالصة لكلّ شركة، والعون المسؤول عليها
   const invoices = (inv.data ?? []).map((r) => ({ supplier: r.supplier_id as string, ht: millimes(r.amount_ht), paidOn: r.paid_on as string }))
@@ -117,13 +141,14 @@ export async function getPrimeQuarter(from: string, to: string): Promise<PrimeQu
   const projectIds = [...new Set(payments.map((p) => p.project))]
   const [projects, members] = projectIds.length
     ? await Promise.all([
-        sb().from('projects').select('id, contract_vat_rate').in('id', projectIds).is('deleted_at', null).limit(5000),
+        sb().from('projects').select('id, contract_vat_rate, brought_by_staff').in('id', projectIds).is('deleted_at', null).limit(5000),
         sb().from('project_members').select('project_id, user_id').in('project_id', projectIds).limit(10000),
       ])
     : [{ data: [], error: null }, { data: [], error: null }]
   if (projects.error) throw projects.error
   if (members.error) throw members.error
   const vatOf = new Map((projects.data ?? []).map((p) => [p.id as string, Number(p.contract_vat_rate ?? 19)]))
+  const bringerOf = new Map((projects.data ?? []).map((p) => [p.id as string, (p.brought_by_staff as string | null) ?? null]))
   const projectHt = new Map<string, number>()
   for (const p of payments) if (vatOf.has(p.project)) projectHt.set(p.project, (projectHt.get(p.project) ?? 0) + htFromTtc(p.ttc, vatOf.get(p.project) ?? 19))
 
@@ -137,6 +162,7 @@ export async function getPrimeQuarter(from: string, to: string): Promise<PrimeQu
     periods.set(a.staff_id as string, list)
   }
   const byUser = new Map<string, number>()
+  const byStaff = new Map<string, number>()
   const people: PrimeQuarterData['people'] = []
   for (const f of files.data ?? []) {
     const list = (periods.get(f.id as string) ?? []).map((p) => ({ ...p, ends_on: p.ends_on ?? ((f.left_on as string | null) || null) }))
@@ -145,6 +171,7 @@ export async function getPrimeQuarter(from: string, to: string): Promise<PrimeQu
     const at = list.filter((p) => p.starts_on <= to).sort((x, y) => (x.starts_on < y.starts_on ? 1 : -1))[0]
     const userId = (f.user_id as string | null) ?? null
     if (userId) byUser.set(userId, people.length)
+    byStaff.set(f.id as string, people.length)
     people.push({ id: f.id as string, staffId: f.id as string, userId, name: f.full_name as string, role: at ? (roleOfPosition.get(at.position_id) ?? null) : null, days, money: {}, counts: {} })
   }
 
@@ -170,15 +197,20 @@ export async function getPrimeQuarter(from: string, to: string): Promise<PrimeQu
   for (const m of members.data ?? []) membersOf.set(m.project_id as string, [...(membersOf.get(m.project_id as string) ?? []), m.user_id as string])
   for (const [project, ht] of projectHt) {
     totals.construction += ht
-    const users = membersOf.get(project) ?? []
-    const roleOfUser = (u: string) => {
+    // اللي ياخذو على المشروع: أعضاؤه واللي «جابو»، كلّ واحد مرّة؛ اللي ما عندوش ملفّ موظّف يتسجّل باش يبان
+    const takers = new Set<number>()
+    for (const u of membersOf.get(project) ?? []) {
       const i = byUser.get(u)
-      return i === undefined ? undefined : people[i].role
+      if (i === undefined) orphans.add(u)
+      else takers.add(i)
     }
-    for (const u of users) {
-      const role = roleOfUser(u)
-      const same = users.filter((x) => roleOfUser(x) === role).length || 1
-      credit(u, (p) => add(p, 'construction', Math.round(ht / same)))
+    const bringer = bringerOf.get(project)
+    const b = bringer ? byStaff.get(bringer) : undefined
+    if (b !== undefined) takers.add(b)
+    const list = [...takers]
+    for (const i of list) {
+      const same = list.filter((x) => people[x].role === people[i].role).length || 1
+      add(people[i], 'construction', Math.round(ht / same))
     }
   }
 
@@ -192,10 +224,44 @@ export async function getPrimeQuarter(from: string, to: string): Promise<PrimeQu
   for (const s of stories.data ?? []) credit(s.agent_id as string, (p) => bump(p, 'story_approved'))
   for (const w of weeks.data ?? []) credit(w.sent_by as string, (p) => bump(p, 'weekly_report'))
 
+  // اليدوي: وحدات كلّ قاعدة، لكلّ موظّف (اللي ما خدمش في الثلاثي ما يتحسبلوش، والسطر يبان)
+  const nameOf = new Map((files.data ?? []).map((f) => [f.id as string, f.full_name as string]))
+  const lines: PrimeLineRow[] = []
+  for (const r of manual.data ?? []) {
+    const staffId = r.staff_id as string
+    const ruleId = r.rule_id as string
+    const quantity = Number(r.quantity)
+    const i = byStaff.get(staffId)
+    if (i !== undefined) {
+      const m = (people[i].manual ??= {})
+      m[ruleId] = (m[ruleId] ?? 0) + quantity
+    }
+    const pr = r.project as unknown as { id: string; ref: string; name: string } | null
+    const au = r.author as unknown as { full_name: string | null } | null
+    lines.push({
+      id: r.id as string,
+      staffId,
+      staffName: nameOf.get(staffId) ?? '—',
+      ruleId,
+      quantity,
+      note: r.note as string,
+      project: pr ? { id: pr.id, ref: pr.ref, name: pr.name } : null,
+      createdAt: r.created_at as string,
+      createdBy: au?.full_name ?? null,
+    })
+  }
+
   let withoutFile: { id: string; name: string }[] = []
   if (orphans.size) {
     const { data } = await sb().from('users').select('id, full_name').in('id', [...orphans]).limit(500)
     withoutFile = (data ?? []).map((u) => ({ id: u.id as string, name: (u.full_name as string | null) ?? '—' }))
   }
-  return { people, totals, withoutFile, positions }
+  return { people, totals, withoutFile, positions, lines }
+}
+
+/** المشاريع اللي ينجم السطر اليدوي يتربط بيها (اختياري): الموجودة، الأحدث أوّلاً */
+export async function getPrimeLineProjects(): Promise<{ id: string; ref: string; name: string }[]> {
+  const { data, error } = await sb().from('projects').select('id, ref, name').is('deleted_at', null).order('created_at', { ascending: false }).limit(300)
+  if (error) throw error
+  return (data ?? []) as { id: string; ref: string; name: string }[]
 }

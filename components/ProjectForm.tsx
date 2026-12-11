@@ -33,6 +33,8 @@ export type ProjectValues = {
   contract_vat_rate?: number
   contract_signed_on?: string | null
   contract_ref?: string | null
+  /** «جابو» (البريم، القطعة 2): ملفّ الموظّف اللي جاب الحريف */
+  brought_by_staff?: string | null
   /** الأشغال المطلوبة (26/11/2026): null = ما تحدّدتش */
   work_scope?: string[] | null
 }
@@ -58,6 +60,7 @@ export default function ProjectForm({
   values = {},
   contract = true,
   defaultVat = DEFAULT_CONTRACT_VAT,
+  bringers = [],
 }: {
   locale: Locale
   t: Dict
@@ -72,12 +75,14 @@ export default function ProjectForm({
   contract?: boolean
   /** نسبة الأداء المقترَحة لعقد ما تكتبش: نسبة الإدارة (30/11/2026) */
   defaultVat?: number
+  /** «شكون جاب الحريف؟»: ملفّات الموظّفين (مع العقد) */
+  bringers?: StaffOption[]
 }) {
   const p = t.projects
   // كلّ مطويّة تقول كم خانة مكتوبة فيها (admin compact، 09/12/2026: «سطر واحد بعدده»، حتّى في التعديل)
   const filled = (...list: unknown[]) => list.filter((v) => v !== null && v !== undefined && v !== '').length
   const building = filled(values.built_area_m2, values.floors, values.dwellings, values.finishing_level_code, values.land_reference)
-  const contracted = filled(values.contract_amount, values.contract_signed_on, values.contract_ref)
+  const contracted = filled(values.contract_amount, values.contract_signed_on, values.contract_ref, values.brought_by_staff)
   const planned = filled(values.planned_start, values.planned_end)
   const count = (n: number) => (n > 0 ? <span className="num ms-1 text-muted">({n})</span> : null)
 
@@ -167,6 +172,16 @@ export default function ProjectForm({
               </Field>
               <Field label={p.contractRef} optional={t.common.optional}>
                 <input id="prj-contract-ref" name="contract_ref" dir="ltr" maxLength={60} defaultValue={values.contract_ref ?? ''} className="ui-input" />
+              </Field>
+              <Field label={p.broughtBy} optional={t.common.optional} hint={p.broughtByHint}>
+                <select id="prj-brought-by" name="brought_by_staff" defaultValue={values.brought_by_staff ?? ''} className="ui-input">
+                  <option value="">{p.broughtByNone}</option>
+                  {bringers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.full_name}
+                    </option>
+                  ))}
+                </select>
               </Field>
             </div>
           </details>

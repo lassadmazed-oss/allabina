@@ -143,7 +143,7 @@ export default async function ProjectPage({
   const [{ data: project }, form, footprint, covers] = await Promise.all([
     sb()
       .from('projects')
-      .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name), contract_offer:client_offers!projects_contract_offer_id_fkey(ref, amount_ht)')
+      .select('*, project_types(name_ar, name_fr), governorates(name_ar, name_fr), finishing_levels(name_ar, name_fr), construction_methods(name_ar, name_fr), lead:users!projects_technical_lead_id_fkey(full_name), contract_offer:client_offers!projects_contract_offer_id_fkey(ref, amount_ht), bringer:staff_files!projects_brought_by_staff_fkey(id, full_name)')
       .eq('id', id)
       .maybeSingle(),
     editing ? getProjectFormData() : Promise.resolve(null),
@@ -161,6 +161,7 @@ export default async function ProjectPage({
   // who the file is for: read once, for the top (call · WhatsApp) and the card under «كلّ التفاصيل»
   const clientRead = getProjectClient({ id, client_name: project.client_name as string | null, client_phone: project.client_phone as string | null }, seesClients)
   const leadName = (project.lead as unknown as { full_name: string } | null)?.full_name ?? '—'
+  const bringer = (project.bringer as unknown as { id: string; full_name: string } | null) ?? null
   // under the title: ref · city · area (the creation date is on the card)
   const area = project.built_area_m2 === null ? null : Number(project.built_area_m2)
   const lede = [
@@ -254,6 +255,8 @@ export default async function ProjectPage({
             // the current technical lead stays in the list even if their account was stopped
             staff={form.staff.some((u) => u.id === project.technical_lead_id) ? form.staff : [...form.staff, { id: project.technical_lead_id as string, full_name: '—' }]}
             contract={has('projects.contract')}
+            // whoever brought the client stays in the list even if they left the team
+            bringers={!bringer || form.bringers.some((u) => u.id === bringer.id) ? form.bringers : [...form.bringers, bringer]}
             values={{
               ...project,
               built_area_m2: area,
@@ -826,6 +829,7 @@ export default async function ProjectPage({
               signedOn={project!.contract_signed_on as string | null}
               contractRef={project!.contract_ref as string | null}
               fromOffer={fromOffer}
+              broughtBy={bringer?.full_name ?? null}
               editHref={canManage ? editHref : null}
               locale={locale}
               t={t}

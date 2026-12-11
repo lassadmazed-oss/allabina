@@ -5,7 +5,7 @@ import QuarterNav from '@/components/admin/prime/QuarterNav'
 import { requireStaff } from '@/lib/auth'
 import { dayText } from '@/lib/fariq'
 import { getStaffFileIdOfUser } from '@/lib/fariq-queries'
-import { fillText } from '@/lib/format'
+import { fillText, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { primeDict } from '@/lib/i18n/prime'
 import { primeRoles, quarterBoard, quarterFromKey, quarterWindow } from '@/lib/prime'
@@ -59,7 +59,7 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
     )
   }
 
-  const data = await getPrimeQuarter(win.from, win.to)
+  const data = await getPrimeQuarter(win.from, win.to, quarter.key)
   const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals })
   const mine = board.rows.find((r) => r.person.id === fileId)
   if (!mine) {
@@ -74,6 +74,9 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
   const dt = (m: number) => primeMoney(m, locale)
   const roles = primeRoles(rules)
   const roleName = mine.person.role ? (locale === 'fr' && roles.find((r) => r.ar === mine.person.role)?.fr) || mine.person.role : null
+  // السطور اليدوية متاعي برك (الدراسات…)، بالسبب
+  const myLines = data.lines.filter((l) => l.staffId === fileId)
+  const ruleById = new Map(rules.map((r) => [r.id, r]))
 
   return (
     <>
@@ -102,6 +105,36 @@ export default async function MyPrimePage({ params, searchParams }: { params: Pr
             d={d}
             footer={mine.lines.every((l) => l.amount === 0) ? <p className="mt-2 text-sm text-ink-soft">{d.mineNothing}</p> : null}
           />
+        ) : null}
+
+        {myLines.length ? (
+          <section id="prime-lines" className="rounded-xl border border-line bg-surface p-3">
+            <h2 className="text-sm font-semibold text-ink-soft">{d.mineLines}</h2>
+            <ul className="mt-2 grid gap-2">
+              {myLines.map((l) => {
+                const rule = ruleById.get(l.ruleId)
+                const unit = rule ? (locale === 'fr' && rule.unit_fr) || rule.unit_ar || '—' : '—'
+                return (
+                  <li key={l.id} className="border-t border-line pt-2 first:border-t-0 first:pt-0">
+                    <p className="font-semibold text-ink">
+                      {fillText(d.lineUnits, { n: formatNumber(l.quantity), unit })}
+                      {rule?.amount_millimes ? <span className="num ms-2 text-ink-soft">{dt(l.quantity * rule.amount_millimes)}</span> : null}
+                    </p>
+                    <p className="text-sm text-ink-soft">{locale === 'fr' ? `«\u202F${l.note}\u202F»` : `«${l.note}»`}</p>
+                    <p className="text-xs text-muted">
+                      {l.project ? (
+                        <>
+                          {ltr(l.project.ref)} <bdi>{l.project.name}</bdi>
+                          {' · '}
+                        </>
+                      ) : null}
+                      {fillText(d.lineBy, { name: l.createdBy ?? '—', date: dayText(l.createdAt.slice(0, 10)) })}
+                    </p>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
         ) : null}
 
         {rules.some((r) => r.active && r.to_jar) ? (

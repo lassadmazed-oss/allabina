@@ -1,15 +1,17 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
-import { Btn, Empty, PageHead, Pill, Section } from '@/components/admin/kit'
+import { Btn, Empty, Field, FormGrid, PageHead, Pill, Section, Sheet, Submit } from '@/components/admin/kit'
 import { CostCard, JarCard, primeMoney, primeRound } from '@/components/admin/prime/PrimeCards'
+import PrimeNotice from '@/components/admin/prime/PrimeNotice'
 import QuarterNav from '@/components/admin/prime/QuarterNav'
+import { addPrimeLineAction, removePrimeLineAction } from '@/lib/actions/prime'
 import { requireStaff } from '@/lib/auth'
 import { dayText } from '@/lib/fariq'
-import { fillText, formatNumber } from '@/lib/format'
+import { fillText, formatNumber, ltr } from '@/lib/format'
 import { toLocale } from '@/lib/i18n'
 import { primeDict } from '@/lib/i18n/prime'
-import { MONEY_SOURCES, PRIME_COUNTERS, primeRoles, quarterBoard, quarterFromKey, quarterWindow } from '@/lib/prime'
-import { getPrimeBoard, getPrimeQuarter } from '@/lib/prime-queries'
+import { MONEY_SOURCES, PRIME_COUNTERS, primeRoles, quarterBoard, quarterFromKey, quarterWindow, type PrimeRule } from '@/lib/prime'
+import { getPrimeBoard, getPrimeLineProjects, getPrimeQuarter } from '@/lib/prime-queries'
 import { tunisToday } from '@/lib/sites'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -20,13 +22,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * «البريم في الثلاثي» — القطعة 1 (11/12/2026، Saif: «ابدا بالقطعة 1 بالاقتراحات هذي»). من اللي صار فعلاً: الفواتير
  * الخالصة، دفعات الحرفاء، الزيارات، القصص المقبولة والرابورات المأكّدة، على «قواعد البريم» الماشية. تقديري: الكشف
  * والخلاص في القطعة 3. قبل نهار البداية (الإعدادات) الثلاثي «تجربة».
+ * القطعة 2 (11/12/2026): «السطور اليدوية» — المدير يزيد وحدات من قاعدة «يدوي» (الدراسات) لموظّف، بالسبب.
  */
 export default async function PrimeQuarterPage({
   params,
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ q?: string }>
+  searchParams: Promise<{ q?: string; ok?: string; err?: string; open?: string }>
 }) {
   const locale = toLocale((await params).locale)
   const sp = await searchParams
@@ -69,11 +72,14 @@ export default async function PrimeQuarterPage({
     )
   }
 
-  const data = await getPrimeQuarter(win.from, win.to)
+  const [data, projects] = await Promise.all([getPrimeQuarter(win.from, win.to, quarter.key), canManage ? getPrimeLineProjects() : Promise.resolve([])])
   const board = quarterBoard(rules, settings, { people: data.people, totals: data.totals })
+  const manualRules = rules.filter((r) => r.active && r.source === 'activity' && r.counter === 'manual')
+  const ruleById = new Map(rules.map((r) => [r.id, r]))
+  const unitOf = (r: PrimeRule | undefined) => (r ? (locale === 'fr' && r.unit_fr) || r.unit_ar || '—' : '—')
+  const refusedLine = sp.open === 'new-line' && !!sp.err
   const rows = [...board.rows].sort((a, b) => b.grand - a.grand || a.person.name.localeCompare(b.person.name))
   const noRole = rows.filter((r) => !r.person.role)
-  const hasManual = rules.some((r) => r.active && r.source === 'activity' && r.counter === 'manual')
   const sum = (f: (r: (typeof rows)[number]) => number) => rows.reduce((s, r) => s + f(r), 0)
   const collected = MONEY_SOURCES.reduce((s, k) => s + data.totals[k], 0)
   const sep = locale === 'fr' ? ', ' : '، '
@@ -87,19 +93,30 @@ export default async function PrimeQuarterPage({
       </span>
     ))
   }
-  const activityCell = (c: Partial<Record<(typeof PRIME_COUNTERS)[number], number>>) => {
+  const activityCell = (c: Partial<Record<(typeof PRIME_COUNTERS)[number], number>>, manual: Partial<Record<string, number>> = {}) => {
     const parts = PRIME_COUNTERS.filter((k) => (c[k] ?? 0) > 0)
-    if (!parts.length) return <span className="text-muted">—</span>
-    return parts.map((k) => (
-      <span key={k} className="block whitespace-nowrap">
-        {fillText(d.units[k], { n: formatNumber(c[k] ?? 0) })}
-      </span>
-    ))
+    const hand = Object.entries(manual).filter(([, n]) => (n ?? 0) > 0)
+    if (!parts.length && !hand.length) return <span className="text-muted">—</span>
+    return (
+      <>
+        {parts.map((k) => (
+          <span key={k} className="block whitespace-nowrap">
+            {fillText(d.units[k], { n: formatNumber(c[k] ?? 0) })}
+          </span>
+        ))}
+        {hand.map(([id, n]) => (
+          <span key={id} className="block whitespace-nowrap">
+            {fillText(d.lineUnits, { n: formatNumber(n ?? 0), unit: unitOf(ruleById.get(id)) })}
+          </span>
+        ))}
+      </>
+    )
   }
 
   return (
     <>
       {head}
+      {!refusedLine ? <PrimeNotice ok={sp.ok} err={sp.err} d={d} /> : null}
       {win.trial ? (
         <p className="ak-notice mb-3">{fillText(d.trialBanner, { date: dayText(settings.starts_on) })}</p>
       ) : win.from > quarter.from ? (
@@ -152,7 +169,7 @@ export default async function PrimeQuarterPage({
                       </span>
                     </td>
                     <td className="ui-td">{moneyCell(r.person.money)}</td>
-                    <td className="ui-td">{activityCell(r.person.counts)}</td>
+                    <td className="ui-td">{activityCell(r.person.counts, r.person.manual)}</td>
                     <td className="ui-td num text-end">{dt(r.total)}</td>
                     <td className="ui-td num text-end">{board.jar.released ? dt(r.jarShare) : <span className="text-muted">—</span>}</td>
                     <td className="ui-td text-end">
@@ -210,6 +227,64 @@ export default async function PrimeQuarterPage({
         ) : null}
       </Section>
 
+      <Section
+        id="prime-lines"
+        title={d.linesTitle}
+        action={
+          canManage && manualRules.length && rows.length ? (
+            <Btn sheet="new-line" kind="gold" size="sm" ai="coins">
+              {d.addLine}
+            </Btn>
+          ) : undefined
+        }
+      >
+        <p className="mb-3 text-sm text-ink-soft">{d.linesHint}</p>
+        {canManage && !manualRules.length ? <p className="ak-notice mb-3 text-sm">{d.noManualRules}</p> : null}
+        {data.lines.length === 0 ? (
+          <p className="text-sm text-muted">{d.linesEmpty}</p>
+        ) : (
+          <ul className="grid gap-2">
+            {data.lines.map((l) => {
+              const rule = ruleById.get(l.ruleId)
+              return (
+                <li key={l.id} id={`line-${l.id}`} className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">
+                      <bdi>{l.staffName}</bdi>
+                      {' · '}
+                      {fillText(d.lineUnits, { n: formatNumber(l.quantity), unit: unitOf(rule) })}
+                      {rule?.amount_millimes ? <span className="num ms-2 text-ink-soft">{dt(l.quantity * rule.amount_millimes)}</span> : null}
+                    </p>
+                    <p className="text-sm text-ink-soft">{locale === 'fr' ? `«\u202F${l.note}\u202F»` : `«${l.note}»`}</p>
+                    <p className="text-xs text-muted">
+                      {l.project ? (
+                        <>
+                          <Link href={`/${locale}/admin/projets/${l.project.id}`} className="underline-offset-4 hover:underline">
+                            {ltr(l.project.ref)} <bdi>{l.project.name}</bdi>
+                          </Link>
+                          {' · '}
+                        </>
+                      ) : null}
+                      {fillText(d.lineBy, { name: l.createdBy ?? '—', date: dayText(l.createdAt.slice(0, 10)) })}
+                    </p>
+                  </div>
+                  {canManage ? (
+                    <form action={removePrimeLineAction} className="shrink-0">
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="id" value={l.id} />
+                      <input type="hidden" name="quarter" value={quarter.key} />
+                      <Submit kind="quiet" size="sm" pending={d.saving}>
+                        {d.lineRemove}
+                      </Submit>
+                    </form>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Section>
+
       <div className="grid gap-4 @3xl:grid-cols-2">
         <JarCard
           total={board.jar.total}
@@ -234,8 +309,77 @@ export default async function PrimeQuarterPage({
       <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted">
         <Pill tone="info">{d.mineEstimate}</Pill>
         {d.estimateNote}
-        {hasManual ? ` ${d.manualLater}` : ''}
       </p>
+
+      {canManage && manualRules.length && rows.length ? (
+        <Sheet
+          id="new-line"
+          title={d.newLine}
+          kicker={fillText(d.quarterName[quarter.q], { y: quarter.year })}
+          closeLabel={d.close}
+          size="wide"
+          defaultOpen={refusedLine}
+          closeHref={`${path}?q=${quarter.key}`}
+          notice={refusedLine ? <PrimeNotice err={sp.err} d={d} /> : undefined}
+          footer={
+            <Submit form="new-line-form" kind="gold" pending={d.saving}>
+              {d.save}
+            </Submit>
+          }
+        >
+          <form id="new-line-form" action={addPrimeLineAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="quarter" value={quarter.key} />
+            <FormGrid>
+              <Field label={d.linePerson} hint={d.linePersonHint} required={d.required}>
+                <select name="staff_id" required defaultValue="" className="ui-input">
+                  <option value="" disabled>
+                    —
+                  </option>
+                  {[...rows]
+                    .sort((a, b) => a.person.name.localeCompare(b.person.name))
+                    .map((r) => (
+                      <option key={r.person.id} value={r.person.id}>
+                        {r.person.name}
+                        {r.person.role ? ` — ${roleName(r.person.role)}` : ` — ${d.noRole}`}
+                      </option>
+                    ))}
+                </select>
+              </Field>
+              <Field label={d.lineRule} hint={d.lineRuleHint} required={d.required}>
+                <select name="rule_id" required defaultValue={manualRules.length === 1 ? manualRules[0].id : ''} className="ui-input">
+                  {manualRules.length > 1 ? (
+                    <option value="" disabled>
+                      —
+                    </option>
+                  ) : null}
+                  {manualRules.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {unitOf(r)} — {roleName(r.role_ar)} ({primeMoney(r.amount_millimes ?? 0, locale)})
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={d.lineQuantity} required={d.required}>
+                <input name="quantity" type="number" min={1} max={999} step={1} required defaultValue={1} dir="ltr" className="ui-input" />
+              </Field>
+              <Field label={d.lineProject} optional={d.optional}>
+                <select name="project_id" defaultValue="" className="ui-input">
+                  <option value="">—</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.ref} — {p.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={d.lineNote} hint={d.lineNoteHint} required={d.required} wide>
+                <input name="note" required minLength={2} maxLength={300} dir="auto" className="ui-input" />
+              </Field>
+            </FormGrid>
+          </form>
+        </Sheet>
+      ) : null}
     </>
   )
 }
