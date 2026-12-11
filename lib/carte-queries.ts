@@ -66,6 +66,12 @@ const toCard = (r: Record<string, unknown>): CardRow => ({
   status: r.status === 'cancelled' ? 'cancelled' : 'active',
 })
 
+/** بطاقة بالـid متاعها (طلب تجديد يشير ليها بـ card_id) */
+export async function cardById(cardId: string): Promise<CardRow | null> {
+  const { data } = await sb().from('cards').select(CARD_COLUMNS).eq('id', cardId).maybeSingle()
+  return data ? toCard(data) : null
+}
+
 /** البطاقة اللي تفعّلت من طلب (وحدة على الأكثر: request_id unique) */
 export async function cardOfRequest(requestId: string): Promise<CardRow | null> {
   const { data } = await sb().from('cards').select(CARD_COLUMNS).eq('request_id', requestId).maybeSingle()
@@ -97,6 +103,56 @@ export async function cardsOfRequests(requestIds: readonly string[]): Promise<Ma
   if (requestIds.length === 0) return new Map()
   const { data } = await sb().from('cards').select('request_id, number, status, valid_until').in('request_id', [...requestIds])
   return new Map((data ?? []).map((r) => [r.request_id as string, { number: r.number as string, status: r.status === 'cancelled' ? 'cancelled' : 'active', valid_until: r.valid_until as string }]))
+}
+
+/** القائمة في الإدارة: البطاقة اللي يجدّدها كلّ طلب تجديد (card_id) */
+export async function cardsByIds(cardIds: readonly string[]): Promise<Map<string, Pick<CardRow, 'number' | 'status' | 'valid_until'>>> {
+  if (cardIds.length === 0) return new Map()
+  const { data } = await sb().from('cards').select('id, number, status, valid_until').in('id', [...cardIds])
+  return new Map((data ?? []).map((r) => [r.id as string, { number: r.number as string, status: r.status === 'cancelled' ? 'cancelled' : 'active', valid_until: r.valid_until as string }]))
+}
+
+/* ——— تجديد البطاقة (11/12/2026): الخلاصات ——— */
+
+/** خلاص بطاقة (card_payments، الترحيل 20270427090000_bitaqa_tajdid): الأوّل ولّا تجديد، بالفترة اللي يغطّيها */
+export type CardPaymentRow = {
+  id: string
+  card_id: string
+  kind: 'first' | 'renewal'
+  request_id: string | null
+  paid_on: string
+  valid_from: string
+  valid_until: string
+  price_ttc: number
+  vat_percent: number
+  received_by: string | null
+  created_at: string
+}
+
+const PAYMENT_COLUMNS = 'id, card_id, kind, request_id, paid_on, valid_from, valid_until, price_ttc, vat_percent, received_by, created_at'
+
+const toPayment = (r: Record<string, unknown>): CardPaymentRow => ({
+  ...(r as unknown as CardPaymentRow),
+  kind: r.kind === 'renewal' ? 'renewal' : 'first',
+  price_ttc: Number(r.price_ttc),
+  vat_percent: Number(r.vat_percent),
+})
+
+/** خلاصات بطاقة، الأقدم الأوّل (الأوّل، ثمّ التجديدات) */
+export async function paymentsOfCard(cardId: string): Promise<CardPaymentRow[]> {
+  const { data } = await sb().from('card_payments').select(PAYMENT_COLUMNS).eq('card_id', cardId).order('valid_from', { ascending: true }).limit(100)
+  return (data ?? []).map(toPayment)
+}
+
+/** الأرقام في الإدارة: التجديدات في الفترة، وإذا البطاقة تلغات */
+export async function renewalsForFigures(from: string | null): Promise<{ paid_on: string; price_ttc: number; vat_percent: number; cancelled: boolean }[]> {
+  let query = sb().from('card_payments').select('paid_on, price_ttc, vat_percent, cards!inner(status)').eq('kind', 'renewal')
+  if (from) query = query.gte('paid_on', from)
+  const { data } = await query.limit(FIGURES_MAX)
+  return (data ?? []).map((r) => {
+    const card = (Array.isArray(r.cards) ? r.cards[0] : r.cards) as { status?: string } | null
+    return { paid_on: r.paid_on as string, price_ttc: Number(r.price_ttc), vat_percent: Number(r.vat_percent), cancelled: card?.status === 'cancelled' }
+  })
 }
 
 /* ——— القطعة الثالثة (11/12/2026): الشراءات بالبطاقة ——— */
@@ -205,7 +261,8 @@ export type FigureCardRow = {
 export async function cardsForFigures(): Promise<FigureCardRow[]> {
   const { data } = await sb()
     .from('cards')
-    .select('id, number, holder_name, request_id, status, paid_on, valid_until, price_ttc, vat_percent, card_requests(phone)')
+    // التجديد (11/12/2026): card_requests.card_id يزيد رابط ثاني بين الجدولين؛ نسمّيو الرابط باش PostgREST ما يحتارش
+    .select('id, number, holder_name, request_id, status, paid_on, valid_until, price_ttc, vat_percent, card_requests!cards_request_id_fkey(phone)')
     .order('paid_on', { ascending: false })
     .limit(FIGURES_MAX)
   return (data ?? []).map((r) => {

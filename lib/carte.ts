@@ -261,14 +261,22 @@ export type CardFigures = {
   sold: number
   /** تفعّلت في الفترة وتلغات من بعد (غلطة) */
   cancelled: number
-  /** الفلوس اللي تقبضت على اللي تباعو: كلّ بطاقة بالأداء اللي تسجّل عليها، والمجموع بالملّيم */
+  /** تجدّدت في الفترة (موش ملغاة) — التجديد (11/12/2026) */
+  renewed: number
+  /** الفلوس اللي تقبضت على اللي تباعو وتجدّدو: كلّ خلاص بالأداء اللي تسجّل عليه، والمجموع بالملّيم */
   ttc: number
   ht: number
   vat: number
 }
 
-/** أرقام البطاقات: الملغاة ما تتحسبش في الفلوس (تفعّلت غلط وتلغات) */
-export function cardFigures(cards: readonly FigureCard[], today: string, from: string | null): CardFigures {
+/** خلاص تجديد للأرقام: نهارو، سومو، الأداء متاعو، وإذا البطاقة تلغات من بعد */
+export type FigureRenewal = { paid_on: string; price_ttc: number; vat_percent: number; cancelled: boolean }
+
+/**
+ * أرقام البطاقات: الملغاة ما تتحسبش في الفلوس (تفعّلت غلط وتلغات). الخلاص الأوّل من البطاقة نفسها (سومها وأداؤها ما
+ * يتبدّلوش)، والتجديدات تتزاد عليه من card_payments.
+ */
+export function cardFigures(cards: readonly FigureCard[], today: string, from: string | null, renewals: readonly FigureRenewal[] = []): CardFigures {
   const soonEnd = addDays(today, CARD_SOON_DAYS)
   let active = 0
   let soon = 0
@@ -291,8 +299,47 @@ export function cardFigures(cards: readonly FigureCard[], today: string, from: s
     ttc += Math.round(totals.ttc * 1000)
     ht += Math.round(totals.ht * 1000)
   }
-  return { active, soon, sold, cancelled, ttc: ttc / 1000, ht: ht / 1000, vat: (ttc - ht) / 1000 }
+  let renewed = 0
+  for (const r of renewals) {
+    if (r.cancelled || (from && r.paid_on < from)) continue
+    renewed += 1
+    const totals = orderTotals([{ quantity: 1, unit_price: Number(r.price_ttc) }], { tax_mode: 'TTC', vat_rate: Number(r.vat_percent) })
+    ttc += Math.round(totals.ttc * 1000)
+    ht += Math.round(totals.ht * 1000)
+  }
+  return { active, soon, sold, cancelled, renewed, ttc: ttc / 1000, ht: ht / 1000, vat: (ttc - ht) / 1000 }
 }
+
+// ── تجديد البطاقة (Saif 11/12/2026: «باهي ابدا بتجديد البطاقة») ─────────────────────────────────────────────────────
+
+/** البطاقة تتجدّد من 30 يوم قبل ما توفى (وبعد ما توفى زادة). الملغاة لا */
+export const CARD_RENEW_DAYS = 30
+
+/** نهار يتحلّ فيه التجديد (30 يوم قبل ما توفى) */
+export const renewOpensOn = (validUntil: string): string => addDays(validUntil, -CARD_RENEW_DAYS)
+
+/** البطاقة تنجم تتجدّد اليوم؟ موش ملغاة، وتوفى في الـ30 يوم الجايين ولّا وفات */
+export function cardRenewable(card: { status: string; valid_until: string }, today: string): boolean {
+  return card.status === 'active' && card.valid_until <= addDays(today, CARD_RENEW_DAYS)
+}
+
+/**
+ * العام الجديد: خلّص قبل ولّا نهار ما توفى ← يبدا النهار اللي بعد انتهاء القديمة (ما يخسر حتّى نهار)؛ خلّص بعد ما وفات ←
+ * يبدا نهار الخلاص. ديما 12 شهر − نهار (cardValidUntil). القاعدة (renew_card) تثبّت نفس البداية.
+ */
+export function renewalPeriod(validUntil: string, paidOn: string): { from: string; until: string } {
+  const from = paidOn <= validUntil ? addDays(validUntil, 1) : paidOn
+  return { from, until: cardValidUntil(from) }
+}
+
+/** خلاص البطاقة: الأوّل نهار التفعيل، وكلّ تجديد */
+export const CARD_PAYMENT_KINDS = ['first', 'renewal'] as const
+export type CardPaymentKind = (typeof CARD_PAYMENT_KINDS)[number]
+
+/** جواب renew_card في القاعدة */
+export const RENEW_RESULTS = ['ok', 'same', 'cancelled', 'too_early', 'stale'] as const
+export type RenewResult = (typeof RENEW_RESULTS)[number]
+export const isRenewResult = (v: unknown): v is RenewResult => typeof v === 'string' && (RENEW_RESULTS as readonly string[]).includes(v)
 
 /** البطاقات اللي توفى قريب، الأقرب الأوّل */
 export function soonExpiring<T extends { status: string; valid_until: string }>(cards: readonly T[], today: string): T[] {

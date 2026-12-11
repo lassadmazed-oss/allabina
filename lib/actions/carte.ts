@@ -9,19 +9,22 @@ import {
   CARD_TOKEN_RE,
   CARD_USE_REPEAT_SECONDS,
   cardDiscountOf,
+  cardRenewable,
   cardState,
   cardUseSplit,
   cardValidUntil,
   isCardStatus,
   isCardUseDecision,
+  isRenewResult,
   parseCancelReason,
   parseCardDiscount,
   parseCardTerms,
   parseCardUseAmount,
   parseHolderName,
   parsePaidOn,
+  renewalPeriod,
 } from '@/lib/carte'
-import { activeCardOf, cardByToken } from '@/lib/carte-queries'
+import { activeCardOf, cardById, cardByToken, latestCardOf } from '@/lib/carte-queries'
 import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { notifyStaffExcept, notifyUser } from '@/lib/notify-user'
@@ -35,6 +38,7 @@ import { getVatRate } from '@/lib/vat-settings'
  * والفريق يصلّح التخفيض ويتبع الطلبات. حتّى طلب ما يتمحى؛ التخفيض الفارغ = الشريك ما يشاركش.
  * القطعة الثانية (نفس النهار، «ابدا بالقطعة الثانية»): الفريق يفعّل البطاقة كي يقبض الكاش، ويلغيها كي تكون غلطة.
  * القطعة الثالثة (نفس النهار، «باهي ابدا بالقطعة الثالثة»): الشريك يسجّل الشراء من صفحة الرمز، والحريف يأكّدو ولّا لا.
+ * التجديد (نفس النهار، «باهي ابدا بتجديد البطاقة»): الحريف يطلب التجديد، والفريق يقبض الكاش ويمدّ نفس البطاقة عام.
  */
 
 type CardFields = {
@@ -70,10 +74,14 @@ export async function requestCardAction(form: FormData): Promise<void> {
 
   const { data: me } = await sb().from('citizens').select('full_name, phone').eq('id', session.citizenId).maybeSingle()
   if (!me) redirect(withFlash(page, 'err', 'generic'))
-  // عندو بطاقة صالحة: يشوفها، وما يتزادش طلب
-  if (await activeCardOf(session.citizenId, tunisToday())) redirect(`/${locale}/citoyen/carte`)
+  const today = tunisToday()
+  // عندو بطاقة صالحة: يشوفها (والتجديد من «بطاقتي»)، وما يتزادش طلب
+  if (await activeCardOf(session.citizenId, today)) redirect(`/${locale}/citoyen/carte`)
   const { data: open } = await sb().from('card_requests').select('id').eq('citizen_id', session.citizenId).neq('status', 'closed').limit(1).maybeSingle()
   if (open) redirect(done)
+  // التجديد: بطاقتو وفات (موش ملغاة) ← الطلب يجدّدها هي، بنفس الرقم، موش بطاقة جديدة
+  const last = await latestCardOf(session.citizenId, today)
+  const renews = last && cardRenewable(last, today) ? last.id : null
 
   const name = String(me.full_name).trim().slice(0, 120)
   const { data: row, error } = await sb()
@@ -83,12 +91,50 @@ export async function requestCardAction(form: FormData): Promise<void> {
       full_name: name,
       phone: me.phone,
       locale,
+      card_id: renews,
     })
     .select('id')
     .single()
   // نفس الحريف بعث مرّتين في نفس اللحظة: الثاني يلقى الأوّل
   if (error) redirect(error.code === '23505' ? done : withFlash(page, 'err', 'generic'))
-  await notifyStaffExcept('citizens.requests', 'staff.card_request', { name }, `/admin/cartes/${row.id}`, session.userId)
+  await notifyStaffExcept('citizens.requests', 'staff.card_request', renews ? { name, event: 'renewal' } : { name }, `/admin/cartes/${row.id}`, session.userId)
+  redirect(done)
+}
+
+/**
+ * «نحبّ نجدّد» من «بطاقتي» (التجديد، 11/12/2026): البطاقة متاعو توفى في الـ30 يوم ولّا وفات، وموش ملغاة. طلب في
+ * card_requests يشير للبطاقة (card_id)؛ طلب مفتوح واحد لكلّ حريف (عندو واحد = «وصل»). الفريق يتبلّغ بالجرس، يكلّمو،
+ * يقبض الكاش، ويجدّد. بلا SMS ولا إيميل.
+ */
+export async function requestCardRenewalAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireCitizen(locale)
+  const page = `/${locale}/citoyen/carte`
+  const done = withFlash(`${page}#bq-renew`, 'ok', 'card_renewal_requested')
+  const today = tunisToday()
+  const card = await latestCardOf(session.citizenId, today)
+  // ما عندوش بطاقة، ولّا ملغاة: بطاقة جديدة من صفحة الطلب
+  if (!card || card.status === 'cancelled') redirect(`/${locale}/carte-labina/demande`)
+  if (!cardRenewable(card, today)) redirect(withFlash(page, 'err', 'card_renew_not_yet'))
+  const { data: open } = await sb().from('card_requests').select('id').eq('citizen_id', session.citizenId).neq('status', 'closed').limit(1).maybeSingle()
+  if (open) redirect(done)
+  const { data: me } = await sb().from('citizens').select('full_name, phone').eq('id', session.citizenId).maybeSingle()
+  if (!me) redirect(withFlash(page, 'err', 'generic'))
+
+  const name = String(me.full_name).trim().slice(0, 120)
+  const { data: row, error } = await sb()
+    .from('card_requests')
+    .insert({
+      citizen_id: session.citizenId,
+      full_name: name,
+      phone: me.phone,
+      locale,
+      card_id: card.id,
+    })
+    .select('id')
+    .single()
+  if (error) redirect(error.code === '23505' ? done : withFlash(page, 'err', 'generic'))
+  await notifyStaffExcept('citizens.requests', 'staff.card_request', { name, event: 'renewal' }, `/admin/cartes/${row.id}`, session.userId)
   redirect(done)
 }
 
@@ -253,6 +299,66 @@ export async function cancelCardAction(form: FormData): Promise<void> {
     after: { status: 'cancelled', number: before.number, reason },
   })
   redirect(withFlash(page, 'ok', 'card_cancelled'))
+}
+
+/**
+ * «قبضنا 50 د كاش — جدّد البطاقة» (التجديد، 11/12/2026): من صفحة البطاقة ولّا من طلب التجديد متاعها. نفس البطاقة (نفس
+ * الرقم والرمز) تتمدّ عام: قبل ما توفى ← من النهار اللي بعد انتهاءها، بعد ← من نهار الخلاص (renewalPeriod). السوم
+ * ونسبة الأداء متاع نهارو. الخلاص و«صالحة حتّى» يتسجّلو في معاملة وحدة (renew_card)، وضغطتين = تجديد واحد. طلبات
+ * التجديد المفتوحة متاع البطاقة تتسكّر، والحريف يلقى إشعار في الجرس.
+ */
+export async function renewCardAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireStaff(locale, 'citizens.requests')
+  const id = str(form, 'id')
+  const cardId = str(form, 'card')
+  const list = `/${locale}/admin/cartes`
+  if (!isUuid(id) || !isUuid(cardId)) redirect(list)
+  const page = `${list}/${id}`
+  const done = withFlash(`${page}#card-payments`, 'ok', 'card_renewed')
+  const today = tunisToday()
+  const paidOn = parsePaidOn(str(form, 'paid_on'), today)
+  if (paidOn === 'invalid') redirect(withFlash(`${page}#card-renew`, 'err', 'card_paid_on_invalid'))
+
+  const [{ data: req }, card] = await Promise.all([sb().from('card_requests').select('id, card_id').eq('id', id).maybeSingle(), cardById(cardId)])
+  if (!req || !card) redirect(list)
+  // الصفحة: طلب البطاقة الأوّل، ولّا طلب تجديد متاعها
+  if (card.request_id !== id && req.card_id !== cardId) redirect(page)
+  if (card.status === 'cancelled') redirect(withFlash(page, 'err', 'card_renew_cancelled'))
+  if (!cardRenewable(card, today)) redirect(withFlash(page, 'err', 'card_renew_not_yet'))
+
+  const { from, until } = renewalPeriod(card.valid_until, paidOn)
+  // الطلب اللي يتسجّل مع الخلاص: الصفحة كي تكون طلب تجديد، وإلّا طلب تجديد مفتوح متاع البطاقة (كان فمّا)
+  const { data: openRenewal } = await sb().from('card_requests').select('id').eq('card_id', cardId).neq('status', 'closed').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  const requestId = req.card_id === cardId ? id : ((openRenewal?.id as string | undefined) ?? null)
+  const vatRate = await getVatRate()
+  const { data: result, error } = await sb().rpc('renew_card', {
+    p_card: cardId,
+    p_paid_on: paidOn,
+    p_from: from,
+    p_until: until,
+    p_price: CARD_PRICE_TTC,
+    p_vat: vatRate,
+    p_by: session.userId,
+    p_request: requestId,
+    p_today: today,
+  })
+  if (error || !isRenewResult(result)) redirect(withFlash(page, 'err', 'generic'))
+  if (result === 'same') redirect(done)
+  if (result === 'cancelled') redirect(withFlash(page, 'err', 'card_renew_cancelled'))
+  if (result === 'too_early') redirect(withFlash(page, 'err', 'card_renew_not_yet'))
+  if (result === 'stale') redirect(withFlash(`${page}#card-renew`, 'err', 'card_renew_stale'))
+
+  await sb().from('card_requests').update({ status: 'closed', handled_by: session.userId, handled_at: new Date().toISOString() }).eq('card_id', cardId).neq('status', 'closed')
+  await audit(session, 'card.renew', 'card', cardId, {
+    before: { valid_until: card.valid_until },
+    after: { number: card.number, paid_on: paidOn, valid_from: from, valid_until: until, price_ttc: CARD_PRICE_TTC, vat_percent: vatRate, pay_method: 'cash', request: requestId },
+  })
+  if (card.citizen_id) {
+    const { data: citizen } = await sb().from('citizens').select('user_id').eq('id', card.citizen_id).maybeSingle()
+    if (citizen?.user_id) await notifyUser(citizen.user_id as string, 'card_activated', { number: card.number, until, event: 'renewed' }, '/citoyen/carte')
+  }
+  redirect(done)
 }
 
 /**

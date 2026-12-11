@@ -19,7 +19,7 @@ import {
   soonExpiring,
   useFigures,
 } from '@/lib/carte'
-import { cardsForFigures, cardsOfRequests, usesForFigures } from '@/lib/carte-queries'
+import { cardsByIds, cardsForFigures, cardsOfRequests, renewalsForFigures, usesForFigures } from '@/lib/carte-queries'
 import { displayPhone } from '@/lib/citizens'
 import { fillText, formatDate, formatMoney, formatNumber, isolate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -37,6 +37,8 @@ type Row = {
   phone: string
   status: string
   created_at: string
+  /** طلب تجديد: البطاقة اللي يجدّدها */
+  card_id: string | null
 }
 
 const LISTS = ['requests', 'partners', 'refused', 'soon'] as const
@@ -53,6 +55,9 @@ const isList = (v: unknown): v is List => typeof v === 'string' && (LISTS as rea
  * تستنّى، المقبوض بالأداء) والفلوس والشراءات (HT، الأداء، المشتريات المأكّدة، التوفير المأكّد) — في الفترة اللي
  * يختارها (الكلّ بالأساس، باش البرنامج الجديد ما يبانش فارغ). تحتهم أربعة أبواب: الطلبات (كيما كانت)، الشركاء اللي
  * خدمو أكثر، «موش أنا» باش الفريق يتبعها، واللي تنتهي في الـ30 يوم باش يكلّمهم. كلّ شي يتحسب من الجداول، بلا ترحيل.
+ *
+ * التجديد (11/12/2026): الفلوس تحسب التجديدات زادة (card_payments)، «تباعت» يقول قدّاش تجدّدت، وطلب التجديد يبان
+ * بـ«طلب تجديد» جنب البطاقة اللي يجدّدها.
  */
 export default async function CardRequestsPage({
   params,
@@ -75,24 +80,25 @@ export default async function CardRequestsPage({
   const today = tunisToday()
   const from = cardPeriodStart(period, today)
 
-  const [allCards, uses, { count: openCount }] = await Promise.all([
+  const [allCards, uses, renewals, { count: openCount }] = await Promise.all([
     cardsForFigures(),
     usesForFigures(from),
+    renewalsForFigures(from),
     sb().from('card_requests').select('id', { count: 'exact', head: true }).neq('status', 'closed'),
   ])
-  const fig = cardFigures(allCards, today, from)
+  const fig = cardFigures(allCards, today, from, renewals)
   const uf = useFigures(uses)
   const open = openCount ?? 0
 
   let rows: Row[] = []
   if (list === 'requests') {
-    let query = sb().from('card_requests').select('id, full_name, phone, status, created_at')
+    let query = sb().from('card_requests').select('id, full_name, phone, status, created_at, card_id')
     if (status) query = query.eq('status', status)
     const { data } = await query.order('created_at', { ascending: false }).limit(300)
     rows = (data ?? []) as Row[]
   }
-  // القطعة الثانية: رقم البطاقة اللي تفعّلت من كلّ طلب، بلون حالتها
-  const cards = await cardsOfRequests(rows.map((r) => r.id))
+  // القطعة الثانية: رقم البطاقة اللي تفعّلت من كلّ طلب، بلون حالتها؛ طلب التجديد: البطاقة اللي يجدّدها
+  const [cards, renewing] = await Promise.all([cardsOfRequests(rows.map((r) => r.id)), cardsByIds(rows.flatMap((r) => (r.card_id ? [r.card_id] : [])))])
   const k = c.card
 
   const tab = (key: List) => withParam(base, sp, 'list', key === 'requests' ? '' : key)
@@ -114,7 +120,7 @@ export default async function CardRequestsPage({
       <div id="card-figures">
         <Stats label={f.cardsGroup}>
           <Stat tone="ink" ai="wallet" value={formatNumber(fig.active)} label={f.active} hint={fillText(f.soonHint, { n: formatNumber(fig.soon) })} href={tab('soon')} on={list === 'soon'} />
-          <Stat value={formatNumber(fig.sold)} label={f.sold} hint={fillText(f.cancelledHint, { n: formatNumber(fig.cancelled) })} />
+          <Stat value={formatNumber(fig.sold)} label={f.sold} hint={fillText(f.soldHint, { r: formatNumber(fig.renewed), n: formatNumber(fig.cancelled) })} />
           <Stat tone={open ? 'gold' : undefined} value={formatNumber(open)} label={f.openRequests} hint={f.openHint} href={tab('requests')} on={list === 'requests'} />
           <Stat tone="ink" ai="coins" value={formatMoney(fig.ttc, locale)} amount={fig.ttc} locale={locale} label={f.cash} />
         </Stats>
@@ -184,13 +190,16 @@ export default async function CardRequestsPage({
                       ),
                       status: isCardStatus(r.status) ? <Pill tone={CARD_TONE[r.status]}>{c.statuses[r.status]}</Pill> : null,
                       card: (() => {
-                        const card = cards.get(r.id)
+                        const card = r.card_id ? renewing.get(r.card_id) : cards.get(r.id)
                         if (!card) return null
                         const state = cardState(card, today)
                         return (
-                          <Pill tone={CARD_STATE_TONE[state]}>
-                            {ltr(card.number)} · {k.states[state]}
-                          </Pill>
+                          <span className="inline-flex flex-wrap gap-1">
+                            {r.card_id ? <Pill tone="gold">{text.renew.request}</Pill> : null}
+                            <Pill tone={CARD_STATE_TONE[state]}>
+                              {ltr(card.number)} · {k.states[state]}
+                            </Pill>
+                          </span>
                         )
                       })(),
                       when: <span className="text-xs">{formatDate(r.created_at)}</span>,

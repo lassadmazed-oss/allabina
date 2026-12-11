@@ -5,8 +5,8 @@ import PublicHeader from '@/components/PublicHeader'
 import { Ic3d, Ico } from '@/components/ds/parts'
 import { requestCardAction } from '@/lib/actions/carte'
 import { getSession } from '@/lib/auth'
-import { CARD_MONTHS, CARD_PRICE_TTC, isCardStatus } from '@/lib/carte'
-import { activeCardOf } from '@/lib/carte-queries'
+import { CARD_MONTHS, CARD_PRICE_TTC, cardRenewable, isCardStatus } from '@/lib/carte'
+import { activeCardOf, latestCardOf } from '@/lib/carte-queries'
 import { displayPhone } from '@/lib/citizens'
 import { currencyLabel, fillText, formatDate, formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -45,6 +45,9 @@ export default async function CardRequestPage({
   if (!session.citizenId) redirect(`/${locale}/citoyen/inscription?next=${encodeURIComponent(here)}`)
   // القطعة الثانية: عندو بطاقة صالحة = يشوفها في «بطاقتي»، ما يطلبش وحدة أخرى
   if (await activeCardOf(session.citizenId, tunisToday())) redirect(`/${locale}/citoyen/carte`)
+  // التجديد (11/12/2026): بطاقتو وفات (موش ملغاة) = يجدّدها من «بطاقتي» بنفس الرقم، موش بطاقة جديدة
+  const last = await latestCardOf(session.citizenId, tunisToday())
+  if (last && cardRenewable(last, tunisToday())) redirect(`/${locale}/citoyen/carte#bq-renew`)
 
   const t = getDict(locale)
   const c = carteText(locale)

@@ -7,7 +7,7 @@ import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
 import { orderTotals } from '@/lib/calc'
 import { CARD_MONTHS, cardState } from '@/lib/carte'
-import { cardOfRequest } from '@/lib/carte-queries'
+import { cardOfRequest, paymentsOfCard } from '@/lib/carte-queries'
 import { sellerOf } from '@/lib/company'
 import { fillText, formatDate, formatMoney, formatPercent, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
@@ -26,20 +26,35 @@ const cell = 'border-b border-line px-2 py-1.5 align-top text-sm'
 /**
  * «اطبع الوصل» (القطعة الثانية، 11/12/2026): وصل خلاص البطاقة — رقمو رقم البطاقة، البائع كيما على فواتير الباكات
  * (sellerOf)، السوم بلا أداء والأداء وبالأداء بالأرقام اللي تسجّلو نهار الخلاص، والمبلغ بالحروف. الملغى يتطبع «ملغى».
+ * التجديد (11/12/2026): كلّ خلاص وصلو (?p=…): الأوّل بالأساس، ولّا تجديد بالفترة اللي يغطّيها وسومو وأداؤه متاع نهارو.
  */
-export default async function CardReceiptPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
+export default async function CardReceiptPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ p?: string }> }) {
   const { locale: raw, id } = await params
+  const { p: paymentId } = await searchParams
   const locale = toLocale(raw)
   const t = getDict(locale)
   await requireStaff(locale, 'citizens.requests')
   if (!isUuid(id)) notFound()
   const [card, settings] = await Promise.all([cardOfRequest(id), getPackSettings()])
   if (!card) notFound()
-  const { data: receiver } = card.received_by ? await sb().from('users').select('full_name').eq('id', card.received_by).maybeSingle() : { data: null }
+  const payments = await paymentsOfCard(card.id)
+  // الخلاص المطلوب، وإلّا الأوّل؛ بطاقة بلا سطر خلاص (ما يصيرش بعد الترحيل) تتطبع من البطاقة نفسها
+  const payment = payments.find((x) => x.id === paymentId) ??
+    payments.find((x) => x.kind === 'first') ?? {
+      kind: 'first' as const,
+      paid_on: card.paid_on,
+      valid_from: card.paid_on,
+      valid_until: card.valid_until,
+      price_ttc: card.price_ttc,
+      vat_percent: card.vat_percent,
+      received_by: card.received_by,
+    }
+  const { data: receiver } = payment.received_by ? await sb().from('users').select('full_name').eq('id', payment.received_by).maybeSingle() : { data: null }
   const c = carteText(locale)
   const r = c.receipt
   const seller = sellerOf(settings, locale)
-  const totals = orderTotals([{ quantity: 1, unit_price: card.price_ttc }], { tax_mode: 'TTC', vat_rate: card.vat_percent })
+  const totals = orderTotals([{ quantity: 1, unit_price: payment.price_ttc }], { tax_mode: 'TTC', vat_rate: payment.vat_percent })
+  const renewal = payment.kind === 'renewal'
   const cancelled = cardState(card, tunisToday()) === 'cancelled'
 
   return (
@@ -47,8 +62,8 @@ export default async function CardReceiptPage({ params }: { params: Promise<{ lo
       <div className="no-print">
         <PageHead
           back={{ href: `/${locale}/admin/cartes/${id}#card-issued`, label: `${c.admin.card.title} ${ltr(card.number)}` }}
-          title={`${r.title} ${ltr(card.number)}`}
-          sub={r.hint}
+          title={`${r.title}${renewal ? ` · ${r.renewal}` : ''} ${ltr(card.number)}`}
+          sub={renewal ? r.renewalHint : r.hint}
           action={<PrintButton label={t.estimates.printAction} className={btn('gold', 'sm')} />}
         />
       </div>
@@ -71,9 +86,10 @@ export default async function CardReceiptPage({ params }: { params: Promise<{ lo
             </div>
             <div className="text-end">
               <h1 className="display text-xl font-bold text-brand">{r.title}</h1>
+              {renewal && <p className="text-sm font-semibold">{r.renewal}</p>}
               <p className="num text-sm font-semibold">{ltr(card.number)}</p>
               <p className="text-xs text-muted">
-                {r.date}: {formatDate(card.paid_on)}
+                {r.date}: {formatDate(payment.paid_on)}
               </p>
               {cancelled && <p className="mt-1 text-xs font-bold text-bad">{r.cancelled}</p>}
             </div>
@@ -88,7 +104,7 @@ export default async function CardReceiptPage({ params }: { params: Promise<{ lo
             <tbody>
               <tr>
                 <td className={cell} colSpan={2}>
-                  {fillText(r.item, { number: ltr(card.number), n: CARD_MONTHS, from: formatDate(card.paid_on), to: formatDate(card.valid_until) })}
+                  {fillText(r.item, { number: ltr(card.number), n: CARD_MONTHS, from: formatDate(payment.valid_from), to: formatDate(payment.valid_until) })}
                 </td>
               </tr>
               <tr>
@@ -99,7 +115,7 @@ export default async function CardReceiptPage({ params }: { params: Promise<{ lo
                 </td>
               </tr>
               <tr>
-                <td className={cell}>{fillText(r.vat, { rate: formatPercent(card.vat_percent) })}</td>
+                <td className={cell}>{fillText(r.vat, { rate: formatPercent(payment.vat_percent) })}</td>
                 <td className={`${cell} num text-end`}>
                   {formatMoney(totals.vat, locale)}
                   <AmountWords amount={totals.vat} locale={locale} className="text-xs font-normal" />

@@ -142,7 +142,8 @@ describe('the actions', () => {
   })
 
   it('a client with a valid card is sent to «my card», not to a new request', () => {
-    expect(body('requestCardAction')).toContain('if (await activeCardOf(session.citizenId, tunisToday())) redirect(`/${locale}/citoyen/carte`)')
+    // التجديد (11/12/2026): اليوم في متغيّر، والبطاقة اللي وفات تتجدّد
+    expect(body('requestCardAction')).toContain('if (await activeCardOf(session.citizenId, today)) redirect(`/${locale}/citoyen/carte`)')
     expect(read('app/[locale]/carte-labina/demande/page.tsx')).toContain('if (await activeCardOf(session.citizenId, tunisToday())) redirect(`/${locale}/citoyen/carte`)')
   })
 
@@ -196,8 +197,9 @@ describe('the screens', () => {
     const page = read('app/[locale]/admin/cartes/[id]/page.tsx')
     expect(page).toContain('action={activateCardAction}')
     expect(page).toContain('action={cancelCardAction}')
-    expect(page).toContain('`${base}/imprimer`')
-    expect(page).toContain('`${base}/recu`')
+    // التجديد: الطباعة من صفحة البطاقة (طلبها الأوّل)، حتّى من طلب تجديد
+    expect(page).toContain('`${cardBase}/imprimer`')
+    expect(page).toContain('`${cardBase}/recu`')
     for (const f of ['app/[locale]/admin/cartes/[id]/imprimer/page.tsx', 'app/[locale]/admin/cartes/[id]/recu/page.tsx']) {
       expect(read(f)).toContain("requireStaff(locale, 'citizens.requests')")
     }

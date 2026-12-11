@@ -3,9 +3,9 @@ import AmountWords from '@/components/AmountWords'
 import { CardFront, QrCode } from '@/components/carte/CardFace'
 import { Flash } from '@/components/espaces/kit'
 import { Pill, btnGhost, btnPrimary } from '@/components/ui'
-import { decideCardUseAction } from '@/lib/actions/carte'
+import { decideCardUseAction, requestCardRenewalAction } from '@/lib/actions/carte'
 import { requireCitizen } from '@/lib/auth'
-import { CARD_PRICE_TTC, CARD_STATE_TONE, CARD_USE_TONE, cardDiscountLabel, cardPaidBack, cardState, cardUseSplit, cardVerifyUrl, savedTotal } from '@/lib/carte'
+import { CARD_PRICE_TTC, CARD_STATE_TONE, CARD_USE_TONE, cardDiscountLabel, cardPaidBack, cardRenewable, cardState, cardUseSplit, cardVerifyUrl, savedTotal } from '@/lib/carte'
 import { latestCardOf, usesOfCitizen } from '@/lib/carte-queries'
 import { currencyLabel, fillText, formatDate, formatMoney, formatNumber, isolate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -26,6 +26,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * البطاقة عدّاد «وفّرت حتّى توّا» (المأكّد برك) وقائمة الشراءات بالبطاقة.
  *
  * القطعة الرابعة: جنب العدّاد «البطاقة كلّفتك» (سومها)، و«البطاقة رجّعت سومها» كي التوفير المأكّد يوصلو.
+ *
+ * التجديد (11/12/2026): من 30 يوم قبل ما توفى (وبعد ما وفات)، الفوق «بطاقتك توفى نهار …» و«نحبّ نجدّد» (#bq-renew)؛
+ * الطلب يوصل للفريق، اللي يقبض الكاش ويمدّ نفس البطاقة عام. الملغاة: «اطلب البطاقة» كيما قبل.
  */
 export default async function MyCardPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const locale = toLocale((await params).locale)
@@ -48,6 +51,7 @@ export default async function MyCardPage({ params, searchParams }: { params: Pro
   // بالفرنسي فراغ رقيق قبل «:» («économisé :»)
   const colon = locale === 'fr' ? '\u202F:' : ':'
   const state = card ? cardState(card, today) : null
+  const renewable = card ? cardRenewable(card, today) : false
   const ask = `/${locale}/carte-labina/demande`
   const partners = `/${locale}/carte-labina#bq-partners`
 
@@ -117,6 +121,28 @@ export default async function MyCardPage({ params, searchParams }: { params: Pro
         </section>
       )}
 
+      {card && renewable ? (
+        <section id="bq-renew" className="bqm-renew" aria-labelledby="bq-renew-t">
+          <p id="bq-renew-t" className="bqm-renew-lead">
+            {fillText(state === 'expired' ? m.renewExpired : m.renewSoon, { date: formatDate(card.valid_until) })}
+          </p>
+          {open ? (
+            <p className="bqm-lead">{m.renewPending}</p>
+          ) : (
+            <form action={requestCardRenewalAction} className="bqm-renew-form">
+              <input type="hidden" name="locale" value={locale} />
+              <button type="submit" className={btnPrimary}>
+                {m.renewAsk}
+              </button>
+              <span className="bqm-renew-price">
+                {fillText(m.renewPrice, { price: formatMoney(CARD_PRICE_TTC, locale) })}
+                <AmountWords amount={CARD_PRICE_TTC} locale={locale} className="text-xs" />
+              </span>
+            </form>
+          )}
+        </section>
+      ) : null}
+
       {card && state ? (
         <div className="bqm-grid">
           <CardFront locale={locale} name={card.holder_name} number={card.number} validUntil={formatDate(card.valid_until)} qr={cardVerifyUrl(card.locale, card.token)} dim={state !== 'active'} />
@@ -141,12 +167,12 @@ export default async function MyCardPage({ params, searchParams }: { params: Pro
               <p className="bqm-lead">{fillText(state === 'expired' ? m.expired : m.cancelled, { number: ltr(card.number), date: formatDate(card.valid_until) })}</p>
             )}
             <p className="bqm-acts">
-              {state !== 'active' && !open ? (
+              {state === 'cancelled' && !open ? (
                 <Link href={ask} className={btnPrimary}>
                   {m.ask}
                 </Link>
               ) : null}
-              {state !== 'active' && open ? <span className="bqm-lead">{m.pending}</span> : null}
+              {state === 'cancelled' && open ? <span className="bqm-lead">{m.pending}</span> : null}
               <Link href={partners} className={btnGhost}>
                 {m.partners}
               </Link>

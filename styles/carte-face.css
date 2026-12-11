@@ -430,3 +430,34 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* التجديد (11/12/2026): «بطاقتك توفى نهار …» و«نحبّ نجدّد» فوق البطاقة */
+.bqm-renew {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid #f0d27a;
+  border-radius: 16px;
+  background: #fff8e1;
+}
+.bqm-renew-lead {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.7;
+}
+.bqm-renew-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+.bqm-renew-price {
+  display: grid;
+  font-size: 0.85rem;
+}

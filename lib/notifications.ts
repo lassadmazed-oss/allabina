@@ -171,6 +171,8 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
   switch (n.kind) {
     // «بطاقة اللّبنة»، القطعة الثانية (11/12/2026): الفريق فعّل بطاقة الحريف — الرقم بعد الجملة
     case 'card_activated': {
+      // التجديد (11/12/2026): نفس النوع، «تجدّدت» عوض «تفعّلت»
+      if (str(p.event) === 'renewed' && k.card_renewed) text = k.card_renewed
       const number = str(p.number)
       if (number) text = `${text}: ${ltr(number)}`
       link ??= '/citoyen/carte'
@@ -459,6 +461,8 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'partner.lead':
     case 'partner.chosen': {
       if (n.kind === 'staff.partner_signup' && p.resubmitted && k.partner_resubmitted) text = k.partner_resubmitted
+      // تجديد البطاقة (11/12/2026): نفس النوع، الحدث يختار الجملة
+      if (n.kind === 'staff.card_request' && str(p.event) === 'renewal' && k.card_renewal_request) text = k.card_renewal_request
       const who = str(p.name) ?? str(p.company)
       if (who) text = `${text}: ${who}`
       if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request' && n.kind !== 'staff.citizen_new') ref = null

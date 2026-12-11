@@ -591,6 +591,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setCardRequestStatusAction: "requireStaff(locale, 'citizens.requests')",
   activateCardAction: "requireStaff(locale, 'citizens.requests')",
   cancelCardAction: "requireStaff(locale, 'citizens.requests')",
+      // التجديد (11/12/2026): الحريف يطلب التجديد، والفريق يقبض ويجدّد
+      requestCardRenewalAction: 'requireCitizen(locale)',
+      renewCardAction: "requireStaff(locale, 'citizens.requests')",
       // «اقتراحي وتجربتي» (06/12/2026): الحريف يبعث تقييمه وفيديو تجربته، والمونتاج يدير النشر
       prepareIqtirahiVideoAction: 'requireCitizen(locale)',
       submitIqtirahiAction: 'requireCitizen(locale)',
