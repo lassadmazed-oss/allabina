@@ -46,6 +46,16 @@ export function topicOfKind(kind: EmailKind, notice?: string | null): SenderTopi
   }
 }
 
+/**
+ * رموز الحساب (استرجاع كلمة السرّ، تأكيد الإيميل، تبديل الإيميل — 12/12/2026): `notify.partner` وحدها تعطي
+ * «partner.leads» (عون تجاري)، والرمز حاجة حساب: الشريك من «الترحيب وتفعيل الحساب»، الحريف من «متابعة المطلب»
+ * (ما فمّاش حالة حساب للحريف)، والفريق من العنوان الرئيسي.
+ */
+export type AccountMailKind = 'notify.partner' | 'notify.client' | 'notify.team'
+export function accountSecretTopic(kind: AccountMailKind): SenderTopic | null {
+  return kind === 'notify.partner' ? 'partner.account' : kind === 'notify.client' ? 'client.request' : null
+}
+
 export type RoleSender = { code: string; name_ar: string; name_fr: string; email: string | null }
 export type ResolvedSender = { roleCode: string; email: string; name: string; signature: string }
 

@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { headers } from 'next/headers'
 import { companyPhoneLabel } from '@/lib/company'
 import { devLoginEnabled } from '@/lib/dev-login'
+import { accountSecretTopic } from '@/lib/email-senders'
 import type { EmailData } from '@/lib/email-templates'
 import { emailPartnerSignup, sendSecretEmail, siteUrl, type SendOutcome } from '@/lib/emails'
 import { ltr } from '@/lib/format'
@@ -96,6 +97,8 @@ export async function sendPartnerConfirmation(account: Account): Promise<{ outco
   const company = (s?.company_name as string | undefined) ?? account.email
   const outcome = await sendSecretEmail({
     kind: 'notify.partner',
+    // حاجة حساب، موش «طلبات»: من مرسل «الترحيب وتفعيل الحساب» (12/12/2026)
+    topic: accountSecretTopic('notify.partner'),
     to: account.email,
     toName: company,
     supplierId: account.supplierId,

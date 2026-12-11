@@ -1,6 +1,7 @@
 import 'server-only'
 import { cancelUserCodes, issueUserEmailCode, recentUserCodes } from '@/lib/account-codes'
 import { companyPhoneLabel } from '@/lib/company'
+import { accountSecretTopic } from '@/lib/email-senders'
 import type { EmailData } from '@/lib/email-templates'
 import { sendEmail, sendSecretEmail, siteUrl, type SendOutcome } from '@/lib/emails'
 import { ltr } from '@/lib/format'
@@ -40,6 +41,7 @@ export async function emailChangeCode(account: EmailChangeAccount, newEmail: str
   })
   const outcome = await sendSecretEmail({
     kind: emailKind(account),
+    topic: accountSecretTopic(emailKind(account)),
     to: newEmail,
     toName: account.fullName,
     supplierId: account.supplierId,
@@ -64,6 +66,7 @@ export async function emailChangeAlertOld(account: EmailChangeAccount, oldEmail:
   }
   await sendEmail({
     kind: emailKind(account),
+    topic: accountSecretTopic(emailKind(account)),
     to: oldEmail,
     toName: account.fullName,
     supplierId: account.supplierId,

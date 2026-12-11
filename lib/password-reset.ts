@@ -73,4 +73,11 @@ export const isAccountIdentifier = (v: string): boolean => v.includes('@')
 
 /** الرمز كما يُكتب في الإيميل: «1234 5678»؛ وكما يُحفظ في سجلّ الإيميلات: بلا أرقام */
 export const spacedCode = (code: string): string => `${code.slice(0, 4)} ${code.slice(4)}`
+
+/**
+ * رابط إيميل رمز الحساب (12/12/2026): الشاشة اللي يتكتب فيها الرمز توّا — كتب إيميلو ← «?etape=code&via=compte»
+ * (الإيميل والرمز)، كتب رقمو ← «عندي رمز» (?etape=code: الرقم ولّا الإيميل). قبل: الخطوة الأولى.
+ */
+export const accountResetPath = (locale: string, via: 'email' | 'phone'): string =>
+  `/${locale}/citoyen/mot-de-passe?etape=code${via === 'email' ? '&via=compte' : ''}`
 export const HIDDEN_CODE = '•••• ••••'

@@ -6,6 +6,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
+import { purgeRefusal, purgeReport, type PurgeTally } from '@/lib/partner-purge'
 import { removeStored } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
 import { VIDEO_BUCKET } from '@/lib/site-video'
@@ -336,35 +337,28 @@ export async function purgePartnersAction(form: FormData): Promise<void> {
   if (ids.length === 0) redirect(withFlash(trash, 'err', 'partners_none'))
   if (str(form, 'confirm') !== 'yes') redirect(withFlash(`${trash}/partenaires?ids=${ids.join(',')}`, 'err', 'purge_confirm'))
 
-  const purged: string[] = []
-  const blocked: string[] = []
-  let closed = 0
+  const result: PurgeTally = { purged: [], tied: [], invoiced: [], failed: [], closed: 0 }
   for (const id of ids) {
     const { data, error } = await sb().rpc('purge_supplier', { p_supplier: id, p_actor: actor.userId })
     if (error || !data) {
-      if (error?.message.includes('tied')) {
-        const { data: s } = await sb().from('suppliers').select('ref').eq('id', id).maybeSingle()
-        if (s) blocked.push(s.ref as string)
-      }
+      // كلّ شركة ما تمسحتش تتسمّى بسببها (12/12/2026) — قبل: غير «tied» تتبلع والسلّة تقول «تمسحو»
+      const { data: s } = await sb().from('suppliers').select('ref').eq('id', id).maybeSingle()
+      if (s) result[purgeRefusal(error?.message)].push(s.ref as string)
       continue
     }
     const done = data as PartnerPurgeResult
-    purged.push(done.ref)
+    result.purged.push(done.ref)
     // الملفّات من التخزين (موش حاجة تمنع: الملفّ اللي ما تمسحش يقعد بلا رابط)
     await Promise.all([
       ...done.photos.map((p) => removeStored('partner', p).catch(() => undefined)),
       ...done.documents.map((p) => removeStored('document', p).catch(() => undefined)),
     ])
     const account = done.user_id ? await closePartnerAccount(done.user_id) : 'none'
-    if (account === 'closed') closed++
+    if (account === 'closed') result.closed++
     await audit(actor, 'supplier.purge', 'supplier', id, {
       after: { ref: done.ref, name: done.name, ...done.counts, files: done.photos.length + done.documents.length, account },
     })
   }
   revalidatePartners(locale)
-  const report = new URLSearchParams({ ok: 'partners_purged' })
-  if (purged.length) report.set('del', purged.join(' '))
-  if (blocked.length) report.set('kept', blocked.join(' '))
-  if (closed) report.set('closed', String(closed))
-  redirect(`${trash}?${report.toString()}`)
+  redirect(`${trash}?${purgeReport(result).toString()}`)
 }

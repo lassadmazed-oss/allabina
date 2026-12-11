@@ -49,7 +49,8 @@ describe('the welcome months: once, on the first paid subscription, never back i
       expect(read(file), file).toContain('<span className="font-semibold">{o.invoiceFree(')
     }
     expect(read('components/ApproveRequestForm.tsx')).toContain('<dt className="min-w-0">{o.invoiceFree(quote.freeMonths)}</dt>')
-    expect(read('lib/email-templates.ts')).toContain('...(d.freeMonths ? [cash(packOfferText(locale).invoiceFree(d.freeMonths), 0, locale)] : []),')
+    // the email (12/12/2026): «مجّاناً» / «Offerts» instead of «0,000 د.ت» — tests/email-fixes-1212.test.ts
+    expect(read('lib/email-templates.ts')).toContain('...(d.freeMonths ? ([[packOfferText(locale).invoiceFree(d.freeMonths), w.free]] as Row[]) : []),')
     expect(read('lib/actions/partners.ts')).toContain('const ends = addMonthsIso(today, Number(sub.months) + Number(sub.free_months ?? 0))')
     expect(packOfferText('ar').invoiceFree(3)).toBe('3 أشهر مجّانية — هدية أوّل اشتراك')
     expect(packOfferText('fr').invoiceFree(4)).toBe('4 mois offerts — cadeau du 1er abonnement')

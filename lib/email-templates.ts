@@ -130,7 +130,9 @@ const AR: Words = {
   to: 'إلى',
   months: 'عدد الأشهر',
   invoice: 'الفاتورة',
+  basePrice: 'الثمن',
   discount: 'التخفيض',
+  free: 'مجّاناً',
   ht: 'المجموع دون أداء',
   vat: 'الأداء على القيمة المضافة',
   ttc: 'المجموع بالأداء',
@@ -254,7 +256,9 @@ const FR: Words = {
   to: 'au',
   months: 'Nombre de mois',
   invoice: 'Facture',
+  basePrice: 'Prix',
   discount: 'Remise',
+  free: 'Offerts',
   ht: 'Total HT',
   vat: 'TVA',
   ttc: 'Total TTC',
@@ -356,6 +360,8 @@ const money = (value: number | undefined, locale: EmailLocale): string => format
 const pair = (label: string, value: string | null | undefined): [string, string][] => (value ? [[label, value]] : [])
 /** سطر فلوس: المبلغ مكتوب، والرقم معاه للحروف */
 const cash = (label: string, value: number | undefined, locale: EmailLocale): Row => [label, money(value, locale), value ?? 0]
+/** الثمن قبل التخفيض، بالملّيم (لا كسور عائمة): المجموع دون أداء + التخفيض */
+export const basePriceOf = (amountHt: number | undefined, discount: number): number => Math.round(((amountHt ?? 0) + discount) * 1000) / 1000
 
 function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string): Doc {
   const w = WORDS[locale]
@@ -406,9 +412,11 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
           ...pair(w.pack, d.pack),
           ...(d.startsOn && d.endsOn ? ([[w.period, `${w.from} ${formatDate(d.startsOn)} ${w.to} ${formatDate(d.endsOn)}`]] as [string, string][]) : []),
           ...(d.months !== undefined ? ([[w.months, formatQuantity(d.months)]] as [string, string][]) : []),
-          ...(d.freeMonths ? [cash(packOfferText(locale).invoiceFree(d.freeMonths), 0, locale)] : []),
+          // الأشهر الهدية «مجّاناً»، موش «0,000 د.ت»؛ والثمن قبل التخفيض فوقو — كي التخفيض والمجموع يكونو كيف كيف
+          // ما يتقراش «التخفيض = المجموع» (12/12/2026). المبالغ نفسها ما تتبدّلش: الثمن = المجموع دون أداء + التخفيض
+          ...(d.freeMonths ? ([[packOfferText(locale).invoiceFree(d.freeMonths), w.free]] as Row[]) : []),
           ...pair(w.invoice, d.invoiceRef),
-          ...(d.discount ? [cash(w.discount, d.discount, locale)] : []),
+          ...(d.discount ? [cash(w.basePrice, basePriceOf(d.amountHt, d.discount), locale), cash(w.discount, d.discount, locale)] : []),
           cash(w.ht, d.amountHt, locale),
           cash(w.vat, d.amountVat, locale),
           cash(w.ttc, d.amountTtc, locale),

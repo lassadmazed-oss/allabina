@@ -26,7 +26,7 @@ export default async function TrashPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>
-  searchParams: Promise<{ ok?: string; err?: string; ref?: string; n?: string; del?: string; kept?: string; account?: string; closed?: string }>
+  searchParams: Promise<{ ok?: string; err?: string; ref?: string; n?: string; del?: string; kept?: string; invoiced?: string; failed?: string; account?: string; closed?: string }>
 }) {
   const { locale: rawLocale } = await params
   const locale = toLocale(rawLocale)
@@ -118,17 +118,29 @@ export default async function TrashPage({
             </span>
           </Banner>
         </div>
-      ) : sp.ok === 'partners_purged' ? (
+      ) : sp.ok === 'partners_purged' || sp.err === 'partners_kept' ? (
         <div id="trash-purged" className="mb-4">
           <Banner tone={sp.del ? 'ok' : 'warn'}>
-            {sp.del && (
+            {sp.del ? (
               <span className="block font-semibold">
                 {xp.purged} <span className="num">{ltr(sp.del)}</span>
               </span>
+            ) : (
+              <span className="block font-semibold">{xp.purgedNone}</span>
             )}
             {sp.kept && (
               <span className="block text-sm">
                 {xp.purgedBlocked} <span className="num">{ltr(sp.kept)}</span>
+              </span>
+            )}
+            {sp.invoiced && (
+              <span id="trash-invoiced" className="block text-sm">
+                {xp.purgedInvoiced} <span className="num">{ltr(sp.invoiced)}</span>
+              </span>
+            )}
+            {sp.failed && (
+              <span id="trash-failed" className="block text-sm">
+                {xp.purgedFailed} <span className="num">{ltr(sp.failed)}</span>
               </span>
             )}
             {sp.closed && (

@@ -74,10 +74,11 @@ export async function partnerTarget(supplierId: string): Promise<DirectTarget | 
       ...row(m.recapCompany, s.company_name),
       ...row(m.recapRef, s.ref ? ltr(s.ref) : null),
       ...row(m.recapTrade, s.trade && isTrade(s.trade) ? t.partners.trades[s.trade] : null),
-      ...row(m.recapPhone, s.phone ? ltr(s.phone) : null),
+      ...row(m.recapPhone, s.phone ? ltr(displayPhone(s.phone)) : null),
       ...row(m.recapPack, pack ? (locale === 'fr' ? pack.name_fr : pack.name_ar) : null),
       ...row(m.recapEnds, running?.ends_on ? formatDate(running.ends_on) : null),
     ],
-    link: [m.openPartner, `${siteUrl()}/${locale}/connexion`],
+    // فضاء الشريك نفسو (12/12/2026؛ قبل: صفحة الدخول) — اللي موش داخل يتبعث للدخول وحدو
+    link: [m.openPartner, `${siteUrl()}/${locale}/fournisseur`],
   }
 }

@@ -53,12 +53,13 @@ describe('القاعدة', () => {
 describe('التسجيل', () => {
   const signup = bodyOf(AUTH, 'supplierSignupAction')
   // الحساب الواحد (الدفعة الثانية، 26/11/2026، «jsut egester it with his number»): الزائر يسجّل برقمو — الحساب
-  // بالرقم يتحلّ توّا، والترحيب ما يمشيش لإيميل مكتوب ما ثبتش متاع شكون (تنبيه الفريق برك)
-  it('التسجيل بالرقم: الحساب يتحلّ توّا، بلا رابط، والترحيب ما يمشيش للإيميل المكتوب', () => {
+  // بالرقم يتحلّ توّا، بلا رابط. من 12/12/2026 الترحيب يمشي للإيميل المكتوب كيما «افتح شركتك» (قبل: الفريق برك)
+  it('التسجيل بالرقم: الحساب يتحلّ توّا، بلا رابط، والترحيب يمشي بعد الردّ', () => {
     expect(signup).toContain('sb().auth.admin.createUser({ email: phoneAlias(phone), password, email_confirm: true })')
     expect(signup).not.toContain('email_confirm: false')
     expect(signup).not.toContain('sendPartnerConfirmation')
-    expect(signup).toContain('await emailPartnerSignup(supplier.id as string, { welcome: false })')
+    expect(signup).toContain('after(() => emailPartnerSignup(signedUp).catch(() => undefined))')
+    expect(signup).not.toContain('{ welcome: false }')
     expect(signup).toContain("redirect(withFlash(`/${locale}/fournisseur`, 'ok', 'company_signed_up'))")
     expect(AUTH).not.toContain('signupAgain')
   })

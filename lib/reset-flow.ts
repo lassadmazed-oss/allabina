@@ -2,10 +2,11 @@ import 'server-only'
 import { cancelCodes, cancelUserCodes, issueCode, issueUserCode, recentUserCodes } from '@/lib/account-codes'
 import { companyPhoneLabel } from '@/lib/company'
 import { sendSecretEmail, siteUrl, type SendOutcome } from '@/lib/emails'
+import { accountSecretTopic } from '@/lib/email-senders'
 import type { EmailData } from '@/lib/email-templates'
 import { ltr } from '@/lib/format'
 import { getDict, type Locale } from '@/lib/i18n'
-import { EMAIL_CODE_TTL_MINUTES, HIDDEN_CODE, decideAccountCode, sameEmail, spacedCode } from '@/lib/password-reset'
+import { EMAIL_CODE_TTL_MINUTES, HIDDEN_CODE, accountResetPath, decideAccountCode, sameEmail, spacedCode } from '@/lib/password-reset'
 import { resetAccountForEmail, type ResetAccount } from '@/lib/reset-accounts'
 import { sb } from '@/lib/supabase'
 
@@ -71,6 +72,7 @@ export async function emailResetCode(citizen: { id: string; full_name: string },
   })
   const outcome = await sendSecretEmail({
     kind: 'notify.client',
+    topic: accountSecretTopic('notify.client'),
     to,
     toName: citizen.full_name,
     citizenId: citizen.id,
@@ -108,10 +110,12 @@ export async function emailUserCode(account: ResetAccount, typed: string, via: '
       [s.resetMailValid, s.resetMailValidFor],
     ],
     next: [via === 'email' ? s.resetMailNextAccount : s.resetMailNext, `${s.resetMailNotYou} ${ltr(companyPhoneLabel())}`],
-    link: [s.resetMailLink, `${siteUrl()}/${locale}/citoyen/mot-de-passe`],
+    link: [s.resetMailLink, `${siteUrl()}${accountResetPath(locale, via)}`],
   })
+  const kind = account.kind === 'staff' ? 'notify.team' : account.kind === 'supplier' ? 'notify.partner' : 'notify.client'
   const outcome = await sendSecretEmail({
-    kind: account.kind === 'staff' ? 'notify.team' : account.kind === 'supplier' ? 'notify.partner' : 'notify.client',
+    kind,
+    topic: accountSecretTopic(kind),
     to,
     toName: account.fullName,
     supplierId: account.kind === 'supplier' ? account.supplierId : null,
