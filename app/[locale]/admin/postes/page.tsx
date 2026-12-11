@@ -40,7 +40,13 @@ type Row = {
 }
 
 const decimal = (n: number | null): string => (n === null ? '' : String(Number(n)).replace('.', ','))
-const cell = `${inputCls} w-24`
+// speed (11/12/2026): the short class (globals.css .ui-input = the same styles as inputCls) on the ~300 price fields — the
+// long string was 69 KB of the page. Measured in the browser on all 300 fields (computed styles + boxes): the same look.
+// The old «w-24» never applied (w-full won), so it is not carried over: «ui-input w-24» would widen the table.
+const cell = 'ui-input'
+// an approved price keeps its long string, as before: beside the short class, «border-gold-light» would win and turn its
+// border gold (measured) — with the long one the border stays the line colour, as it always looked
+const setCell = `${inputCls} w-24 border-gold-light font-semibold`
 
 /**
  * مكتبة البنود (§5.3): قائمة صاحب المشروع لأسعار اليد العاملة، بيده.
@@ -320,7 +326,7 @@ export default async function WorkItemsPage({
                                     aria-label={`${t.postes.retained} — ${name}`}
                                     defaultValue={decimal(r.labor_rate)}
                                     placeholder={mid === null ? '' : decimal(mid)}
-                                    className={`${cell} ${r.labor_rate !== null ? 'border-gold-light font-semibold' : ''}`}
+                                    className={r.labor_rate !== null ? setCell : cell}
                                   />
                                 </td>
                                 <td className={`${tdCls} border-s border-line`}>
@@ -357,7 +363,7 @@ export default async function WorkItemsPage({
                                     aria-label={`${t.postes.supplyHead} — ${t.postes.retained} — ${name}`}
                                     defaultValue={decimal(r.supply_rate)}
                                     placeholder={supplyMid === null ? '' : decimal(supplyMid)}
-                                    className={`${cell} ${r.supply_rate !== null ? 'border-gold-light font-semibold' : ''}`}
+                                    className={r.supply_rate !== null ? setCell : cell}
                                   />
                                 </td>
                                 <td className="ui-td">

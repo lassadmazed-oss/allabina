@@ -91,7 +91,8 @@ export default async function CommercialPresentationPage({
         initialAudience={initialAudience}
         initialMode={initialMode}
         prospect={prospect ? { ref: prospect.ref, companyName: prospect.company_name, phone: prospect.phone, inviteLink } : null}
-        t={t}
+        // speed (11/12/2026): only the parts the pitch reads (PitchDict), not the whole dictionary
+        t={{ admin3: { commercial: c }, partners: t.partners, subs: t.subs }}
       />
     </>
   )

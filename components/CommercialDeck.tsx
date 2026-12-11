@@ -58,6 +58,12 @@ const SLIDE_META: Record<DeckAudience, readonly SlideMeta[]> = {
 }
 
 /**
+ * speed (11/12/2026): the deck reads only the commercial texts — the page sends that slice, not the whole dictionary
+ * (535 KB of JSON to the browser before)
+ */
+export type DeckDict = { admin3: { commercial: Dict['admin3']['commercial'] } }
+
+/**
  * عرض تقديمي مرئي شاشة بشاشة (المزوّدون والشركات · المعماريون · الحريف)
  * بلقطات شاشة حقيقية من منصّة اللَّبنة، مع وضع ملء الشاشة لعرضها مباشرة قدّام الشريك أو الحريف.
  */
@@ -76,7 +82,7 @@ export default function CommercialDeck({
   prospectName?: string
   prospectPhone?: string | null
   onOpenOffers: (target: DeckOfferTarget) => void
-  t: Dict
+  t: DeckDict
 }) {
   const d = t.admin3.commercial.deck
   const [audience, setAudience] = useState<DeckAudience>(initialAudience)

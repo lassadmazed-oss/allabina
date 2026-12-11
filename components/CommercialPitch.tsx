@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
 import AdPlacement from '@/components/AdPlacement'
 import AmountWords from '@/components/AmountWords'
-import CommercialDeck, { type DeckAudience, type DeckOfferTarget } from '@/components/CommercialDeck'
+import CommercialDeck, { type DeckAudience, type DeckDict, type DeckOfferTarget } from '@/components/CommercialDeck'
 import Icon from '@/components/Icon'
 import { btnGhost, btnGold, btnPrimary, inputCls } from '@/components/ui'
 import type { AdSpace } from '@/lib/ads'
@@ -27,7 +27,13 @@ type SelectedOffer =
   | { kind: 'pack'; code: string; name: string; priceText: string; benefits: string[]; link: string }
   | { kind: 'ad'; code: string; name: string; priceText: string; summary: string; link: string }
 
-function packBenefitsList(pack: Pack, audience: PackAudience, t: Dict, locale: Locale): string[] {
+/**
+ * speed (11/12/2026): the pitch reads only these three parts of the dictionary — the page sends them, not the whole
+ * dictionary (535 KB of JSON to the browser before). The deck inside gets its own slice of the same object.
+ */
+export type PitchDict = DeckDict & { partners: Dict['partners']; subs: Dict['subs'] }
+
+function packBenefitsList(pack: Pack, audience: PackAudience, t: PitchDict, locale: Locale): string[] {
   const p = t.partners
   const isArch = audience === 'architect' || audience === 'interior'
   const out: string[] = []
@@ -97,7 +103,7 @@ export default function CommercialPitch({
   initialAudience?: DeckAudience
   initialMode?: 'deck' | 'offers'
   prospect: PitchProspect | null
-  t: Dict
+  t: PitchDict
 }) {
   const c = t.admin3.commercial
   const p = t.partners
