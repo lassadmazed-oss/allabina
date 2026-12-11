@@ -424,6 +424,14 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       assignProspectsAction: "requireStaff(locale, 'suppliers.followup')",
       // مهمّة من الإدارة للعون (11/12/2026)
       createProspectMissionAction: "requireStaff(locale, 'suppliers.followup')",
+      // قصّة النجاح متاع العون (11/12/2026): العون يكتب (صاحب البطاقة، يتفحص في العملية)، اللي يتابع الشركاء يقرّر
+      saveStoryTextAction: "requireStaff(locale, 'suppliers.read')",
+      uploadAgentStoryPhotosAction: "requireStaff(locale, 'suppliers.read')",
+      prepareAgentStoryVideoAction: "requireStaff(locale, 'suppliers.read')",
+      saveAgentStoryVideoAction: "requireStaff(locale, 'suppliers.read')",
+      removeStoryMediaAction: "requireStaff(locale, 'suppliers.read')",
+      sendStoryAction: "requireStaff(locale, 'suppliers.read')",
+      reviewStoryAction: "requireStaff(locale, 'suppliers.followup')",
       cancelProspectMissionAction: "requireStaff(locale, 'suppliers.followup')",
       importProspectsAction: "requireStaff(locale, 'suppliers.followup')",
       inviteProspectAction: "requireStaff(locale, 'suppliers.followup')",

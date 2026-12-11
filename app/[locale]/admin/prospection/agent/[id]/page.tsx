@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { Btn, Chips, MoreItem, Notice, PageHead, Stat, Stats } from '@/components/admin/kit'
+import { Btn, Chips, MoreItem, Notice, PageHead, Pill, Stat, Stats } from '@/components/admin/kit'
 import MissionList from '@/components/admin/prospection/MissionList'
 import { getOwnerNames } from '@/components/admin/areas/partners/data'
 import { requireStaff } from '@/lib/auth'
@@ -26,6 +26,8 @@ import { getAgentEntries, getBoardEvents, getBoardRows } from '@/lib/prospection
 import { isProspectStatus } from '@/lib/prospects'
 import { byWhen, hourOf, missionState } from '@/lib/prospect-missions'
 import { getAgentMissions } from '@/lib/prospect-missions-queries'
+import { STORY_TONE } from '@/lib/prospect-stories'
+import { getStoryCards } from '@/lib/prospect-stories-queries'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 import '@/styles/v4/prospection-board.css'
@@ -64,12 +66,14 @@ export default async function AgentPage({
   const since = rangeStart(range, today)
 
   const manager = session.permissions.has('suppliers.followup')
-  const [{ data: person }, allRows, own, team, missions] = await Promise.all([
+  const [{ data: person }, allRows, own, team, missions, stories] = await Promise.all([
     sb().from('users').select('id, full_name, kind').eq('id', id).maybeSingle(),
     getBoardRows(null),
     getAgentEntries(id, since),
     getBoardEvents(since),
     getAgentMissions(id, today, since),
+    // قصص النجاح متاعو (11/12/2026)
+    getStoryCards({ agentId: id }, 20),
   ])
   if (!person) notFound()
   const name = (person.full_name as string | null) || '—'
@@ -166,6 +170,33 @@ export default async function AgentPage({
               }
             />
           )}
+        </section>
+      )}
+
+      {stories.length > 0 && (
+        <section className="apz-agent" aria-labelledby="apz-stories">
+          <h2 id="apz-stories" className="apz-agent-h">
+            {d.story.section}{' '}
+            <Pill tone="ok">{fillText(d.story.approvedCount, { n: n(stories.filter((st) => st.status === 'approved').length) })}</Pill>
+          </h2>
+          <ul className="apz-log">
+            {stories.map((st) => (
+              <li key={st.id}>
+                <span className="apz-log-when num">{formatDate((st.sent_at ?? st.updated_at).slice(0, 10))}</span>
+                <span className="apz-log-main">
+                  <Link href={`${base}/histoires/${st.id}`} prefetch={false}>
+                    <bdi>{st.company?.company_name ?? '—'}</bdi>
+                  </Link>
+                  {st.body && (
+                    <span className="apz-log-note" dir="auto">
+                      {st.body}
+                    </span>
+                  )}
+                </span>
+                <Pill tone={STORY_TONE[st.status]}>{d.story.statuses[st.status]}</Pill>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 

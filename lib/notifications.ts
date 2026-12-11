@@ -90,10 +90,12 @@ const DECIDED_KEYS: Record<string, Record<string, string>> = {
   banner_decided: { published: 'banner_published_mine', refused: 'banner_refused_mine' },
   model_decided: { published: 'model_published_mine', refused: 'model_refused_mine' },
   partner_status: { active: 'partner_activated', suspended: 'partner_suspended', rejected: 'partner_rejected' },
+  // قصّة النجاح متاع العون (11/12/2026): المدير قبلها ولّا رجّعها بسبب
+  prospect_story_decided: { approved: 'prospect_story_approved', returned: 'prospect_story_returned' },
 }
 
 /** الحالات اللي يتزاد فيها السبب للجملة: رفض حاجة اقترحها، ولّا رفض طلب شركتو */
-const REASON_STATUSES = new Set(['refused', 'rejected'])
+const REASON_STATUSES = new Set(['refused', 'rejected', 'returned'])
 
 /**
  * «اعمل إشعار للشريك كي يترفض طلبو» (03/12/2026): نفس نوع «حالة حسابك» بحالة «rejected»، باسم الشركة والسبب
@@ -235,6 +237,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'article_decided':
     case 'banner_decided':
     case 'model_decided':
+    case 'prospect_story_decided':
     case 'partner_status': {
       const key = DECIDED_KEYS[n.kind]?.[str(p.status) ?? '']
       if (key && k[key]) text = k[key]
@@ -261,6 +264,13 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       text = count > 1 ? `${count} ${k.prospects_assigned}` : text
       if (count <= 1 && str(p.name)) text = `${text}: ${str(p.name)}`
       if (count > 1) ref = null
+      break
+    }
+    // قصّة نجاح جديدة من عون (11/12/2026): الشركة وشكون كتبها
+    case 'staff.prospect_story': {
+      const name = str(p.name)
+      if (name) text = `${text}: ${name}`
+      if (str(p.by)) text = `${text} — ${str(p.by)}`
       break
     }
     // مهمّة من الإدارة للعون (11/12/2026): الشركة، النهار والساعة، وكلمة الإدارة
