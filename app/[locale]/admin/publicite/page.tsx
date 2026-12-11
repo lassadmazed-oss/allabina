@@ -5,7 +5,7 @@ import { Field, Pill, btnGhost, btnPrimary, btnSmall, inputCls } from '@/compone
 import { createAdAction, saveAdSpaceAction, setAdActiveAction, setAdRequestStatusAction } from '@/lib/actions/ads'
 import { getAdRequests, getAdSpaces, getAds, getShownAds } from '@/lib/ad-queries'
 import { AD_REQUEST_STATUSES, isAdRequestStatus, isAdSpace, isSpaceShown } from '@/lib/ads'
-import { requireStaff } from '@/lib/auth'
+import { requirePartnersOffice } from '@/lib/partner-office-guard'
 import { formatDate, formatNumber, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -37,7 +37,7 @@ export default async function AdsAdminPage({ params, searchParams }: { params: P
   const sp = await searchParams
   const t = getDict(locale)
   const a = t.ads
-  const session = await requireStaff(locale, 'suppliers.read')
+  const session = await requirePartnersOffice(locale)
   const canManage = session.permissions.has('suppliers.ads')
   const [spaces, ads, shown, requests] = await Promise.all([getAdSpaces(false), getAds(), getShownAds(), getAdRequests()])
   const shownIds = new Set(shown.map((x) => x.id))

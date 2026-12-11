@@ -4,7 +4,7 @@ import { Empty, MoreItem, Notice, PageHead } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { Banner, Pill, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { addPartnerFollowupAction, approvePackRequestAction, dismissPackRequestAction, sendPartnerReminderAction } from '@/lib/actions/partners'
-import { requireStaff } from '@/lib/auth'
+import { requirePartnerMoney } from '@/lib/partner-office-guard'
 import { getLastEmails } from '@/lib/emails'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { monthsText } from '@/lib/lbina-text'
@@ -34,7 +34,7 @@ export default async function PackRequestsPage({ params, searchParams }: { param
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  const session = await requireStaff(locale, 'suppliers.read')
+  const session = await requirePartnerMoney(locale)
   // طلبات الباكات مفصّلة (25/11/2026): ملاحظة المتابعة، قبول الطلب، والتذكير بالإيميل — كلٌّ بعلامته
   const canFollow = session.permissions.has('suppliers.followup')
   const canSubscribe = session.permissions.has('suppliers.subscribe')

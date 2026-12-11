@@ -6,7 +6,7 @@ import { Btn, MoreItem, Notice, PageHead, Sheet, btn } from '@/components/admin/
 import Fit from '@/components/admin/kit/Fit'
 import { Field, Pill, btnDanger, btnPrimary } from '@/components/ui'
 import { cancelPackInvoiceAction, markPackInvoicePaidAction } from '@/lib/actions/partners'
-import { requireStaff } from '@/lib/auth'
+import { requirePartnerMoney } from '@/lib/partner-office-guard'
 import { PAYMENT_METHODS } from '@/lib/budget'
 import { formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
@@ -33,7 +33,7 @@ export default async function PackInvoicePage({
   const locale = toLocale(rawLocale)
   const sp = await searchParams
   const t = getDict(locale)
-  const session = await requireStaff(locale, 'suppliers.read')
+  const session = await requirePartnerMoney(locale)
   if (!isUuid(id)) notFound()
 
   const [invoice, settings] = await Promise.all([getInvoice(id), getPackSettings()])

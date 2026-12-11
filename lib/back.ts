@@ -45,6 +45,8 @@ export const GAPS = [
   '/admin/corbeille/projet',
   '/admin/metres',
   '/admin/packs/factures',
+  // صفحة العون التجاري (11/12/2026): «agent» موش صفحة، أمّها «الشركاء المحتملون»
+  '/admin/prospection/agent',
   '/admin/projets/*/budget/ahda',
   '/citoyen/demandes',
   '/citoyen/demandes/*/offre',

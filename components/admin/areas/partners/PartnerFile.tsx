@@ -45,6 +45,7 @@ import PartnerAccess from './PartnerAccess'
 import { attemptsOf, boardHref, isOpenSection, mainActionOf, sectionsFor, stepStates, type OpenSection } from './file'
 import { countProducts, getPartnerFile } from './file-data'
 import FileSection from './FileSection'
+import { seesPartnerMoney } from '@/lib/partner-office'
 import '@/styles/v4/admin-compact-partners.css'
 
 /**
@@ -109,7 +110,8 @@ export default async function PartnerFile({
     id ? countLeads(id) : Promise.resolve(null),
     id ? getPartnerBranches(id) : Promise.resolve([]),
     id ? getSubscriptions(id) : Promise.resolve([]),
-    id ? getInvoices({ supplierId: id }) : Promise.resolve([]),
+    // the sales agent sees the pack, not the invoices (lib/partner-office.ts, 11/12/2026)
+    id && seesPartnerMoney(session.permissions) ? getInvoices({ supplierId: id }) : Promise.resolve([]),
     getPacks(false),
     id ? countProducts(id) : Promise.resolve(0),
     prospect && prospectHasBranches(prospect.trade) ? getProspectBranches(prospect.id) : Promise.resolve([]),
@@ -138,6 +140,8 @@ export default async function PartnerFile({
   const fileHas = { card: !!prospect, account: !!account }
   const pitchHref = `${base}/prospection/presentation${prospect ? `?ref=${encodeURIComponent(prospect.ref)}` : ''}`
   // admin compact (manager 09/12/2026): on a phone the 2nd and 3rd blocks fold under one line each, its state
+  // the sales agent sees the pack he sells, not the invoices (11/12/2026)
+  const packTitle = seesPartnerMoney(session.permissions) ? w.blocks.pack : w.blocks.packOnly
   const packState = account
     ? running
       ? w.packRunning.replace('{name}', packName(running.pack_code)).replace('{date}', formatDate(running.ends_on))
@@ -477,8 +481,8 @@ export default async function PartnerFile({
         </Card>
 
         {/* ── 2. its pack and invoices ── */}
-        <PhoneFold id="pack-fold" title={w.blocks.pack} state={packState} ai="handshake">
-        <Card id="pack-block" title={w.blocks.pack} ai="handshake">
+        <PhoneFold id="pack-fold" title={packTitle} state={packState} ai="handshake">
+        <Card id="pack-block" title={packTitle} ai="handshake">
           {account ? (
             <>
               <p>{running ? w.packRunning.replace('{name}', packName(running.pack_code)).replace('{date}', formatDate(running.ends_on)) : w.noPack}</p>

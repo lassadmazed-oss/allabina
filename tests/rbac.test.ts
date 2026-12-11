@@ -26,6 +26,10 @@ const splits = SPLITS.flatMap((sql) =>
   [...sql.slice(sql.indexOf('insert into permission_splits'), sql.indexOf('insert into role_permissions')).matchAll(/\('([a-z]+\.[a-z_]+)',\s*'([a-z]+\.[a-z_]+)'\)/g)].map((m) => ({ from: m[1], to: m[2] }))
 )
 
+// «عون تجاري» = الشركات برك (11/12/2026): ترحيل يقصّ الدور لصلاحية وحدة — اللي زرعوه قبل يتنحّى
+const NARROW = readFileSync('supabase/migrations/20270419090000_agent_commercial_partners.sql', 'utf8')
+const narrowed = [...NARROW.matchAll(/r\.code = '([a-z_]+)'\s+and rp\.permission_code <> '([a-z]+\.[a-z_]+)'/g)].map((m) => ({ role: m[1], keep: m[2] }))
+
 const block = (startMarker: string, endMarker: string, sources: string[] = seeds) => {
   const parts = sources
     .filter((sql) => sql.includes(startMarker))
@@ -60,7 +64,9 @@ describe('البذرة في الترحيل = المصفوفة في الشفرة'
     const once = pairs.flatMap((p) => splits.filter((s) => s.from === p.code).map((s) => ({ role: p.role, code: s.to })))
     // ومهام المعماريين (25/11/2026) تُنسخ من «يفتح مشروعاً» اللي هي بدورها قسم من القديمة: دورة ثانية
     const derived = [...once, ...once.flatMap((p) => splits.filter((s) => s.from === p.code).map((s) => ({ role: p.role, code: s.to })))]
-    const seeded = [...new Set([...pairs, ...derived].filter((p) => !RETIRED_PERMISSIONS.includes(p.code)).map((p) => `${p.role}:${p.code}`))]
+    expect(narrowed).toEqual([{ role: 'agent_commercial', keep: 'suppliers.read' }])
+    const kept = (p: { role: string; code: string }) => !narrowed.some((n) => n.role === p.role && n.keep !== p.code)
+    const seeded = [...new Set([...pairs, ...derived].filter((p) => !RETIRED_PERMISSIONS.includes(p.code) && kept(p)).map((p) => `${p.role}:${p.code}`))]
     const coded = ROLES.flatMap((role) => ROLE_MATRIX[role].map((p) => `${role}:${p}`))
     expect(seeded.sort()).toEqual(coded.sort())
   })

@@ -12,6 +12,7 @@ import { signedFileUrl } from '@/lib/large-files'
 import { taskSeesPlans, taskSeesSite } from '@/lib/tache'
 import { readStored, readVariant, storeVariant, type VariantExt } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
+import { partnersOffice } from '@/lib/partner-office'
 
 /**
  * الملفّات تُقرأ من هنا، لا من التخزين مباشرةً — §10.3.
@@ -279,7 +280,8 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
   // وصاحب الطلب نفسه بلا حساب: ما بعثه لا يُقرأ من الخارج.
   if (kind === 'candidature') {
     if (!isUuid(id)) return notFound()
-    if (session.kind !== 'staff' || !session.permissions.has('suppliers.read')) return notFound()
+    // who opens «طلبات المهنيين» (lib/partner-office.ts): not the sales agent (11/12/2026)
+    if (session.kind !== 'staff' || !partnersOffice(session.permissions)) return notFound()
     const { data: doc } = await sb().from('pro_applications').select('id, ref, cv_path, cv_mime').eq('id', id).maybeSingle()
     if (!doc?.cv_path) return notFound()
     const blob = await readStored('candidature', doc.cv_path as string)

@@ -16,6 +16,7 @@ import { getLaunchOffer, getPackSettings, getPacks, getPendingSlogans } from '@/
 import { PACK_AUDIENCE_GROUPS, isUnlimited, launchOpen, type Pack } from '@/lib/partners'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { limitText } from '@/lib/pack-limits'
+import { partnersOffice, seesPartnerMoney } from '@/lib/partner-office'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).partners.adminTitle }
@@ -49,6 +50,10 @@ export default async function PacksAdminPage({
   const canManage = session.permissions.has('suppliers.packs')
   const canContent = session.permissions.has('suppliers.content')
   const canEmail = session.permissions.has('suppliers.email')
+  // the sales agent (11/12/2026): the packs and their prices; not the invoices, the billing settings nor the partners' e-mails
+  const money = seesPartnerMoney(session.permissions)
+  const office = partnersOffice(session.permissions)
+  const billing = money || canManage
   const p = t.partners
   const s = t.subs
 
@@ -67,7 +72,7 @@ export default async function PacksAdminPage({
   const lim = (n: number | undefined) => (n === undefined ? undefined : Number.isFinite(n) ? n : '')
   const chosen = sp.p ?? ''
   const selected = packs.find((x) => x.code === chosen) ?? null
-  const panel: 'pack' | 'settings' | 'new' | 'none' = selected ? 'pack' : chosen === 'settings' ? 'settings' : chosen === 'new' && canManage ? 'new' : 'none'
+  const panel: 'pack' | 'settings' | 'new' | 'none' = selected ? 'pack' : chosen === 'settings' && billing ? 'settings' : chosen === 'new' && canManage ? 'new' : 'none'
   const panelHref = (x: string) => `/${locale}/admin/packs?p=${encodeURIComponent(x)}#pack-panel`
   const rowCls = (on: boolean) => `block rounded-lg px-3 py-1.5 transition-colors ${on ? 'bg-brand-soft ring-1 ring-brand/25' : 'hover:bg-surface-2'}`
   const flash = <Flash ok={sp.ok} err={sp.err} t={t} />
@@ -222,8 +227,8 @@ export default async function PacksAdminPage({
         more={
           <>
             <MoreItem href={`/${locale}/admin/prospection/presentation`} ai="megaphone" label={t.admin3.commercial.openPitch} />
-            <MoreItem href={`/${locale}/admin/abonnements`} ai="handshake" label={s.title} />
-            <MoreItem href={`/${locale}/admin/factures`} ai="wallet" label={s.invTitle} />
+            {money ? <MoreItem href={`/${locale}/admin/abonnements`} ai="handshake" label={s.title} /> : null}
+            {money ? <MoreItem href={`/${locale}/admin/factures`} ai="wallet" label={s.invTitle} /> : null}
             <MoreItem href={`/${locale}/packs`} ai="globe" label={p.packsTitle} />
           </>
         }
@@ -312,12 +317,14 @@ export default async function PacksAdminPage({
               })}
             </ul>
             <div className="mt-2 grid gap-0.5 border-t border-line pt-2">
+              {billing && (
               <Link id="pick-settings" href={panelHref('settings')} aria-current={panel === 'settings' ? 'page' : undefined} className={rowCls(panel === 'settings')}>
                 <span className="block text-sm font-bold text-ink">{p.settingsTitle}</span>
                 <span className="mt-0.5 block text-xs text-muted">
                   {p.launchUsed}: <span className="num">{formatQuantity(offer.used)}</span> / <span className="num">{formatQuantity(offer.slots)}</span>
                 </span>
               </Link>
+              )}
               {canManage && (
                 <Link id="pick-new" href={panelHref('new')} aria-current={panel === 'new' ? 'page' : undefined} className={`${rowCls(panel === 'new')} text-sm font-bold text-brand`}>
                   + {p.newPackTitle}
@@ -482,6 +489,7 @@ export default async function PacksAdminPage({
         </div>
         </Fit>
 
+        {office && (
         <details id="emails" className="ak-fold scroll-mt-4">
           <summary>
             {p.emTitle} (<span className="num">{outbox.length}</span>)
@@ -551,6 +559,7 @@ export default async function PacksAdminPage({
             )}
           </div>
         </details>
+        )}
 
       </div>
     </>

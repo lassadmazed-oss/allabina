@@ -22,6 +22,7 @@ import { fill } from '@/lib/lbina-text'
 import { getPackSettings, getPacks } from '@/lib/partner-queries'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
+import { seesPartnerMoney } from '@/lib/partner-office'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: espAdmin(toLocale((await params).locale)).finance.title }
@@ -45,13 +46,14 @@ export default async function FinancesPage({ params }: { params: Promise<{ local
   const has = (p: string) => session.permissions.has(p)
   const base = `/${locale}/admin`
   const today = tunisToday()
-  const partners = has('suppliers.read')
+  // the partners' money (pack invoices, packs, ad spaces): not the sales agent's (lib/partner-office.ts, 11/12/2026)
+  const partners = seesPartnerMoney(session.permissions)
 
   const [items, money, dueRows, kpis, packs, settings, spaces, live, staff] = await Promise.all([
     adminNavItems(session, t, base),
     has('budgets.read') ? getOpenProjectsMoney() : Promise.resolve([]),
     // فواتير الباقات المبعوثة وما تخلّصتش: نفس حساب صفحة الفواتير (invoiceTotals)
-    has('suppliers.read')
+    partners
       ? sb().from('pack_invoices').select('status, amount_ht, amount_vat, amount_ttc').eq('status', 'issued').limit(5000).then((r) => r.data ?? [])
       : Promise.resolve(null),
     financeKpis({ partners, budgets: has('budgets.read') }, today),
@@ -67,7 +69,8 @@ export default async function FinancesPage({ params }: { params: Promise<{ local
       : invoiceTotals((dueRows as { amount_ht: unknown; amount_vat: unknown; amount_ttc: unknown }[]).map((r) => ({ status: 'issued' as const, amount_ht: Number(r.amount_ht), amount_vat: Number(r.amount_vat), amount_ttc: Number(r.amount_ttc) }))).due
   const moves = items.filter((i) => doorOf(i.href) === 'finance')
   // ما عندو حتّى صفحة مالية: يرجع لـ«اليوم»
-  if (moves.length === 0 && !has('budgets.read') && invoicesDue === null) redirect(base)
+  // nothing of money here: the sales agent has only the packs in this door, and they open from the partners (11/12/2026)
+  if (!has('budgets.read') && invoicesDue === null && moves.every((m) => m.href === `${base}/packs`)) redirect(base)
 
   const budgeted = money.filter((p) => p.hasBudget)
   const sumOf = (pick: (p: (typeof money)[number]) => number) => money.reduce((sum, p) => sum + Math.round(pick(p) * 1000), 0) / 1000

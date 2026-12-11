@@ -29,11 +29,13 @@ function adminPages(): { path: string; src: string }[] {
 const PAGES = adminPages()
 const STATIC = PAGES.filter((p) => !p.path.includes('['))
 const DYNAMIC = PAGES.filter((p) => p.path.includes('['))
-const guardOf = (src: string): string | undefined => src.match(/requireStaff\(\s*locale\s*(?:,\s*'([a-z._]+)')?/)?.[1]
+// requirePartnerMoney / requirePartnersOffice (lib/partner-office-guard.ts, 11/12/2026) ask «يشوف الشركاء» first, then the money or the office
+const guardOf = (src: string): string | undefined =>
+  /requirePartner(?:Money|sOffice)\(\s*locale\s*\)/.test(src) ? 'suppliers.read' : src.match(/requireStaff\(\s*locale\s*(?:,\s*'([a-z._]+)')?/)?.[1]
 const pageEntries = PAGE_INDEX.filter((e) => !e.sheet && e.path === pathOf(e))
 
 /** detail pages whose list lives elsewhere (their first plain folder is not a page) */
-const DETAIL_HOME: Record<string, string> = { '/commandes': '/achats', '/metres': '/devis', '/packs/factures': '/packs', '/corbeille/projet': '/corbeille' }
+const DETAIL_HOME: Record<string, string> = { '/commandes': '/achats', '/metres': '/devis', '/packs/factures': '/packs', '/corbeille/projet': '/corbeille', '/prospection/agent': '/prospection' }
 
 describe('every admin page is in the search', () => {
   it('found 100+ admin pages (the walk works)', () => {

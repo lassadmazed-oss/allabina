@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { requireStaff } from '@/lib/auth'
+import { requirePartnerMoney } from '@/lib/partner-office-guard'
 import { isUuid } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 
@@ -10,6 +10,6 @@ import { toLocale } from '@/lib/i18n'
 export default async function OldPackInvoicePage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale: rawLocale, id } = await params
   const locale = toLocale(rawLocale)
-  await requireStaff(locale, 'suppliers.read')
+  await requirePartnerMoney(locale)
   redirect(isUuid(id) ? `/${locale}/admin/factures/${id}` : `/${locale}/admin/factures`)
 }

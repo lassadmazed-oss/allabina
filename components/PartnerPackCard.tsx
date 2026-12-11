@@ -24,14 +24,14 @@ export default async function PartnerPackCard({
 }: {
   supplier: { id: string; ref: string; status: string; trade: string; requested_pack: string | null; requested_period?: string | null }
   /** كلّ عملية بعلامتها (25/11/2026): يبدّل نوع الشريك من يفعّل الحسابات، يشترك له من يسيّر الاشتراكات، ويكتب المتابعة من يتابع */
-  rights: { trade: boolean; subscribe: boolean; followup: boolean }
+  rights: { trade: boolean; subscribe: boolean; followup: boolean; /** the invoices (lib/partner-office.ts): not the sales agent's */ money?: boolean }
   locale: Locale
   t: Dict
 }) {
   const [packs, subscriptions, invoices, offer, settings, followups, branchCounts] = await Promise.all([
     getPacks(false),
     getSubscriptions(supplier.id),
-    getInvoices({ supplierId: supplier.id }),
+    rights.money === false ? Promise.resolve([]) : getInvoices({ supplierId: supplier.id }),
     getLaunchOffer(),
     getPackSettings(),
     getFollowups(supplier.id),
@@ -227,7 +227,7 @@ export default async function PartnerPackCard({
                 <tr>
                   <th className="ui-th">{p.pack}</th>
                   <th className="ui-th">{p.period}</th>
-                  <th className="ui-th">{p.invoice}</th>
+                  {rights.money !== false && <th className="ui-th">{p.invoice}</th>}
                   <th className="ui-th">{t.common.status}</th>
                 </tr>
               </thead>
@@ -243,6 +243,7 @@ export default async function PartnerPackCard({
                       <td className={`${tdCls} num text-xs`}>
                         {formatDate(s.starts_on)} {locale === 'ar' ? '←' : '→'} {formatDate(s.ends_on)}
                       </td>
+                      {rights.money !== false && (
                       <td className="ui-td">
                         {invoice ? (
                           <>
@@ -256,6 +257,7 @@ export default async function PartnerPackCard({
                           '—'
                         )}
                       </td>
+                      )}
                       <td className="ui-td">
                         {s.status === 'cancelled' ? (
                           <span title={s.cancel_reason ?? ''}>

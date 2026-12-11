@@ -340,7 +340,10 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'purchases.read',
     ...BUYING_FULL,
   ],
-  agent_commercial: ['catalog.read', 'suppliers.read', 'projects.read', 'citizens.read', ...CLIENTS_FULL, 'citizens.finance'],
+  // الشركات برك (Saif 11/12/2026: «لاجون دو بروسبكسيون … يشوف لي فورنيسور … اما لي فاكتور ولي ريفوني مشوفهمش … باش يعمل لنا
+  // حاجة واحدة»): اللوحة، المزوّدون، الباكات وباب الزيارة. الفواتير والفلوس موش متاعو (lib/partner-office.ts)؛ الحرفاء
+  // والمشاريع والكاتالوج تنحّاو (20270419090000_agent_commercial_partners.sql)
+  agent_commercial: ['suppliers.read'],
   // الميدان. رئيس المشروع: مهامّ حضائره وخدّامتها ومصاريفها — حضائره وحدها، ولا يكوّن الفريق
   // («يظهروا له كان المشاريع اللي عطيناهم له … لا ما يزيدش عباد»). رئيس الحضيرة: خدّامة يومه ومصاريفه.
   chef_projet: ['sites.work', 'sites.tasks', 'sites.pay', 'sites.costs', 'sites.supply', 'sites.receive', 'sites.transport', 'expenses.analytics'],

@@ -59,6 +59,26 @@ const ar = {
     refused: 'رفضو',
     empty: 'ما فمّا حتّى خدمة في المدّة هذي.',
   },
+  // صفحة العون (Saif 11/12/2026: «نكتب يخرج لنا اسمه شنو عمل وشنو ما عملش»)
+  agent: {
+    kicker: 'عون تجاري',
+    back: 'الشركاء المحتملون',
+    did: 'شنو عمل',
+    didEmpty: 'ما كتب حتّى شيء في المدّة هذي.',
+    missed: 'شنو ما عملش اليوم',
+    missedHint: 'شركاتو اللي جا نهارها وما كتب عليها حتّى حاجة اليوم',
+    missedEmpty: 'ما فاتو حتّى شيء: كلّ شركة جا نهارها تعدّى عليها اليوم.',
+    late: 'فات نهارها',
+    today: 'اليوم',
+    when: 'الوقت',
+    company: 'الشركة',
+    what: 'شنو صار',
+    byLink: 'حلّت حسابها من الرابط متاعو',
+    arrow: '←',
+    short: 'ناقصو {n} {n|زيارة|زيارات} اليوم',
+    account: 'ملفّ الحساب',
+    mine: 'شنو عملت وشنو ما عملتش',
+  },
 }
 
 export type ProspectionBoardDict = typeof ar
@@ -117,6 +137,25 @@ const fr: ProspectionBoardDict = {
     accounts: 'Comptes ouverts',
     refused: 'Refus',
     empty: 'Rien sur cette période.',
+  },
+  agent: {
+    kicker: 'Commercial',
+    back: 'Partenaires potentiels',
+    did: 'Ce qu’il a fait',
+    didEmpty: 'Rien noté sur cette période.',
+    missed: 'Ce qu’il n’a pas fait aujourd’hui',
+    missedHint: 'Ses entreprises dont le jour est venu, sans rien de noté aujourd’hui',
+    missedEmpty: 'Rien de manqué : chaque entreprise du jour a été vue aujourd’hui.',
+    late: 'Jour dépassé',
+    today: 'Aujourd’hui',
+    when: 'Heure',
+    company: 'Entreprise',
+    what: 'Ce qui s’est passé',
+    byLink: 'Compte ouvert avec son lien',
+    arrow: '→',
+    short: 'Visites manquantes aujourd’hui : {n}',
+    account: 'Fiche du compte',
+    mine: 'Ce que j’ai fait, ce qui reste',
   },
 }
 

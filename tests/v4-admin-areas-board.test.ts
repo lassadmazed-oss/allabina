@@ -144,10 +144,11 @@ describe('the old lists open the board', () => {
   const APPS = readFileSync('app/[locale]/admin/candidatures/page.tsx', 'utf8')
 
   it('check the session first, then forward', () => {
-    for (const page of [CRM, APPS]) {
-      expect(page).toContain("await requireStaff(locale, 'suppliers.read')")
-      expect(page.indexOf('await requireStaff(')).toBeLessThan(page.indexOf('redirect('))
-    }
+    expect(CRM).toContain("await requireStaff(locale, 'suppliers.read')")
+    expect(CRM.indexOf('await requireStaff(')).toBeLessThan(CRM.indexOf('redirect('))
+    // «طلبات المهنيين»: the partners' office, not the sales agent (lib/partner-office-guard.ts, 11/12/2026)
+    expect(APPS).toContain('await requirePartnersOffice(locale)')
+    expect(APPS.indexOf('await requirePartnersOffice(')).toBeLessThan(APPS.indexOf('redirect('))
   })
 
   it('keep their filters, the page and the message of the action that came back', () => {

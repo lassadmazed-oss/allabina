@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Chips, Empty, MoreItem, Notice, PageHead, Table, btn, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { Pill } from '@/components/ui'
-import { requireStaff } from '@/lib/auth'
+import { requirePartnerMoney } from '@/lib/partner-office-guard'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { monthsText } from '@/lib/lbina-text'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -25,7 +25,7 @@ export default async function InvoicesPage({ params, searchParams }: { params: P
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
-  await requireStaff(locale, 'suppliers.read')
+  await requirePartnerMoney(locale)
   const p = t.partners
   const s = t.subs
 

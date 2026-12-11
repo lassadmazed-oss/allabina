@@ -9,6 +9,7 @@ import { expenseAnalytics } from '@/lib/i18n/v4/expense-analytics'
 import { fariqDict } from '@/lib/i18n/fariq'
 import { tunisToday } from '@/lib/sites'
 import { ADMIN_COUNTS, readAdminCounts, type AdminCount } from '@/lib/admin-nav-counts'
+import { partnersOffice, seesPartnerMoney } from '@/lib/partner-office'
 
 /**
  * كلّ صفحات الإدارة اللي يحقّلو يحلّها صاحب الحساب، بأرقامها — نفس القائمة اللي كانت في layout (المرحلة 3،
@@ -34,10 +35,11 @@ export const adminCounts = cache(async (session: Session) => {
     requestsWaiting: has('purchases.read') && has('purchases.validate'),
     needsWaiting: has('purchases.read') && has('purchases.needs'),
     transportsWaiting: has('purchases.read') && has('purchases.transport'),
-    followup: has('suppliers.read'),
+    // the sales agent sees the companies, not the money nor the partners' office (lib/partner-office.ts, 11/12/2026)
+    followup: has('suppliers.read') && seesPartnerMoney({ has }),
     articles: has('suppliers.read') && has('suppliers.content'),
-    adRequests: has('suppliers.read'),
-    pros: has('suppliers.read'),
+    adRequests: has('suppliers.read') && partnersOffice({ has }),
+    pros: has('suppliers.read') && partnersOffice({ has }),
     pricesPending: has('prices.read') && has('prices.validate'),
     toSort: has('media.publish'),
     socialToDo: has('media.publish'),
@@ -97,7 +99,7 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
     items.push({ href: `${base}/achats`, label: t.nav.purchases, badge: waiting || undefined, icon: 'basket', group: g.works })
   }
   // V4 (07/12/2026): the money door opens on its overview page (agent 4 rebuilds it), for whoever may open it
-  if (has('budgets.read') || has('suppliers.read')) items.push({ href: `${base}/finances`, label: t.v4admin.moneyHome, icon: 'coins', group: g.works })
+  if (has('budgets.read') || seesPartnerMoney({ has })) items.push({ href: `${base}/finances`, label: t.v4admin.moneyHome, icon: 'coins', group: g.works })
   if (has('budgets.read')) items.push({ href: `${base}/depenses`, label: t.nav.expenses, icon: 'coins', group: g.works })
   // «تحليل المصاريف» (09/12/2026): its own permission, so the project leaders see it without the ledger
   if (has('expenses.analytics')) items.push({ href: `${base}/depenses/analyse`, label: expenseAnalytics(locale(base)).nav, icon: 'calc', group: g.works })
@@ -109,14 +111,17 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
   if (has('projects.read')) items.push({ href: `${base}/missions`, label: t.nav.missions, icon: 'architect', group: g.works })
 
   // ── الشركاء ──
+  // the sales agent (Saif 11/12/2026): the companies and the packs, not the invoices nor the money — lib/partner-office.ts
   if (has('suppliers.read')) {
+    const money = seesPartnerMoney({ has })
+    const office = partnersOffice({ has })
     items.push({ href: `${base}/fournisseurs`, label: t.nav.suppliers, icon: 'store', group: g.partners })
-    items.push({ href: `${base}/abonnements`, label: t.nav.packRequests, badge: followup || undefined, icon: 'star', group: g.partners })
-    items.push({ href: `${base}/factures`, label: t.nav.invoices, icon: 'coins', group: g.partners })
+    if (money) items.push({ href: `${base}/abonnements`, label: t.nav.packRequests, badge: followup || undefined, icon: 'star', group: g.partners })
+    if (money) items.push({ href: `${base}/factures`, label: t.nav.invoices, icon: 'coins', group: g.partners })
     items.push({ href: `${base}/packs`, label: t.nav.packs, icon: 'settings', group: g.partners })
-    items.push({ href: `${base}/choix`, label: t.nav.choicesAdmin, badge: articles || undefined, icon: 'choices', group: g.partners })
-    items.push({ href: `${base}/publicite`, label: t.nav.ads, badge: adRequests || undefined, icon: 'megaphone', group: g.partners })
-    items.push({ href: `${base}/candidatures`, label: t.nav.proApplications, badge: pros || undefined, icon: 'helmet', group: g.partners })
+    if (office) items.push({ href: `${base}/choix`, label: t.nav.choicesAdmin, badge: articles || undefined, icon: 'choices', group: g.partners })
+    if (office) items.push({ href: `${base}/publicite`, label: t.nav.ads, badge: adRequests || undefined, icon: 'megaphone', group: g.partners })
+    if (office) items.push({ href: `${base}/candidatures`, label: t.nav.proApplications, badge: pros || undefined, icon: 'helmet', group: g.partners })
     items.push({ href: `${base}/prospection`, label: t.nav.prospects, badge: prospectsDue || undefined, icon: 'phone', group: g.partners })
   }
   // سلّة الشركاء (09/12/2026): لمن عندو suppliers.delete، كان «المحذوفات» موش في القائمة من قبل

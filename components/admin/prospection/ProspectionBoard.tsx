@@ -233,6 +233,13 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
             </div>
           ))}
         </dl>
+        {onlyMine && (
+          <p className="apz-note">
+            <Link href={`${base}/agent/${session.userId}?periode=${range}`} prefetch={false}>
+              {d.agent.mine}
+            </Link>
+          </p>
+        )}
         {everyone && !onlyMine && (
           lines.length === 0 ? (
             <p className="apz-empty">{d.team.empty}</p>
@@ -252,7 +259,10 @@ export default async function ProspectionBoard({ locale, session, sp }: { locale
                   {lines.map((l) => (
                     <tr key={l.userId}>
                       <th scope="row">
-                        <bdi>{names.get(l.userId) || '—'}</bdi>
+                        {/* Saif 11/12/2026: «نكتب … اسمه شنو عمل وشنو ما عملش» — the name opens his page */}
+                        <Link href={`${base}/agent/${l.userId}?periode=${range}`} prefetch={false}>
+                          <bdi>{names.get(l.userId) || '—'}</bdi>
+                        </Link>
                       </th>
                       <td className="num">{n(l.visits)}</td>
                       <td className="num">{n(l.yes)}</td>

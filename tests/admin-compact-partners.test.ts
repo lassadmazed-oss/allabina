@@ -173,7 +173,9 @@ describe('admin compact B — the partner file and the email page (manager 09/12
 
   it('partner file: on a phone the 2nd and 3rd blocks fold under one line with their state; side by side, plain cards', () => {
     expect(file).toContain("import '@/styles/v4/admin-compact-partners.css'")
-    expect(file).toContain('<PhoneFold id="pack-fold" title={w.blocks.pack} state={packState} ai="handshake">\n        <Card id="pack-block"')
+    // «الباك والفواتير», or «الباك» for who does not see the invoices (the sales agent, 11/12/2026)
+    expect(file).toContain('const packTitle = seesPartnerMoney(session.permissions) ? w.blocks.pack : w.blocks.packOnly')
+    expect(file).toContain('<PhoneFold id="pack-fold" title={packTitle} state={packState} ai="handshake">\n        <Card id="pack-block"')
     expect(file).toContain('<PhoneFold id="sells-fold" title={w.blocks.sells} state={sellsState} ai="shop">\n        <Card id="activation"')
     // the first block stays a plain card, open
     expect(file).toContain('        <Card id="contacts" title={w.blocks.log} ai="phone">')

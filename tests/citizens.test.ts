@@ -83,10 +83,9 @@ describe('القرار بيد إنسان له صلاحيته (§9)', () => {
     expect(decide).toMatch(/if \(!note \|\| note\.length < 3\)/)
   })
 
-  it('العون التجاري يسجّل ويدرس ولا يقرّر؛ القرار عند المدير', () => {
-    // «يسجّل ويدرس» صارا علامتين (25/11/2026)، والعون يحملهما معاً
-    expect(ROLE_MATRIX.agent_commercial).toContain('citizens.register')
-    expect(ROLE_MATRIX.agent_commercial).toContain('citizens.requests')
+  it('العون التجاري للشركات برك، ولا يقرّر؛ الحرفاء والقرار عند المدير', () => {
+    // «يسجّل ويدرس» صارا علامتين (25/11/2026)؛ من 11/12/2026 العون التجاري للشركات برك (Saif: «باش يعمل لنا حاجة واحدة»)
+    expect(ROLE_MATRIX.agent_commercial).toEqual(['suppliers.read'])
     expect(ROLE_MATRIX.agent_commercial).not.toContain('citizens.decide')
     const deciders = (Object.keys(ROLE_MATRIX) as (keyof typeof ROLE_MATRIX)[]).filter((r) => ROLE_MATRIX[r].includes('citizens.decide'))
     expect(deciders).toEqual(['super_admin', 'admin'])

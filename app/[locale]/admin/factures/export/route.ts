@@ -1,4 +1,4 @@
-import { requireStaff } from '@/lib/auth'
+import { requirePartnerMoney } from '@/lib/partner-office-guard'
 import { getDict, toLocale } from '@/lib/i18n'
 import { invoicesCsv } from '@/lib/invoices'
 import { getInvoices, getPackSettings, isMonth } from '@/lib/partner-queries'
@@ -10,7 +10,7 @@ import { INVOICE_STATUSES } from '@/lib/partners'
  */
 export async function GET(request: Request, { params }: { params: Promise<{ locale: string }> }): Promise<Response> {
   const locale = toLocale((await params).locale)
-  await requireStaff(locale, 'suppliers.read')
+  await requirePartnerMoney(locale)
   const t = getDict(locale)
   const sp = new URL(request.url).searchParams
 

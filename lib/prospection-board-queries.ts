@@ -1,5 +1,5 @@
 import 'server-only'
-import { isCommercialOnly, type BoardEvent, type BoardRow } from '@/lib/prospection-board'
+import { isCommercialOnly, type AgentEntry, type BoardEvent, type BoardRow } from '@/lib/prospection-board'
 import { STAFF_ROLES } from '@/lib/rbac'
 import { sb } from '@/lib/supabase'
 
@@ -44,4 +44,16 @@ export async function staffStart(userId: string, locale: string): Promise<string
   const { data } = await sb().from('user_roles').select('roles(code)').eq('user_id', userId)
   const codes = ((data ?? []) as unknown as { roles: { code: string } | null }[]).map((r) => r.roles?.code ?? '').filter((c) => (STAFF_ROLES as readonly string[]).includes(c))
   return isCommercialOnly(codes) ? `/${locale}/admin/prospection` : `/${locale}/admin`
+}
+
+/** صفحة العون (11/12/2026): كلّ اللي كتبو في سجلّ البطاقات من نهار `since`، الأحدث الأوّل. 500 = سقف شهر واسع */
+export async function getAgentEntries(userId: string, since: string): Promise<AgentEntry[]> {
+  const { data } = await sb()
+    .from('partner_prospect_contacts')
+    .select('prospect_id, kind, outcome, stage_from, stage_to, note, created_by, created_at')
+    .eq('created_by', userId)
+    .gte('created_at', tunisDayStart(since))
+    .order('created_at', { ascending: false })
+    .limit(500)
+  return (data ?? []) as AgentEntry[]
 }

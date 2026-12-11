@@ -22,6 +22,7 @@ import { formatDate, formatMoney, ltr } from '@/lib/format'
 import { getDict, nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { adminSearchText, type AdminSearchText } from '@/lib/i18n/v4/admin-search'
 import { MISSION_TONE } from '@/lib/missions'
+import { seesPartnerMoney } from '@/lib/partner-office'
 import { isTrade } from '@/lib/partners'
 import { STAGE_TONE, isProspectExtraTrade } from '@/lib/prospects'
 import { sb } from '@/lib/supabase'
@@ -283,17 +284,26 @@ async function staff(c: Ctx): Promise<SearchHit[]> {
   const f = filters(c, { kind: 'staff', cols: ['full_name', 'email'], phone: ['phone'], ref: null })
   if (!f) return []
   const { data } = await where(sb().from('users').select('id, full_name, email, phone, status').eq('kind', 'staff'), f).order('full_name').limit(c.limit)
-  return rows(data).map((r) =>
+  const found = rows(data)
+  // «عون تجاري» (Saif 11/12/2026: «نكتب يخرج لنا اسمه شنو عمل وشنو ما عملش»): اسمو يحلّ صفحتو، والحساب زرّ فيها
+  const agents = found.length && c.session.permissions.has('suppliers.followup') ? await salesAgents(found.map((r) => r.id)) : new Set<string>()
+  return found.map((r) =>
     hit(c, 'staff', {
       id: r.id,
-      path: `/utilisateurs/${r.id}`,
+      path: agents.has(r.id) ? `/prospection/agent/${r.id}` : `/utilisateurs/${r.id}`,
       code: null,
       title: str(r.full_name) ?? str(r.email) ?? '',
       sub: dot(str(r.email) ? ltr(String(r.email)) : null, phone(str(r.phone))),
-      pill: str(r.status) && r.status !== 'active' ? { label: c.s.suspended, tone: 'bad' } : null,
+      pill: str(r.status) && r.status !== 'active' ? { label: c.s.suspended, tone: 'bad' } : agents.has(r.id) ? { label: c.s.salesAgent, tone: 'info' } : null,
       phone: str(r.phone),
     }),
   )
+}
+
+/** among these team members, who holds the «عون تجاري» role */
+async function salesAgents(ids: string[]): Promise<Set<string>> {
+  const { data } = await sb().from('user_roles').select('user_id, roles!inner(code)').in('user_id', ids).eq('roles.code', 'agent_commercial').limit(ids.length)
+  return new Set(((data ?? []) as { user_id: string }[]).map((r) => r.user_id))
 }
 
 const tradeName = (c: Ctx, code: string | null): string | null =>
@@ -531,7 +541,7 @@ async function prepare(session: Session, locale: Locale, p: ParsedQuery, limit: 
 export async function searchAdmin(session: Session, locale: Locale, q: string, only?: SearchKind): Promise<SearchResult> {
   const started = performance.now()
   const p = parseQuery(q)
-  const may = (k: SearchKind) => (!only || only === k) && session.permissions.has(SEARCH_RIGHT[k])
+  const may = (k: SearchKind) => (!only || only === k) && session.permissions.has(SEARCH_RIGHT[k]) && (k !== 'invoice' || seesPartnerMoney(session.permissions))
   if (!searchable(p) || !SEARCH_KINDS.some(may)) return { q, groups: [], ms: 0 }
 
   const readers = await prepare(session, locale, p, only ? EXPAND : READ, may)
@@ -569,7 +579,7 @@ export async function searchIds(session: Session, locale: Locale, kind: SearchKi
   const text = typeof raw === 'string' ? raw.trim().slice(0, 80) : ''
   const p = parseQuery(text)
   if (!text || !searchable(p)) return null
-  const may = (k: SearchKind) => k === kind && session.permissions.has(SEARCH_RIGHT[k])
+  const may = (k: SearchKind) => k === kind && session.permissions.has(SEARCH_RIGHT[k]) && (k !== 'invoice' || seesPartnerMoney(session.permissions))
   if (!may(kind)) return { text, ids: new Set() }
   const readers = await prepare(session, locale, p, LIST_MAX, may)
   const hits = await readers[kind]().catch(() => [] as SearchHit[])

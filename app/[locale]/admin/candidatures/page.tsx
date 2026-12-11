@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { forwardHref, type Query } from '@/components/admin/areas/forward'
-import { requireStaff } from '@/lib/auth'
+import { requirePartnersOffice } from '@/lib/partner-office-guard'
 import { toLocale } from '@/lib/i18n'
 
 /**
@@ -9,7 +9,7 @@ import { toLocale } from '@/lib/i18n'
  */
 export default async function ProApplicationsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Query> }) {
   const locale = toLocale((await params).locale)
-  await requireStaff(locale, 'suppliers.read')
+  await requirePartnersOffice(locale)
   const sp = await searchParams
   redirect(forwardHref(`/${locale}/admin/fournisseurs`, sp, { rename: { statut: 'etat' }, set: { todo: 'applications' } }))
 }

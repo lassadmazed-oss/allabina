@@ -74,8 +74,9 @@ describe('باب «الحضائر» كيما النموذج', () => {
 
 describe('«المالية»: شنوّة يلزم يتقبض', () => {
   const PAGE = read('app/[locale]/admin/finances/page.tsx')
-  it('فواتير الباقات المبعوثة وما تخلّصتش، بالحروف، لمن يطّلع على الشركاء', () => {
-    expect(PAGE).toContain("has('suppliers.read')\n      ? sb().from('pack_invoices').select('status, amount_ht, amount_vat, amount_ttc').eq('status', 'issued')")
+  it('فواتير الباقات المبعوثة وما تخلّصتش، بالحروف، لمن يشوف فلوس الشركاء (موش العون التجاري، 11/12/2026)', () => {
+    expect(PAGE).toContain('const partners = seesPartnerMoney(session.permissions)')
+    expect(PAGE).toContain("partners\n      ? sb().from('pack_invoices').select('status, amount_ht, amount_vat, amount_ttc').eq('status', 'issued')")
     expect(PAGE).toContain('amount_ttc: Number(r.amount_ttc)')
     expect(PAGE).toContain('sub={<AmountWords amount={invoicesDue} locale={locale} />}')
     expect(PAGE).toContain('href={`${base}/factures?statut=issued`}')

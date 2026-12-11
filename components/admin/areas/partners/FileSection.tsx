@@ -1,6 +1,7 @@
 import MapPicker from '@/components/MapPicker'
 import { MailHistory } from '@/components/MailHistory'
 import PartnerPackCard from '@/components/PartnerPackCard'
+import { seesPartnerMoney } from '@/lib/partner-office'
 import ProspectDirectoryCard from '@/components/ProspectDirectoryCard'
 import SupplierFields from '@/components/SupplierFields'
 import SupplierScope from '@/components/SupplierScope'
@@ -100,7 +101,7 @@ async function Body({ open, here, locale, t, session, prospect, account, partner
       return id && account ? (
         <PartnerPackCard
           supplier={{ id, ref: account.ref, status: account.status, trade: account.trade ?? 'materiaux', requested_pack: account.requested_pack ?? null, requested_period: account.requested_period ?? null }}
-          rights={{ trade: canApprove, subscribe: session.permissions.has('suppliers.subscribe'), followup: session.permissions.has('suppliers.followup') }}
+          rights={{ trade: canApprove, subscribe: session.permissions.has('suppliers.subscribe'), followup: session.permissions.has('suppliers.followup'), money: seesPartnerMoney(session.permissions) }}
           locale={locale}
           t={t}
         />

@@ -136,7 +136,8 @@ describe('طلبات الباكات: «اوكي هذايا» في نقرة', () 
 
   it('الشاشة: الطلبات فوق بمعاينة الفاتورة، ثمّ المتابعة، ثمّ الاشتراكات الجارية', () => {
     const page = read('app/[locale]/admin/abonnements/page.tsx')
-    expect(page).toContain("await requireStaff(locale, 'suppliers.read')")
+    // the partners' money: not the sales agent's (lib/partner-office.ts, 11/12/2026)
+    expect(page).toContain('await requirePartnerMoney(locale)')
     expect(page.indexOf('id="pack-requests"')).toBeLessThan(page.indexOf('id="suivi"'))
     expect(page.indexOf('id="suivi"')).toBeLessThan(page.indexOf('id="running-subscriptions"'))
     expect(page).toContain('approve: pending ? s.approveActivate : s.approve,')
@@ -205,9 +206,11 @@ describe('الفواتير وحدها، وللمحاسب', () => {
   })
 
   it('الشاشة والتنزيل لمن يشوف الفواتير؛ العنوان القديم يحوّل', () => {
-    expect(read('app/[locale]/admin/factures/page.tsx')).toContain("await requireStaff(locale, 'suppliers.read')")
+    // «يشوف الشركاء» وحقّ فلوس (lib/partner-office-guard.ts): العون التجاري ما يشوفش الفواتير (11/12/2026)
+    expect(read('app/[locale]/admin/factures/page.tsx')).toContain('await requirePartnerMoney(locale)')
     const route = read('app/[locale]/admin/factures/export/route.ts')
-    expect(route.indexOf("await requireStaff(locale, 'suppliers.read')")).toBeLessThan(route.indexOf('getInvoices('))
+    expect(route.indexOf('await requirePartnerMoney(locale)')).toBeGreaterThan(0)
+    expect(route.indexOf('await requirePartnerMoney(locale)')).toBeLessThan(route.indexOf('getInvoices('))
     expect(route).toContain("'Cache-Control': 'private, no-store'")
     const old = read('app/[locale]/admin/packs/factures/[id]/page.tsx')
     expect(old.indexOf("await requireStaff(locale, 'suppliers.read')")).toBeLessThan(old.indexOf('redirect(isUuid(id)'))

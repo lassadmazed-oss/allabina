@@ -157,13 +157,14 @@ describe('«مهني تحبّ تخدم؟»: طلبٌ للإدارة، لا با�
     expect(SQL).toContain('alter table pro_applications enable row level security;')
     const route = read('app/api/files/[kind]/[id]/route.ts')
     const branch = route.slice(route.indexOf("if (kind === 'candidature') {"))
-    expect(branch).toContain("if (session.kind !== 'staff' || !session.permissions.has('suppliers.read')) return notFound()")
+    expect(branch).toContain("if (session.kind !== 'staff' || !partnersOffice(session.permissions)) return notFound()")
     // بعد فحص الجلسة، لا قبله: ليس من الملفّات العمومية
     expect(route.indexOf("if (kind === 'candidature') {")).toBeGreaterThan(route.indexOf('if (!session) return new Response(null, { status: 401 })'))
     const status = bodyOf(PROS, 'setProApplicationStatusAction')
     expect(status).toContain("await requireStaff(locale, 'suppliers.followup')")
     expect(status).toContain("audit(actor, 'pro.status', 'pro_application'")
-    expect(read('app/[locale]/admin/candidatures/page.tsx')).toContain("await requireStaff(locale, 'suppliers.read')")
+    // the partners' office, not the sales agent (lib/partner-office-guard.ts, 11/12/2026)
+    expect(read('app/[locale]/admin/candidatures/page.tsx')).toContain('await requirePartnersOffice(locale)')
     // ولا صفحة عمومية تقرأ الطلبات
     for (const page of ['app/[locale]/professionnels/page.tsx', 'app/[locale]/page.tsx', 'app/[locale]/packs/packs-view.tsx']) expect(read(page), page).not.toMatch(/pro_applications|getProApplications/)
     for (const dict of [ar, fr]) {

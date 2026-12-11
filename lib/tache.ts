@@ -40,7 +40,10 @@ export type TaskGrant = { task: TacheKey; projectId: string | null }
 /** وين تخدم المهمّة: الورشات الكلّ، ولّا هاذوما برك */
 export type TaskScope = 'all' | readonly string[]
 
-type Holder = { kind: string; permissions: ReadonlySet<string>; tasks?: readonly TaskGrant[] }
+type Holder = { kind: string; permissions: ReadonlySet<string>; roles?: readonly string[]; tasks?: readonly TaskGrant[] }
+
+/** «عون تجاري»: دورو يحلّ باب الزيارة (T3) بلا مهمّة مخزّنة (Saif 11/12/2026) — موش بالدور والمهمّة الزوز */
+const salesAgent = (who: Holder): boolean => who.kind === 'staff' && (who.roles ?? []).includes('agent_commercial')
 
 /** المدير: صاحب «إدارة الحسابات» — يملك المهام الثمانية على الورشات الكلّ، ويعطيها */
 export const DIRECTOR_PERMISSION = 'users.manage'
@@ -59,13 +62,15 @@ export const tasksOnly = (who: Holder): boolean => (who.tasks?.length ?? 0) > 0 
 /** شاشات هذا الشخص، بترتيب T1 … T8: المدير الكلّ؛ غيرو المخزّن برك */
 export function myTaches(who: Holder): TacheDef[] {
   if (isDirector(who)) return [...TACHE_DEFS]
-  const held = new Set((who.tasks ?? []).map((g) => g.task))
+  const held = new Set<string>((who.tasks ?? []).map((g) => g.task))
+  if (salesAgent(who)) held.add('commercial')
   return TACHE_DEFS.filter((d) => held.has(d.key))
 }
 
 /** وين يخدم هذا الشخص هذي المهمّة: null = ما عندوش المهمّة */
 export function scopeOf(who: Holder, key: TacheKey): TaskScope | null {
   if (isDirector(who)) return 'all'
+  if (key === 'commercial' && salesAgent(who)) return 'all'
   const grants = (who.tasks ?? []).filter((g) => g.task === key)
   if (grants.length === 0) return null
   if (!tacheDef(key).perSite || grants.some((g) => g.projectId === null)) return 'all'

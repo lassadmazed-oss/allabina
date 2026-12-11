@@ -4,7 +4,7 @@ import { Empty, MoreItem, Notice, PageHead } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { btnDanger, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
 import { decideArticleAction, saveChoiceCategoryAction } from '@/lib/actions/articles'
-import { requireStaff } from '@/lib/auth'
+import { requirePartnersOffice } from '@/lib/partner-office-guard'
 import { coversOf, getArticlesToDecide, getChoiceCategories } from '@/lib/choice-queries'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
@@ -36,7 +36,7 @@ export default async function ChoicesAdminPage({
   const t = getDict(locale)
   const c = t.choices
   const v = t.v4admin
-  const session = await requireStaff(locale, 'suppliers.read')
+  const session = await requirePartnersOffice(locale)
   // قبول ما ينشره الشريك علامة، وأصناف كاتالوج الاختيارات علامة (25/11/2026)
   const canDecide = session.permissions.has('suppliers.content')
   const canManage = session.permissions.has('suppliers.choices')

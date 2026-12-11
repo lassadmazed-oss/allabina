@@ -203,6 +203,13 @@ export function buildAdminMenu(
     list.push(item)
     inGroup.set(key, list)
   }
+  // the sales agent (Saif 11/12/2026: «الفينانس … مشوفهمش»): a «المالية» tile holding the packs alone is not his — the packs
+  // show with the partners, where he works
+  const money = inGroup.get('money')
+  if (money && inGroup.has('partners') && money.every((p) => adminSegment(p.href) === 'packs')) {
+    inGroup.set('partners', [...(inGroup.get('partners') ?? []), ...money])
+    inGroup.delete('money')
+  }
   const groups: MenuGroup[] = []
   for (const key of MORE_GROUPS) {
     const pages = (inGroup.get(key) ?? []).slice().sort((a, b) => orderOf(a.href) - orderOf(b.href))

@@ -16,7 +16,8 @@ import { openSheet } from './kit/Sheet'
 function useCurrent(menu: AdminMenu) {
   const pathname = usePathname()
   const key = navDoorOf(pathname)
-  const group = key === 'more' ? (menu.groups.find((g) => g.key === groupOf(pathname)) ?? null) : null
+  // a page moved to another tile for this account (the packs with the partners, for the sales agent) lights that tile
+  const group = key === 'more' ? (menu.groups.find((g) => g.key === groupOf(pathname)) ?? menu.groups.find((g) => pageOf(pathname, g.pages)) ?? null) : null
   const page = group ? pageOf(pathname, group.pages) : null
   return { pathname, key, group, page }
 }

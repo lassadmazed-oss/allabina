@@ -285,3 +285,85 @@
     flex: 1 1 auto;
   }
 }
+
+/* the agent's page (11/12/2026): what he did, what he did not do today — one list each, time first */
+.apz-agent {
+  margin-block-start: 14px;
+}
+.apz-agent-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 2px 6px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.apz-agent-h .num {
+  font-size: 12px;
+  color: var(--ak-muted);
+}
+.apz-agent .apz-note {
+  margin: -2px 2px 8px;
+}
+.apz-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--ak-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.apz-log > li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 10px;
+  padding: 9px 12px;
+  border-block-end: 1px solid var(--ak-line);
+}
+.apz-log > li:last-child {
+  border-block-end: 0;
+}
+.apz-log-when {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ak-ink, inherit);
+}
+.apz-log-day {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ak-muted);
+}
+.apz-log-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+.apz-log-main > a {
+  font-weight: 700;
+  color: inherit;
+}
+.apz-log-note {
+  font-size: 12px;
+  color: var(--ak-ink, inherit);
+  white-space: pre-line;
+}
+.apz-team th a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .apz-log > li {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+  .apz-log > li > .apz-tag {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

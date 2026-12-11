@@ -309,8 +309,8 @@ describe('صلاحيات المرحلة 2', () => {
     expect(normalizeGrant('agent_commercial', ['estimates.manage', 'rates.manage', 'projects.manage'])).toEqual([])
   })
 
-  it('العون التجاري يرى المشاريع ولا يرى مبالغ الديفيات', () => {
-    expect(ROLE_MATRIX.agent_commercial).toContain('projects.read')
+  it('العون التجاري (الشركات برك من 11/12/2026) لا يرى المشاريع ولا مبالغ الديفيات', () => {
+    expect(ROLE_MATRIX.agent_commercial).not.toContain('projects.read')
     expect(ROLE_MATRIX.agent_commercial).not.toContain('estimates.read')
     const page = readFileSync('app/[locale]/admin/projets/[id]/page.tsx', 'utf8')
     expect(page).toMatch(/canSeeEstimates\s*\?\s*(await )?sb\(\)/)

@@ -28,7 +28,9 @@ describe('«الباكات والأثمان» قائمة ولوحة', () => {
 
   it('الاختيار بـ?p=: باك، الإعدادات، أو باك جديد؛ وبلا اختيار «اختار من القائمة»', () => {
     expect(PAGE).toContain("searchParams: Promise<{ ok?: string; err?: string; p?: string }>")
-    expect(PAGE).toContain("const panel: 'pack' | 'settings' | 'new' | 'none' = selected ? 'pack' : chosen === 'settings' ? 'settings' : chosen === 'new' && canManage ? 'new' : 'none'")
+    // the billing settings: not the sales agent's (lib/partner-office.ts, 11/12/2026)
+    expect(PAGE).toContain("const panel: 'pack' | 'settings' | 'new' | 'none' = selected ? 'pack' : chosen === 'settings' && billing ? 'settings' : chosen === 'new' && canManage ? 'new' : 'none'")
+    expect(PAGE).toContain('const billing = money || canManage')
     expect(PAGE).toContain('{panel === \'pack\' && selected && packForm(selected)}')
     expect(PAGE).toContain('<div id="reglages">')
     expect(PAGE).toContain('<div id="nouveau-pack">')

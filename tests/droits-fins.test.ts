@@ -73,17 +73,17 @@ describe('العلامات: عشرون جديدة، ثلاث مقسَّمة، و
   })
 
   it('من البطاقة: نزع قسمٍ واحد يُحفظ وحده', () => {
-    const agent = new Set<string>(ROLE_MATRIX.agent_commercial)
-    const picked = [...agent].filter((p) => p !== 'citizens.access')
-    expect(overridesFor(agent, picked)).toEqual({ grants: [], revokes: ['citizens.access'] })
+    const manager = new Set<string>(ROLE_MATRIX.admin)
+    const picked = [...manager].filter((p) => p !== 'citizens.access')
+    expect(overridesFor(manager, picked)).toEqual({ grants: [], revokes: ['citizens.access'] })
     const buyer = new Set<string>(ROLE_MATRIX.resp_achats)
     expect(overridesFor(buyer, [...buyer].filter((p) => p !== 'suppliers.invoices' && p !== 'suppliers.approve'))).toEqual({ grants: [], revokes: ['suppliers.approve', 'suppliers.invoices'] })
   })
 })
 
 describe('القالب: من كان يحمل القديمة يحمل أقسامها، لا أكثر', () => {
-  it('الحرفاء: المدير العامّ، المدير، والعون التجاري — والعون لا يقرّر ولا يبعث العرض', () => {
-    for (const code of CLIENTS) expect(holders(code), code).toEqual(['admin', 'agent_commercial', 'super_admin'])
+  it('الحرفاء: المدير العامّ والمدير — العون التجاري للشركات برك من 11/12/2026، ولا يقرّر ولا يبعث العرض', () => {
+    for (const code of CLIENTS) expect(holders(code), code).toEqual(['admin', 'super_admin'])
     expect(holders('citizens.offer')).toEqual(holders('citizens.decide'))
     expect(holders('citizens.offer')).toEqual(['admin', 'super_admin'])
   })
@@ -192,9 +192,9 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(page).toContain("const canApprove = session.permissions.has('suppliers.approve')")
     expect(page).toContain("{id && session.permissions.has('suppliers.email') ? <MoreItem href={`${base}/fournisseurs/${id}/email`}")
     expect(page).toContain('{canApprove && id ? (\n        <MoreItem label={w.account}>')
-    expect(page).toContain("rights={{ trade: canApprove, subscribe: session.permissions.has('suppliers.subscribe'), followup: session.permissions.has('suppliers.followup') }}")
+    expect(page).toContain("rights={{ trade: canApprove, subscribe: session.permissions.has('suppliers.subscribe'), followup: session.permissions.has('suppliers.followup'), money: seesPartnerMoney(session.permissions) }}")
     const card = read('components/PartnerPackCard.tsx')
-    expect(card).toContain('rights: { trade: boolean; subscribe: boolean; followup: boolean }')
+    expect(card).toContain('rights: { trade: boolean; subscribe: boolean; followup: boolean; /** the invoices (lib/partner-office.ts): not the sales agent\'s */ money?: boolean }')
     expect(card).toContain('disabled={!rights.trade}')
     expect(card).toContain('{rights.subscribe &&\n            (supplier.status')
     expect(card).toContain('{rights.followup && (\n            <form action={addPartnerFollowupAction}')

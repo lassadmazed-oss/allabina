@@ -236,8 +236,8 @@ describe('«أعلن معنا»: طلبٌ بلا حساب يصل الفريق', 
     for (const dict of [ar, fr]) for (const s of AD_REQUEST_STATUSES) expect(dict.ads.requestStatuses[s], s).toBeTruthy()
   })
 
-  it('الإدارة: القراءة لمن يطّلع على الشركاء، والتبديل لمن يديرهم — وكلّ تبديل في السجلّ', () => {
-    expect(ADMIN_PAGE).toContain("const session = await requireStaff(locale, 'suppliers.read')")
+  it('الإدارة: القراءة لمكتب الشركاء (موش العون التجاري، 11/12/2026)، والتبديل لمن يديرهم — وكلّ تبديل في السجلّ', () => {
+    expect(ADMIN_PAGE).toContain('const session = await requirePartnersOffice(locale)')
     expect(ADMIN_PAGE).toContain("const canManage = session.permissions.has('suppliers.ads')")
     for (const [name, action] of [
       ['createAdAction', 'ad.create'],

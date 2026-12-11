@@ -14,6 +14,7 @@ import { dueProspects, payReadySites, type DueProspect, type PayReady } from '@/
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { fill } from '@/lib/lbina-text'
 import { formatDate } from '@/lib/format'
+import { partnersOffice, seesPartnerMoney } from '@/lib/partner-office'
 
 /**
  * «اليوم» (النموذج V3، صاحب المشروع، 02/12/2026): قائمة خدمة وحدة — كلّ سطر شنوّة يلزم يتعمل، علاش، المرجع، شكون،
@@ -146,9 +147,10 @@ export async function todayBoard(session: Session, t: Dict, locale: Locale): Pro
       when(has('citizens.read'), () => counts.then((c) => c.stages), null),
       when(has('citizens.read') && has('citizens.access'), () => counts.then((c) => c.resets), 0),
       when(has('citizens.decide'), () => countRows('housing_requests', (q) => q.eq('status', 'pending_decision')), 0),
-      when(has('suppliers.read'), () => counts.then((c) => c.followup), 0),
-      when(has('suppliers.read'), () => counts.then((c) => c.pros), 0),
-      when(has('suppliers.read'), () => counts.then((c) => c.adRequests), 0),
+      // the sales agent: the companies, not the money nor the partners' office (lib/partner-office.ts, 11/12/2026)
+      when(has('suppliers.read') && seesPartnerMoney(session.permissions), () => counts.then((c) => c.followup), 0),
+      when(has('suppliers.read') && partnersOffice(session.permissions), () => counts.then((c) => c.pros), 0),
+      when(has('suppliers.read') && partnersOffice(session.permissions), () => counts.then((c) => c.adRequests), 0),
       when(has('suppliers.read') && has('suppliers.content'), () => counts.then((c) => c.articles), 0),
       when(has('citizens.read') && has('citizens.models'), () => counts.then((c) => c.proposals), 0),
       when(has('suppliers.approve'), () => countRows('suppliers', (q) => q.eq('status', 'pending')), 0),

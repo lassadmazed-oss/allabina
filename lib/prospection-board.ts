@@ -214,3 +214,54 @@ export function rangeStart(range: Range, today: string): string {
 
 /** حساب فريق كلّ أدوارو «عون تجاري»: بعد الدخول يوصل للوحة ديراكت */
 export const isCommercialOnly = (staffRoles: readonly string[]): boolean => staffRoles.length > 0 && staffRoles.every((r) => r === 'agent_commercial')
+
+// ── صفحة العون (Saif 11/12/2026: «كل ادمينستراتور كوميرسيال … نكتب يخرج لنا اسمه شنو عمل وشنو ما عملش») ─────────
+
+const TUNIS_MS = 3600000 // تونس UTC+1، بلا ساعة صيفية
+
+/** نهار تونس (YYYY-MM-DD) متاع وقت مخزّن */
+export const tunisDayOf = (ts: string): string => new Date(Date.parse(ts) + TUNIS_MS).toISOString().slice(0, 10)
+
+/** ساعة تونس (HH:MM) متاع وقت مخزّن */
+export const tunisTimeOf = (ts: string): string => new Date(Date.parse(ts) + TUNIS_MS).toISOString().slice(11, 16)
+
+/** سطر من سجلّ البطاقات كيما يتقرا في صفحة العون: مكالمة، زيارة، رسالة، إيميل، ولّا تبديل مرحلة */
+export type AgentEntry = {
+  prospect_id: string
+  kind: string
+  outcome: string | null
+  stage_from: string | null
+  stage_to: string | null
+  note: string | null
+  created_by: string | null
+  created_at: string
+}
+
+export type Missed = BoardRow & { since: string; late: boolean }
+
+/**
+ * «شنو ما عملش اليوم»: شركاتو اللي جا نهارها (موعد، «ارجع نهار…»، متابعة) وما كتب عليها حتّى حاجة اليوم — لا زيارة،
+ * لا مكالمة، لا تبديل. `late` = نهارها فات قبل اليوم (موعد فات بلا زيارة). الأقدم نهار الأوّل.
+ */
+export function missedToday(rows: readonly BoardRow[], entries: readonly Pick<AgentEntry, 'prospect_id' | 'created_at'>[], today: string): Missed[] {
+  const touched = new Set(entries.filter((e) => tunisDayOf(e.created_at) === today).map((e) => e.prospect_id))
+  return rows
+    .filter((r) => isDue(r, today) && !touched.has(r.id))
+    .map((r) => {
+      const since = (r.status === 'postponed' ? r.postponed_until : r.next_step_on) ?? today
+      return { ...r, since, late: since < today }
+    })
+    .sort((a, b) => a.since.localeCompare(b.since) || a.ref.localeCompare(b.ref, 'en', { numeric: true }))
+}
+
+/**
+ * «شنو عمل»: اللي كتبو هو، والحسابات اللي تحلّو من الرابط متاعو على شركاتو (التسجيل من رابط الدعوة ما يكتبوش حدّ) —
+ * نفس القسمة متاع `teamLines`. الأحدث الأوّل.
+ */
+export function agentLog(userId: string, own: readonly AgentEntry[], team: readonly BoardEvent[], cards: ReadonlySet<string>): (AgentEntry & { byLink: boolean })[] {
+  const mine = own.filter((e) => e.created_by === userId).map((e) => ({ ...e, byLink: false }))
+  const viaLink = team
+    .filter((e) => !e.created_by && cards.has(e.prospect_id) && isAccount(e))
+    .map((e) => ({ ...e, outcome: null, note: null, byLink: true }))
+  return [...mine, ...viaLink].sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
