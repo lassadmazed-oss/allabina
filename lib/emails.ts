@@ -1,5 +1,5 @@
 import 'server-only'
-import { buildRequest, emailConfig, failureText, isEmail, providerMessageId, smtpFailure, smtpMail, smtpOptions, type ApiEmailConfig, type EmailConfig, type EmailMessage, type SmtpEmailConfig } from '@/lib/email-core'
+import { buildRequest, emailConfig, failureText, isEmail, providerMessageId, refusalLog, refusedBeforeSending, smtpFailure, smtpMail, smtpOptions, type ApiEmailConfig, type EmailConfig, type EmailMessage, type EmailProvider, type SmtpEmailConfig } from '@/lib/email-core'
 import { resolveSender } from '@/lib/email-sender-queries'
 import { topicOfKind, type SenderTopic } from '@/lib/email-senders'
 import { renderEmail, type EmailData, type EmailKind, type EmailLocale } from '@/lib/email-templates'
@@ -34,7 +34,7 @@ const TIMEOUT_MS = 8000
 const RETRY_ATTEMPTS = 3
 
 /** `final`: لا تُعاد المحاولة وحدها — البعث قد يكون وصل (انقطاع بعد بدئه) */
-type Delivery = { ok: true; id: string | null } | { ok: false; error: string; final?: boolean }
+type Delivery = { ok: true; id: string | null } | { ok: false; error: string; final?: boolean; status?: number }
 
 /** من صندوق البريد (SMTP): الدخول بكلمة سرّه، على اتّصال مشفَّر. المكتبة تُحمَّل عند أوّل بعث فقط */
 async function deliverSmtp(config: SmtpEmailConfig, message: EmailMessage): Promise<Delivery> {
@@ -56,7 +56,7 @@ async function deliverApi(config: ApiEmailConfig, message: EmailMessage): Promis
   try {
     const response = await fetch(url, { ...init, signal: controller.signal, cache: 'no-store' })
     const body = await response.text()
-    if (!response.ok) return { ok: false, error: failureText(response.status, body) }
+    if (!response.ok) return { ok: false, error: failureText(response.status, body), status: response.status }
     let json: unknown = null
     try {
       json = JSON.parse(body)
@@ -71,7 +71,20 @@ async function deliverApi(config: ApiEmailConfig, message: EmailMessage): Promis
   }
 }
 
-const deliver = (config: EmailConfig, message: EmailMessage): Promise<Delivery> => (config.provider === 'smtp' ? deliverSmtp(config, message) : deliverApi(config, message))
+/**
+ * `via`: شكون بعث فعلاً. المزوّد رفض قبل ما يبعث (حدّ النهار، مفتاح، دومين) والصندوق مهيّأ ← تخرج من الصندوق في
+ * بلاصتها (Saif، 11/12/2026: خير توصل ولو في الـspam من كود يوصل غدوة)، و`note` يحفظ علاش.
+ */
+async function deliver(config: EmailConfig, message: EmailMessage): Promise<Delivery & { via: EmailProvider; note: string | null }> {
+  if (config.provider === 'smtp') return { ...(await deliverSmtp(config, message)), via: 'smtp', note: null }
+  const first = await deliverApi(config, message)
+  if (first.ok) return { ...first, via: config.provider, note: null }
+  const refused = refusedBeforeSending(first.status)
+  if (refused) console.error(refusalLog(config.provider, first.error, !!config.fallback))
+  if (!refused || !config.fallback) return { ...first, via: config.provider, note: null }
+  const second = await deliverSmtp(config.fallback, message)
+  return { ...second, via: 'smtp', note: `${config.provider} → SMTP · ${first.error}`.slice(0, 300) }
+}
 
 /**
  * بريد الفريق: المكتوب في إعدادات الباكات، وإلّا عنوان المرسِل نفسه — الصندوق الذي تُبعث منه
@@ -98,11 +111,11 @@ async function dispatch(row: OutboxRow): Promise<Exclude<SendOutcome, 'duplicate
   const from = row.from_email ? { name: row.from_name ?? config.from.name, email: row.from_email } : null
   const result = await deliver(config, { to: { email: row.to_email, name: row.to_name }, subject: row.subject, text: row.body_text, html: row.body_html, from, replyTo: row.from_email ?? settings.team_email })
   if (result.ok) {
-    await sb().from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), provider: config.provider, provider_id: result.id, error: null, attempts: row.attempts + 1 }).eq('id', row.id)
+    await sb().from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), provider: result.via, provider_id: result.id, error: result.note, attempts: row.attempts + 1 }).eq('id', row.id)
     return 'sent'
   }
   // انقطاع بعد بدء البعث: الرسالة قد تكون وصلت — تُحسب محاولاتها كاملة فلا تُعاد وحدها
-  await sb().from('email_outbox').update({ status: 'failed', provider: config.provider, error: result.error, attempts: result.final ? RETRY_ATTEMPTS : row.attempts + 1 }).eq('id', row.id)
+  await sb().from('email_outbox').update({ status: 'failed', provider: result.via, error: result.error, attempts: result.final ? RETRY_ATTEMPTS : row.attempts + 1 }).eq('id', row.id)
   return 'failed'
 }
 
@@ -208,10 +221,10 @@ export async function sendSecretEmail(input: EmailInput & { secretData: EmailDat
     const from = sender?.email ? { name: sender.name ?? config.from.name, email: sender.email } : null
     const result = await deliver(config, { to: { email: to, name: input.toName ?? null }, subject: real.subject, text: real.text, html: real.html, from, replyTo: sender?.email ?? settings.team_email })
     if (result.ok) {
-      await sb().from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), provider: config.provider, provider_id: result.id, error: null }).eq('id', id)
+      await sb().from('email_outbox').update({ status: 'sent', sent_at: new Date().toISOString(), provider: result.via, provider_id: result.id, error: result.note }).eq('id', id)
       return 'sent'
     }
-    await sb().from('email_outbox').update({ status: 'failed', provider: config.provider, error: result.error }).eq('id', id)
+    await sb().from('email_outbox').update({ status: 'failed', provider: result.via, error: result.error }).eq('id', id)
     return 'failed'
   } catch {
     return 'failed'

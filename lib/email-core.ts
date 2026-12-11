@@ -20,7 +20,8 @@ export const EMAIL_PROVIDERS = ['smtp', 'brevo', 'resend'] as const
 export type EmailProvider = (typeof EMAIL_PROVIDERS)[number]
 
 export type EmailAddress = { name: string; email: string }
-export type ApiEmailConfig = { provider: 'brevo' | 'resend'; apiKey: string; from: EmailAddress }
+/** `fallback`: الصندوق (SMTP) كي المزوّد يرفض قبل ما يبعث — حدّ النهار، مفتاح غالط (Resend، 11/12/2026) */
+export type ApiEmailConfig = { provider: 'brevo' | 'resend'; apiKey: string; from: EmailAddress; fallback?: SmtpEmailConfig }
 export type SmtpEmailConfig = { provider: 'smtp'; host: string; port: number; user: string; password: string; from: EmailAddress }
 export type EmailConfig = ApiEmailConfig | SmtpEmailConfig
 /** `from`: عنوان الدور الذي يبعث (commercial@، finance@…)؛ غائب = عنوان الصندوق نفسه */
@@ -63,22 +64,43 @@ const HOSTNAME = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?
 /** المنفذان المشفَّران وحدهما: 465 (TLS من أوّل لحظة) أو 587 (STARTTLS). لا بعث بلا تشفير */
 export const SMTP_PORTS = [465, 587] as const
 
-/** الإعداد من البيئة؛ null = غير مهيّأ */
+/** الصندوق (SMTP) من البيئة؛ null = ناقص */
+function smtpConfig(env: Record<string, string | undefined>): SmtpEmailConfig | null {
+  const host = (env.SMTP_HOST ?? '').trim()
+  const port = Number.parseInt((env.SMTP_PORT ?? '465').trim(), 10)
+  const user = (env.SMTP_USER ?? '').trim()
+  const password = env.SMTP_PASSWORD ?? ''
+  const from = parseFrom(env.EMAIL_FROM) ?? parseFrom(user)
+  if (!HOSTNAME.test(host) || !(SMTP_PORTS as readonly number[]).includes(port) || !user || !password || !from) return null
+  return { provider: 'smtp', host, port, user, password, from }
+}
+
+/**
+ * الإعداد من البيئة؛ null = غير مهيّأ.
+ * مزوّد بواجهته (Resend، 11/12/2026: الإيميلات من صندوق Hostinger تطيح في الـspam): المرسِل EMAIL_FROM، وإلّا
+ * عنوان الصندوق. ما دام المفتاح ما تحطّش، الصندوق يكمّل يبعث؛ وكي يكون، الصندوق يقعد بديل كي المزوّد يرفض.
+ */
 export function emailConfig(env: Record<string, string | undefined>): EmailConfig | null {
   const provider = (env.EMAIL_PROVIDER ?? 'brevo').trim().toLowerCase()
-  if (provider === 'smtp') {
-    const host = (env.SMTP_HOST ?? '').trim()
-    const port = Number.parseInt((env.SMTP_PORT ?? '465').trim(), 10)
-    const user = (env.SMTP_USER ?? '').trim()
-    const password = env.SMTP_PASSWORD ?? ''
-    const from = parseFrom(env.EMAIL_FROM) ?? parseFrom(user)
-    if (!HOSTNAME.test(host) || !(SMTP_PORTS as readonly number[]).includes(port) || !user || !password || !from) return null
-    return { provider: 'smtp', host, port, user, password, from }
-  }
+  const smtp = smtpConfig(env)
+  if (provider === 'smtp') return smtp
+  if (provider !== 'brevo' && provider !== 'resend') return null
   const apiKey = (env.EMAIL_API_KEY ?? '').trim()
-  const from = parseFrom(env.EMAIL_FROM)
-  if (!apiKey || !from || (provider !== 'brevo' && provider !== 'resend')) return null
-  return { provider, apiKey, from }
+  const from = parseFrom(env.EMAIL_FROM) ?? smtp?.from ?? null
+  if (!apiKey || !from) return smtp
+  return { provider, apiKey, from, ...(smtp ? { fallback: smtp } : {}) }
+}
+
+/**
+ * المزوّد رفض الرسالة قبل ما يبعثها (المفتاح، الدومين، حدّ النهار ولّا الثانية): تنجم تخرج من الصندوق بلا خوف
+ * من رسالة مكرّرة. انقطاع ولّا 5xx: موش هنا — الرسالة تنجم تكون خرجت.
+ */
+export const refusedBeforeSending = (status: number | undefined): boolean => status === 401 || status === 403 || status === 429
+
+/** سطر واضح في logs متاع Vercel كي المزوّد يرفض (بلا مفتاح، بلا عنوان) */
+export function refusalLog(provider: 'brevo' | 'resend', error: string, fallback: boolean): string {
+  const why = error.startsWith('HTTP 429') ? 'limit reached (free plan: 100/day)' : error.startsWith('HTTP 401') || error.startsWith('HTTP 403') ? 'key or domain refused' : 'refused'
+  return `[email] ${provider} ${why}: ${error.slice(0, 160)}${fallback ? ' — sent through SMTP instead' : ''}`
 }
 
 // ── SMTP: ما يُعطى لمكتبة البعث ──
