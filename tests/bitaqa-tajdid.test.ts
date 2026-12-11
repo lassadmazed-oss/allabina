@@ -155,8 +155,11 @@ describe('the screens', () => {
     expect(mine).toContain('id="bq-renew"')
     expect(mine).toContain('requestCardRenewalAction')
     expect(mine.indexOf('id="bq-renew"')).toBeLessThan(mine.indexOf('className="bqm-grid"'))
-    expect(mine).toContain("state === 'cancelled' && !open")
-    expect((mine.match(/formatMoney\(/g) ?? []).length).toBe((mine.match(/<AmountWords /g) ?? []).length)
+    // inside the card branch: the request (now a window, tests/bitaqa-wajiha) only for a cancelled card with no open request
+    expect(mine).toContain("const canAsk = (!card || state === 'cancelled') && !open")
+    // every amount (formatMoney, and the card price written as a number + DT) has its words
+    const amounts = (mine.match(/formatMoney\(/g) ?? []).length + (mine.match(/formatNumber\(CARD_PRICE_TTC\)/g) ?? []).length
+    expect(amounts).toBe((mine.match(/<AmountWords /g) ?? []).length)
   })
 
   it('the card texts, key for key', () => {

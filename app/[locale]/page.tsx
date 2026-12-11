@@ -1,11 +1,14 @@
 import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
+import HomeCarte from '@/components/ds/home/HomeCarte'
 import HomeNijah from '@/components/ds/home/HomeNijah'
 import HomeShuraka, { type ShurakaCard, type ShurakaFamily, type ShurakaShot } from '@/components/ds/home/HomeShuraka'
 import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs, { HomeLbinaPromo } from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomeTeam } from '@/components/ds/home/HomeMiddle'
 import PublicHeader from '@/components/PublicHeader'
+import { cardOfferSummary } from '@/lib/carte'
+import { cardPartners } from '@/lib/carte-partners'
 import { HOME_FAMILY_ROW, homePartnersLimit, pickHomeFamilies, pickHomeWork } from '@/lib/ds/home-partners'
 import { homeStoriesLimit, pickHomeStories } from '@/lib/ds/home-stories'
 import { partnerIn } from '@/lib/french-text'
@@ -115,6 +118,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const stories = storyLimit > 0 ? await publicStories(60) : []
   const storyMedia = new Map(await Promise.all(stories.slice(0, storyLimit).map(async (s) => [s.project_id, await publicStoryMedia(s.project_id)] as const)))
   const nijah = pickHomeStories(stories, (id) => storyMedia.get(id) ?? [], locale, storyLimit)
+  // «بطاقة اللّبنة» (Saif 11/12/2026): قدّاش من شريك حقيقي يعطي تخفيض وأكبر تخفيض (نفس القراءات المخبّية)
+  const cardOffers = cardOfferSummary(await cardPartners(locale))
 
   return (
     <>
@@ -129,6 +134,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <HomeHero locale={locale} />
           {show && families.length > 0 && <HomeShuraka locale={locale} t={t} families={families} work={work} />}
           {nijah.cards.length > 0 && <HomeNijah locale={locale} cards={nijah.cards} stats={nijah.stats} />}
+          {/* Saif 11/12/2026: قسم «بطاقة اللّبنة» قريب من «شركاؤنا» (بعد «قصص النجاح» اللي تقعد تحتها طول)، و«اعرف أكثر» ← /carte-labina */}
+          <HomeCarte locale={locale} count={cardOffers.count} best={cardOffers.best} />
           {/* صاحب المشروع 08/12/2026 («flip these places»): كارطة «برنامج لبنة بلبنة» بعد «شركاؤنا»، و«دارك تتبنى مرحلة بمرحلة» بعد «مشاريعكم» */}
           {lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}
           {/* صاحب المشروع 08/12/2026: «من فكرتك… إلى دارك» تحت كارطة «لبنة بلبنة» طول */}

@@ -41,7 +41,7 @@
 /* الخطوات الثلاثة */
 :where(.ds) .bq-h2 { margin-bottom: 8px; font-size: clamp(24px, 2.6vw, 34px); font-weight: 700; text-align: center; }
 :where(.ds) .bq-sub { max-width: 34em; margin: 0 auto 26px; font-size: 15.5px; line-height: 1.8; color: var(--muted); text-align: center; }
-:where(.ds) .bq-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; counter-reset: bq; }
+:where(.ds) .bq-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: bq; }
 :where(.ds) .bq-step { display: flex; flex-direction: column; gap: 8px; padding: 22px; border-radius: 24px; background: #fff; border: 1px solid var(--line); }
 :where(.ds) .bq-step-top { display: flex; align-items: center; gap: 12px; }
 :where(.ds) .bq-step-top .ic3d { width: 56px; height: 56px; }
@@ -92,7 +92,37 @@
 :where(.ds) .bq-ask .bq-ask-done h1 { margin: 0; font-size: clamp(22px, 2.4vw, 28px); font-weight: 700; }
 :where(.ds) .bq-ask-done p { max-width: 30em; font-size: 15px; line-height: 1.8; color: var(--muted); }
 
+/* الصفحة اللي تشرح (Saif 11/12/2026): «شنوّة تربح؟»، الأسئلة، والطلب في الآخر */
+:where(.ds) .bq-why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+:where(.ds) .bq-why-item { display: flex; align-items: flex-start; gap: 14px; padding: 20px; border-radius: 22px; background: #fff; border: 1px solid var(--line); }
+:where(.ds) .bq-why-item .ic3d { flex: none; width: 52px; height: 52px; }
+:where(.ds) .bq-why-item h3 { font-size: 17px; font-weight: 700; }
+:where(.ds) .bq-why-item p { margin-top: 4px; font-size: 14.5px; line-height: 1.75; color: var(--muted); }
+:where(.ds) .bq-faq-in { max-width: 820px; }
+:where(.ds) .bq-faq { display: grid; gap: 10px; margin-top: 18px; }
+:where(.ds) .bq-faq-item { border-radius: 18px; background: #fff; border: 1px solid var(--line); }
+:where(.ds) .bq-faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; cursor: pointer; list-style: none; font-family: var(--font-head); font-size: 16px; font-weight: 700; }
+:where(.ds) .bq-faq-item summary::-webkit-details-marker { display: none; }
+:where(.ds) .bq-faq-item summary::after { content: '+'; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #FBF3DC; font-size: 18px; line-height: 1; }
+:where(.ds) .bq-faq-item[open] summary::after { content: '−'; background: var(--yellow); }
+:where(.ds) .bq-faq-item p { padding: 0 20px 18px; font-size: 15px; line-height: 1.85; color: var(--muted); }
+:where(.ds) .bq-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 24px; padding: 28px 32px; border-radius: 28px; color: #fff; background: radial-gradient(90% 140% at 0% 100%, rgba(246, 195, 36, .16) 0%, transparent 55%), linear-gradient(150deg, #1B1F23 0%, #14171A 70%, #0E1013 100%); }
+:where(.ds) .bq-end h2 { font-size: clamp(22px, 2.4vw, 28px); font-weight: 800; color: #fff; }
+:where(.ds) .bq-end-text > p { margin-top: 6px; font-size: 15px; line-height: 1.7; color: var(--muted-dark); }
+:where(.ds) .bq-end-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+:where(.ds) .bq-end-price b { font-family: var(--font-head); font-size: 26px; font-weight: 800; color: var(--yellow); }
+:where(.ds) .bq-end-price [data-words] { flex-basis: 100%; font-size: 12.5px; color: var(--muted-dark); }
+:where(.ds) .bq-end .btn { --h: 54px; }
+
+@media (max-width: 1100px) {
+  :where(.ds) .bq-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
+  :where(.ds) .bq-why { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  :where(.ds) .bq-why-item { padding: 16px; border-radius: 20px; }
+  :where(.ds) .bq-why-item .ic3d { width: 44px; height: 44px; }
+  :where(.ds) .bq-end { padding: 22px 20px; border-radius: 24px; }
+  :where(.ds) .bq-end .btn { width: 100%; justify-content: center; }
   :where(.ds) .bq-hero-in { grid-template-columns: minmax(0, 1fr); gap: 30px; }
   :where(.ds) .bq-card { max-width: 340px; padding: 16px 18px; border-radius: 18px; transform: rotate(-3deg); }
   :where(.ds) .bq-card-brand { font-size: 15px; }

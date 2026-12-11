@@ -402,3 +402,12 @@ export function partnerFigures(uses: readonly (FigureUse & { card_id: string })[
 
 /** «البطاقة رجّعت سومها» كي التوفير المأكّد يوصل سومها ولّا يفوتو */
 export const cardPaidBack = (saved: number, price: number): boolean => price > 0 && Math.round(saved * 1000) >= Math.round(price * 1000)
+
+/**
+ * قسم البطاقة في الصفحة الأولى (Saif 11/12/2026): قدّاش من شريك حقيقي (موش «مثال») يعطي تخفيض، وأكبر تخفيض عندهم.
+ * «مثال» ما يتحسبش، باش الرقم ما يكذبش.
+ */
+export function cardOfferSummary(partners: readonly { discount: number; example: boolean }[]): { count: number; best: number } {
+  const real = partners.filter((p) => !p.example)
+  return { count: real.length, best: real.reduce((max, p) => Math.max(max, p.discount), 0) }
+}

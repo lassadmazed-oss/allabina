@@ -2,19 +2,15 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import PartnersMap from '@/components/PartnersMap'
 import PublicHeader from '@/components/PublicHeader'
-import { metierIcon } from '@/components/ds/partenaires/metiers'
 import { LogoMark, Swoosh } from '@/components/ds/b6/parts'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
-import { CARD_MONTHS, CARD_PRICE_TTC, byDiscount, cardDiscountLabel, cardTermsIn } from '@/lib/carte'
+import { CARD_MONTHS, CARD_PRICE_TTC, cardDiscountLabel } from '@/lib/carte'
+import { cardPartners } from '@/lib/carte-partners'
 import { TRADE_ICONS } from '@/lib/catalogue'
 import { displayPhone } from '@/lib/citizens'
 import { currencyLabel, fillText, formatNumber } from '@/lib/format'
-import { partnerIn } from '@/lib/french-text'
-import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { getDict, toLocale } from '@/lib/i18n'
 import { carteText } from '@/lib/i18n/carte'
-import { isExampleName } from '@/lib/opening'
-import { partnerSlug } from '@/lib/partners'
-import { publicCardOffers, publicDirectory, publicGovernorates } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
 import type { MapPin } from '@/lib/shuraka'
 import '@/styles/ds/legal.css'
@@ -27,7 +23,13 @@ import '@/styles/ds-carte.css'
  *
  * الشعار كلمة صاحب المشروع («دارك تستاهل أكثر، وإنت تخلّص أقل») على البطاقة والصفحة برك؛ شعار الموقع ما يتبدّلش.
  * أرقام الدراسة (التقييم، مثال الدار) ما تطلعش هنا. الشركاء: اللي ظاهرين في «شركاء اللّبنة» وعندهم تخفيض، الأكبر الأوّل.
+ *
+ * Saif 11/12/2026 («a one page that he can open from that section to understand more»): الصفحة هذي هي اللي تشرح كلّ شي،
+ * ويحلّها «اعرف أكثر على البطاقة» من الصفحة الأولى: الواجهة، كيفاش تخدم (4 خطوات)، شنوّة تربح، الشركاء، أسئلة متكرّرة،
+ * وطلب في الآخر. الشركاء من lib/carte-partners.ts (نفس القائمة في «بطاقتي» والصفحة الأولى).
  */
+const STEP_ICONS = ['phone', 'wallet', 'shop', 'coins'] as const
+const WHY_ICONS = ['handshake', 'coins', 'phone', 'stopwatch'] as const
 export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -42,34 +44,7 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
   const c = carteText(locale)
-  const [offers, directory, governorates] = await Promise.all([publicCardOffers(), publicDirectory(undefined, undefined, undefined), publicGovernorates()])
-
-  const shown = new Map(directory.map((d) => [d.supplier_id, d]))
-  const govName = new Map(governorates.map((g) => [g.code, nameOf(locale, g)]))
-  const partners = offers
-    .flatMap((o) => {
-      const d = shown.get(o.supplier_id)
-      if (!d) return []
-      const named = partnerIn(locale, d)
-      return [
-        {
-          slug: partnerSlug(d.ref),
-          // «… (مثال)» ← الاسم بلا العلامة، والعلامة «مثال» تبان وحدها (كيما «شركاء اللّبنة»)
-          name: named.company_name.replace(/\s*\((مثال|exemple)\)\s*$/i, ''),
-          trade: t.partners.trades[d.trade] ?? d.trade,
-          tradeCode: d.trade,
-          place: d.governorate_code ? (govName.get(d.governorate_code) ?? '') : '',
-          discount: o.discount,
-          terms: cardTermsIn(locale, {
-            card_terms: o.terms,
-            card_terms_fr: o.terms_fr,
-          }),
-          example: isExampleName(d.company_name),
-          pin: d.lat !== null && d.lng !== null ? { lat: d.lat, lng: d.lng, address: d.address, phone: d.phone } : null,
-        },
-      ]
-    })
-    .sort(byDiscount)
+  const partners = await cardPartners(locale)
   const partnersPath = `/${locale}/partenaires`
   const pins: MapPin[] = partners.flatMap((p) =>
     p.pin
@@ -83,7 +58,7 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
             lng: p.pin.lng,
             place: p.place,
             address: p.pin.address,
-            phone: p.pin.phone ? displayPhone(p.pin.phone) : null,
+            phone: p.phone ? displayPhone(p.phone) : null,
             href: `${partnersPath}/${p.slug}`,
           },
         ]
@@ -167,7 +142,7 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
                   <li key={s.t} className="bq-step">
                     <span className="bq-step-top">
                       <span className="bq-step-n num">{k + 1}</span>
-                      <Ic3d name={(['phone', 'wallet', 'shop'] as const)[k] ?? 'handshake'} size={56} />
+                      <Ic3d name={STEP_ICONS[k] ?? 'handshake'} size={56} />
                     </span>
                     <h3>{s.t}</h3>
                     <p>{s.d}</p>
@@ -177,7 +152,26 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
             </div>
           </section>
 
-          <section id="bq-partners" className="b6-sec b6-sec--end" aria-labelledby="bq-partners-t">
+          <section id="bq-why" className="b6-sec" aria-labelledby="bq-why-t">
+            <div className="container">
+              <h2 id="bq-why-t" className="bq-h2">
+                {c.pub.whyTitle}
+              </h2>
+              <ul className="bq-why">
+                {c.pub.why.map((w, k) => (
+                  <li key={w.t} className="bq-why-item">
+                    <Ic3d name={WHY_ICONS[k] ?? 'handshake'} size={52} />
+                    <span>
+                      <h3>{w.t}</h3>
+                      <p>{w.d}</p>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+
+          <section id="bq-partners" className="b6-sec" aria-labelledby="bq-partners-t">
             <div className="container">
               <h2 id="bq-partners-t" className="bq-h2">
                 {c.pub.partnersTitle}
@@ -195,7 +189,7 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
                     {partners.map((p) => (
                       <li key={p.slug}>
                         <Link href={`${partnersPath}/${p.slug}`} className="bq-partner" data-pin={p.pin ? p.slug : undefined}>
-                          <Ic3d name={metierIcon(p.tradeCode)} size={46} />
+                          <Ic3d name={p.icon} size={46} />
                           <span className="bq-partner-b">
                             <span className="bq-partner-n">
                               {p.name}
@@ -233,6 +227,44 @@ export default async function CardPage({ params }: { params: Promise<{ locale: s
                 </div>
                 <Link href={`/${locale}/fournisseur/carte`} className="btn btn-primary">
                   {c.pub.joinCta}
+                  <Ico id="arrow" className="i i-move b6-flip" />
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          <section id="bq-faq" className="b6-sec" aria-labelledby="bq-faq-t">
+            <div className="container bq-faq-in">
+              <h2 id="bq-faq-t" className="bq-h2">
+                {c.pub.faqTitle}
+              </h2>
+              <div className="bq-faq">
+                {c.pub.faq.map((f, k) => (
+                  <details key={f.q} className="bq-faq-item" open={k === 0}>
+                    <summary>{f.q}</summary>
+                    <p>{f.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          <section id="bq-end" className="b6-sec b6-sec--end" aria-labelledby="bq-end-t">
+            <div className="container">
+              <div className="bq-end">
+                <div className="bq-end-text">
+                  <h2 id="bq-end-t">{c.pub.endTitle}</h2>
+                  <p>{c.pub.endText}</p>
+                  <p className="bq-end-price">
+                    <b className="num">
+                      {formatNumber(CARD_PRICE_TTC)} {currencyLabel(locale)}
+                    </b>{' '}
+                    {c.pub.perYear} · {c.pub.ttc}
+                    <AmountWords amount={CARD_PRICE_TTC} locale={locale} />
+                  </p>
+                </div>
+                <Link id="bq-want-end" href={ask} className="btn btn-primary btn-lg">
+                  {c.pub.cta}
                   <Ico id="arrow" className="i i-move b6-flip" />
                 </Link>
               </div>

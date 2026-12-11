@@ -68,9 +68,11 @@ function readCard(form: FormData): CardFields | 'card_discount_invalid' | 'card_
 export async function requestCardAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/carte-labina/demande`
+  // من النافذة في «بطاقتي» (Saif 11/12/2026: الطلب يقعد في نفس الفضاء): يرجع لـ«بطاقتي» والجواب الفوق
+  const fromSpace = str(form, 'from') === 'space'
+  const page = fromSpace ? `/${locale}/citoyen/carte` : `/${locale}/carte-labina/demande`
   // الجواب فوق: الشاشة تتحلّ على «وصل طلبك»، موش في الوسط حيث كان الزرّ
-  const done = withFlash(`${page}#bq-ask-done`, 'ok', 'card_requested')
+  const done = withFlash(`${page}${fromSpace ? '#bq-mine' : '#bq-ask-done'}`, 'ok', 'card_requested')
 
   const { data: me } = await sb().from('citizens').select('full_name, phone').eq('id', session.citizenId).maybeSingle()
   if (!me) redirect(withFlash(page, 'err', 'generic'))

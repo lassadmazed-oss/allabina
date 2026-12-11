@@ -75,6 +75,42 @@ export function CardFront({
   )
 }
 
+/**
+ * «بطاقتي» قبل ما تكون عندو (Saif 11/12/2026): نفس الوجه باسمو، بلا رقم وبلا رمز (يتعطاو نهار الخلاص)، باش يشوف
+ * بطاقتو كيفاش باش تكون. بلاصة الرمز: مربّع منقّط بالشعار.
+ */
+export function CardPreview({ locale, name, note, id = 'bqf-gold-preview' }: { locale: Locale; name: string; note: string; id?: string }) {
+  const c = carteText(locale)
+  return (
+    <div className="bqf bqf-preview">
+      <div className="bqf-card" role="img" aria-label={`${c.name} — ${name}`}>
+        <div className="bqf-top">
+          <span className="bqf-brand">
+            <LogoMark id={id} />
+            {c.name}
+          </span>
+          <span className="bqf-chip" aria-hidden="true"></span>
+        </div>
+        <p className="bqf-name">{name}</p>
+        <div className="bqf-foot">
+          <dl className="bqf-meta">
+            <div>
+              <dt>{c.face.number}</dt>
+              <dd>{ltr('LB-•••••')}</dd>
+            </div>
+            <div>
+              <dt>{note}</dt>
+            </div>
+          </dl>
+          <span className="bqf-qr bqf-qr-ph" aria-hidden="true">
+            <LogoMark id={`${id}-qr`} />
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function CardBack({ locale, id = 'bqf-gold-back' }: { locale: Locale; id?: string }) {
   const c = carteText(locale)
   return (

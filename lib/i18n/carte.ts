@@ -23,17 +23,38 @@ const ar = {
     seePartners: 'شوف الشركاء',
     mockValid: 'صالحة {n} {n|شهر|أشهر}',
     stepsTitle: 'كيفاش تخدم؟',
+    // الصفحة اللي تشرح (Saif 11/12/2026، «باهي ابدا بالخطّة»): أربع خطوات، شنوّة تربح، أسئلة، وطلب في الآخر
     steps: [
       {
         t: 'اطلبها',
         d: 'تبعث الطلب من حسابك، وفريق اللَّبنة يكلّمك ويقبض الخلاص كاش.',
       },
-      { t: 'تاخو بطاقتك', d: 'بطاقة باسمك، صالحة 12 شهر من نهار الخلاص.' },
+      { t: 'تاخو بطاقتك', d: 'بطاقة باسمك، صالحة 12 شهر من نهار الخلاص، ونفس الرمز في تليفونك.' },
       {
         t: 'وريها عند الشريك',
-        d: 'كلّ شريك يعطيك التخفيض اللي حدّدو، بالشرط اللي كتبو.',
+        d: 'قبل ما تخلّص، الشريك يمسح الرمز ويعطيك التخفيض اللي حدّدو، بالشرط اللي كتبو.',
       },
+      { t: 'أكّد وشوف توفيرك', d: 'الشراء يوصلك في حسابك: تأكّدو، والتوفير يتزاد لعدّاد «وفّرت حتّى توّا».' },
     ],
+    whyTitle: 'شنوّة تربح بالبطاقة؟',
+    why: [
+      { t: 'تخفيض عند كلّ شريك', d: 'كلّ شريك يحدّد نسبتو وشرطو بنفسو، وتلقاهم الكلّ في القائمة.' },
+      { t: 'توفيرك يتحسب', d: 'كلّ شراء تأكّدو يتزاد لعدّادك، وتشوف كي البطاقة ترجّع سومها.' },
+      { t: 'في جيبك وفي تليفونك', d: 'بطاقة مطبوعة باسمك، ونفس الرمز في «بطاقتي» على تليفونك.' },
+      { t: 'عام كامل، وتتجدّد', d: '12 شهر من نهار الخلاص، وتجدّدها بنفس الرقم من 30 يوم قبل ما توفى.' },
+    ],
+    faqTitle: 'أسئلة متكرّرة',
+    faq: [
+      { q: 'شكون ينجم ياخذ البطاقة؟', a: 'أيّ واحد عندو حساب في اللَّبنة. تبعث الطلب من حسابك، وفريق اللَّبنة يكلّمك على رقمك.' },
+      { q: 'كيفاش نخلّص؟', a: 'كاش، مع فريق اللَّبنة: 50 د.ت بالأداء للعام. تاخذ وصل خلاص مع البطاقة.' },
+      { q: 'قدّاش تقعد صالحة؟', a: '12 شهر من نهار الخلاص. من 30 يوم قبل ما توفى، تجدّدها من «بطاقتي» بنفس الرقم ونفس الرمز.' },
+      { q: 'كيفاش ناخذ التخفيض؟', a: 'وري البطاقة (ولّا الرمز في تليفونك) للشريك قبل ما تخلّص. يمسح الرمز، يسجّل الشراء، وإنت تأكّدو من حسابك.' },
+      { q: 'قدّاش التخفيض؟', a: 'كلّ شريك يحدّد نسبتو وشرطو. تلقاهم الكلّ في قائمة الشركاء، الأكبر تخفيضاً الأوّل.' },
+      { q: 'كان ضيّعت البطاقة؟', a: 'الرمز ديما في «بطاقتي» على تليفونك، والشريك ينجم يمسحو من غادي. وكلّم فريق اللَّبنة.' },
+      { q: 'الشريك شنوّة يشوف عليّ؟', a: 'كي يمسح الرمز يشوف اسمك الأوّل وأوّل حرف من لقبك، وإلّي البطاقة صالحة. ما يشوفش رقم تليفونك.' },
+    ],
+    endTitle: 'بطاقة وحدة، وتخفيض عند الشركاء',
+    endText: 'ابعث الطلب من حسابك، وفريق اللَّبنة يكلّمك.',
     partnersTitle: 'الشركاء والتخفيضات',
     partnersLead: 'كلّ شريك يحدّد تخفيضو بنفسو. الأكبر تخفيضاً الأوّل.',
     partnersCount: '{n} {n|شريك|شركاء}',
@@ -43,6 +64,17 @@ const ar = {
     joinTitle: 'عندك شركة في اللَّبنة؟',
     joinText: 'حدّد التخفيض اللي تعطيه لحاملي البطاقة من فضائك، ويبان هنا.',
     joinCta: 'حطّ تخفيضك',
+  },
+  // قسم البطاقة في الصفحة الأولى (Saif 11/12/2026، «باهي ابدا بالخطّة»)
+  home: {
+    points: [
+      { t: 'تخفيض عند كلّ شريك', d: 'كلّ شريك يحدّد نسبتو وشرطو.' },
+      { t: 'في جيبك وفي تليفونك', d: 'الشريك يمسح الرمز ويشوف إلّي بطاقتك صالحة.' },
+      { t: 'توفيرك يتحسب', d: 'تشوف في حسابك قدّاش وفّرت.' },
+    ],
+    count: '{n} {n|شريك|شركاء} بتخفيض',
+    best: 'أكبر تخفيض',
+    more: 'اعرف أكثر على البطاقة',
   },
   ask: {
     title: 'اطلب بطاقة اللَّبنة',
@@ -211,6 +243,16 @@ const ar = {
     renewPrice: '{price} للعام، كاش',
     renewPending: 'طلب التجديد وصل، وفريق اللَّبنة باش يكلّمك.',
     cancelled: 'البطاقة {number} تلغات. كلّم فريق اللَّبنة.',
+    // «بطاقتي» بلا بطاقة، والزرّين يحلّو نوافذ في نفس الفضاء (Saif 11/12/2026)
+    perks: [
+      { t: 'تخفيض عند الشركاء', d: 'كلّ شريك يحدّد نسبتو وشرطو.' },
+      { t: '12 شهر', d: 'من نهار الخلاص، وتجدّدها بنفس الرقم.' },
+      { t: 'تخلّص كاش', d: 'فريق اللَّبنة يكلّمك ويقبض، وتاخذ وصل.' },
+    ],
+    preview: 'رقمك يتعطى كي تخلّص',
+    search: 'دوّر بالاسم، الصنف ولّا الولاية',
+    noMatch: 'ما لقينا حتّى شريك.',
+    call: 'كلّمو',
   },
   verify: {
     title: 'التثبّت من بطاقة اللَّبنة',
@@ -354,13 +396,36 @@ const fr: CarteText = {
       },
       {
         t: 'Recevez votre carte',
-        d: 'Une carte à votre nom, valable 12 mois à partir du paiement.',
+        d: 'Une carte à votre nom, valable 12 mois à partir du paiement, et le même code sur votre téléphone.',
       },
       {
         t: 'Montrez-la au partenaire',
-        d: 'Chaque partenaire vous accorde la remise qu’il a fixée, aux conditions qu’il a écrites.',
+        d: 'Avant de payer, le partenaire scanne le code et vous accorde la remise qu’il a fixée, à ses conditions.',
+      },
+      {
+        t: 'Confirmez et suivez vos économies',
+        d: 'L’achat arrive dans votre compte : confirmez-le, et l’économie s’ajoute au compteur « économisé ».',
       },
     ],
+    whyTitle: 'Ce que la carte vous apporte',
+    why: [
+      { t: 'Une remise chez chaque partenaire', d: 'Chaque partenaire fixe lui-même son taux et ses conditions : vous les trouvez tous dans la liste.' },
+      { t: 'Vos économies sont comptées', d: 'Chaque achat confirmé s’ajoute à votre compteur, et vous voyez quand la carte est remboursée.' },
+      { t: 'Dans la poche et sur le téléphone', d: 'Une carte imprimée à votre nom, et le même code dans « Ma carte » sur votre téléphone.' },
+      { t: 'Une année entière, renouvelable', d: '12 mois à partir du paiement, renouvelable avec le même numéro dès 30 jours avant la fin.' },
+    ],
+    faqTitle: 'Questions fréquentes',
+    faq: [
+      { q: 'Qui peut avoir la carte ?', a: 'Toute personne qui a un compte Al Labina. Vous envoyez la demande depuis votre compte, et l’équipe Al Labina vous appelle.' },
+      { q: 'Comment payer ?', a: 'En espèces, à l’équipe Al Labina : 50 DT TTC par an. Vous recevez un reçu avec la carte.' },
+      { q: 'Combien de temps est-elle valable ?', a: '12 mois à partir du paiement. Dès 30 jours avant la fin, vous la renouvelez depuis « Ma carte », avec le même numéro et le même code.' },
+      { q: 'Comment obtenir la remise ?', a: 'Montrez la carte (ou le code sur votre téléphone) au partenaire avant de payer. Il scanne le code, enregistre l’achat, et vous le confirmez depuis votre compte.' },
+      { q: 'Quelle est la remise ?', a: 'Chaque partenaire fixe son taux et ses conditions. Vous les trouvez tous dans la liste des partenaires, les plus fortes d’abord.' },
+      { q: 'Et si je perds la carte ?', a: 'Le code est toujours dans « Ma carte » sur votre téléphone, et le partenaire peut le scanner là. Contactez aussi l’équipe Al Labina.' },
+      { q: 'Que voit le partenaire ?', a: 'En scannant le code, il voit votre prénom, l’initiale de votre nom et que la carte est valable. Il ne voit pas votre numéro de téléphone.' },
+    ],
+    endTitle: 'Une seule carte, des remises chez les partenaires',
+    endText: 'Envoyez la demande depuis votre compte : l’équipe Al Labina vous appelle.',
     partnersTitle: 'Partenaires et remises',
     partnersLead: 'Chaque partenaire fixe sa propre remise. Les plus fortes d’abord.',
     partnersCount: '{n} {n|partenaire|partenaires}',
@@ -370,6 +435,16 @@ const fr: CarteText = {
     joinTitle: 'Vous avez une entreprise sur Al Labina ?',
     joinText: 'Fixez depuis votre espace la remise que vous accordez aux porteurs de la carte : elle s’affiche ici.',
     joinCta: 'Fixer ma remise',
+  },
+  home: {
+    points: [
+      { t: 'Une remise chez chaque partenaire', d: 'Chaque partenaire fixe son taux et ses conditions.' },
+      { t: 'Dans la poche et sur le téléphone', d: 'Le partenaire scanne le code et voit que votre carte est valable.' },
+      { t: 'Vos économies sont comptées', d: 'Vous voyez dans votre compte combien vous avez économisé.' },
+    ],
+    count: '{n} {n|partenaire|partenaires} avec remise',
+    best: 'la plus forte remise',
+    more: 'En savoir plus sur la carte',
   },
   ask: {
     title: 'Demander la carte Al Labina',
@@ -546,6 +621,15 @@ const fr: CarteText = {
     renewPrice: '{price} par an, en espèces',
     renewPending: 'Demande de renouvellement reçue : l’équipe Al Labina va vous appeler.',
     cancelled: 'La carte {number} a été annulée. Contactez l’équipe Al Labina.',
+    perks: [
+      { t: 'Des remises chez les partenaires', d: 'Chaque partenaire fixe son taux et ses conditions.' },
+      { t: '12 mois', d: 'À partir du paiement, renouvelable avec le même numéro.' },
+      { t: 'Paiement en espèces', d: 'L’équipe Al Labina vous appelle et encaisse, avec un reçu.' },
+    ],
+    preview: 'Votre numéro est attribué au paiement',
+    search: 'Chercher par nom, métier ou gouvernorat',
+    noMatch: 'Aucun partenaire trouvé.',
+    call: 'Appeler',
   },
   verify: {
     title: 'Vérification de la carte Al Labina',

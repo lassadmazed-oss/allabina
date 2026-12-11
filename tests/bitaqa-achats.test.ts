@@ -197,7 +197,8 @@ describe('the screens', () => {
     expect(page.indexOf('id="bq-pending"')).toBeLessThan(page.indexOf('<CardFront'))
     expect(page.indexOf('id="bq-uses"')).toBeGreaterThan(page.indexOf('<CardFront'))
     expect(page).toContain('savedTotal(uses)')
-    expect((page.match(/formatMoney\(/g) ?? []).length).toBe((page.match(/<AmountWords /g) ?? []).length)
+    // every amount (formatMoney, and the card price written as a number + DT) has its words
+    expect((page.match(/formatMoney\(/g) ?? []).length + (page.match(/formatNumber\(CARD_PRICE_TTC\)/g) ?? []).length).toBe((page.match(/<AmountWords /g) ?? []).length)
   })
 
   it('the partner tab and the admin card page list the purchases, the partner sees the short name only', () => {

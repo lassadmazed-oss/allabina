@@ -148,7 +148,8 @@ describe('the screens', () => {
     const page = read('app/[locale]/citoyen/(espace)/carte/page.tsx')
     expect(page).toContain('id="bq-cost"')
     expect(page).toContain('cardPaidBack(saved, price)')
-    expect((page.match(/formatMoney\(/g) ?? []).length).toBe((page.match(/<AmountWords /g) ?? []).length)
+    // every amount (formatMoney, and the card price written as a number + DT) has its words
+    expect((page.match(/formatMoney\(/g) ?? []).length + (page.match(/formatNumber\(CARD_PRICE_TTC\)/g) ?? []).length).toBe((page.match(/<AmountWords /g) ?? []).length)
   })
 
   it('no migration in this slice', () => {
