@@ -16,7 +16,7 @@ import { getFinishRequests, type FinishRequest } from '@/lib/client-space'
 import { CATALOGUE_SORTS, categoryCounts, filterCatalogue, listHref, sortCatalogue, toPage, toSort } from '@/lib/catalogue'
 import { brandsOf, byFamily, type CatalogueArticle } from '@/lib/choice-queries'
 import { articleSlug } from '@/lib/choices'
-import { formatQuantity } from '@/lib/format'
+import { arCount, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { journeySteps, sendQuery, simulatorQuery } from '@/lib/journey'
 import { readCarried } from '@/lib/journey-carry'
@@ -55,6 +55,12 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
   const L = pick(locale)
   const c = t.choices
   const k = t.cat
+  /** الكلمة تتبع الرقم (11/12/2026): «16 قطعة عند 5 شركات»، «1 article chez 1 entreprise» — موش «عند 5 شركة» */
+  const nWord = (n: number, ar: [string, string], fr: [string, string]): string => (locale === 'fr' ? (n > 1 ? fr[1] : fr[0]) : arCount(n, ar[0], ar[1]))
+  const ARTICLES: [string, string] = ['قطعة', 'قطع']
+  const ARTICLES_FR: [string, string] = ['article', 'articles']
+  const FIRMS: [string, string] = ['شركة', 'شركات']
+  const FIRMS_FR: [string, string] = ['entreprise', 'entreprises']
   // المخبّية: session undefined — زائر في الحساب هنا، والرأس يجيب الحساب في المتصفّح
   const [session, categories, catalogue, governorates, sms] = await Promise.all([personal ? getSession() : undefined, publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates(), getSmsSettings()])
   // النصوص بالفرنسية (04/12/2026): الاسم والوصف والشركة بالفرنسية كي يكونو — والبحث يلقاهم زادة
@@ -247,7 +253,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
               <p className="pt-chip" data-up="">
                 <Ic3d name="pricetag" size={36} eager />
                 <span>
-                  <bdi>{everything.length}</bdi> {k.articles} {k.at} <bdi>{allFirms}</bdi> {k.companies}
+                  <bdi>{everything.length}</bdi> {nWord(everything.length, ARTICLES, ARTICLES_FR)} {k.at} <bdi>{allFirms}</bdi> {nWord(allFirms, FIRMS, FIRMS_FR)}
                 </span>
               </p>
               <h1 id="ch-title" data-up="" style={v({ '--d': '.06s' })}>
@@ -491,7 +497,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                 {/* فوق القائمة: كم لقينا، الترشيح اللي يتنحّى، والترتيب */}
                 <div className="ch-head" id="catalogue-head">
                   <h2 className="ch-count" aria-live="polite">
-                    <bdi>{list.length}</bdi> {k.articles} {k.at} <bdi>{brand ? 1 : brands.length}</bdi> {k.companies}
+                    <bdi>{list.length}</bdi> {nWord(list.length, ARTICLES, ARTICLES_FR)} {k.at} <bdi>{brand ? 1 : brands.length}</bdi> {nWord(brand ? 1 : brands.length, FIRMS, FIRMS_FR)}
                   </h2>
                   {active.length > 0 && (
                     <div className="ch-active" id="active-filters">
@@ -589,7 +595,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                   <div>
                     <h2 id="ch-sheet-title">{t.nav.myProject}</h2>
                     <p>
-                      <bdi>{picks.length}</bdi> {L('اختيار من', picks.length > 1 ? 'choix chez' : 'choix chez')} <bdi>{picksFirms}</bdi> {k.companies}
+                      <bdi>{picks.length}</bdi> {nWord(picks.length, ['اختيار', 'اختيارات'], ['choix', 'choix'])} {L('من', 'chez')} <bdi>{picksFirms}</bdi> {nWord(picksFirms, FIRMS, FIRMS_FR)}
                     </p>
                   </div>
                 </>

@@ -419,14 +419,14 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                                 </s>
                               )}
                               <em>
-                                {L('يعني', 'soit')} <bdi>{fmt(price.v / 12)}</bdi> {L('في الشهر', 'par mois')}
+                                {L('يعني', 'soit')} <bdi>{fmt(price.v / 12)}</bdi> {L('د.ت في الشهر', 'DT par mois')}
                               </em>
                             </>
                           ) : (
                             p.sellsAnnual &&
                             p.year !== null && (
                               <span>
-                                {L('ولا', 'ou')} <bdi>{fmt(p.year)}</bdi> {L('للعام', 'l’année')}
+                                {L('ولا', 'ou')} <bdi>{fmt(p.year)}</bdi> {L('د.ت للعام', 'DT l’année')}
                               </span>
                             )
                           )}

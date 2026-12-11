@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import { perkRows } from '@/components/ds/packs/perks'
+
+/** 11/12/2026 («كمّل لوّج على حاجات أخرى ما تركبش»): الباكات كتبت «حتّى 25 مشروع مرجعية» */
+const plain = (s: string) => s.replace(/[⁦-⁩]/g, '')
+const rows = (refs: number) =>
+  plain(perkRows({ max_photos: 6, max_articles: 10, shows_phone: true, has_banner: false, featured: false, max_ref_projects: refs }, 'catalogue', 'ar').map((r) => r.t).join(' | '))
+
+describe('الصفة تتبع المعدود في الباكات', () => {
+  it('«مشروع مرجعي» و«مشاريع مرجعية»', () => {
+    expect(rows(25)).toContain('حتّى 25 مشروع مرجعي في صفحتك')
+    expect(rows(3)).toContain('حتّى 3 مشاريع مرجعية في صفحتك')
+    expect(rows(1)).toContain('حتّى 1 مشروع مرجعي في صفحتك')
+    expect(rows(2)).toContain('حتّى زوز مشاريع مرجعية في صفحتك')
+    expect(rows(25)).not.toContain('مشروع مرجعية')
+  })
+})
+
+describe('صفحة الباكات: العملة في سطر العام كيف «فضاء المحترفين»', () => {
+  it('«ولا 950,400 د.ت للعام»، «يعني 79,200 د.ت في الشهر»', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('components/ds/packs/PacksDs.tsx', 'utf8')
+    expect(src).toContain("{L('ولا', 'ou')} <bdi>{fmt(p.year)}</bdi> {L('د.ت للعام', 'DT l’année')}")
+    expect(src).toContain("<bdi>{fmt(price.v / 12)}</bdi> {L('د.ت في الشهر', 'DT par mois')}")
+  })
+})
+
+describe('الاختيارات ودليل الشركاء: الكلمة تتبع الرقم', () => {
+  it('«16 قطعة عند 5 شركات»، «3 اختيارات»، «4 شركاء»، «4 قطع»، «5 تصاميم»', async () => {
+    const { readFileSync } = await import('node:fs')
+    const choix = readFileSync('app/[locale]/choix/choix-view.tsx', 'utf8')
+    expect(choix).toContain("const FIRMS: [string, string] = ['شركة', 'شركات']")
+    expect(choix).toContain("{nWord(everything.length, ARTICLES, ARTICLES_FR)} {k.at} <bdi>{allFirms}</bdi> {nWord(allFirms, FIRMS, FIRMS_FR)}")
+    expect(choix).toContain("nWord(picks.length, ['اختيار', 'اختيارات'], ['choix', 'choix'])")
+    expect(choix).not.toMatch(/\{k\.(articles|companies)\}/)
+    const dir = readFileSync('components/ds/partenaires/PartnersDirectory.tsx', 'utf8')
+    expect(dir).toContain('{nWord(res.length, w.count, w.countMany)} {w.summary}')
+    expect(dir).toContain('nWord(p.count, w.design, w.designMany) : nWord(p.count, w.piece, w.pieceMany)')
+    const view = readFileSync('app/[locale]/partenaires/partenaires-view.tsx', 'utf8')
+    expect(view).toContain("countMany: L('شركاء', 'partenaires')")
+    expect(view).toContain("pieceMany: L('قطع', 'articles')")
+    expect(view).toContain("designMany: L('تصاميم', 'conceptions')")
+  })
+})

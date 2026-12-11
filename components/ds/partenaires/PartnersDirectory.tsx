@@ -5,6 +5,7 @@ import PartnersMap from '@/components/PartnersMap'
 import { Ic3d, Ico, v } from '@/components/ds/light'
 import { fits, type DirRow, type DirState } from '@/components/ds/partenaires/filter'
 import { listHref, normalizeSearch } from '@/lib/catalogue'
+import { arCount } from '@/lib/format'
 import type { MapPin, MapRegion } from '@/lib/shuraka'
 
 /**
@@ -37,6 +38,7 @@ export type DirWords = {
   perkOnly: string
   featuredOnly: string
   count: string
+  countMany: string
   summary: string
   remove: string
   clearAll: string
@@ -44,7 +46,9 @@ export type DirWords = {
   verified: string
   inCatalogue: string
   piece: string
+  pieceMany: string
   design: string
+  designMany: string
   branchIn: string
   emptyTitle: string
   emptyHint: string
@@ -92,6 +96,8 @@ export default function PartnersDirectory({
   w: DirWords
 }) {
   const path = `/${locale}/partenaires`
+  /** الكلمة تتبع الرقم (11/12/2026): «5 شركاء»، «4 قطع»، «12 تصميم» — موش «5 شريك»، «4 قطعة» */
+  const nWord = (n: number, one: string, many: string): string => (locale === 'fr' ? (n > 1 ? many : one) : arCount(n, one, many))
   const [F, setF] = useState<DirState>(initial)
   const [shown, setShown] = useState(PAGE * page)
   const [from, setFrom] = useState(0)
@@ -321,7 +327,7 @@ export default function PartnersDirectory({
           </span>
           {p.count > 0 && (
             <span className="pc-n">
-              <b>{p.count}</b> {p.kind === 'designs' ? w.design : w.piece}
+              <b>{p.count}</b> {p.kind === 'designs' ? nWord(p.count, w.design, w.designMany) : nWord(p.count, w.piece, w.pieceMany)}
               {p.kind === 'items' && <span className="pc-n-x"> {w.inCatalogue}</span>}
             </span>
           )}
@@ -472,7 +478,7 @@ export default function PartnersDirectory({
           <div className="pp-main" ref={mainRef}>
             <div className="pp-head">
               <h2 className="pp-count">
-                <b>{res.length}</b> {w.count} {w.summary}
+                <b>{res.length}</b> {nWord(res.length, w.count, w.countMany)} {w.summary}
               </h2>
               <div className="pp-active" id="active-filters">
                 {chips.map(([k, t]) => (

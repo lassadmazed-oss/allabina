@@ -22,6 +22,8 @@ const count = (n: number, one: string, two: string, few: string, many: string): 
 export const photosAr = (n: number): string => count(n, 'تصويرة', 'زوز تصاور', 'تصاور', 'تصويرة')
 export const piecesAr = (n: number): string => count(n, 'قطعة', 'زوز قطع', 'قطع', 'قطعة')
 export const projectsAr = (n: number): string => count(n, 'مشروع', 'زوز مشاريع', 'مشاريع', 'مشروع')
+/** الصفة تتبع المعدود (11/12/2026): «25 مشروع مرجعي»، «3 مشاريع مرجعية» — موش «25 مشروع مرجعية» */
+const refProjectsAr = (n: number): string => count(n, 'مشروع مرجعي', 'زوز مشاريع مرجعية', 'مشاريع مرجعية', 'مشروع مرجعي')
 const collectionsAr = (n: number): string => count(n, 'مجموعة', 'زوز مجموعات', 'مجموعات', 'مجموعة')
 const catalogsAr = (n: number): string => count(n, 'كاتالوج', 'زوز كاتالوجات', 'كاتالوجات', 'كاتالوج')
 const frN = (n: number, one: string, many: string): string => `${n} ${n > 1 ? many : one}`
@@ -79,7 +81,7 @@ export function perkRows(pack: PerkPack, audience: PackAudience, locale: Locale,
     rows.push({ ic: 'house', t: L('الحريف يزيد قطعك لـ«مشروعي» وتدخل في الديفي متاعو', 'Le client ajoute vos articles à « Mon projet » et ils entrent dans son devis') })
   }
   const refs = pack.max_ref_projects ?? 0
-  if (audience === 'catalogue' && refs > 0) rows.push({ ic: 'crane', t: L(`حتّى ${projectsAr(refs)} مرجعية في صفحتك (توريد ولّا توريد وتركيب)`, `Jusqu’à ${frN(refs, 'projet de référence', 'projets de référence')} sur votre page (fourniture ou pose)`) })
+  if (audience === 'catalogue' && refs > 0) rows.push({ ic: 'crane', t: L(`حتّى ${refProjectsAr(refs)} في صفحتك (توريد ولّا توريد وتركيب)`, `Jusqu’à ${frN(refs, 'projet de référence', 'projets de référence')} sur votre page (fourniture ou pose)`) })
   // الفروع (owner 10/12/2026): per pack — the main place, the ones included, each one more per month
   if (audience === 'catalogue' || audience === 'bank') {
     const price = pack.branch_monthly_price ?? null
