@@ -151,3 +151,52 @@ export function lineMaterial(materials: { ref?: string; name_ar: string; name_fr
   const name = (label ?? '').trim() || '—'
   return { ref: '', name_ar: name, name_fr: name }
 }
+
+// ───────────────────────────────────────────────── اختار الشركة، وكيفاش نخلّصوها (القطعة 3أ)
+
+/** كيفاش تتخلّص الطلبية (11/12/2026، «نعطيوها فلوس … ولا نخلصوهم بالفيرمون ولا بالشيك ولا بالكمبيال») */
+export const PAYMENT_WAYS = ['ahda', 'virement', 'cheque', 'traite'] as const
+export type PaymentWay = (typeof PAYMENT_WAYS)[number]
+export const isPaymentWay = (v: unknown): v is PaymentWay => typeof v === 'string' && (PAYMENT_WAYS as readonly string[]).includes(v)
+
+/** كيفاش تجي السلعة: الشيف يمشي ياخوها (الأصل) ولّا الشركة توصّل */
+export const COLLECT_MODES = ['pickup', 'delivery'] as const
+export type CollectMode = (typeof COLLECT_MODES)[number]
+export const isCollectMode = (v: unknown): v is CollectMode => typeof v === 'string' && (COLLECT_MODES as readonly string[]).includes(v)
+
+/** طريقة الدفع في شاشة الخلاص اللي موجودة: العهدة فلوس كاش في يد الشيف */
+export const wayMethod = (way: string | null | undefined): 'virement' | 'cheque' | 'especes' | 'traite' =>
+  way === 'ahda' ? 'especes' : way === 'cheque' || way === 'traite' ? way : 'virement'
+
+const millimes = (v: number): number => Math.round(v * 1000)
+
+/** عرض شركة على طلب الديفي، مقارن بسطور المطلب: المجموع (بالأداء) على السطور اللي سعّرتها، وقدّاش ناقص */
+export type QuoteCompared = { supplierId: string; total: number; covered: number; missing: string[]; deliveryDays: number | null }
+
+/**
+ * المقارنة (القطعة 3أ): اللي تغطّي سطور أكثر الأوّلين، ثمّ الأرخص، ثمّ الأسرع. السطر بلا سوم (ولّا بسوم 0) ما
+ * يتحسبش. `missing` = معرّفات سطور المطلب اللي الشركة ما عطاتش فيها سوم.
+ */
+export function compareQuotes(
+  items: readonly { id: string; quantity: number }[],
+  quotes: readonly { supplierId: string; deliveryDays: number | null; prices: ReadonlyMap<string, number> }[],
+): QuoteCompared[] {
+  return quotes
+    .map((q) => {
+      let total = 0
+      let covered = 0
+      const missing: string[] = []
+      for (const i of items) {
+        const price = q.prices.get(i.id)
+        if (price && price > 0) {
+          total += millimes(price * i.quantity)
+          covered += 1
+        } else missing.push(i.id)
+      }
+      return { supplierId: q.supplierId, total: total / 1000, covered, missing, deliveryDays: q.deliveryDays }
+    })
+    .sort((a, b) => b.covered - a.covered || a.total - b.total || (a.deliveryDays ?? 999) - (b.deliveryDays ?? 999))
+}
+
+/** قدّاش ناقص في عهدة الشيف باش يخلّص الطلبية (0 كان تكفّي) */
+export const floatShortfall = (left: number, amount: number): number => Math.max(0, millimes(amount) - millimes(left)) / 1000

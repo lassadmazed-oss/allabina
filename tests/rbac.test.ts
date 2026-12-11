@@ -508,6 +508,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       decideSiteNeedAction: "requireStaff(locale, 'purchases.needs')",
       // «اطلب ديفي» من طلب الشيف (11/12/2026): يعمل مطلب شراء؛ الموافقة على الطلب اللي يستنّى تطلب purchases.needs زادة
       askNeedQuotesAction: "requireStaff(locale, 'purchases.request')",
+      // «اختار الشركة هذي» (القطعة 3أ): يعمل الطلبية ويبعثها؛ المطلب اللي يستنّى يحتاج purchases.validate زادة
+      chooseNeedSupplierAction: "requireStaff(locale, 'purchases.order')",
       // النقلة كطلب وحدها (25/11/2026): يطلبها من أُعطي ذلك، يقرّر فيها من أُعطي القرار، وتُسجَّل في المصاريف بباب التقرير
       sendSiteTransportAction: "requireStaff(locale, 'sites.transport')",
       decideSiteTransportAction: "requireStaff(locale, 'purchases.transport')",

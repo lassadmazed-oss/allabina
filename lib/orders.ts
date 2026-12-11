@@ -66,6 +66,10 @@ export type LoadedOrder = {
     status: string
     created_at: string
     sent_at: string | null
+    /** القطعة 3أ (11/12/2026): كيفاش تتخلّص وكيفاش تجي — فارغين للطلبيات القديمة */
+    payment_way: string | null
+    traite_due: string | null
+    collect_mode: string | null
     creator: { full_name: string } | null
   }
   supplier: { company_name: string; ref: string; tax_id: string | null; address: string | null; phone: string | null }

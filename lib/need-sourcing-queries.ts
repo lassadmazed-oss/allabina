@@ -1,5 +1,6 @@
 import 'server-only'
-import { rankSellers, type Nearness, type Seller, type SourcingLine, type SupplierPrice } from '@/lib/need-lines'
+import { compareQuotes, lineMaterial, rankSellers, type NamedMaterial, type Nearness, type QuoteCompared, type Seller, type SourcingLine, type SupplierPrice } from '@/lib/need-lines'
+import { directionsHref } from '@/lib/shuraka'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
@@ -133,3 +134,129 @@ export async function needQuote(needId: string): Promise<NeedQuote | null> {
 
 /** طلب الديفي مازال يخدم (موش ملغى ولا مرفوض): ما نعملوش ثاني لنفس طلب الشيف */
 export const isQuoteOpen = (status: string): boolean => !['cancelled', 'refused'].includes(status)
+
+// ───────────────────────────────────────────────── اختار الشركة، وكيفاش نخلّصوها (القطعة 3أ)
+
+type Gov = { name_ar: string; name_fr: string } | null
+export type OfferItem = { id: string; material_id: string | null; name: NamedMaterial; quantity: number; unit_code: string }
+export type NeedOffer = QuoteCompared & { quoteRef: string; name: string; phone: string | null; hasSpace: boolean; governorate: Gov; alternative: boolean }
+export type NeedOffers = { items: OfferItem[]; offers: NeedOffer[] }
+
+/** سطور طلب الديفي (مطلب DA) بلا أسوام: للمقارنة، ولـ«ما دخلوش في الطلبية» اللي يشوفها الشيف زادة */
+export async function requestItems(requestId: string): Promise<OfferItem[]> {
+  const { data } = await sb().from('purchase_request_items').select('id, material_id, label, quantity, unit_code, created_at, materials(ref, name_ar, name_fr)').eq('request_id', requestId).order('created_at')
+  type ItemRow = { id: string; material_id: string | null; label: string | null; quantity: number | string; unit_code: string; materials: { ref: string; name_ar: string; name_fr: string } | null }
+  return ((data ?? []) as unknown as ItemRow[]).map((i) => ({
+    id: i.id,
+    material_id: i.material_id,
+    name: lineMaterial(i.materials, i.label),
+    quantity: Number(i.quantity),
+    unit_code: i.unit_code,
+  }))
+}
+
+/** العروض اللي جات على طلب الديفي (مطلب DA)، مقارنة بسطورو: اللي تغطّي أكثر، ثمّ الأرخص، ثمّ الأسرع */
+export async function needOffers(requestId: string): Promise<NeedOffers> {
+  const [items, { data: quoteData }] = await Promise.all([
+    requestItems(requestId),
+    sb()
+      .from('supplier_quotes')
+      .select('id, ref, supplier_id, delivery_days, response_kind, supplier_quote_items(request_item_id, unit_price), suppliers(company_name, phone, user_id, governorates!suppliers_governorate_code_fkey(name_ar, name_fr))')
+      .eq('request_id', requestId)
+      .eq('status', 'submitted'),
+  ])
+  type QuoteRow = {
+    id: string
+    ref: string
+    supplier_id: string
+    delivery_days: number | null
+    response_kind: string
+    supplier_quote_items: { request_item_id: string; unit_price: number | string }[]
+    suppliers: { company_name: string; phone: string | null; user_id: string | null; governorates: Gov } | null
+  }
+  const quotes = (quoteData ?? []) as unknown as QuoteRow[]
+  const byId = new Map(quotes.map((q) => [q.supplier_id, q]))
+  const compared = compareQuotes(
+    items,
+    quotes.map((q) => ({ supplierId: q.supplier_id, deliveryDays: q.delivery_days, prices: new Map(q.supplier_quote_items.map((x) => [x.request_item_id, Number(x.unit_price)])) })),
+  )
+  const offers = compared.map((c) => {
+    const q = byId.get(c.supplierId)!
+    return {
+      ...c,
+      quoteRef: q.ref,
+      name: q.suppliers?.company_name ?? '—',
+      phone: q.suppliers?.phone ?? null,
+      hasSpace: !!q.suppliers?.user_id,
+      governorate: q.suppliers?.governorates ?? null,
+      alternative: q.response_kind === 'alternative',
+    }
+  })
+  return { items, offers }
+}
+
+export type NeedOrder = {
+  id: string
+  ref: string
+  status: string
+  paymentWay: string | null
+  traiteDue: string | null
+  collectMode: string | null
+  total: number
+  supplier: { name: string; phone: string | null; address: string | null; map: string | null; governorate: Gov }
+  lines: { id: string; name: NamedMaterial; quantity: number; unit_code: string }[]
+  /** سطور طلب الديفي اللي ما دخلتش في الطلبية (الشركة ما عطاتش فيها سوم) */
+  left: NamedMaterial[]
+}
+
+/** الطلبية اللي تعملت من طلب الديفي (واحدة لكلّ مطلب): الشركة وين وكيفاش تتخلّص، والسطور بلا أسوام */
+export async function needOrder(requestId: string, items: readonly OfferItem[]): Promise<NeedOrder | null> {
+  const { data } = await sb()
+    .from('purchase_orders')
+    .select(
+      'id, ref, status, payment_way, traite_due, collect_mode, suppliers(company_name, phone, address, lat, lng, maps_url, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)), purchase_order_items(id, material_id, label, quantity, unit_code, unit_price, created_at, materials(ref, name_ar, name_fr))'
+    )
+    .eq('request_id', requestId)
+    .neq('status', 'cancelled')
+    .maybeSingle()
+  if (!data) return null
+  type Row = {
+    id: string
+    material_id: string | null
+    label: string | null
+    quantity: number | string
+    unit_code: string
+    unit_price: number | string
+    created_at: string
+    materials: { ref: string; name_ar: string; name_fr: string } | null
+  }
+  const rows = ([...((data.purchase_order_items ?? []) as unknown as Row[])]).sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const s = data.suppliers as unknown as { company_name: string; phone: string | null; address: string | null; lat: number | string | null; lng: number | string | null; maps_url: string | null; governorates: Gov } | null
+  const total = rows.reduce((sum, r) => sum + Math.round(Number(r.quantity) * Number(r.unit_price) * 1000), 0) / 1000
+  const inOrder = (i: OfferItem) => rows.some((r) => (i.material_id ? r.material_id === i.material_id : !r.material_id && r.label === i.name.name_ar))
+  return {
+    id: data.id as string,
+    ref: data.ref as string,
+    status: data.status as string,
+    paymentWay: (data.payment_way as string | null) ?? null,
+    traiteDue: (data.traite_due as string | null) ?? null,
+    collectMode: (data.collect_mode as string | null) ?? null,
+    total,
+    supplier: {
+      name: s?.company_name ?? '—',
+      phone: s?.phone ?? null,
+      address: s?.address ?? null,
+      map: s ? directionsHref({ maps_url: s.maps_url, lat: s.lat === null ? null : Number(s.lat), lng: s.lng === null ? null : Number(s.lng) }) : null,
+      governorate: s?.governorates ?? null,
+    },
+    lines: rows.map((r) => ({ id: r.id, name: lineMaterial(r.materials, r.label), quantity: Number(r.quantity), unit_code: r.unit_code })),
+    left: items.filter((i) => !inOrder(i)).map((i) => i.name),
+  }
+}
+
+/** صاحب طلب السلعة (الشيف): يتبلّغ، والعهدة متاعو هي اللي تتحسب */
+export async function needRequester(needId: string): Promise<{ id: string; name: string } | null> {
+  const { data } = await sb().from('site_needs').select('requested_by, users!site_needs_requested_by_fkey(full_name)').eq('id', needId).maybeSingle()
+  if (!data?.requested_by) return null
+  return { id: data.requested_by as string, name: (data.users as unknown as { full_name: string } | null)?.full_name ?? '—' }
+}

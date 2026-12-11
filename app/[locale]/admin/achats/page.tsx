@@ -5,7 +5,7 @@ import Fit from '@/components/admin/kit/Fit'
 import SearchChip from '@/components/admin/SearchChip'
 import { OrderStatusPill, RequestStatusPill } from '@/components/gestion'
 import { PendingNeedsCard, PendingTransportsCard } from '@/components/SiteDay'
-import { btnGhost } from '@/components/ui'
+import { Pill, btnGhost } from '@/components/ui'
 import { searchIds, searchedIds } from '@/lib/admin-search-queries'
 import { requireStaff } from '@/lib/auth'
 import { REQUEST_STATUSES } from '@/lib/budget'
@@ -79,6 +79,10 @@ export default async function PurchasesPage({
   ])
   const requests = (requestData ?? []) as unknown as RequestRow[]
   const orders = (orderData ?? []) as OrderRow[]
+  // القطعة 3أ: كيفاش تتخلّص الطلبية (الفيو ما فيهاش) — المالية تشوف «تستنّى الخلاص · فيرمون» في القائمة
+  const { data: wayData } = orders.length > 0 ? await sb().from('purchase_orders').select('id, payment_way').in('id', orders.map((o) => o.id)).not('payment_way', 'is', null) : { data: [] }
+  const wayOf = new Map(((wayData ?? []) as { id: string; payment_way: string }[]).map((w) => [w.id, w.payment_way]))
+  const ways = t.chantier.needs.pickup.ways
 
   // compact (owner 08/12/2026, «admin compact»): the lists behind tabs, the open one in its own box; the requests' status
   // filter on the tabs' row; no lede. What waits a decision from the sites (needs, transports) is a tab of its own, open
@@ -173,7 +177,17 @@ export default async function PurchasesPage({
           <AmountWords amount={Number(o.paid)} locale={locale} />
         </>
       ),
-      status: <OrderStatusPill status={o.status} t={t} />,
+      status: (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <OrderStatusPill status={o.status} t={t} />
+          {(() => {
+            const way = wayOf.get(o.id)
+            if (!way || !(way in ways) || o.status === 'draft' || o.status === 'cancelled') return null
+            const unpaid = Math.round(Number(o.paid) * 1000) < Math.round(Number(o.total_ttc) * 1000)
+            return <Pill tone={unpaid ? 'amber' : 'green'}>{`${unpaid ? t.chantier.needs.pickup.toPay : t.chantier.needs.pickup.paid} · ${ways[way as keyof typeof ways]}`}</Pill>
+          })()}
+        </span>
+      ),
     },
   }))
 

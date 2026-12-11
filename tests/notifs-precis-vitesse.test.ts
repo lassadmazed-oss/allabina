@@ -40,7 +40,8 @@ describe('الإشعار يهزّ للطلب بعينو', () => {
     expect(queries.match(/await withPreciseLinks\(/g)).toHaveLength(3)
     expect(queries).toContain(".in('ref', [...refs[table]])")
     expect(queries).toContain('if (refs.site_needs.size === 0 && refs.site_transports.size === 0) return rows')
-    expect(queries).toContain('return link ? { ...row, link } : row')
+    // «امشي خوذ السلعة» (الشراءات 3أ، 11/12/2026): نفس الشاشة، على بطاقة الشركة
+    expect(queries).toContain('return link ? { ...row, link: pickup ? `${link}#pickup` : link } : row')
   })
 
   it('شاشة طلب السلعة: فريق الحضيرة اللي يشوف الطلبات ولّا الشراءات، وإلّا «ما لقيناهاش»', () => {

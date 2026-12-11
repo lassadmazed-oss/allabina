@@ -36,7 +36,9 @@ export async function withPreciseLinks<T extends Pick<NotificationRow, 'kind' | 
   return rows.map((row) => {
     const target = requestRefOf(row)
     const link = target ? links.get(`${target.table}:${target.ref}`) : undefined
-    return link ? { ...row, link } : row
+    // «امشي خوذ السلعة من …» (الشراءات، القطعة 3أ): نفس الشاشة، على بطاقة الشركة
+    const pickup = row.kind === 'site_need_decided' && (row.payload?.status === 'pickup' || row.payload?.status === 'coming')
+    return link ? { ...row, link: pickup ? `${link}#pickup` : link } : row
   })
 }
 

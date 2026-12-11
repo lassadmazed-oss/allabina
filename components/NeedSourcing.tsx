@@ -2,9 +2,9 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import { RequestStatusPill } from '@/components/gestion'
 import { Card, Pill, btnGhost, btnPrimary, type Tone } from '@/components/ui'
-import { askNeedQuotesAction } from '@/lib/actions/need-quotes'
-import { QUOTE_MAX_SUPPLIERS, cheapestPerLine, preselectSuppliers, type Nearness } from '@/lib/need-lines'
-import type { NeedQuote, NeedUnit, Sourcing, SourcingCompany } from '@/lib/need-sourcing-queries'
+import { askNeedQuotesAction, chooseNeedSupplierAction } from '@/lib/actions/need-quotes'
+import { COLLECT_MODES, PAYMENT_WAYS, QUOTE_MAX_SUPPLIERS, cheapestPerLine, preselectSuppliers, type Nearness } from '@/lib/need-lines'
+import type { NeedOffers, NeedQuote, NeedUnit, Sourcing, SourcingCompany } from '@/lib/need-sourcing-queries'
 import { displayPhone } from '@/lib/citizens'
 import { fillText, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
@@ -16,10 +16,25 @@ import { nameOf, type Dict, type Locale } from '@/lib/i18n'
  *
  * «اطلب ديفي» (القطعة 2): الأقرب اللي عندها أسوام مختارين من الأوّل (3)، حتّى 10؛ اللي عندها فضاء يوصلها الطلب، اللي
  * لا بالتليفون. كي يتبعث، يبان «طلب الديفي DA-…: تبعث لـ3 شركات، ردّ منهم 1» ورابط المقارنة.
+ *
+ * «اختار الشركة هذي» (القطعة 3أ): العروض اللي جات، اللي تغطّي أكثر ثمّ الأرخص الأوّلين (الأولى مختارة)، وكيفاش نخلّصو
+ * (عهدة الشيف، فيرمون، شيك، كمبيالة بتاريخها) وكيفاش تجي السلعة. ضغطة وحدة: الطلبية تتعمل وتتبعث، والشيف يتبلّغ.
  */
 
 /** «اطلب ديفي»: آخر طلب ديفي على الطلب هذا، واللي يشوف الصفحة ينجم يبعث (وكان الطلب يستنّى، يوافق عليه) */
-export type NeedAsk = { needId: string; quote: NeedQuote | null; quoteOpen: boolean; canAsk: boolean; pending: boolean; today: string }
+export type NeedAsk = {
+  needId: string
+  quote: NeedQuote | null
+  quoteOpen: boolean
+  canAsk: boolean
+  pending: boolean
+  today: string
+  /** القطعة 3أ: العروض اللي جات مقارنة، واللي يشوف ينجم يختار (كان المطلب يستنّى، لازم يصادق زادة) */
+  offers: NeedOffers | null
+  ordered: boolean
+  canChoose: boolean
+  waitsValidation: boolean
+}
 
 const NEAR_KEY: Record<Nearness, 'same' | 'zone' | 'far'> = { 0: 'same', 1: 'zone', 2: 'far' }
 const NEAR_TONE: Record<Nearness, Tone> = { 0: 'green', 1: 'blue', 2: 'gray' }
@@ -168,6 +183,7 @@ export default function NeedSourcing({ sourcing, units, q, here, ask, locale, t 
                 </Link>
               </p>
             )}
+            {ask.offers && ask.offers.offers.length > 0 && !ask.ordered && <ChooseOffer ask={ask} offers={ask.offers} locale={locale} t={t} />}
             {ask.quote && !ask.quoteOpen && ask.canAsk && <p className="text-sm text-muted">{n.askAgain}</p>}
             {ask.canAsk && !ask.quoteOpen && lines.length === 0 && <p className="text-sm text-muted">{n.askNoLines}</p>}
             {showForm && candidates.length === 0 && <p className="text-sm text-muted">{n.askNoCompany}</p>}
@@ -254,5 +270,97 @@ export default function NeedSourcing({ sourcing, units, q, here, ask, locale, t 
         </details>
       </div>
     </Card>
+  )
+}
+
+/** المقارنة و«اختار الشركة هذي» (القطعة 3أ) */
+function ChooseOffer({ ask, offers, locale, t }: { ask: NeedAsk; offers: NeedOffers; locale: Locale; t: Dict }) {
+  const n = t.chantier.needs
+  const c = n.choose
+  const itemName = new Map(offers.items.map((i) => [i.id, nameOf(locale, i.name)]))
+  const total = offers.items.length
+  const list = (
+    <ul id="qv-offers" className="grid gap-1.5">
+      {offers.offers.map((o, idx) => (
+        <li key={o.supplierId}>
+          <label className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line px-3 py-2 text-sm ${ask.canChoose ? 'cursor-pointer' : ''}`}>
+            {ask.canChoose && <input type="radio" name="supplier_id" value={o.supplierId} required defaultChecked={idx === 0} aria-label={o.name} className="size-4 shrink-0 accent-brand" />}
+            <span className="font-semibold text-ink">{o.name}</span>
+            <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+              {o.governorate && nameOf(locale, o.governorate)}
+              <span className="num">{ltr(`${o.covered} / ${total}`)}</span>
+              {o.deliveryDays !== null && <span>{fillText(c.days, { n: formatQuantity(o.deliveryDays) })}</span>}
+              {o.alternative && <Pill tone="amber">{c.alternative}</Pill>}
+              {!o.hasSpace && o.phone && (
+                <bdi dir="ltr" className="num">
+                  {displayPhone(o.phone)}
+                </bdi>
+              )}
+            </span>
+            <span className="ms-auto text-end">
+              <span className="num font-semibold text-ink">{formatMoney(o.total, locale)}</span>
+              <AmountWords amount={o.total} locale={locale} />
+            </span>
+            {o.missing.length > 0 && (
+              <span className="basis-full text-xs text-warn">
+                {c.missing} {o.missing.map((id) => itemName.get(id) ?? '—').join(locale === 'fr' ? ', ' : '، ')}
+              </span>
+            )}
+          </label>
+        </li>
+      ))}
+    </ul>
+  )
+  return (
+    <section id="qv-choose" aria-labelledby="qv-choose-t" className="grid scroll-mt-4 gap-3 border-t border-line pt-3">
+      <h4 id="qv-choose-t" className="font-display text-sm font-semibold text-ink">
+        {fillText(c.title, { n: formatQuantity(offers.offers.length) })}
+      </h4>
+      <p className="text-sm leading-7 text-muted">{c.hint}</p>
+      {!ask.canChoose ? (
+        <>
+          {list}
+          <p className="text-sm text-muted">{ask.waitsValidation ? c.waitsValidation : c.noRights}</p>
+        </>
+      ) : (
+        <form id="qv-choose-form" action={chooseNeedSupplierAction} className="grid gap-3">
+          <input type="hidden" name="locale" value={locale} />
+          <input type="hidden" name="need_id" value={ask.needId} />
+          {list}
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 text-sm font-semibold text-ink">{c.wayTitle}</legend>
+            <div className="flex flex-wrap gap-2">
+              {PAYMENT_WAYS.map((w) => (
+                <label key={w} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line px-3 text-sm">
+                  <input type="radio" name="payment_way" value={w} required className="size-4 accent-brand" />
+                  {n.pickup.ways[w]}
+                </label>
+              ))}
+            </div>
+            <label className="grid max-w-xs gap-1 text-sm">
+              <span className="text-muted">{c.traiteDue}</span>
+              <input type="date" name="traite_due" min={ask.today} dir="ltr" className="ui-input min-h-11" />
+            </label>
+          </fieldset>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1 text-sm font-semibold text-ink">{c.collectTitle}</legend>
+            <div className="flex flex-wrap gap-2">
+              {COLLECT_MODES.map((m) => (
+                <label key={m} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-line px-3 text-sm">
+                  <input type="radio" name="collect_mode" value={m} defaultChecked={m === 'pickup'} className="size-4 accent-brand" />
+                  {c.collect[m]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {ask.waitsValidation && <p className="text-sm font-semibold text-ink">{c.validates}</p>}
+          <div>
+            <button type="submit" className={`${btnPrimary} min-h-11`}>
+              {c.send}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }

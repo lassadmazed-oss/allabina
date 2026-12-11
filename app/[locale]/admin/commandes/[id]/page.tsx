@@ -16,6 +16,7 @@ import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
 import { getProjectDocuments } from '@/lib/gestion'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { wayMethod } from '@/lib/need-lines'
 import { loadOrder } from '@/lib/orders'
 import { getAllUnits } from '@/lib/queries'
 import KeepFold from '@/components/admin/kit/KeepFold'
@@ -207,6 +208,14 @@ export default async function PurchaseOrderPage({
           <span className="inline-flex flex-wrap items-center gap-1.5">
             <OrderStatusPill status={status} t={t} />
             <span>{supplier.company_name}</span>
+            {/* القطعة 3أ: كيفاش تتخلّص (والكمبيالة بتاريخها) وكيفاش تجي السلعة، كيما تختارو من طلب الشيف */}
+            {order.payment_way && order.payment_way in t.chantier.needs.pickup.ways && (
+              <Pill tone={order.payment_way === 'ahda' ? 'amber' : 'blue'}>
+                {t.chantier.needs.pickup.ways[order.payment_way as keyof typeof t.chantier.needs.pickup.ways]}
+                {order.payment_way === 'traite' && order.traite_due ? <> · {ltr(formatDate(order.traite_due))}</> : null}
+              </Pill>
+            )}
+            {order.collect_mode === 'pickup' || order.collect_mode === 'delivery' ? <Pill tone="gray">{t.chantier.needs.choose.collect[order.collect_mode]}</Pill> : null}
           </span>
         }
         action={
@@ -469,7 +478,7 @@ export default async function PurchaseOrderPage({
                               <input id={`pay-${v.id}-amount`} name="amount" inputMode="decimal" dir="ltr" required defaultValue={decimal(remaining)} className="ui-input" />
                             </Field>
                             <Field label={t.purchases.method}>
-                              <select id={`pay-${v.id}-method`} name="method" defaultValue="virement" className="ui-input">
+                              <select id={`pay-${v.id}-method`} name="method" defaultValue={wayMethod(order.payment_way)} className="ui-input">
                                 {PAYMENT_METHODS.map((m) => (
                                   <option key={m} value={m}>
                                     {t.purchases.methods[m]}

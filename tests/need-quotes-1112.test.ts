@@ -75,7 +75,7 @@ describe('الأكشن «اطلب ديفي»', () => {
   })
   it('ما يتصدّرش كأكشن حاجة موش أكشن (ملفّ use server)', () => {
     expect(src.startsWith("'use server'")).toBe(true)
-    expect(src.match(/^export /gm)?.length).toBe(1)
+    expect(src.match(/^export /gm)?.length).toBe(2)
     expect(read('lib/actions/purchases.ts')).toContain('\nasync function estimateRequest(')
   })
 })

@@ -448,9 +448,13 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (p.status !== 'received') text = k.site_delivery_partial
       break
     // القرار في طلب سلعة: لصاحب الطلب
-    case 'site_need_decided':
-      text = p.status === 'approved' ? k.site_need_approved : k.site_need_refused
+    // والشركة اللي تختارت (الشراءات، القطعة 3أ، 11/12/2026): «امشي خوذ …» ولّا «جاية من …» باسمها
+    case 'site_need_decided': {
+      const supplier = str(p.supplier)
+      if (p.status === 'pickup' || p.status === 'coming') text = `${p.status === 'pickup' ? k.site_need_pickup : k.site_need_coming}${supplier ? ` ${supplier}` : ''}`
+      else text = p.status === 'approved' ? k.site_need_approved : k.site_need_refused
       break
+    }
     // والقرار في طلب نقلة
     case 'site_transport_decided':
       text = p.status === 'approved' ? k.site_transport_approved : k.site_transport_refused
