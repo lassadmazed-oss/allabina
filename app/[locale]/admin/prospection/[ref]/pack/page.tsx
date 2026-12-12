@@ -117,7 +117,7 @@ export default async function ProspectPackPage({ params, searchParams }: { param
                       </div>
                     )}
                     {/* owner 10/12/2026: the welcome months, the agencies and the unlimited photos, as /packs says them */}
-                    {packOfferLines(locale, p).map((line) => (
+                    {packOfferLines(locale, p, undefined, { bank: prospect.trade === 'banque' }).map((line) => (
                       <p key={line} className="text-xs leading-5 text-ink-soft" data-offer>
                         {line}
                       </p>

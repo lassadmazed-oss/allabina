@@ -20,8 +20,10 @@ describe('جدول الأرقام في الكارت', () => {
     expect(v.cards).toBe(4)
     expect(Number.isFinite(v.catalogs)).toBe(false)
   })
-  it('البنك: التصاور والبطاقات برك؛ المعماري: ملفّ الأعمال', () => {
-    expect(specRows(base, 'bank', 'ar').map((r) => r.k)).toEqual(['photos', 'cards'])
+  it('البنك: التصاور برك، بلا بطاقات (صاحب المشروع: «البنوك لا»)؛ المعماري: ملفّ الأعمال', () => {
+    expect(specRows(base, 'bank', 'ar').map((r) => r.k)).toEqual(['photos'])
+    expect(read('components/PackBenefits.tsx')).toContain("audience !== 'bank' && (pack.free_cards ?? 0) > 0")
+    expect(packOfferLines('ar', { free_cards: 2 }, undefined, { bank: true })).toEqual([])
     expect(specRows({ ...base, max_projects: 6, max_project_photos: 8, max_collections: 2, free_cards: 0 }, 'architect', 'fr').map((r) => r.label)).toEqual([
       'Projets dans votre portfolio',
       'Photos par projet',

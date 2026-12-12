@@ -155,7 +155,9 @@ export const packMoney =
 export function packOfferLines(
   locale: Locale,
   pack: { is_free?: boolean; welcome_free_months?: number; branches_included?: number; branch_monthly_price?: number | null; max_photos?: number; max_catalogs?: number; free_cards?: number },
-  money: (n: number) => string = packMoney(locale)
+  money: (n: number) => string = packMoney(locale),
+  /** a bank takes no free card (owner 12/12/2026) */
+  opts: { bank?: boolean } = {}
 ): string[] {
   const o = packOfferText(locale)
   const welcome = pack.is_free ? 0 : (pack.welcome_free_months ?? 0)
@@ -166,6 +168,6 @@ export function packOfferLines(
     ...(branches ? [branches] : []),
     ...(pack.max_photos !== undefined && !Number.isFinite(pack.max_photos) ? [o.photosUnlimited] : []),
     ...(pack.max_catalogs !== undefined && !Number.isFinite(pack.max_catalogs) ? [o.catalogsUnlimited] : []),
-    ...(!pack.is_free && (pack.free_cards ?? 0) > 0 ? [o.freeCards(pack.free_cards ?? 0)] : []),
+    ...(!pack.is_free && !opts.bank && (pack.free_cards ?? 0) > 0 ? [o.freeCards(pack.free_cards ?? 0)] : []),
   ]
 }

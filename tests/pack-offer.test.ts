@@ -116,7 +116,7 @@ describe('every place that shows a pack says it', () => {
     expect(read('components/ds/pro/ProDs.tsx')).toContain('packOfferText(locale).welcome(')
     expect(read('components/PackBenefits.tsx')).toContain('{welcome > 0 && <li className="font-semibold text-gold">{year ? o.welcomeYear(welcome) : o.welcome(welcome)}</li>}')
     expect(read('components/CommercialPitch.tsx')).toContain('welcome(')
-    expect(read('app/[locale]/admin/prospection/[ref]/pack/page.tsx')).toContain('{packOfferLines(locale, p).map((line) => (')
+    expect(read('app/[locale]/admin/prospection/[ref]/pack/page.tsx')).toContain("{packOfferLines(locale, p, undefined, { bank: prospect.trade === 'banque' }).map((line) => (")
     expect(read('app/[locale]/admin/packs/page.tsx')).toContain('name="welcome_free_months"')
     expect(read('components/PartnerPackCard.tsx')).toContain('o.welcomeTag(x.welcome_free_months ?? 0)')
   })

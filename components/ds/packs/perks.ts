@@ -154,6 +154,7 @@ export function specRows(pack: PerkPack, audience: PackAudience, locale: Locale)
       rows.push({ k: 'refProjects', label: L('مشاريع مرجعية', 'Projets de référence'), v: pack.max_ref_projects ?? 0 })
     }
   }
-  rows.push({ k: 'cards', label: packOfferText(locale).freeCardsShort, v: pack.free_cards ?? 0 })
+  // the banks take no free card (owner 12/12/2026: «البنوك لا ما نعطيهمش»), even with the same packs
+  if (audience !== 'bank') rows.push({ k: 'cards', label: packOfferText(locale).freeCardsShort, v: pack.free_cards ?? 0 })
   return rows
 }
