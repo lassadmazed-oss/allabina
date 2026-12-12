@@ -119,8 +119,9 @@ describe('المرحلة 1 — الباكات، ملفّ الأعمال، كات
     expect(read('app/[locale]/admin/projets/[id]/page.tsx')).toContain('id="file-architect"')
     expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')).toContain('requestArchitectMeetingAction')
     expect(read('app/[locale]/admin/achats/[id]/page.tsx')).toContain('importQuoteToDevisAction')
-    expect(read('public/presentations/fournisseurs.html')).toContain('2 catalogues · 25 produits')
-    expect(read('public/presentations/fournisseurs.html')).toContain('5 catalogues · 120 produits')
+    // the owner's new limits (12/12/2026): 5 / 10 catalogues
+    expect(read('public/presentations/fournisseurs.html')).toContain('5 catalogues · 25 produits')
+    expect(read('public/presentations/fournisseurs.html')).toContain('10 catalogues · 120 produits')
     // owner's pack rules (10/12): Premium = catalogues, products and photos unlimited
     expect(read('public/presentations/fournisseurs.html')).toContain('Catalogues et produits illimités')
     expect(read('public/presentations/architectes.html')).toContain('Profil gratuit')

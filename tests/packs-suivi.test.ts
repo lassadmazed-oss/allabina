@@ -127,7 +127,8 @@ describe('الباك يحكي بلغة كلّ مهنة', () => {
     const ds = read('components/ds/packs/PacksDs.tsx')
     expect(ds).toContain('const rows = perkRows(')
     for (const k of ['max_photos: p.photos,', 'max_articles: p.articles,', 'shows_phone: p.showsPhone,', 'has_banner: p.hasBanner,', 'featured: p.featured,', 'max_projects: p.projects,', 'service_ar: p.service,']) expect(ds).toContain(k)
-    expect(ds).toMatch(/\},\s*aud,\s*locale,\s*price\.per === 'year',\s*\)/)
+    // «كروت أبسط» (12/12/2026): the same rules, through perkPack, in the short mode (the figures are in the card's table)
+    expect(ds).toContain("perkRows(perkPack(p), aud, locale, price.per === 'year', true)")
   })
 
   it('باكٌ قد يُخصَّص لمهن: لا يُعرض ولا يُطلب ولا يُشترك فيه لغيرها', () => {

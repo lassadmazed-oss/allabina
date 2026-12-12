@@ -47,6 +47,11 @@ export type PackOfferText = {
   branchesIncluded: string
   branchPrice: string
   branchPriceHint: string
+  /** «بطاقات اللّبنة» offered with the pack (owner 12/12/2026: 1 / 2 / 4): the line, the short label, the admin field */
+  freeCards: (n: number) => string
+  freeCardsShort: string
+  freeCardsLabel: string
+  freeCardsHint: string
 }
 
 const freeAr = (n: number): string => (n === 1 ? 'شهر مجّاني' : n === 2 ? 'شهرين مجّانيين' : n <= 10 ? `${n} أشهر مجّانية` : `${n} شهر مجّاني`)
@@ -89,6 +94,10 @@ const AR: PackOfferText = {
   branchesIncluded: 'فروع في الباك (غير المقرّ)',
   branchPrice: 'سوم الفرع الزايد في الشهر',
   branchPriceHint: 'فارغ = الباك ما ياخذش فروع زايدة.',
+  freeCards: (n) => (n === 1 ? 'بطاقة اللّبنة وحدة مجّانية' : n === 2 ? 'زوز بطاقات اللّبنة مجّانية' : n <= 10 ? `${n} بطاقات اللّبنة مجّانية` : `${n} بطاقة اللّبنة مجّانية`),
+  freeCardsShort: 'بطاقات اللّبنة مجّانية',
+  freeCardsLabel: 'بطاقات اللّبنة المجّانية',
+  freeCardsHint: 'قدّاش من «بطاقة اللّبنة» ياخذ الشريك مجّانية مع الباك. 0 = حتّى وحدة.',
 }
 
 const FR: PackOfferText = {
@@ -125,6 +134,10 @@ const FR: PackOfferText = {
   branchesIncluded: 'Agences dans le pack (hors siège)',
   branchPrice: 'Prix mensuel d’une agence en plus',
   branchPriceHint: 'Vide = le pack ne prend pas d’agence en plus.',
+  freeCards: (n) => `${n} carte${n > 1 ? 's' : ''} Al Labina offerte${n > 1 ? 's' : ''}`,
+  freeCardsShort: 'Cartes Al Labina offertes',
+  freeCardsLabel: 'Cartes Al Labina offertes',
+  freeCardsHint: 'Nombre de cartes Al Labina offertes au partenaire avec le pack. 0 = aucune.',
 }
 
 export const packOfferText = (locale: Locale): PackOfferText => (locale === 'fr' ? FR : AR)
@@ -141,7 +154,7 @@ export const packMoney =
  */
 export function packOfferLines(
   locale: Locale,
-  pack: { is_free?: boolean; welcome_free_months?: number; branches_included?: number; branch_monthly_price?: number | null; max_photos?: number; max_catalogs?: number },
+  pack: { is_free?: boolean; welcome_free_months?: number; branches_included?: number; branch_monthly_price?: number | null; max_photos?: number; max_catalogs?: number; free_cards?: number },
   money: (n: number) => string = packMoney(locale)
 ): string[] {
   const o = packOfferText(locale)
@@ -153,5 +166,6 @@ export function packOfferLines(
     ...(branches ? [branches] : []),
     ...(pack.max_photos !== undefined && !Number.isFinite(pack.max_photos) ? [o.photosUnlimited] : []),
     ...(pack.max_catalogs !== undefined && !Number.isFinite(pack.max_catalogs) ? [o.catalogsUnlimited] : []),
+    ...(!pack.is_free && (pack.free_cards ?? 0) > 0 ? [o.freeCards(pack.free_cards ?? 0)] : []),
   ]
 }

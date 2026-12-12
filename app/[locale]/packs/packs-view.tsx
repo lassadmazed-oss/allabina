@@ -78,6 +78,7 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
     welcomeMonths: p.welcome_free_months ?? 0,
     branchesIncluded: p.branches_included ?? 0,
     branchPrice: p.branch_monthly_price ?? null,
+    freeCards: p.free_cards ?? 0,
   }))
   // «عام كامل −…»: أكبر تخفيض للعام بين الباكات (التخفيض العامّ، ولّا ثمن العام المكتوب أقلّ من 12 شهر). ما يتعلنش كان موجب
   const offs = packs.filter((p) => !p.isFree && !p.priceOnRequest && p.monthly > 0 && p.year !== null).map((p) => 1 - (p.year as number) / (p.monthly * 12))

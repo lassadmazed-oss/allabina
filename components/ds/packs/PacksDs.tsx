@@ -4,10 +4,11 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import AmountWords from '@/components/AmountWords'
 import { SupplierLink } from '@/components/HeaderAccount'
 import { ArrowSwap, Ic3d, Ico, fmt, money } from '@/components/ds/packs/bits'
-import { perkRows, photosWord, projectsWord } from '@/components/ds/packs/perks'
+import { perkRows, specRows, type PerkPack } from '@/components/ds/packs/perks'
 import type { Locale } from '@/lib/i18n'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
-import { isUnlimited, packFitsAudience, quoteSubscription, type PackAudience, type PackAudienceGroup } from '@/lib/partners'
+import { formatNumber } from '@/lib/format'
+import { packFitsAudience, quoteSubscription, type PackAudience, type PackAudienceGroup } from '@/lib/partners'
 import { iconHref } from '@/components/ds/sprite-url'
 
 /**
@@ -53,6 +54,8 @@ export type DsPack = {
   welcomeMonths?: number
   branchesIncluded?: number
   branchPrice?: number | null
+  /** «بطاقات اللّبنة» مجّانية مع الباك (صاحب المشروع 12/12/2026) */
+  freeCards?: number
 }
 export type FanPic = { src: string; cap: string }
 export type PacksDsProps = {
@@ -77,22 +80,6 @@ const TRADES: { a: PackAudience; k: string; ic: string; ar: string; fr: string }
   { a: 'bank', k: 'banque', ic: 'wallet', ar: 'بنك', fr: 'Banque' },
 ]
 const tradeOf = (a: PackAudience) => TRADES.find((x) => x.a === a) ?? TRADES[0]
-
-/** ترتيب فتحان الـ60 خانة متاع التصويرة: مفرّقة، أمّا نفسها ديما (packs.js) */
-const RANK: number[] = (() => {
-  const a = [...Array(60).keys()]
-  let s = 11
-  for (let i = a.length - 1; i > 0; i--) {
-    s = (s * 9301 + 49297) % 233280
-    const j = Math.floor((s / 233280) * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  const r: number[] = []
-  a.forEach((cell, k) => {
-    r[cell] = k
-  })
-  return r
-})()
 
 /** الثمن اللي يبان على البطاقة: العام كي «عام كامل» والباك يتباع بالعام، وإلّا الشهر (ولّا العام كي ما يتباعش بالشهر) */
 function shownPrice(p: DsPack, year: boolean): { v: number; per: 'month' | 'year' } {
@@ -138,6 +125,26 @@ function CountNum({ value }: { value: number }) {
   )
 }
 
+/** a DsPack as the perk rules read it (components/ds/packs/perks.ts) */
+const perkPack = (p: DsPack): PerkPack => ({
+  max_photos: p.photos,
+  max_articles: p.articles,
+  shows_phone: p.showsPhone,
+  has_banner: p.hasBanner,
+  featured: p.featured,
+  max_catalogs: p.catalogs,
+  max_article_photos: p.articlePhotos,
+  max_ref_projects: p.refProjects,
+  max_collections: p.collections,
+  max_projects: p.projects,
+  max_project_photos: p.projectPhotos,
+  service_ar: p.service,
+  welcome_free_months: p.welcomeMonths,
+  branches_included: p.branchesIncluded,
+  branch_monthly_price: p.branchPrice,
+  free_cards: p.freeCards ?? 0,
+})
+
 export default function PacksDs({ locale, audience: first, packs: all, pics, annualRate, yearOff, launch, branch, notes }: PacksDsProps) {
   const L = (ar: string, fr: string) => (locale === 'fr' ? fr : ar)
   const to = (p: string) => `/${locale}${p}`
@@ -150,6 +157,8 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
   const [tradeMoved, setTradeMoved] = useState(false)
 
   const packs = useMemo(() => all.filter((p) => packFitsAudience(p, aud)), [all, aud])
+  // the card's figures: a row shows on every card of the trade when one of its packs has it (the same rows side by side)
+  const specKeys = useMemo(() => new Set(packs.flatMap((p) => specRows(perkPack(p), aud, locale).filter((r) => r.v !== 0).map((r) => r.k))), [packs, aud, locale])
   // الباك المختار من الأوّل: اللي في الوسط (التصميم: «المهني»)
   const fallback = packs[Math.floor((packs.length - 1) / 2)]?.code ?? ''
   const sel = packs.some((p) => p.code === picked) ? (picked as string) : fallback
@@ -341,33 +350,12 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
               const price = shownPrice(p, yearOn)
               const m = money(price.v)
               const isSel = p.code === sel
-              const rows = perkRows(
-                {
-                  max_photos: p.photos,
-                  max_articles: p.articles,
-                  shows_phone: p.showsPhone,
-                  has_banner: p.hasBanner,
-                  featured: p.featured,
-                  max_catalogs: p.catalogs,
-                  max_article_photos: p.articlePhotos,
-                  max_ref_projects: p.refProjects,
-                  max_collections: p.collections,
-                  max_projects: p.projects,
-                  max_project_photos: p.projectPhotos,
-                  service_ar: p.service,
-                  welcome_free_months: p.welcomeMonths,
-                  branches_included: p.branchesIncluded,
-                  branch_monthly_price: p.branchPrice,
-                },
-                aud,
-                locale,
-                price.per === 'year',
-              )
-              // التصويرة: المعماري يقرا مشاريع ملفّ أعمالو (Packs v2)، والباقين التصاور في صفحتهم
-              const archPf = (aud === 'architect' || aud === 'interior') && p.projects > 0
-              const shots = archPf ? p.projects : p.photos
+              // «كروت أبسط» (صاحب المشروع 12/12/2026): الهدية، جدول الأرقام (نفس السطور في الكروت الكلّ)، وسطور قصار
+              const rows = perkRows(perkPack(p), aud, locale, price.per === 'year', true)
+              const spec = specRows(perkPack(p), aud, locale).filter((r) => specKeys.has(r.k))
+              const welcome = p.isFree ? 0 : (p.welcomeMonths ?? 0)
+              const gift = welcome > 0 ? (price.per === 'year' ? packOfferText(locale).welcomeYear(welcome) : packOfferText(locale).welcome(welcome)) : null
               const twelve = Math.round(p.monthly * 12 * 1000) / 1000
-              const pic = list[k % list.length]
               const words = <AmountWords amount={price.v} locale={locale} className="ds-words" />
               const yearWords = price.per === 'month' && p.sellsAnnual && p.year !== null ? <AmountWords amount={p.year} locale={locale} className="ds-words" /> : null
               return (
@@ -448,29 +436,29 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                         {yearWords}
                       </span>
                     )}
-                    {shots > 0 && (
-                      <div className="pa-mosaic" data-mosaic style={pic ? { backgroundImage: `url("${pic.src}")` } : undefined}>
-                        {RANK.map((r, c) => (
-                          <i key={c} className={r < shots ? 'on' : undefined} style={{ '--r': r } as CSSProperties} />
-                        ))}
-                        <span className="pa-mosaic-t">
-                          {/* an unlimited pack (Infinity, lib/pack-limits.ts): ∞, and the plural word */}
-                          <b>{Number.isFinite(shots) ? shots : '∞'}</b>
-                          <span>{archPf ? projectsWord(Number.isFinite(shots) ? shots : 5, locale) : photosWord(Number.isFinite(shots) ? shots : 5, locale)}</span>
-                        </span>
-                      </div>
+                    {gift && (
+                      <p className="ds-pa-gift">
+                        <Ic3d name="medal" size={48} />
+                        <span>{gift}</span>
+                      </p>
                     )}
-                    {aud === 'catalogue' && p.articles > 0 && (
-                      <div className="pa-gauge" data-gauge>
-                        <span className="pa-gauge-t">
-                          <span>{L('القطع في كتالوج الاختيارات', 'Articles au catalogue des choix')}</span>
-                          <b>{isUnlimited(p.articles) ? L('بلا حدّ', 'Sans limite') : `${L('حتّى', 'Jusqu’à')} ${p.articles}`}</b>
-                        </span>
-                        <span className="pa-gauge-bar">
-                          {/* 10 ← ربع، 60 ← أغلبها، بلا حدّ ← كاملة (packs.js) */}
-                          <i className={isUnlimited(p.articles) ? 'is-inf' : undefined} style={{ '--w': `${isUnlimited(p.articles) ? 100 : Math.min(100, Math.round((Math.log(p.articles) / Math.log(240)) * 100))}%` } as CSSProperties} />
-                        </span>
-                      </div>
+                    {spec.length > 0 && (
+                      <dl className="ds-pa-spec" data-spec>
+                        {spec.map((r) => (
+                          <div key={r.k}>
+                            <dt>{r.k === 'cards' ? <a href={to('/carte-labina')}>{r.label}</a> : r.label}</dt>
+                            {r.v === 0 ? (
+                              <dd className="is-none">—</dd>
+                            ) : Number.isFinite(r.v) ? (
+                              <dd>
+                                <bdi dir="ltr">{formatNumber(r.v, 0)}</bdi>
+                              </dd>
+                            ) : (
+                              <dd className="is-inf">{L('بلا حدّ', 'Illimité')}</dd>
+                            )}
+                          </div>
+                        ))}
+                      </dl>
                     )}
                     <ul key={aud} className="pa-perks" data-perks>
                       {rows.map((r, i) => (

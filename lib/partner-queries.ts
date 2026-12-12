@@ -16,7 +16,7 @@ const num = (v: unknown): number => Number(v ?? 0)
 export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
   let query = sb()
     .from('packs')
-    .select('code, name_ar, name_fr, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner, audience, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos, service_ar, service_fr, price_on_request, welcome_free_months, branches_included, branch_monthly_price')
+    .select('code, name_ar, name_fr, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner, audience, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos, service_ar, service_fr, price_on_request, welcome_free_months, branches_included, branch_monthly_price, free_cards')
     .order('sort')
   if (activeOnly) query = query.eq('is_active', true)
   const { data } = await query
@@ -38,6 +38,7 @@ export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
     // owner 10/12/2026: the welcome months, and the pack's own branches (null price = none more)
     welcome_free_months: num(p.welcome_free_months),
     branches_included: num(p.branches_included),
+    free_cards: num(p.free_cards),
     branch_monthly_price: p.branch_monthly_price === null || p.branch_monthly_price === undefined ? null : num(p.branch_monthly_price),
     max_ref_projects: num(p.max_ref_projects),
     max_collections: num(p.max_collections),

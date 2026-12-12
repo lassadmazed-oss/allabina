@@ -78,6 +78,8 @@ export default function PackBenefits({ pack, audience, t, dense = false, locale,
         </li>
       )}
       {branches && audience !== 'catalogue' && <li>{branches}</li>}
+      {/* «بطاقات اللّبنة» مجّانية مع الباك (صاحب المشروع 12/12/2026) */}
+      {!pack.is_free && (pack.free_cards ?? 0) > 0 && <li className="font-semibold">{o.freeCards(pack.free_cards ?? 0)}</li>}
       {audience === 'catalogue' && <li>{p.bRfqAllPacks}</li>}
       {audience === 'architect' && <li>{p.bArchDesigns}</li>}
       <li>{leads}</li>

@@ -130,8 +130,9 @@ describe('العروض التجارية (public/presentations)', () => {
         expect(html, name).not.toContain('class="free-band"')
         expect(html, name).not.toMatch(/(?:10 articles|10 قطع|60 articles|60 قطعة)/)
       }
-      expect(page('fournisseurs')).toContain('2 catalogues · 25 produits')
-      expect(page('fournisseurs-ar')).toContain('2 كاتالوج · 25 منتوج')
+      // the owner's new limits (12/12/2026): 5 / 10 catalogues
+      expect(page('fournisseurs')).toContain('5 catalogues · 25 produits')
+      expect(page('fournisseurs-ar')).toContain('5 كاتالوجات · 25 منتوج')
       expect(page('fournisseurs')).toContain('Notre équipe s’en charge : import Excel')
       expect(page('fournisseurs-ar')).toContain('فريق اللّبنة يدخّل ملفّ Excel')
       expect(page('architectes')).toContain('Notre équipe s’en charge : études de cas')

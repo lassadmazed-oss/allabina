@@ -202,6 +202,8 @@ export type Pack = {
   /** the branches beyond the main place in the price, and each one more per month (null = the pack takes no more) */
   branches_included?: number
   branch_monthly_price?: number | null
+  /** «بطاقات اللّبنة» مجّانية مع الباك (صاحب المشروع 12/12/2026: 1 / 2 / 4)؛ 0 = حتّى وحدة */
+  free_cards?: number
   /** الخدمة الواضحة اللي تزيد مع الباك داخل ملفّ المشروع */
   service_ar?: string | null
   service_fr?: string | null

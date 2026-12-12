@@ -119,6 +119,8 @@ export async function savePackAction(form: FormData): Promise<void> {
   const collections = form.has('max_collections') ? whole(form, 'max_collections', 0, 50) : null
   const projects = form.has('max_projects') ? whole(form, 'max_projects', 0, 200) : null
   const projectPhotos = form.has('max_project_photos') ? whole(form, 'max_project_photos', 1, 50) : null
+  // «بطاقات اللّبنة» مجّانية مع الباك (صاحب المشروع 12/12/2026)
+  const freeCards = form.has('free_cards') ? whole(form, 'free_cards', 0, 50) : null
   if (nameAr.length < 2 || nameFr.length < 2) redirect(withFlash(back, 'err', 'name_required'))
   if (price === null || price < 0 || price > 100_000) redirect(withFlash(back, 'err', 'amount_invalid'))
   if (photos === undefined || articles === undefined) redirect(withFlash(back, 'err', 'quantity_invalid'))
@@ -131,12 +133,13 @@ export async function savePackAction(form: FormData): Promise<void> {
     (form.has('max_ref_projects') && refProjects === null) ||
     (form.has('max_collections') && collections === null) ||
     (form.has('max_projects') && projects === null) ||
-    (form.has('max_project_photos') && projectPhotos === null)
+    (form.has('max_project_photos') && projectPhotos === null) ||
+    (form.has('free_cards') && freeCards === null)
   ) {
     redirect(withFlash(back, 'err', 'quantity_invalid'))
   }
 
-  const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, max_catalogs, max_article_photos, welcome_free_months, branches_included, branch_monthly_price, is_free, is_active, trades, audience, price_on_request').eq('code', code).maybeSingle()
+  const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, max_catalogs, max_article_photos, welcome_free_months, branches_included, branch_monthly_price, free_cards, is_free, is_active, trades, audience, price_on_request').eq('code', code).maybeSingle()
   if (!before) redirect(withFlash(back, 'err', 'not_found'))
   const priceOnRequest = !before.is_free && str(form, 'price_on_request') === 'on'
   const periods = periodFields(form, price, !!before.is_free || priceOnRequest)
@@ -167,6 +170,8 @@ export async function savePackAction(form: FormData): Promise<void> {
     ...(collections !== null ? { max_collections: collections } : {}),
     ...(projects !== null ? { max_projects: projects } : {}),
     ...(projectPhotos !== null ? { max_project_photos: projectPhotos } : {}),
+    // the free level takes no subscription: no free cards
+    ...(freeCards !== null ? { free_cards: before.is_free ? 0 : freeCards } : {}),
     ...(form.has('service_ar') ? { service_ar: opt(form, 'service_ar')?.slice(0, 400) ?? null } : {}),
     ...(form.has('service_fr') ? { service_fr: opt(form, 'service_fr')?.slice(0, 400) ?? null } : {}),
     shows_phone: str(form, 'shows_phone') === 'on',

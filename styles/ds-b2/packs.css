@@ -59,3 +59,17 @@
 
 /* الفرنسي (من اليسار لليمين): الزرّ الأصفر متاع «عام كامل» يمشي لليمين (الأسهم: styles/ds-extra.css) */
 [dir='ltr'] .ds-c-packs .pa-bill[data-v='year'] .pa-bill-thumb { transform: translateX(100%); }
+
+/* «كروت أبسط» (صاحب المشروع 12/12/2026): الهدية فوق، جدول الأرقام (نفس السطور في الكروت الكلّ، الرقم كبير)، والسطور
+   القصار تحتو. التصويرة بالخانات وشريط القطع تنحّاو: الأرقام في الجدول */
+.ds-c-packs .ds-pa-gift { display: flex; align-items: center; gap: 10px; margin: 0; padding: 8px 12px 8px 8px; border-radius: 14px; background: rgba(246, 195, 36, .16); font: 600 14px/1.45 var(--font-head); }
+.ds-c-packs .ds-pa-gift .ic3d { width: 30px; height: 30px; flex-shrink: 0; }
+.ds-c-packs .ds-pa-spec { display: grid; margin: 0; border-block: 1px solid var(--ln); }
+.ds-c-packs .ds-pa-spec > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 2px; }
+.ds-c-packs .ds-pa-spec > div + div { border-top: 1px dashed var(--ln); }
+.ds-c-packs .ds-pa-spec dt { font-size: 14px; line-height: 1.4; color: var(--sub); }
+.ds-c-packs .ds-pa-spec dt a { color: inherit; text-decoration: underline; text-decoration-color: rgba(246, 195, 36, .9); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.ds-c-packs .ds-pa-spec dd { margin: 0; font: 700 22px/1 var(--font-head); color: var(--fg); white-space: nowrap; }
+.ds-c-packs .ds-pa-spec dd.is-none { font-weight: 500; color: var(--sub); }
+.ds-c-packs .ds-pa-spec dd.is-inf { font-size: 16px; }
+.ds-c-packs .pa-card.is-top .ds-pa-spec dd.is-inf { color: var(--yellow); }

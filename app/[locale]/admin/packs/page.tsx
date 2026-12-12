@@ -172,9 +172,12 @@ export default async function PacksAdminPage({
         </div>
       )}
       {!pack.is_free && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Field label={o.welcomeLabel} hint={o.welcomeHint}>
             <input id={`pk-welcome-${pack.code}`} name="welcome_free_months" inputMode="numeric" dir="ltr" required defaultValue={pack.welcome_free_months ?? 0} disabled={!canManage} className="ui-input" />
+          </Field>
+          <Field label={o.freeCardsLabel} hint={o.freeCardsHint}>
+            <input id={`pk-cards-${pack.code}`} name="free_cards" inputMode="numeric" dir="ltr" required defaultValue={pack.free_cards ?? 0} disabled={!canManage} className="ui-input" />
           </Field>
           {(pack.audience ?? 'supplier') !== 'architect' && (
             <>
