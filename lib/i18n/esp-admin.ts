@@ -13,9 +13,10 @@ const AR = {
     sites: 'الورشات',
     partners: 'الشركاء والعرض',
     finance: 'المالية والباقات',
+    team: 'الفريق',
   },
   // شريط الأبواب على الهاتف: كلمة وحدة كي ما يتقصّش الاسم
-  doorsShort: { today: 'اليوم', files: 'الحرفاء', sites: 'الورشات', partners: 'الشركاء', finance: 'المالية' },
+  doorsShort: { today: 'اليوم', files: 'الحرفاء', sites: 'الورشات', partners: 'الشركاء', finance: 'المالية', team: 'الفريق' },
   allPages: 'كلّ الصفحات',
   allPagesLede: 'الصفحات الكلّ اللي تحقّلك، مقسومة على الأبواب الخمسة. اكتب كلمة باش تلقى صفحة.',
   morePages: 'أدوات أخرى',
@@ -293,6 +294,12 @@ const AR = {
   // أسامي العمليات الجديدة في «سجلّ التدقيق» (تتزاد على t.journal.actions في صفحة السجلّ)
   journal: {
     'site.handover': 'محضر تسليم ورشة',
+    // «الفريق» (12/12/2026): النقاط والأخبار
+    'staff.points_rule': 'قاعدة نقاط تبدّلت',
+    'staff.points_rule_remove': 'قاعدة نقاط تنحّات',
+    'staff.news': 'خبر للفريق',
+    'staff.news_pin': 'خبر للفريق تثبّت / تنحّى التثبيت',
+    'staff.news_remove': 'خبر للفريق تنحّى',
     // «وثائقي» (owner, 08/12/2026): the papers the team asks the client for (lib/actions/client-documents.ts)
     'request.document_ask': 'ورقة طُلبت من الحريف («وثائقي»)',
     'request.document_accept': 'ورقة الحريف تقبلت',
@@ -339,8 +346,9 @@ const FR: EspAdminDict = {
     sites: 'Chantiers',
     partners: 'Partenaires et présentation',
     finance: 'Finances et packs',
+    team: 'L’équipe',
   },
-  doorsShort: { today: 'Aujourd’hui', files: 'Clients', sites: 'Chantiers', partners: 'Partenaires', finance: 'Finances' },
+  doorsShort: { today: 'Aujourd’hui', files: 'Clients', sites: 'Chantiers', partners: 'Partenaires', finance: 'Finances', team: 'Équipe' },
   allPages: 'Toutes les pages',
   allPagesLede: 'Toutes les pages auxquelles vous avez accès, rangées par les cinq portes. Tapez un mot pour trouver une page.',
   morePages: 'Autres outils',
@@ -610,6 +618,11 @@ const FR: EspAdminDict = {
   },
   journal: {
     'site.handover': 'PV de réception d’un chantier',
+    'staff.points_rule': 'Règle de points modifiée',
+    'staff.points_rule_remove': 'Règle de points retirée',
+    'staff.news': 'Nouvelle pour l’équipe',
+    'staff.news_pin': 'Nouvelle épinglée / désépinglée',
+    'staff.news_remove': 'Nouvelle retirée',
     'request.document_ask': 'Pièce demandée au client (« Mes documents »)',
     'request.document_accept': 'Pièce du client acceptée',
     'request.document_refuse': 'Pièce du client refusée (à renvoyer)',

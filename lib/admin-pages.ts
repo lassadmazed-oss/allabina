@@ -107,6 +107,10 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/compte/dossier', free: true, title: A('ملفّي', 'Mon dossier'), keys: 'ملفي ملفّي ملف الموظف عقدي وثائقي mon dossier dossier employe contrat documents' },
   { path: '/compte/prime', free: true, title: A('بريمي', 'Ma prime'), keys: 'بريمي البريم متاعي بريم الثلاثي قدّاش ربحت الشريحة ma prime mes primes trimestre palier' },
   { path: '/equipe', right: 'staff.read', keys: 'الفريق فريق اللبنة ملفات الفريق موظفين موظف عمّال equipe dossiers de l equipe employes personnel' },
+  // «الفريق» (12/12/2026): مفتوحين للفريق الكلّ (كلّ واحد يشوف روحو في «نشاطي»)؛ التبديل بـstaff.manage في الصفحة
+  { path: '/equipe/activite', title: A('نشاط الفريق', 'Activité de l’équipe'), keys: 'نشاط الفريق نشاطي شكون عمل شنوة شنوّة عمل خدمة الفريق النقاط activite de l equipe mon activite qui a fait quoi' },
+  { path: '/equipe/points', title: A('النقاط والترتيب', 'Points et classement'), keys: 'النقاط نقاط الترتيب ترتيب الأوّل تحفيز قواعد النقاط points classement motivation regles des points' },
+  { path: '/equipe/akhbar', title: A('أخبار الفريق', 'Nouvelles de l’équipe'), keys: 'أخبار الفريق خبر أخبار إنجازات تهنئة تذكير nouvelles de l equipe annonce reussites' },
   { path: '/equipe/fonctions', right: 'staff.read', under: '/equipe', title: A('المناصب والأقسام', 'Postes et services'), keys: 'المناصب منصب الأقسام قسم postes poste services service fonctions' },
   { path: '/equipe/organigramme', right: 'staff.read', under: '/equipe', title: A('الهيكل', 'Organigramme'), keys: 'الهيكل هيكل التنظيم organigramme organisation hierarchie' },
   { path: '/equipe/primes', right: 'staff.read', under: '/equipe', title: A('قواعد البريم', 'Règles des primes'), keys: 'قواعد البريم بريم المردودية بريمة حوافز تحفيز نسبة شرائح صندوق الفريق primes prime de rendement bonus commissions paliers cagnotte' },

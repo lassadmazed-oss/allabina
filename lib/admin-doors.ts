@@ -10,7 +10,8 @@ import type { IconName } from '@/components/Icon'
  * دوال صافية، بلا قاعدة.
  */
 
-export const DOORS = ['today', 'files', 'sites', 'partners', 'finance'] as const
+// «الفريق» (Saif، 12/12/2026: «add another box for the company team»): الباب السادس — النشاط، النقاط، الأخبار، الملفّات والبريم
+export const DOORS = ['today', 'files', 'sites', 'partners', 'finance', 'team'] as const
 export type Door = (typeof DOORS)[number]
 
 export const DOOR_ICON: Record<Door, IconName> = {
@@ -19,6 +20,7 @@ export const DOOR_ICON: Record<Door, IconName> = {
   sites: 'helmet',
   partners: 'users',
   finance: 'coins',
+  team: 'star',
 }
 
 /** الصفحة اللي يحلّها الباب (بعد `/{locale}/admin`) — كان موش من حقّك، الباب يحلّ أوّل صفحة فيه تحقّلك */
@@ -29,6 +31,7 @@ export const DOOR_HOME: Record<Door, string> = {
   // «الشركاء» يحلّ لوحة الشركاء (V4) كيما قبل: /prospection ولّات لوحة «Prospection» كيما مزاد (10/12/2026)
   partners: '/fournisseurs',
   finance: '/finances',
+  team: '/equipe/activite',
 }
 
 /** أوّل كلمة في المسار ← الباب */
@@ -81,12 +84,12 @@ const SEGMENT_DOOR: Record<string, Door> = {
   abonnements: 'finance',
   packs: 'finance',
   publicite: 'finance',
-  utilisateurs: 'finance',
-  // ملفّات الفريق (10/12/2026): مع الفريق والإعدادات
-  equipe: 'finance',
   emails: 'finance',
   sms: 'finance',
-  journal: 'finance',
+  // الفريق (12/12/2026): ملفّات الفريق والبريم والنشاط والنقاط والأخبار، الحسابات والأدوار، وسجلّ التدقيق (شكون عمل شنوّة)
+  equipe: 'team',
+  utilisateurs: 'team',
+  journal: 'team',
 }
 
 /**
@@ -98,7 +101,8 @@ export const DOOR_MORE: Record<Door, readonly string[]> = {
   files: ['corbeille', 'postes', 'tarifs', 'lots', 'simulateur', 'materiaux', 'categories', 'unites', 'prix', 'hasiba', 'lbina', 'prix-marche'],
   sites: ['prestataires'],
   partners: [],
-  finance: ['emails', 'sms', 'journal'],
+  finance: ['emails', 'sms'],
+  team: ['journal'],
 }
 
 /** أوّل كلمة بعد `/{locale}/admin` — '' للوحة نفسها، null كان المسار موش في الإدارة */

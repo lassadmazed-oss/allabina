@@ -7,6 +7,7 @@ import { DOOR_HOME, DOOR_ICON, DOORS, doorOf, type Door } from '@/lib/admin-door
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { expenseAnalytics } from '@/lib/i18n/v4/expense-analytics'
 import { fariqDict } from '@/lib/i18n/fariq'
+import { fariqTeamDict } from '@/lib/i18n/fariq-team'
 import { tunisToday } from '@/lib/sites'
 import { ADMIN_COUNTS, readAdminCounts, type AdminCount } from '@/lib/admin-nav-counts'
 import { partnersOffice, seesPartnerMoney } from '@/lib/partner-office'
@@ -142,6 +143,22 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
   if (has('users.manage')) items.push({ href: `${base}/utilisateurs`, label: t.nav.users, icon: 'users', group: settings })
   // ملفّات الفريق (10/12/2026، «فريق اللّبنة» المرحلة الأولى): المنصب، المسؤول، تاريخ التعيينات
   if (has('staff.read')) items.push({ href: `${base}/equipe`, label: fariqDict(locale(base)).nav, icon: 'users', group: settings })
+  // الفريق (Saif، 12/12/2026: «add another box for the company team»): النشاط والنقاط والأخبار للفريق الكلّ (كلّ واحد
+  // يشوف روحو في «نشاطي»)، والمناصب والهيكل والبريم لمن عندو staff.read — الباب «الفريق» في «كلّ الصفحات»
+  if (!session.mustChangePassword) {
+    const ft = fariqTeamDict(locale(base))
+    const seesTeam = has('staff.read') || has('audit.read')
+    items.push({ href: `${base}/equipe/activite`, label: seesTeam ? ft.nav.activity : ft.nav.myActivity, icon: 'clock', group: settings })
+    items.push({ href: `${base}/equipe/points`, label: ft.nav.points, icon: 'star', group: settings })
+    items.push({ href: `${base}/equipe/akhbar`, label: ft.nav.news, icon: 'megaphone', group: settings })
+    if (has('staff.read')) {
+      items.push({ href: `${base}/equipe/fonctions`, label: ft.nav.positions, icon: 'plan', group: settings })
+      items.push({ href: `${base}/equipe/organigramme`, label: ft.nav.org, icon: 'kanban', group: settings })
+      items.push({ href: `${base}/equipe/primes`, label: ft.nav.primeRules, icon: 'coins', group: settings })
+      items.push({ href: `${base}/equipe/primes/trimestre`, label: ft.nav.primeQuarter, icon: 'file', group: settings })
+      items.push({ href: `${base}/equipe/primes/simulateur`, label: ft.nav.primeSim, icon: 'calc', group: settings })
+    }
+  }
   if (has('users.manage')) items.push({ href: `${base}/emails`, label: t.nav.emails, icon: 'mail', group: settings })
   if (has('users.manage')) items.push({ href: `${base}/sms`, label: t.nav.sms, icon: 'phone', group: settings })
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal, icon: 'file', group: settings })

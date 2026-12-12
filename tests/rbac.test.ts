@@ -682,6 +682,11 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       approvePrimeStatementAction: "requireStaff(locale, 'staff.manage')",
       reopenPrimeStatementAction: "requireStaff(locale, 'staff.manage')",
       payPrimeRowAction: "requireStaff(locale, 'expenses.pay')",
+      // «الفريق» (12/12/2026): قواعد النقاط والأخبار للمدير برك
+      savePointRuleAction: "requireStaff(locale, 'staff.manage')",
+      removePointRuleAction: "requireStaff(locale, 'staff.manage')",
+      postTeamNewsAction: "requireStaff(locale, 'staff.manage')",
+      updateTeamNewsAction: "requireStaff(locale, 'staff.manage')",
     }
     const seen: string[] = []
     for (const f of files.filter((p) => p.replace(/\\/g, '/').startsWith('lib/actions/'))) {

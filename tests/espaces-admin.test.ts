@@ -34,21 +34,23 @@ const read = (p: string) => readFileSync(p, 'utf8')
 const ADMIN = 'app/[locale]/admin'
 const has = (...codes: string[]) => (p: string) => codes.includes(p)
 
-describe('الأبواب الخمسة', () => {
-  it('خمسة بالضبط وبالترتيب، وأساميهم كيما الماكيت', () => {
-    expect([...DOORS]).toEqual(['today', 'files', 'sites', 'partners', 'finance'])
+describe('الأبواب الستّة', () => {
+  // «الفريق» (Saif، 12/12/2026: «add another box for the company team»): باب سادس بعد المالية
+  it('ستّة بالضبط وبالترتيب، وأساميهم كيما الماكيت + «الفريق»', () => {
+    expect([...DOORS]).toEqual(['today', 'files', 'sites', 'partners', 'finance', 'team'])
     const ar = espAdmin('ar').doors
-    expect(DOORS.map((d) => ar[d])).toEqual(['اليوم', 'الحرفاء والديفي', 'الورشات', 'الشركاء والعرض', 'المالية والباقات'])
+    expect(DOORS.map((d) => ar[d])).toEqual(['اليوم', 'الحرفاء والديفي', 'الورشات', 'الشركاء والعرض', 'المالية والباقات', 'الفريق'])
     // على الهاتف كلمة وحدة كي ما يتقصّش الاسم
-    expect(DOORS.map((d) => espAdmin('ar').doorsShort[d])).toEqual(['اليوم', 'الحرفاء', 'الورشات', 'الشركاء', 'المالية'])
+    expect(DOORS.map((d) => espAdmin('ar').doorsShort[d])).toEqual(['اليوم', 'الحرفاء', 'الورشات', 'الشركاء', 'المالية', 'الفريق'])
   })
 
-  it('كلّ صفحة في بابها: الشركاء والعرض باب وحدو، والباكات والإشهار والفريق تحت المالية', () => {
+  it('كلّ صفحة في بابها: الشركاء والعرض باب وحدو، والباكات والإشهار تحت المالية، والفريق باب وحدو', () => {
     expect(doorOf('/ar/admin')).toBe('today')
     expect(doorOf('/ar/admin/projets/x')).toBe('files')
     expect(doorOf('/ar/admin/chantiers/x/khlas')).toBe('sites')
     expect(doorOf('/ar/admin/prospection/PRS-0001')).toBe('partners')
-    for (const seg of ['finances', 'packs', 'publicite', 'utilisateurs', 'factures']) expect(doorOf(`/fr/admin/${seg}`), seg).toBe('finance')
+    for (const seg of ['finances', 'packs', 'publicite', 'factures', 'emails', 'sms']) expect(doorOf(`/fr/admin/${seg}`), seg).toBe('finance')
+    for (const seg of ['equipe', 'utilisateurs', 'journal']) expect(doorOf(`/fr/admin/${seg}`), seg).toBe('team')
   })
 })
 

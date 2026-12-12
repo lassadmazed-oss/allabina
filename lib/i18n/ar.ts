@@ -2261,6 +2261,8 @@ export const ar = {
       staff_position: 'منصب',
       staff_department: 'قسم',
       prime_rule: 'قاعدة بريم',
+      team_point_rule: 'قاعدة نقاط',
+      team_news: 'خبر للفريق',
       prime_settings: 'إعدادات البريم',
       prime_line: 'سطر بريم يدوي',
       prime_statement: 'كشف البريم',

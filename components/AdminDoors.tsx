@@ -97,7 +97,7 @@ export function DoorTabs({ doors, label }: { doors: readonly DoorItem[]; label: 
 }
 
 /** كلّ باب (غير «اليوم») عندو سطر صفحاتو تحت المسار، كيما «عروض الملفات» في النموذج */
-const SUBNAV: readonly Door[] = ['files', 'sites', 'partners', 'finance']
+const SUBNAV: readonly Door[] = ['files', 'sites', 'partners', 'finance', 'team']
 
 /**
  * فوق كلّ صفحة موش باب: «الباب / الصفحة» — والباب رابط يرجّعك. وتحتو صفحات الباب في سطر، والمفتوحة معلّمة. الصفحات
