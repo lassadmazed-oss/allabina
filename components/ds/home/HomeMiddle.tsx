@@ -109,7 +109,7 @@ export function HomeTeam({ locale }: { locale: Locale }) {
   const steps = [
     { label: L('قبل الورشة', 'Avant le chantier'), ic: 'calculator', h: L('فريق اللّبنة', 'L’équipe Al Labina'), p: L('يحضّرلك الديفي والعقد: الأشغال والكلفة واضحين قبل ما تبدا.', 'Elle vous prépare le devis et le contrat : les travaux et le coût sont clairs avant de commencer.') },
     { label: L('وقت الأشغال', 'Pendant les travaux'), ic: 'headset', h: L('مسؤول الورشة', 'Le chef de chantier'), p: L('يتابع الأشغال في البلاصة ويجاوبك على أسئلتك، ويعلّمك وين وصلنا.', 'Il suit les travaux sur place, répond à vos questions et vous dit où on en est.') },
-    { label: L('في التشطيب', 'Aux finitions'), ic: 'floor', h: L('شركاء اللّبنة', 'Les partenaires Al Labina'), p: L('تختار التشطيبات من الكاتالوج متاعهم: كلّ قطعة بثمنها، والمجموع يتبع اختياراتك.', 'Vous choisissez les finitions dans leur catalogue : chaque pièce avec son prix, et le total suit vos choix.') },
+    { label: L('في التشطيب', 'Aux finitions'), ic: 'floor', h: L('شركاء اللّبنة', 'Les partenaires Al Labina'), p: L('تختار كلّ ما يدخل دارك من الكاتالوج متاعهم: كلّ قطعة بثمنها، والمجموع يتبع اختياراتك.', 'Vous choisissez dans leur catalogue tout ce qui entre chez vous : chaque pièce avec son prix, et le total suit vos choix.') },
   ]
   return (
     <section className="team" id="team" aria-labelledby="team-title" data-animate>

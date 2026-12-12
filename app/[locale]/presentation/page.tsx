@@ -157,8 +157,8 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                 </p>
                 <p className="ap-lead" data-up style={v({ '--d': '.16s' })}>
                   {L(
-                    'اللّبنة تجمعلك في بلاصة وحدة كلّ ما يلزمك باش تبني: تعرف الكلفة، تختار التشطيب والمعماري، وتتبّع الحضيرة حتّى المفتاح والضمان. والخدمة على الأرض؟ فريقنا هو اللي يعملها.',
-                    'Al Labina réunit en un seul endroit tout ce qu’il faut pour construire : connaître le coût, choisir les finitions et l’architecte, suivre le chantier jusqu’aux clés et à la garantie. Et le travail sur le terrain ? C’est notre équipe qui le fait.',
+                    'اللّبنة تجمعلك في بلاصة وحدة كلّ ما يلزمك باش تبني: تعرف الكلفة، تختار المعماري وكلّ ما يدخل دارك، وتتبّع الحضيرة حتّى المفتاح والضمان. والخدمة على الأرض؟ فريقنا هو اللي يعملها.',
+                    'Al Labina réunit en un seul endroit tout ce qu’il faut pour construire : connaître le coût, choisir l’architecte et tout ce qui entre chez vous, suivre le chantier jusqu’aux clés et à la garantie. Et le travail sur le terrain ? C’est notre équipe qui le fait.',
                   )}
                 </p>
                 <div className="ap-acts" data-up style={v({ '--d': '.2s' })}>

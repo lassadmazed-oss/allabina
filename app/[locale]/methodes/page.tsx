@@ -330,7 +330,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                       <b>{L('التشطيبات برّا الحساب.', 'Les finitions ne sont pas comptées.')}</b> {L('أبواب، دهن، كوجينة، صحّي… سومها يتبع اختياراتك انت.', 'Portes, peinture, cuisine, sanitaires… leur prix dépend de vos choix.')}
                     </p>
                     <Link className="mt-btn mt-btn--dark" href={`/${locale}/choix`}>
-                      <span>{L('اختار تشطيباتك', 'Choisir mes finitions')}</span>
+                      <span>{L('اختار كلّ ما يدخل دارك', 'Choisir tout ce qui entre chez moi')}</span>
                       {go('mt-btn-ar')}
                     </Link>
                   </div>

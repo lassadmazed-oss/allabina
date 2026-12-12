@@ -137,8 +137,9 @@ describe('«كيفاش باش يدخل في الأكسيون؟» — الخطو�
     // «نوع آخر» = البداية ديما، موش «كمّل مشروعك» (V4، «المسار المسكّر»، lib/ds/journey-resume.ts)
     expect(SIM).toContain("{tile('kind', startNew, 'toolbox', w.otherKind, L('سور ولّا تهيئة', 'Clôture ou aménagement'), 'sim-other-kind')}")
     // الكلمة اختارها صاحب المشروع (21/11/2026): «اختار التشطيبات» — على الزرّ، في الشريط، وفي طريق الصفحة الأولى
-    expect(ar.journey.nextChoices).toBe('اختار التشطيبات')
-    expect(ar.journey.steps.choices).toBe('التشطيبات')
+    // 12/12/2026 (Saif): «اختار كلّ ما يدخل دارك» عوض «اختار التشطيبات» — في كلّ بلاصة (tests/kol-ma-yodkhol-1212.test.ts)
+    expect(ar.journey.nextChoices).toBe('اختار كلّ ما يدخل دارك')
+    expect(ar.journey.steps.choices).toBe('كلّ ما يدخل دارك')
     for (const dict of [ar, fr]) {
       expect(dict.journey.nextChoicesShop).toBe(dict.journey.nextChoices)
       expect(dict.journey.trail[2]).toContain(dict.journey.steps.choices.toLowerCase())

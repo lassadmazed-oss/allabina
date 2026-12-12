@@ -166,14 +166,14 @@ describe('the entries', () => {
     // more than one project: the sheet first; one: straight to its cart
     expect(REQUEST).toContain('{finishReqs.length > 1 ? (')
     // the client's journey (09/12/2026): a shop or a building asks it too — «مشروعك», never «دارك»
-    expect(ar.v4espaces.cx.fin.askTitle).toBe('تحب تختار التشطيبات متاع مشروعك؟')
+    expect(ar.v4espaces.cx.fin.askTitle).toBe('تحب تختار كلّ ما يدخل دارك؟')
   })
 
   it('each card of «مشروعي», and the tab’s line «3 اختيارات · X د.ت» (choices, not pieces: 09/12/2026)', () => {
     expect(read('components/espaces/client/ProjectsHome.tsx')).toContain('{finishesOpen(c) && <FinishesEntry locale={locale} t={t} base={base} card={c} set={p.choices.get(c.id) ?? null} />}')
     expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('fill(countForm(locale, cart.pieces, x.fin.choices), { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) })')
     expect(read('components/espaces/client/ProjectsHome.tsx')).toContain('fill(countForm(locale, set.pieces, fin.choices), {')
-    expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار التشطيبات')
+    expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار كلّ ما يدخل دارك')
     expect(Object.keys(fr.v4espaces.cx.fin).sort()).toEqual(Object.keys(ar.v4espaces.cx.fin).sort())
   })
 

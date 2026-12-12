@@ -65,7 +65,7 @@ describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد 
     expect(above.match(/className="wz-next/g)).toHaveLength(1)
     expect(SIM).toContain("{ key, label: j.steps[key as 'send'], state: 'todo', href: after ? sendHref : null }")
     expect(ar.journey.sendNow).toBe('ابعث مطلبك توّا')
-    expect(ar.journey.choicesFirst).toBe('اختار التشطيبات قبل')
+    expect(ar.journey.choicesFirst).toBe('اختار كلّ ما يدخل دارك قبل')
     expect(ar.journey.whatNow).toBe('شنوّة تحبّ تعمل توّا؟')
   })
 

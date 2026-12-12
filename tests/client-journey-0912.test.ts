@@ -137,8 +137,9 @@ describe('one start for everyone', () => {
     expect(read('styles/v4/client-space.css')).toContain('.cx-drow-why {')
   })
 
-  it('labels fit every kind: «التشطيبات», never «موادّ دارك»', () => {
-    expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار التشطيبات')
-    expect(ar.v4espaces.cx.fin.askTitle).not.toContain('دارك')
+  // 12/12/2026 (Saif): «اختار كلّ ما يدخل دارك» في كلّ بلاصة — كلمتو هو، تعوّض قاعدة «موش دارك» متاع 09/12
+  it('labels: «اختار كلّ ما يدخل دارك», never «موادّ دارك»', () => {
+    expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار كلّ ما يدخل دارك')
+    expect(ar.v4espaces.cx.fin.askTitle).not.toContain('موادّ')
   })
 })
