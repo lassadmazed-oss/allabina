@@ -4,7 +4,7 @@ import { CardBack, CardFront } from '@/components/carte/CardFace'
 import { PageHead, btn } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
 import { cardState, cardVerifyUrl } from '@/lib/carte'
-import { cardOfRequest } from '@/lib/carte-queries'
+import { cardById, cardOfRequest } from '@/lib/carte-queries'
 import { fillText, formatDate, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -25,8 +25,10 @@ export default async function CardPrintPage({ params }: { params: Promise<{ loca
   const t = getDict(locale)
   await requireStaff(locale, 'citizens.requests')
   if (!isUuid(id)) notFound()
-  const card = await cardOfRequest(id)
+  // «بطاقاتي المجّانية» (12/12/2026): البطاقة المجّانية ما عندهاش طلب، الـid متاعها هي
+  const card = (await cardOfRequest(id)) ?? (await cardById(id))
   if (!card) notFound()
+  const gift = card.request_id === null
   const k = carteText(locale).admin
   const cancelled = cardState(card, tunisToday()) === 'cancelled'
 
@@ -34,7 +36,7 @@ export default async function CardPrintPage({ params }: { params: Promise<{ loca
     <>
       <div className="no-print">
         <PageHead
-          back={{ href: `/${locale}/admin/cartes/${id}#card-issued`, label: `${k.card.title} ${ltr(card.number)}` }}
+          back={gift ? { href: `/${locale}/admin/cartes?list=gifts`, label: carteText(locale).figs.tabs.gifts } : { href: `/${locale}/admin/cartes/${id}#card-issued`, label: `${k.card.title} ${ltr(card.number)}` }}
           title={`${k.print.title} ${ltr(card.number)}`}
           sub={k.print.hint}
           action={cancelled ? undefined : <PrintButton label={t.estimates.printAction} className={btn('gold', 'sm')} />}

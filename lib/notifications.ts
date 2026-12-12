@@ -503,6 +503,8 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (n.kind === 'staff.partner_signup' && p.resubmitted && k.partner_resubmitted) text = k.partner_resubmitted
       // تجديد البطاقة (11/12/2026): نفس النوع، الحدث يختار الجملة
       if (n.kind === 'staff.card_request' && str(p.event) === 'renewal' && k.card_renewal_request) text = k.card_renewal_request
+      // «بطاقاتي المجّانية» (12/12/2026): شريك عطى بطاقة مجّانية ← الفريق يطبعها
+      if (n.kind === 'staff.card_request' && str(p.event) === 'gift' && k.card_gift) text = k.card_gift
       const who = str(p.name) ?? str(p.company)
       if (who) text = `${text}: ${who}`
       if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request' && n.kind !== 'staff.citizen_new') ref = null

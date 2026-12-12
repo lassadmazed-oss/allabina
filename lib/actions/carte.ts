@@ -15,6 +15,9 @@ import {
   cardValidUntil,
   isCardStatus,
   isCardUseDecision,
+  isGiftResult,
+  packCardAllowance,
+  packCardUntil,
   isRenewResult,
   parseCancelReason,
   parseCardDiscount,
@@ -25,6 +28,8 @@ import {
   renewalPeriod,
 } from '@/lib/carte'
 import { activeCardOf, cardById, cardByToken, latestCardOf } from '@/lib/carte-queries'
+import { normalizePhone } from '@/lib/citizens'
+import { getRunningPack } from '@/lib/partner-queries'
 import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { notifyStaffExcept, notifyUser } from '@/lib/notify-user'
@@ -451,4 +456,74 @@ export async function decideCardUseAction(form: FormData): Promise<void> {
     await notifyStaffExcept('citizens.requests', 'staff.card_use_refused', { name: use.supplier_name, number: card.number }, card.request_id ? `/admin/cartes/${card.request_id}#card-uses` : '/admin/cartes', null)
   }
   redirect(answered(decision))
+}
+
+/**
+ * «بطاقاتي المجّانية» (صاحب المشروع 12/12/2026: «هو ياخذهم ويعطيهم للي يحب يستعملوه، تخرجوا باسمه … البنوك لا»):
+ * الشريك يكتب اسم الشخص ونمرتو، والبطاقة تتعمل ديراكت باسمو: بلاش، صالحة حتّى يوفى الباك الجاري. العدد من باكو
+ * (packs.free_cards)، والقاعدة تثبّتو مع البطاقة في معاملة وحدة (give_pack_card). الفريق يوصلو إشعار باش يطبعها.
+ */
+export async function givePackCardAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const back = `/${locale}/fournisseur/carte#card-gifts`
+  const name = parseHolderName(str(form, 'holder_name'))
+  if (name === 'invalid') redirect(withFlash(back, 'err', 'card_name_invalid'))
+  const phone = normalizePhone(str(form, 'holder_phone'))
+  if (!phone) redirect(withFlash(back, 'err', 'phone_invalid'))
+
+  const [running, { data: supplier }] = await Promise.all([
+    getRunningPack(session.supplierId),
+    sb().from('suppliers').select('trade, company_name').eq('id', session.supplierId).maybeSingle(),
+  ])
+  const { data: pack } = running ? await sb().from('packs').select('free_cards, is_free').eq('code', running.pack_code).maybeSingle() : { data: null }
+  const max = packCardAllowance(pack, (supplier?.trade as string | null) ?? null)
+  if (max === 0) redirect(withFlash(back, 'err', 'card_gift_none'))
+  const today = tunisToday()
+  const until = packCardUntil(running?.ends_on ?? null, today)
+
+  const { data, error } = await sb().rpc('give_pack_card', {
+    p_supplier: session.supplierId,
+    p_name: name,
+    p_phone: phone,
+    p_locale: locale,
+    p_token: randomBytes(12).toString('base64url'),
+    p_today: today,
+    p_until: until,
+    p_max: max,
+    p_vat: await getVatRate(),
+  })
+  const row = (Array.isArray(data) ? data[0] : data) as { result?: string; card_id?: string | null; card_number?: string | null } | null
+  if (error || !row || !isGiftResult(row.result)) redirect(withFlash(back, 'err', 'generic'))
+  if (row.result === 'full') redirect(withFlash(back, 'err', 'card_gift_full'))
+
+  await audit(session, 'card.gift', 'card', row.card_id ?? null, {
+    after: { number: row.card_number, holder_name: name, holder_phone: phone, valid_until: until, supplier: session.supplierId, allowance: max, price_ttc: 0, pay_method: 'pack' },
+  })
+  await notifyStaffExcept('citizens.requests', 'staff.card_request', { name, company: (supplier?.company_name as string | null) ?? null, event: 'gift' }, `/admin/cartes/${row.card_id}/imprimer`, session.userId)
+  redirect(withFlash(back, 'ok', 'card_gifted'))
+}
+
+/** الشريك يلغي بطاقة عطاها (مثلاً الخدّام خرج): بسبب مكتوب؛ البلاصة ترجع ويعطي وحدة أخرى. متاعو هو برك */
+export async function cancelPackCardAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const back = `/${locale}/fournisseur/carte#card-gifts`
+  const id = str(form, 'id')
+  if (!isUuid(id)) redirect(back)
+  const reason = parseCancelReason(str(form, 'reason'))
+  if (reason === 'invalid') redirect(withFlash(back, 'err', 'card_reason_invalid'))
+  const { data, error } = await sb()
+    .from('cards')
+    .update({ status: 'cancelled', cancel_reason: reason, cancelled_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('supplier_id', session.supplierId)
+    .eq('source', 'pack')
+    .eq('status', 'active')
+    .select('id, number, holder_name')
+  if (error) redirect(withFlash(back, 'err', 'generic'))
+  const done = (data ?? [])[0]
+  if (!done) redirect(back)
+  await audit(session, 'card.gift_cancel', 'card', id, { after: { number: done.number, holder_name: done.holder_name, reason } })
+  redirect(withFlash(back, 'ok', 'card_gift_cancelled'))
 }

@@ -42,7 +42,8 @@ type Row = {
   card_id: string | null
 }
 
-const LISTS = ['requests', 'partners', 'refused', 'soon'] as const
+// «مجّانية مع الباكات» (12/12/2026): البطاقات اللي عطاوها الشركاء من فضاءهم، باش الفريق يطبعها ويوصّلها
+const LISTS = ['requests', 'partners', 'refused', 'soon', 'gifts'] as const
 type List = (typeof LISTS)[number]
 const isList = (v: unknown): v is List => typeof v === 'string' && (LISTS as readonly string[]).includes(v)
 
@@ -131,7 +132,7 @@ export default async function CardRequestsPage({
       <div id="card-figures">
         <Stats label={f.cardsGroup}>
           <Stat tone="ink" ai="wallet" value={formatNumber(fig.active)} label={f.active} hint={fillText(f.soonHint, { n: formatNumber(fig.soon) })} href={tab('soon')} on={list === 'soon'} />
-          <Stat value={formatNumber(fig.sold)} label={f.sold} hint={fillText(f.soldHint, { r: formatNumber(fig.renewed), n: formatNumber(fig.cancelled) })} />
+          <Stat value={formatNumber(fig.sold)} label={f.sold} hint={fillText(f.soldHint, { r: formatNumber(fig.renewed), n: formatNumber(fig.cancelled), g: formatNumber(fig.gifted) })} href={tab('gifts')} on={list === 'gifts'} />
           <Stat tone={open ? 'gold' : undefined} value={formatNumber(open)} label={f.openRequests} hint={f.openHint} href={tab('requests')} on={list === 'requests'} />
           <Stat tone="ink" ai="coins" value={formatMoney(fig.ttc, locale)} amount={fig.ttc} locale={locale} label={f.cash} />
         </Stats>
@@ -226,6 +227,7 @@ export default async function CardRequestsPage({
       {list === 'partners' && <PartnersList locale={locale} uses={uses} />}
       {list === 'refused' && <RefusedList locale={locale} uses={uses} />}
       {list === 'soon' && <SoonList locale={locale} cards={soonExpiring(allCards, today)} />}
+      {list === 'gifts' && <GiftsList locale={locale} today={today} cards={allCards.filter((card) => card.source === 'pack')} />}
     </>
   )
 }
@@ -367,6 +369,64 @@ function SoonList({ locale, cards }: { locale: 'ar' | 'fr'; cards: Awaited<Retur
               ) : null,
             },
           }))}
+        />
+      )}
+    </section>
+  )
+}
+
+/** «مجّانية مع الباكات» (12/12/2026): البطاقة، صاحبها، الشركة اللي عطاتها، وزرّ الطباعة؛ الأحدث قبل */
+function GiftsList({ locale, today, cards }: { locale: 'ar' | 'fr'; today: string; cards: Awaited<ReturnType<typeof cardsForFigures>> }) {
+  const text = carteText(locale)
+  const s = text.figs.gifts
+  const k = text.admin.card
+  return (
+    <section id="card-gifts-admin" className="mt-3">
+      <h2 className="text-base font-bold">{s.title}</h2>
+      <p className="mb-2 text-sm text-muted">{s.lead}</p>
+      {cards.length === 0 ? (
+        <Empty ai="wallet" title={s.empty} />
+      ) : (
+        <Table
+          dense
+          caption={s.title}
+          cols={
+            [
+              { key: 'name', label: s.name, phone: 'title' },
+              { key: 'company', label: s.company, phone: 'sub' },
+              { key: 'number', label: s.number, num: true, phone: 'meta' },
+              { key: 'until', label: s.until, num: true, phone: 'meta' },
+              { key: 'phone', label: s.phone, num: true, phone: 'meta' },
+              { key: 'print', label: s.print, phone: 'meta' },
+            ] satisfies Col[]
+          }
+          rows={cards.map((card) => {
+            const state = cardState(card, today)
+            return {
+              key: card.id,
+              cells: {
+                name: <span dir="auto">{card.holder_name}</span>,
+                company: <span dir="auto">{card.company ?? '—'}</span>,
+                number: (
+                  <Pill tone={CARD_STATE_TONE[state]}>
+                    {ltr(card.number)} · {k.states[state]}
+                  </Pill>
+                ),
+                until: <span className="text-xs">{formatDate(card.valid_until)}</span>,
+                phone: card.phone ? (
+                  <Link href={`tel:${card.phone}`} dir="ltr" className="whitespace-nowrap">
+                    {displayPhone(card.phone)}
+                  </Link>
+                ) : null,
+                print:
+                  state === 'cancelled' ? null : (
+                    <Link href={`/${locale}/admin/cartes/${card.id}/imprimer`} className="text-sm underline">
+                      {s.print}
+                    </Link>
+                  ),
+              },
+            }
+          })}
         />
       )}
     </section>

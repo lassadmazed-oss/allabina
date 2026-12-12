@@ -593,6 +593,9 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // «بطاقة اللّبنة» (11/12/2026): الحريف يطلب، الشريك يحطّ تخفيضو، والفريق يصلّحو ويتبع الطلبات
       requestCardAction: 'requireCitizen(locale)',
       saveMyCardDiscountAction: 'requireSupplier(locale)',
+      // «بطاقاتي المجّانية» (12/12/2026): الشريك يعطي بطاقات باكو ويلغيها، متاعو هو برك
+      givePackCardAction: 'requireSupplier(locale)',
+      cancelPackCardAction: 'requireSupplier(locale)',
       recordCardUseAction: 'requireSupplier(locale)',
       decideCardUseAction: 'requireCitizen(locale)',
       saveSupplierCardAction: "requireStaff(locale, 'suppliers.file')",

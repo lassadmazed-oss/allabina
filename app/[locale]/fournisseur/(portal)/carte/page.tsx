@@ -2,10 +2,30 @@ import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
 import { DoorHead, Flash, Pill, Stat } from '@/components/espaces/kit'
 import PageTabs from '@/components/espaces/partner/PageTabs'
-import { saveMyCardDiscountAction } from '@/lib/actions/carte'
+import { cancelPackCardAction, givePackCardAction, saveMyCardDiscountAction } from '@/lib/actions/carte'
 import { requireSupplier } from '@/lib/auth'
-import { CARD_DISCOUNT_MAX, CARD_DISCOUNT_MIN, CARD_TERMS_MAX, type CardUseStatus, cardDiscountLabel, cardDiscountOf, holderShort, partnerFigures } from '@/lib/carte'
-import { supplierUseTotals, usesOfSupplier } from '@/lib/carte-queries'
+import {
+  CARD_DISCOUNT_MAX,
+  CARD_DISCOUNT_MIN,
+  CARD_NAME_MAX,
+  CARD_NAME_MIN,
+  CARD_REASON_MAX,
+  CARD_REASON_MIN,
+  CARD_TERMS_MAX,
+  type CardState,
+  type CardUseStatus,
+  cardDiscountLabel,
+  cardDiscountOf,
+  cardState,
+  holderShort,
+  packCardAllowance,
+  packCardUntil,
+  packCardsUsed,
+  partnerFigures,
+} from '@/lib/carte'
+import { packCardsOf, supplierUseTotals, usesOfSupplier } from '@/lib/carte-queries'
+import { getRunningPack } from '@/lib/partner-queries'
+import { tunisToday } from '@/lib/sites'
 import { fillText, formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { carteText } from '@/lib/i18n/carte'
@@ -19,6 +39,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 /** لون حالة الشراء في فضاء الشريك: يستنّى ذهبي، مأكّد أخضر، مرفوض أحمر */
 const USE_TONE: Record<CardUseStatus, 'hot' | 'ok' | 'bad'> = { pending: 'hot', confirmed: 'ok', refused: 'bad' }
+/** «بطاقاتي المجّانية»: صالحة أخضر، ملغاة أحمر، وفات بلا لون */
+const GIFT_TONE: Record<CardState, 'ok' | 'bad' | undefined> = { active: 'ok', cancelled: 'bad', expired: undefined }
+/** «20 111 222» — the number he typed himself */
+const phoneShown = (phone: string) => phone.replace(/^(\d{2})(\d{3})(\d{3})$/, '$1 $2 $3')
 
 /** «7.5» ← 7.5 ولّا «7,5» بالفرنسي: كيما يكتبها الشريك */
 const asField = (n: number | null, locale: string): string => (n === null ? '' : locale === 'fr' ? String(n).replace('.', ',') : String(n))
@@ -46,13 +70,22 @@ export default async function PartnerCardPage({
   const c = carteText(locale)
   const w = c.partner
   const session = await requireSupplier(locale)
-  const [state, { data: row }, { data: listed }, uses, totals] = await Promise.all([
+  const [state, { data: row }, { data: listed }, uses, totals, running, gifts] = await Promise.all([
     getPartnerState(session.supplierId, session.supplierStatus),
-    sb().from('suppliers').select('company_name, card_discount, card_terms, card_terms_fr, card_updated_at').eq('id', session.supplierId).maybeSingle(),
+    sb().from('suppliers').select('company_name, trade, card_discount, card_terms, card_terms_fr, card_updated_at').eq('id', session.supplierId).maybeSingle(),
     sb().from('partner_directory').select('supplier_id').eq('supplier_id', session.supplierId).maybeSingle(),
     usesOfSupplier(session.supplierId),
     supplierUseTotals(session.supplierId),
+    getRunningPack(session.supplierId),
+    packCardsOf(session.supplierId),
   ])
+  // «بطاقاتي المجّانية» (صاحب المشروع 12/12/2026): العدد من الباك الجاري، البنك لا؛ صالحة حتّى يوفى الباك
+  const { data: runningPack } = running ? await sb().from('packs').select('free_cards, is_free').eq('code', running.pack_code).maybeSingle() : { data: null }
+  const today = tunisToday()
+  const allowance = packCardAllowance(runningPack, (row?.trade as string | null) ?? null)
+  const giftLeft = Math.max(0, allowance - packCardsUsed(gifts, today))
+  const giftUntil = packCardUntil(running?.ends_on ?? null, today)
+  const g = c.gift
   const u = c.uses
   // القطعة الرابعة: أرقامو هو برك، من شراءاتو الكلّ (القائمة تحت توري آخر 100)
   const pf = partnerFigures(totals)
@@ -72,6 +105,92 @@ export default async function PartnerCardPage({
       </DoorHead>
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <PageTabs locale={locale} t={t} kind={state.kind} on="card" />
+
+      {(allowance > 0 || gifts.length > 0) && (
+        <section className="es-card mb-4" id="card-gifts" aria-labelledby="card-gifts-title">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="card-gifts-title" className="text-base font-bold">
+              {g.title}
+            </h2>
+            {allowance > 0 && (
+              <span id="card-gifts-left">
+                <Pill tone={giftLeft > 0 ? 'ok' : undefined}>{fillText(g.left, { left: formatNumber(giftLeft), n: formatNumber(allowance) })}</Pill>
+              </span>
+            )}
+          </div>
+          {allowance > 0 && (
+            <p className="es-words mt-1">
+              {fillText(g.lead, { n: formatNumber(allowance) })} {fillText(g.until, { date: formatDate(giftUntil) })}
+            </p>
+          )}
+          {allowance > 0 && giftLeft > 0 && (
+            <form action={givePackCardAction} className="es-form mt-3" id="card-gift-form">
+              <input type="hidden" name="locale" value={locale} />
+              <label className="es-field">
+                <span>{g.name}</span>
+                <input id="card-gift-name" name="holder_name" required minLength={CARD_NAME_MIN} maxLength={CARD_NAME_MAX} dir="auto" autoComplete="off" className="es-input" />
+              </label>
+              <label className="es-field">
+                <span>{g.phone}</span>
+                <input id="card-gift-phone" name="holder_phone" required inputMode="tel" dir="ltr" maxLength={20} autoComplete="off" className="es-input" />
+                <small>{g.phoneHint}</small>
+              </label>
+              <button type="submit" className="es-btn es-btn-yellow es-btn-block">
+                {g.give}
+              </button>
+            </form>
+          )}
+          {allowance > 0 && giftLeft === 0 && <p className="es-note mt-3">{g.full}</p>}
+          {gifts.length === 0 ? (
+            <p className="es-words mt-2">{g.none}</p>
+          ) : (
+            <ul className="bqu-list mt-3" id="card-gift-list">
+              {gifts.map((gc) => {
+                const st = cardState(gc, today)
+                return (
+                  <li key={gc.id} className="bqu-gift">
+                    <span className="bqu-who">
+                      {/* the name he typed himself: whole, unlike a client's purchases (holderShort) */}
+                      <b dir="auto">{gc.holder_name}</b>
+                      <small>
+                        {ltr(gc.number)}
+                        {gc.holder_phone ? <> · {ltr(phoneShown(gc.holder_phone))}</> : null}
+                      </small>
+                    </span>
+                    <span className="text-sm">
+                      <Pill tone={GIFT_TONE[st]}>
+                        {g.states[st]} · {formatDate(gc.valid_until)}
+                      </Pill>
+                    </span>
+                    {st !== 'cancelled' && (
+                      <Link href={`/${gc.locale}/carte-labina/v/${gc.token}`} className="es-btn es-btn-line es-btn-sm" target="_blank" rel="opener">
+                        {g.see}
+                      </Link>
+                    )}
+                    {st === 'active' && (
+                      <details className="text-sm">
+                        <summary className="cursor-pointer">{g.cancel}…</summary>
+                        <form action={cancelPackCardAction} className="es-form mt-2">
+                          <input type="hidden" name="locale" value={locale} />
+                          <input type="hidden" name="id" value={gc.id} />
+                          <label className="es-field">
+                            <span>{g.cancelReason}</span>
+                            <input name="reason" required minLength={CARD_REASON_MIN} maxLength={CARD_REASON_MAX} className="es-input" />
+                            <small>{g.cancelHint}</small>
+                          </label>
+                          <button type="submit" className="es-btn es-btn-line es-btn-block">
+                            {g.cancel}
+                          </button>
+                        </form>
+                      </details>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      )}
 
       <div className="es-split">
         <section className="es-card" aria-labelledby="card-form-title">

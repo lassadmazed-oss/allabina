@@ -806,3 +806,20 @@
   color: var(--muted, #5f646b);
 }
 
+/* «بطاقاتي المجّانية» (12/12/2026): الاسم | الحالة | «شوف»، والإلغاء يتحلّ تحتهم بالعرض الكلّ */
+.bqu-list li.bqu-gift {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.bqu-list li.bqu-gift > details {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  text-align: start;
+}
+.bqu-list li.bqu-gift > details > summary {
+  color: var(--muted, #5f646b);
+}
+@media (max-width: 700px) {
+  .bqu-list li.bqu-gift {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

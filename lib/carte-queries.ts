@@ -45,7 +45,8 @@ export type CardRow = {
   token: string
   price_ttc: number
   vat_percent: number
-  pay_method: 'cash'
+  /** 'pack' = مجّانية مع باك شركة (12/12/2026) */
+  pay_method: 'cash' | 'pack'
   paid_on: string
   valid_until: string
   status: 'active' | 'cancelled'
@@ -53,10 +54,12 @@ export type CardRow = {
   cancelled_at: string | null
   created_at: string
   received_by: string | null
+  /** 'pack' = مجّانية مع باك شركة، 'paid' = تخلّصت (12/12/2026) */
+  source: 'paid' | 'pack'
 }
 
 const CARD_COLUMNS =
-  'id, number, citizen_id, request_id, holder_name, locale, token, price_ttc, vat_percent, pay_method, paid_on, valid_until, status, cancel_reason, cancelled_at, created_at, received_by'
+  'id, number, citizen_id, request_id, holder_name, locale, token, price_ttc, vat_percent, pay_method, paid_on, valid_until, status, cancel_reason, cancelled_at, created_at, received_by, source'
 
 const toCard = (r: Record<string, unknown>): CardRow => ({
   ...(r as unknown as CardRow),
@@ -64,6 +67,7 @@ const toCard = (r: Record<string, unknown>): CardRow => ({
   price_ttc: Number(r.price_ttc),
   vat_percent: Number(r.vat_percent),
   status: r.status === 'cancelled' ? 'cancelled' : 'active',
+  source: r.source === 'pack' ? 'pack' : 'paid',
 })
 
 /** بطاقة بالـid متاعها (طلب تجديد يشير ليها بـ card_id) */
@@ -255,6 +259,9 @@ export type FigureCardRow = {
   price_ttc: number
   vat_percent: number
   phone: string | null
+  /** 'pack' = مجّانية مع باك شركة (12/12/2026)، والشركة اللي عطاتها */
+  source: string
+  company: string | null
 }
 
 /** البطاقات الكلّ (الصالحة توّا ما تهمّهاش الفترة)؛ الفترة تتحسب في lib/carte.ts */
@@ -262,7 +269,7 @@ export async function cardsForFigures(): Promise<FigureCardRow[]> {
   const { data } = await sb()
     .from('cards')
     // التجديد (11/12/2026): card_requests.card_id يزيد رابط ثاني بين الجدولين؛ نسمّيو الرابط باش PostgREST ما يحتارش
-    .select('id, number, holder_name, request_id, status, paid_on, valid_until, price_ttc, vat_percent, card_requests!cards_request_id_fkey(phone)')
+    .select('id, number, holder_name, request_id, status, paid_on, valid_until, price_ttc, vat_percent, source, holder_phone, card_requests!cards_request_id_fkey(phone), suppliers(company_name)')
     .order('paid_on', { ascending: false })
     .limit(FIGURES_MAX)
   return (data ?? []).map((r) => {
@@ -277,7 +284,9 @@ export async function cardsForFigures(): Promise<FigureCardRow[]> {
       valid_until: r.valid_until as string,
       price_ttc: Number(r.price_ttc),
       vat_percent: Number(r.vat_percent),
-      phone: req?.phone ?? null,
+      phone: req?.phone ?? (r.holder_phone as string | null) ?? null,
+      source: r.source === 'pack' ? 'pack' : 'paid',
+      company: ((Array.isArray(r.suppliers) ? r.suppliers[0] : r.suppliers) as { company_name?: string } | null)?.company_name ?? null,
     }
   })
 }
@@ -300,4 +309,17 @@ export async function usesForFigures(from: string | null): Promise<FigureUseRow[
 export async function supplierUseTotals(supplierId: string): Promise<{ status: string; amount: number; saving: number; card_id: string }[]> {
   const { data } = await sb().from('card_uses').select('status, amount, saving, card_id').eq('supplier_id', supplierId).limit(FIGURES_MAX)
   return (data ?? []).map((r) => ({ status: r.status as string, amount: Number(r.amount), saving: Number(r.saving), card_id: r.card_id as string }))
+}
+
+/** «بطاقاتي المجّانية» (12/12/2026): البطاقات اللي عطاتها الشركة مع باكها، الأحدث قبل */
+export type PackCardRow = { id: string; number: string; holder_name: string; holder_phone: string | null; token: string; locale: 'ar' | 'fr'; status: string; valid_until: string; created_at: string; cancel_reason: string | null }
+export async function packCardsOf(supplierId: string): Promise<PackCardRow[]> {
+  const { data } = await sb()
+    .from('cards')
+    .select('id, number, holder_name, holder_phone, token, locale, status, valid_until, created_at, cancel_reason')
+    .eq('supplier_id', supplierId)
+    .eq('source', 'pack')
+    .order('created_at', { ascending: false })
+    .limit(100)
+  return (data ?? []).map((r) => ({ ...(r as PackCardRow), locale: r.locale === 'fr' ? 'fr' : 'ar', status: r.status === 'cancelled' ? 'cancelled' : 'active' }))
 }

@@ -250,7 +250,8 @@ export function addDays(day: string, n: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-type FigureCard = { status: string; paid_on: string; valid_until: string; price_ttc: number; vat_percent: number }
+/** `source`: 'pack' = free with a partner's pack (12/12/2026); missing = paid */
+type FigureCard = { status: string; paid_on: string; valid_until: string; price_ttc: number; vat_percent: number; source?: string }
 
 export type CardFigures = {
   /** صالحة توّا (ما تهمّهاش الفترة) */
@@ -263,6 +264,8 @@ export type CardFigures = {
   cancelled: number
   /** تجدّدت في الفترة (موش ملغاة) — التجديد (11/12/2026) */
   renewed: number
+  /** «بطاقات اللّبنة» مجّانية مع باك، عطاتها شركة في الفترة (12/12/2026): موش في «تباعت» وموش في الفلوس */
+  gifted: number
   /** الفلوس اللي تقبضت على اللي تباعو وتجدّدو: كلّ خلاص بالأداء اللي تسجّل عليه، والمجموع بالملّيم */
   ttc: number
   ht: number
@@ -284,12 +287,18 @@ export function cardFigures(cards: readonly FigureCard[], today: string, from: s
   let cancelled = 0
   let ttc = 0
   let ht = 0
+  let gifted = 0
   for (const card of cards) {
     if (cardState(card, today) === 'active') {
       active += 1
       if (card.valid_until <= soonEnd) soon += 1
     }
     if (from && card.paid_on < from) continue
+    // a free card with a pack (12/12/2026): neither sold nor money
+    if (card.source === 'pack') {
+      if (card.status !== 'cancelled') gifted += 1
+      continue
+    }
     if (card.status === 'cancelled') {
       cancelled += 1
       continue
@@ -307,7 +316,7 @@ export function cardFigures(cards: readonly FigureCard[], today: string, from: s
     ttc += Math.round(totals.ttc * 1000)
     ht += Math.round(totals.ht * 1000)
   }
-  return { active, soon, sold, cancelled, renewed, ttc: ttc / 1000, ht: ht / 1000, vat: (ttc - ht) / 1000 }
+  return { active, soon, sold, cancelled, renewed, gifted, ttc: ttc / 1000, ht: ht / 1000, vat: (ttc - ht) / 1000 }
 }
 
 // ── تجديد البطاقة (Saif 11/12/2026: «باهي ابدا بتجديد البطاقة») ─────────────────────────────────────────────────────
@@ -411,3 +420,26 @@ export function cardOfferSummary(partners: readonly { discount: number; example:
   const real = partners.filter((p) => !p.example)
   return { count: real.length, best: real.reduce((max, p) => Math.max(max, p.discount), 0) }
 }
+
+// ── «بطاقات اللّبنة» مجّانية مع الباك (صاحب المشروع 12/12/2026: «هو ياخذهم ويعطيهم للي يحب يستعملوه، تخرجوا باسمه …
+// البنوك لا … تتجدد مع الباك») ───────────────────────────────────────────────────────────────────────────────
+
+/** قدّاش من بطاقة مجّانية يعطي الشريك: عدد باكو الجاري؛ البنك لا، والمستوى المجّاني لا */
+export function packCardAllowance(pack: { free_cards?: number | null; is_free?: boolean | null } | null, trade: string | null | undefined): number {
+  if (!pack || pack.is_free || trade === 'banque') return 0
+  return Math.max(0, Math.trunc(Number(pack.free_cards ?? 0)) || 0)
+}
+
+/** البطاقات المجّانية اللي تحسب في العدد: موش ملغاة وما وفاتش */
+export function packCardsUsed(cards: readonly { status: string; valid_until: string }[], today: string): number {
+  return cards.filter((c) => cardState(c, today) === 'active').length
+}
+
+/** البطاقة المجّانية صالحة حتّى يوفى الباك الجاري (على الأقلّ غدوة: valid_until > paid_on)؛ باك بلا نهاية: 12 شهر */
+export function packCardUntil(endsOn: string | null | undefined, today: string): string {
+  if (!endsOn) return cardValidUntil(today)
+  return endsOn > today ? endsOn : addDays(today, 1)
+}
+
+/** نتيجة give_pack_card */
+export const isGiftResult = (v: unknown): v is 'ok' | 'full' => v === 'ok' || v === 'full'

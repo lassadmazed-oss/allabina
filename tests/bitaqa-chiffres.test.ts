@@ -127,7 +127,8 @@ describe('the screens', () => {
     expect(admin).toContain("requireStaff(locale, 'citizens.requests')")
     expect(admin.indexOf('id="card-figures"')).toBeLessThan(admin.indexOf('<Tabs'))
     for (const id of ['card-requests', 'card-partners', 'card-refused', 'card-soon']) expect(admin, id).toContain(`id="${id}"`)
-    expect(admin).toContain("const LISTS = ['requests', 'partners', 'refused', 'soon'] as const")
+    // «مجّانية مع الباكات» (12/12/2026) زادت خامسة
+    expect(admin).toContain("const LISTS = ['requests', 'partners', 'refused', 'soon', 'gifts'] as const")
     // the money tiles draw their words (kit <Stat amount=…>)
     for (const v of ['fig.ttc', 'fig.ht', 'fig.vat', 'uf.sales', 'uf.saved']) expect(admin, v).toMatch(new RegExp(`amount=\\{${v.replace('.', '\\.')}\\}\\s+locale=\\{locale\\}`))
     // read only: no action, no write
