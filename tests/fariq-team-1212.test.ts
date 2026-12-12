@@ -11,6 +11,7 @@ import {
   isActionCode,
   isPeriod,
   kindOf,
+  newsExcerpt,
   parsePoints,
   periodStart,
   ranking,
@@ -19,6 +20,8 @@ import {
   tunisWhen,
 } from '@/lib/fariq-team'
 import { ar } from '@/lib/i18n/ar'
+import { fr } from '@/lib/i18n/fr'
+import { notificationLine, type NotificationRow } from '@/lib/notifications'
 import { espAdmin } from '@/lib/i18n/esp-admin'
 import { fariqTeamDict } from '@/lib/i18n/fariq-team'
 
@@ -34,6 +37,11 @@ const ACTIVITY = read('app/[locale]/admin/equipe/activite/page.tsx')
 const POINTS = read('app/[locale]/admin/equipe/points/page.tsx')
 const NEWS = read('app/[locale]/admin/equipe/akhbar/page.tsx')
 const NAV = read('lib/admin-nav.ts')
+const kinds = (file: string) => {
+  const sql = read(`supabase/migrations/${file}`)
+  const i = sql.indexOf('add constraint notifications_kind_check')
+  return [...sql.slice(i, sql.indexOf('));', i)).matchAll(/'([^']+)'/g)].map((m) => m[1])
+}
 
 describe('the «الفريق» door', () => {
   it('is the sixth door, with its home, icon and labels in both languages', () => {
@@ -234,5 +242,41 @@ describe('rights', () => {
     expect(ACTIVITY).toContain("const seesAll = session.permissions.has('staff.read') || session.permissions.has('audit.read')")
     expect(ACTIVITY).toContain('const visible = seesAll ? members : members.filter((m) => m.id === session.userId)')
     expect(ACTIVITY).toContain(': visible[0]')
+  })
+})
+
+describe('the bell: news for the team (Saif 12/12/2026: «build it»)', () => {
+  it('keeps every kind of the last list on v1 and adds team_news only', () => {
+    expect(kinds('20270501150000_fariq_points_akhbar.sql')).toEqual([...kinds('20270430120000_prime_tashih.sql'), 'team_news'])
+  })
+
+  it('goes to every active team account except the author, and opens the news item itself', () => {
+    const fn = ACTIONS.slice(ACTIONS.indexOf('async function notifyTeam'), ACTIONS.indexOf('/** خبر للفريق */'))
+    expect(fn).toContain(".eq('kind', 'staff').eq('status', 'active').neq('id', author)")
+    expect(fn).toContain("kind: 'team_news'")
+    expect(fn).toContain('link: `/admin/equipe/akhbar#news-${newsId}`')
+    // a failed notice never breaks the post
+    expect(fn).toContain('} catch {')
+    const post = ACTIONS.slice(ACTIONS.indexOf('export async function postTeamNewsAction'))
+    expect(post.indexOf('await notifyTeam(')).toBeGreaterThan(post.indexOf("await audit(session, 'staff.news'"))
+    expect(NEWS).toContain('id={`news-${n.id}`}')
+  })
+
+  it('says it in one line with the start of the news, in both languages', () => {
+    const row = (payload: NotificationRow['payload'], link: string | null = null): NotificationRow => ({ id: 1, kind: 'team_news', request_id: null, payload, link, read_at: null, created_at: '2026-12-12T09:00:00Z' })
+    expect(ar.notify.kinds.team_news).toBe('خبر جديد للفريق')
+    expect(fr.notify.kinds.team_news).toBeTruthy()
+    const line = notificationLine(row({ excerpt: 'برافو للفريق' }, '/admin/equipe/akhbar#news-x'), ar, 'ar')
+    expect(line.text).toBe('خبر جديد للفريق: برافو للفريق')
+    expect(line.href).toContain('/admin/equipe/akhbar#news-x')
+    expect(notificationLine(row({}), ar, 'ar').href).toContain('/admin/equipe/akhbar')
+    expect(notificationLine(row({ excerpt: 'Bravo' }), fr, 'fr').text).toBe(`${fr.notify.kinds.team_news}\u202F: Bravo`)
+  })
+
+  it('cuts the start of the news to one short line', () => {
+    expect(newsExcerpt('  سطر\n\nثاني  ')).toBe('سطر ثاني')
+    const long = newsExcerpt('ك'.repeat(200))
+    expect(long).toHaveLength(90)
+    expect(long.endsWith('…')).toBe(true)
   })
 })

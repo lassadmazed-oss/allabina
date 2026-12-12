@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
-import { cleanNews, isActionCode, parsePoints } from '@/lib/fariq-team'
+import { cleanNews, isActionCode, newsExcerpt, parsePoints } from '@/lib/fariq-team'
 import { isUuid, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { revalidatePath } from '@/lib/revalidate'
@@ -49,6 +49,25 @@ export async function removePointRuleAction(form: FormData): Promise<void> {
   redirect(withFlash(POINTS(locale), 'ok', 'rule_removed'))
 }
 
+/**
+ * الجرس (Saif، 12/12/2026: «build it»): خبر جديد ← إشعار لكلّ حساب فريق ماشي، بلا اللي كتبو. الضغط يحلّ الخبر بعينو.
+ * الإشعار ما يكسرش النشر.
+ */
+async function notifyTeam(newsId: string, body: string, author: string): Promise<void> {
+  try {
+    const { data } = await sb().from('users').select('id').eq('kind', 'staff').eq('status', 'active').neq('id', author).limit(1000)
+    const rows = (data ?? []).map((u) => ({
+      user_id: u.id as string,
+      kind: 'team_news',
+      payload: { excerpt: newsExcerpt(body), news: newsId },
+      link: `/admin/equipe/akhbar#news-${newsId}`,
+    }))
+    if (rows.length) await sb().from('notifications').insert(rows)
+  } catch {
+    // الإشعار ما يكسرش النشر
+  }
+}
+
 /** خبر للفريق */
 export async function postTeamNewsAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -58,6 +77,7 @@ export async function postTeamNewsAction(form: FormData): Promise<void> {
   const { data, error } = await sb().from('team_news').insert({ author_id: session.userId, body }).select('id').single()
   if (error || !data) redirect(withFlash(NEWS(locale), 'err', 'failed'))
   await audit(session, 'staff.news', 'team_news', data.id as string, { after: { length: body.length } })
+  await notifyTeam(data.id as string, body, session.userId)
   revalidatePath(NEWS(locale))
   redirect(withFlash(NEWS(locale), 'ok', 'news_posted'))
 }

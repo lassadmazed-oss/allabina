@@ -3930,6 +3930,7 @@ export const ar = {
       prime_approved: 'بريمك تقبل',
       prime_paid: 'بريمك تخلّص',
       prime_correction: 'تصحيح في بريمك',
+      team_news: 'خبر جديد للفريق',
       'staff.prospect_story': 'قصّة نجاح جديدة تستنّى موافقتك',
       prospect_story_decided: 'قصّة النجاح متاعك',
       prospect_story_approved: 'قصّة النجاح متاعك تقبلت',

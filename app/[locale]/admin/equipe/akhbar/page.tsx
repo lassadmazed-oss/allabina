@@ -79,7 +79,7 @@ export default async function TeamNewsPage({
           ) : (
             <ul className="grid gap-2">
               {news.map((n) => (
-                <li key={n.id}>
+                <li key={n.id} id={`news-${n.id}`} className="scroll-mt-24">
                   <Card
                     tone={n.pinned ? 'gold' : undefined}
                     title={n.author ? <bdi>{n.author}</bdi> : undefined}

@@ -327,6 +327,13 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (typeof p.amount === 'number' && p.amount !== 0) text = `${text} (${formatSignedMoney(p.amount, locale as Locale)})`
       break
     }
+    // «أخبار الفريق» (12/12/2026): بداية الخبر بعد الجملة؛ الضغط يحلّ الخبر بعينو
+    case 'team_news': {
+      const excerpt = str(p.excerpt)
+      if (excerpt) text = `${text}${locale === 'fr' ? '\u202F' : ''}: ${excerpt}`
+      link ??= '/admin/equipe/akhbar'
+      break
+    }
     // مهمّة من الإدارة للعون (11/12/2026): الشركة، النهار والساعة، وكلمة الإدارة
     case 'prospect_mission': {
       const name = str(p.name)

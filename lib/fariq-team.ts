@@ -185,6 +185,12 @@ export function cleanNews(raw: unknown): string | null {
   return s.length >= 1 && s.length <= NEWS_MAX ? s : null
 }
 
+/** بداية الخبر في الإشعار: سطر واحد، 90 حرف على الأكثر */
+export function newsExcerpt(body: string, max = 90): string {
+  const one = body.replace(/\s+/g, ' ').trim()
+  return one.length <= max ? one : `${one.slice(0, max - 1).trimEnd()}…`
+}
+
 /** نقاط قاعدة من الفورم: عدد صحيح بين الحدّين، وإلّا null */
 export function parsePoints(raw: unknown): number | null {
   const s = String(raw ?? '').trim()
