@@ -1,5 +1,6 @@
 // «المنزل الاقتصادي السريع» — the catalogue: 12 ready designs per size (one per style), 7 sizes = 84 (agent 2, 13/12).
 // Plans (rooms, walls, openings) come from plans.ts; prices from pricing.ts.
+import { BUILD_RANGE, formatBuildRange } from './delivery'
 import { buildPlan, programOf } from './plans'
 import { MOODS, SIZES, STYLE_IDS, type Design, type L, type Mood, type Size, type StyleId } from './types'
 
@@ -204,7 +205,8 @@ const STYLE_POINTS: Record<StyleId, [L, L]> = {
   ],
 }
 
-const BUILD_DAYS: Record<Size, number> = { 70: 60, 85: 70, 100: 80, 110: 85, 120: 90, 200: 125, 250: 150 }
+// Delivery: a range, 60 to 90 days, for every design (owner 14/12). buildDays = its max.
+export { BUILD_RANGE, formatBuildRange } from './delivery'
 
 /** Mood per style is spread: each style starts on its own mood and turns with the size. */
 const MOOD_START: Record<StyleId, number> = {
@@ -225,7 +227,6 @@ function makeDesign(size: Size, style: StyleId): Design {
   const [ar, fr] = NAMES[style][si]
   const plan = buildPlan(size, style)
   const prog = programOf(size, style)
-  const days = BUILD_DAYS[size] + (prog.levels === 2 ? 10 : 0)
   return {
     id: `${size}-${style}`,
     size,
@@ -240,11 +241,11 @@ function makeDesign(size: Size, style: StyleId): Design {
     rooms: plan.rooms,
     walls: plan.walls,
     openings: plan.openings,
-    buildDays: days,
+    buildDays: BUILD_RANGE.max,
     highlights: [
       ...STYLE_POINTS[style],
       sizePoint(size, style),
-      { ar: `جاهزة في ${days} يوم`, fr: `Prête en ${days} jours` },
+      { ar: `الهيكل جاهز ${formatBuildRange('ar')}`, fr: `Gros œuvre livré en ${formatBuildRange('fr')}` },
     ],
   }
 }

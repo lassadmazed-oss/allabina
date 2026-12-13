@@ -69,7 +69,7 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
     expect(subs).toEqual(['الطابق الأرضي', 'الطابق', 'المجموع'])
   })
 
-  it('structure says 25 cm walls, 10 cm partitions, 16+4, 3.00 m; phases from day 1 to buildDays', () => {
+  it('structure says 25 cm walls, 10 cm partitions, 16+4, 3.00 m; phases from day 1 to 90, shown as a 60–90 range', () => {
     const st = designFacts(one, 'fr')[1].rows.map((r) => (r.sub ? r.k : `${r.k}: ${r.v}`))
     expect(st).toEqual(expect.arrayContaining(['Murs porteurs: 25 cm', 'Cloisons: 10 cm', 'Plancher: 16+4 hourdis', 'Hauteur sous plafond: 3,00 m', 'Niveaux: Plain-pied']))
     expect(designFacts(duplex, 'fr')[1].rows.some((r) => !r.sub && r.v === 'RDC + étage')).toBe(true)
@@ -77,9 +77,17 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
       const p = phaseDays(d.buildDays)
       expect(p[0].from).toBe(1)
       expect(p[p.length - 1].to).toBe(d.buildDays)
+      expect(d.buildDays).toBe(90)
       p.slice(1).forEach((x, i) => expect(x.from).toBe(p[i].to + 1))
       p.forEach((x) => expect(x.to).toBeGreaterThanOrEqual(x.from))
     }
+    expect(phaseDays()).toEqual(phaseDays(90))
+    const ph = designFacts(one, 'fr').find((x) => x.id === 'phases')!
+    expect(ph.count).toBe('60–90 j')
+    expect(ph.rows[ph.rows.length - 1]).toMatchObject({ k: 'Durée totale', v: '60 à 90 jours', total: true })
+    const phAr = designFacts(duplex, 'ar').find((x) => x.id === 'phases')!
+    expect(phAr.count).toBe('60–90 يوم')
+    expect(phAr.rows[phAr.rows.length - 1]).toMatchObject({ v: 'بين 60 و90 يوم' })
   })
 })
 

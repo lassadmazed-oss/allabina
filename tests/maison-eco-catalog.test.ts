@@ -1,6 +1,6 @@
 // «المنزل الاقتصادي السريع» — catalogue, plans and payment plans (agent 2, 13/12).
 import { describe, expect, it } from 'vitest'
-import { DESIGNS, designById, designsForSize, isSize } from '@/lib/maison-eco/catalog'
+import { BUILD_RANGE, DESIGNS, designById, designsForSize, formatBuildRange, isSize } from '@/lib/maison-eco/catalog'
 import { isOutdoor, netArea } from '@/lib/maison-eco/plans'
 import { CURRENCY_HT, PLANS, PRICE_PER_M2, PRICE_TAX_NOTE, formatHT, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
 import { SIZES, STYLE_IDS, type Design, type Room } from '@/lib/maison-eco/types'
@@ -76,9 +76,19 @@ describe('maison-eco catalogue', () => {
     DESIGNS.forEach((d) => {
       expect(d.highlights.length).toBeGreaterThanOrEqual(3)
       expect(d.highlights.length).toBeLessThanOrEqual(4)
-      expect(d.buildDays).toBeGreaterThanOrEqual(60)
-      expect(d.buildDays).toBeLessThanOrEqual(160)
+      // delivery is a range (owner 14/12): buildDays is its max, the same for every design
+      expect(d.buildDays, d.id).toBe(BUILD_RANGE.max)
+      expect(d.highlights.some((h) => h.ar.includes('بين 60 و90 يوم') && h.fr.includes('60 à 90 jours')), d.id).toBe(true)
+      expect(d.highlights.map((h) => h.ar + h.fr).join(' '), d.id).not.toMatch(/في \d+ يوم|en \d+ jours/)
     })
+  })
+
+  it('delivery: between 60 and 90 days, long and short forms', () => {
+    expect(BUILD_RANGE).toEqual({ min: 60, max: 90 })
+    expect(formatBuildRange('ar')).toBe('بين 60 و90 يوم')
+    expect(formatBuildRange('fr')).toBe('60 à 90 jours')
+    expect(formatBuildRange('ar', true)).toBe('60–90 يوم')
+    expect(formatBuildRange('fr', true)).toBe('60–90 j')
   })
 
   it('small service rooms are never strips: wc ≥ 0.9 m, entrée ≥ 1.2 m, buanderie ≥ 1.4 m wide (net)', () => {

@@ -2,6 +2,7 @@
 // DesignFacts.tsx only draws what designFacts() returns: rooms, structure, what the price includes, what stays at the
 // client's charge, the phases. Owner 14/12: the house is delivered SEMI-FINISHED («نصف جاهز»): structure + pre-installation
 // (conduits, pipes), no finishing; the client does all the finishing.
+import { BUILD_RANGE, formatBuildRange } from '@/lib/maison-eco/delivery'
 import { isOutdoor, netArea, outdoorArea, roomArea } from '@/lib/maison-eco/plans'
 import type { Design, L } from '@/lib/maison-eco/types'
 import type { PlanLocale } from './tokens'
@@ -63,8 +64,8 @@ export const PHASES: { share: number; name: L }[] = [
   { share: 0.05, name: { ar: 'استلام الهيكل', fr: 'Livraison du gros œuvre' } },
 ]
 
-/** Day ranges of the phases: contiguous, from day 1 to buildDays. */
-export function phaseDays(buildDays: number): { from: number; to: number }[] {
+/** Day ranges of the phases: contiguous, from day 1 to buildDays (the max of the delivery range, 90). */
+export function phaseDays(buildDays: number = BUILD_RANGE.max): { from: number; to: number }[] {
   let day = 0
   return PHASES.map((p, i) => {
     const from = day + 1
@@ -85,7 +86,6 @@ export function designFacts(design: FactsDesign, locale: PlanLocale): FactGroup[
   const out = outdoorArea(design)
   const days = phaseDays(design.buildDays)
   const day = (n: number) => (ar ? `${n}` : `J${n}`)
-  const daysTxt = ar ? `${design.buildDays} يوم` : `${design.buildDays} jours`
 
   const rooms: FactRow[] = []
   levels.forEach((l) => {
@@ -108,13 +108,14 @@ export function designFacts(design: FactsDesign, locale: PlanLocale): FactGroup[
     v: days[i].from === days[i].to ? day(days[i].to) : `${day(days[i].from)} – ${day(days[i].to)}`,
     ltr: true,
   }))
-  phases.push({ k: ar ? 'المدّة الكاملة' : 'Durée totale', v: daysTxt, total: true })
+  // the delivery is a range (owner 14/12): never «in 90 days»
+  phases.push({ k: ar ? 'المدّة الكاملة' : 'Durée totale', v: formatBuildRange(locale), total: true })
 
   return [
     { id: 'rooms', title: FACT_TITLES.rooms[locale], count: ar ? `${indoor} بلايص` : `${indoor} pièces`, rows: rooms },
     { id: 'structure', title: FACT_TITLES.structure[locale], rows: structure },
     { id: 'included', title: FACT_TITLES.included[locale], rows: INCLUDED.map((it) => ({ k: it[locale], v: '✓' })) },
     { id: 'charge', title: FACT_TITLES.charge[locale], muted: true, rows: AT_CHARGE.map((it) => ({ k: it[locale], v: '—' })) },
-    { id: 'phases', title: FACT_TITLES.phases[locale], count: daysTxt, rows: phases },
+    { id: 'phases', title: FACT_TITLES.phases[locale], count: formatBuildRange(locale, true), rows: phases },
   ]
 }
