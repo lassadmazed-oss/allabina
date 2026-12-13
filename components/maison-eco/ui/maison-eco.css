@@ -432,13 +432,25 @@ body:has(.me-root) #install-banner {
   inset: 0;
 }
 .me-hero-img img {
+  object-position: 76% 50%;
   animation: me-kenburns 14s ease-out both;
+}
+/* The hero render keeps its house on the right third and the sky on the left (manager, 13/12): in Arabic the
+   title sits on the right, so the picture is mirrored and the house moves to the left. */
+[dir='rtl'] .me-hero-img {
+  transform: scaleX(-1);
 }
 .me-hero-shade {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, rgba(8, 10, 12, 0.94) 0%, rgba(8, 10, 12, 0.66) 42%, rgba(8, 10, 12, 0.12) 74%, rgba(8, 10, 12, 0.4) 100%);
+    linear-gradient(to top, rgba(8, 10, 12, 0.94) 0%, rgba(8, 10, 12, 0.62) 40%, rgba(8, 10, 12, 0.08) 72%, rgba(8, 10, 12, 0.38) 100%),
+    linear-gradient(to right, rgba(8, 10, 12, 0.5), transparent 55%);
+}
+[dir='rtl'] .me-hero-shade {
+  background:
+    linear-gradient(to top, rgba(8, 10, 12, 0.94) 0%, rgba(8, 10, 12, 0.62) 40%, rgba(8, 10, 12, 0.08) 72%, rgba(8, 10, 12, 0.38) 100%),
+    linear-gradient(to left, rgba(8, 10, 12, 0.5), transparent 55%);
 }
 .me-hero-in {
   position: relative;
@@ -913,7 +925,7 @@ body:has(.me-root) #install-banner {
 }
 .me-gallery {
   display: flex;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 16 / 9;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -1972,8 +1984,8 @@ body:has(.me-root) #install-banner {
     margin-top: 10px;
   }
   .me-thumbs button {
-    width: 92px;
-    height: 62px;
+    width: 104px;
+    height: 58px;
     padding: 0;
     border: 0;
     border-radius: 12px;
@@ -2025,6 +2037,21 @@ body:has(.me-root) #install-banner {
   }
 }
 @media (max-width: 480px) {
+  /* the stepper: numbers for every step, the word only for the one you are on */
+  .me-progress [data-state='done'] .me-progress-l,
+  .me-progress [data-state='next'] .me-progress-l {
+    display: none;
+  }
+  .me-progress li {
+    flex: 0 0 auto;
+  }
+  .me-progress li[data-state='now'] {
+    flex: 1 1 auto;
+  }
+  .me-progress [data-state='done'] button,
+  .me-progress [data-state='next'] button {
+    width: 44px;
+  }
   .me-lang {
     padding: 0;
     width: 40px;
