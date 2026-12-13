@@ -1,50 +1,57 @@
 'use client'
-// «المنزل الاقتصادي السريع» — architect floor plan (agent 2, 13/12).
-// Technical drawing in SVG (not an icon): poché walls, door swings, windows, room names + m², cotes, north, scale.
-// Units: the viewBox is in centimetres (1 m = 100), so it stays crisp at any width.
-import { useId } from 'react'
+// «المنزل الاقتصادي السريع» — architect floor plan, design system v2 (agent 2, 13/12 → 14/12).
+// Refined blueprint: ink poché for the murs porteurs, light partitions, rooms nearly white, hairline openings,
+// cotes and scale. The drawing is in centimetres; text and hairlines are in real pixels (12 px names, 11 px m²).
+// variant 'stage' fills its parent box (centred, on --bg-2), 'inline' flows at full width.
+import { useId, useState } from 'react'
 import { PASSAGE_MIN, WALL, isOutdoor } from '@/lib/maison-eco/plans'
 import type { Design, Opening, Room, RoomKind, Wall } from '@/lib/maison-eco/types'
+import { Frame, NUM, T, svgStyle, useDrawingScale, type PlanLocale, type PlanVariant } from './drawing'
+import { fitLabel } from './fit'
 
-export type PlanLocale = 'ar' | 'fr'
+export type { PlanLocale, PlanVariant } from './drawing'
 
 export type FloorPlanProps = {
   design: Pick<Design, 'footprint' | 'rooms' | 'walls' | 'openings' | 'name'>
+  locale: PlanLocale
+  /** 'stage' fills the parent box (give it a height); 'inline' (default) is full width, height from the drawing. */
+  variant?: PlanVariant
+  /** Controlled floor. Leave out to let the plan keep its own (with defaultLevel). */
   level?: 0 | 1
-  /** Murs porteurs in amber. */
+  defaultLevel?: 0 | 1
+  onLevelChange?: (level: 0 | 1) => void
+  /** Tiny «RDC / Étage» control in the top corner, only for 2-floor designs. Default true. */
+  levelToggle?: boolean
+  /** Murs porteurs in the accent colour. */
   showBearing?: boolean
   /** Room id to highlight (e.g. from a list hover). */
   highlightRoom?: string | null
   onRoomHover?: (id: string | null) => void
-  locale: PlanLocale
   className?: string
 }
 
 const K = 100 // cm per metre
-const INK = '#1d1d1f'
-const PART = '#55595f'
-const AMBER = '#e8a317'
-const AMBER_EDGE = '#9a6a00'
-const PAPER = '#ffffff'
-const HL = '#ffd84d'
+const PART = '#8E8E96' // cloisons: lighter than the ink poché
+const PART_SOFT = '#D4D4D8' // cloisons when the murs porteurs are shown
 
+// nearly white, a breath of tint per use
 const FILL: Record<RoomKind, string> = {
-  salon: '#f7efe1',
-  sejour: '#f7efe1',
-  cuisine: '#f3e7d3',
-  chambre: '#eaf0f6',
-  suite: '#e4ecf5',
-  bureau: '#eef0e6',
-  sdb: '#e3f1f1',
-  wc: '#e3f1f1',
-  buanderie: '#e9eef0',
-  dressing: '#eef0f4',
-  entree: '#f2f2f0',
-  couloir: '#f2f2f0',
-  escalier: '#f0efed',
-  garage: '#eeeeee',
-  terrasse: '#ffffff',
-  patio: '#ffffff',
+  salon: '#FFFFFF',
+  sejour: '#FFFFFF',
+  cuisine: '#FCFCFB',
+  chambre: '#FFFFFF',
+  suite: '#FFFFFF',
+  bureau: '#FFFFFF',
+  sdb: '#F5F8F9',
+  wc: '#F5F8F9',
+  buanderie: '#F5F8F9',
+  dressing: '#FAFAFA',
+  entree: '#FAFAFA',
+  couloir: '#FAFAFA',
+  escalier: '#FAFAFA',
+  garage: '#F4F4F5',
+  terrasse: 'none',
+  patio: 'none',
 }
 
 // Who a door opens into: the room with the higher rank.
@@ -52,6 +59,8 @@ const RANK: Record<RoomKind, number> = {
   terrasse: 0, patio: 0, couloir: 1, entree: 1, escalier: 1, salon: 2, sejour: 2, garage: 2, cuisine: 3,
   chambre: 4, suite: 4, bureau: 4, sdb: 5, wc: 5, dressing: 5, buanderie: 5,
 }
+
+const LEVEL_LABEL = { ar: ['الأرضي', 'الطابق'], fr: ['RDC', 'Étage'] } as const
 
 const isVertical = (w: Wall) => Math.abs(w.x1 - w.x2) < 1e-6
 const fmt = (m: number, locale: PlanLocale) => (locale === 'fr' ? m.toFixed(2).replace('.', ',') : m.toFixed(2))
@@ -103,51 +112,49 @@ function wallOf(o: Opening, walls: Wall[]): Wall | undefined {
   })
 }
 
+const HAIR = { vectorEffect: 'non-scaling-stroke' as const }
+
 function OpeningMark({ o, walls, rooms }: { o: Opening; walls: Wall[]; rooms: Room[] }) {
   const w = wallOf(o, walls)
   const t = w?.loadBearing === false ? WALL.partition : WALL.bearing
   const v = o.vertical
-  // the opening as a rectangle across the wall
   const x0 = v ? o.x - t / 2 : o.x
   const y0 = v ? o.y : o.y - t / 2
   const ww = v ? t : o.len
   const hh = v ? o.len : t
   if (o.kind === 'window' || o.kind === 'baie') {
-    const lines =
-      o.kind === 'window'
-        ? [0.15, 0.5, 0.85]
-        : [0.12, 0.42, 0.58, 0.88]
+    // frame + glass line(s), all hairlines
+    const glass = o.kind === 'window' ? [0.5] : [0.38, 0.62]
     return (
-      <g>
-        <rect x={x0 * K} y={y0 * K} width={ww * K} height={hh * K} fill={PAPER} stroke={INK} strokeWidth={1.4} />
-        {lines.map((f) =>
+      <g stroke={T.ink} strokeWidth={1}>
+        <rect x={x0 * K} y={y0 * K} width={ww * K} height={hh * K} fill={T.bg} {...HAIR} />
+        {glass.map((f) =>
           v ? (
-            <line key={f} x1={(x0 + t * f) * K} y1={y0 * K} x2={(x0 + t * f) * K} y2={(y0 + hh) * K} stroke={INK} strokeWidth={f === 0.5 || (o.kind === 'baie' && (f === 0.42 || f === 0.58)) ? 1.6 : 0.9} />
+            <line key={f} x1={(x0 + t * f) * K} y1={y0 * K} x2={(x0 + t * f) * K} y2={(y0 + hh) * K} {...HAIR} />
           ) : (
-            <line key={f} x1={x0 * K} y1={(y0 + t * f) * K} x2={(x0 + ww) * K} y2={(y0 + t * f) * K} stroke={INK} strokeWidth={f === 0.5 || (o.kind === 'baie' && (f === 0.42 || f === 0.58)) ? 1.6 : 0.9} />
+            <line key={f} x1={x0 * K} y1={(y0 + t * f) * K} x2={(x0 + ww) * K} y2={(y0 + t * f) * K} {...HAIR} />
           ),
         )}
       </g>
     )
   }
-  // door or passage
   const cx = v ? o.x : o.x + o.len / 2
   const cy = v ? o.y + o.len / 2 : o.y
   const plus = roomAt(rooms, cx + (v ? 0.4 : 0), cy + (v ? 0 : 0.4))
   const minus = roomAt(rooms, cx - (v ? 0.4 : 0), cy - (v ? 0 : 0.4))
   if (o.len >= PASSAGE_MIN) {
-    // open passage: lintel shown dashed on both faces
+    // open passage: the lintel, dashed hairlines on both faces
     return (
-      <g stroke={INK} strokeWidth={1} strokeDasharray="8 6" fill="none">
+      <g stroke={T.faint} strokeWidth={1} strokeDasharray="3 3" fill="none">
         {v ? (
           <>
-            <line x1={(o.x - t / 2) * K} y1={o.y * K} x2={(o.x - t / 2) * K} y2={(o.y + o.len) * K} />
-            <line x1={(o.x + t / 2) * K} y1={o.y * K} x2={(o.x + t / 2) * K} y2={(o.y + o.len) * K} />
+            <line x1={(o.x - t / 2) * K} y1={o.y * K} x2={(o.x - t / 2) * K} y2={(o.y + o.len) * K} {...HAIR} />
+            <line x1={(o.x + t / 2) * K} y1={o.y * K} x2={(o.x + t / 2) * K} y2={(o.y + o.len) * K} {...HAIR} />
           </>
         ) : (
           <>
-            <line x1={o.x * K} y1={(o.y - t / 2) * K} x2={(o.x + o.len) * K} y2={(o.y - t / 2) * K} />
-            <line x1={o.x * K} y1={(o.y + t / 2) * K} x2={(o.x + o.len) * K} y2={(o.y + t / 2) * K} />
+            <line x1={o.x * K} y1={(o.y - t / 2) * K} x2={(o.x + o.len) * K} y2={(o.y - t / 2) * K} {...HAIR} />
+            <line x1={o.x * K} y1={(o.y + t / 2) * K} x2={(o.x + o.len) * K} y2={(o.y + t / 2) * K} {...HAIR} />
           </>
         )}
       </g>
@@ -169,9 +176,9 @@ function OpeningMark({ o, walls, rooms }: { o: Opening; walls: Wall[]; rooms: Ro
     arc = `M${(xf + s * L) * K},${o.y * K} A${L * K},${L * K} 0 0 ${s > 0 ? 1 : 0} ${xf * K},${(o.y + L) * K}`
   }
   return (
-    <g fill="none" stroke={INK}>
-      <path d={arc} strokeWidth={0.9} strokeDasharray="5 4" />
-      <path d={leaf} strokeWidth={2.4} />
+    <g fill="none">
+      <path d={arc} stroke={T.faint} strokeWidth={1} {...HAIR} />
+      <path d={leaf} stroke={T.ink} strokeWidth={1.5} {...HAIR} />
     </g>
   )
 }
@@ -184,217 +191,281 @@ function Stairs({ r }: { r: Room }) {
     const d = i * 0.28
     lines.push(
       along === 'x' ? (
-        <line key={i} x1={(r.x + d) * K} y1={r.y * K} x2={(r.x + d) * K} y2={(r.y + r.h) * K} />
+        <line key={i} x1={(r.x + d) * K} y1={r.y * K} x2={(r.x + d) * K} y2={(r.y + r.h) * K} {...HAIR} />
       ) : (
-        <line key={i} x1={r.x * K} y1={(r.y + d) * K} x2={(r.x + r.w) * K} y2={(r.y + d) * K} />
+        <line key={i} x1={r.x * K} y1={(r.y + d) * K} x2={(r.x + r.w) * K} y2={(r.y + d) * K} {...HAIR} />
       ),
     )
   }
   const mid = along === 'x' ? r.y + r.h / 2 : r.x + r.w / 2
   return (
-    <g stroke={PART} strokeWidth={0.9}>
+    <g stroke={T.faint} strokeWidth={1}>
       {lines}
       {along === 'x' ? (
-        <line x1={r.x * K} y1={mid * K} x2={(r.x + r.w) * K} y2={mid * K} strokeWidth={1.6} />
+        <line x1={r.x * K} y1={mid * K} x2={(r.x + r.w) * K} y2={mid * K} stroke={T.muted} {...HAIR} />
       ) : (
-        <line x1={mid * K} y1={r.y * K} x2={mid * K} y2={(r.y + r.h) * K} strokeWidth={1.6} />
+        <line x1={mid * K} y1={r.y * K} x2={mid * K} y2={(r.y + r.h) * K} stroke={T.muted} {...HAIR} />
       )}
-    </g>
-  )
-}
-
-/** A dimension line (cote) between a and b, horizontal (at y) or vertical (at x), text in metres. */
-function Cote({ a, b, at, vertical, locale, big }: { a: number; b: number; at: number; vertical: boolean; locale: PlanLocale; big?: boolean }) {
-  const len = b - a
-  if (len < 0.3) return null
-  const fs = big ? 30 : 24
-  const tick = 9
-  if (!vertical) {
-    return (
-      <g stroke={INK} strokeWidth={1}>
-        <line x1={a * K} y1={at * K} x2={b * K} y2={at * K} />
-        {[a, b].map((p) => (
-          <line key={p} x1={p * K - tick} y1={at * K + tick} x2={p * K + tick} y2={at * K - tick} strokeWidth={1.8} />
-        ))}
-        <text x={((a + b) / 2) * K} y={at * K - 9} textAnchor="middle" fontSize={fs} fill={INK} stroke="none" direction="ltr">
-          {fmt(len, locale)}
-        </text>
-      </g>
-    )
-  }
-  const cx = at * K
-  const cy = ((a + b) / 2) * K
-  return (
-    <g stroke={INK} strokeWidth={1}>
-      <line x1={cx} y1={a * K} x2={cx} y2={b * K} />
-      {[a, b].map((p) => (
-        <line key={p} x1={cx - tick} y1={p * K + tick} x2={cx + tick} y2={p * K - tick} strokeWidth={1.8} />
-      ))}
-      <text x={cx - 9} y={cy} textAnchor="middle" fontSize={fs} fill={INK} stroke="none" direction="ltr" transform={`rotate(-90 ${cx - 9} ${cy})`}>
-        {fmt(len, locale)}
-      </text>
     </g>
   )
 }
 
 /** Positions (m) where walls of the given orientation meet a facade, for the chain of cotes. */
 function chain(walls: Wall[], vertical: boolean, edge: number, size: number): number[] {
-  const T = WALL.bearing
+  const TB = WALL.bearing
   const pts = new Set<number>([0, size])
   walls.forEach((w) => {
     if (isVertical(w) !== vertical) return
     const pos = vertical ? w.x1 : w.y1
-    if (pos < T || pos > size - T) return
-    const lo = vertical ? Math.min(w.y1, w.y2) : Math.min(w.x1, w.x2)
+    if (pos < TB || pos > size - TB) return
     const hi = vertical ? Math.max(w.y1, w.y2) : Math.max(w.x1, w.x2)
-    void lo
-    if (Math.abs(hi - (edge - T / 2)) < 0.02) pts.add(+pos.toFixed(2))
+    if (Math.abs(hi - (edge - TB / 2)) < 0.02) pts.add(+pos.toFixed(2))
   })
   return [...pts].sort((a, b) => a - b)
 }
 
-export function FloorPlan({ design, level = 0, showBearing = false, highlightRoom = null, onRoomHover, locale, className }: FloorPlanProps) {
-  const uid = useId().replace(/[:]/g, '')
+export function FloorPlan({
+  design,
+  locale,
+  variant = 'inline',
+  level: levelProp,
+  defaultLevel = 0,
+  onLevelChange,
+  levelToggle = true,
+  showBearing = false,
+  highlightRoom = null,
+  onRoomHover,
+  className,
+}: FloorPlanProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const [own, setOwn] = useState<0 | 1>(defaultLevel)
+  const twoLevels = design.rooms.some((r) => r.level === 1)
+  const level: 0 | 1 = twoLevels ? (levelProp ?? own) : 0
+  const setLevel = (l: 0 | 1) => {
+    if (levelProp === undefined) setOwn(l)
+    onLevelChange?.(l)
+  }
+
   const W = design.footprint.w
   const H = design.footprint.h
+  const M = 0.3 + 0.085 * Math.max(W, H) // margin for the cotes (m), grows with the house
+  const bottom = 1.35 * M
+  const vbW = (W + 2 * M) * K
+  const vbH = (H + M + bottom) * K
+  const [ref, s] = useDrawingScale(vbW, vbH, variant)
+  const px = (n: number) => n / s // n screen pixels in viewBox units
+
   const rooms = design.rooms.filter((r) => r.level === level)
   const walls = design.walls.filter((w) => w.level === level)
   const openings = design.openings.filter((o) => o.level === level)
-  const M = 1.5 // margin for cotes (m)
-  const bottomExtra = 1.3 // scale bar + north
-  const vb = `${-M * K} ${-M * K} ${(W + 2 * M) * K} ${(H + 2 * M + bottomExtra) * K}`
   const bottomChain = chain(walls, true, H, W)
   const rightChain = chain(walls, false, W, H)
   const hatch = `h${uid}`
   const dots = `d${uid}`
-  const title = `${design.name[locale]} — ${locale === 'ar' ? (level ? 'الطابق' : 'الطابق الأرضي') : level ? 'Étage' : 'Rez-de-chaussée'}`
+  const levelName = locale === 'ar' ? (level ? 'الطابق' : 'الطابق الأرضي') : level ? 'Étage' : 'Rez-de-chaussée'
+  const title = `${design.name[locale]} — ${levelName}`
+
+  const tick = px(4)
+  const cote = (a: number, b: number, at: number, vertical: boolean, strong?: boolean) => {
+    if (b - a < 0.3) return null
+    const fs = px(strong ? 11 : 10)
+    const fill = strong ? T.ink2 : T.muted
+    const label = fmt(b - a, locale)
+    if (!vertical) {
+      return (
+        <g key={`c${a}-${b}-${at}`}>
+          <line x1={a * K} y1={at * K} x2={b * K} y2={at * K} stroke={T.faint} strokeWidth={1} {...HAIR} />
+          {[a, b].map((p) => (
+            <line key={p} x1={p * K - tick} y1={at * K + tick} x2={p * K + tick} y2={at * K - tick} stroke={T.muted} strokeWidth={1} {...HAIR} />
+          ))}
+          <text x={((a + b) / 2) * K} y={at * K - px(3)} textAnchor="middle" fontSize={fs} fill={fill} direction="ltr" style={NUM}>
+            {label}
+          </text>
+        </g>
+      )
+    }
+    const cx = at * K
+    const cy = ((a + b) / 2) * K
+    return (
+      <g key={`c${a}-${b}-${at}v`}>
+        <line x1={cx} y1={a * K} x2={cx} y2={b * K} stroke={T.faint} strokeWidth={1} {...HAIR} />
+        {[a, b].map((p) => (
+          <line key={p} x1={cx - tick} y1={p * K + tick} x2={cx + tick} y2={p * K - tick} stroke={T.muted} strokeWidth={1} {...HAIR} />
+        ))}
+        <text x={cx - px(3)} y={cy} textAnchor="middle" fontSize={fs} fill={fill} direction="ltr" style={NUM} transform={`rotate(-90 ${cx - px(3)} ${cy})`}>
+          {label}
+        </text>
+      </g>
+    )
+  }
+
+  const yRow = (H + 0.95 * M) * K // street · scale · north
+  const showToggle = twoLevels && levelToggle
+  const top = showToggle ? 32 : 0 // px kept free for the floor toggle
+  const bar = Math.min(5, Math.max(2, Math.round(W / 3))) // scale bar length (m)
 
   return (
-    <svg
-      viewBox={vb}
-      className={className}
-      width="100%"
-      role="img"
-      aria-label={title}
-      style={{ display: 'block', fontFamily: 'inherit', background: PAPER }}
-      onMouseLeave={onRoomHover ? () => onRoomHover(null) : undefined}
-    >
-      <title>{title}</title>
-      <defs>
-        <pattern id={hatch} width={22} height={22} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1={0} y1={0} x2={0} y2={22} stroke="#b9b3a7" strokeWidth={1.2} />
-        </pattern>
-        <pattern id={dots} width={40} height={40} patternUnits="userSpaceOnUse">
-          <rect width={40} height={40} fill="#fbf8f1" />
-          <path d="M0 20H40M20 0V40" stroke="#e3dccd" strokeWidth={1} />
-        </pattern>
-      </defs>
+    <Frame variant={variant} className={className} top={top}>
+      <svg
+        ref={ref}
+        viewBox={`${-M * K} ${-M * K} ${vbW} ${vbH}`}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={title}
+        style={svgStyle(variant, top)}
+        onMouseLeave={onRoomHover ? () => onRoomHover(null) : undefined}
+      >
+        <title>{title}</title>
+        <defs>
+          <pattern id={hatch} width={px(7)} height={px(7)} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1={0} y1={0} x2={0} y2={px(7)} stroke="#C9C9CF" strokeWidth={px(1)} />
+          </pattern>
+          <pattern id={dots} width={px(8)} height={px(8)} patternUnits="userSpaceOnUse">
+            <circle cx={px(4)} cy={px(4)} r={px(0.8)} fill="#B4B4BB" />
+          </pattern>
+        </defs>
 
-      {/* rooms */}
-      {rooms.map((r) => {
-        const out = isOutdoor(r.kind)
-        const hl = highlightRoom === r.id
-        return (
-          <rect
-            key={r.id}
-            x={r.x * K}
-            y={r.y * K}
-            width={r.w * K}
-            height={r.h * K}
-            fill={hl ? HL : out ? (r.kind === 'patio' ? `url(#${dots})` : `url(#${hatch})`) : FILL[r.kind]}
-            fillOpacity={hl ? 0.75 : 1}
-            stroke={out ? '#b9b3a7' : 'none'}
-            strokeWidth={out ? 1.5 : 0}
-            strokeDasharray={out ? '10 6' : undefined}
-            onMouseEnter={onRoomHover ? () => onRoomHover(r.id) : undefined}
-            style={onRoomHover ? { cursor: 'pointer' } : undefined}
-          />
-        )
-      })}
-      {rooms.filter((r) => r.kind === 'escalier').map((r) => <Stairs key={`s${r.id}`} r={r} />)}
+        {/* rooms */}
+        {rooms.map((r) => {
+          const out = isOutdoor(r.kind)
+          const hl = highlightRoom === r.id
+          return (
+            <rect
+              key={r.id}
+              x={r.x * K}
+              y={r.y * K}
+              width={r.w * K}
+              height={r.h * K}
+              fill={hl ? T.accent : out ? `url(#${r.kind === 'patio' ? dots : hatch})` : FILL[r.kind]}
+              fillOpacity={hl ? 0.3 : 1}
+              stroke={out ? T.faint : 'none'}
+              strokeWidth={out ? 1 : 0}
+              strokeDasharray={out ? '4 3' : undefined}
+              {...HAIR}
+              onMouseEnter={onRoomHover ? () => onRoomHover(r.id) : undefined}
+              style={onRoomHover ? { cursor: 'pointer' } : undefined}
+            >
+              <title>{`${r.name[locale]} · ${fmtArea(r.w * r.h, locale)}`}</title>
+            </rect>
+          )
+        })}
+        {rooms.filter((r) => r.kind === 'escalier').map((r) => <Stairs key={`s${r.id}`} r={r} />)}
 
-      {/* walls: partitions first, murs porteurs on top */}
-      <g fill={PART}>
-        {walls.filter((w) => !w.loadBearing).flatMap((w, i) => wallPieces(w, openings).map((p, j) => <rect key={`p${i}-${j}`} x={p.x} y={p.y} width={p.w} height={p.h} />))}
-      </g>
-      <g fill={showBearing ? AMBER : INK} stroke={showBearing ? AMBER_EDGE : 'none'} strokeWidth={showBearing ? 1.2 : 0}>
-        {walls.filter((w) => w.loadBearing).flatMap((w, i) => wallPieces(w, openings).map((p, j) => <rect key={`b${i}-${j}`} x={p.x} y={p.y} width={p.w} height={p.h} />))}
-      </g>
+        {/* walls: cloisons light, murs porteurs ink poché (accent when asked) */}
+        <g fill={showBearing ? PART_SOFT : PART}>
+          {walls.filter((w) => !w.loadBearing).flatMap((w, i) => wallPieces(w, openings).map((p, j) => <rect key={`p${i}-${j}`} x={p.x} y={p.y} width={p.w} height={p.h} />))}
+        </g>
+        <g fill={showBearing ? T.accent : T.ink}>
+          {walls.filter((w) => w.loadBearing).flatMap((w, i) => wallPieces(w, openings).map((p, j) => <rect key={`b${i}-${j}`} x={p.x} y={p.y} width={p.w} height={p.h} />))}
+        </g>
 
-      {/* openings */}
-      {openings.map((o, i) => (
-        <OpeningMark key={i} o={o} walls={walls} rooms={rooms} />
-      ))}
-
-      {/* labels */}
-      {rooms.map((r) => {
-        if (r.kind === 'escalier' && r.w * r.h < 4) return null
-        const name = r.name[locale]
-        const area = fmtArea(r.w * r.h, locale)
-        const fit = Math.min(0.42, (r.w - 0.15) / (Math.max(name.length, 6) * 0.5), r.h / 3.2)
-        const fs = Math.max(0.16, fit) * K
-        const cx = (r.x + r.w / 2) * K
-        const cy = (r.y + r.h / 2) * K
-        return (
-          <g key={`l${r.id}`} textAnchor="middle" pointerEvents="none">
-            <text x={cx} y={cy - fs * 0.15} fontSize={fs} fontWeight={600} fill={INK}>
-              {name}
-            </text>
-            {!isOutdoor(r.kind) || r.w * r.h > 6 ? (
-              <text x={cx} y={cy + fs * 1.05} fontSize={fs * 0.82} fill="#5b5f66" direction="ltr">
-                {area}
-              </text>
-            ) : null}
-          </g>
-        )
-      })}
-
-      {/* cotes: overall on top / left, chains at the bottom / right */}
-      <Cote a={0} b={W} at={-0.9} vertical={false} locale={locale} big />
-      <Cote a={0} b={H} at={-0.9} vertical locale={locale} big />
-      {bottomChain.slice(1).map((p, i) => (
-        <Cote key={`bc${i}`} a={bottomChain[i]} b={p} at={H + 0.6} vertical={false} locale={locale} />
-      ))}
-      {rightChain.slice(1).map((p, i) => (
-        <Cote key={`rc${i}`} a={rightChain[i]} b={p} at={W + 0.75} vertical locale={locale} />
-      ))}
-      {/* extension lines */}
-      <g stroke="#8a8f96" strokeWidth={0.8}>
-        <line x1={0} y1={-1.05 * K} x2={0} y2={-0.1 * K} />
-        <line x1={W * K} y1={-1.05 * K} x2={W * K} y2={-0.1 * K} />
-        <line x1={-1.05 * K} y1={0} x2={-0.1 * K} y2={0} />
-        <line x1={-1.05 * K} y1={H * K} x2={-0.1 * K} y2={H * K} />
-      </g>
-
-      {/* street side */}
-      <text x={(W / 2) * K} y={(H + 1.25) * K} textAnchor="middle" fontSize={24} fill="#8a8f96" letterSpacing={2}>
-        {locale === 'ar' ? 'الشارع' : 'RUE'}
-      </text>
-
-      {/* scale bar 0–1–2–5 m */}
-      <g transform={`translate(0 ${(H + 2.05) * K})`}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <rect key={i} x={i * K} y={0} width={K} height={14} fill={i % 2 ? PAPER : INK} stroke={INK} strokeWidth={1.2} />
+        {openings.map((o, i) => (
+          <OpeningMark key={i} o={o} walls={walls} rooms={rooms} />
         ))}
-        {[0, 1, 2, 5].map((m) => (
-          <text key={m} x={m * K} y={42} fontSize={22} textAnchor="middle" fill={INK} direction="ltr">
-            {m}
+
+        {/* labels: 12 px name (500) + 11 px m² (muted), in real pixels */}
+        {rooms.map((r) => {
+          const fit = fitLabel(r.name[locale], r.w * K * s, r.h * K * s)
+          if (!fit) return null
+          const fs = px(fit.fs)
+          const lh = fs * 1.2
+          const cx = (r.x + r.w / 2) * K
+          const cy = (r.y + r.h / 2) * K
+          const showArea = fit.area && (!isOutdoor(r.kind) || r.w * r.h > 6)
+          const block = fit.lines.length * lh + (showArea ? fs * 1.1 : 0)
+          const top = cy - block / 2 + fs * 0.9
+          return (
+            <g key={`l${r.id}`} textAnchor="middle" pointerEvents="none" transform={fit.rotate ? `rotate(-90 ${cx} ${cy})` : undefined}>
+              {fit.lines.map((ln, i) => (
+                <text key={i} x={cx} y={fit.rotate ? cy + fs * 0.35 : top + i * lh} fontSize={fs} fontWeight={500} fill={T.ink}>
+                  {ln}
+                </text>
+              ))}
+              {showArea ? (
+                <text x={cx} y={top + fit.lines.length * lh} fontSize={px(fit.fs - 1)} fill={T.muted} direction="ltr" style={NUM}>
+                  {fmtArea(r.w * r.h, locale)}
+                </text>
+              ) : null}
+            </g>
+          )
+        })}
+
+        {/* cotes: overall on top / left, chains at the bottom / right */}
+        {cote(0, W, -0.62 * M, false, true)}
+        {cote(0, H, -0.62 * M, true, true)}
+        {bottomChain.slice(1).map((p, i) => cote(bottomChain[i], p, H + 0.42 * M, false))}
+        {rightChain.slice(1).map((p, i) => cote(rightChain[i], p, W + 0.42 * M, true))}
+        <g stroke={T.line} strokeWidth={1}>
+          <line x1={0} y1={-0.72 * M * K} x2={0} y2={-px(4)} {...HAIR} />
+          <line x1={W * K} y1={-0.72 * M * K} x2={W * K} y2={-px(4)} {...HAIR} />
+          <line x1={-0.72 * M * K} y1={0} x2={-px(4)} y2={0} {...HAIR} />
+          <line x1={-0.72 * M * K} y1={H * K} x2={-px(4)} y2={H * K} {...HAIR} />
+        </g>
+
+        {/* street · scale bar · north, on one row */}
+        <text x={(W / 2) * K} y={yRow + px(3.5)} textAnchor="middle" fontSize={px(10)} fill={T.faint} letterSpacing={px(1.5)}>
+          {locale === 'ar' ? 'الشارع' : 'RUE'}
+        </text>
+        <g transform={`translate(0 ${yRow})`}>
+          {Array.from({ length: bar }, (_, i) => (
+            <rect key={i} x={i * K} y={-px(2)} width={K} height={px(4)} fill={i % 2 ? T.bg : T.ink2} stroke={T.ink2} strokeWidth={1} {...HAIR} />
+          ))}
+          <text x={(bar + 0.15) * K} y={px(3.5)} fontSize={px(10)} fill={T.muted} direction="ltr" style={NUM}>
+            {`${bar} m`}
           </text>
-        ))}
-        <text x={5.35 * K} y={14} fontSize={22} fill={INK} direction="ltr">
-          m
-        </text>
-      </g>
+        </g>
+        <g transform={`translate(${W * K - px(10)} ${yRow})`}>
+          <circle r={px(9)} fill="none" stroke={T.faint} strokeWidth={1} {...HAIR} />
+          <path d={`M0 ${-px(7)} L${px(3.5)} ${px(4)} L0 ${px(2)} L${-px(3.5)} ${px(4)} Z`} fill={T.ink} />
+          <text x={-px(16)} y={px(3.5)} fontSize={px(10)} fontWeight={600} textAnchor="middle" fill={T.ink2}>
+            N
+          </text>
+        </g>
+      </svg>
 
-      {/* north arrow */}
-      <g transform={`translate(${(W + 0.75) * K} ${(H + 2.1) * K})`}>
-        <circle r={34} fill={PAPER} stroke={INK} strokeWidth={1.4} />
-        <path d="M0 -28 L12 14 L0 6 L-12 14 Z" fill={INK} />
-        <text y={-40} fontSize={22} fontWeight={700} textAnchor="middle" fill={INK}>
-          N
-        </text>
-      </g>
-    </svg>
+      {showToggle ? (
+        <div
+          role="group"
+          aria-label={locale === 'ar' ? 'الطابق' : 'Niveau'}
+          style={{
+            position: 'absolute',
+            insetBlockStart: 8,
+            insetInlineStart: 8,
+            display: 'flex',
+            border: `1px solid ${T.line}`,
+            borderRadius: 6,
+            background: T.bg,
+            overflow: 'hidden',
+            fontSize: 11,
+            lineHeight: 1,
+          }}
+        >
+          {([0, 1] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              aria-pressed={level === l}
+              onClick={() => setLevel(l)}
+              style={{
+                appearance: 'none',
+                border: 0,
+                margin: 0,
+                padding: '0 10px',
+                height: 24,
+                font: 'inherit',
+                fontWeight: 500,
+                cursor: 'pointer',
+                background: level === l ? T.ink : 'transparent',
+                color: level === l ? '#fff' : T.muted,
+                transition: 'background-color 160ms cubic-bezier(.2,.7,.2,1), color 160ms cubic-bezier(.2,.7,.2,1)',
+              }}
+            >
+              {LEVEL_LABEL[locale][l]}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </Frame>
   )
 }
 

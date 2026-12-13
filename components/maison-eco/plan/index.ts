@@ -1,3 +1,7 @@
-export { FloorPlan, type FloorPlanProps, type PlanLocale } from './FloorPlan'
+export { FloorPlan, type FloorPlanProps } from './FloorPlan'
 export { SectionCut, type SectionCutProps } from './SectionCut'
 export { PlanLegend, type PlanLegendProps } from './PlanLegend'
+export { DesignFacts, type DesignFactsProps, type FactGroupId } from './DesignFacts'
+export { designFacts, phaseDays, PHASES, type FactGroup, type FactRow } from './facts'
+export { fitLabel, type LabelFit } from './fit'
+export { T as PLAN_TOKENS, type PlanLocale, type PlanVariant } from './tokens'
