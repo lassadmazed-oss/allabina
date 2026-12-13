@@ -1,96 +1,84 @@
-# Maison Éco Rapide — design system v2 ("Configurator")
+# Maison Éco Rapide — design system v3 ("Showroom")
 
-Owner, 14/12/2026, about v1: «the design looks super ugly in all the pages; a full redesign system, modern as hell,
-super compact». What v1 got wrong:
-- beige background and bubbly 20px+ cards;
-- giant headings and padding, so one idea took a whole screen;
-- black squares used as a "size" visual;
-- a pile of boxed stats;
-- the house photos were small next to the UI.
+Owner, 14/12/2026, about v2: «the design is still not good… so bad, SMALL TEXT, not good design at all».
+v2 got the layout right (one screen, the big render as the stage, a side panel) but got the type and the feel wrong:
+- most text was 11–13px, so everything looked like fine print;
+- the white panel with hairlines and grey chips felt like a generic admin form, not a product you want;
+- the controls were small (32–40px), the price did not stand out, the thumbnails were tiny.
 
-v2 is ONE configurator screen, built like the best car and home configurators but entirely our own: the render is
-the stage, and a slim, precise panel holds the choices.
+v3 keeps the v2 layout and flow, and changes the skin: **a dark showroom, big bold type, big touch targets, and
+yellow for the action.** Compact means "one screen, no wasted space", NOT small text.
 
-## 1. Principles
-1. **One screen, no page scroll.** Every step fits 1366×768 and 375×740. Only a list inside the panel may scroll.
-2. **The image is the hero.** The stage always shows the chosen house, big. The UI never covers more than a thin pill
-   on top of it.
-3. **Dense and precise.** Small type, hairlines, tight 4/8 spacing. Information sits in rows, not in boxes.
-4. **Monochrome + one accent.** Ink, white and zinc greys. Brand yellow `#F6C324` is used ONLY for the primary button,
-   the selected marker (a 2px ring or underline) and the price highlight.
-   - No beige, no coloured panels, no gradients (except image scrims).
-5. **Calm motion.** 160–220 ms ease-out on opacity and transform only. Images cross-fade in 300 ms. Nothing bounces.
-6. **RTL first.** Use logical CSS (`margin-inline`, `inset-inline-start`). Arabic and French share one layout.
-7. **No hand-drawn icons** (owner rule). Only tiny UI glyphs may stay vector: chevron, close, check, arrows.
-   Everything else is text.
+## 1. Hard rules
+1. **No text under 14px.** Anywhere, on phone and desktop. Body text is 16px. Arabic is never smaller than French.
+2. **Strong hierarchy:** one huge title per step, one huge price, everything else clearly secondary.
+3. **Big targets:** every button, chip, tab, tile and row is ≥ 48px tall (primary button 56px).
+4. **One screen, no page scroll** at 1440×900, 1366×768 and 390×844. Only the panel list may scroll inside.
+5. **The image stays the hero**, edge to edge, never boxed.
+6. **Dark + yellow:** near-black UI, white text, brand yellow `#F6C324` for the primary action and the selection.
+7. RTL-first logical CSS. No hand-drawn icons (only chevrons, check, close).
 
-## 2. Tokens (CSS custom properties on `.me2`)
+## 2. Tokens (on `.me2`)
 ```
---ink:#0A0A0B; --ink-2:#27272A; --muted:#71717A; --faint:#A1A1AA;
---line:#E4E4E7; --line-2:#F0F0F1; --bg:#FFFFFF; --bg-2:#F6F6F7; --stage:#0E0E10;
---accent:#F6C324; --accent-ink:#0A0A0B; --ok:#15803D;
---r-s:6px; --r:10px; --r-l:14px;
---s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
---fs-11:11px; --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-28:28px; --fs-36:36px;
---shadow: 0 1px 2px rgb(0 0 0 / .06), 0 8px 24px rgb(0 0 0 / .08);
---ease: cubic-bezier(.2,.7,.2,1);
+--bg:#0B0B0D;        /* page + panel */
+--surface:#151518;   /* cards, rows, chips */
+--surface-2:#1E1E22; /* hover, inputs */
+--line:#2A2A30;      /* borders */
+--text:#FAFAFA; --text-2:#D4D4D8; --muted:#A1A1AA;
+--accent:#F6C324; --accent-ink:#0B0B0D; --accent-soft:rgb(246 195 36 / .14);
+--ok:#22C55E; --err:#F87171;
+--r:12px; --r-l:16px; --r-pill:999px;
+--fs-14:14px; --fs-16:16px; --fs-18:18px; --fs-20:20px; --fs-24:24px; --fs-32:32px; --fs-40:40px; --fs-56:56px;
+--ease:cubic-bezier(.2,.7,.2,1);
 ```
-- **Type:** the app's Arabic font (IBM Plex Sans Arabic / Readex Pro, already loaded). Numbers use
-  `font-variant-numeric: tabular-nums`.
-- **Weights:** 400 for body, 500 for labels, 600 for headings. Line-height 1.25 for UI text, 1.1 for numbers.
-- **Sizes:**
-  - body: 13px on phones, 14px on desktop;
-  - labels: 11–12px, muted, uppercase only in FR;
-  - panel title: 20px;
-  - price: 28px (36px for the final total).
+- **Font:** the app's Arabic font (IBM Plex Sans Arabic / Readex Pro). Numbers: `tabular-nums`.
+- **Weights:** body 400, labels 600, titles 800. Line-height 1.5 for body, 1.15 for titles, 1 for big numbers.
 
-## 3. Layout
-- **Desktop (≥ 1024):** a CSS grid `[stage 1fr | panel 420px]`, full viewport height.
-  - Top bar, 52px: logo mark + «المنزل الاقتصادي السريع» on one side, the stepper in the middle, the language switch
-    on the other.
-  - The stage fills the rest, edge to edge.
-  - The panel is a white column. Its content scrolls inside it, and a 72px price bar sits at its bottom.
-- **Phone:**
-  - top bar 48px;
-  - stage 40vh, with the toolbar pill on the image;
-  - panel below, with the step content in compact rows;
-  - sticky price bar 64px at the bottom (total + monthly + primary button).
-- **Stage toolbar:** a floating glass pill (`backdrop-filter: blur(12px)`, `rgb(10 10 11 / .55)`, white 12px text) with
-  a segmented control: «برّا / داخل / البلان / الحيوط الحاملة / القطعة» | «Extérieur / Intérieur / Plan / Murs porteurs /
-  Coupe». Photo modes also get small prev/next buttons and a «2/5» counter. Plan modes put the drawing on `--bg-2`.
+## 3. Type scale (desktop / phone)
+| Role | Desktop | Phone | Weight |
+|---|---|---|---|
+| Intro hero title | 56px | 36px | 800 |
+| Step title («قدّاش تحبّ تكون دارك؟», design name) | 40px | 30px | 800 |
+| Big price (price bar, totals) | 40px | 32px | 800 |
+| Sub-title / tagline | 18px | 16px | 400, `--text-2` |
+| Body, rows, spec tables | 16px | 16px | 400 |
+| Labels, chips, tabs, stepper, tile names | 16px | 15px | 600 |
+| Secondary info (tile sub-line, monthly, eyebrow) | 14px | 14px | 400–600, `--muted` |
+| Buttons | 18px | 18px | 700 |
 
-## 4. Components
-- **Segmented control:**
-  - 32px tall (40px on touch);
-  - a 1px `--line` frame, and the selected segment filled with `--ink` and white text;
-  - used for the sizes, the 70 → 250 row, which carries a tiny bar under each size proportional to m² instead of
-    the black squares.
-- **Option row:**
-  - a 44px row with the label + a muted sub-line on one side and the value right-aligned on the other;
-  - a 1px divider between rows;
-  - selected = 2px accent ring + check glyph. Used for payment plans and filters.
-- **Thumb tile:** a 16:9 image with `--r` radius, plus 2 lines of 12px text (name · S+N · m²). 3 per row in the
-  panel, 2 per row on phones; the selected tile gets a 2px accent ring.
-- **Spec table:** 2-column rows of muted label + value, 12–13px, hairline dividers.
-  - Used for the rooms (name … m²), the structure (walls 25 cm, slab 16+4…) and what's included.
-  - Collapsible groups («البيوت», «الهيكل», «شنوّة داخل في السوم», «المراحل»).
-- **Price bar:** the total (28px tabular) + «أو 2 875 د.ت/شهر × 12» muted + a primary button
-  (accent bg, ink text, 40px, `--r`).
-- **Stepper:** 4 small dots/labels, 12px. The current one is ink, the done ones carry a check, and each is a button.
-- **Field:** 40px tall, 1px `--line` border, `--r-s` radius, focus = 2px ink ring, errors in 12px red under the field.
+## 4. Layout
+- **Desktop:** grid `[stage 1fr | panel 480px]`, full height.
+  - Top bar 64px, dark, on `--bg`: logo + «المنزل الاقتصادي السريع» (18px 700), the stepper (16px), FR/AR switch.
+  - Panel padding 28px; a 96px price bar at its bottom.
+- **Phone:** top bar 56px; stage 38vh; panel padding 20px; sticky price bar 88px (price + full-width button).
 
-## 5. Flow inside the one screen
-0. **Intro:** the stage shows the hero render (house on the far side, title over the sky).
-   - The panel: an eyebrow, a 28px title, a 1-line promise, 3 inline facts (من 48 300 · 690/م² · 60 يوم), the size
-     segmented control and «ابدا».
-1. **Size:** the size control + a 3-row spec («بيوت النوم», «المدة», «من … د.ت»). The stage shows the size's first
-   design.
-2. **Design:** 12 thumb tiles + small filter chips. Selecting a tile updates the stage AT ONCE: no modal, no page.
-   - Under the tiles, the selected house's name, tagline and spec tables (collapsible).
-   - Plan, murs porteurs and coupe are stage modes, not tabs in a sheet.
-3. **Payment:** 4 option rows + a compact schedule (upfront, monthly × N, total, keys at day N) + a thin payment
-   timeline.
-4. **Request:** name + phone + a summary list. When sent, the panel shows the reference in large tabular type, and
-   the stage keeps the house.
+## 5. Components
+- **Stage tabs:** dark glass pill (`rgb(11 11 13 / .62)`, blur 14px), each tab 44px tall, 16px 600 white; the active
+  tab is a yellow pill with black text. On phones the pill scrolls horizontally.
+- **Size selector:** big buttons, 64px tall, the number at 24px 800 and «م²» at 14px under it.
+  - The selected one is yellow with black text; the others are `--surface` with a `--line` border.
+  - Desktop: 7 in one row. Phone: a horizontal strip of 76px-wide buttons.
+- **Thumb tile:** **2 per row** in the panel (desktop and phone), image 4:3 with `--r` radius.
+  - Name in 16px 700, sub-line («مكعّب · S+3») in 14px muted.
+  - Selected: a 3px yellow ring + a yellow check badge in the corner.
+  - Hover: the image scales to 1.03.
+- **Fact chips** (m², S+3, أرضي, 60–90 يوم): 40px tall pills, `--surface`, 15px 600.
+- **Option row (payment):** 72px card on `--surface`, radius `--r-l`. The plan name is 18px 700 with the badge
+  («الأكثر طلباً», «تربح 4%») as a yellow-soft pill; the condition line is 14px muted; the monthly amount is
+  24px 800 on the end side. Selected: 2px yellow border + yellow radio.
+- **Spec tables (DesignFacts):** 16px rows, 52px tall, `--line` dividers, the group headers 18px 700. «على حسابك» is
+  in `--muted`.
+- **Price bar:** the price at 40px 800 white, the tag «HT · بلا لوجستيك» as a 14px chip (`--surface-2`, `--line`
+  border), the monthly line at 15px muted, and the primary button: 56px tall, yellow, 18px 700 black text,
+  min-width 220px.
+- **Tax/logistics note:** 15px `--text-2` on `--surface`, a 3px yellow inline-start border, padding 12px 16px.
+- **Fields:** 56px tall, `--surface-2`, 16px text, 14px label above, focus ring 2px yellow.
+- **Stepper:** 4 steps, 16px; the current one is white 700 with a yellow 28px number disc; done ones show a check.
 
-The address still carries `?size=&d=&plan=&step=`, and back/forward still walk the steps.
+## 6. Plan modes on the dark stage
+The plan, the load-bearing walls and the section keep their light paper (`#F4F4F5`), shown as a large sheet on the
+dark stage with 24px margin and a 16px radius. The drawing labels stay as agent 2 sized them.
+
+## 7. Flow (unchanged from v2)
+0 intro → 1 size → 2 design (12 tiles, the stage updates at once) → 3 payment → 4 request → done.
+The address carries `?size=&d=&plan=&step=`, and back/forward walk the steps.
