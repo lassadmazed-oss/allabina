@@ -242,8 +242,8 @@ function IntroPanel({ t, go }: { t: MeTexts; go: Go }) {
   const fastest = Math.min(...SIZES.map(daysFrom))
   return (
     <>
-      <p className="me2-eyebrow">{t.introEyebrow}</p>
-      <h1 className="me2-h1">{t.introTitle(fastest)}</h1>
+      <p className="me2-badge">{t.badge}</p>
+      <h1 className="me2-h1">{t.introTitle}</h1>
       <p className="me2-lead">{t.introLine}</p>
       <ul className="me2-facts-inline">
         <li>
@@ -253,7 +253,7 @@ function IntroPanel({ t, go }: { t: MeTexts; go: Go }) {
           {t.from} <b dir="ltr">{money(priceFrom(SIZES[0]))}</b> {t.dt}
         </li>
         <li>
-          <b>{t.days(fastest)}</b>
+          <b>{t.deliveredIn(fastest)}</b>
         </li>
       </ul>
       <p className="me2-label">
@@ -301,6 +301,7 @@ function SizePanel({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size
               </dd>
             </div>
           </dl>
+          <Scope t={t} />
           <div className="me2-tiles me2-tiles-mini">
             {list.slice(0, 6).map((d) => (
               <button key={d.id} type="button" className="me2-tile" onClick={() => go({ size: String(size), d: d.id, step: null })}>
@@ -312,6 +313,30 @@ function SizePanel({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size
         </>
       )}
     </>
+  )
+}
+
+/** What the price covers (the shell + pre-installations) and what the client finishes (owner 14/12: «نصف جاهز»). */
+function Scope({ t }: { t: MeTexts }) {
+  return (
+    <div className="me2-scope">
+      <div>
+        <h2>{t.inclTitle}</h2>
+        <ul data-kind="in">
+          {t.incl.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h2>{t.exclTitle}</h2>
+        <ul data-kind="out">
+          {t.excl.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
   )
 }
 
@@ -343,6 +368,7 @@ function DesignsPanel({
   return (
     <>
       <p className="me2-eyebrow">
+        <span className="me2-badge">{t.badge}</span>
         {t.styles[shown.style]} · {t.designsTitle(all.length, size)}
       </p>
       <h1 className="me2-h2">{shown.name[locale]}</h1>
@@ -394,6 +420,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
     <>
       <h1 className="me2-h2">{t.planTitle}</h1>
       <p className="me2-sub">
+        <span className="me2-badge">{t.badge}</span>
         {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span> · <span dir="ltr">{money(price)}</span> {t.dt}
       </p>
 
@@ -470,7 +497,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
           <small>{t.dayN(0)}</small>
         </li>
         <li>
-          <b>{t.keysAt}</b>
+          <b>{t.handover}</b>
           <small>{t.dayN(design.buildDays)}</small>
         </li>
         {s.months > 0 && (

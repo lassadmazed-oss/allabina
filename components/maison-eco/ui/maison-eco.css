@@ -394,6 +394,34 @@ body:has(.me2) #install-banner {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.me2-short {
+  display: none;
+}
+/* what the photo is: finished look (illustration) / the shell at handover / finishing ideas */
+.me2-caption {
+  position: absolute;
+  z-index: 2;
+  top: 54px;
+  inset-inline-start: var(--s3);
+  max-width: calc(100% - 24px);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+}
+.me2-stage[data-hero] .me2-caption {
+  top: auto !important;
+  bottom: var(--s3);
+}
+.me2-caption[data-kind='shell'] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
 .me2-levels {
   position: absolute;
   z-index: 2;
@@ -544,6 +572,78 @@ body:has(.me2) #install-banner {
   font-size: 13px;
   color: var(--muted);
   text-align: center;
+}
+
+/* «نصف جاهز · تمديدات مسبقة»: the product in one chip */
+.me2-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin-inline-end: 6px;
+  padding: 0 7px;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+p.me2-badge {
+  align-self: flex-start;
+  height: 24px;
+  margin: 0;
+}
+
+/* included / at the client's charge */
+.me2-scope {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+.me2-scope > div + div {
+  padding-inline-start: var(--s3);
+  border-inline-start: 1px solid var(--line);
+}
+.me2-scope h2 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.me2-scope ul {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.me2-scope li {
+  position: relative;
+  padding-inline-start: 15px;
+}
+.me2-scope li::before {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  font-size: 11px;
+  font-weight: 800;
+}
+.me2-scope [data-kind='in'] li::before {
+  content: '✓';
+  color: var(--ok);
+}
+.me2-scope [data-kind='out'] li {
+  color: var(--muted);
+}
+.me2-scope [data-kind='out'] li::before {
+  content: '–';
+  color: var(--faint);
 }
 
 /* intro: 3 facts in one hairline row */
@@ -1191,8 +1291,14 @@ body:has(.me2) #install-banner {
     width: 8px;
   }
   .me2-modes button {
-    padding: 0 8px;
+    padding: 0 9px;
     height: 30px;
+  }
+  .me2-long {
+    display: none;
+  }
+  .me2-short {
+    display: inline;
   }
 }
 
@@ -1247,6 +1353,10 @@ body:has(.me2) #install-banner {
   }
   .me2-nav {
     bottom: var(--s4);
+  }
+  .me2-caption {
+    top: 60px;
+    inset-inline-start: var(--s4);
   }
   .me2-draw {
     padding: 64px var(--s6) var(--s5);

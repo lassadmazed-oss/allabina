@@ -1,18 +1,22 @@
 'use client'
 
-// The big picture of the configurator (agent 1, v2 14/12/2026): the house as photos (outside + 4 rooms) or as
-// drawings (plan, murs porteurs, coupe), switched by a glass pill on the image. Its state (mode, photo, floor)
-// lives here and survives a change of design, so a client comparing plans stays on the plan.
+// The big picture of the configurator (agent 1, v2 14/12/2026): the house as photos or as drawings (plan,
+// murs porteurs, coupe), switched by a glass pill on the image. Its state (mode, photo, floor) lives here and
+// survives a change of design, so a client comparing plans stays on the plan.
+// Photos, in order: the finished look (an illustration), the semi-finished shell the client actually receives
+// («عند الاستلام», owner 14/12: «نصف جاهز»), then 4 rooms as finishing ideas. Each one says which it is.
 
 import { useEffect, useRef, useState } from 'react'
 import { FloorPlan, PlanLegend, SectionCut } from '@/components/maison-eco/plan'
-import { HERO, galleryOf, type Img } from '@/lib/maison-eco/images'
+import { HERO, SHELL, galleryOf, type Img } from '@/lib/maison-eco/images'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
 import type { Design } from './data'
 import Photo from './Photo'
 import type { MeLocale, MeTexts, StageMode } from './texts'
 
-const MODES: StageMode[] = ['ext', 'int', 'plan', 'walls', 'cut']
+const MODES: StageMode[] = ['ext', 'shell', 'int', 'plan', 'walls', 'cut']
+const FIRST_ROOM = 3 // 0 = outside, 1–2 = the shell at handover, 3.. = rooms
+const modeOf = (n: number): StageMode => (n === 0 ? 'ext' : n < FIRST_ROOM ? 'shell' : 'int')
 
 export default function Stage({
   t,
@@ -25,24 +29,27 @@ export default function Stage({
   design: Design | null
 }) {
   const [mode, setMode] = useState<StageMode>('ext')
-  const [shot, setShot] = useState(0) // 0 = outside, 1..4 = rooms
+  const [shot, setShot] = useState(0)
   const [level, setLevel] = useState<0 | 1>(0)
   const twoLevels = !!design && design.levels === 2
   const floor: 0 | 1 = twoLevels ? level : 0
 
-  const gallery = design ? galleryOf(design.style, design.mood) : [HERO]
-  const photoMode = !design || mode === 'ext' || mode === 'int'
+  const looks = design ? galleryOf(design.style, design.mood) : [HERO]
+  const gallery = design ? [looks[0], SHELL.ext, SHELL.int, ...looks.slice(1)] : looks
+  const photoMode = !design || mode === 'ext' || mode === 'shell' || mode === 'int'
   const i = design ? Math.min(shot, gallery.length - 1) : 0
+  const caption = !design || i === 0 ? t.afterFinish : i < FIRST_ROOM ? t.badge : t.ideas
 
   const pick = (m: StageMode) => {
     setMode(m)
     if (m === 'ext') setShot(0)
-    if (m === 'int' && shot === 0) setShot(1)
+    if (m === 'shell' && modeOf(shot) !== 'shell') setShot(1)
+    if (m === 'int' && modeOf(shot) !== 'int') setShot(FIRST_ROOM)
   }
   const step = (by: number) => {
     const n = (i + by + gallery.length) % gallery.length
     setShot(n)
-    setMode(n === 0 ? 'ext' : 'int')
+    setMode(modeOf(n))
   }
 
   // swipe between photos on phones
@@ -65,7 +72,7 @@ export default function Stage({
       }}
     >
       {photoMode ? (
-        <Fade img={gallery[i]} alt={design ? `${design.name[locale]} — ${i === 0 ? t.modes.ext : t.modes.int}` : ''} tone={design ? STYLE_IDS.indexOf(design.style) : 3} />
+        <Fade img={gallery[i]} alt={design ? `${design.name[locale]} — ${t.modes[modeOf(i)]}` : ''} tone={design ? STYLE_IDS.indexOf(design.style) : 3} />
       ) : (
         design && (
           <div className="me2-draw" data-mode={mode}>
@@ -89,12 +96,21 @@ export default function Stage({
         )
       )}
 
+      {photoMode && (
+        <p className="me2-caption" data-kind={design ? modeOf(i) : 'ext'}>
+          {caption}
+        </p>
+      )}
+
       {design && (
         <>
           <div className="me2-modes" role="tablist" aria-label={design.name[locale]}>
             {MODES.map((m) => (
-              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => pick(m)}>
-                {t.modes[m]}
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => pick(m)} aria-label={t.modes[m]}>
+                <span className="me2-long">{t.modes[m]}</span>
+                <span className="me2-short" aria-hidden>
+                  {t.modesShort[m]}
+                </span>
               </button>
             ))}
           </div>
