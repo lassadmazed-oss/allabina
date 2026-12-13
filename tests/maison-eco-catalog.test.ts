@@ -11,10 +11,6 @@ const near = (o: { x: number; y: number; len: number; vertical: boolean }, r: Ro
   return o.x <= r.x + r.w + pad && x2 >= r.x - pad && o.y <= r.y + r.h + pad && y2 >= r.y - pad
 }
 
-// Known tight: a duplex of 100–120 m² has ~50 m² per floor; its ground-floor parents' room and living room are
-// the smallest of the catalogue. Kept visible here instead of loosening the bar for everyone (agent 2, 13/12).
-const KNOWN_TIGHT = new Set(['100-duplex', '110-duplex', '120-duplex'])
-
 describe('maison-eco catalogue', () => {
   it('has 10–15 designs for every size, one per style', () => {
     for (const size of SIZES) {
@@ -49,12 +45,12 @@ describe('maison-eco catalogue', () => {
       const beds = d.rooms.filter((r) => r.kind === 'chambre' || r.kind === 'suite')
       expect(beds.length, d.id).toBe(d.bedrooms)
       beds.forEach((r) => {
-        expect(r.w * r.h, `${d.id} ${r.id}`).toBeGreaterThanOrEqual(KNOWN_TIGHT.has(d.id) ? 6.5 : 7.5)
+        expect(r.w * r.h, `${d.id} ${r.id}`).toBeGreaterThanOrEqual(7.5)
         expect(Math.min(r.w, r.h), `${d.id} ${r.id}`).toBeGreaterThanOrEqual(2.2)
       })
       const living = d.rooms.filter((r) => r.kind === 'salon' || r.kind === 'sejour')
       expect(living.length, d.id).toBeGreaterThan(0)
-      expect(Math.max(...living.map((r) => r.w * r.h)), d.id).toBeGreaterThanOrEqual(KNOWN_TIGHT.has(d.id) ? 14 : 16)
+      expect(Math.max(...living.map((r) => r.w * r.h)), d.id).toBeGreaterThanOrEqual(16)
       const sdb = d.rooms.filter((r) => r.kind === 'sdb')
       expect(sdb.length, d.id).toBeGreaterThanOrEqual(1)
       expect(d.bathrooms, d.id).toBeGreaterThanOrEqual(1)
@@ -83,6 +79,20 @@ describe('maison-eco catalogue', () => {
       expect(d.buildDays).toBeGreaterThanOrEqual(60)
       expect(d.buildDays).toBeLessThanOrEqual(160)
     })
+  })
+
+  it('duplex 100/110/120: stair inside, every bedroom ≥ 9 m² upstairs, a real living room (≥ 20 m²) downstairs', () => {
+    for (const size of [100, 110, 120] as const) {
+      const d = designById(`${size}-duplex`)!
+      const beds = d.rooms.filter((r) => r.kind === 'chambre' || r.kind === 'suite')
+      expect(beds.every((r) => r.level === 1), d.id).toBe(true)
+      beds.forEach((r) => expect(r.w * r.h, `${d.id} ${r.id}`).toBeGreaterThanOrEqual(9))
+      const living = d.rooms.filter((r) => r.level === 0 && (r.kind === 'salon' || r.kind === 'sejour'))
+      expect(Math.max(...living.map((r) => r.w * r.h)), d.id).toBeGreaterThanOrEqual(20)
+      // the stair is in the same place on both floors
+      const [s0, s1] = [0, 1].map((lv) => d.rooms.find((r) => r.level === lv && r.kind === 'escalier')!)
+      expect(Math.abs(s0.x - s1.x) + Math.abs(s0.y + s0.h - (s1.y + s1.h)), d.id).toBeLessThan(0.15)
+    }
   })
 
   it('every plan has murs porteurs, a street door, and doors + windows where people live', () => {

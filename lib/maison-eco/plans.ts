@@ -299,6 +299,39 @@ function duplexF(p: Program, flip: boolean, small: boolean): Family {
     }
   }
   const big = p.beds >= 4 && (p.suite || p.beds >= 5) && p.living >= 38
+  if (!big) {
+    // 100–120 m²: the stair is inside the house. Upstairs = central corridor, two rooms behind, stair + room + bath
+    // in front; downstairs = a 2.4 m column (kitchen or office · wc · stair) beside a big living room, with a covered
+    // terrace under the upper floor at the front (that gives the upper floor the room it needs).
+    const extra: Node[] = []
+    for (let i = 1; i < Math.max(1, p.bathrooms - (p.suite ? 1 : 0)); i++) extra.push(leaf('sdb', 4.5))
+    // bedrooms of even width (each ≥ 9 m²); the suite keeps its bathroom, its dressing goes
+    const even = Math.max(p.parent, p.bed + 2)
+    const room = (i: number): Node =>
+      i === 0 && p.suite ? row([leaf('suite', even), leaf('sdb', 6, { via: 'suite' })]) : leaf('chambre', even)
+    const top = [room(0), room(1)]
+    const bot: Node[] = [...Array.from({ length: p.beds - 2 }, (_, i) => room(i + 2)), leaf('sdb', 6.5)]
+    const stair = (a: number) => fixedPart(leaf('escalier', a), sw)
+    const avg = (top.reduce((s, n) => s + weight(n), 0) + bot.reduce((s, n) => s + weight(n), 0) + 8) / 2
+    const up = col(
+      [
+        { ...mirror(row(top), flip), w: avg },
+        fixedPart(leaf('couloir', 8), 1.2),
+        { ...mirror(row([stair(8), ...bot]), flip), w: avg },
+      ],
+      true,
+    )
+    // the second bathroom (110) is a shower room downstairs, in the wc's place
+    const wet = extra.length
+      ? leaf('sdb', 2.6, { name: { ar: 'دوش وبيت راحة', fr: 'Douche + WC' } })
+      : leaf('wc', 2.6)
+    const store = p.office ? leaf('bureau', avg) : leaf('buanderie', avg)
+    const side = col([store, fixedPart(wet, 1.2), leaf('escalier', avg)])
+    const living = leaf('sejour', p.living + p.kitchen, { name: open })
+    const covered = leaf('terrasse', p.living * 0.7, { name: { ar: 'تراس مسقّف', fr: 'Terrasse couverte' } })
+    const ground = mirror(row([fixedPart(side, sw), col([living, covered])], true), flip)
+    return { levels: [ground, up], aspect: 0.9 }
+  }
   // 100–120: one bedroom downstairs (parents), else the upper floor is too tight for 3 rooms
   const down = big || p.beds >= 3 ? 1 : 0
   const sharedBaths = Math.max(1, p.bathrooms - (p.suite ? 1 : 0) - down)
