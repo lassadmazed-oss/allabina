@@ -1,14 +1,15 @@
 'use client'
 
-// «المنزل الاقتصادي السريع» / «Maison Éco Rapide»: the whole experience on ONE page (agent 1, 13/12/2026).
-// hero → size → designs (+ full-screen design sheet) → payment → send → done.
+// «المنزل الاقتصادي السريع» / «Maison Éco Rapide», v2 (agent 1, 14/12/2026): ONE configurator screen.
+// The house (Stage) on one side, a slim panel on the other: intro → size → design → payment → request → done.
 // The choice lives in the address (?size=&d=&plan=&step=): a link opens the same choice, and the phone's back
 // button walks the steps back. Native history.pushState (synced with Next's router), so no server round trip.
 // Mock for now: the request is kept on this phone only (./memory.ts), nothing is written to the database.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { iconHref } from '@/components/ds/sprite-url'
-import { HERO, exteriorOf } from '@/lib/maison-eco/images'
+import { DesignFacts } from '@/components/maison-eco/plan'
+import { exteriorOf } from '@/lib/maison-eco/images'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
 import {
   PLANS,
@@ -27,28 +28,22 @@ import {
   sizeOf,
   type Design,
   type PaymentPlan,
-  type Schedule,
   type Size,
 } from './data'
-import DesignSheet from './DesignSheet'
 import { keepRequest, lastContact } from './memory'
 import Photo from './Photo'
+import Stage from './Stage'
 import { TEXTS, type MeLocale, type MeTexts } from './texts'
 import './maison-eco.css'
 
 type Step = 'hero' | 'size' | 'designs' | 'plan' | 'send' | 'done'
 const ORDER: Step[] = ['hero', 'size', 'designs', 'plan', 'send', 'done']
+const FLOW = ['size', 'designs', 'plan', 'send'] as const
 const KEYS = ['size', 'd', 'plan', 'step', 'ref'] as const
 type Patch = Partial<Record<(typeof KEYS)[number], string | null>>
+type Go = (patch: Patch, how?: 'push' | 'replace') => void
 
-type View = {
-  step: Step
-  size?: Size
-  design?: Design
-  plan?: PaymentPlan
-  sheet: boolean
-  ref: string | null
-}
+type View = { step: Step; size?: Size; design?: Design; plan?: PaymentPlan; ref: string | null }
 
 /** The address → what to show. Wrong or partial addresses fall back to the nearest step that makes sense. */
 function resolve(q: URLSearchParams): View {
@@ -62,17 +57,14 @@ function resolve(q: URLSearchParams): View {
   if (step === 'designs' && !size) step = 'size'
   if ((step === 'plan' || step === 'send') && !design) step = size ? 'designs' : 'size'
   if (step === 'done' && !q.get('ref')) step = design ? 'send' : 'hero'
-  return { step, size, design, plan, sheet: step === 'designs' && !!design, ref: q.get('ref') }
+  return { step, size, design, plan, ref: q.get('ref') }
 }
 
 /** Where «back» goes when there is no page of ours before (the link was opened directly). */
 function parentOf(v: View): Patch {
-  if (v.sheet) return { d: null }
   switch (v.step) {
-    case 'size':
-      return { step: null }
     case 'designs':
-      return { size: null, step: 'size' }
+      return { step: 'size', d: null }
     case 'plan':
       return { plan: null, step: null }
     case 'send':
@@ -105,6 +97,7 @@ export default function MaisonEco({ locale, initial }: { locale: MeLocale; initi
   const t = TEXTS[locale]
   const [qs, setQs] = useState(initial)
   const view = useMemo(() => resolve(new URLSearchParams(qs)), [qs])
+  const [busy, setBusy] = useState(false)
 
   // Back / forward of the browser (and the phone's back gesture)
   useEffect(() => {
@@ -113,7 +106,7 @@ export default function MaisonEco({ locale, initial }: { locale: MeLocale; initi
     return () => window.removeEventListener('popstate', on)
   }, [])
 
-  const go = useCallback((patch: Patch, how: 'push' | 'replace' = 'push') => {
+  const go = useCallback<Go>((patch, how = 'push') => {
     const now = new URLSearchParams(window.location.search)
     for (const [k, v] of Object.entries(patch)) {
       if (v == null || v === '') now.delete(k)
@@ -132,463 +125,392 @@ export default function MaisonEco({ locale, initial }: { locale: MeLocale; initi
     setQs(s)
   }, [])
 
-  const back = useCallback(() => {
+  const onBack = useCallback(() => {
     if (window.history.state?.me) window.history.back()
     else go(parentOf(view), 'replace')
   }, [go, view])
 
-  // Direction of the move (the new screen slides in from the side we are going to)
-  const idx = ORDER.indexOf(view.step)
-  const last = useRef(idx)
-  const dir = idx >= last.current ? 'fwd' : 'back'
+  // A new step starts at the top of the panel
+  const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (last.current !== idx) window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
-    last.current = idx
-  }, [idx])
+    scroller.current?.scrollTo({ top: 0 })
+    if (view.step !== 'send') setBusy(false)
+  }, [view.step])
 
+  const { step, size } = view
+  const plan = view.plan ?? defaultPlan()
+  const shown: Design | null = view.design ?? (size ? (designsOf(size)[0] ?? null) : null)
+  const home = () => go({ size: null, d: null, plan: null, step: null, ref: null })
   const otherLocale = locale === 'ar' ? 'fr' : 'ar'
   const otherHref = `/${otherLocale}/maison-eco${qs ? `?${qs}` : ''}`
 
-  return (
-    <div className="me-root" data-step={view.step} data-sheet={view.sheet ? '' : undefined}>
-      <TopBar t={t} view={view} otherHref={otherHref} onBack={back} onHome={() => go({ size: null, d: null, plan: null, step: null, ref: null })} onStep={(s) => jump(s)} />
-
-      <main key={view.step} className="me-step" data-dir={dir}>
-        {view.step === 'hero' && <Hero t={t} go={go} />}
-        {view.step === 'size' && <SizeStep t={t} go={go} current={view.size} />}
-        {view.step === 'designs' && view.size && <DesignsStep t={t} locale={locale} size={view.size} go={go} />}
-        {view.step === 'plan' && view.design && <PayStep t={t} locale={locale} design={view.design} plan={view.plan ?? defaultPlan()} go={go} />}
-        {view.step === 'send' && view.design && <SendStep t={t} locale={locale} design={view.design} plan={view.plan ?? defaultPlan()} go={go} />}
-        {view.step === 'done' && <DoneStep t={t} locale={locale} refCode={view.ref ?? ''} design={view.design} go={go} />}
-      </main>
-
-      <BottomBar t={t} locale={locale} view={view} go={go} />
-
-      {view.sheet && view.design && (
-        <DesignSheet
-          key={view.design.id}
-          design={view.design}
-          locale={locale}
-          t={t}
-          onClose={back}
-          onChoose={() => go({ step: 'plan' })}
-        />
-      )}
-    </div>
-  )
-
-  function jump(s: Step) {
-    if (ORDER.indexOf(s) >= idx) return
-    if (s === 'size') go({ step: 'size', d: null })
-    else if (s === 'designs') go({ d: null, step: null, plan: null })
+  function jump(s: (typeof FLOW)[number]) {
+    if (s === 'size') go({ step: 'size', d: null, plan: null })
+    else if (s === 'designs') go({ step: null, plan: null })
     else if (s === 'plan') go({ step: 'plan' })
   }
-}
 
-/* ───────────────────────── top bar ───────────────────────── */
-
-const FLOW: Exclude<Step, 'hero' | 'done'>[] = ['size', 'designs', 'plan', 'send']
-
-function TopBar({
-  t,
-  view,
-  otherHref,
-  onBack,
-  onHome,
-  onStep,
-}: {
-  t: MeTexts
-  view: View
-  otherHref: string
-  onBack: () => void
-  onHome: () => void
-  onStep: (s: Step) => void
-}) {
-  const at = FLOW.indexOf(view.step as (typeof FLOW)[number])
   return (
-    <header className="me-top" data-over={view.step === 'hero' ? '' : undefined}>
-      <div className="me-top-in">
-        {view.step !== 'hero' ? (
+    <div className="me2" data-step={step}>
+      <header className="me2-top">
+        {step !== 'hero' ? (
           <button type="button" className="me-back" onClick={onBack} aria-label={t.back}>
-            <span aria-hidden className="me-arrow" />
-            <span className="me-back-txt">{t.back}</span>
+            <span aria-hidden className="me2-chev me2-chev-back" />
           </button>
-        ) : (
-          <span className="me-top-spacer" />
-        )}
-        <button type="button" className="me-brand" onClick={onHome}>
-          <svg className="me-brand-mark" aria-hidden="true">
+        ) : null}
+        <button type="button" className="me2-brand" onClick={home}>
+          <svg className="me2-logo" aria-hidden="true">
             <use href={iconHref('logo')} />
           </svg>
-          <span className="me-brand-txt">
+          <span>
             <b>{t.brand}</b>
             <small>{t.by}</small>
           </span>
         </button>
-        <a className="me-lang" href={otherHref} hrefLang={t.otherLang === 'Français' ? 'fr' : 'ar'} aria-label={t.otherLang}>
-          <span className="me-lang-long">{t.otherLang}</span>
-          <span className="me-lang-short" aria-hidden>
-            {t.otherLangShort}
-          </span>
+        {step !== 'hero' && <Stepper t={t} step={step} onJump={jump} />}
+        <a className="me2-lang" href={otherHref} hrefLang={otherLocale} aria-label={t.otherLang}>
+          {t.otherLangShort}
         </a>
+      </header>
+
+      <div className="me2-body">
+        <Stage t={t} locale={locale} design={step === 'hero' ? null : shown} />
+
+        <aside className="me2-panel">
+          <div className="me2-scroll" ref={scroller}>
+            <div key={step} className="me2-in">
+              {step === 'hero' && <IntroPanel t={t} go={go} />}
+              {step === 'size' && <SizePanel t={t} locale={locale} size={size} go={go} />}
+              {step === 'designs' && size && shown && <DesignsPanel t={t} locale={locale} size={size} shown={shown} go={go} />}
+              {step === 'plan' && view.design && <PayPanel t={t} locale={locale} design={view.design} plan={plan} go={go} />}
+              {step === 'send' && view.design && (
+                <SendPanel t={t} locale={locale} design={view.design} plan={plan} go={go} busy={busy} setBusy={setBusy} />
+              )}
+              {step === 'done' && <DonePanel t={t} locale={locale} refCode={view.ref ?? ''} design={view.design} />}
+            </div>
+          </div>
+          <PriceBar t={t} locale={locale} view={view} shown={shown} plan={plan} go={go} busy={busy} onRestart={home} />
+        </aside>
       </div>
-      {at >= 0 && (
-        <ol className="me-progress" aria-label={t.stepOf(at + 1, FLOW.length)}>
-          {FLOW.map((s, i) => (
-            <li key={s} data-state={i < at ? 'done' : i === at ? 'now' : 'next'}>
-              <button type="button" disabled={i >= at} onClick={() => onStep(s)}>
-                <span className="me-progress-n">{i + 1}</span>
-                <span className="me-progress-l">{t.steps[s]}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-    </header>
+    </div>
   )
 }
 
-/* ───────────────────────── 0. hero ───────────────────────── */
+/* ───────────────────────── top bar: stepper ───────────────────────── */
 
-function Hero({ t, go }: { t: MeTexts; go: (p: Patch, how?: 'push' | 'replace') => void }) {
+function Stepper({ t, step, onJump }: { t: MeTexts; step: Step; onJump: (s: (typeof FLOW)[number]) => void }) {
+  const at = step === 'done' ? FLOW.length : FLOW.indexOf(step as (typeof FLOW)[number])
+  return (
+    <ol className="me2-stepper">
+      {FLOW.map((s, i) => (
+        <li key={s} data-state={i < at ? 'done' : i === at ? 'now' : 'next'}>
+          <button type="button" disabled={i >= at || step === 'done'} onClick={() => onJump(s)} aria-current={i === at ? 'step' : undefined}>
+            <i aria-hidden>{i < at ? '✓' : i + 1}</i>
+            <span>{t.steps[s]}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/* ───────────────────────── size control (shared) ───────────────────────── */
+
+function SizeControl({ t, value, onPick }: { t: MeTexts; value?: Size; onPick: (s: Size) => void }) {
+  return (
+    <div className="me2-sizes" role="radiogroup" aria-label={t.sizeTitle}>
+      {SIZES.map((s) => (
+        <button
+          key={s}
+          type="button"
+          role="radio"
+          aria-checked={value === s}
+          onClick={() => onPick(s)}
+          style={{ '--k': s / 250 } as React.CSSProperties}
+        >
+          <b>{s}</b>
+          <i aria-hidden />
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ───────────────────────── 0. intro ───────────────────────── */
+
+function IntroPanel({ t, go }: { t: MeTexts; go: Go }) {
   const fastest = Math.min(...SIZES.map(daysFrom))
   return (
-    <section className="me-hero">
-      <Photo img={HERO} alt="" sizes="100vw" eager className="me-hero-img" tone={3} />
-      <div className="me-hero-shade" aria-hidden />
-      <div className="me-hero-in">
-        <p className="me-kicker">{t.heroKicker}</p>
-        <h1 className="me-hero-title">{t.heroTitle}</h1>
-        <p className="me-hero-sub">{t.heroSub}</p>
-        <div className="me-hero-figs">
-          <div className="me-fig">
-            <small>{t.from}</small>
-            <b>{money(priceFrom(SIZES[0]))}</b>
-            <span>{t.dt}</span>
-          </div>
-          <div className="me-fig">
-            <b>{PRICE_PER_M2}</b>
-            <span>{t.perM2}</span>
-          </div>
-          <div className="me-fig me-fig-gold">
-            <b>{t.readyIn(fastest)}</b>
-          </div>
-        </div>
-        <button type="button" className="me-cta me-cta-xl" onClick={() => go({ step: 'size' })}>
-          {t.heroCta}
-          <span aria-hidden className="me-arrow" />
-        </button>
-        <div className="me-hero-quick">
-          <span>{t.heroQuick}</span>
-          <div className="me-hero-sizes">
-            {SIZES.map((s) => (
-              <button key={s} type="button" onClick={() => go({ size: String(s), step: null })}>
-                {s}
-                <small>m²</small>
-              </button>
-            ))}
-          </div>
-        </div>
-        <ul className="me-hero-facts">
-          {t.facts.map((f) => (
-            <li key={f}>{f}</li>
-          ))}
-        </ul>
-      </div>
-    </section>
+    <>
+      <p className="me2-eyebrow">{t.introEyebrow}</p>
+      <h1 className="me2-h1">{t.introTitle(fastest)}</h1>
+      <p className="me2-lead">{t.introLine}</p>
+      <ul className="me2-facts-inline">
+        <li>
+          <b dir="ltr">{PRICE_PER_M2}</b> {t.perM2}
+        </li>
+        <li>
+          {t.from} <b dir="ltr">{money(priceFrom(SIZES[0]))}</b> {t.dt}
+        </li>
+        <li>
+          <b>{t.days(fastest)}</b>
+        </li>
+      </ul>
+      <p className="me2-label">
+        <span>{t.sizeTitle}</span>
+        <small>{t.m2}</small>
+      </p>
+      <SizeControl t={t} onPick={(s) => go({ size: String(s), step: 'size' })} />
+    </>
   )
 }
 
 /* ───────────────────────── 1. size ───────────────────────── */
 
-function SizeStep({ t, go, current }: { t: MeTexts; go: (p: Patch) => void; current?: Size }) {
-  const [hover, setHover] = useState<Size | undefined>(current)
-  const pick = (s: Size) => go({ size: String(s), d: null, plan: null, step: null })
+function SizePanel({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size?: Size; go: Go }) {
+  const list = size ? designsOf(size) : []
   return (
-    <section className="me-wrap">
-      <Head eyebrow={t.stepOf(1, 4)} title={t.sizeTitle} sub={t.sizeSub} />
-      <div className="me-scale" aria-label={t.sizeScale}>
-        {SIZES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className="me-scale-b"
-            data-on={hover === s ? '' : undefined}
-            style={{ '--s': Math.sqrt(s / 250) } as React.CSSProperties}
-            onMouseEnter={() => setHover(s)}
-            onFocus={() => setHover(s)}
-            onClick={() => pick(s)}
-          >
-            <i aria-hidden />
-            <span>{s}</span>
-          </button>
-        ))}
-      </div>
-      <div className="me-sizes">
-        {SIZES.map((s, i) => (
-          <button
-            key={s}
-            type="button"
-            className="me-size"
-            data-pop={s === 100 ? '' : undefined}
-            data-on={hover === s ? '' : undefined}
-            style={{ '--i': i } as React.CSSProperties}
-            onMouseEnter={() => setHover(s)}
-            onFocus={() => setHover(s)}
-            onClick={() => pick(s)}
-          >
-            <span className="me-size-top">
-              <span className="me-size-m2">
-                <b>{s}</b>
-                <small>{t.m2}</small>
-              </span>
-              <span className="me-size-block" aria-hidden style={{ '--s': Math.sqrt(s / 250) } as React.CSSProperties} />
-            </span>
-            <span className="me-size-hint">{t.sizeHint[s]}</span>
-            <span className="me-size-meta">
-              <span>{t.bedroomsShort(bedsOf(s))}</span>
-              <span>{t.days(daysFrom(s))}</span>
-            </span>
-            <span className="me-size-price">
-              <small>{t.from}</small> <b>{money(priceFrom(s))}</b> <small>{t.dt}</small>
-            </span>
-          </button>
-        ))}
-      </div>
-    </section>
+    <>
+      <h1 className="me2-h2">{t.sizeTitle}</h1>
+      <SizeControl t={t} value={size} onPick={(s) => go({ size: String(s), d: null, plan: null }, 'replace')} />
+      {size && (
+        <>
+          <p className="me2-hint">
+            <b dir="ltr">
+              {size} {t.m2}
+            </b>
+            <span>{t.sizeHint[size]}</span>
+          </p>
+          <dl className="me2-spec">
+            <div>
+              <dt>{t.rowBeds}</dt>
+              <dd>{t.bedroomsShort(bedsOf(size))}</dd>
+            </div>
+            <div>
+              <dt>{t.rowDays}</dt>
+              <dd>{t.days(daysFrom(size))}</dd>
+            </div>
+            <div>
+              <dt>{t.rowDesigns}</dt>
+              <dd>{list.length}</dd>
+            </div>
+            <div>
+              <dt>{t.rowFrom}</dt>
+              <dd>
+                <span dir="ltr">{money(priceFrom(size))}</span> {t.dt}
+              </dd>
+            </div>
+          </dl>
+          <div className="me2-tiles me2-tiles-mini">
+            {list.slice(0, 6).map((d) => (
+              <button key={d.id} type="button" className="me2-tile" onClick={() => go({ size: String(size), d: d.id, step: null })}>
+                <Photo img={exteriorOf(d.style)} alt="" sizes="(min-width: 1024px) 128px, 30vw" className="me2-tile-img" tone={toneOf(d)} label={t.styles[d.style]} />
+                <small>{d.name[locale]}</small>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </>
   )
 }
 
-/* ───────────────────────── 2. designs ───────────────────────── */
+/* ───────────────────────── 2. design ───────────────────────── */
 
-function DesignsStep({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size: Size; go: (p: Patch) => void }) {
-  const all = useMemo(() => designsOf(size), [size])
-  const [levels, setLevels] = useState<0 | 1 | 2>(0)
-  const [beds, setBeds] = useState(0)
-  const bedOptions = useMemo(() => [...new Set(all.map((d) => d.bedrooms))].sort((a, b) => a - b), [all])
-  const hasLevels = all.some((d) => d.levels === 1) && all.some((d) => d.levels === 2)
-  const shown = all.filter((d) => (!levels || d.levels === levels) && (!beds || d.bedrooms === beds))
+function DesignsPanel({
+  t,
+  locale,
+  size,
+  shown,
+  go,
+}: {
+  t: MeTexts
+  locale: MeLocale
+  size: Size
+  shown: Design
+  go: Go
+}) {
+  const all = designsOf(size)
+  const [f, setF] = useState<0 | 1 | 2>(0)
+  const list = f ? all.filter((d) => d.levels === f) : all
+  const both = all.some((d) => d.levels === 1) && all.some((d) => d.levels === 2)
+  const filter = (n: 0 | 1 | 2) => {
+    setF(n)
+    const next = n ? all.filter((d) => d.levels === n) : all
+    if (next.length && !next.some((d) => d.id === shown.id)) go({ d: next[0].id }, 'replace')
+  }
 
   return (
-    <section className="me-wrap">
-      <Head eyebrow={t.stepOf(2, 4)} title={t.designsTitle(all.length, size)} sub={t.designsSub} />
-      {(hasLevels || bedOptions.length > 1) && (
-        <div className="me-filters" role="toolbar">
-          <Chip on={!levels && !beds} onClick={() => (setLevels(0), setBeds(0))}>
-            {t.filterAll}
-          </Chip>
-          {hasLevels && (
-            <>
-              <Chip on={levels === 1} onClick={() => setLevels(levels === 1 ? 0 : 1)}>
-                {t.filterFlat}
-              </Chip>
-              <Chip on={levels === 2} onClick={() => setLevels(levels === 2 ? 0 : 2)}>
-                {t.filterUp}
-              </Chip>
-            </>
-          )}
-          {bedOptions.length > 1 && <span className="me-filters-sep" aria-hidden />}
-          {bedOptions.length > 1 &&
-            bedOptions.map((n) => (
-              <Chip key={n} on={beds === n} onClick={() => setBeds(beds === n ? 0 : n)}>
-                {t.filterBeds(n)}
-              </Chip>
-            ))}
-        </div>
-      )}
-      {shown.length === 0 ? (
-        <div className="me-empty">
-          <p>{t.noMatch}</p>
-          <button type="button" className="me-ghost" onClick={() => (setLevels(0), setBeds(0))}>
-            {t.showAll}
-          </button>
-        </div>
-      ) : (
-        <div className="me-grid">
-          {shown.map((d, i) => (
-            <button
-              key={d.id}
-              type="button"
-              className="me-card"
-              style={{ '--i': i } as React.CSSProperties}
-              onClick={() => go({ d: d.id })}
-              aria-label={`${d.name[locale]} — ${t.seeHouse}`}
-            >
-              <span className="me-card-media">
-                <Photo
-                  img={exteriorOf(d.style)}
-                  alt={d.name[locale]}
-                  sizes="(min-width: 1100px) 290px, (min-width: 720px) 33vw, 50vw"
-                  eager={i < 4}
-                  label={d.name[locale]}
-                  tone={toneOf(d)}
-                />
-                <span className="me-chip me-chip-on-img">{t.styles[d.style]}</span>
-                <span className="me-card-days">{t.days(d.buildDays)}</span>
-              </span>
-              <span className="me-card-body">
-                <b className="me-card-name">{d.name[locale]}</b>
-                <span className="me-card-meta">
-                  {t.bedroomsShort(d.bedrooms)} · {t.levels(d.levels)}
-                </span>
-                <span className="me-card-price">
-                  {money(priceOf(d))} <small>{t.dt}</small>
-                </span>
-              </span>
+    <>
+      <p className="me2-eyebrow">
+        {t.styles[shown.style]} · {t.designsTitle(all.length, size)}
+      </p>
+      <h1 className="me2-h2">{shown.name[locale]}</h1>
+      <p className="me2-sub">{shown.tagline[locale]}</p>
+      <ul className="me2-tags">
+        <li dir="ltr">
+          {shown.size} {t.m2}
+        </li>
+        <li>{t.bedroomsShort(shown.bedrooms)}</li>
+        <li>{t.levels(shown.levels)}</li>
+        <li>{t.days(shown.buildDays)}</li>
+      </ul>
+
+      {both && (
+        <div className="me2-seg me2-filter" role="group">
+          {([0, 1, 2] as const).map((n) => (
+            <button key={n} type="button" aria-pressed={f === n} onClick={() => filter(n)}>
+              {n === 0 ? t.filterAll : n === 1 ? t.filterFlat : t.filterUp}
             </button>
           ))}
         </div>
       )}
-    </section>
+
+      <div className="me2-tiles">
+        {list.map((d) => (
+          <button key={d.id} type="button" className="me2-tile" aria-pressed={d.id === shown.id} onClick={() => go({ d: d.id }, 'replace')}>
+            <Photo img={exteriorOf(d.style)} alt="" sizes="(min-width: 1024px) 128px, 45vw" className="me2-tile-img" tone={toneOf(d)} label={t.styles[d.style]} />
+            <b>{d.name[locale]}</b>
+            <small>
+              {t.styles[d.style]} · {t.bedroomsShort(d.bedrooms)}
+              {d.levels === 2 ? ' · R+1' : ''}
+            </small>
+          </button>
+        ))}
+        {!list.length && <p className="me2-empty">{t.noMatch}</p>}
+      </div>
+
+      <DesignFacts design={shown} locale={locale} className="me2-dfacts" />
+    </>
   )
 }
 
 /* ───────────────────────── 3. payment ───────────────────────── */
 
-function PayStep({
-  t,
-  locale,
-  design,
-  plan,
-  go,
-}: {
-  t: MeTexts
-  locale: MeLocale
-  design: Design
-  plan: PaymentPlan
-  go: (p: Patch, how?: 'push' | 'replace') => void
-}) {
+function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocale; design: Design; plan: PaymentPlan; go: Go }) {
   const price = priceOf(design)
   const s = scheduleOf(price, plan)
   return (
-    <section className="me-wrap">
-      <Head eyebrow={t.stepOf(3, 4)} title={t.planTitle} sub={t.planSub} />
-      <div className="me-pay">
-        <div className="me-plans" role="radiogroup" aria-label={t.planTitle}>
-          {PLANS.map((p, i) => {
-            const ps = scheduleOf(price, p)
-            const on = p.id === plan.id
-            return (
-              <button
-                key={p.id}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                className="me-plan"
-                data-on={on ? '' : undefined}
-                style={{ '--i': i } as React.CSSProperties}
-                onClick={() => go({ plan: p.id }, 'replace')}
-              >
-                {p.badge && <span className="me-badge">{p.badge[locale]}</span>}
-                <span className="me-plan-name">{p.name[locale]}</span>
-                {ps.months ? (
-                  <span className="me-plan-fig">
-                    <b>{money(ps.monthly)}</b>
-                    <small>
-                      {t.perMonth} × {ps.months}
-                    </small>
-                  </span>
-                ) : (
-                  <span className="me-plan-fig">
-                    <b>{money(ps.total)}</b>
-                    <small>{t.dt}</small>
-                  </span>
-                )}
-                <span className="me-plan-sub">
-                  {ps.months ? `${t.upfront}: ${money(ps.upfront)} ${t.dt}` : ps.discount ? t.saved(`${money(ps.discount)} ${t.dt}`) : t.oneShot}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        <ScheduleCard t={t} s={s} design={design} locale={locale} />
-      </div>
-    </section>
-  )
-}
-
-function ScheduleCard({ t, s, design, locale }: { t: MeTexts; s: Schedule; design: Design; locale: MeLocale }) {
-  // Keys at buildDays: shown on the months track (you live in it long before the last instalment)
-  const keysAt = s.months ? Math.min(1, design.buildDays / 30 / s.months) : 0
-  const ticks = Math.min(s.months, 36)
-  return (
-    <div className="me-sched" aria-live="polite">
-      <p className="me-sched-house">
-        {design.name[locale]} · {design.size} {t.m2}
+    <>
+      <h1 className="me2-h2">{t.planTitle}</h1>
+      <p className="me2-sub">
+        {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span> · <span dir="ltr">{money(price)}</span> {t.dt}
       </p>
-      <div className="me-sched-figs">
-        <div>
-          <small>{t.upfront}</small>
-          <b>{money(s.upfront)}</b>
-          <span>{t.dt}</span>
-        </div>
+
+      <div className="me2-opts" role="radiogroup" aria-label={t.planTitle}>
+        {PLANS.map((p) => {
+          const o = scheduleOf(price, p)
+          return (
+            <button key={p.id} type="button" role="radio" aria-checked={p.id === plan.id} className="me2-opt" onClick={() => go({ plan: p.id }, 'replace')}>
+              <i className="me2-radio" aria-hidden />
+              <span className="me2-opt-main">
+                <b>
+                  {p.name[locale]}
+                  {p.badge && <em>{p.badge[locale]}</em>}
+                </b>
+                <small>
+                  {o.months ? (
+                    <>
+                      <span dir="ltr">{money(o.upfront)}</span> {t.dt} {t.upfront} · {t.monthsN(o.months)}
+                    </>
+                  ) : (
+                    <>
+                      {t.oneShot} · {t.saved(`${money(o.discount)} ${t.dt}`)}
+                    </>
+                  )}
+                </small>
+              </span>
+              <span className="me2-opt-num">
+                <b dir="ltr">{money(o.months ? o.monthly : o.total)}</b>
+                <small>{o.months ? t.perMonth : t.dt}</small>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      <table className="me2-sched">
+        <tbody>
+          <tr>
+            <th scope="row">{t.signing}</th>
+            <td>
+              <span dir="ltr">{money(s.upfront)}</span>
+            </td>
+          </tr>
+          {s.months > 0 && (
+            <tr>
+              <th scope="row">
+                {t.monthly} × {s.months}
+              </th>
+              <td>
+                <span dir="ltr">{money(s.monthly)}</span>
+              </td>
+            </tr>
+          )}
+          {s.fee > 0 && (
+            <tr>
+              <th scope="row">{t.fee}</th>
+              <td>
+                <span dir="ltr">+{money(s.fee)}</span>
+              </td>
+            </tr>
+          )}
+          <tr className="me2-sched-total">
+            <th scope="row">{t.payTotal}</th>
+            <td>
+              <span dir="ltr">{money(s.total)}</span> <small>{t.dt}</small>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ol className="me2-line" aria-label={t.planTitle}>
+        <li>
+          <b>{t.signing}</b>
+          <small>{t.dayN(0)}</small>
+        </li>
+        <li>
+          <b>{t.keysAt}</b>
+          <small>{t.dayN(design.buildDays)}</small>
+        </li>
         {s.months > 0 && (
-          <div>
-            <small>{t.monthly}</small>
-            <b>{money(s.monthly)}</b>
-            <span>
-              {t.dt} × {t.monthsN(s.months)}
-            </span>
-          </div>
+          <li>
+            <b>{t.payTotal}</b>
+            <small>{t.monthsN(s.months)}</small>
+          </li>
         )}
-        <div className="me-sched-total">
-          <small>{t.payTotal}</small>
-          <b>{money(s.total)}</b>
-          <span>{t.dt}</span>
-        </div>
-      </div>
-      <div className="me-tl" aria-hidden>
-        <div className="me-tl-up" style={{ flexGrow: Math.max(s.upfront, 1) }}>
-          <span>{money(s.upfront)}</span>
-        </div>
-        {s.months > 0 && (
-          <div className="me-tl-months" style={{ flexGrow: s.monthly * s.months }}>
-            {Array.from({ length: ticks }, (_, i) => (
-              <i key={`${s.months}-${i}`} style={{ '--k': i } as React.CSSProperties} />
-            ))}
-            <em className="me-tl-keys" style={{ '--at': keysAt } as React.CSSProperties}>
-              {t.keys}
-            </em>
-          </div>
-        )}
-      </div>
-      <div className="me-tl-legend">
-        <span>{t.signing}</span>
-        {s.months > 0 && <span>{t.monthN(s.months)}</span>}
-      </div>
-      {(s.discount > 0 || s.fee > 0) && (
-        <p className="me-sched-note">
-          {s.discount > 0 ? t.saved(`${money(s.discount)} ${t.dt}`) : t.feeNote(`${money(s.fee)} ${t.dt}`)}
-        </p>
-      )}
-    </div>
+      </ol>
+    </>
   )
 }
 
-/* ───────────────────────── 4. send ───────────────────────── */
+/* ───────────────────────── 4. request ───────────────────────── */
 
-function SendStep({
+function SendPanel({
   t,
   locale,
   design,
   plan,
   go,
+  busy,
+  setBusy,
 }: {
   t: MeTexts
   locale: MeLocale
   design: Design
   plan: PaymentPlan
-  go: (p: Patch, how?: 'push' | 'replace') => void
+  go: Go
+  busy: boolean
+  setBusy: (b: boolean) => void
 }) {
   const s = scheduleOf(priceOf(design), plan)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [tried, setTried] = useState(false)
-  const [busy, setBusy] = useState(false)
   const nameOk = name.trim().length >= 2
   const tel = phoneOf(phone)
 
-  // A visitor who already sent once from this phone gets his name + number back
+  // A visitor who already sent once from this phone gets the name + number back
   useEffect(() => {
     const last = lastContact()
     if (last?.name) setName(last.name)
@@ -603,201 +525,183 @@ function SendStep({
     const ref = newRef()
     keepRequest({ ref, at: new Date().toISOString(), size: design.size, design: design.id, plan: plan.id, total: s.total, name: name.trim(), phone: tel })
     // a short beat so «sending» is felt (mock: nothing leaves the phone yet)
-    window.setTimeout(() => go({ step: 'done', ref }), 650)
+    window.setTimeout(() => go({ step: 'done', ref }), 500)
   }
 
   return (
-    <section className="me-wrap me-send">
-      <Head eyebrow={t.stepOf(4, 4)} title={t.sendTitle} sub={t.sendSub} />
-      <div className="me-send-grid">
-        <div className="me-recap">
-          <div className="me-recap-media">
-            <Photo img={exteriorOf(design.style)} alt={design.name[locale]} sizes="(min-width: 900px) 420px, 100vw" eager label={design.name[locale]} tone={toneOf(design)} />
-          </div>
-          <div className="me-recap-rows">
-            <div className="me-recap-row">
-              <small>{t.yourHouse}</small>
-              <b>{design.name[locale]}</b>
-              <span>
-                {design.size} {t.m2} · {t.bedroomsShort(design.bedrooms)} · {t.levels(design.levels)}
-              </span>
-              <button type="button" className="me-link" onClick={() => go({ step: null, plan: null })}>
-                {t.change}
-              </button>
-            </div>
-            <div className="me-recap-row">
-              <small>{t.yourPlan}</small>
-              <b>{plan.name[locale]}</b>
-              <span>
-                {s.months ? `${money(s.upfront)} ${t.dt} ${t.upfront} · ${money(s.monthly)} ${t.perMonth} × ${s.months}` : `${money(s.total)} ${t.dt}`}
-              </span>
-              <button type="button" className="me-link" onClick={() => go({ step: 'plan' })}>
-                {t.change}
-              </button>
-            </div>
-            <div className="me-recap-total">
-              <small>{t.payTotal}</small>
-              <b>
-                {money(s.total)} <small>{t.dt}</small>
-              </b>
-            </div>
-          </div>
-        </div>
-        <form id="me-send" className="me-form" onSubmit={submit} noValidate>
-          <label className="me-field" data-bad={tried && !nameOk ? '' : undefined}>
-            <span>{t.name}</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t.namePh} autoComplete="name" enterKeyHint="next" maxLength={80} />
-            {tried && !nameOk && <em>{t.nameErr}</em>}
-          </label>
-          <label className="me-field" data-bad={tried && !tel ? '' : undefined}>
-            <span>{t.phone}</span>
-            <span className="me-tel">
-              <span className="me-tel-cc" dir="ltr">
-                +216
-              </span>
-              <input
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder={t.phonePh}
-                inputMode="tel"
-                autoComplete="tel-national"
-                dir="ltr"
-                enterKeyHint="send"
-                maxLength={16}
-              />
-            </span>
-            {tried && !tel && <em>{t.phoneErr}</em>}
-          </label>
-          <button type="submit" className="me-cta me-cta-block" disabled={busy}>
-            {busy ? t.sending : t.submit}
-            {!busy && <span aria-hidden className="me-arrow" />}
+    <>
+      <h1 className="me2-h2">{t.sendTitle}</h1>
+      <p className="me2-sub">{t.sendLine}</p>
+
+      <dl className="me2-recap">
+        <div>
+          <dt>{t.yourHouse}</dt>
+          <dd>
+            {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span>
+          </dd>
+          <button type="button" onClick={() => go({ step: null, plan: null })}>
+            {t.change}
           </button>
-          <p className="me-fine">{t.privacy}</p>
-        </form>
-      </div>
-    </section>
+        </div>
+        <div>
+          <dt>{t.yourPlan}</dt>
+          <dd>
+            {plan.name[locale]}
+            {s.months > 0 && (
+              <>
+                {' · '}
+                <span dir="ltr">{money(s.monthly)}</span> {t.perMonth}
+              </>
+            )}
+          </dd>
+          <button type="button" onClick={() => go({ step: 'plan' })}>
+            {t.change}
+          </button>
+        </div>
+      </dl>
+
+      <form id="me2-send" className="me2-form" onSubmit={submit} noValidate>
+        <label className="me2-field" data-bad={tried && !nameOk ? '' : undefined}>
+          <span>{t.name}</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t.namePh} autoComplete="name" enterKeyHint="next" maxLength={80} />
+          {tried && !nameOk && <em>{t.nameErr}</em>}
+        </label>
+        <label className="me2-field" data-bad={tried && !tel ? '' : undefined}>
+          <span>{t.phone}</span>
+          <span className="me2-tel">
+            <span dir="ltr">+216</span>
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder={t.phonePh}
+              inputMode="tel"
+              autoComplete="tel-national"
+              dir="ltr"
+              enterKeyHint="send"
+              maxLength={16}
+            />
+          </span>
+          {tried && !tel && <em>{t.phoneErr}</em>}
+        </label>
+        <p className="me2-fine">{t.privacy}</p>
+      </form>
+    </>
   )
 }
 
 /* ───────────────────────── 5. done ───────────────────────── */
 
-function DoneStep({ t, locale, refCode, design, go }: { t: MeTexts; locale: MeLocale; refCode: string; design?: Design; go: (p: Patch) => void }) {
+function DonePanel({ t, locale, refCode, design }: { t: MeTexts; locale: MeLocale; refCode: string; design?: Design }) {
   return (
-    <section className="me-done">
-      {design && <Photo img={exteriorOf(design.style)} alt="" sizes="100vw" eager className="me-done-bg" tone={toneOf(design)} />}
-      <div className="me-done-shade" aria-hidden />
-      <div className="me-done-card">
-        <span className="me-done-ring" aria-hidden>
-          <span />
-        </span>
-        <h1>{t.doneTitle}</h1>
-        <p>{t.doneSub}</p>
-        <div className="me-ref">
-          <small>{t.ref}</small>
-          <b dir="ltr">{refCode}</b>
-        </div>
-        {design && (
-          <p className="me-done-house">
-            {design.name[locale]} · {design.size} {t.m2}
-          </p>
-        )}
-        <p className="me-fine">{t.keepRef}</p>
-        <div className="me-done-actions">
-          <button type="button" className="me-cta" onClick={() => go({ size: null, d: null, plan: null, step: null, ref: null })}>
-            {t.restart}
-          </button>
-          {design && (
-            <button type="button" className="me-ghost" onClick={() => go({ size: String(design.size), d: null, plan: null, step: null, ref: null })}>
-              {t.seeOthers}
-            </button>
-          )}
-        </div>
+    <div className="me2-done">
+      <span className="me2-ok" aria-hidden>
+        ✓
+      </span>
+      <h1 className="me2-h2">{t.doneTitle}</h1>
+      <p className="me2-sub">{t.doneLine}</p>
+      <div className="me2-ref">
+        <small>{t.ref}</small>
+        <b dir="ltr">{refCode}</b>
       </div>
-    </section>
-  )
-}
-
-/* ───────────────────────── sticky bar ───────────────────────── */
-
-function BottomBar({ t, locale, view, go }: { t: MeTexts; locale: MeLocale; view: View; go: (p: Patch, how?: 'push' | 'replace') => void }) {
-  if (view.sheet || view.step === 'hero' || view.step === 'done' || view.step === 'size') return null
-  const { size, design } = view
-  const plan = view.plan ?? defaultPlan()
-  const s = design ? scheduleOf(priceOf(design), plan) : null
-
-  let main: React.ReactNode
-  let action: React.ReactNode = null
-  if (view.step === 'designs' && size) {
-    main = (
-      <>
-        <b>
-          {size} {t.m2}
-        </b>
-        <span>
-          {t.from} {money(priceFrom(size))} {t.dt}
-        </span>
-      </>
-    )
-    action = <span className="me-bar-hint">{t.barPick}</span>
-  } else if (design && s) {
-    main = (
-      <>
-        <b>{design.name[locale]}</b>
-        <span>
-          {s.months ? (
-            <>
-              {money(s.monthly)} {t.perMonth} · {money(s.upfront)} {t.dt} {t.upfront}
-            </>
-          ) : (
-            <>
-              {money(s.total)} {t.dt}
-            </>
-          )}
-        </span>
-      </>
-    )
-    action =
-      view.step === 'plan' ? (
-        <button type="button" className="me-cta" onClick={() => go({ plan: plan.id, step: 'send' })}>
-          {t.continue}
-          <span aria-hidden className="me-arrow" />
-        </button>
-      ) : (
-        <span className="me-bar-total">
-          <small>{t.payTotal}</small>
-          <b>
-            {money(s.total)} <span>{t.dt}</span>
-          </b>
-        </span>
-      )
-  }
-
-  return (
-    <div className="me-bar" role="region" aria-label={t.yourHouse}>
-      <div className="me-bar-in">
-        <div className="me-bar-main">{main}</div>
-        {action}
-      </div>
+      {design && (
+        <p className="me2-hint">
+          <b>{design.name[locale]}</b>
+          <span dir="ltr">
+            {design.size} {t.m2}
+          </span>
+        </p>
+      )}
+      <p className="me2-fine">{t.keepRef}</p>
     </div>
   )
 }
 
-/* ───────────────────────── bits ───────────────────────── */
+/* ───────────────────────── price bar ───────────────────────── */
 
-function Head({ eyebrow, title, sub }: { eyebrow: string; title: string; sub: string }) {
-  return (
-    <header className="me-head">
-      <p className="me-eyebrow">{eyebrow}</p>
-      <h1>{title}</h1>
-      <p>{sub}</p>
-    </header>
-  )
-}
+function PriceBar({
+  t,
+  locale,
+  view,
+  shown,
+  plan,
+  go,
+  busy,
+  onRestart,
+}: {
+  t: MeTexts
+  locale: MeLocale
+  view: View
+  shown: Design | null
+  plan: PaymentPlan
+  go: Go
+  busy: boolean
+  onRestart: () => void
+}) {
+  const { step, size } = view
+  const def = defaultPlan()
+  let lead: string | null = null
+  let total = 0
+  let sub: string | null = null
+  let action: React.ReactNode
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  if (step === 'hero' || step === 'size') {
+    total = priceFrom(size ?? SIZES[0])
+    lead = t.from
+    const o = scheduleOf(total, def)
+    sub = o.months ? t.orMonthly(money(o.monthly), o.months) : `${PRICE_PER_M2} ${t.perM2}`
+    action =
+      step === 'hero' ? (
+        <button type="button" className="me2-cta" onClick={() => go({ step: 'size', size: '100' })}>
+          {t.start}
+        </button>
+      ) : (
+        <button type="button" className="me2-cta" onClick={() => go({ size: String(size ?? 100), step: null })}>
+          {t.seeDesigns}
+        </button>
+      )
+  } else if (step === 'designs' && shown) {
+    total = priceOf(shown)
+    const o = scheduleOf(total, def)
+    sub = o.months ? t.orMonthly(money(o.monthly), o.months) : null
+    action = (
+      <button type="button" className="me2-cta" onClick={() => go({ d: shown.id, step: 'plan' })}>
+        {t.choose}
+      </button>
+    )
+  } else if (view.design && step !== 'done') {
+    const o = scheduleOf(priceOf(view.design), plan)
+    total = o.total
+    sub = o.months ? t.orMonthly(money(o.monthly), o.months) : plan.name[locale]
+    action =
+      step === 'plan' ? (
+        <button type="button" className="me2-cta" onClick={() => go({ plan: plan.id, step: 'send' })}>
+          {t.continue}
+        </button>
+      ) : (
+        <button type="submit" form="me2-send" className="me2-cta" disabled={busy}>
+          {busy ? t.sending : t.submit}
+        </button>
+      )
+  } else {
+    action = (
+      <button type="button" className="me2-cta me2-cta-wide" onClick={onRestart}>
+        {t.restart}
+      </button>
+    )
+  }
+
   return (
-    <button type="button" className="me-chip me-chip-btn" aria-pressed={on} data-on={on ? '' : undefined} onClick={onClick}>
-      {children}
-    </button>
+    <div className="me2-bar">
+      {total > 0 && (
+        <div className="me2-bar-price">
+          <b>
+            {lead && <small>{lead} </small>}
+            <span dir="ltr">{money(total)}</span> <small>{t.dt}</small>
+          </b>
+          {sub && <span>{sub}</span>}
+        </div>
+      )}
+      {action}
+    </div>
   )
 }

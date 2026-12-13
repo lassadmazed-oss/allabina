@@ -40,12 +40,12 @@ export default function Photo({
 
   return (
     <span
-      className={`me-photo ${className}`}
+      className={`me2-photo ${className}`}
       data-bad={bad ? '' : undefined}
       data-ready={ready ? '' : undefined}
       style={{ '--tone': tone } as React.CSSProperties}
     >
-      {bad && label ? <span className="me-photo-label">{label}</span> : null}
+      {bad && label ? <span className="me2-photo-label">{label}</span> : null}
       {!bad && (
         // eslint-disable-next-line @next/next/no-img-element -- the renders already come in 3 WebP widths (images.ts)
         <img
