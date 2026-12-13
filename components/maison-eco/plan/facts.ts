@@ -1,15 +1,18 @@
 // «المنزل الاقتصادي السريع» — data of the spec tables (agent 2, 14/12). Pure, server-safe.
-// DesignFacts.tsx only draws what designFacts() returns: rooms, structure, what the price includes, the phases.
+// DesignFacts.tsx only draws what designFacts() returns: rooms, structure, what the price includes, what stays at the
+// client's charge, the phases. Owner 14/12: the house is delivered SEMI-FINISHED («نصف جاهز»): structure + pre-installation
+// (conduits, pipes), no finishing; the client does all the finishing.
 import { isOutdoor, netArea, outdoorArea, roomArea } from '@/lib/maison-eco/plans'
 import type { Design, L } from '@/lib/maison-eco/types'
 import type { PlanLocale } from './tokens'
 
-export type FactGroupId = 'rooms' | 'structure' | 'included' | 'phases'
-export const FACT_GROUPS: FactGroupId[] = ['rooms', 'structure', 'included', 'phases']
+export type FactGroupId = 'rooms' | 'structure' | 'included' | 'charge' | 'phases'
+export const FACT_GROUPS: FactGroupId[] = ['rooms', 'structure', 'included', 'charge', 'phases']
 
 /** sub = small heading between rows (a floor, the totals); total = the row in ink; ltr = number range. */
 export type FactRow = { k: string; v: string; sub?: false; total?: boolean; ltr?: boolean } | { sub: true; k: string }
-export type FactGroup = { id: FactGroupId; title: string; count?: string; rows: FactRow[] }
+/** muted = drawn in grey (what is NOT in the price). */
+export type FactGroup = { id: FactGroupId; title: string; count?: string; muted?: boolean; rows: FactRow[] }
 
 export type FactsDesign = Pick<Design, 'size' | 'levels' | 'rooms' | 'buildDays'>
 
@@ -17,6 +20,7 @@ export const FACT_TITLES: Record<FactGroupId, L> = {
   rooms: { ar: 'البيوت والمساحات', fr: 'Pièces' },
   structure: { ar: 'الهيكل', fr: 'Structure' },
   included: { ar: 'شنوّة داخل في السوم', fr: 'Inclus' },
+  charge: { ar: 'على حسابك', fr: 'À votre charge' },
   phases: { ar: 'المراحل', fr: 'Étapes' },
 }
 
@@ -25,27 +29,38 @@ export const STRUCTURE: [L, L][] = [
   [{ ar: 'الحيوط الداخلية', fr: 'Cloisons' }, { ar: '10 صم', fr: '10 cm' }],
   [{ ar: 'الدالة', fr: 'Plancher' }, { ar: '16+4 بالهوردي', fr: '16+4 hourdis' }],
   [{ ar: 'الأساسات', fr: 'Fondations' }, { ar: 'سمال وسوباسمون', fr: 'Semelles + soubassement' }],
-  [{ ar: 'السطح', fr: 'Toiture' }, { ar: 'مسطّح، معزول وإيتانشيتي', fr: 'Plate, isolée, étanchée' }],
+  [{ ar: 'السطح', fr: 'Toiture' }, { ar: 'مسطّح بعازل الماء', fr: 'Plate, étanchée' }],
   [{ ar: 'علوّ السقف', fr: 'Hauteur sous plafond' }, { ar: '3.00 م', fr: '3,00 m' }],
+  [{ ar: 'التسليم', fr: 'Livraison' }, { ar: 'نصف جاهز: هيكل وتمديدات', fr: 'Semi-fini : gros œuvre + gaines' }],
 ]
 
-// Same wording as the configurator's texts (components/maison-eco/ui/texts.ts) so both say the same thing.
+// Owner's copy (14/12, «preinstallation, nothing finished»), same words as the configurator's texts.
 export const INCLUDED: L[] = [
-  { ar: 'الأساسات والهيكل بالبيتون المسلّح', fr: 'Fondations et structure en béton armé' },
-  { ar: 'الحيوط والتلبيس من داخل ومن برّا', fr: 'Murs et enduits intérieurs et extérieurs' },
-  { ar: 'الكهرباء والماء والصرف كاملين', fr: 'Électricité, plomberie et évacuation complètes' },
-  { ar: 'الكاريلاج، الدهن والمنيزري', fr: 'Carrelage, peinture et menuiseries' },
-  { ar: 'الكوجينة وبيت البانو مجهّزين', fr: 'Cuisine et salle de bain équipées' },
-  { ar: 'العزل والإيتانشيتي متاع السطح', fr: 'Isolation et étanchéité de la toiture' },
+  { ar: 'البلان والدراسة الهندسية', fr: 'Plans et étude de structure' },
+  { ar: 'الأساسات والهيكل بالبيتون المسلّح', fr: 'Fondations et ossature en béton armé' },
+  { ar: 'الحيوط الحاملة والحيوط الداخلية بالبريك', fr: 'Murs porteurs et cloisons en brique' },
+  { ar: 'الدالة وعزل الماء متاع السطح', fr: 'Dalle et étanchéité de la toiture' },
+  { ar: 'تمديدات الكهرباء (الغين والبواطات)', fr: 'Pré-installation électrique (gaines et boîtiers)' },
+  { ar: 'تمديدات الماء والصرف', fr: 'Pré-installation eau et évacuations' },
 ]
 
-/** Share of the build time per phase (same split as the configurator's timeline). */
+/** Not in the price: the finishing, done by the client. */
+export const AT_CHARGE: L[] = [
+  { ar: 'التلبيس', fr: 'Enduits' },
+  { ar: 'الكاريلاج', fr: 'Carrelage' },
+  { ar: 'الدهن', fr: 'Peinture' },
+  { ar: 'المنيزري (أبواب وشبابك)', fr: 'Menuiseries' },
+  { ar: 'الكوجينة وبيت البانو', fr: 'Cuisine et sanitaires' },
+  { ar: 'الضوء والبريزات', fr: 'Appareillage électrique' },
+]
+
+/** Share of the build time per phase, up to the hand-over of the gros œuvre (no finishing phase). */
 export const PHASES: { share: number; name: L }[] = [
-  { share: 0.15, name: { ar: 'الأساسات', fr: 'Fondations' } },
-  { share: 0.35, name: { ar: 'الهيكل والحيوط', fr: 'Gros œuvre' } },
-  { share: 0.15, name: { ar: 'السطح والعزل', fr: 'Toiture et isolation' } },
-  { share: 0.3, name: { ar: 'التشطيبات', fr: 'Finitions' } },
-  { share: 0.05, name: { ar: 'المفاتيح في يدك', fr: 'Remise des clés' } },
+  { share: 0.2, name: { ar: 'الأساسات', fr: 'Fondations' } },
+  { share: 0.4, name: { ar: 'الهيكل والحيوط', fr: 'Ossature et murs' } },
+  { share: 0.2, name: { ar: 'الدالة وعزل الماء', fr: 'Dalle et étanchéité' } },
+  { share: 0.15, name: { ar: 'التمديدات المسبقة', fr: 'Pré-installations' } },
+  { share: 0.05, name: { ar: 'استلام الهيكل', fr: 'Livraison du gros œuvre' } },
 ]
 
 /** Day ranges of the phases: contiguous, from day 1 to buildDays. */
@@ -99,6 +114,7 @@ export function designFacts(design: FactsDesign, locale: PlanLocale): FactGroup[
     { id: 'rooms', title: FACT_TITLES.rooms[locale], count: ar ? `${indoor} بلايص` : `${indoor} pièces`, rows: rooms },
     { id: 'structure', title: FACT_TITLES.structure[locale], rows: structure },
     { id: 'included', title: FACT_TITLES.included[locale], rows: INCLUDED.map((it) => ({ k: it[locale], v: '✓' })) },
+    { id: 'charge', title: FACT_TITLES.charge[locale], muted: true, rows: AT_CHARGE.map((it) => ({ k: it[locale], v: '—' })) },
     { id: 'phases', title: FACT_TITLES.phases[locale], count: daysTxt, rows: phases },
   ]
 }

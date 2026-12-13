@@ -1,7 +1,9 @@
 'use client'
 // «المنزل الاقتصادي السريع» — «coupe économique», design system v2 (agent 2, 13/12 → 14/12).
 // One bay, facade to facade: semelle + soubassement, dallage sur hérisson, murs porteurs 25 cm, plancher 16+4,
-// isolation + étanchéité, acrotère. Monochrome (greys + ink hairlines); callouts 12 px, levels 11 px, in real pixels.
+// étanchéité, acrotère, gaines en attente. Owner 14/12: delivered SEMI-FINISHED, so no finish layer is drawn or named
+// (no render, tiles, paint, thermal insulation or joinery: the window is a rough opening).
+// Monochrome (greys + ink hairlines); callouts 12 px, levels 11 px, in real pixels.
 // variant 'stage' fills its parent box (centred, on --bg-2), 'inline' flows at full width.
 import { useId } from 'react'
 import type { Design } from '@/lib/maison-eco/types'
@@ -21,7 +23,8 @@ const EARTH = '#EDEDEF'
 
 const LABELS = {
   roof: { ar: 'أكروتار وعازل الماء', fr: 'Acrotère + étanchéité' },
-  plancher: { ar: 'دالة 16+4 وعازل حراري', fr: 'Plancher 16+4 isolé' },
+  plancher: { ar: 'دالة 16+4 بالهوردي', fr: 'Plancher 16+4 hourdis' },
+  gaine: { ar: 'تمديدات مسبقة', fr: 'Gaines en attente' },
   mur: { ar: 'جدار حامل 25 صم', fr: 'Mur porteur 25 cm' },
   dallage: { ar: 'دالة على هيريسون', fr: 'Dallage sur hérisson' },
   fondation: { ar: 'سمال وسوباسمون', fr: 'Semelle + soubassement' },
@@ -43,13 +46,13 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
   const floors = design.levels
   const fh = 3.0 // floor to floor
   const top = floors * fh
-  const TW = 0.3 // wall drawn (25 cm + render)
+  const TW = 0.3 // wall drawn a little thicker than 25 cm so it reads on a phone
   const slab = 0.28
   const acro = 0.6
   const lx = span + 0.7 // callout text column
-  const x0 = -1.45
+  const x0 = -1.9 // room for the level marks (±0.00) on a phone
   const x1 = span + 6.2
-  const y0 = -(top + acro + 1.05)
+  const y0 = -(top + acro + 1.5) // the title sits above the roof callout
   const y1 = 1.45
   const vbW = (x1 - x0) * K
   const vbH = (y1 - y0) * K
@@ -57,7 +60,6 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
   const px = (n: number) => n / s
   const earth = `e${uid}`
   const gravel = `g${uid}`
-  const insul = `i${uid}`
   const title = `${L('title')} — ${design.name[locale]}`
 
   const callout = (pxm: number, pym: number, ty: number, text: string) => (
@@ -83,10 +85,6 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
             <rect width={px(6)} height={px(6)} fill={T.bg} />
             <circle cx={px(2)} cy={px(2)} r={px(1.1)} fill={T.faint} />
             <circle cx={px(5)} cy={px(4.6)} r={px(0.9)} fill={T.faint} />
-          </pattern>
-          <pattern id={insul} width={px(5)} height={px(5)} patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-            <rect width={px(5)} height={px(5)} fill={T.bg} />
-            <line x1={0} y1={0} x2={0} y2={px(5)} stroke={T.faint} strokeWidth={px(0.8)} />
           </pattern>
         </defs>
 
@@ -120,9 +118,8 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
               {[0, span - TW].map((x, i) => (
                 <rect key={i} x={x * K} y={(ceil + slab) * K} width={TW * K} height={(base - ceil - slab) * K} fill={WALLF} stroke={T.ink} strokeWidth={1} {...HAIR} />
               ))}
-              {/* window in the left facade */}
+              {/* rough window opening in the left facade (joinery at the client's charge) */}
               <rect x={0} y={(ceil + slab + 0.5) * K} width={TW * K} height={1.25 * K} fill={T.bg} stroke={T.ink} strokeWidth={1} {...HAIR} />
-              <line x1={(TW / 2) * K} y1={(ceil + slab + 0.5) * K} x2={(TW / 2) * K} y2={(ceil + slab + 1.75) * K} stroke={T.ink} strokeWidth={1} {...HAIR} />
               {/* plancher 16+4 with hollow blocks */}
               <rect x={0} y={ceil * K} width={span * K} height={slab * K} fill={CONC} stroke={T.ink} strokeWidth={1} {...HAIR} />
               {Array.from({ length: Math.floor((span - 0.6) / 0.6) }, (_, j) => (
@@ -132,9 +129,17 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
           )
         })}
 
-        {/* roof: isolation, étanchéité (ink line), acrotère */}
-        <rect x={TW * K} y={(-top - 0.12) * K} width={(span - 2 * TW) * K} height={0.12 * K} fill={`url(#${insul})`} stroke={T.ink} strokeWidth={1} {...HAIR} />
-        <line x1={TW * K} y1={(-top - 0.14) * K} x2={(span - TW) * K} y2={(-top - 0.14) * K} stroke={T.ink} strokeWidth={2} {...HAIR} />
+        {/* roof: forme de pente + étanchéité (ink line), acrotère */}
+        <rect x={TW * K} y={(-top - 0.08) * K} width={(span - 2 * TW) * K} height={0.08 * K} fill={CONC} stroke={T.ink} strokeWidth={1} {...HAIR} />
+        <line x1={TW * K} y1={(-top - 0.1) * K} x2={(span - TW) * K} y2={(-top - 0.1) * K} stroke={T.ink} strokeWidth={2} {...HAIR} />
+
+        {/* gaines en attente: conduit in the right wall, up from the dallage, two boxes, on into the slab */}
+        <g stroke={T.ink2} strokeWidth={1} fill="none">
+          <path d={`M${(span - TW + 0.08) * K} ${-0.36 * K} V${(-fh + slab / 2) * K} H${(span - 1.6) * K}`} strokeDasharray="4 3" {...HAIR} />
+          {[-0.45, -2.0].map((y) => (
+            <rect key={y} x={(span - TW + 0.02) * K} y={(y - 0.06) * K} width={0.12 * K} height={0.12 * K} fill={T.bg} {...HAIR} />
+          ))}
+        </g>
         {[0, span - TW].map((x, i) => (
           <rect key={`a${i}`} x={x * K} y={(-top - acro) * K} width={TW * K} height={acro * K} fill={WALLF} stroke={T.ink} strokeWidth={1} {...HAIR} />
         ))}
@@ -170,11 +175,12 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
           )
         })}
 
-        {/* 5 callouts */}
+        {/* 6 callouts, ≥ 0.7 m apart (≈ 19 px at 375 px wide) */}
         {callout(span - TW / 2, -top - acro / 2, -top - acro - 0.1, L('roof'))}
-        {callout(span - 1.0, -top + slab / 2, -top + 0.6, L('plancher'))}
-        {callout(span - TW / 2, -fh / 2 - 0.3, -fh / 2 + 0.2, L('mur'))}
-        {callout(span - 1.0, -0.3, -0.5 + (floors === 1 ? 0.1 : 0), L('dallage'))}
+        {callout(span - 1.0, -top + slab / 2, -top + (floors === 1 ? 0.35 : 0.6), L('plancher'))}
+        {callout(span - TW + 0.08, -2.0, -1.95, L('gaine'))}
+        {callout(span - TW / 2, -0.9, -1.15, L('mur'))}
+        {callout(span - 1.0, -0.3, -0.35, L('dallage'))}
         {callout(span - TW / 2, 1.0, 0.95, L('fondation'))}
       </svg>
     </Frame>

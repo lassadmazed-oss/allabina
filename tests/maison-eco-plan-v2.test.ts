@@ -27,10 +27,34 @@ describe('Maison Éco v2: label fitting (12 px names, 11 px m²)', () => {
 })
 
 describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
-  it('four groups in order, AR and FR titles', () => {
+  it('five groups in order, AR and FR titles', () => {
     expect(designFacts(one, 'ar').map((g) => g.id)).toEqual(FACT_GROUPS)
-    expect(designFacts(one, 'ar').map((g) => g.title)).toEqual(['البيوت والمساحات', 'الهيكل', 'شنوّة داخل في السوم', 'المراحل'])
-    expect(designFacts(one, 'fr').map((g) => g.title)).toEqual(['Pièces', 'Structure', 'Inclus', 'Étapes'])
+    expect(designFacts(one, 'ar').map((g) => g.title)).toEqual(['البيوت والمساحات', 'الهيكل', 'شنوّة داخل في السوم', 'على حسابك', 'المراحل'])
+    expect(designFacts(one, 'fr').map((g) => g.title)).toEqual(['Pièces', 'Structure', 'Inclus', 'À votre charge', 'Étapes'])
+  })
+
+  it('semi-finished (owner 14/12): the price has structure + pre-installation, the finishing is at the client\'s charge', () => {
+    const g = Object.fromEntries(designFacts(one, 'fr').map((x) => [x.id, x]))
+    const words = (id: string) => g[id].rows.map((r: { k: string }) => r.k)
+    expect(words('included')).toEqual([
+      'Plans et étude de structure',
+      'Fondations et ossature en béton armé',
+      'Murs porteurs et cloisons en brique',
+      'Dalle et étanchéité de la toiture',
+      'Pré-installation électrique (gaines et boîtiers)',
+      'Pré-installation eau et évacuations',
+    ])
+    expect(words('charge')).toEqual(['Enduits', 'Carrelage', 'Peinture', 'Menuiseries', 'Cuisine et sanitaires', 'Appareillage électrique'])
+    expect(g.charge.muted).toBe(true)
+    const inc = words('included').join(' ')
+    for (const finish of ['Carrelage', 'Peinture', 'Enduits', 'Menuiseries', 'équipée']) expect(inc).not.toContain(finish)
+    const ar = Object.fromEntries(designFacts(duplex, 'ar').map((x) => [x.id, x]))
+    expect(ar.charge.rows.map((r: { k: string }) => r.k)).toContain('الكاريلاج')
+    // phases end at the hand-over of the gros œuvre: no finishing, no keys
+    const ph = words('phases')
+    expect(ph[ph.length - 2]).toBe('Livraison du gros œuvre')
+    expect(ph.join(' ')).not.toMatch(/Finitions|clés/)
+    expect(designFacts(one, 'ar').find((x) => x.id === 'phases')!.rows.map((r) => r.k)).toContain('استلام الهيكل')
   })
 
   it('one row per room (per floor for a duplex) + built and net area', () => {
@@ -80,6 +104,12 @@ describe('Maison Éco v2: components follow the design system', () => {
     expect(s).toContain("LEVEL_LABEL = { ar: ['الأرضي', 'الطابق'], fr: ['RDC', 'Étage'] }")
     expect(s).toContain('twoLevels && levelToggle')
     for (const old of ['#f7efe1', '#eaf0f6', '#e8a317', '#ffd84d']) expect(s.toLowerCase()).not.toContain(old)
+  })
+
+  it('SectionCut names no finish layer (semi-finished) and shows the gaines en attente', () => {
+    const s = src('SectionCut.tsx')
+    expect(s).toContain("gaine: { ar: 'تمديدات مسبقة', fr: 'Gaines en attente' }")
+    for (const finish of ['isolé', 'عازل حراري', 'Carrelage', 'peinture', 'كاريلاج']) expect(s).not.toContain(finish)
   })
 
   it('PlanLegend is one 11 px row; DesignFacts uses native <details>, 12–13 px rows', () => {

@@ -1,5 +1,6 @@
 // «المنزل الاقتصادي السريع» — spec tables of a design, design system v2 (agent 2, 14/12). Server-safe.
-// Four collapsible groups (native <details>): rooms, structure, what the price includes, the build phases.
+// Five collapsible groups (native <details>): rooms, structure, what the price includes, what stays at the client's
+// charge (muted: the house is delivered semi-finished), the build phases up to the hand-over of the gros œuvre.
 // Rows = muted label · value at the end, 12–13 px, hairline dividers. No boxes, no bars, no icons (a chevron glyph).
 // The data comes from ./facts (designFacts), tested on its own.
 import { designFacts, type FactGroupId, type FactRow, type FactsDesign } from './facts'
@@ -34,6 +35,8 @@ const CSS = `
 .mef[lang=fr] .mef-sub{text-transform:uppercase;letter-spacing:.04em}
 .mef .mef-total .mef-k{color:${T.ink2};font-weight:500}
 .mef .mef-total .mef-v{font-weight:600}
+.mef details.mef-muted summary{color:${T.muted};font-weight:500}
+.mef details.mef-muted .mef-k,.mef details.mef-muted .mef-v{color:${T.faint}}
 `
 
 function Chevron() {
@@ -62,7 +65,7 @@ export function DesignFacts({ design, locale, open = ['rooms'], className }: Des
     <div className={className ? `mef ${className}` : 'mef'} lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <style>{CSS}</style>
       {groups.map((g) => (
-        <details key={g.id} open={open.includes(g.id)} data-group={g.id}>
+        <details key={g.id} open={open.includes(g.id)} data-group={g.id} className={g.muted ? 'mef-muted' : undefined}>
           <summary>
             <span>{g.title}</span>
             <span className="mef-count" style={NUM}>
