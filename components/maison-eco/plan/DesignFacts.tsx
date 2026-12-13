@@ -37,6 +37,8 @@ const CSS = `
 .mef .mef-total .mef-v{font-weight:600}
 .mef details.mef-muted summary{color:${T.muted};font-weight:500}
 .mef details.mef-muted .mef-k,.mef details.mef-muted .mef-v{color:${T.faint}}
+.mef details.mef-muted .mef-strong .mef-k{color:${T.ink};font-weight:600}
+.mef details.mef-muted .mef-strong .mef-v{color:${T.ink}}
 `
 
 function Chevron() {
@@ -50,7 +52,7 @@ function Chevron() {
 function Row({ row }: { row: FactRow }) {
   if (row.sub) return <div className="mef-sub">{row.k}</div>
   return (
-    <div className={row.total ? 'mef-row mef-total' : 'mef-row'}>
+    <div className={['mef-row', row.total ? 'mef-total' : '', row.strong ? 'mef-strong' : ''].filter(Boolean).join(' ')}>
       <span className="mef-k">{row.k}</span>
       <bdi className="mef-v" dir={row.ltr ? 'ltr' : undefined} style={NUM}>
         {row.v}

@@ -44,12 +44,24 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
       'Pré-installation électrique (gaines et boîtiers)',
       'Pré-installation eau et évacuations',
     ])
-    expect(words('charge')).toEqual(['Enduits', 'Carrelage', 'Peinture', 'Menuiseries', 'Cuisine et sanitaires', 'Appareillage électrique'])
+    expect(words('charge')).toEqual([
+      'Frais de logistique et transport jusqu’au chantier',
+      'Enduits',
+      'Carrelage',
+      'Peinture',
+      'Menuiseries',
+      'Cuisine et sanitaires',
+      'Appareillage électrique',
+    ])
+    // logistics: first, and stands out in the grey group
+    expect(g.charge.rows[0]).toMatchObject({ strong: true })
+    expect(g.charge.rows.slice(1).some((r) => !r.sub && r.strong)).toBe(false)
     expect(g.charge.muted).toBe(true)
     const inc = words('included').join(' ')
     for (const finish of ['Carrelage', 'Peinture', 'Enduits', 'Menuiseries', 'équipée']) expect(inc).not.toContain(finish)
     const ar = Object.fromEntries(designFacts(duplex, 'ar').map((x) => [x.id, x]))
     expect(ar.charge.rows.map((r: { k: string }) => r.k)).toContain('الكاريلاج')
+    expect(ar.charge.rows[0].k).toBe('مصاريف اللوجستيك والنقل للشانطي')
     // phases end at the hand-over of the gros œuvre: no finishing, no keys
     const ph = words('phases')
     expect(ph[ph.length - 2]).toBe('Livraison du gros œuvre')

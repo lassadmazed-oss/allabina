@@ -10,8 +10,9 @@ import type { PlanLocale } from './tokens'
 export type FactGroupId = 'rooms' | 'structure' | 'included' | 'charge' | 'phases'
 export const FACT_GROUPS: FactGroupId[] = ['rooms', 'structure', 'included', 'charge', 'phases']
 
-/** sub = small heading between rows (a floor, the totals); total = the row in ink; ltr = number range. */
-export type FactRow = { k: string; v: string; sub?: false; total?: boolean; ltr?: boolean } | { sub: true; k: string }
+/** sub = small heading between rows (a floor, the totals); total = the row in ink; ltr = number range;
+ * strong = stands out even inside a muted group (logistics). */
+export type FactRow = { k: string; v: string; sub?: false; total?: boolean; ltr?: boolean; strong?: boolean } | { sub: true; k: string }
 /** muted = drawn in grey (what is NOT in the price). */
 export type FactGroup = { id: FactGroupId; title: string; count?: string; muted?: boolean; rows: FactRow[] }
 
@@ -45,8 +46,9 @@ export const INCLUDED: L[] = [
   { ar: 'تمديدات الماء والصرف', fr: 'Pré-installation eau et évacuations' },
 ]
 
-/** Not in the price: the finishing, done by the client. */
+/** Not in the price: logistics (owner 14/12, first and highlighted), then the finishing, done by the client. */
 export const AT_CHARGE: L[] = [
+  { ar: 'مصاريف اللوجستيك والنقل للشانطي', fr: 'Frais de logistique et transport jusqu’au chantier' },
   { ar: 'التلبيس', fr: 'Enduits' },
   { ar: 'الكاريلاج', fr: 'Carrelage' },
   { ar: 'الدهن', fr: 'Peinture' },
@@ -115,7 +117,13 @@ export function designFacts(design: FactsDesign, locale: PlanLocale): FactGroup[
     { id: 'rooms', title: FACT_TITLES.rooms[locale], count: ar ? `${indoor} بلايص` : `${indoor} pièces`, rows: rooms },
     { id: 'structure', title: FACT_TITLES.structure[locale], rows: structure },
     { id: 'included', title: FACT_TITLES.included[locale], rows: INCLUDED.map((it) => ({ k: it[locale], v: '✓' })) },
-    { id: 'charge', title: FACT_TITLES.charge[locale], muted: true, rows: AT_CHARGE.map((it) => ({ k: it[locale], v: '—' })) },
+    {
+      id: 'charge',
+      title: FACT_TITLES.charge[locale],
+      muted: true,
+      // the logistics line is the one to notice: drawn in ink, not grey
+      rows: AT_CHARGE.map((it, i) => ({ k: it[locale], v: '—', ...(i === 0 ? { strong: true } : {}) })),
+    },
     { id: 'phases', title: FACT_TITLES.phases[locale], count: formatBuildRange(locale, true), rows: phases },
   ]
 }

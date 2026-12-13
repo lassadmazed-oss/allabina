@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILD_RANGE, DESIGNS, designById, designsForSize, formatBuildRange, isSize } from '@/lib/maison-eco/catalog'
 import { isOutdoor, netArea } from '@/lib/maison-eco/plans'
-import { CURRENCY_HT, PLANS, PRICE_PER_M2, PRICE_TAX_NOTE, formatHT, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
+import { CURRENCY_HT, PLANS, PRICE_EXCL_TAG, PRICE_PER_M2, PRICE_TAX_NOTE, formatHT, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
 import { SIZES, STYLE_IDS, type Design, type Room } from '@/lib/maison-eco/types'
 
 const near = (o: { x: number; y: number; len: number; vertical: boolean }, r: Room, pad = 0.35) => {
@@ -172,8 +172,12 @@ describe('maison-eco pricing', () => {
     expect(planById('nope').id).toBe('moitie-12')
   })
 
-  it('every price is HT (owner 14/12): the note, the currency and the formatter carry it', () => {
-    expect(PRICE_TAX_NOTE).toEqual({ ar: 'كلّ الأسوام بدون أداءات (HT)', fr: 'Tous les prix sont hors taxes (HT)' })
+  it('every price is HT and without logistics (owner 14/12): the note, the tag, the currency and the formatter', () => {
+    expect(PRICE_TAX_NOTE).toEqual({
+      ar: 'كلّ الأسوام بدون أداءات (HT) وبدون مصاريف اللوجستيك (النقل والتوصيل للشانطي)',
+      fr: 'Tous les prix sont hors taxes (HT) et hors frais de logistique (transport et acheminement jusqu’au chantier)',
+    })
+    expect(PRICE_EXCL_TAG).toEqual({ ar: 'HT · بلا لوجستيك', fr: 'HT · hors logistique' })
     expect(CURRENCY_HT).toEqual({ ar: 'د.ت HT', fr: 'DT HT' })
     expect(formatHT(48300, 'fr')).toBe('48\u202f300 DT HT')
     expect(formatHT(172500.4, 'ar')).toBe('172\u202f500 د.ت HT')

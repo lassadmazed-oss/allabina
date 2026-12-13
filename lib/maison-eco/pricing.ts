@@ -5,9 +5,15 @@ import type { Design, L, PaymentPlan } from './types'
 /** Base price per gross m² (boss, 13/12), hors taxe. */
 export const PRICE_PER_M2 = 690
 
-// Owner 14/12: «all this is HT (hors taxe), highlight it everywhere». Every amount here is before tax;
-// screens show «HT» right after the currency and the note below near the prices.
-export const PRICE_TAX_NOTE: L = { ar: 'كلّ الأسوام بدون أداءات (HT)', fr: 'Tous les prix sont hors taxes (HT)' }
+// Owner 14/12: «all this is HT (hors taxe), highlight it everywhere», and LOGISTICS is NOT in the price at all
+// (transport and delivery to the site). Every amount here is before tax and without logistics; screens show «HT»
+// right after the currency, PRICE_EXCL_TAG next to the main amounts and the note below near the prices.
+export const PRICE_TAX_NOTE: L = {
+  ar: 'كلّ الأسوام بدون أداءات (HT) وبدون مصاريف اللوجستيك (النقل والتوصيل للشانطي)',
+  fr: 'Tous les prix sont hors taxes (HT) et hors frais de logistique (transport et acheminement jusqu’au chantier)',
+}
+/** Short tag next to the main amounts. */
+export const PRICE_EXCL_TAG: L = { ar: 'HT · بلا لوجستيك', fr: 'HT · hors logistique' }
 /** The currency as it must be shown after an amount: «د.ت HT» / «DT HT». */
 export const CURRENCY_HT: L = { ar: 'د.ت HT', fr: 'DT HT' }
 /** «48 300 د.ت HT» / «48 300 DT HT»: whole dinars, thin-space thousands, the HT mark always on. */
