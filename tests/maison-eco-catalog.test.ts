@@ -1,0 +1,145 @@
+// «المنزل الاقتصادي السريع» — catalogue, plans and payment plans (agent 2, 13/12).
+import { describe, expect, it } from 'vitest'
+import { DESIGNS, designById, designsForSize, isSize } from '@/lib/maison-eco/catalog'
+import { isOutdoor, netArea } from '@/lib/maison-eco/plans'
+import { PLANS, PRICE_PER_M2, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
+import { SIZES, STYLE_IDS, type Design, type Room } from '@/lib/maison-eco/types'
+
+const near = (o: { x: number; y: number; len: number; vertical: boolean }, r: Room, pad = 0.35) => {
+  const x2 = o.vertical ? o.x : o.x + o.len
+  const y2 = o.vertical ? o.y + o.len : o.y
+  return o.x <= r.x + r.w + pad && x2 >= r.x - pad && o.y <= r.y + r.h + pad && y2 >= r.y - pad
+}
+
+// Known tight: a duplex of 100–120 m² has ~50 m² per floor; its ground-floor parents' room and living room are
+// the smallest of the catalogue. Kept visible here instead of loosening the bar for everyone (agent 2, 13/12).
+const KNOWN_TIGHT = new Set(['100-duplex', '110-duplex', '120-duplex'])
+
+describe('maison-eco catalogue', () => {
+  it('has 10–15 designs for every size, one per style', () => {
+    for (const size of SIZES) {
+      const list = designsForSize(size)
+      expect(list.length).toBeGreaterThanOrEqual(10)
+      expect(list.length).toBeLessThanOrEqual(15)
+      expect(new Set(list.map((d) => d.style)).size).toBe(list.length)
+      expect(new Set(list.map((d) => d.name.ar)).size).toBe(list.length)
+      expect(new Set(list.map((d) => d.name.fr)).size).toBe(list.length)
+    }
+    expect(DESIGNS.length).toBe(SIZES.length * STYLE_IDS.length)
+  })
+
+  it('ids are unique and found back', () => {
+    expect(new Set(DESIGNS.map((d) => d.id)).size).toBe(DESIGNS.length)
+    for (const d of DESIGNS) expect(designById(d.id)).toBe(d)
+    expect(designById('999-nope')).toBeNull()
+    expect(isSize('100')).toBe(true)
+    expect(isSize(99)).toBe(false)
+  })
+
+  it('net room areas add up to 80–92% of the gross size (the rest is walls)', () => {
+    for (const d of DESIGNS) {
+      const ratio = netArea(d) / d.size
+      expect(ratio, d.id).toBeGreaterThanOrEqual(0.8)
+      expect(ratio, d.id).toBeLessThanOrEqual(0.92)
+    }
+  })
+
+  it('rooms are sensible: bedrooms, living, kitchen, bathroom sizes', () => {
+    for (const d of DESIGNS) {
+      const beds = d.rooms.filter((r) => r.kind === 'chambre' || r.kind === 'suite')
+      expect(beds.length, d.id).toBe(d.bedrooms)
+      beds.forEach((r) => {
+        expect(r.w * r.h, `${d.id} ${r.id}`).toBeGreaterThanOrEqual(KNOWN_TIGHT.has(d.id) ? 6.5 : 7.5)
+        expect(Math.min(r.w, r.h), `${d.id} ${r.id}`).toBeGreaterThanOrEqual(2.2)
+      })
+      const living = d.rooms.filter((r) => r.kind === 'salon' || r.kind === 'sejour')
+      expect(living.length, d.id).toBeGreaterThan(0)
+      expect(Math.max(...living.map((r) => r.w * r.h)), d.id).toBeGreaterThanOrEqual(KNOWN_TIGHT.has(d.id) ? 14 : 16)
+      const sdb = d.rooms.filter((r) => r.kind === 'sdb')
+      expect(sdb.length, d.id).toBeGreaterThanOrEqual(1)
+      expect(d.bathrooms, d.id).toBeGreaterThanOrEqual(1)
+      d.rooms.forEach((r) => {
+        expect(r.w, `${d.id} ${r.id}`).toBeGreaterThan(0.7)
+        expect(r.h, `${d.id} ${r.id}`).toBeGreaterThan(0.7)
+        expect(r.x + r.w).toBeLessThanOrEqual(d.footprint.w + 0.02)
+        expect(r.y + r.h).toBeLessThanOrEqual(d.footprint.h + 0.02)
+      })
+    }
+  })
+
+  it('size rules: 70 = 2 bedrooms, 100 = 3, 200 = 4, 250 = 5; two levels where planned', () => {
+    designsForSize(70).forEach((d) => expect(d.bedrooms).toBe(2))
+    designsForSize(100).forEach((d) => expect(d.bedrooms).toBe(3))
+    designsForSize(200).forEach((d) => expect(d.bedrooms).toBe(4))
+    designsForSize(250).forEach((d) => expect(d.bedrooms).toBe(5))
+    DESIGNS.filter((d) => d.style === 'duplex').forEach((d) => expect(d.levels).toBe(2))
+    DESIGNS.filter((d) => d.levels === 2).forEach((d) => {
+      expect(d.rooms.some((r) => r.level === 1 && r.kind === 'escalier'), d.id).toBe(true)
+      expect(d.rooms.some((r) => r.level === 0 && r.kind === 'escalier'), d.id).toBe(true)
+    })
+    DESIGNS.forEach((d) => {
+      expect(d.highlights.length).toBeGreaterThanOrEqual(3)
+      expect(d.highlights.length).toBeLessThanOrEqual(4)
+      expect(d.buildDays).toBeGreaterThanOrEqual(60)
+      expect(d.buildDays).toBeLessThanOrEqual(160)
+    })
+  })
+
+  it('every plan has murs porteurs, a street door, and doors + windows where people live', () => {
+    for (const d of DESIGNS) {
+      expect(d.walls.filter((w) => w.loadBearing).length, d.id).toBeGreaterThanOrEqual(4)
+      expect(d.walls.some((w) => !w.loadBearing), d.id).toBe(true)
+      const street = d.openings.filter((o) => o.kind === 'door' && o.level === 0)
+      expect(street.length, d.id).toBeGreaterThan(0)
+      const lived = d.rooms.filter((r) => ['chambre', 'suite', 'salon', 'sejour', 'cuisine'].includes(r.kind))
+      lived.forEach((r) => {
+        const own = d.openings.filter((o) => o.level === r.level && near(o, r))
+        expect(own.some((o) => o.kind === 'door'), `${d.id} ${r.id} door`).toBe(true)
+        expect(own.some((o) => o.kind === 'window' || o.kind === 'baie'), `${d.id} ${r.id} window`).toBe(true)
+      })
+    }
+  })
+
+  it('outdoor cells are not counted as built area', () => {
+    const withCourt = DESIGNS.filter((d: Design) => d.rooms.some((r) => isOutdoor(r.kind)))
+    expect(withCourt.length).toBeGreaterThan(0)
+    withCourt.forEach((d) => expect(netArea(d)).toBeLessThan(d.size))
+  })
+})
+
+describe('maison-eco pricing', () => {
+  it('price = gross m² × 690', () => {
+    expect(PRICE_PER_M2).toBe(690)
+    expect(priceOf({ size: 100 })).toBe(69000)
+  })
+
+  it('every plan: upfront + monthly × months = total, whole dinars', () => {
+    for (const d of DESIGNS) {
+      for (const plan of PLANS) {
+        const s = scheduleOf(priceOf(d), plan)
+        expect(s.upfront + s.monthly * s.months).toBe(s.total)
+        expect(Number.isInteger(s.upfront) && Number.isInteger(s.monthly) && Number.isInteger(s.total)).toBe(true)
+        expect(s.rows.reduce((a, r) => a + r.amount, 0)).toBe(s.total)
+        expect(s.rows.length).toBe(s.months + 1)
+      }
+    }
+  })
+
+  it('cash −4%, half-half 12 months at no fee, longer plans cost more', () => {
+    const base = priceOf({ size: 100 })
+    const cash = scheduleOf(base, planById('cash'))
+    expect(cash.total).toBe(Math.round(base * 0.96))
+    expect(cash.months).toBe(0)
+    const half = scheduleOf(base, planById('moitie-12'))
+    expect(half.upfront).toBe(base / 2)
+    expect(half.months).toBe(12)
+    expect(Math.abs(half.total - base)).toBeLessThanOrEqual(12)
+    expect(planById('moitie-12').badge?.ar).toBe('الأكثر طلباً')
+    const t24 = scheduleOf(base, planById('moitie-24'))
+    const t36 = scheduleOf(base, planById('tiers-36'))
+    expect(t24.total).toBeGreaterThan(half.total)
+    expect(t36.total).toBeGreaterThan(t24.total)
+    expect(t36.upfront).toBe(Math.round(base * 0.3))
+    expect(planById('nope').id).toBe('moitie-12')
+  })
+})
