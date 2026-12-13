@@ -16,7 +16,6 @@ import {
   PRICE_PER_M2,
   SIZES,
   bedsOf,
-  daysFrom,
   defaultPlan,
   designById,
   designsOf,
@@ -239,7 +238,6 @@ function SizeControl({ t, value, onPick }: { t: MeTexts; value?: Size; onPick: (
 /* ───────────────────────── 0. intro ───────────────────────── */
 
 function IntroPanel({ t, go }: { t: MeTexts; go: Go }) {
-  const fastest = Math.min(...SIZES.map(daysFrom))
   return (
     <>
       <p className="me2-badge">{t.badge}</p>
@@ -253,7 +251,7 @@ function IntroPanel({ t, go }: { t: MeTexts; go: Go }) {
           {t.from} <b dir="ltr">{money(priceFrom(SIZES[0]))}</b> {t.dt}
         </li>
         <li>
-          <b>{t.deliveredIn(fastest)}</b>
+          <b>{t.deliveredIn}</b>
         </li>
       </ul>
       <p className="me2-label">
@@ -261,6 +259,7 @@ function IntroPanel({ t, go }: { t: MeTexts; go: Go }) {
         <small>{t.m2}</small>
       </p>
       <SizeControl t={t} onPick={(s) => go({ size: String(s), step: 'size' })} />
+      <p className="me2-fine">{t.taxNote}</p>
     </>
   )
 }
@@ -288,7 +287,7 @@ function SizePanel({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size
             </div>
             <div>
               <dt>{t.rowDays}</dt>
-              <dd>{t.days(daysFrom(size))}</dd>
+              <dd>{t.range}</dd>
             </div>
             <div>
               <dt>{t.rowDesigns}</dt>
@@ -302,6 +301,7 @@ function SizePanel({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size
             </div>
           </dl>
           <Scope t={t} />
+          <p className="me2-fine">{t.taxNote}</p>
           <div className="me2-tiles me2-tiles-mini">
             {list.slice(0, 6).map((d) => (
               <button key={d.id} type="button" className="me2-tile" onClick={() => go({ size: String(size), d: d.id, step: null })}>
@@ -379,7 +379,7 @@ function DesignsPanel({
         </li>
         <li>{t.bedroomsShort(shown.bedrooms)}</li>
         <li>{t.levels(shown.levels)}</li>
-        <li>{t.days(shown.buildDays)}</li>
+        <li>{t.range}</li>
       </ul>
 
       {both && (
@@ -498,7 +498,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
         </li>
         <li>
           <b>{t.handover}</b>
-          <small>{t.dayN(design.buildDays)}</small>
+          <small>{t.dayRange}</small>
         </li>
         {s.months > 0 && (
           <li>
@@ -507,6 +507,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
           </li>
         )}
       </ol>
+      <p className="me2-fine">{t.taxNote}</p>
     </>
   )
 }

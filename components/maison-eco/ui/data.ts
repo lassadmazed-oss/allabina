@@ -27,12 +27,6 @@ export const priceFrom = (size: Size): number => {
   return list.length ? Math.min(...list.map((d) => priceOf(d))) : size * PRICE_PER_M2
 }
 
-/** The fastest promise of a size, in days. */
-export const daysFrom = (size: Size): number => {
-  const list = designsForSize(size)
-  return list.length ? Math.min(...list.map((d) => d.buildDays)) : 60
-}
-
 /** Most common bedroom count of a size (for «S+N» on the size cards). */
 export const bedsOf = (size: Size): number => {
   const list = designsForSize(size)

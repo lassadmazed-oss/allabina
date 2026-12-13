@@ -1,7 +1,11 @@
 // «المنزل الاقتصادي السريع» / «Maison Éco Rapide», v2 «configurator» (14/12/2026): every word, short.
 // The house is delivered SEMI-FINISHED (owner 14/12: «نصف جاهز»): structure + pre-installations, the client finishes.
 // Never write «ready / finished / keys / tiles, paint, kitchen included».
+// Every amount is HT (owner 14/12): the currency is always «د.ت HT» / «DT HT». Delivery is a RANGE (60–90 days).
+const { min, max } = BUILD_RANGE
 // AR (Tunisian-friendly) + FR. Agent 1 owns this file.
+import { BUILD_RANGE, formatBuildRange } from '@/lib/maison-eco/delivery'
+import { CURRENCY_HT, PRICE_TAX_NOTE } from '@/lib/maison-eco/pricing'
 import type { Size, StyleId } from '@/lib/maison-eco/types'
 
 export type MeLocale = 'ar' | 'fr'
@@ -15,15 +19,16 @@ const ar = {
   otherLang: 'Français',
   otherLangShort: 'FR',
   back: 'رجوع',
-  dt: 'د.ت',
-  perM2: 'د.ت/م²',
+  dt: CURRENCY_HT.ar,
+  perM2: `${CURRENCY_HT.ar}/م²`,
+  taxNote: PRICE_TAX_NOTE.ar,
+  range: formatBuildRange('ar', true),
   m2: 'م²',
   from: 'من',
-  days: (n: number) => `${n} يوم`,
   badge: 'نصف جاهز · تمديدات مسبقة',
   introTitle: 'دارك نصف جاهزة، في وقت قياسي',
   introLine: 'الهيكل كامل والتمديدات محضّرة، والتشطيب على ذوقك.',
-  deliveredIn: (n: number) => `تتسلّمها في ${n} يوم`,
+  deliveredIn: `تتسلّمها ${formatBuildRange('ar')}`,
   start: 'ابدا',
   steps: { size: 'القياس', designs: 'التصميم', plan: 'الخلاص', send: 'الطلب' },
   sizeTitle: 'قدّاش تحبّ تكون دارك؟',
@@ -82,6 +87,7 @@ const ar = {
   prev: 'الصورة اللي قبل',
   next: 'الصورة اللي بعد',
   dayN: (n: number) => `نهار ${n}`,
+  dayRange: `نهار ${min}–${max}`,
   choose: 'اختار الدار هذي',
   planTitle: 'طريقة الخلاص',
   upfront: 'في البداية',
@@ -93,7 +99,7 @@ const ar = {
   oneShot: 'مرّة وحدة',
   saved: (n: string) => `توفّر ${n}`,
   fee: 'مصاريف التقسيط',
-  orMonthly: (m: string, n: number) => `ولّا ${m} د.ت/شهر × ${n}`,
+  orMonthly: (m: string, n: number) => `ولّا ${m} ${CURRENCY_HT.ar}/شهر × ${n}`,
   continue: 'كمّل',
   sendTitle: 'وين نكلّموك؟',
   sendLine: 'بلا التزام. نكلّموك باش نثبّتو الأرض والتفاصيل.',
@@ -114,7 +120,7 @@ const ar = {
   ref: 'المرجع',
   keepRef: 'المرجع محفوظ في التليفون هذا.',
   restart: 'ارجع للبداية',
-  perMonth: 'د.ت/شهر',
+  perMonth: `${CURRENCY_HT.ar}/شهر`,
   photo: (i: number, n: number) => `${i}/${n}`,
 }
 
@@ -128,15 +134,16 @@ const fr: MeTexts = {
   otherLang: 'العربية',
   otherLangShort: 'ع',
   back: 'Retour',
-  dt: 'DT',
-  perM2: 'DT/m²',
+  dt: CURRENCY_HT.fr,
+  perM2: `${CURRENCY_HT.fr}/m²`,
+  taxNote: PRICE_TAX_NOTE.fr,
+  range: formatBuildRange('fr', true),
   m2: 'm²',
   from: 'Dès',
-  days: (n) => `${n} jours`,
   badge: 'Semi-fini · pré-installation',
   introTitle: 'Votre maison semi-finie, en un temps record',
   introLine: 'Gros œuvre complet, pré-installations prêtes : les finitions, à votre goût.',
-  deliveredIn: (n) => `Livrée en ${n} jours`,
+  deliveredIn: `Livrée en ${formatBuildRange('fr')}`,
   start: 'Commencer',
   steps: { size: 'Taille', designs: 'Modèle', plan: 'Paiement', send: 'Demande' },
   sizeTitle: 'Quelle surface ?',
@@ -195,6 +202,7 @@ const fr: MeTexts = {
   prev: 'Image précédente',
   next: 'Image suivante',
   dayN: (n) => `J${n}`,
+  dayRange: `J${min}–J${max}`,
   choose: 'Choisir cette maison',
   planTitle: 'Paiement',
   upfront: 'Au départ',
@@ -206,7 +214,7 @@ const fr: MeTexts = {
   oneShot: 'En une fois',
   saved: (n) => `−${n}`,
   fee: 'Frais d’échelonnement',
-  orMonthly: (m, n) => `ou ${m} DT/mois × ${n}`,
+  orMonthly: (m, n) => `ou ${m} ${CURRENCY_HT.fr}/mois × ${n}`,
   continue: 'Continuer',
   sendTitle: 'Où vous joindre ?',
   sendLine: 'Sans engagement. On vous rappelle pour le terrain et les détails.',
@@ -227,7 +235,7 @@ const fr: MeTexts = {
   ref: 'Référence',
   keepRef: 'La référence reste sur ce téléphone.',
   restart: 'Recommencer',
-  perMonth: 'DT/mois',
+  perMonth: `${CURRENCY_HT.fr}/mois`,
   photo: (i, n) => `${i}/${n}`,
 }
 
