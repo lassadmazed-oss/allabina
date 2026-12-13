@@ -1,5 +1,7 @@
-// «المنزل الاقتصادي السريع» — plan legend, design system v2 (agent 2, 13/12 → 14/12). Server-safe.
-// One 11 px row of small swatches; wraps only when the box is too narrow.
+// «المنزل الاقتصادي السريع» — plan legend (agent 2, 13/12 → 14/12, design system v3 «Showroom»). Server-safe.
+// One 14 px row of swatches; wraps only when the box is too narrow. The text colour comes from the page
+// (currentColor → --text-2 on the dark panel); the swatches are drawn on their own small paper chip so they read
+// on dark and on light.
 import { T, type PlanLocale } from './tokens'
 
 export type PlanLegendProps = { locale: PlanLocale; showBearing?: boolean; className?: string }
@@ -14,7 +16,13 @@ const ITEMS = [
 
 function Swatch({ id, showBearing }: { id: (typeof ITEMS)[number]['id']; showBearing?: boolean }) {
   return (
-    <svg viewBox="0 0 16 10" width={16} height={10} aria-hidden="true" style={{ flex: 'none', display: 'block' }}>
+    <svg
+      viewBox="-2 -2 20 14"
+      width={30}
+      height={21}
+      aria-hidden="true"
+      style={{ flex: 'none', display: 'block', background: T.paper, borderRadius: 4 }}
+    >
       {id === 'porteur' && <rect x={0} y={3} width={16} height={4} fill={showBearing ? T.accent : T.ink} />}
       {id === 'cloison' && <rect x={0} y={4.25} width={16} height={1.5} fill={showBearing ? '#D4D4D8' : '#8E8E96'} />}
       {id === 'fenetre' && (
@@ -51,17 +59,18 @@ export function PlanLegend({ locale, showBearing, className }: PlanLegendProps) 
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
-        gap: '4px 12px',
+        gap: '8px 20px',
         listStyle: 'none',
         margin: 0,
         padding: 0,
-        fontSize: 11,
-        lineHeight: 1.25,
-        color: T.muted,
+        fontSize: 14,
+        fontWeight: 500,
+        lineHeight: 1.3,
+        color: 'var(--text-2, currentColor)',
       }}
     >
       {ITEMS.map((it) => (
-        <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
+        <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
           <Swatch id={it.id} showBearing={showBearing} />
           <span>{it[locale]}</span>
         </li>

@@ -11,33 +11,54 @@ export { NUM, T, type PlanLocale, type PlanVariant }
 /**
  * Pixels per viewBox unit, measured on the element. 'stage' = the svg is letter-boxed in its box (meet),
  * 'inline' = width 100 %, height from the viewBox. Before the first measure (server render) a fair guess is used.
+ * dims(s) gives the viewBox size for a scale s: margins sized in pixels (room for 14–16 px text) make the viewBox
+ * depend on the scale, so the measure solves s = box / dims(s) by a few fixed-point steps (it converges fast).
+ * key: re-measure when the drawing changes (e.g. another design).
  */
-export function useDrawingScale(vbW: number, vbH: number, variant: PlanVariant): [RefObject<SVGSVGElement | null>, number] {
+export function useDrawingScale(
+  dims: (s: number) => { w: number; h: number },
+  variant: PlanVariant,
+  key: string,
+): [RefObject<SVGSVGElement | null>, number] {
   const ref = useRef<SVGSVGElement | null>(null)
   const [s, setS] = useState(0.5)
+  const dimsRef = useRef(dims)
+  dimsRef.current = dims
+  const sRef = useRef(s)
+  sRef.current = s
   useEffect(() => {
     const el = ref.current
     if (!el || typeof ResizeObserver === 'undefined') return
     const measure = () => {
       const r = el.getBoundingClientRect()
-      const k = variant === 'stage' ? Math.min(r.width / vbW, r.height / vbH) : r.width / vbW
-      if (k > 0 && Number.isFinite(k)) setS((old) => (Math.abs(old - k) > 0.002 ? k : old))
+      if (!(r.width > 0)) return
+      // contraction factor = pixel margins / box size (< 1 in practice): 60 steps settle it to well under a pixel
+      let k = sRef.current
+      for (let i = 0; i < 60; i++) {
+        const d = dimsRef.current(k)
+        const nk = variant === 'stage' && r.height > 0 ? Math.min(r.width / d.w, r.height / d.h) : r.width / d.w
+        if (!(nk > 0) || !Number.isFinite(nk)) return
+        const done = Math.abs(nk - k) < 1e-6
+        k = Math.max(nk, 0.02)
+        if (done) break
+      }
+      setS((old) => (Math.abs(old - k) > 0.002 ? k : old))
     }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [vbW, vbH, variant])
+  }, [variant, key])
   return [ref, s]
 }
 
-/** Root box: 'stage' fills its parent (which must have a height) on --bg-2; 'inline' flows at full width. */
+/** Root box: 'stage' fills its parent (which must have a height) on the light paper; 'inline' flows at full width. */
 export function Frame({ variant, className, children, top = 0 }: { variant: PlanVariant; className?: string; children: ReactNode; top?: number }) {
   // top: px kept free above the drawing (the floor toggle sits there)
   const style: CSSProperties =
     variant === 'stage'
-      ? { position: 'relative', width: '100%', height: '100%', minHeight: 0, background: T.bg2, overflow: 'hidden' }
-      : { position: 'relative', width: '100%', paddingTop: top || undefined }
+      ? { position: 'relative', width: '100%', height: '100%', minHeight: 0, background: T.paper, overflow: 'hidden' }
+      : { position: 'relative', width: '100%', paddingTop: top || undefined, background: T.paper }
   return (
     <div className={className} style={style} data-variant={variant}>
       {children}

@@ -3,8 +3,9 @@
 // One bay, facade to facade: semelle + soubassement, dallage sur hérisson, murs porteurs 25 cm, plancher 16+4,
 // étanchéité, acrotère, gaines en attente. Owner 14/12: delivered SEMI-FINISHED, so no finish layer is drawn or named
 // (no render, tiles, paint, thermal insulation or joinery: the window is a rough opening).
-// Monochrome (greys + ink hairlines); callouts 12 px, levels 11 px, in real pixels.
-// variant 'stage' fills its parent box (centred, on --bg-2), 'inline' flows at full width.
+// Monochrome (greys + ink hairlines) on light paper. Design system v3 «Showroom»: title 16 px 700, callouts 14 px 600,
+// levels and heights 14 px, in real pixels; margins sized in pixels and callouts kept ≥ 24 px apart, so nothing
+// overlaps or gets cut on a phone. variant 'stage' fills its parent box (centred), 'inline' flows at full width.
 import { useId } from 'react'
 import type { Design } from '@/lib/maison-eco/types'
 import { Frame, NUM, T, svgStyle, useDrawingScale, type PlanLocale, type PlanVariant } from './drawing'
@@ -50,13 +51,30 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
   const slab = 0.28
   const acro = 0.6
   const lx = span + 0.7 // callout text column
-  const x0 = -1.9 // room for the level marks (±0.00) on a phone
-  const x1 = span + 6.2
-  const y0 = -(top + acro + 1.5) // the title sits above the roof callout
-  const y1 = 1.45
-  const vbW = (x1 - x0) * K
-  const vbH = (y1 - y0) * K
-  const [ref, s] = useDrawingScale(vbW, vbH, variant)
+
+  // callouts: [anchor x, anchor y, wanted text y, label], top to bottom
+  const wanted: [number, number, number, keyof typeof LABELS][] = [
+    [span - TW / 2, -top - acro / 2, -top - acro - 0.1, 'roof'],
+    [span - 1.0, -top + slab / 2, -top + (floors === 1 ? 0.35 : 0.6), 'plancher'],
+    [span - TW + 0.08, -2.0, -1.95, 'gaine'],
+    [span - TW / 2, -0.9, -1.15, 'mur'],
+    [span - 1.0, -0.3, -0.35, 'dallage'],
+    [span - TW / 2, 1.0, 0.95, 'fondation'],
+  ]
+  /** Everything that depends on the scale k (px per cm): text rows pushed ≥ 24 px apart, then the frame. */
+  const layout = (k: number) => {
+    const m = (pxl: number) => pxl / k / K // px → metres
+    const rows: number[] = []
+    wanted.forEach(([, , ty], i) => rows.push(i ? Math.max(ty, rows[i - 1] + m(24)) : ty))
+    const longest = Math.max(...wanted.map(([, , , id]) => LABELS[id][locale].length))
+    const x0 = -Math.max(1.9, 0.25 + m(72)) // level marks (+6.00) at 14 px
+    const x1 = lx + Math.max(5.5, m(longest * 14 * 0.56 + 12))
+    const y0 = Math.min(-(top + acro + 1.5), rows[0] - m(46)) // 16 px title above the roof callout
+    const y1 = Math.max(1.45, rows[rows.length - 1] + m(14))
+    return { rows, x0, x1, y0, y1, w: (x1 - x0) * K, h: (y1 - y0) * K }
+  }
+  const [ref, s] = useDrawingScale(layout, variant, `${floors}-${locale}`)
+  const { rows, x0, x1, y0, y1, w: vbW, h: vbH } = layout(s)
   const px = (n: number) => n / s
   const earth = `e${uid}`
   const gravel = `g${uid}`
@@ -65,8 +83,8 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
   const callout = (pxm: number, pym: number, ty: number, text: string) => (
     <g>
       <polyline points={`${pxm * K},${pym * K} ${(lx - 0.25) * K},${ty * K} ${(lx - 0.05) * K},${ty * K}`} fill="none" stroke={T.muted} strokeWidth={1} {...HAIR} />
-      <circle cx={pxm * K} cy={pym * K} r={px(2.5)} fill={T.ink} />
-      <text x={lx * K} y={ty * K + px(4)} fontSize={px(12)} fontWeight={500} fill={T.ink} textAnchor={ar ? 'end' : 'start'} direction={ar ? 'rtl' : 'ltr'}>
+      <circle cx={pxm * K} cy={pym * K} r={px(3)} fill={T.ink} />
+      <text x={lx * K} y={ty * K + px(5)} fontSize={px(14)} fontWeight={600} fill={T.ink} textAnchor={ar ? 'end' : 'start'} direction={ar ? 'rtl' : 'ltr'}>
         {text}
       </text>
     </g>
@@ -88,13 +106,13 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
           </pattern>
         </defs>
 
-        {/* title, small, in the top corner on the reading side */}
-        <text x={(ar ? x1 - 0.15 : x0 + 0.15) * K} y={y0 * K + px(18)} fontSize={px(12)} fontWeight={600} fill={T.ink2} textAnchor="start" direction={ar ? 'rtl' : 'ltr'}>
+        {/* title in the top corner on the reading side */}
+        <text x={(ar ? x1 : x0) * K + px(ar ? -12 : 12)} y={y0 * K + px(26)} fontSize={px(16)} fontWeight={700} fill={T.ink} textAnchor="start" direction={ar ? 'rtl' : 'ltr'}>
           {L('title')}
         </text>
 
         {/* ground */}
-        <rect x={x0 * K} y={0} width={(span - x0 + 0.45) * K} height={y1 * K} fill={`url(#${earth})`} />
+        <rect x={x0 * K} y={0} width={(span - x0 + 0.45) * K} height={Math.max(y1, 1.45) * K} fill={`url(#${earth})`} />
         <line x1={x0 * K} y1={0} x2={(span + 0.45) * K} y2={0} stroke={T.ink} strokeWidth={1.5} {...HAIR} />
 
         {/* footings + soubassement under both facades */}
@@ -147,8 +165,8 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
         {/* levels on the left */}
         {[0, ...Array.from({ length: floors }, (_, f) => (f + 1) * fh)].map((h, i) => (
           <g key={`h${i}`} transform={`translate(${-0.25 * K} ${-h * K})`}>
-            <path d={`M0 0 L${-px(5)} ${-px(6)} L${px(5)} ${-px(6)} Z`} fill={T.ink} />
-            <text x={-px(9)} y={-px(2)} fontSize={px(11)} fontWeight={500} textAnchor="end" fill={T.ink2} direction="ltr" style={NUM}>
+            <path d={`M0 0 L${-px(6)} ${-px(8)} L${px(6)} ${-px(8)} Z`} fill={T.ink} />
+            <text x={-px(11)} y={-px(2)} fontSize={px(14)} fontWeight={600} textAnchor="end" fill={T.ink} direction="ltr" style={NUM}>
               {fmt(h, locale)}
             </text>
           </g>
@@ -167,21 +185,18 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
               {[a, b].map((p) => (
                 <line key={p} x1={xa - t} y1={p * K + t} x2={xa + t} y2={p * K - t} stroke={T.muted} strokeWidth={1} {...HAIR} />
               ))}
-              <rect x={xa - px(24)} y={((a + b) / 2) * K - px(8)} width={px(48)} height={px(16)} fill={T.bg} />
-              <text x={xa} y={((a + b) / 2) * K + px(4)} fontSize={px(11)} fontWeight={500} fill={T.ink2} textAnchor="middle" direction="ltr" style={NUM}>
+              <rect x={xa - px(32)} y={((a + b) / 2) * K - px(11)} width={px(64)} height={px(22)} rx={px(4)} fill={T.bg} />
+              <text x={xa} y={((a + b) / 2) * K + px(5)} fontSize={px(14)} fontWeight={600} fill={T.ink} textAnchor="middle" direction="ltr" style={NUM}>
                 {label}
               </text>
             </g>
           )
         })}
 
-        {/* 6 callouts, ≥ 0.7 m apart (≈ 19 px at 375 px wide) */}
-        {callout(span - TW / 2, -top - acro / 2, -top - acro - 0.1, L('roof'))}
-        {callout(span - 1.0, -top + slab / 2, -top + (floors === 1 ? 0.35 : 0.6), L('plancher'))}
-        {callout(span - TW + 0.08, -2.0, -1.95, L('gaine'))}
-        {callout(span - TW / 2, -0.9, -1.15, L('mur'))}
-        {callout(span - 1.0, -0.3, -0.35, L('dallage'))}
-        {callout(span - TW / 2, 1.0, 0.95, L('fondation'))}
+        {/* 6 callouts, text rows ≥ 24 px apart whatever the size */}
+        {wanted.map(([ax, ay, , id], i) => (
+          <g key={id}>{callout(ax, ay, rows[i], L(id))}</g>
+        ))}
       </svg>
     </Frame>
   )

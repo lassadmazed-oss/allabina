@@ -1,8 +1,10 @@
 'use client'
-// «المنزل الاقتصادي السريع» — architect floor plan, design system v2 (agent 2, 13/12 → 14/12).
-// Refined blueprint: ink poché for the murs porteurs, light partitions, rooms nearly white, hairline openings,
-// cotes and scale. The drawing is in centimetres; text and hairlines are in real pixels (12 px names, 11 px m²).
-// variant 'stage' fills its parent box (centred, on --bg-2), 'inline' flows at full width.
+// «المنزل الاقتصادي السريع» — architect floor plan (agent 2, 13/12 → 14/12, design system v3 «Showroom»).
+// Refined blueprint on light paper (#F4F4F5, framed as a sheet on the dark stage by the page): ink poché for the
+// murs porteurs, light partitions, rooms nearly white, hairline openings, cotes and scale.
+// The drawing is in centimetres; text is in real pixels: names 16 px 700, m² 14 px, cotes / street / scale 14 px;
+// only tiny rooms shrink, never under 12 px. Margins are sized in pixels so the 14 px text always fits.
+// variant 'stage' fills its parent box (centred), 'inline' flows at full width.
 import { useId, useState } from 'react'
 import { PASSAGE_MIN, WALL, isOutdoor } from '@/lib/maison-eco/plans'
 import type { Design, Opening, Room, RoomKind, Wall } from '@/lib/maison-eco/types'
@@ -248,11 +250,27 @@ export function FloorPlan({
 
   const W = design.footprint.w
   const H = design.footprint.h
-  const M = 0.3 + 0.085 * Math.max(W, H) // margin for the cotes (m), grows with the house
-  const bottom = 1.35 * M
-  const vbW = (W + 2 * M) * K
-  const vbH = (H + M + bottom) * K
-  const [ref, s] = useDrawingScale(vbW, vbH, variant)
+  // Margins for the cotes (m): they grow with the house, and each one is never smaller than its 14 px text needs
+  // (in px at the scale k), so nothing is cut on a phone and no space is wasted on a big screen.
+  const marginsAt = (k: number) => {
+    const m = (pxl: number) => pxl / k / K
+    const base = 0.3 + 0.085 * Math.max(W, H)
+    const overall = Math.max(0.62 * base, m(28)) // overall cotes, top + left
+    const chain = Math.max(0.42 * base, m(26)) // chains, bottom + right
+    const row = Math.max(0.95 * base, chain + m(30)) // street · scale · north
+    const ext = overall + Math.max(0.1 * base, m(6))
+    const top = Math.max(base, overall + m(18))
+    const right = Math.max(base, chain + m(10))
+    const bottom = Math.max(1.35 * base, row + m(22))
+    return { overall, chain, row, ext, top, left: top, right, bottom }
+  }
+  const dimsAt = (k: number) => {
+    const g = marginsAt(k)
+    return { w: (W + g.left + g.right) * K, h: (H + g.top + g.bottom) * K }
+  }
+  const [ref, s] = useDrawingScale(dimsAt, variant, `${W}x${H}`)
+  const G = marginsAt(s)
+  const { w: vbW, h: vbH } = dimsAt(s)
   const px = (n: number) => n / s // n screen pixels in viewBox units
 
   const rooms = design.rooms.filter((r) => r.level === level)
@@ -268,9 +286,10 @@ export function FloorPlan({
   const tick = px(4)
   const cote = (a: number, b: number, at: number, vertical: boolean, strong?: boolean) => {
     if (b - a < 0.3) return null
-    const fs = px(strong ? 11 : 10)
-    const fill = strong ? T.ink2 : T.muted
-    const label = fmt(b - a, locale)
+    const fs = px(14)
+    const fill = strong ? T.ink : T.ink2
+    // a segment too short for its 14 px number keeps its ticks but drops the text, so neighbours never overlap
+    const label = (b - a) * K * s >= fmt(b - a, locale).length * 14 * 0.6 + 8 ? fmt(b - a, locale) : ''
     if (!vertical) {
       return (
         <g key={`c${a}-${b}-${at}`}>
@@ -278,7 +297,7 @@ export function FloorPlan({
           {[a, b].map((p) => (
             <line key={p} x1={p * K - tick} y1={at * K + tick} x2={p * K + tick} y2={at * K - tick} stroke={T.muted} strokeWidth={1} {...HAIR} />
           ))}
-          <text x={((a + b) / 2) * K} y={at * K - px(3)} textAnchor="middle" fontSize={fs} fill={fill} direction="ltr" style={NUM}>
+          <text x={((a + b) / 2) * K} y={at * K - px(4)} textAnchor="middle" fontSize={fs} fontWeight={strong ? 700 : 500} fill={fill} direction="ltr" style={NUM}>
             {label}
           </text>
         </g>
@@ -292,23 +311,28 @@ export function FloorPlan({
         {[a, b].map((p) => (
           <line key={p} x1={cx - tick} y1={p * K + tick} x2={cx + tick} y2={p * K - tick} stroke={T.muted} strokeWidth={1} {...HAIR} />
         ))}
-        <text x={cx - px(3)} y={cy} textAnchor="middle" fontSize={fs} fill={fill} direction="ltr" style={NUM} transform={`rotate(-90 ${cx - px(3)} ${cy})`}>
+        <text x={cx - px(4)} y={cy} textAnchor="middle" fontSize={fs} fontWeight={strong ? 700 : 500} fill={fill} direction="ltr" style={NUM} transform={`rotate(-90 ${cx - px(4)} ${cy})`}>
           {label}
         </text>
       </g>
     )
   }
 
-  const yRow = (H + 0.95 * M) * K // street · scale · north
+  const yRow = (H + G.row) * K // street · scale · north
   const showToggle = twoLevels && levelToggle
-  const top = showToggle ? 32 : 0 // px kept free for the floor toggle
+  const top = showToggle ? 68 : 0 // px kept free for the floor toggle (44 px buttons in a 52 px pill, 8 px from the top)
   const bar = Math.min(5, Math.max(2, Math.round(W / 3))) // scale bar length (m)
+  // street word (≈ 50 px wide at 14 px): centred, or pushed past the scale text; dropped if it would hit the north
+  const streetX = (() => {
+    const x = Math.max((W / 2) * K, (bar + 0.15) * K + px(40 + 12 + 28))
+    return x + px(28) <= W * K - px(13 + 30 + 12) ? x : null
+  })()
 
   return (
     <Frame variant={variant} className={className} top={top}>
       <svg
         ref={ref}
-        viewBox={`${-M * K} ${-M * K} ${vbW} ${vbH}`}
+        viewBox={`${-G.left * K} ${-G.top * K} ${vbW} ${vbH}`}
         preserveAspectRatio="xMidYMid meet"
         role="img"
         aria-label={title}
@@ -363,7 +387,7 @@ export function FloorPlan({
           <OpeningMark key={i} o={o} walls={walls} rooms={rooms} />
         ))}
 
-        {/* labels: 12 px name (500) + 11 px m² (muted), in real pixels */}
+        {/* labels: 16 px name (700) + 14 px m², in real pixels; tiny rooms shrink to 12 px at the least */}
         {rooms.map((r) => {
           const fit = fitLabel(r.name[locale], r.w * K * s, r.h * K * s)
           if (!fit) return null
@@ -372,17 +396,17 @@ export function FloorPlan({
           const cx = (r.x + r.w / 2) * K
           const cy = (r.y + r.h / 2) * K
           const showArea = fit.area && (!isOutdoor(r.kind) || r.w * r.h > 6)
-          const block = fit.lines.length * lh + (showArea ? fs * 1.1 : 0)
+          const block = fit.lines.length * lh + (showArea ? px(fit.areaFs) * 1.15 : 0)
           const top = cy - block / 2 + fs * 0.9
           return (
             <g key={`l${r.id}`} textAnchor="middle" pointerEvents="none" transform={fit.rotate ? `rotate(-90 ${cx} ${cy})` : undefined}>
               {fit.lines.map((ln, i) => (
-                <text key={i} x={cx} y={fit.rotate ? cy + fs * 0.35 : top + i * lh} fontSize={fs} fontWeight={500} fill={T.ink}>
+                <text key={i} x={cx} y={fit.rotate ? cy + fs * 0.35 : top + i * lh} fontSize={fs} fontWeight={700} fill={T.ink}>
                   {ln}
                 </text>
               ))}
               {showArea ? (
-                <text x={cx} y={top + fit.lines.length * lh} fontSize={px(fit.fs - 1)} fill={T.muted} direction="ltr" style={NUM}>
+                <text x={cx} y={top + fit.lines.length * lh + px(1)} fontSize={px(fit.areaFs)} fontWeight={500} fill={T.ink2} direction="ltr" style={NUM}>
                   {fmtArea(r.w * r.h, locale)}
                 </text>
               ) : null}
@@ -391,33 +415,35 @@ export function FloorPlan({
         })}
 
         {/* cotes: overall on top / left, chains at the bottom / right */}
-        {cote(0, W, -0.62 * M, false, true)}
-        {cote(0, H, -0.62 * M, true, true)}
-        {bottomChain.slice(1).map((p, i) => cote(bottomChain[i], p, H + 0.42 * M, false))}
-        {rightChain.slice(1).map((p, i) => cote(rightChain[i], p, W + 0.42 * M, true))}
+        {cote(0, W, -G.overall, false, true)}
+        {cote(0, H, -G.overall, true, true)}
+        {bottomChain.slice(1).map((p, i) => cote(bottomChain[i], p, H + G.chain, false))}
+        {rightChain.slice(1).map((p, i) => cote(rightChain[i], p, W + G.chain, true))}
         <g stroke={T.line} strokeWidth={1}>
-          <line x1={0} y1={-0.72 * M * K} x2={0} y2={-px(4)} {...HAIR} />
-          <line x1={W * K} y1={-0.72 * M * K} x2={W * K} y2={-px(4)} {...HAIR} />
-          <line x1={-0.72 * M * K} y1={0} x2={-px(4)} y2={0} {...HAIR} />
-          <line x1={-0.72 * M * K} y1={H * K} x2={-px(4)} y2={H * K} {...HAIR} />
+          <line x1={0} y1={-G.ext * K} x2={0} y2={-px(4)} {...HAIR} />
+          <line x1={W * K} y1={-G.ext * K} x2={W * K} y2={-px(4)} {...HAIR} />
+          <line x1={-G.ext * K} y1={0} x2={-px(4)} y2={0} {...HAIR} />
+          <line x1={-G.ext * K} y1={H * K} x2={-px(4)} y2={H * K} {...HAIR} />
         </g>
 
-        {/* street · scale bar · north, on one row */}
-        <text x={(W / 2) * K} y={yRow + px(3.5)} textAnchor="middle" fontSize={px(10)} fill={T.faint} letterSpacing={px(1.5)}>
+        {/* street · scale bar · north, on one row; the street word only where it clears both */}
+        {streetX !== null ? (
+        <text x={streetX} y={yRow + px(5)} textAnchor="middle" fontSize={px(14)} fontWeight={600} fill={T.muted} letterSpacing={px(1)}>
           {locale === 'ar' ? 'الشارع' : 'RUE'}
         </text>
+        ) : null}
         <g transform={`translate(0 ${yRow})`}>
           {Array.from({ length: bar }, (_, i) => (
-            <rect key={i} x={i * K} y={-px(2)} width={K} height={px(4)} fill={i % 2 ? T.bg : T.ink2} stroke={T.ink2} strokeWidth={1} {...HAIR} />
+            <rect key={i} x={i * K} y={-px(3)} width={K} height={px(6)} fill={i % 2 ? T.bg : T.ink} stroke={T.ink} strokeWidth={1} {...HAIR} />
           ))}
-          <text x={(bar + 0.15) * K} y={px(3.5)} fontSize={px(10)} fill={T.muted} direction="ltr" style={NUM}>
+          <text x={(bar + 0.15) * K} y={px(5)} fontSize={px(14)} fontWeight={600} fill={T.ink2} direction="ltr" style={NUM}>
             {`${bar} m`}
           </text>
         </g>
-        <g transform={`translate(${W * K - px(10)} ${yRow})`}>
-          <circle r={px(9)} fill="none" stroke={T.faint} strokeWidth={1} {...HAIR} />
-          <path d={`M0 ${-px(7)} L${px(3.5)} ${px(4)} L0 ${px(2)} L${-px(3.5)} ${px(4)} Z`} fill={T.ink} />
-          <text x={-px(16)} y={px(3.5)} fontSize={px(10)} fontWeight={600} textAnchor="middle" fill={T.ink2}>
+        <g transform={`translate(${W * K - px(13)} ${yRow})`}>
+          <circle r={px(12)} fill="none" stroke={T.muted} strokeWidth={1} {...HAIR} />
+          <path d={`M0 ${-px(9)} L${px(4.5)} ${px(5)} L0 ${px(2.5)} L${-px(4.5)} ${px(5)} Z`} fill={T.ink} />
+          <text x={-px(22)} y={px(5)} fontSize={px(14)} fontWeight={700} textAnchor="middle" fill={T.ink}>
             N
           </text>
         </g>
@@ -432,11 +458,13 @@ export function FloorPlan({
             insetBlockStart: 8,
             insetInlineStart: 8,
             display: 'flex',
-            border: `1px solid ${T.line}`,
-            borderRadius: 6,
+            gap: 2,
+            padding: 3,
+            border: '1px solid #D4D4D8',
+            boxShadow: '0 1px 2px rgb(0 0 0 / .08)',
+            borderRadius: 999,
             background: T.bg,
-            overflow: 'hidden',
-            fontSize: 11,
+            fontSize: 15,
             lineHeight: 1,
           }}
         >
@@ -450,13 +478,15 @@ export function FloorPlan({
                 appearance: 'none',
                 border: 0,
                 margin: 0,
-                padding: '0 10px',
-                height: 24,
+                padding: '0 18px',
+                height: 44,
+                minWidth: 72,
+                borderRadius: 999,
                 font: 'inherit',
-                fontWeight: 500,
+                fontWeight: 600,
                 cursor: 'pointer',
-                background: level === l ? T.ink : 'transparent',
-                color: level === l ? '#fff' : T.muted,
+                background: level === l ? T.accent : 'transparent',
+                color: level === l ? T.ink : T.ink2,
                 transition: 'background-color 160ms cubic-bezier(.2,.7,.2,1), color 160ms cubic-bezier(.2,.7,.2,1)',
               }}
             >

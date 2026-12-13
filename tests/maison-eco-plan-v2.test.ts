@@ -1,27 +1,33 @@
-// «المنزل الاقتصادي السريع» — design system v2 of the drawings + spec tables (agent 2, 14/12).
+// «المنزل الاقتصادي السريع» — design system v3 «Showroom» of the drawings + spec tables (agent 2, 14/12).
+// v3: no text under 14 px (only tiny rooms on the plan may shrink, to 12 px at the least), dark-panel spec tables.
 // The pure parts (label fitting, spec-table data) are run; the components are checked on their source
 // (this vitest setup does not transform JSX).
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { FACT_GROUPS, designFacts, phaseDays } from '@/components/maison-eco/plan/facts'
-import { fitLabel } from '@/components/maison-eco/plan/fit'
+import { LABEL_SIZES, areaSize, fitLabel } from '@/components/maison-eco/plan/fit'
 import { DESIGNS, designById } from '@/lib/maison-eco/catalog'
 
 const src = (f: string) => readFileSync(`components/maison-eco/plan/${f}`, 'utf8')
 const one = designById('100-cube')!
 const duplex = designById('100-duplex')!
 
-describe('Maison Éco v2: label fitting (12 px names, 11 px m²)', () => {
-  it('12 px when the room is big enough, two lines or turned when narrow, nothing when tiny', () => {
-    expect(fitLabel('Chambre 2', 200, 150)).toMatchObject({ fs: 12, lines: ['Chambre 2'], area: true })
-    expect(fitLabel('Séjour + cuisine ouverte', 90, 80)?.lines.length).toBe(2)
-    expect(fitLabel('Couloir', 18, 200)?.rotate).toBe(true)
-    expect(fitLabel('Salle de bain', 12, 12)).toBeNull()
-    // never above 12 px, never below 9 px
+describe('Maison Éco v3: label fitting (16 px 700 names, 14 px m²)', () => {
+  it('16 px when the room is big enough, two lines or turned when narrow, nothing when tiny', () => {
+    expect(fitLabel('Chambre 2', 200, 150)).toMatchObject({ fs: 16, areaFs: 14, lines: ['Chambre 2'], area: true })
+    expect(fitLabel('Séjour + cuisine ouverte', 130, 120)?.lines.length).toBe(2)
+    expect(fitLabel('Couloir', 26, 200)?.rotate).toBe(true)
+    expect(fitLabel('Salle de bain', 16, 16)).toBeNull()
+    // only tiny rooms shrink: never above 16 px, never below 12 px; m² 14 px, 12 px at the least
+    expect(LABEL_SIZES[0]).toBe(16)
+    expect(LABEL_SIZES[LABEL_SIZES.length - 1]).toBe(12)
+    expect(areaSize(16)).toBe(14)
+    expect(areaSize(12)).toBe(12)
     for (const w of [20, 60, 120, 400]) for (const h of [20, 60, 120]) {
       const f = fitLabel('بيت الوالدين', w, h)
-      if (f) expect(f.fs).toBeGreaterThanOrEqual(9)
-      if (f) expect(f.fs).toBeLessThanOrEqual(12)
+      if (f) expect(f.fs).toBeGreaterThanOrEqual(12)
+      if (f) expect(f.fs).toBeLessThanOrEqual(16)
+      if (f) expect(f.areaFs).toBeGreaterThanOrEqual(12)
     }
   })
 })
@@ -104,11 +110,11 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
 })
 
 describe('Maison Éco v2: components follow the design system', () => {
-  it("FloorPlan + SectionCut: variant 'stage' | 'inline', the stage fills its parent on --bg-2, centred", () => {
+  it("FloorPlan + SectionCut: variant 'stage' | 'inline', the stage fills its parent on the light paper, centred", () => {
     const frame = src('drawing.tsx')
     expect(frame).toContain("width: '100%', height: '100%'")
-    expect(frame).toContain('background: T.bg2')
-    expect(src('tokens.ts')).toContain("bg2: '#F6F6F7'")
+    expect(frame).toContain('background: T.paper')
+    expect(src('tokens.ts')).toContain("paper: '#F4F4F5'")
     for (const f of ['FloorPlan.tsx', 'SectionCut.tsx']) {
       const s = src(f)
       expect(s, f).toContain("variant = 'inline'")
@@ -123,6 +129,8 @@ describe('Maison Éco v2: components follow the design system', () => {
     expect(s).toContain("vectorEffect: 'non-scaling-stroke'")
     expect(s).toContain("LEVEL_LABEL = { ar: ['الأرضي', 'الطابق'], fr: ['RDC', 'Étage'] }")
     expect(s).toContain('twoLevels && levelToggle')
+    expect(s).toContain('height: 44,')
+    expect(s).toContain('fontSize: 15,')
     for (const old of ['#f7efe1', '#eaf0f6', '#e8a317', '#ffd84d']) expect(s.toLowerCase()).not.toContain(old)
   })
 
@@ -132,13 +140,29 @@ describe('Maison Éco v2: components follow the design system', () => {
     for (const finish of ['isolé', 'عازل حراري', 'Carrelage', 'peinture', 'كاريلاج']) expect(s).not.toContain(finish)
   })
 
-  it('PlanLegend is one 11 px row; DesignFacts uses native <details>, 12–13 px rows', () => {
-    expect(src('PlanLegend.tsx')).toContain('fontSize: 11')
+  it('no drawing text under 14 px (tiny-room names aside): cotes, levels, callouts, scale, street, north', () => {
+    for (const f of ['FloorPlan.tsx', 'SectionCut.tsx']) {
+      const s = src(f)
+      const sizes = [...s.matchAll(/fontSize=\{px\((\d+)\)\}/g)].map((m) => Number(m[1]))
+      expect(sizes.length, f).toBeGreaterThan(0)
+      sizes.forEach((n) => expect(n, f).toBeGreaterThanOrEqual(14))
+    }
+    expect(src('SectionCut.tsx')).toContain('fontSize={px(16)} fontWeight={700}') // title
+  })
+
+  it('PlanLegend is one 14 px row; DesignFacts: native <details>, 16 px rows 52 px tall, 18 px 700 headers, CSS vars', () => {
+    expect(src('PlanLegend.tsx')).toContain('fontSize: 14')
     const f = src('DesignFacts.tsx')
     expect(f).toContain('<details')
     expect(f).toContain("open = ['rooms']")
-    expect(f).toContain('font-size:12px')
-    expect(f).toContain('font-size:13px')
+    expect(f).toContain('min-height:52px')
+    expect(f).toContain('font-weight:700;font-size:18px')
+    expect(f).toContain('font-size:16px')
+    for (const v of ['--text', '--text-2', '--muted', '--line']) expect(f).toContain(`var(${v},`)
+    // no text under 14 px, and no hard-coded light greys (the panel is dark)
+    const px = [...f.matchAll(/font-size:(\d+)px/g)].map((m) => Number(m[1]))
+    px.forEach((n) => expect(n).toBeGreaterThanOrEqual(14))
+    expect(f).not.toContain('T.faint')
     expect(f).not.toContain("'use client'")
   })
 })

@@ -15,6 +15,8 @@ export const T = {
   line2: '#F0F0F1',
   bg: '#FFFFFF',
   bg2: '#F6F6F7',
+  /** v3: the drawing's light paper, shown as a sheet on the dark stage. */
+  paper: '#F4F4F5',
   accent: '#F6C324',
 } as const
 
