@@ -1,11 +1,24 @@
-// «المنزل الاقتصادي السريع» — price and payment plans (agent 2, 13/12).
+// «المنزل الاقتصادي السريع» — price and payment plans (agent 2, 13/12). All amounts are HT (hors taxe).
 // ONE config array (PLANS) so the team controls every plan: upfront share, months, fee, discount.
 import type { Design, L, PaymentPlan } from './types'
 
-/** Base price per gross m² (boss, 13/12). */
+/** Base price per gross m² (boss, 13/12), hors taxe. */
 export const PRICE_PER_M2 = 690
 
-/** Price of a design, before any plan: gross m² × 690, in dinars. */
+// Owner 14/12: «all this is HT (hors taxe), highlight it everywhere». Every amount here is before tax;
+// screens show «HT» right after the currency and the note below near the prices.
+export const PRICE_TAX_NOTE: L = { ar: 'كلّ الأسوام بدون أداءات (HT)', fr: 'Tous les prix sont hors taxes (HT)' }
+/** The currency as it must be shown after an amount: «د.ت HT» / «DT HT». */
+export const CURRENCY_HT: L = { ar: 'د.ت HT', fr: 'DT HT' }
+/** «48 300 د.ت HT» / «48 300 DT HT»: whole dinars, thin-space thousands, the HT mark always on. */
+export function formatHT(amount: number, locale: 'ar' | 'fr'): string {
+  const n = Math.round(amount)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')
+  return `${n} ${CURRENCY_HT[locale]}`
+}
+
+/** Price of a design, before any plan: gross m² × 690, in dinars HT. */
 export const priceOf = (design: Pick<Design, 'size'>): number => design.size * PRICE_PER_M2
 
 /**

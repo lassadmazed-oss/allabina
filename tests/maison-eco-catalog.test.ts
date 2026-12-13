@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { DESIGNS, designById, designsForSize, isSize } from '@/lib/maison-eco/catalog'
 import { isOutdoor, netArea } from '@/lib/maison-eco/plans'
-import { PLANS, PRICE_PER_M2, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
+import { CURRENCY_HT, PLANS, PRICE_PER_M2, PRICE_TAX_NOTE, formatHT, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
 import { SIZES, STYLE_IDS, type Design, type Room } from '@/lib/maison-eco/types'
 
 const near = (o: { x: number; y: number; len: number; vertical: boolean }, r: Room, pad = 0.35) => {
@@ -160,5 +160,13 @@ describe('maison-eco pricing', () => {
     expect(t36.total).toBeGreaterThan(t24.total)
     expect(t36.upfront).toBe(Math.round(base * 0.3))
     expect(planById('nope').id).toBe('moitie-12')
+  })
+
+  it('every price is HT (owner 14/12): the note, the currency and the formatter carry it', () => {
+    expect(PRICE_TAX_NOTE).toEqual({ ar: 'كلّ الأسوام بدون أداءات (HT)', fr: 'Tous les prix sont hors taxes (HT)' })
+    expect(CURRENCY_HT).toEqual({ ar: 'د.ت HT', fr: 'DT HT' })
+    expect(formatHT(48300, 'fr')).toBe('48\u202f300 DT HT')
+    expect(formatHT(172500.4, 'ar')).toBe('172\u202f500 د.ت HT')
+    expect(formatHT(690, 'fr')).toBe('690 DT HT')
   })
 })
