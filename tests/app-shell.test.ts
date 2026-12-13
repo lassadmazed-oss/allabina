@@ -166,7 +166,8 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
     // و«[...introuvable]» موش صفحة: يلقف العناوين المكسورة لـ«ما لقيناهاش» (25/11/2026)
     // و«notifications» موش صفحة: فتح إشعار يعلّمو مقروء ويحوّل لصفحتو (29/11/2026)
     // و«application»: رأس التصميم وأسفله ما فيهمش رابط ليها — القاعدة محروسة في tests/seo.test.ts («ثبّت التطبيق»)
-    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'tache', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]', 'notifications', 'application'].includes(name))
+    // و«maison-eco» («المنزل الاقتصادي السريع»، 13/12/2026): بالرابط برك — noindex، لا رأس الموقع ولا رابط ليها
+    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'tache', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]', 'notifications', 'application', 'maison-eco'].includes(name))
     expect(linked).not.toContain('/offres')
     expect(linked).not.toContain('/simulateur')
     expect(linked).not.toContain('/choix')
@@ -179,7 +180,7 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
   it('كلّ صفحة عمومية تحمل هذا الرأس — فتحمل الأبواب والورقة', () => {
     const pages = tsxFiles('app/[locale]')
       .map((p) => p.replace(/\\/g, '/'))
-      .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|tache|connexion|interdit|\[\.\.\.introuvable\])\//.test(p))
+      .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|tache|connexion|interdit|maison-eco|\[\.\.\.introuvable\])\//.test(p))
     expect(pages.length).toBeGreaterThanOrEqual(20)
     // الصفحات المخبّية (revalidate، 04/12/2026): الرأس بلا جلسة، الحساب في المتصفّح؛ الباقي (والتوائم «…/filtre») يعطيه
     // الجلسة. الرأس ينجّم يكون في الملفّ المشترك (./models-list، ./partenaires-view…)
