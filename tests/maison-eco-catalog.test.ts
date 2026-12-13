@@ -81,6 +81,15 @@ describe('maison-eco catalogue', () => {
     })
   })
 
+  it('small service rooms are never strips: wc ≥ 0.9 m, entrée ≥ 1.2 m, buanderie ≥ 1.4 m wide (net)', () => {
+    const MIN_W: Record<string, number> = { wc: 0.9, entree: 1.2, buanderie: 1.4 }
+    for (const d of DESIGNS)
+      for (const r of d.rooms) {
+        const min = MIN_W[r.kind]
+        if (min) expect(Math.min(r.w, r.h), `${d.id} ${r.id} ${r.w}x${r.h}`).toBeGreaterThanOrEqual(min)
+      }
+  })
+
   it('duplex 100/110/120: stair inside, every bedroom ≥ 9 m² upstairs, a real living room (≥ 20 m²) downstairs', () => {
     for (const size of [100, 110, 120] as const) {
       const d = designById(`${size}-duplex`)!

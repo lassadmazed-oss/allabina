@@ -195,9 +195,33 @@ function nightV(items: Node[], corridorLen: number): SplitN {
 }
 
 /** Day zone: living at the back (garden), kitchen + entry (+ wc, laundry) on the street side. */
-function frontService(p: Program, flip: boolean): SplitN {
-  const entry = p.wc ? col([leaf('wc', 3.2), leaf('entree', p.entry ? 4.5 : 3)]) : leaf('entree', p.entry ? 4.5 : 3)
-  return mirror(row([entry, leaf('cuisine', p.kitchen), p.laundry ? leaf('buanderie', 3.5) : null].filter(Boolean) as Node[]), flip)
+// Small service rooms get fixed sizes (gross, walls included) so none comes out as a strip:
+// net wc ≥ 0.9 m, entrée ≥ 1.2 m, buanderie ≥ 1.4 m wide, even against an outer wall.
+const WC_W = 1.35
+const SAS_W = 1.7
+const LAUNDRY_W = 1.9
+/** Below 100 m² there is no room for a separate laundry on the street side: the kitchen takes the washing machine. */
+const KITCHEN_LAUNDRY: L = { ar: 'كوجينة وغسيل', fr: 'Cuisine + buanderie' }
+const kitchenOf = (p: Program): LeafN =>
+  p.laundry && !p.entry ? leaf('cuisine', p.kitchen + 2.5, { name: KITCHEN_LAUNDRY }) : leaf('cuisine', p.kitchen)
+
+/**
+ * Street strip: entry (+ wc) · kitchen · laundry; its weight counts the fixed rooms' real area.
+ * narrow day block (linear): fixed depth, the wc over the entry; wide one (L): depth by weight, the wc beside the entry.
+ */
+function frontService(p: Program, flip: boolean, narrow = true): SplitN {
+  const depth = p.entry ? 3.2 : 3.1
+  const entryW = p.entry ? (narrow ? 2.2 : 1.9) : SAS_W
+  const entree = leaf('entree', p.entry ? 4.5 : 3)
+  const wc = p.wc ? fixedPart(leaf('wc', 3.2), WC_W) : null
+  const entry = narrow
+    ? fixedPart(wc ? col([wc, entree]) : entree, entryW)
+    : wc ? fixedPart(row([wc, fixedPart(entree, entryW)]), WC_W + entryW) : fixedPart(entree, entryW)
+  const laundry = p.laundry && p.entry ? fixedPart(leaf('buanderie', 3.5), LAUNDRY_W) : null
+  const kitchen = kitchenOf(p)
+  const strip = mirror(row([entry, kitchen, laundry].filter(Boolean) as Node[]), flip)
+  const fixedW = (narrow ? entryW : (wc ? WC_W : 0) + entryW) + (laundry ? LAUNDRY_W : 0)
+  return narrow ? { ...fixedPart(strip, depth), w: kitchen.a + fixedW * depth } : { ...strip, w: kitchen.a + fixedW * 2.8 }
 }
 function dayBlock(p: Program, flip: boolean): SplitN {
   return col([leaf('salon', p.living), frontService(p, flip)])
@@ -216,17 +240,27 @@ function linear(p: Program, flip: boolean, terrace: number): Family {
 
 function compact(p: Program, flip: boolean): Family {
   const night = nightV(bedLeaves(p), 4)
-  const wet = [p.wc ? leaf('wc', 2.2) : null, p.laundry ? leaf('buanderie', 3.5) : null].filter(Boolean) as Node[]
-  const svc = col([leaf('cuisine', p.kitchen), row([wet.length > 1 ? col(wet) : wet[0], leaf('entree', p.entry ? 4.5 : 3)].filter(Boolean) as Node[])])
+  const kitchen = kitchenOf(p)
+  const street = row([p.wc ? fixedPart(leaf('wc', 2.2), WC_W) : null, leaf('entree', p.entry ? 4.5 : 3)].filter(Boolean) as Node[])
+  // below 100 m² the wc + sas band has a fixed depth; its weight is its real area (~1.8 × 3.6 m)
+  const svc = p.entry ? col([kitchen, street]) : { ...col([kitchen, fixedPart(street, 1.8)]), w: kitchen.a + 6.5 }
   const front = mirror(row([leaf('salon', p.living), svc]), flip)
   return { levels: [col([night, front], true)], aspect: 1.1 }
+}
+
+/** Wet band of a wing: wc of fixed depth, or wc + laundry side by side (laundry takes the rest of the width). */
+function wingWet(p: Program): Node | null {
+  if (p.wc && p.laundry) return fixedPart(row([fixedPart(leaf('wc', 3.6), 1.45), leaf('buanderie', 3.5)]), 2.0)
+  if (p.wc) return fixedPart(leaf('wc', 3.6), 1.45)
+  if (p.laundry) return fixedPart(leaf('buanderie', 3.5), 2.0)
+  return null
 }
 
 /** Central hall («وسط الدار» covered): rooms open on a full-depth séjour; front = entry (medina) or porch (tuile). */
 function centralHall(p: Program, porch: boolean): Family {
   const beds = bedLeaves(p)
   // wc a bit bigger in a wing (wc + hand basin), else it comes out too narrow
-  const service: Node[] = [leaf('cuisine', p.kitchen), p.wc ? leaf('wc', 3.6) : null, p.laundry ? leaf('buanderie', 3.5) : null].filter(Boolean) as Node[]
+  const service: Node[] = [leaf('cuisine', p.kitchen), wingWet(p)].filter(Boolean) as Node[]
   const all = [...beds, ...service]
   // left wing: bedrooms first; right wing: the kitchen side; balance by weight
   const left: Node[] = []
@@ -251,7 +285,7 @@ function centralHall(p: Program, porch: boolean): Family {
 /** L: terrace in the back corner (notch) off the living, kitchen + entry on the street, night block beside. */
 function lShape(p: Program, flip: boolean, terrace: number): Family {
   const night = nightH(bedLeaves(p), 6)
-  const dayCol = col([leaf('terrasse', terrace), leaf('salon', p.living), frontService(p, flip)])
+  const dayCol = col([leaf('terrasse', terrace), leaf('salon', p.living), frontService(p, flip, false)])
   return { levels: [mirror(row([dayCol, night], true), flip)], aspect: 1.5 }
 }
 
@@ -259,7 +293,7 @@ function lShape(p: Program, flip: boolean, terrace: number): Family {
 function patioU(p: Program, courtFront: boolean): Family {
   const beds = bedLeaves(p)
   // wc a bit bigger in a wing (wc + hand basin), else it comes out too narrow
-  const service: Node[] = [leaf('cuisine', p.kitchen), p.wc ? leaf('wc', 3.6) : null, p.laundry ? leaf('buanderie', 3.5) : null].filter(Boolean) as Node[]
+  const service: Node[] = [leaf('cuisine', p.kitchen), wingWet(p)].filter(Boolean) as Node[]
   const left: Node[] = []
   const right: Node[] = courtFront ? [...service] : [...service].reverse()
   let wl = 0
@@ -338,9 +372,9 @@ function duplexF(p: Program, flip: boolean, small: boolean): Family {
   const up: Node[] = beds.slice(0, beds.length - down)
   for (let i = 1; i < sharedBaths; i++) up.push(leaf('sdb', 5.5))
   if (p.office && !big) up.push(leaf('bureau', 8.5))
-  // same split of the stair column on both levels (top 5 · stair · bottom 5) so the stair lines up
-  const svc0 = col([p.laundry ? col([leaf('wc', 2), leaf('buanderie', 3)]) : leaf('wc', 5), fixedPart(leaf('escalier', 7), sl), leaf('entree', 5)])
-  const svc1 = col([leaf('sdb', 5), fixedPart(leaf('escalier', 7), sl), leaf('terrasse', 5, { name: { ar: 'بلكون', fr: 'Balcon' } })])
+  // same split of the stair column on both levels (top 6 · stair · bottom 4) so the stair lines up
+  const svc0 = col([p.laundry ? col([fixedPart(leaf('wc', 2), WC_W), leaf('buanderie', 4)]) : leaf('wc', 6), fixedPart(leaf('escalier', 7), sl), leaf('entree', 4)])
+  const svc1 = col([leaf('sdb', 6), fixedPart(leaf('escalier', 7), sl), leaf('terrasse', 4, { name: { ar: 'بلكون', fr: 'Balcon' } })])
   const main0 = big
     ? col([row([leaf('cuisine', p.kitchen), ...beds.slice(beds.length - down), leaf('sdb', 5), p.office ? leaf('bureau', 9) : null].filter(Boolean) as Node[]), leaf('salon', p.living)])
     : down
@@ -679,7 +713,7 @@ function mergeWalls(raw: (Wall & { k: string })[]): Wall[] {
   return out.map((w) => ({ ...w, x1: +w.x1.toFixed(3), y1: +w.y1.toFixed(3), x2: +w.x2.toFixed(3), y2: +w.y2.toFixed(3) }))
 }
 
-const MIN_SHORT: Partial<Record<RoomKind, number>> = { chambre: 2.8, suite: 3.2, salon: 3.5, sejour: 3.3, cuisine: 2.4, bureau: 2.3, sdb: 1.6, wc: 0.9, entree: 1.0, buanderie: 1.2, dressing: 1.2 }
+const MIN_SHORT: Partial<Record<RoomKind, number>> = { chambre: 2.8, suite: 3.2, salon: 3.5, sejour: 3.3, cuisine: 2.4, bureau: 2.3, sdb: 1.6, wc: 1.0, entree: 1.3, buanderie: 1.5, dressing: 1.2 }
 const MAX_RATIO: Partial<Record<RoomKind, number>> = { chambre: 1.6, suite: 1.6, salon: 2.0, sejour: 2.2, cuisine: 2.2, bureau: 1.8, sdb: 2.4, wc: 2.6, entree: 3, buanderie: 2.6, dressing: 2.6, couloir: 99, escalier: 99 }
 const MIN_AREA: Partial<Record<RoomKind, number>> = { chambre: 9, suite: 12, salon: 18, sejour: 18, cuisine: 7.5, sdb: 3.8, bureau: 6, wc: 1.4 }
 
