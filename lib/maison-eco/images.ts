@@ -28,3 +28,6 @@ export function galleryOf(style: StyleId, mood: Mood): Img[] {
 
 /** Hero of the landing (cinematic wide shot). */
 export const HERO: Img = img('ext/hero')
+
+/** «عند الاستلام / À la livraison»: the semi-finished shell the client receives (owner 14/12: «نصف جاهز»). */
+export const SHELL: { ext: Img; int: Img } = { ext: img('ext/shell'), int: img('int/shell') }
