@@ -17,12 +17,20 @@ export const PRICE_TAX_NOTE: L = {
 export const PRICE_EXCL_TAG: L = { ar: 'HT · بلا لوجستيك', fr: 'HT · hors logistique' }
 /** The currency as it must be shown after an amount: «د.ت HT» / «DT HT». */
 export const CURRENCY_HT: L = { ar: 'د.ت HT', fr: 'DT HT' }
-/** «48 300 د.ت HT» / «48 300 DT HT»: whole dinars, thin-space thousands, the HT mark always on. */
-export function formatHT(amount: number, locale: 'ar' | 'fr'): string {
-  const n = Math.round(amount)
+/** Whole dinars with thin-space thousands: «48 300». */
+const groupDT = (amount: number) =>
+  Math.round(amount)
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')
-  return `${n} ${CURRENCY_HT[locale]}`
+/** «48 300 د.ت HT» / «48 300 DT HT»: whole dinars, thin-space thousands, the HT mark always on. */
+export function formatHT(amount: number, locale: 'ar' | 'fr'): string {
+  return `${groupDT(amount)} ${CURRENCY_HT[locale]}`
+}
+/** A range, the unit once: «من 44 000 إلى 56 000 د.ت HT» / «De 44 000 à 56 000 DT HT». */
+export function formatRangeHT(low: number, high: number, locale: 'ar' | 'fr'): string {
+  return locale === 'ar'
+    ? `من ${groupDT(low)} إلى ${formatHT(high, 'ar')}`
+    : `De ${groupDT(low)} à ${formatHT(high, 'fr')}`
 }
 
 /** Price of a design, before any plan: gross m² × 690, in dinars HT. */

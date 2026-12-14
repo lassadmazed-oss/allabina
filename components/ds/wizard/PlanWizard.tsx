@@ -12,6 +12,8 @@ import type { PlanWorkKind } from '@/lib/work-kinds'
 import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import { planWantedStart } from '@/lib/ds/plan-start'
 import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
+import { PoolOption } from '@/components/pool/PoolOption'
+import { describePool, parsePool, type PoolChoice } from '@/lib/pool/estimate'
 
 /**
  * «ديفي على البلان» = devis.html + wizard.js (MODE 'devis') متاع التصميم (07/12/2026) كيما هو: مراحل الطلب فوق، البطاقة البيضاء
@@ -141,7 +143,9 @@ const PLAN: Opt[] = [
 ]
 const PERMIT: Opt[] = [{ v: 'ok', t: ['عندي رخصة', 'J’ai le permis'] }, { v: 'wip', t: ['في الطريق', 'En cours'] }, { v: 'no', t: ['مازال', 'Pas encore'] }]
 
-type S = { gov: string; city: string; m: Record<string, Val>; budget: string; exact: number | null; fund: string; start: string; plan: string; permit: string }
+type S = { gov: string; city: string; m: Record<string, Val>; budget: string; exact: number | null; fund: string; start: string; plan: string; permit: string; pool: PoolChoice | null }
+/** «نحبّ مسبح» (lib/pool/estimate.ts) في «القياس»، للدار والعمارة، موش للمصنع */
+const POOL_KINDS: PlanWorkKind[] = ['immeuble', 'extension', 'existant']
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
 const group = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')
@@ -192,6 +196,7 @@ export default function PlanWizard({
       start: 'm3',
       plan: x.plan === 'non' ? 'no' : 'yes',
       permit: 'wip',
+      pool: null,
     }
   }
   const [s, setS] = useState<S>(() => start(initial))
@@ -216,7 +221,7 @@ export default function PlanWizard({
       if (!saved) return
       if (saved.s && typeof saved.s === 'object') {
         const base = start(initial)
-        setS({ ...base, ...saved.s, m: { ...base.m, ...(saved.s.m ?? {}) } })
+        setS({ ...base, ...saved.s, m: { ...base.m, ...(saved.s.m ?? {}) }, pool: parsePool(saved.s.pool) })
       }
       if (typeof saved.step === 'number' && saved.step >= 0 && saved.step < 4) setStep(saved.step)
       if (Array.isArray(saved.done)) setDone(saved.done.filter((n) => n >= 0 && n < 4))
@@ -259,7 +264,7 @@ export default function PlanWizard({
       [L('الولاية', 'Gouvernorat'), govName || none],
       [L('المدينة', 'La ville'), s.city.trim() || L('ما كتبتش', 'Non renseignée')],
     ],
-    K.measure.map((f) => [f.label ? X(f.label) : L('زيد', 'En plus'), show(f)]),
+    [...K.measure.map((f): [string, string] => [f.label ? X(f.label) : L('زيد', 'En plus'), show(f)]), ...(s.pool ? [[L('المسبح', 'La piscine'), describePool(s.pool, locale)] as [string, string]] : [])],
     [
       [L('قدّاش الميزانية اللي عندك؟', 'Quel est votre budget ?'), budgetShow],
       [L('التمويل', 'Le financement'), optT(FUND, s.fund)],
@@ -368,6 +373,14 @@ export default function PlanWizard({
     <>
       <PaneTitle title={L('القياس', 'Les mesures')} lead={L('أرقام تقريبية تكفي، نثبّتوها مع بعضنا بعد.', 'Des chiffres approximatifs suffisent : nous les confirmerons ensemble.')} />
       {K.measure.map(field)}
+      {POOL_KINDS.includes(kind) && (
+        <div className="wz-q" data-q="pool">
+          <span className="wz-label">
+            {L('مسبح', 'Piscine')} <span className="wz-opt-note">({L('اختياري', 'facultatif')})</span>
+          </span>
+          <PoolOption locale={locale} value={s.pool} onChange={(pool) => set({ pool })} />
+        </div>
+      )}
     </>,
     <>
       <PaneTitle title={L('الميزانية', 'Le budget')} lead={L('باش نقترحولك الأشغال اللي تنجم تعملها توّا وشنوّة تكمّل بعد. الكلفة والآجال يتثبّتو بعد الدراسة.', 'Pour vous proposer les travaux possibles maintenant et ce qui viendra ensuite. Coût et délais sont confirmés après l’étude.')} />
