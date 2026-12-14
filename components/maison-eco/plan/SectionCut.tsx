@@ -3,7 +3,8 @@
 // One bay, facade to facade, drawn with the owner's system (14/12): semelle filante 60 cm, soubassement in hollow blocks
 // 20×20×50, poteau (béton armé, hatched) on one side and a 25 cm wall with a rough opening + précadre on the other,
 // plancher in poutrelles + entrevous (T-ribs, hollow blocks, compression slab), roof étanchéité, the acrotère on
-// single-storey houses only, conduits + boîtiers. Semi-finished: no finish layer is drawn or named.
+// single-storey houses only, conduits + boîtiers, and the render (التلبيس) on the inside and outside faces.
+// Semi-finished: the render is the only finish layer, nothing else is drawn or named.
 // Monochrome (greys + ink hairlines) on light paper. Title 16 px 700, callouts 14 px 600, levels and heights 14 px, in
 // real pixels; margins sized in pixels and callouts kept ≥ 24 px apart, so nothing overlaps or gets cut on a phone.
 // The labels use the same words as the package list (facts.ts). variant 'stage' fills its parent box, 'inline' flows.
@@ -34,6 +35,7 @@ const LABELS = {
   boitiers: { ar: 'الكيسونات والتمديدات', fr: 'Boîtiers + gaines' },
   soubassement: { ar: 'الساس: بلوك كرو 20×20×50', fr: 'Soubassement 20×20×50' },
   semelle: { ar: 'المايدة: سمال فيلانت 60 صم', fr: 'Semelle filante 60 cm' },
+  enduit: { ar: 'التلبيس', fr: 'Enduit' },
   title: { ar: 'القطعة الاقتصادية', fr: 'Coupe économique' },
 } as const
 type LabelId = Exclude<keyof typeof LABELS, 'title'>
@@ -63,6 +65,7 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
   const lx = span + 0.7 // callout text column
   const openTop = (f: number) => -(f + 1) * fh + slab + 0.5 // rough opening, floor f
   const OPEN_H = 1.25
+  const RD = 0.04 // render, drawn a little thicker than 1.5–2 cm so it reads
 
   // callouts: [anchor x, anchor y, wanted text y, label], top to bottom
   const wanted: [number, number, number, LabelId][] = [
@@ -72,6 +75,7 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
     [TW / 2, openTop(0) - 0.28, -2.45, 'mur'],
     [TW / 2, openTop(0) + 0.025, -2.1, 'precadre'],
     [span - TW / 2, -1.5, -1.5, 'poteau'],
+    [span + RD / 2, -1.05, -1.1, 'enduit'],
     [TW / 2, -0.62, -0.75, 'boitiers'],
     [span - TW / 2, 0.35, 0.3, 'soubassement'],
     [span - TW / 2 + 0.2, SEM_Y + 0.17, 1.0, 'semelle'],
@@ -139,6 +143,22 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
       })}
     </g>
   )
+
+  // render (enduit): a thin layer on a vertical face, from y1 to y2 (y1 < y2), cut where an opening is
+  const render = (x: number, y1: number, y2: number, holes: [number, number][], key: string) => {
+    const cuts = holes.filter(([a, b]) => b > y1 && a < y2).sort((p, q) => p[0] - q[0])
+    const segs: [number, number][] = []
+    let from = y1
+    for (const [a, b] of cuts) {
+      if (a > from) segs.push([from, a])
+      from = Math.max(from, b)
+    }
+    if (from < y2) segs.push([from, y2])
+    return segs.map(([a, b], i) => (
+      <rect key={`${key}${i}`} x={x * K} y={a * K} width={RD * K} height={(b - a) * K} fill={T.bg} stroke={T.ink2} strokeWidth={1} {...HAIR} />
+    ))
+  }
+  const openings: [number, number][] = Array.from({ length: floors }, (_, f) => [openTop(f), openTop(f) + OPEN_H])
 
   return (
     <Frame variant={variant} className={className}>
@@ -254,6 +274,22 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
             </g>
           )
         })}
+
+        {/* render: outside faces from the top (acrotère or roof) down to the ground-floor level, inside faces per floor */}
+        <g>
+          {render(-RD, -top - acro, FLOOR, openings, 'ro')}
+          {render(span, -top - acro, FLOOR, [], 'rp')}
+          {Array.from({ length: floors }, (_, f) => {
+            const base = f ? -f * fh : FLOOR
+            const under = -(f + 1) * fh + slab
+            return (
+              <g key={`ri${f}`}>
+                {render(TW, under, base, openings, `rl${f}`)}
+                {render(span - TW - RD, under, base, [], `rr${f}`)}
+              </g>
+            )
+          })}
+        </g>
 
         {/* callouts, text rows ≥ 24 px apart whatever the size */}
         {wanted.map(([ax, ay, , id], i) => (

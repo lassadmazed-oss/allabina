@@ -1,6 +1,6 @@
-// «المنزل الاقتصادي السريع» — spec tables of a design, design system v2 (agent 2, 14/12). Server-safe.
-// Five collapsible groups (native <details>): rooms, structure, what the price includes, what stays at the client's
-// charge (muted: the house is delivered semi-finished), the build phases up to the hand-over of the gros œuvre.
+// «المنزل الاقتصادي السريع» — spec tables of a design (agent 2, 14/12). Server-safe.
+// Four collapsible groups (native <details>): rooms, structure, what the price includes (the owner's package), the
+// build phases up to the hand-over. No «على حسابك» group (owner, 14/12).
 // v3 «Showroom»: rows 16 px / 52 px tall on a dark panel, headers 18 px 700, colours from CSS vars (--text, --text-2,
 // --muted, --line, --accent). No boxes, no bars, no icons (a chevron glyph).
 // The data comes from ./facts (designFacts), tested on its own.
@@ -45,10 +45,6 @@ const CSS = `
 .mef[lang=fr] .mef-sub{text-transform:uppercase;letter-spacing:.04em}
 .mef .mef-total .mef-k{color:${V.text};font-weight:600}
 .mef .mef-total .mef-v{font-weight:800}
-.mef details.mef-muted summary{color:${V.muted}}
-.mef details.mef-muted .mef-k,.mef details.mef-muted .mef-v{color:${V.muted};font-weight:400}
-/* logistics, not in the price: the one line in the grey group that must be seen (owner 14/12) → yellow 600 */
-.mef details.mef-muted .mef-strong .mef-k,.mef details.mef-muted .mef-strong .mef-v{color:${V.accent};font-weight:600}
 `
 
 function Chevron() {
@@ -62,7 +58,7 @@ function Chevron() {
 function Row({ row }: { row: FactRow }) {
   if (row.sub) return <div className="mef-sub">{row.k}</div>
   return (
-    <div className={['mef-row', row.total ? 'mef-total' : '', row.strong ? 'mef-strong' : ''].filter(Boolean).join(' ')}>
+    <div className={row.total ? 'mef-row mef-total' : 'mef-row'}>
       <span className="mef-k">{row.k}</span>
       <bdi className="mef-v" dir={row.ltr ? 'ltr' : undefined} style={NUM}>
         {row.v}
@@ -77,7 +73,7 @@ export function DesignFacts({ design, locale, open = ['rooms'], className }: Des
     <div className={className ? `mef ${className}` : 'mef'} lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
       <style>{CSS}</style>
       {groups.map((g) => (
-        <details key={g.id} open={open.includes(g.id)} data-group={g.id} className={g.muted ? 'mef-muted' : undefined}>
+        <details key={g.id} open={open.includes(g.id)} data-group={g.id}>
           <summary>
             <span>{g.title}</span>
             <span className="mef-count" style={NUM}>

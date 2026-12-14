@@ -33,19 +33,20 @@ describe('Maison Éco v3: label fitting (16 px 700 names, 14 px m²)', () => {
 })
 
 describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
-  it('five groups in order, AR and FR titles', () => {
+  it('four groups in order, AR and FR titles: no «على حسابك» group (owner, 14/12)', () => {
+    expect(FACT_GROUPS).toEqual(['rooms', 'structure', 'included', 'phases'])
     expect(designFacts(one, 'ar').map((g) => g.id)).toEqual(FACT_GROUPS)
-    expect(designFacts(one, 'ar').map((g) => g.title)).toEqual(['البيوت والمساحات', 'الهيكل', 'شنوّة داخل في السوم', 'على حسابك', 'المراحل'])
-    expect(designFacts(one, 'fr').map((g) => g.title)).toEqual(['Pièces', 'Structure', 'Inclus', 'À votre charge', 'Étapes'])
+    expect(designFacts(one, 'ar').map((g) => g.title)).toEqual(['البيوت والمساحات', 'الهيكل', 'شنوّة داخل في السوم', 'المراحل'])
+    expect(designFacts(one, 'fr').map((g) => g.title)).toEqual(['Pièces', 'Structure', 'Inclus', 'Étapes'])
+    expect(AT_CHARGE).toEqual([])
   })
 
-  it('semi-finished (owner 14/12): the price has structure + pre-installation, the finishing is at the client\'s charge', () => {
+  it('semi-finished (owner 14/12, corrected): the package is his exact list, render included, no plans/study', () => {
     const g = Object.fromEntries(designFacts(one, 'fr').map((x) => [x.id, x]))
     const words = (id: string) => g[id].rows.map((r: { k: string }) => r.k)
-    // the owner's exact technical scope (14/12), in his order; one is single-storey, so the acrotère is in
+    // the owner's exact technical scope, in his order; one is single-storey, so the acrotère is in
     expect(one.levels).toBe(1)
     expect(words('included')).toEqual([
-      'Plans et étude de structure',
       'Fondations : semelle filante de 60 cm',
       'Soubassement en blocs creux 20×20×50',
       'Poteaux et murs',
@@ -53,46 +54,35 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
       'Acrotère',
       'Étanchéité de la toiture',
       'La «\u00a0liga\u00a0» (الليقة)',
+      'Enduits',
       'Pré-installation électricité et fluides',
       'Boîtiers électriques (caissons)',
       'Précadres des portes et fenêtres',
     ])
-    expect(words('charge')).toEqual([
-      'Frais de logistique et transport jusqu’au chantier',
-      'Enduits',
-      'Carrelage',
-      'Peinture',
-      'Menuiseries (portes et fenêtres\u202f; précadres inclus)',
-      'Cuisine et sanitaires',
-      'Appareillage électrique',
-    ])
-    // logistics: first, and stands out in the grey group
-    expect(g.charge.rows[0]).toMatchObject({ strong: true })
-    expect(g.charge.rows.slice(1).some((r) => !r.sub && r.strong)).toBe(false)
-    expect(g.charge.muted).toBe(true)
     const inc = words('included').join(' ')
-    for (const finish of ['Carrelage', 'Peinture', 'Enduits', 'Menuiseries', 'équipée']) expect(inc).not.toContain(finish)
+    for (const notIn of ['Plans', 'étude', 'Carrelage', 'Peinture', 'Menuiseries', 'logistique', 'équipée']) expect(inc).not.toContain(notIn)
     const ar = Object.fromEntries(designFacts(duplex, 'ar').map((x) => [x.id, x]))
     // AR keeps the Tunisian site words; a duplex has no acrotère in the package
     expect(ar.included.rows.map((r: { k: string }) => r.k)).toEqual([
-      'البلان والدراسة الهندسية',
       'المايدة: سمال فيلانت 60 صم في الأرض',
       'الساس بالبلوك كرو 20×20×50',
       'العرص والحيوط',
       'الصبّة بالبوترال والأونتروفو',
       'العزل متاع السطح',
       'الليقة',
+      'التلبيس',
       'تمديدات الكهرباء والماء (préinstallation)',
       'الكيسونات',
       'البريكادر متاع الأبواب والشبابك',
     ])
-    expect(ar.charge.rows.map((r: { k: string }) => r.k)).toContain('الكاريلاج')
-    expect(ar.charge.rows[0].k).toBe('مصاريف اللوجستيك والنقل للشانطي')
-    // phases end at the hand-over of the gros œuvre: no finishing, no keys
+    const all = designFacts(duplex, 'ar').flatMap((x) => x.rows.map((r) => r.k)).join(' ')
+    expect(all).not.toContain('على حسابك')
+    expect(all).not.toContain('البلان')
+    // phases: pre-installations before the render, then the hand-over; no other finishing, no keys
     const ph = words('phases')
-    expect(ph[ph.length - 2]).toBe('Livraison du gros œuvre')
+    expect(ph.slice(-5, -1)).toEqual(['Plancher et étanchéité', 'Pré-installations', 'Enduits', 'Livraison'])
     expect(ph.join(' ')).not.toMatch(/Finitions|clés/)
-    expect(designFacts(one, 'ar').find((x) => x.id === 'phases')!.rows.map((r) => r.k)).toContain('استلام الهيكل')
+    expect(designFacts(one, 'ar').find((x) => x.id === 'phases')!.rows.map((r) => r.k)).toContain('الاستلام')
   })
 
   it('single source: INCLUDED has the 11 lines, includedFor() drops the acrotère on two-storey designs', () => {
@@ -105,7 +95,6 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
       const inc = designFacts(d, 'fr').find((g) => g.id === 'included')!.rows.map((r) => r.k)
       expect(inc.includes('Acrotère'), d.id).toBe(d.levels === 1)
     }
-    expect(AT_CHARGE[0].fr).toBe('Frais de logistique et transport jusqu’au chantier')
   })
 
   it('structure group: the owner\'s system, the roof row with the acrotère on plain-pied only', () => {
@@ -178,7 +167,7 @@ describe('Maison Éco v2: components follow the design system', () => {
     for (const old of ['#f7efe1', '#eaf0f6', '#e8a317', '#ffd84d']) expect(s.toLowerCase()).not.toContain(old)
   })
 
-  it('SectionCut draws the owner\'s system with the same words, names no finish layer (semi-finished)', () => {
+  it('SectionCut draws the owner\'s system with the same words, the render, and no other finish (semi-finished)', () => {
     const s = src('SectionCut.tsx')
     for (const label of [
       "semelle: { ar: 'المايدة: سمال فيلانت 60 صم', fr: 'Semelle filante 60 cm' }",
@@ -189,8 +178,12 @@ describe('Maison Éco v2: components follow the design system', () => {
       "acrotere: { ar: 'الأكروتير', fr: 'Acrotère' }",
       "precadre: { ar: 'البريكادر', fr: 'Précadre' }",
       "boitiers: { ar: 'الكيسونات والتمديدات', fr: 'Boîtiers + gaines' }",
+      "enduit: { ar: 'التلبيس', fr: 'Enduit' }",
     ])
       expect(s).toContain(label)
+    // the render on the inside and outside faces
+    expect(s).toContain("render(-RD, -top - acro, FLOOR, openings, 'ro')")
+    expect(s).toContain('render(TW, under, base, openings')
     // the acrotère only on single-storey houses
     expect(s).toContain("...(plainPied ? [[span - TW / 2, -top - acro / 2, -top - acro - 0.1, 'acrotere']")
     expect(s).toContain('const acro = plainPied ? 0.6 : 0')
@@ -220,9 +213,9 @@ describe('Maison Éco v2: components follow the design system', () => {
     const px = [...f.matchAll(/font-size:(\d+)px/g)].map((m) => Number(m[1]))
     px.forEach((n) => expect(n).toBeGreaterThanOrEqual(14))
     expect(f).not.toContain('T.faint')
-    // the logistics line stands out in yellow, the rest of «على حسابك» stays muted
-    expect(f).toContain('.mef-strong .mef-v{color:${V.accent};font-weight:600}')
-    expect(f).toContain(".mef details.mef-muted .mef-k,.mef details.mef-muted .mef-v{color:${V.muted}")
+    // no «على حسابك» group any more, so no muted / highlighted rows
+    expect(f).not.toContain('mef-muted')
+    expect(f).not.toContain('mef-strong')
     expect(f).not.toContain("'use client'")
   })
 })

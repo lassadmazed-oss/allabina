@@ -3,7 +3,6 @@ export { SectionCut, type SectionCutProps } from './SectionCut'
 export { PlanLegend, type PlanLegendProps } from './PlanLegend'
 export { DesignFacts, type DesignFactsProps, type FactGroupId } from './DesignFacts'
 export {
-  AT_CHARGE,
   INCLUDED,
   designFacts,
   includedFor,
