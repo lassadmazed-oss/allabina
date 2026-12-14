@@ -39,12 +39,14 @@ describe('pool estimate', () => {
   })
 
   it('fixed equipment + per m² + options, as POOL_PRICES says', () => {
-    expect(POOL_PRICES).toEqual({ equipment: 9000, perM2: 1100, mosaicPerM2: 150, heating: 7500, overflowPerM2: 350 })
+    // Tunisian market references, Dec 2026 (manager)
+    expect(POOL_PRICES).toEqual({ equipment: 9500, perM2: 1450, mosaicPerM2: 150, heating: 8000, overflowPerM2: 450 })
     const base = poolEstimate(pool({ size: '4x8' }))
-    expect(base.cost).toBe(9000 + 1100 * 32)
+    expect(base.cost).toBe(55900)
+    expect(poolEstimate(pool({ size: '3x6' })).cost).toBe(35600)
     const all = poolEstimate(pool({ size: '4x8', finish: 'mosaic', heating: true, overflow: true }))
-    expect(all.cost).toBe(9000 + 32 * (1100 + 150 + 350) + 7500)
-    expect(all.parts).toEqual({ equipment: 9000, water: 35200, mosaic: 4800, heating: 7500, overflow: 11200 })
+    expect(all.cost).toBe(9500 + 32 * (1450 + 150 + 450) + 8000)
+    expect(all.parts).toEqual({ equipment: 9500, water: 46400, mosaic: 4800, heating: 8000, overflow: 14400 })
   })
 
   it('a range of ±12 % (to the 100 DT), and small pools cost more per m²', () => {
@@ -55,13 +57,17 @@ describe('pool estimate', () => {
     const per = POOL_SIZES.map((s) => poolEstimate(pool({ size: s.id })).perM2)
     expect(per[0]).toBeGreaterThan(per[1])
     expect(per[1]).toBeGreaterThan(per[2])
+    // the market reference for a concrete pool: 1 600–2 100 DT per m² of water (3×6 1 978, 4×8 1 747, 5×10 1 640)
+    expect(per).toEqual([1978, 1747, 1640])
+    for (const p of per) expect(p >= 1600 && p <= 2100).toBe(true)
   })
 
   it('texts: the range and the per-m² price through formatHT, the HT · no-logistics tag', () => {
-    const e = poolEstimate(pool({ size: '4x8' })) // 44 200 → 38 900 … 49 500
-    expect(nb(poolRangeText(e, 'ar'))).toBe('من 38 900 إلى 49 500 د.ت HT')
-    expect(nb(poolRangeText(e, 'fr'))).toBe('De 38 900 à 49 500 DT HT')
-    expect(nb(poolPerM2Text(e, 'fr'))).toBe('≈ 1 381 DT HT le m²')
+    const e = poolEstimate(pool({ size: '4x8' })) // 55 900 → 49 200 … 62 600
+    expect(nb(poolRangeText(e, 'ar'))).toBe('من 49 200 إلى 62 600 د.ت HT')
+    expect(nb(poolRangeText(e, 'fr'))).toBe('De 49 200 à 62 600 DT HT')
+    expect(nb(poolPerM2Text(e, 'fr'))).toBe('≈ 1 747 DT HT le m²')
+    expect(POOL_TEXT.market).toEqual({ ar: 'تقدير حسب أسوام السوق في تونس، ديسمبر 2026', fr: 'Estimation selon les prix du marché tunisien, décembre 2026' })
     expect(nb(formatRangeHT(1000, 2000, 'ar'))).toBe('من 1 000 إلى 2 000 د.ت HT')
     expect(POOL_TAG).toEqual({ ar: 'HT · بلا لوجستيك', fr: 'HT · hors logistique' })
     expect(POOL_TEXT.want).toEqual({ ar: 'نحبّ مسبح', fr: 'Je veux une piscine' })
@@ -86,7 +92,7 @@ describe('pool estimate', () => {
   it('describePool for a summary or a request note; parsePool repairs a stored value', () => {
     expect(describePool(null, 'ar')).toBe('بلا مسبح')
     const d = nb(describePool(pool({ size: '4x8', finish: 'mosaic', heating: true }), 'fr'))
-    expect(d).toBe('4 × 8 m (32 m²) · Mosaïque · Chauffage · De 49 700 à 63 300 DT HT') // 56 500 ± 12 %
+    expect(d).toBe('4 × 8 m (32 m²) · Mosaïque · Chauffage · De 60 500 à 76 900 DT HT') // 68 700 ± 12 %
     expect(parsePool(null)).toBeNull()
     expect(parsePool('x')).toBeNull()
     expect(parsePool({ size: 'weird', finish: 'gold', heating: 'yes' })).toEqual(DEFAULT_POOL)
@@ -109,6 +115,8 @@ describe('pool UI block + start form', () => {
     expect(ui).toContain('value: PoolChoice | null')
     expect(ui).toContain('compact?: boolean')
     expect(ui).toContain('role="switch"')
+    expect(ui).toContain(`<span className="pool-src">{T('market')}</span>`)
+    expect(ui).toContain('.pool-src{font-size:14px;color:var(--p-muted)}')
     for (const v of ['--text', '--muted', '--line', '--surface', '--accent']) expect(ui).toContain(`var(${v},`)
     const sizes = [...ui.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]))
     expect(sizes.length).toBeGreaterThan(5)

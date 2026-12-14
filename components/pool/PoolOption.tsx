@@ -61,6 +61,7 @@ color:var(--p-text);font:inherit;font-size:16px;font-variant-numeric:tabular-num
 .pool-res{display:grid;gap:6px;padding:16px 18px;border-radius:14px;background:var(--p-surface);border:1px solid var(--p-line);border-inline-start:3px solid var(--p-accent)}
 .pool-eyebrow{font-size:14px;font-weight:600;color:var(--p-muted)}
 .pool-range{font-size:24px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.pool-src{font-size:14px;color:var(--p-muted)}
 .pool-per{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px;color:var(--p-muted);font-variant-numeric:tabular-nums}
 .pool-tag{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border:1px solid var(--p-line);border-radius:999px;font-size:14px;font-weight:600;color:var(--p-text)}
 .pool-note{margin:4px 0 0;font-size:14px;color:var(--p-muted)}
@@ -169,6 +170,7 @@ export function PoolOption({ locale, value, onChange, compact = false, className
               {T('estimate')} · <bdi dir="ltr">{`${fmtSide(sides.w, fr)} × ${fmtSide(sides.l, fr)}`}</bdi> {m}
             </span>
             <strong className="pool-range">{poolRangeText(est, locale)}</strong>
+            <span className="pool-src">{T('market')}</span>
             <span className="pool-per">
               <span>{poolPerM2Text(est, locale)}</span>
               <span className="pool-tag">{POOL_TAG[locale]}</span>

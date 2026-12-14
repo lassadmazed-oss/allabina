@@ -6,7 +6,9 @@ import { PRICE_EXCL_TAG, formatHT, formatRangeHT } from '@/lib/maison-eco/pricin
 import type { L } from '@/lib/maison-eco/types'
 
 /**
- * EVERY pool price, dinars HT. PROVISIONAL — the manager updates them from research (Tunisian market).
+ * EVERY pool price, dinars HT. Tunisian market references, Dec 2026 (BATIPRO via ProTunisie, Tuniscope); heating
+ * unverified, needs 2–3 supplier quotes. Check: a concrete pool is 1 600–2 100 DT per m² of water on the market;
+ * 4×8 grès cérame ≈ 55 900 (≈ 1 750/m²), 3×6 ≈ 35 600 (≈ 1 980/m²).
  * - equipment: the equipment room, once per pool (pump, sand filter, treatment, piping);
  * - perM2: per m² of water (excavation, watertight concrete tank, waterproofing, grès cérame finish, edges,
  *   underwater lighting, the deck around the pool);
@@ -15,11 +17,11 @@ import type { L } from '@/lib/maison-eco/types'
  * - overflowPerM2: extra per m² for an overflow edge (overflow channel + balance tank).
  */
 export const POOL_PRICES = {
-  equipment: 9000,
-  perM2: 1100,
+  equipment: 9500,
+  perM2: 1450,
   mosaicPerM2: 150,
-  heating: 7500,
-  overflowPerM2: 350,
+  heating: 8000,
+  overflowPerM2: 450,
 } as const
 
 /** The estimate is shown as a range: ±12 % around the computed cost. */
@@ -60,6 +62,7 @@ export const POOL_TEXT = {
     ar: 'المسبح الصغير يرجع أغلى للمتر: بيت المعدات (المضخة والفلتر والمعالجة) كلفة ثابتة مهما كان القياس.',
     fr: 'Une petite piscine revient plus cher au m² : le local technique (pompe, filtre, traitement) coûte le même prix quelle que soit la taille.',
   },
+  market: { ar: 'تقدير حسب أسوام السوق في تونس، ديسمبر 2026', fr: 'Estimation selon les prix du marché tunisien, décembre 2026' },
   indicative: {
     ar: 'تقدير أوّلي، يتثبّت بعد ما نشوفو الأرض.',
     fr: 'Estimation indicative, confirmée après la visite du terrain.',
