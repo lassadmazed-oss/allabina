@@ -1,11 +1,12 @@
 'use client'
-// «المنزل الاقتصادي السريع» — «coupe économique», design system v2 (agent 2, 13/12 → 14/12).
-// One bay, facade to facade: semelle + soubassement, dallage sur hérisson, murs porteurs 25 cm, plancher 16+4,
-// étanchéité, acrotère, gaines en attente. Owner 14/12: delivered SEMI-FINISHED, so no finish layer is drawn or named
-// (no render, tiles, paint, thermal insulation or joinery: the window is a rough opening).
-// Monochrome (greys + ink hairlines) on light paper. Design system v3 «Showroom»: title 16 px 700, callouts 14 px 600,
-// levels and heights 14 px, in real pixels; margins sized in pixels and callouts kept ≥ 24 px apart, so nothing
-// overlaps or gets cut on a phone. variant 'stage' fills its parent box (centred), 'inline' flows at full width.
+// «المنزل الاقتصادي السريع» — «coupe économique» (agent 2, 13/12 → 14/12, design system v3 «Showroom»).
+// One bay, facade to facade, drawn with the owner's system (14/12): semelle filante 60 cm, soubassement in hollow blocks
+// 20×20×50, poteau (béton armé, hatched) on one side and a 25 cm wall with a rough opening + précadre on the other,
+// plancher in poutrelles + entrevous (T-ribs, hollow blocks, compression slab), roof étanchéité, the acrotère on
+// single-storey houses only, conduits + boîtiers. Semi-finished: no finish layer is drawn or named.
+// Monochrome (greys + ink hairlines) on light paper. Title 16 px 700, callouts 14 px 600, levels and heights 14 px, in
+// real pixels; margins sized in pixels and callouts kept ≥ 24 px apart, so nothing overlaps or gets cut on a phone.
+// The labels use the same words as the package list (facts.ts). variant 'stage' fills its parent box, 'inline' flows.
 import { useId } from 'react'
 import type { Design } from '@/lib/maison-eco/types'
 import { Frame, NUM, T, svgStyle, useDrawingScale, type PlanLocale, type PlanVariant } from './drawing'
@@ -21,16 +22,21 @@ const K = 100
 const CONC = '#E4E4E7' // concrete
 const WALLF = '#D4D4D8' // masonry
 const EARTH = '#EDEDEF'
+const RIB = '#A1A1AA' // precast poutrelle foot
 
 const LABELS = {
-  roof: { ar: 'أكروتار وعازل الماء', fr: 'Acrotère + étanchéité' },
-  plancher: { ar: 'دالة 16+4 بالهوردي', fr: 'Plancher 16+4 hourdis' },
-  gaine: { ar: 'تمديدات مسبقة', fr: 'Gaines en attente' },
-  mur: { ar: 'جدار حامل 25 صم', fr: 'Mur porteur 25 cm' },
-  dallage: { ar: 'دالة على هيريسون', fr: 'Dallage sur hérisson' },
-  fondation: { ar: 'سمال وسوباسمون', fr: 'Semelle + soubassement' },
+  acrotere: { ar: 'الأكروتير', fr: 'Acrotère' },
+  etancheite: { ar: 'العزل متاع السطح', fr: 'Étanchéité de la toiture' },
+  plancher: { ar: 'الصبّة: بوترال وأونتروفو', fr: 'Poutrelles + entrevous' },
+  mur: { ar: 'الحيط 25 صم', fr: 'Mur 25 cm' },
+  precadre: { ar: 'البريكادر', fr: 'Précadre' },
+  poteau: { ar: 'العرصة', fr: 'Poteau' },
+  boitiers: { ar: 'الكيسونات والتمديدات', fr: 'Boîtiers + gaines' },
+  soubassement: { ar: 'الساس: بلوك كرو 20×20×50', fr: 'Soubassement 20×20×50' },
+  semelle: { ar: 'المايدة: سمال فيلانت 60 صم', fr: 'Semelle filante 60 cm' },
   title: { ar: 'القطعة الاقتصادية', fr: 'Coupe économique' },
 } as const
+type LabelId = Exclude<keyof typeof LABELS, 'title'>
 
 const HAIR = { vectorEffect: 'non-scaling-stroke' as const }
 
@@ -45,39 +51,59 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
   const L = (k: keyof typeof LABELS) => LABELS[k][locale]
   const span = 4.6 // one bay (m)
   const floors = design.levels
+  const plainPied = floors === 1
   const fh = 3.0 // floor to floor
   const top = floors * fh
-  const TW = 0.3 // wall drawn a little thicker than 25 cm so it reads on a phone
-  const slab = 0.28
-  const acro = 0.6
+  const TW = 0.3 // wall / poteau drawn a little thicker than 25 cm so it reads on a phone
+  const slab = 0.28 // plancher 16+4, drawn a little thicker
+  const table = 0.07 // compression slab
+  const acro = plainPied ? 0.6 : 0
+  const FLOOR = -0.36 // top of the ground-floor slab
+  const SEM_Y = 0.85 // top of the semelle
   const lx = span + 0.7 // callout text column
+  const openTop = (f: number) => -(f + 1) * fh + slab + 0.5 // rough opening, floor f
+  const OPEN_H = 1.25
 
   // callouts: [anchor x, anchor y, wanted text y, label], top to bottom
-  const wanted: [number, number, number, keyof typeof LABELS][] = [
-    [span - TW / 2, -top - acro / 2, -top - acro - 0.1, 'roof'],
-    [span - 1.0, -top + slab / 2, -top + (floors === 1 ? 0.35 : 0.6), 'plancher'],
-    [span - TW + 0.08, -2.0, -1.95, 'gaine'],
-    [span - TW / 2, -0.9, -1.15, 'mur'],
-    [span - 1.0, -0.3, -0.35, 'dallage'],
-    [span - TW / 2, 1.0, 0.95, 'fondation'],
+  const wanted: [number, number, number, LabelId][] = [
+    ...(plainPied ? [[span - TW / 2, -top - acro / 2, -top - acro - 0.1, 'acrotere'] as [number, number, number, LabelId]] : []),
+    [span - 1.3, -top - 0.1, -top - 0.25, 'etancheite'],
+    [span - 0.85, -top + table + 0.1, -top + 0.45, 'plancher'],
+    [TW / 2, openTop(0) - 0.28, -2.45, 'mur'],
+    [TW / 2, openTop(0) + 0.025, -2.1, 'precadre'],
+    [span - TW / 2, -1.5, -1.5, 'poteau'],
+    [TW / 2, -0.62, -0.75, 'boitiers'],
+    [span - TW / 2, 0.35, 0.3, 'soubassement'],
+    [span - TW / 2 + 0.2, SEM_Y + 0.17, 1.0, 'semelle'],
   ]
   /** Everything that depends on the scale k (px per cm): text rows pushed ≥ 24 px apart, then the frame. */
-  const layout = (k: number) => {
+  const layout = (k: number, boxW: number) => {
     const m = (pxl: number) => pxl / k / K // px → metres
+    const compact = boxW > 0 && boxW < 440 // a phone: no level marks (the 3.00 m heights stay), the drawing gets the width
+    // rows ≥ 24 px apart, kept between the first and the last wanted row when they fit (down, then back up),
+    // so on a small screen the labels spread along the drawing instead of piling up under it
+    const gap = m(24)
+    const n = wanted.length
+    const lo = wanted[0][2]
+    const hi = wanted[n - 1][2]
     const rows: number[] = []
-    wanted.forEach(([, , ty], i) => rows.push(i ? Math.max(ty, rows[i - 1] + m(24)) : ty))
+    wanted.forEach(([, , ty], i) => rows.push(i ? Math.max(ty, rows[i - 1] + gap) : ty))
+    rows[n - 1] = Math.max(Math.min(rows[n - 1], hi), lo + (n - 1) * gap)
+    for (let i = n - 2; i >= 0; i--) rows[i] = Math.min(rows[i], rows[i + 1] - gap)
     const longest = Math.max(...wanted.map(([, , , id]) => LABELS[id][locale].length))
-    const x0 = -Math.max(1.9, 0.25 + m(72)) // level marks (+6.00) at 14 px
-    const x1 = lx + Math.max(5.5, m(longest * 14 * 0.56 + 12))
-    const y0 = Math.min(-(top + acro + 1.5), rows[0] - m(46)) // 16 px title above the roof callout
-    const y1 = Math.max(1.45, rows[rows.length - 1] + m(14))
-    return { rows, x0, x1, y0, y1, w: (x1 - x0) * K, h: (y1 - y0) * K }
+    // margins only as big as their text needs, so the drawing itself gets the room
+    const x0 = compact ? -Math.max(0.35, m(12)) : -Math.max(0.6, 0.25 + m(76)) // level marks (+6.00) at 14 px
+    const x1 = lx + m(longest * 14 * 0.54 + 14)
+    const y0 = Math.min(-(top + acro + 0.4), rows[0] - m(48)) // 16 px title above the first callout
+    const y1 = Math.max(1.35, rows[rows.length - 1] + m(16))
+    return { compact, rows, x0, x1, y0, y1, w: (x1 - x0) * K, h: (y1 - y0) * K }
   }
-  const [ref, s] = useDrawingScale(layout, variant, `${floors}-${locale}`)
-  const { rows, x0, x1, y0, y1, w: vbW, h: vbH } = layout(s)
+  const [ref, s, boxW] = useDrawingScale(layout, variant, `${floors}-${locale}`)
+  const { compact, rows, x0, x1, y0, y1, w: vbW, h: vbH } = layout(s, boxW)
   const px = (n: number) => n / s
   const earth = `e${uid}`
   const gravel = `g${uid}`
+  const ba = `b${uid}`
   const title = `${L('title')} — ${design.name[locale]}`
 
   const callout = (pxm: number, pym: number, ty: number, text: string) => (
@@ -87,6 +113,30 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
       <text x={lx * K} y={ty * K + px(5)} fontSize={px(14)} fontWeight={600} fill={T.ink} textAnchor={ar ? 'end' : 'start'} direction={ar ? 'rtl' : 'ltr'}>
         {text}
       </text>
+    </g>
+  )
+
+  // plancher in poutrelles + entrevous: hollow blocks between precast T-ribs, under the compression slab
+  const nBlocks = Math.floor((span - 2 * TW - 0.1) / 0.6)
+  const blocksStart = (span - (nBlocks * 0.6 - 0.1)) / 2
+  const plancher = (ceil: number, key: string) => (
+    <g key={key}>
+      <rect x={0} y={ceil * K} width={span * K} height={slab * K} fill={CONC} stroke={T.ink} strokeWidth={1} {...HAIR} />
+      {Array.from({ length: nBlocks }, (_, j) => {
+        const x = blocksStart + j * 0.6
+        const y = ceil + table
+        const h = slab - table
+        return (
+          <g key={j}>
+            <rect x={x * K} y={y * K} width={0.5 * K} height={h * K} fill={T.bg} stroke={T.muted} strokeWidth={1} {...HAIR} />
+            {[0.06, 0.27].map((dx) => (
+              <rect key={dx} x={(x + dx) * K} y={(y + 0.04) * K} width={0.17 * K} height={(h - 0.08) * K} fill={CONC} stroke={T.faint} strokeWidth={1} {...HAIR} />
+            ))}
+            {/* poutrelle foot after each block */}
+            {j < nBlocks - 1 ? <rect x={(x + 0.47) * K} y={(ceil + slab - 0.05) * K} width={0.16 * K} height={0.05 * K} fill={RIB} /> : null}
+          </g>
+        )
+      })}
     </g>
   )
 
@@ -104,6 +154,11 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
             <circle cx={px(2)} cy={px(2)} r={px(1.1)} fill={T.faint} />
             <circle cx={px(5)} cy={px(4.6)} r={px(0.9)} fill={T.faint} />
           </pattern>
+          {/* béton armé: concrete with a 45° hatch */}
+          <pattern id={ba} width={px(6)} height={px(6)} patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+            <rect width={px(6)} height={px(6)} fill={CONC} />
+            <line x1={0} y1={0} x2={0} y2={px(6)} stroke={T.faint} strokeWidth={px(1)} />
+          </pattern>
         </defs>
 
         {/* title in the top corner on the reading side */}
@@ -115,55 +170,62 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
         <rect x={x0 * K} y={0} width={(span - x0 + 0.45) * K} height={Math.max(y1, 1.45) * K} fill={`url(#${earth})`} />
         <line x1={x0 * K} y1={0} x2={(span + 0.45) * K} y2={0} stroke={T.ink} strokeWidth={1.5} {...HAIR} />
 
-        {/* footings + soubassement under both facades */}
-        {[0, span - TW].map((x, i) => (
-          <g key={`f${i}`} stroke={T.ink} strokeWidth={1}>
-            <rect x={(x + TW / 2 - 0.35) * K} y={0.85 * K} width={0.7 * K} height={0.4 * K} fill={CONC} {...HAIR} />
-            <rect x={x * K} y={-0.25 * K} width={TW * K} height={1.1 * K} fill={CONC} {...HAIR} />
+        {/* semelle filante 60 cm + soubassement in hollow blocks 20×20×50 (6 courses), under both facades */}
+        {[TW / 2, span - TW / 2].map((c, i) => (
+          <g key={`f${i}`}>
+            <rect x={(c - 0.3) * K} y={SEM_Y * K} width={0.6 * K} height={0.35 * K} fill={`url(#${ba})`} stroke={T.ink} strokeWidth={1} {...HAIR} />
+            {Array.from({ length: 6 }, (_, j) => {
+              const y = SEM_Y - (j + 1) * 0.2
+              return (
+                <g key={j}>
+                  <rect x={(c - 0.12) * K} y={y * K} width={0.24 * K} height={0.2 * K} fill={WALLF} stroke={T.ink} strokeWidth={1} {...HAIR} />
+                  <rect x={(c - 0.075) * K} y={(y + 0.035) * K} width={0.15 * K} height={0.13 * K} fill={T.bg} stroke={T.muted} strokeWidth={1} {...HAIR} />
+                </g>
+              )
+            })}
           </g>
         ))}
 
-        {/* hérisson + dallage */}
-        <rect x={TW * K} y={-0.22 * K} width={(span - 2 * TW) * K} height={0.22 * K} fill={`url(#${gravel})`} stroke={T.ink} strokeWidth={1} {...HAIR} />
-        <rect x={TW * K} y={-0.36 * K} width={(span - 2 * TW) * K} height={0.14 * K} fill={CONC} stroke={T.ink} strokeWidth={1} {...HAIR} />
+        {/* ground floor: hérisson + slab, between the soubassements (drawn, not named: not in the package list) */}
+        <rect x={(TW / 2 + 0.12) * K} y={(FLOOR + 0.14) * K} width={(span - TW - 0.24) * K} height={0.22 * K} fill={`url(#${gravel})`} stroke={T.ink} strokeWidth={1} {...HAIR} />
+        <rect x={(TW / 2 + 0.12) * K} y={FLOOR * K} width={(span - TW - 0.24) * K} height={0.14 * K} fill={CONC} stroke={T.ink} strokeWidth={1} {...HAIR} />
 
-        {/* floors */}
+        {/* floors: wall + rough opening + précadre on the left, poteau on the right, plancher above */}
         {Array.from({ length: floors }, (_, f) => {
-          const base = -0.36 - f * fh + (f ? 0.36 : 0)
+          const base = f ? -f * fh : FLOOR
           const ceil = -(f + 1) * fh
+          const ot = openTop(f)
           return (
             <g key={`l${f}`}>
-              {[0, span - TW].map((x, i) => (
-                <rect key={i} x={x * K} y={(ceil + slab) * K} width={TW * K} height={(base - ceil - slab) * K} fill={WALLF} stroke={T.ink} strokeWidth={1} {...HAIR} />
-              ))}
-              {/* rough window opening in the left facade (joinery at the client's charge) */}
-              <rect x={0} y={(ceil + slab + 0.5) * K} width={TW * K} height={1.25 * K} fill={T.bg} stroke={T.ink} strokeWidth={1} {...HAIR} />
-              {/* plancher 16+4 with hollow blocks */}
-              <rect x={0} y={ceil * K} width={span * K} height={slab * K} fill={CONC} stroke={T.ink} strokeWidth={1} {...HAIR} />
-              {Array.from({ length: Math.floor((span - 0.6) / 0.6) }, (_, j) => (
-                <rect key={j} x={(0.4 + j * 0.6) * K} y={(ceil + 0.06) * K} width={0.45 * K} height={0.15 * K} fill={T.bg} stroke={T.faint} strokeWidth={1} {...HAIR} />
-              ))}
+              <rect x={0} y={(ceil + slab) * K} width={TW * K} height={(base - ceil - slab) * K} fill={WALLF} stroke={T.ink} strokeWidth={1} {...HAIR} />
+              <rect x={(span - TW) * K} y={(ceil + slab) * K} width={TW * K} height={(base - ceil - slab) * K} fill={`url(#${ba})`} stroke={T.ink} strokeWidth={1} {...HAIR} />
+              <rect x={0} y={ot * K} width={TW * K} height={OPEN_H * K} fill={T.bg} stroke={T.ink} strokeWidth={1} {...HAIR} />
+              {/* précadre at head and sill (the joinery itself stays at the client's charge) */}
+              <rect x={0} y={ot * K} width={TW * K} height={0.05 * K} fill={T.ink2} />
+              <rect x={0} y={(ot + OPEN_H - 0.05) * K} width={TW * K} height={0.05 * K} fill={T.ink2} />
+              {plancher(ceil, `p${f}`)}
+              {/* conduits + boîtiers: one in the allège, one under the slab, conduits in the floor and the slab */}
+              <g stroke={T.ink2} strokeWidth={1} fill="none">
+                <path d={`M${(TW / 2) * K} ${(base - 0.26) * K} V${(base + 0.07) * K} H${1.3 * K}`} strokeDasharray="4 3" {...HAIR} />
+                <path d={`M${(TW / 2) * K} ${(ceil + slab) * K} V${(ceil + 0.035) * K} H${1.6 * K} V${(ceil + slab) * K}`} strokeDasharray="4 3" {...HAIR} />
+              </g>
+              <rect x={(TW / 2 - 0.06) * K} y={(base - 0.32) * K} width={0.12 * K} height={0.12 * K} fill={T.bg} stroke={T.ink} strokeWidth={1} {...HAIR} />
+              <rect x={1.54 * K} y={(ceil + slab) * K} width={0.12 * K} height={0.07 * K} fill={T.bg} stroke={T.ink} strokeWidth={1} {...HAIR} />
             </g>
           )
         })}
 
-        {/* roof: forme de pente + étanchéité (ink line), acrotère */}
-        <rect x={TW * K} y={(-top - 0.08) * K} width={(span - 2 * TW) * K} height={0.08 * K} fill={CONC} stroke={T.ink} strokeWidth={1} {...HAIR} />
-        <line x1={TW * K} y1={(-top - 0.1) * K} x2={(span - TW) * K} y2={(-top - 0.1) * K} stroke={T.ink} strokeWidth={2} {...HAIR} />
+        {/* roof: forme de pente + étanchéité (ink line), acrotère on single-storey houses only */}
+        <rect x={(plainPied ? TW : 0) * K} y={(-top - 0.08) * K} width={(span - (plainPied ? 2 * TW : 0)) * K} height={0.08 * K} fill={CONC} stroke={T.ink} strokeWidth={1} {...HAIR} />
+        <line x1={(plainPied ? TW : 0) * K} y1={(-top - 0.1) * K} x2={(plainPied ? span - TW : span) * K} y2={(-top - 0.1) * K} stroke={T.ink} strokeWidth={2.5} {...HAIR} />
+        {plainPied
+          ? [0, span - TW].map((x, i) => (
+              <rect key={`a${i}`} x={x * K} y={(-top - acro) * K} width={TW * K} height={acro * K} fill={WALLF} stroke={T.ink} strokeWidth={1} {...HAIR} />
+            ))
+          : null}
 
-        {/* gaines en attente: conduit in the right wall, up from the dallage, two boxes, on into the slab */}
-        <g stroke={T.ink2} strokeWidth={1} fill="none">
-          <path d={`M${(span - TW + 0.08) * K} ${-0.36 * K} V${(-fh + slab / 2) * K} H${(span - 1.6) * K}`} strokeDasharray="4 3" {...HAIR} />
-          {[-0.45, -2.0].map((y) => (
-            <rect key={y} x={(span - TW + 0.02) * K} y={(y - 0.06) * K} width={0.12 * K} height={0.12 * K} fill={T.bg} {...HAIR} />
-          ))}
-        </g>
-        {[0, span - TW].map((x, i) => (
-          <rect key={`a${i}`} x={x * K} y={(-top - acro) * K} width={TW * K} height={acro * K} fill={WALLF} stroke={T.ink} strokeWidth={1} {...HAIR} />
-        ))}
-
-        {/* levels on the left */}
-        {[0, ...Array.from({ length: floors }, (_, f) => (f + 1) * fh)].map((h, i) => (
+        {/* levels on the left (not on a phone: the 3.00 m heights say it) */}
+        {(compact ? [] : [0, ...Array.from({ length: floors }, (_, f) => (f + 1) * fh)]).map((h, i) => (
           <g key={`h${i}`} transform={`translate(${-0.25 * K} ${-h * K})`}>
             <path d={`M0 0 L${-px(6)} ${-px(8)} L${px(6)} ${-px(8)} Z`} fill={T.ink} />
             <text x={-px(11)} y={-px(2)} fontSize={px(14)} fontWeight={600} textAnchor="end" fill={T.ink} direction="ltr" style={NUM}>
@@ -193,7 +255,7 @@ export function SectionCut({ design, locale, variant = 'inline', className }: Se
           )
         })}
 
-        {/* 6 callouts, text rows ≥ 24 px apart whatever the size */}
+        {/* callouts, text rows ≥ 24 px apart whatever the size */}
         {wanted.map(([ax, ay, , id], i) => (
           <g key={id}>{callout(ax, ay, rows[i], L(id))}</g>
         ))}

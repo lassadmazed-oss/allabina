@@ -47,8 +47,8 @@ const CSS = `
 .mef .mef-total .mef-v{font-weight:800}
 .mef details.mef-muted summary{color:${V.muted}}
 .mef details.mef-muted .mef-k,.mef details.mef-muted .mef-v{color:${V.muted};font-weight:400}
-.mef details.mef-muted .mef-strong .mef-k{color:${V.text};font-weight:700}
-.mef details.mef-muted .mef-strong .mef-v{color:${V.text}}
+/* logistics, not in the price: the one line in the grey group that must be seen (owner 14/12) → yellow 600 */
+.mef details.mef-muted .mef-strong .mef-k,.mef details.mef-muted .mef-strong .mef-v{color:${V.accent};font-weight:600}
 `
 
 function Chevron() {
