@@ -1,20 +1,25 @@
 // The ONE door between the screens (agent 1) and agent 2's catalogue + pricing. If a name changes there, fix it here.
 import { DESIGNS, designsForSize } from '@/lib/maison-eco/catalog'
-import { DEFAULT_PLAN_ID, PLANS, PRICE_PER_M2, priceOf, scheduleOf, type Schedule } from '@/lib/maison-eco/pricing'
-import { SIZES, type Design, type PaymentPlan, type Size } from '@/lib/maison-eco/types'
+import { DEFAULT_PLAN_ID, PLANS, PRICE_PER_M2, planById, priceOf, scheduleOf, type MePlan, type Schedule } from '@/lib/maison-eco/pricing'
+import { SIZES, type Design, type Size } from '@/lib/maison-eco/types'
 
 export { DESIGNS, PLANS, PRICE_PER_M2, priceOf, scheduleOf, SIZES }
-export type { Design, PaymentPlan, Schedule, Size }
+/** Owner 14/12: 2 plans only, «30% تسبقة والباقي حسب تقدّم الأشغال» (default) and «الكلّ كاش». */
+export type PaymentPlan = MePlan
+export type { Design, Schedule, Size }
 
 export const designsOf = (size: Size): Design[] => designsForSize(size)
 
 export const designById = (id: string | null | undefined): Design | undefined =>
   id ? DESIGNS.find((d) => d.id === id) : undefined
 
-export const planOf = (id: string | null | undefined): PaymentPlan | undefined =>
-  id ? PLANS.find((p) => p.id === id) : undefined
+/** The plan of the address: none when absent; an old or unknown id (moitie-12, tiers-36…) → 'avance-30'. */
+export const planOf = (id: string | null | undefined): PaymentPlan | undefined => (id ? planById(id) : undefined)
 
-export const defaultPlan = (): PaymentPlan => planOf(DEFAULT_PLAN_ID) ?? PLANS[0]
+export const defaultPlan = (): PaymentPlan => planById(DEFAULT_PLAN_ID)
+
+/** 30 for «30 %»: the share paid at signature. */
+export const pctOf = (plan: PaymentPlan): number => Math.round(plan.upfrontPct * 100)
 
 export const sizeOf = (v: string | null | undefined): Size | undefined => {
   const n = Number(v)

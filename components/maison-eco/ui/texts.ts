@@ -1,11 +1,12 @@
-// «المنزل الاقتصادي السريع» / «Maison Éco Rapide», v2 «configurator» (14/12/2026): every word, short.
+// «المنزل الاقتصادي السريع» / «Maison Éco Rapide», v3 «Showroom» (14/12/2026): every word, short.
 // The house is delivered SEMI-FINISHED (owner 14/12: «نصف جاهز»): structure + pre-installations, the client finishes.
 // Never write «ready / finished / keys / tiles, paint, kitchen included».
 // Every amount is HT (owner 14/12): the currency is always «د.ت HT» / «DT HT». Delivery is a RANGE (60–90 days).
-const { min, max } = BUILD_RANGE
+// Payment (owner 14/12): 30 % at signature + the rest as the works progress, or all in cash. NO monthly plans.
+// The package list itself is agent 2's (plan/facts.ts includedFor): never copy it here. Nothing is listed «at your charge».
 // AR (Tunisian-friendly) + FR. Agent 1 owns this file.
-import { BUILD_RANGE, formatBuildRange } from '@/lib/maison-eco/delivery'
-import { CURRENCY_HT, PRICE_EXCL_TAG, PRICE_TAX_NOTE } from '@/lib/maison-eco/pricing'
+import { formatBuildRange } from '@/lib/maison-eco/delivery'
+import { AS_WORKS_PROGRESS, CURRENCY_HT, PRICE_EXCL_TAG, PRICE_TAX_NOTE } from '@/lib/maison-eco/pricing'
 import type { Size, StyleId } from '@/lib/maison-eco/types'
 
 export type MeLocale = 'ar' | 'fr'
@@ -24,8 +25,6 @@ const ar = {
   curM2: 'د.ت/م²',
   exclTag: PRICE_EXCL_TAG.ar,
   rowPerM2: 'سوم المتر',
-  lastPay: 'آخر قسط',
-  monthN: (n: number) => `الشهر ${n}`,
   perM2: `${CURRENCY_HT.ar}/م²`,
   taxNote: PRICE_TAX_NOTE.ar,
   range: formatBuildRange('ar', true),
@@ -35,6 +34,8 @@ const ar = {
   badge: 'نصف جاهز · تمديدات مسبقة',
   introTitle: 'دارك نصف جاهزة، في وقت قياسي',
   introLine: 'الهيكل كامل والتمديدات محضّرة، والتشطيب على ذوقك.',
+  /** the owner's 4 headline facts (short forms of agent 2's list) */
+  introFacts: ['سمال فيلانت 60 صم', 'بلوك 20×20×50', 'بوترال وأونتروفو', 'تمديدات الكهرباء والماء'],
   deliveredIn: `تتسلّمها ${formatBuildRange('ar')}`,
   start: 'ابدا',
   steps: { size: 'القياس', designs: 'التصميم', plan: 'الخلاص', send: 'الطلب' },
@@ -79,25 +80,26 @@ const ar = {
   ideas: 'أفكار للتشطيب، موش داخلة في السوم',
   afterFinish: 'بعد التشطيب · صورة توضيحية',
   inclTitle: 'داخل في السوم',
-  exclTitle: 'على حسابك',
+  flatOnly: 'للدار الأرضي',
   level0: 'الأرضي',
   level1: 'الطابق',
   prev: 'الصورة اللي قبل',
   next: 'الصورة اللي بعد',
-  dayN: (n: number) => `نهار ${n}`,
-  dayRange: `نهار ${min}–${max}`,
   choose: 'اختار الدار هذي',
   planTitle: 'طريقة الخلاص',
-  upfront: 'في البداية',
-  monthly: 'كلّ شهر',
-  monthsN: (n: number) => `${n} شهر`,
+  advance: 'التسبقة',
+  rest: 'الباقي',
+  asWorks: AS_WORKS_PROGRESS.ar,
   payTotal: 'المجموع',
-  handover: 'الاستلام',
   signing: 'الإمضاء',
-  oneShot: 'مرّة وحدة',
-  saved: (n: string) => `توفّر ${n}`,
-  fee: 'مصاريف التقسيط',
-  orMonthly: (m: string, n: number) => `ولّا ${m} ${CURRENCY_HT.ar}/شهر × ${n}`,
+  allAtOnce: 'الكلّ',
+  saved: 'توفّر',
+  milestones: 'المراحل',
+  pct: (n: number) => `${n}%`,
+  advanceOf: (pct: number) => `التسبقة ${pct}%:`,
+  /** price bar line under the total (and the summary): the 30 % advance, or the cash price */
+  barAdvance: (pct: number, amount: string) => `تسبقة ${pct}%: ${amount} ${CURRENCY_HT.ar}`,
+  barCash: (amount: string) => `كاش: ${amount} ${CURRENCY_HT.ar}`,
   continue: 'كمّل',
   sendTitle: 'وين نكلّموك؟',
   sendLine: 'بلا التزام. نكلّموك باش نثبّتو الأرض والتفاصيل.',
@@ -118,7 +120,6 @@ const ar = {
   ref: 'المرجع',
   keepRef: 'المرجع محفوظ في التليفون هذا.',
   restart: 'ارجع للبداية',
-  perMonth: `${CURRENCY_HT.ar}/شهر`,
   photo: (i: number, n: number) => `${i}/${n}`,
 }
 
@@ -137,8 +138,6 @@ const fr: MeTexts = {
   curM2: 'DT/m²',
   exclTag: PRICE_EXCL_TAG.fr,
   rowPerM2: 'Prix au m²',
-  lastPay: 'Dernière mensualité',
-  monthN: (n) => `Mois ${n}`,
   perM2: `${CURRENCY_HT.fr}/m²`,
   taxNote: PRICE_TAX_NOTE.fr,
   range: formatBuildRange('fr', true),
@@ -148,6 +147,7 @@ const fr: MeTexts = {
   badge: 'Semi-fini · pré-installation',
   introTitle: 'Votre maison semi‑finie, en un temps record',
   introLine: 'Gros œuvre complet, pré-installations prêtes : les finitions, à votre goût.',
+  introFacts: ['Semelle filante 60 cm', 'Blocs 20×20×50', 'Poutrelles + entrevous', 'Pré-installation élec. + fluides'],
   deliveredIn: `Livrée en ${formatBuildRange('fr')}`,
   start: 'Commencer',
   steps: { size: 'Taille', designs: 'Modèle', plan: 'Paiement', send: 'Demande' },
@@ -192,25 +192,25 @@ const fr: MeTexts = {
   ideas: 'Idées de finitions, non incluses',
   afterFinish: 'Après finitions · illustration',
   inclTitle: 'Inclus',
-  exclTitle: 'À votre charge',
+  flatOnly: 'plain-pied',
   level0: 'RDC',
   level1: 'Étage',
   prev: 'Image précédente',
   next: 'Image suivante',
-  dayN: (n) => `J${n}`,
-  dayRange: `J${min}–J${max}`,
   choose: 'Choisir cette maison',
   planTitle: 'Paiement',
-  upfront: 'Au départ',
-  monthly: 'Par mois',
-  monthsN: (n) => `${n} mois`,
+  advance: 'Avance',
+  rest: 'Le reste',
+  asWorks: AS_WORKS_PROGRESS.fr,
   payTotal: 'Total',
-  handover: 'Livraison',
   signing: 'Signature',
-  oneShot: 'En une fois',
-  saved: (n) => `−${n}`,
-  fee: 'Frais d’échelonnement',
-  orMonthly: (m, n) => `ou ${m} ${CURRENCY_HT.fr}/mois × ${n}`,
+  allAtOnce: 'Tout',
+  saved: 'Économie',
+  milestones: 'Étapes',
+  pct: (n) => `${n}\u00a0%`,
+  advanceOf: (pct) => `Avance ${pct}\u00a0%\u00a0:`,
+  barAdvance: (pct, amount) => `Avance ${pct}\u00a0% : ${amount} ${CURRENCY_HT.fr}`,
+  barCash: (amount) => `Comptant : ${amount} ${CURRENCY_HT.fr}`,
   continue: 'Continuer',
   sendTitle: 'Où vous joindre ?',
   sendLine: 'Sans engagement. On vous rappelle pour le terrain et les détails.',
@@ -231,7 +231,6 @@ const fr: MeTexts = {
   ref: 'Référence',
   keepRef: 'La référence reste sur ce téléphone.',
   restart: 'Recommencer',
-  perMonth: `${CURRENCY_HT.fr}/mois`,
   photo: (i, n) => `${i}/${n}`,
 }
 

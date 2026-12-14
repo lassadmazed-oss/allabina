@@ -5,12 +5,14 @@
 // The choice lives in the address (?size=&d=&plan=&step=): a link opens the same choice, and the phone's back
 // button walks the steps back. Native history.pushState (synced with Next's router), so no server round trip.
 // Every amount goes through ./Amount (HT, logistics not included). The house is delivered semi-finished.
+// Payment (owner 14/12): 30 % at signature + the rest as the works progress, or all in cash; no monthly plans.
+// What the price covers is agent 2's list (plan/facts.ts); nothing is listed «at your charge».
 // Mock for now: the request is kept on this phone only (./memory.ts), nothing is written to the database.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { iconHref } from '@/components/ds/sprite-url'
-import { DesignFacts, PHASES, phaseDays } from '@/components/maison-eco/plan'
-import { AT_CHARGE, INCLUDED } from '@/components/maison-eco/plan/facts'
+import { DesignFacts, PHASES } from '@/components/maison-eco/plan'
+import { INCLUDED } from '@/components/maison-eco/plan/facts'
 import { exteriorOf } from '@/lib/maison-eco/images'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
 import Amount from './Amount'
@@ -23,6 +25,7 @@ import {
   designById,
   designsOf,
   money,
+  pctOf,
   planOf,
   priceFrom,
   priceOf,
@@ -181,7 +184,7 @@ export default function MaisonEco({ locale, initial }: { locale: MeLocale; initi
         <aside className="me2-panel">
           <div className="me2-scroll" ref={scroller}>
             <div key={step} className="me2-in">
-              {step === 'hero' && <IntroPanel t={t} go={go} />}
+              {step === 'hero' && <IntroPanel t={t} />}
               {step === 'size' && <SizePanel t={t} locale={locale} size={size} go={go} />}
               {step === 'designs' && size && shown && <DesignsPanel t={t} locale={locale} size={size} shown={shown} go={go} />}
               {step === 'plan' && view.design && <PayPanel t={t} locale={locale} design={view.design} plan={plan} go={go} />}
@@ -251,40 +254,37 @@ function Tile({ d, t, locale, on, sizes, onClick }: { d: Design; t: MeTexts; loc
   )
 }
 
-/** What the price covers (the shell + pre-installations) and what stays at the client's charge (logistics first). */
+/** What the price covers: agent 2's list, the owner's order. No design is chosen yet on the size step, so a line that
+ *  only applies to single-storey houses (the acrotère) says so. Once a design is known, DesignFacts uses includedFor. */
 function Scope({ t, locale }: { t: MeTexts; locale: MeLocale }) {
   return (
     <div className="me2-scope">
-      <div>
-        <h2>{t.inclTitle}</h2>
-        <ul data-kind="in">
-          {INCLUDED.map((x) => (
-            <li key={x.fr}>{x[locale]}</li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <h2>{t.exclTitle}</h2>
-        <ul data-kind="out">
-          {AT_CHARGE.map((x, i) => (
-            <li key={x.fr} data-strong={i === 0 ? '' : undefined}>
-              {x[locale]}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <h2>{t.inclTitle}</h2>
+      <ul>
+        {INCLUDED.map((x) => (
+          <li key={x.fr}>
+            {x[locale]}
+            {x.plainPiedOnly && <small> · {t.flatOnly}</small>}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
 
 /* ───────────────────────── 0. intro ───────────────────────── */
 
-function IntroPanel({ t, go }: { t: MeTexts; go: Go }) {
+function IntroPanel({ t }: { t: MeTexts }) {
   return (
     <>
       <p className="me2-badge">{t.badge}</p>
       <h1 className="me2-h1">{t.introTitle}</h1>
       <p className="me2-lead">{t.introLine}</p>
+      <ul className="me2-facts">
+        {t.introFacts.map((f) => (
+          <li key={f}>{f}</li>
+        ))}
+      </ul>
       <dl className="me2-rows">
         <div>
           <dt>{t.rowPerM2}</dt>
@@ -298,8 +298,7 @@ function IntroPanel({ t, go }: { t: MeTexts; go: Go }) {
         </div>
       </dl>
       <p className="me2-note">{t.taxNote}</p>
-      <p className="me2-label">{t.sizeTitle}</p>
-      <SizeControl t={t} onPick={(s) => go({ size: String(s), step: 'size' })} />
+      {/* the size picker is the next step's first control («ابدا»): kept off the intro so it fits one screen */}
     </>
   )
 }
@@ -422,6 +421,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
       <div className="me2-opts" role="radiogroup" aria-label={t.planTitle}>
         {PLANS.map((p) => {
           const o = scheduleOf(price, p)
+          const cash = o.kind === 'cash'
           return (
             <button key={p.id} type="button" role="radio" aria-checked={p.id === plan.id} className="me2-opt" onClick={() => go({ plan: p.id }, 'replace')}>
               <i className="me2-radio" aria-hidden />
@@ -430,52 +430,26 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
                   {p.name[locale]}
                   {p.badge && <em>{p.badge[locale]}</em>}
                 </b>
+                <span className="me2-opt-big">
+                  {!cash && <span>{t.advance}</span>}
+                  <Amount n={cash ? o.total : o.upfront} t={t} />
+                </span>
                 <small>
-                  {o.months ? (
+                  {cash ? (
                     <>
-                      <Amount n={o.upfront} t={t} /> {t.upfront} · {t.monthsN(o.months)}
+                      {t.saved} <Amount n={o.discount} t={t} />
                     </>
                   ) : (
                     <>
-                      {t.oneShot} · {t.saved(`${money(o.discount)} ${t.dt}`)}
+                      {t.rest} <Amount n={o.rest} t={t} /> {t.asWorks}
                     </>
                   )}
                 </small>
               </span>
-              <Amount n={o.months ? o.monthly : o.total} t={t} unit={o.months ? 'month' : 'total'} className="me2-opt-num" />
             </button>
           )
         })}
       </div>
-
-      <table className="me2-sched">
-        <tbody>
-          <tr>
-            <th scope="row">{t.signing}</th>
-            <td>
-              <Amount n={s.upfront} t={t} />
-            </td>
-          </tr>
-          {s.months > 0 && (
-            <tr>
-              <th scope="row">
-                {t.monthly} × {s.months}
-              </th>
-              <td>
-                <Amount n={s.monthly} t={t} unit="month" />
-              </td>
-            </tr>
-          )}
-          {s.fee > 0 && (
-            <tr>
-              <th scope="row">{t.fee}</th>
-              <td>
-                <Amount n={s.fee} t={t} sign="+" />
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
 
       <p className="me2-note">{t.taxNote}</p>
 
@@ -484,43 +458,53 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
         <Amount n={s.total} t={t} main />
       </div>
 
-      <Timeline t={t} locale={locale} design={design} upfront={s.upfront} months={s.months} />
+      <Milestones t={t} locale={locale} plan={plan} />
     </>
   )
 }
 
-/** Signing → handover of the shell (the build phases, same days as DesignFacts: phaseDays) → the last instalment. */
-function Timeline({ t, locale, design, upfront, months }: { t: MeTexts; locale: MeLocale; design: Design; upfront: number; months: number }) {
-  const days = phaseDays(design.buildDays)
+/** Signature (30 %, or everything in cash) → the build phases, by name (the rest follows them) → handover, 60–90 days.
+ *  No amounts per phase: none is agreed (owner 14/12). The phases are agent 2's (lib/maison-eco/delivery PHASES). */
+function Milestones({ t, locale, plan }: { t: MeTexts; locale: MeLocale; plan: PaymentPlan }) {
+  const cash = plan.kind === 'cash'
+  const last = PHASES.length - 1
   return (
-    <div className="me2-line" data-pay={months > 0 ? '' : undefined}>
-      <div className="me2-line-track" aria-hidden>
-        <span className="me2-line-build">
-          {days.map((d, i) => (
-            <i key={i} style={{ flexGrow: PHASES[i].share }} title={`${PHASES[i].name[locale]} · ${t.dayN(d.from)}–${d.to}`} />
-          ))}
-        </span>
-        {months > 0 && <span className="me2-line-pay" />}
-      </div>
+    <div className="me2-miles">
+      <h2>{t.milestones}</h2>
       <ol>
-        <li>
+        <li data-kind="sign">
           <b>{t.signing}</b>
-          <span>
-            <Amount n={upfront} t={t} />
-          </span>
+          <span>{cash ? t.allAtOnce : t.pct(pctOf(plan))}</span>
         </li>
-        <li>
-          <b>{t.handover}</b>
-          <span>{t.range}</span>
-        </li>
-        {months > 0 && (
-          <li>
-            <b>{t.lastPay}</b>
-            <span>{t.monthN(months)}</span>
+        {!cash && (
+          <li data-kind="rest">
+            <span>
+              {t.rest} {t.pct(100 - pctOf(plan))} · {t.asWorks}
+            </span>
           </li>
         )}
+        {PHASES.map((ph, i) => (
+          <li key={ph.name.fr} data-kind={i === last ? 'end' : undefined}>
+            <b>{ph.name[locale]}</b>
+            {i === last && <span>{t.range}</span>}
+          </li>
+        ))}
       </ol>
     </div>
+  )
+}
+
+/** «30% تسبقة … · التسبقة 30%: 20 700 د.ت HT» (or «الكلّ كاش») in the summary and on the done screen. */
+function PlanLine({ t, locale, plan, upfront }: { t: MeTexts; locale: MeLocale; plan: PaymentPlan; upfront: number }) {
+  return (
+    <span className="me2-planline">
+      <span>{plan.name[locale]}</span>
+      {plan.kind !== 'cash' && (
+        <span>
+          {t.advanceOf(pctOf(plan))} <Amount n={upfront} t={t} />
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -586,13 +570,7 @@ function SendPanel({
         <div>
           <dt>{t.yourPlan}</dt>
           <dd>
-            {plan.name[locale]}
-            {s.months > 0 && (
-              <>
-                {' · '}
-                <Amount n={s.monthly} t={t} unit="month" />
-              </>
-            )}
+            <PlanLine t={t} locale={locale} plan={plan} upfront={s.upfront} />
           </dd>
           <button type="button" onClick={() => go({ step: 'plan' })}>
             {t.change}
@@ -661,6 +639,12 @@ function DonePanel({ t, locale, refCode, design, plan }: { t: MeTexts; locale: M
             </dd>
           </div>
           <div>
+            <dt>{t.yourPlan}</dt>
+            <dd>
+              <PlanLine t={t} locale={locale} plan={plan} upfront={s.upfront} />
+            </dd>
+          </div>
+          <div>
             <dt>{t.payTotal}</dt>
             <dd>
               <Amount n={s.total} t={t} main />
@@ -695,17 +679,20 @@ function PriceBar({
   onRestart: () => void
 }) {
   const { step, size } = view
-  const def = defaultPlan()
   let lead: string | null = null
   let total = 0
   let sub: string | null = null
   let action: React.ReactNode
+  // the line under the price: «تسبقة 30%: 20 700 د.ت HT», or «كاش: 66 240 د.ت HT» once cash is chosen
+  const lineOf = (price: number, p: PaymentPlan) => {
+    const o = scheduleOf(price, p)
+    return o.kind === 'cash' ? t.barCash(money(o.total)) : t.barAdvance(pctOf(p), money(o.upfront))
+  }
 
   if (step === 'hero' || step === 'size') {
     total = priceFrom(size ?? SIZES[0])
     lead = t.from
-    const o = scheduleOf(total, def)
-    sub = o.months ? t.orMonthly(money(o.monthly), o.months) : null
+    sub = lineOf(total, defaultPlan())
     action =
       step === 'hero' ? (
         <button type="button" className="me2-cta" onClick={() => go({ step: 'size', size: '100' })}>
@@ -718,17 +705,15 @@ function PriceBar({
       )
   } else if (step === 'designs' && shown) {
     total = priceOf(shown)
-    const o = scheduleOf(total, def)
-    sub = o.months ? t.orMonthly(money(o.monthly), o.months) : null
+    sub = lineOf(total, defaultPlan())
     action = (
       <button type="button" className="me2-cta" onClick={() => go({ d: shown.id, step: 'plan' })}>
         {t.choose}
       </button>
     )
   } else if (view.design && step !== 'done') {
-    const o = scheduleOf(priceOf(view.design), plan)
-    total = o.total
-    sub = o.months ? t.orMonthly(money(o.monthly), o.months) : plan.name[locale]
+    total = scheduleOf(priceOf(view.design), plan).total
+    sub = lineOf(priceOf(view.design), plan)
     action =
       step === 'plan' ? (
         <button type="button" className="me2-cta" onClick={() => go({ plan: plan.id, step: 'send' })}>

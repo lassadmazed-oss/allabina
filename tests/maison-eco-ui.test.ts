@@ -2,6 +2,8 @@
 // - «all this is HT (hors taxe), highlight it everywhere»: no amount is ever shown without «HT»;
 // - logistics is not in the price: main amounts carry «HT · بلا لوجستيك»;
 // - delivery is a range «between 60 and 90 days», never «in 60»;
+// - payment: 30 % at signature + the rest as the works progress, or all in cash; NO monthly plans (14/12);
+// - nothing is listed «at your charge» (14/12): the package is agent 2's list (plan/facts.ts), never copied here;
 // - v3 «Showroom»: no text under 14px («SMALL TEXT, not good design at all»).
 // (A full render test needs esbuild.jsx='automatic' in vitest.config: the repo keeps jsx 'preserve'. So the screens'
 // sources are checked instead: every amount goes through ui/Amount.tsx or a texts.ts sentence built on CURRENCY_HT.)
@@ -18,7 +20,7 @@ describe('Maison Éco: every price is HT', () => {
   it('the currency words all carry HT, and the main-amount chip says logistics is not included', () => {
     for (const locale of LOCALES) {
       const t = TEXTS[locale]
-      for (const s of [t.dt, t.perMonth, t.perM2, t.orMonthly('2 875', 12), t.saved(`2 760 ${t.dt}`), t.exclTag]) {
+      for (const s of [t.dt, t.perM2, t.barAdvance(30, '20 700'), t.barCash('66 240'), t.exclTag]) {
         expect(s, `${locale}: «${s}»`).toContain('HT')
       }
       expect(t.exclTag).toMatch(locale === 'ar' ? /لوجستيك/ : /logistique/)
@@ -29,7 +31,6 @@ describe('Maison Éco: every price is HT', () => {
 
   it('Amount.tsx: a plain amount uses the HT currency, a main amount adds the «HT · …» chip', () => {
     const src = read('Amount.tsx')
-    expect(src).toMatch(/t\.perMonth/)
     expect(src).toMatch(/t\.perM2/)
     expect(src).toMatch(/: t\.dt/)
     expect(src).toMatch(/main && [\s\S]*t\.exclTag/)
@@ -42,12 +43,12 @@ describe('Maison Éco: every price is HT', () => {
       amounts += (src.match(/<Amount\b/g) ?? []).length
       for (const line of src.split('\n')) {
         if (!line.includes('money(') || line.includes('import')) continue
-        expect(line, `${f}: an amount outside <Amount> / t.orMonthly / t.saved`).toMatch(/t\.orMonthly\(money\(|t\.saved\(`\$\{money\([^)]*\)\} \$\{t\.dt\}`\)/)
+        expect(line, `${f}: an amount outside <Amount> / t.barAdvance / t.barCash`).toMatch(/t\.barCash\(money\(|t\.barAdvance\([^,]+, money\(/)
       }
       expect(src, `${f} uses the bare currency`).not.toMatch(/t\.cur\b|t\.curM2\b/)
       expect(src, `${f} writes a currency by hand`).not.toMatch(/['">]\s*(?:د\.ت|DT)\s*['"<]/)
     }
-    expect(amounts).toBeGreaterThanOrEqual(12)
+    expect(amounts).toBeGreaterThanOrEqual(8)
   })
 
   it('the main amounts carry the chip: hero / 690 per m², the price bar, the payment total, the summary, the done screen', () => {
@@ -60,6 +61,35 @@ describe('Maison Éco: every price is HT', () => {
     expect(TEXTS.ar.metaDesc).toContain('لوجستيك')
     expect(TEXTS.fr.metaDesc).toContain('HT')
     expect(TEXTS.fr.metaDesc).toContain('logistique')
+  })
+})
+
+describe('Maison Éco: the owner’s package and payment (14/12)', () => {
+  it('no monthly plan anywhere: no months, monthly amounts or fees are read or written', () => {
+    for (const f of [...screens, 'Amount.tsx']) {
+      expect(read(f), f).not.toMatch(/\.months\b|\.monthly\b|\.fee\b|feePct|orMonthly|perMonth|unit="month"/)
+    }
+    for (const locale of LOCALES) expect(JSON.stringify(TEXTS[locale]), locale).not.toMatch(/شهر|mois|mensualit/)
+  })
+
+  it('the price bar line is the 30 % advance (or the cash price), with HT', () => {
+    expect(TEXTS.ar.barAdvance(30, '20 700')).toBe('تسبقة 30%: 20 700 د.ت HT')
+    expect(TEXTS.fr.barAdvance(30, '20 700')).toBe('Avance 30\u00a0% : 20 700 DT HT')
+    expect(TEXTS.ar.barCash('66 240')).toBe('كاش: 66 240 د.ت HT')
+  })
+
+  it('nothing «at your charge»; the included list is imported from plan/facts.ts, not copied', () => {
+    const src = read('MaisonEco.tsx')
+    expect(src).not.toMatch(/AT_CHARGE|exclTitle/)
+    expect(src).toMatch(/import \{[^}]*\bINCLUDED\b[^}]*\} from '@\/components\/maison-eco\/plan\/facts'/)
+    const texts = read('texts.ts')
+    expect(texts).not.toMatch(/على حسابك|À votre charge|semelle filante de|المايدة/)
+  })
+
+  it('the intro shows the owner’s 4 headline facts', () => {
+    expect(TEXTS.ar.introFacts).toEqual(['سمال فيلانت 60 صم', 'بلوك 20×20×50', 'بوترال وأونتروفو', 'تمديدات الكهرباء والماء'])
+    expect(TEXTS.fr.introFacts).toEqual(['Semelle filante 60 cm', 'Blocs 20×20×50', 'Poutrelles + entrevous', 'Pré-installation élec. + fluides'])
+    expect(read('MaisonEco.tsx')).toMatch(/t\.introFacts\.map/)
   })
 })
 

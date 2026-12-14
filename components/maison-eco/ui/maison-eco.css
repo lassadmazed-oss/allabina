@@ -517,11 +517,6 @@ body:has(.me2) #install-banner {
   align-items: center;
   gap: 4px 8px;
 }
-.me2-label {
-  margin-top: 4px !important;
-  font-size: 16px;
-  font-weight: 700;
-}
 .me2-fine {
   font-size: 14px;
   color: var(--muted);
@@ -692,18 +687,48 @@ p.me2-badge {
   color: var(--accent-ink);
 }
 
-/* included / at the client's charge */
-.me2-scope {
+/* the owner's 4 headline facts on the intro: big, bold, 2 × 2 */
+.me2-facts {
   display: grid;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
 }
-.me2-scope > div {
+.me2-facts li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: var(--r);
+  background: var(--surface);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.me2-facts li::before {
+  content: '✓';
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+/* «داخل في السوم»: agent 2's list, one box */
+.me2-scope {
   padding: 16px;
   border-radius: var(--r-l);
   background: var(--surface);
 }
 .me2-scope h2 {
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   font-size: 18px;
   font-weight: 700;
 }
@@ -721,24 +746,16 @@ p.me2-badge {
   padding-inline-start: 26px;
 }
 .me2-scope li::before {
+  content: '✓';
   position: absolute;
   top: 0;
   inset-inline-start: 0;
   font-weight: 800;
-}
-.me2-scope [data-kind='in'] li::before {
-  content: '✓';
   color: var(--ok);
 }
-.me2-scope [data-kind='out'] li {
+.me2-scope small {
+  font-size: 14px;
   color: var(--muted);
-}
-.me2-scope [data-kind='out'] li::before {
-  content: '–';
-}
-.me2-scope [data-kind='out'] li[data-strong] {
-  color: var(--text);
-  font-weight: 700;
 }
 
 /* fact chips under the design name */
@@ -869,10 +886,10 @@ p.me2-badge {
 }
 .me2-opt {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 14px;
   min-height: 72px;
-  padding: 12px 16px;
+  padding: 16px;
   border: 2px solid transparent;
   border-radius: var(--r-l);
   background: var(--surface);
@@ -890,6 +907,7 @@ p.me2-badge {
 }
 .me2-radio {
   flex: none;
+  margin-top: 2px;
   display: grid;
   place-items: center;
   width: 26px;
@@ -912,7 +930,7 @@ p.me2-badge {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   min-width: 0;
 }
 .me2-opt-main > b {
@@ -936,39 +954,22 @@ p.me2-badge {
   font-size: 14px;
   color: var(--muted);
 }
-.me2-opt-main .me2-amt b {
+.me2-opt-main > small .me2-amt b {
   font-weight: 700;
   color: var(--text-2);
 }
-.me2-opt-num {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0;
-  line-height: 1.1;
-}
-.me2-opt-num b {
-  font-size: 24px;
-}
-
-/* schedule rows */
-.me2-sched {
-  width: 100%;
-  border-collapse: collapse;
-}
-.me2-sched tr {
-  border-bottom: 1px solid var(--line);
-}
-.me2-sched th {
-  height: 52px;
-  font-weight: 400;
-  text-align: start;
+.me2-opt-big {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--text-2);
 }
-.me2-sched td {
-  text-align: end;
-}
-.me2-sched .me2-amt b {
-  font-size: 18px;
+.me2-opt-big .me2-amt b {
+  font-size: 24px;
+  color: var(--text);
 }
 
 /* the total, big */
@@ -989,68 +990,83 @@ p.me2-badge {
   line-height: 1;
 }
 
-/* timeline: signing → build phases → handover → instalments */
-.me2-line {
+/* milestones: signature → the phases (the rest follows them) → handover 60–90 days */
+.me2-miles h2 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.me2-miles ol {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-top: 8px;
-}
-.me2-line-track {
-  display: flex;
-  gap: 4px;
-  height: 8px;
-}
-.me2-line-build {
-  display: flex;
-  flex: 1;
-  gap: 2px;
-}
-.me2-line-build i {
-  border-radius: 4px;
-  background: var(--accent);
-  opacity: 0.45;
-}
-.me2-line-build i:last-child {
-  opacity: 1;
-}
-.me2-line-pay {
-  flex: 1;
-  border-radius: 4px;
-  background: repeating-linear-gradient(90deg, var(--line) 0 10px, transparent 10px 14px);
-}
-.me2-line ol {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
   padding: 0;
   list-style: none;
 }
-.me2-line li {
+.me2-miles ol::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  inset-inline-start: 7px;
+  width: 2px;
+  background: var(--line);
+}
+.me2-miles li {
+  position: relative;
   display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
+  min-height: 40px;
+  padding-inline-start: 30px;
 }
-.me2-line li b {
+.me2-miles li::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 2px;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.me2-miles li b {
   font-size: 16px;
+  font-weight: 600;
+  color: var(--text-2);
 }
-.me2-line li span {
-  font-size: 14px;
-  color: var(--muted);
+.me2-miles li > span {
+  font-size: 15px;
+  font-weight: 700;
 }
-.me2-line li .me2-amt b {
+.me2-miles [data-kind='sign']::before,
+.me2-miles [data-kind='end']::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.me2-miles [data-kind='sign'] b,
+.me2-miles [data-kind='end'] b {
+  font-weight: 700;
+  color: var(--text);
+}
+.me2-miles [data-kind='sign'] > span,
+.me2-miles [data-kind='end'] > span {
+  color: var(--accent);
+}
+.me2-miles [data-kind='rest'] {
+  min-height: 32px;
+}
+.me2-miles [data-kind='rest']::before {
+  display: none;
+}
+.me2-miles [data-kind='rest'] > span {
   font-size: 14px;
   font-weight: 600;
   color: var(--muted);
-}
-.me2-line[data-pay] li:nth-child(2) {
-  align-items: center;
-  text-align: center;
-}
-.me2-line li:last-child:not(:first-child) {
-  align-items: flex-end;
-  text-align: end;
 }
 
 /* request */
@@ -1076,6 +1092,22 @@ p.me2-badge {
 }
 .me2-recap dd .me2-amt b {
   font-size: 20px;
+}
+.me2-planline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.me2-planline > span + span {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.me2-planline .me2-amt b {
+  font-size: 16px !important;
+}
+.me2-rows .me2-planline {
+  align-items: flex-end;
 }
 .me2-recap button {
   min-height: 48px;
@@ -1356,9 +1388,16 @@ p.me2-badge {
   .me2-in {
     gap: 20px;
   }
+  /* 48 (not the spec's 56): the title then holds on 2 lines and the intro, with the owner's 4 facts, fits 900px */
   .me2-h1 {
-    font-size: 56px;
+    font-size: 48px;
     line-height: 1.05;
+  }
+  .me2[data-step='hero'] .me2-in {
+    gap: 16px;
+  }
+  .me2[data-step='hero'] .me2-rows div {
+    min-height: 48px;
   }
   .me2-h2 {
     font-size: 40px;
