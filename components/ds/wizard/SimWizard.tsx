@@ -18,6 +18,8 @@ import type { Dict, Locale } from '@/lib/i18n'
 import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, type HousingType, type Stage } from '@/lib/simulator'
 import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, type WorkKind } from '@/lib/work-kinds'
+import { PoolOption } from '@/components/pool/PoolOption'
+import { POOL_PARAM, parsePool, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
 
 /**
  * «المعطيات» في المحاكي: 7 خطوات (owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple,
@@ -66,6 +68,8 @@ export type SimWizardProps = {
   /** `initial`: الطول من العنوان، ولّا null (ما كتبش) */
   cloture: { rate: number; initial: number | null } | null
   amenagement: { initial: Shop } | null
+  /** «مسبح (اختياري)» (lib/pool/estimate.ts): من العنوان (h_pool) كي يعدّل، ولّا null */
+  pool?: PoolChoice | null
   text: {
     h: Dict['hasiba']
     sim: Pick<Dict['sim'], 'taxHt' | 'taxTtc' | 'vatRate' | 'floorGround' | 'floorPlus' | 'stages' | 'stage' | 'step4' | 'includedNote' | 'laborIncluded' | 'summaryTitle' | 'calculate' | 'areaBig'>
@@ -101,7 +105,7 @@ const Words = ({ v, locale }: { v: number; locale: Locale }) => <BaseWords v={v}
 /** خطوة: زوز ولّا ثلاثة أسئلة، و«جاوب» كي يجاوب على الأسئلة اللي موش اختيارية. `free`: تتعدّى بلا جواب */
 type Step = { id: string; title: string; icon: string; hint?: ReactNode; done: boolean; free?: boolean; body: () => ReactNode; leave?: () => void }
 
-type Saved = { hs?: HState; bs?: BState; len?: number | null; shop?: Shop; got?: string[]; step?: number }
+type Saved = { hs?: HState; bs?: BState; len?: number | null; shop?: Shop; got?: string[]; step?: number; pool?: PoolChoice | null }
 
 export default function SimWizard(props: SimWizardProps) {
   const { locale, kind, path, startHref, fresh, taxMode, vatRate, hasiba, basic, methods, stages, cloture, amenagement, text } = props
@@ -120,6 +124,7 @@ export default function SimWizard(props: SimWizardProps) {
   const [bs, setBs] = useState<BState | null>(basic ? basic.initial : null)
   const [len, setLen] = useState<number | null>(cloture?.initial ?? null)
   const [shop, setShop] = useState<Shop>(amenagement?.initial ?? { espace: null, surface: null })
+  const [pool, setPool] = useState<PoolChoice | null>(props.pool ?? null)
   const allKeys = hasiba ? ['type', 'wilaya', 'area', 'floors', 'walls', 'foundation', 'bpe', 'method', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door', 'stage'] : basic ? ['type', 'area', 'floors', 'method', 'stage', 'opts'] : []
   const [got, setGot] = useState<string[]>(() =>
     kind === 'construction'
@@ -160,13 +165,14 @@ export default function SimWizard(props: SimWizardProps) {
     if (saved.bs && basic) setBs({ ...basic.initial, ...saved.bs })
     if (saved.len === null || typeof saved.len === 'number') setLen(saved.len)
     if (saved.shop) setShop(saved.shop)
+    if (saved.pool !== undefined) setPool(parsePool(saved.pool))
     if (Array.isArray(saved.got)) setGot(saved.got.filter((k) => typeof k === 'string'))
     if (typeof saved.step === 'number' && saved.step >= 0) setStep(saved.step)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- مرّة وحدة، كي تتحلّ
   }, [])
   useEffect(() => {
-    if (restored.current) writeWizard<Saved>(KEY, { hs: hs ?? undefined, bs: bs ?? undefined, len, shop, got, step })
-  }, [KEY, hs, bs, len, shop, got, step])
+    if (restored.current) writeWizard<Saved>(KEY, { hs: hs ?? undefined, bs: bs ?? undefined, len, shop, got, step, pool })
+  }, [KEY, hs, bs, len, shop, got, step, pool])
 
   // ── الحساب الحيني: 0 حتّى يكتب المساحة
   const floorsOf = simFloors
@@ -253,7 +259,7 @@ export default function SimWizard(props: SimWizardProps) {
   }, [sheet, models])
 
   // ── «شوف التقدير المفصّل»: نفس الأجوبة في العنوان، والخادم يعاود يحسب (رقم من المتصفّح ما يتصدّقش)
-  const query = (): URLSearchParams => {
+  const answers = (): URLSearchParams => {
     if (kind === 'construction' && hp) return simHasibaQuery(hp)
     const q = new URLSearchParams({ kind })
     if (kind === 'construction' && bs) {
@@ -271,6 +277,12 @@ export default function SimWizard(props: SimWizardProps) {
     }
     return q
   }
+  // «مسبح (اختياري)»: يمشي مع الأجوبة (h_pool)، والنتيجة تورّيه سطر وحدو، موش داخل في ثمن الدار
+  const query = (): URLSearchParams => {
+    const q = answers()
+    if (kind === 'construction' && pool) q.set(POOL_PARAM, poolToParam(pool))
+    return q
+  }
   /** يكفي باش يتحسب: المساحة (الدار)، الطول (السور)، النوع والمساحة (المحلّ) */
   const ready = kind === 'construction' ? has('area') : kind === 'cloture' ? len !== null : !!shop.espace && shop.surface !== null
   const submit = () => router.push(`${path}?${query().toString()}#resultat`)
@@ -280,6 +292,7 @@ export default function SimWizard(props: SimWizardProps) {
     if (basic) setBs({ ...basic.initial, type: 'maison', area: 120, floors: 1, opts: {} })
     setLen(null)
     setShop({ espace: null, surface: null })
+    setPool(null)
     setGot([])
     setModels(false)
     setSheet(false)
@@ -499,6 +512,14 @@ export default function SimWizard(props: SimWizardProps) {
               values={has('extras') ? EXTRAS.filter((k) => hs[k]) : []}
               onPick={(k, on) => setH({ ...(has('extras') ? {} : { etanch: false, somfy: false, clim: false, solar: false }), [k]: on }, 'extras')}
             />
+            {/* المسبح: تقدير وحدو، موش داخل في ثمن الدار (يبان سطر وحدو في النتيجة) */}
+            <div className="sx-q" data-q="pool">
+              <p className="sx-legend">
+                {L('مسبح', 'Piscine')}
+                <small className="sx-opt-tag">{x.optional}</small>
+              </p>
+              <PoolOption locale={locale} value={pool} onChange={setPool} />
+            </div>
           </>
         ),
       },

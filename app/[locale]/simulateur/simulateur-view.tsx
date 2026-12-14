@@ -34,6 +34,7 @@ import '@/styles/ds/start.css'
 import '@/styles/ds/wizard.css'
 import '@/styles/v4/sim-steps.css'
 import { iconHref } from '@/components/ds/sprite-url'
+import { POOL_PARAM, POOL_TAG, POOL_TEXT, poolEstimate, poolFromParam, poolPerM2Text, poolRangeText, poolSizeText, poolToParam } from '@/lib/pool/estimate'
 
 const one = (v: string | string[] | undefined): string => (typeof v === 'string' ? v : '')
 
@@ -118,6 +119,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const area = Number(one(sp.area)) || 120
   const floors = run?.ok ? run.input.floors : Number(one(sp.floors)) || 1
 
+  // «مسبح (اختياري)»: تقدير وحدو، موش داخل في ثمن الدار (lib/pool/estimate.ts)، ويمشي في كلّ رابط كيف الاختيارات (h_pool)
+  const pool = kind === 'construction' ? poolFromParam(one(sp[POOL_PARAM])) : null
   // نفس المدخلات، لتُحفظ أو ليرجع إليها بعد الدخول أو ليعدّلها
   const query = new URLSearchParams()
   if (run?.ok) {
@@ -128,6 +131,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     query.set('stage', run.stage)
     if (run.method) query.set('method', run.method.code)
     for (const [key, value] of runQuery(run)) query.set(key, value)
+    if (pool) query.set(POOL_PARAM, poolToParam(pool))
   }
   const back = `${path}?${query.toString()}`
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
@@ -453,6 +457,21 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                 </b>
               </li>
             </ul>
+            {pool && (
+              <div className="sheet-box" id="sim-pool">
+                <h3>
+                  <Ico id="water" />
+                  {POOL_TEXT.title[locale]} · <bdi>{poolSizeText(pool, locale)}</bdi>
+                </h3>
+                <p style={{ margin: '0 0 6px', fontSize: 20, lineHeight: 1.35 }}>
+                  <b>{poolRangeText(poolEstimate(pool), locale)}</b>
+                </p>
+                <p className="wz-hint">
+                  {[POOL_TEXT[pool.finish][locale], pool.heating ? POOL_TEXT.heating[locale] : '', pool.overflow ? POOL_TEXT.overflow[locale] : ''].filter(Boolean).join(L('، ', ', '))} · {poolPerM2Text(poolEstimate(pool), locale)} · {POOL_TAG[locale]}
+                </p>
+                <p className="wz-hint">{POOL_TEXT.separate[locale]}</p>
+              </div>
+            )}
             {quantityRows.length > 0 && (
               <div className="sheet-box" id="h-result-quantities">
                 <h3>
@@ -1055,6 +1074,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         stages={stages}
         cloture={kind === 'cloture' ? { rate: liveGated ? 0 : clotureRate, initial: lengthOk ? lengthValue : null } : null}
         amenagement={kind === 'amenagement' ? { initial: { espace: space || null, surface: surfaceOk ? surfaceValue : null } } : null}
+        pool={pool}
         text={{
           h,
           sim: {

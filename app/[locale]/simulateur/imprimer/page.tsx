@@ -16,6 +16,7 @@ import { publicGovernorates, publicHasiba } from '@/lib/public-cache'
 import { NOINDEX } from '@/lib/seo'
 import { STAGE_PARTS } from '@/lib/simulator'
 import { choicesFrom, getSimulatorConfig, runQuery, runSimulation } from '@/lib/simulator-data'
+import { POOL_PARAM, POOL_TAG, POOL_TEXT, describePool, poolEstimate, poolFromParam, poolPerM2Text, poolToParam } from '@/lib/pool/estimate'
 
 // ملخّص شخصي (مدخلات في العنوان): ما يتعدّش لـGoogle
 export const metadata = NOINDEX
@@ -49,6 +50,9 @@ export default async function EstimatePrintPage({
   const query = new URLSearchParams({ kind: 'construction', type: run.type, area: String(run.input.area), floors: String(run.input.floors), stage: run.stage })
   if (run.method) query.set('method', run.method.code)
   for (const [key, value] of runQuery(run)) query.set(key, value)
+  // «مسبح (اختياري)»: سطر وحدو، موش داخل في مجموع الدار (lib/pool/estimate.ts)
+  const pool = poolFromParam(one(sp[POOL_PARAM]))
+  if (pool) query.set(POOL_PARAM, poolToParam(pool))
   const back = `/${locale}/simulateur?${query.toString()}#sim-steps`
 
   const parts = STAGE_PARTS[run.stage] as readonly string[]
@@ -166,6 +170,18 @@ export default async function EstimatePrintPage({
             {t.sim.vatRate} <span className="num">{formatPercent(config.settings.vat_rate)}</span>: <span className="num">{formatMoney(vat, locale)}</span>
             <AmountWords amount={vat} locale={locale} />
           </p>
+
+          {pool && (
+            <section id="h-print-pool" className="avoid-break mt-5 rounded-lg border border-line px-3 py-2.5 text-sm">
+              <h2 className="text-xs font-semibold text-muted">
+                {POOL_TEXT.title[locale]} · {POOL_TEXT.separate[locale]}
+              </h2>
+              <p className="mt-1 font-bold">{describePool(pool, locale)}</p>
+              <p className="text-xs text-muted">
+                {poolPerM2Text(poolEstimate(pool), locale)} · {POOL_TAG[locale]}
+              </p>
+            </section>
+          )}
 
           <section className="avoid-break mt-5 grid gap-4 sm:grid-cols-2">
             <div className="rounded-lg bg-surface-2 px-3 py-2.5 text-sm">

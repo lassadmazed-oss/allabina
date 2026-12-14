@@ -19,6 +19,9 @@ import {
   type PoolChoice,
 } from '@/lib/pool/estimate'
 import { formatRangeHT } from '@/lib/maison-eco/pricing'
+import { POOL_PARAM, poolFromParam, poolToParam } from '@/lib/pool/estimate'
+import { consultQuery } from '@/lib/consultation'
+import { cleanEstimateChoices } from '@/lib/journey'
 
 const nb = (s: string) => s.replace(/ /g, ' ')
 const pool = (p: Partial<PoolChoice>): PoolChoice => ({ ...DEFAULT_POOL, ...p })
@@ -118,5 +121,40 @@ describe('pool UI block + start form', () => {
     expect(wz).toContain('pool: parsePool(saved.s.pool)')
     expect(wz).toContain("describePool(s.pool, locale)")
     expect(wz).toContain('<PoolOption locale={locale} value={s.pool} onChange={(pool) => set({ pool })} />')
+  })
+})
+
+describe('pool in the house calculator (/simulateur)', () => {
+  const view = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
+  const sim = readFileSync('components/ds/wizard/SimWizard.tsx', 'utf8')
+  const print = readFileSync('app/[locale]/simulateur/imprimer/page.tsx', 'utf8')
+  const consult = readFileSync('app/[locale]/simulateur/consultation/page.tsx', 'utf8')
+
+  it('h_pool round-trips, and survives the consultation and «ابعثلنا» filters', () => {
+    expect(POOL_PARAM).toBe('h_pool')
+    const all = pool({ size: '4x8', finish: 'mosaic', heating: true, overflow: true })
+    expect(poolToParam(all)).toBe('4x8-m-h-o')
+    expect(poolToParam(pool({ size: '3x6' }))).toBe('3x6-p')
+    expect(poolFromParam('4x8-m-h-o')).toEqual(all)
+    expect(poolFromParam('7.5x3.5-p-o')).toEqual({ size: 'custom', l: 3.5, w: 7.5, finish: 'porcelain', heating: false, overflow: true })
+    expect(poolFromParam('5x10-p')?.size).toBe('5x10')
+    for (const bad of ['', '4x8', '4x8-x', '4x8-m-z', '4x8-m-h-h-h', '100x8-m', '4x8-m;drop']) expect(poolFromParam(bad)).toBeNull()
+    const q = consultQuery('kind=construction&area=120&h_pool=4x8-m-h-o&junk=1')
+    expect(new URLSearchParams(q).get('h_pool')).toBe('4x8-m-h-o')
+    expect(cleanEstimateChoices({ h_pool: '7.5x3.5-p-o', h_wil: '51' })).toEqual({ h_pool: '7.5x3.5-p-o', h_wil: '51' })
+  })
+
+  it('asked in «السباكة والزيادات», carried in the link, a line of its own in the result, print and consultation', () => {
+    expect(sim).toContain('<PoolOption locale={locale} value={pool} onChange={setPool} />')
+    expect(sim).toContain("if (kind === 'construction' && pool) q.set(POOL_PARAM, poolToParam(pool))")
+    expect(sim).toContain('pool }')
+    expect(view).toContain('if (pool) query.set(POOL_PARAM, poolToParam(pool))')
+    expect(view).toContain('id="sim-pool"')
+    expect(view).toContain('POOL_TEXT.separate[locale]')
+    expect(view).toContain('pool={pool}')
+    expect(print).toContain('id="h-print-pool"')
+    expect(consult).toContain('id="consult-pool"')
+    // never mixed into the house: no pool amount in the totals or the per-m² price
+    expect(view).not.toMatch(/total\s*\+\s*pool|perM2[^\n]*pool|pool[^\n]*result\.total/)
   })
 })

@@ -65,6 +65,8 @@ export const POOL_TEXT = {
     fr: 'Estimation indicative, confirmée après la visite du terrain.',
   },
   no: { ar: 'بلا مسبح', fr: 'Sans piscine' },
+  title: { ar: 'المسبح', fr: 'La piscine' },
+  separate: { ar: 'تقدير وحدو، موش داخل في ثمن الدار', fr: 'Estimation à part, non comprise dans le prix de la maison' },
 } satisfies Record<string, L>
 
 /** What the estimate covers, in our words. */
@@ -174,4 +176,26 @@ export function parsePool(x: unknown): PoolChoice | null {
     heating: o.heating === true,
     overflow: o.overflow === true,
   }
+}
+
+/**
+ * The pool in a link (the house calculator, /simulateur): `h_pool=4x8-m-h` = width × length, finish (m = mosaic,
+ * p = grès cérame), then -h heating, -o overflow. The `h_` name travels with the calculator's own fields through every
+ * link, the consultation booking and «ابعثلنا» (lib/consultation.ts, lib/journey.ts accept `h_[a-z]` keys and
+ * `[A-Za-z0-9_.-]` values), and the price calculation ignores it (choicesFromRecord reads its own keys only).
+ */
+export const POOL_PARAM = 'h_pool'
+
+export function poolToParam(c: PoolChoice): string {
+  const { l, w } = poolSides(c)
+  return [`${w}x${l}`, c.finish === 'mosaic' ? 'm' : 'p', c.heating ? 'h' : '', c.overflow ? 'o' : ''].filter(Boolean).join('-')
+}
+
+export function poolFromParam(v: string | null | undefined): PoolChoice | null {
+  const m = /^(\d{1,2}(?:\.\d)?)x(\d{1,2}(?:\.\d)?)-([pm])((?:-[ho]){0,2})$/.exec(v ?? '')
+  if (!m) return null
+  const w = Number(m[1])
+  const l = Number(m[2])
+  const preset = POOL_SIZES.find((p) => p.w === w && p.l === l)
+  return parsePool({ size: preset?.id ?? 'custom', l, w, finish: m[3] === 'm' ? 'mosaic' : 'porcelain', heating: m[4].includes('-h'), overflow: m[4].includes('-o') })
 }
