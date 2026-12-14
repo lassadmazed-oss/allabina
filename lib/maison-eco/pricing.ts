@@ -1,6 +1,7 @@
-// «المنزل الاقتصادي السريع» — price and payment plans (agent 2, 13/12). All amounts are HT (hors taxe).
-// ONE config array (PLANS) so the team controls every plan: upfront share, months, fee, discount.
-import type { Design, L, PaymentPlan } from './types'
+// «المنزل الاقتصادي السريع» — price and payment plans (agent 2, 13/12 → 14/12). All amounts are HT (hors taxe).
+// ONE config array (PLANS): two plans only (owner 14/12), a 30 % advance with the rest as the works progress, or cash.
+import { PHASES } from './delivery'
+import type { Design, L } from './types'
 
 /** Base price per gross m² (boss, 13/12), hors taxe. */
 export const PRICE_PER_M2 = 690
@@ -28,119 +29,142 @@ export function formatHT(amount: number, locale: 'ar' | 'fr'): string {
 export const priceOf = (design: Pick<Design, 'size'>): number => design.size * PRICE_PER_M2
 
 /**
- * The plans on offer, in display order. Change a number here and every screen follows.
- * - upfrontPct: share paid at signature (1 = everything).
- * - months: instalments after signature (0 = paid in full).
- * - feePct: markup on the financed part only.
+ * The plans on offer, in display order (owner 14/12: «30% advance, the rest as the works progress, that's the only one
+ * we have, and the full cash option»). EXACTLY two. No monthly plan, no instalments, no fee.
+ * - kind: 'progress' = advance at signature, the rest paid as the works progress; 'cash' = everything at signature.
+ * - upfrontPct: share paid at signature, as a fraction (0.3 = 30 %, 1 = everything).
  * - discountPct: discount on the whole price (cash).
  */
-export const PLANS: PaymentPlan[] = [
+export type PlanKind = 'progress' | 'cash'
+export type PlanId = 'avance-30' | 'cash'
+export type MePlan = {
+  id: PlanId
+  kind: PlanKind
+  name: L
+  upfrontPct: number
+  discountPct: number
+  badge?: L
+  /** @deprecated always 0: there are no monthly plans any more. Kept only until the configurator drops it. */
+  months: 0
+  /** @deprecated always 0: no plan has a fee any more. Kept only until the configurator drops it. */
+  feePct: 0
+}
+
+export const PLANS: MePlan[] = [
   {
-    id: 'cash',
-    name: { ar: 'الكلّ كاش', fr: 'Comptant' },
-    upfrontPct: 1,
+    id: 'avance-30',
+    kind: 'progress',
+    name: { ar: '30% تسبقة والباقي حسب تقدّم الأشغال', fr: '30\u00a0% d’avance, le reste selon l’avancement des travaux' },
+    upfrontPct: 0.3,
+    discountPct: 0,
     months: 0,
     feePct: 0,
+  },
+  {
+    id: 'cash',
+    kind: 'cash',
+    name: { ar: 'الكلّ كاش', fr: 'Comptant' },
+    upfrontPct: 1,
     discountPct: 0.04,
-    badge: { ar: 'تربح 4%', fr: '−4 %' },
-  },
-  {
-    id: 'moitie-12',
-    name: { ar: 'نصف ونصف', fr: 'Moitié-moitié' },
-    upfrontPct: 0.5,
-    months: 12,
+    badge: { ar: 'تربح 4%', fr: '−4\u00a0%' },
+    months: 0,
     feePct: 0,
-    discountPct: 0,
-    badge: { ar: 'الأكثر طلباً', fr: 'Le plus demandé' },
-  },
-  {
-    id: 'moitie-24',
-    name: { ar: 'النصف والباقي على 24 شهر', fr: '50 % + 24 mois' },
-    upfrontPct: 0.5,
-    months: 24,
-    feePct: 0.03,
-    discountPct: 0,
-  },
-  {
-    id: 'tiers-36',
-    name: { ar: '30% والباقي على 36 شهر', fr: '30 % + 36 mois' },
-    upfrontPct: 0.3,
-    months: 36,
-    feePct: 0.06,
-    discountPct: 0,
   },
 ]
 
 /** The plan shown first / pre-selected. */
-export const DEFAULT_PLAN_ID = 'moitie-12'
+export const DEFAULT_PLAN_ID: PlanId = 'avance-30'
 
-export const planById = (id: string | null | undefined): PaymentPlan =>
-  PLANS.find((p) => p.id === id) ?? PLANS.find((p) => p.id === DEFAULT_PLAN_ID) ?? PLANS[0]
+/** A plan by id; an unknown or old id (moitie-12, tiers-36…) falls back to the default, 'avance-30'. */
+export const planById = (id: string | null | undefined): MePlan =>
+  PLANS.find((p) => p.id === id) ?? (PLANS.find((p) => p.id === DEFAULT_PLAN_ID) as MePlan)
 
-export type ScheduleRow = {
-  /** 0 = at signature, 1..months = month n. */
-  n: number
-  label: L
-  amount: number
-}
+/** «حسب تقدّم الأشغال / selon l’avancement des travaux». */
+export const AS_WORKS_PROGRESS: L = { ar: 'حسب تقدّم الأشغال', fr: 'selon l’avancement des travaux' }
+
+/**
+ * A row of the schedule:
+ * - 'signature': paid at signature (the 30 % advance, or everything in cash);
+ * - 'rest': the remaining 70 %, one amount, paid as the works progress (when = AS_WORKS_PROGRESS);
+ * - 'milestone': a build phase the rest follows, by name only (no per-phase share or amount: none is agreed).
+ * The milestones end at «الاستلام / Livraison».
+ */
+export type ScheduleRow =
+  | { kind: 'signature'; label: L; amount: number }
+  | { kind: 'rest'; label: L; amount: number; when: L }
+  | { kind: 'milestone'; label: L }
+
+/** What scheduleOf needs from a plan (any plan object with these fields; kind is read from upfrontPct when absent). */
+export type PlanLike = { id: string; kind?: PlanKind; upfrontPct: number; discountPct: number }
 
 export type Schedule = {
+  plan: string
+  kind: PlanKind
   /** Price before the plan (gross m² × 690 or whatever total was given). */
   base: number
   /** Paid at signature. */
   upfront: number
-  /** Each instalment (0 when paid in full). */
-  monthly: number
-  months: number
-  /** What the client pays in all: upfront + monthly × months, exactly. */
+  /** Paid as the works progress (0 in cash). */
+  rest: number
+  /** What the client pays in all: upfront + rest, exactly. */
   total: number
   /** Saved with the cash discount (0 otherwise). */
   discount: number
-  /** Added by the plan's fee (0 when none). */
-  fee: number
   rows: ScheduleRow[]
+  /** @deprecated always 0 (no monthly plans). Kept only until the configurator drops it. */
+  months: 0
+  /** @deprecated always 0 (no monthly plans). Kept only until the configurator drops it. */
+  monthly: 0
+  /** @deprecated always 0 (no fees). Kept only until the configurator drops it. */
+  fee: 0
 }
 
+const pct = (f: number) => Math.round(f * 100)
+
 /**
- * Payment schedule of a total under a plan, rounded to the dinar.
- * total = upfront + monthly × months holds exactly (rounding goes into the fee, never the client's surprise).
+ * Payment schedule of a design (or of a total in dinars HT) under a plan, rounded to the dinar.
+ * total = upfront + rest exactly.
  */
-export function scheduleOf(total: number, plan: PaymentPlan): Schedule {
-  const base = Math.round(total)
-  const discounted = Math.round(base * (1 - plan.discountPct))
-  const discount = base - discounted
-  if (plan.months <= 0 || plan.upfrontPct >= 1) {
+export function scheduleOf(designOrTotal: Pick<Design, 'size'> | number, plan: PlanLike): Schedule {
+  const base = Math.round(typeof designOrTotal === 'number' ? designOrTotal : priceOf(designOrTotal))
+  const total = Math.round(base * (1 - plan.discountPct))
+  const discount = base - total
+  const legacy = { months: 0, monthly: 0, fee: 0 } as const
+  const kind: PlanKind = plan.kind ?? (plan.upfrontPct >= 1 ? 'cash' : 'progress')
+  if (kind === 'cash') {
     return {
+      plan: plan.id,
+      kind,
       base,
-      upfront: discounted,
-      monthly: 0,
-      months: 0,
-      total: discounted,
+      upfront: total,
+      rest: 0,
+      total,
       discount,
-      fee: 0,
-      rows: [{ n: 0, label: { ar: 'عند الإمضاء', fr: 'À la signature' }, amount: discounted }],
+      rows: [{ kind: 'signature', label: { ar: 'الكلّ عند الإمضاء', fr: 'Tout à la signature' }, amount: total }],
+      ...legacy,
     }
   }
-  const upfront = Math.round(discounted * plan.upfrontPct)
-  const financed = (discounted - upfront) * (1 + plan.feePct)
-  const monthly = Math.round(financed / plan.months)
-  const grand = upfront + monthly * plan.months
-  const rows: ScheduleRow[] = [{ n: 0, label: { ar: 'عند الإمضاء', fr: 'À la signature' }, amount: upfront }]
-  for (let n = 1; n <= plan.months; n++) {
-    rows.push({ n, label: { ar: `الشهر ${n}`, fr: `Mois ${n}` }, amount: monthly })
-  }
+  const upfront = Math.round(total * plan.upfrontPct)
+  const rest = total - upfront
+  const up = pct(plan.upfrontPct)
+  const left = 100 - up
   return {
+    plan: plan.id,
+    kind,
     base,
     upfront,
-    monthly,
-    months: plan.months,
-    total: grand,
+    rest,
+    total,
     discount,
-    fee: grand - discounted,
-    rows,
+    rows: [
+      { kind: 'signature', label: { ar: `التسبقة ${up}% عند الإمضاء`, fr: `Avance de ${up}\u00a0% à la signature` }, amount: upfront },
+      { kind: 'rest', label: { ar: `الباقي ${left}%`, fr: `Le reste, ${left}\u00a0%` }, amount: rest, when: AS_WORKS_PROGRESS },
+      ...PHASES.map((ph): ScheduleRow => ({ kind: 'milestone', label: ph.name })),
+    ],
+    ...legacy,
   }
 }
 
 /** Shortcut: schedule of a design under a plan id. */
 export const scheduleFor = (design: Pick<Design, 'size'>, planId?: string | null): Schedule =>
-  scheduleOf(priceOf(design), planById(planId))
+  scheduleOf(design, planById(planId))

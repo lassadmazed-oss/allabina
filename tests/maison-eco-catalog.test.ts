@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILD_RANGE, DESIGNS, designById, designsForSize, formatBuildRange, isSize } from '@/lib/maison-eco/catalog'
 import { isOutdoor, netArea } from '@/lib/maison-eco/plans'
-import { CURRENCY_HT, PLANS, PRICE_EXCL_TAG, PRICE_PER_M2, PRICE_TAX_NOTE, formatHT, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
+import { CURRENCY_HT, DEFAULT_PLAN_ID, PLANS, PRICE_EXCL_TAG, PRICE_PER_M2, PRICE_TAX_NOTE, formatHT, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
 import { SIZES, STYLE_IDS, type Design, type Room } from '@/lib/maison-eco/types'
 
 const near = (o: { x: number; y: number; len: number; vertical: boolean }, r: Room, pad = 0.35) => {
@@ -142,34 +142,67 @@ describe('maison-eco pricing', () => {
     expect(priceOf({ size: 100 })).toBe(69000)
   })
 
-  it('every plan: upfront + monthly × months = total, whole dinars', () => {
+  it('two plans only (owner 14/12): 30 % advance + the rest as the works progress (default), or cash', () => {
+    expect(PLANS.map((p) => [p.id, p.kind])).toEqual([
+      ['avance-30', 'progress'],
+      ['cash', 'cash'],
+    ])
+    expect(DEFAULT_PLAN_ID).toBe('avance-30')
+    const adv = planById('avance-30')
+    expect(adv.name).toEqual({
+      ar: '30% تسبقة والباقي حسب تقدّم الأشغال',
+      fr: '30\u00a0% d’avance, le reste selon l’avancement des travaux',
+    })
+    expect([adv.upfrontPct, adv.discountPct, adv.badge]).toEqual([0.3, 0, undefined])
+    const cash = planById('cash')
+    expect([cash.upfrontPct, cash.discountPct, cash.badge?.ar]).toEqual([1, 0.04, 'تربح 4%'])
+    // no monthly plan left anywhere; unknown or old ids fall back to the 30 % advance
+    PLANS.forEach((p) => expect([p.months, p.feePct]).toEqual([0, 0]))
+    for (const old of ['moitie-12', 'moitie-24', 'tiers-36', 'half-12', 'nope', null, undefined]) expect(planById(old).id).toBe('avance-30')
+  })
+
+  it('every design, every plan: upfront + rest = total, whole dinars, nothing monthly', () => {
     for (const d of DESIGNS) {
       for (const plan of PLANS) {
-        const s = scheduleOf(priceOf(d), plan)
-        expect(s.upfront + s.monthly * s.months).toBe(s.total)
-        expect(Number.isInteger(s.upfront) && Number.isInteger(s.monthly) && Number.isInteger(s.total)).toBe(true)
-        expect(s.rows.reduce((a, r) => a + r.amount, 0)).toBe(s.total)
-        expect(s.rows.length).toBe(s.months + 1)
+        const s = scheduleOf(d, plan)
+        expect(s.upfront + s.rest).toBe(s.total)
+        expect([s.upfront, s.rest, s.total].every(Number.isInteger)).toBe(true)
+        expect([s.months, s.monthly, s.fee]).toEqual([0, 0, 0])
+        const paid = s.rows.reduce((a, r) => a + ('amount' in r ? r.amount : 0), 0)
+        expect(paid).toBe(s.total)
+        expect(scheduleOf(priceOf(d), plan)).toEqual(s) // a total in dinars works the same
       }
     }
   })
 
-  it('cash −4%, half-half 12 months at no fee, longer plans cost more', () => {
+  it('30 % advance: signature 30 %, «الباقي 70%» as the works progress, the phases by name, ending at «الاستلام»', () => {
     const base = priceOf({ size: 100 })
-    const cash = scheduleOf(base, planById('cash'))
-    expect(cash.total).toBe(Math.round(base * 0.96))
-    expect(cash.months).toBe(0)
-    const half = scheduleOf(base, planById('moitie-12'))
-    expect(half.upfront).toBe(base / 2)
-    expect(half.months).toBe(12)
-    expect(Math.abs(half.total - base)).toBeLessThanOrEqual(12)
-    expect(planById('moitie-12').badge?.ar).toBe('الأكثر طلباً')
-    const t24 = scheduleOf(base, planById('moitie-24'))
-    const t36 = scheduleOf(base, planById('tiers-36'))
-    expect(t24.total).toBeGreaterThan(half.total)
-    expect(t36.total).toBeGreaterThan(t24.total)
-    expect(t36.upfront).toBe(Math.round(base * 0.3))
-    expect(planById('nope').id).toBe('moitie-12')
+    const s = scheduleOf({ size: 100 }, planById('avance-30'))
+    expect(s.kind).toBe('progress')
+    expect(s.total).toBe(base)
+    expect(s.upfront).toBe(Math.round(base * 0.3))
+    expect(s.rest).toBe(base - s.upfront)
+    expect(s.rows[0]).toEqual({ kind: 'signature', label: { ar: 'التسبقة 30% عند الإمضاء', fr: 'Avance de 30\u00a0% à la signature' }, amount: s.upfront })
+    expect(s.rows[1]).toEqual({
+      kind: 'rest',
+      label: { ar: 'الباقي 70%', fr: 'Le reste, 70\u00a0%' },
+      amount: s.rest,
+      when: { ar: 'حسب تقدّم الأشغال', fr: 'selon l’avancement des travaux' },
+    })
+    const ms = s.rows.slice(2)
+    expect(ms.every((r) => r.kind === 'milestone' && !('amount' in r))).toBe(true) // no invented per-phase amounts
+    expect(ms.map((r) => r.label.ar)).toEqual(['المايدة والساس', 'العرص والحيوط', 'الصبّة والعزل', 'التمديدات المسبقة', 'التلبيس', 'الاستلام'])
+    expect(ms[ms.length - 1].label.fr).toBe('Livraison')
+  })
+
+  it('cash: everything at signature, −4 %', () => {
+    const base = priceOf({ size: 100 })
+    const s = scheduleOf(base, planById('cash'))
+    expect(s.kind).toBe('cash')
+    expect(s.total).toBe(Math.round(base * 0.96))
+    expect(s.discount).toBe(base - s.total)
+    expect([s.upfront, s.rest]).toEqual([s.total, 0])
+    expect(s.rows).toEqual([{ kind: 'signature', label: { ar: 'الكلّ عند الإمضاء', fr: 'Tout à la signature' }, amount: s.total }])
   })
 
   it('every price is HT and without logistics (owner 14/12): the note, the tag, the currency and the formatter', () => {

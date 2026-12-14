@@ -5,7 +5,7 @@
 // said only by PRICE_EXCL_TAG + PRICE_TAX_NOTE (pricing.ts).
 // SINGLE SOURCE of the package (owner's exact technical scope, 14/12): the configurator imports INCLUDED / includedFor
 // from here, there is no second copy. The Tunisian site words stay in AR (clients use them).
-import { BUILD_RANGE, formatBuildRange } from '@/lib/maison-eco/delivery'
+import { PHASES, formatBuildRange, phaseDays } from '@/lib/maison-eco/delivery'
 import { isOutdoor, netArea, outdoorArea, roomArea } from '@/lib/maison-eco/plans'
 import type { Design, L } from '@/lib/maison-eco/types'
 import type { PlanLocale } from './tokens'
@@ -76,25 +76,8 @@ export function includedFor(levels: number): L[] {
 }
 
 
-/** Share of the build time per phase, up to the hand-over (pre-installations before the render, as on site). */
-export const PHASES: { share: number; name: L }[] = [
-  { share: 0.18, name: { ar: 'المايدة والساس', fr: 'Fondations et soubassement' } },
-  { share: 0.32, name: { ar: 'العرص والحيوط', fr: 'Poteaux et murs' } },
-  { share: 0.18, name: { ar: 'الصبّة والعزل', fr: 'Plancher et étanchéité' } },
-  { share: 0.12, name: { ar: 'التمديدات المسبقة', fr: 'Pré-installations' } },
-  { share: 0.15, name: { ar: 'التلبيس', fr: 'Enduits' } },
-  { share: 0.05, name: { ar: 'الاستلام', fr: 'Livraison' } },
-]
-
-/** Day ranges of the phases: contiguous, from day 1 to buildDays (the max of the delivery range, 90). */
-export function phaseDays(buildDays: number = BUILD_RANGE.max): { from: number; to: number }[] {
-  let day = 0
-  return PHASES.map((p, i) => {
-    const from = day + 1
-    day = i === PHASES.length - 1 ? buildDays : Math.max(from, Math.round(day + p.share * buildDays))
-    return { from, to: day }
-  })
-}
+// The phases (names + share of the build time) live in lib/maison-eco/delivery.ts: the payment schedule uses them too.
+export { PHASES, phaseDays } from '@/lib/maison-eco/delivery'
 
 const dec = (n: number, locale: PlanLocale) => (locale === 'fr' ? n.toFixed(1).replace('.', ',') : n.toFixed(1))
 export const fmtM2 = (n: number, locale: PlanLocale) => `${dec(n, locale)} ${locale === 'ar' ? 'م²' : 'm²'}`
