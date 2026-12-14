@@ -93,6 +93,23 @@ describe('Maison Éco: the owner’s package and payment (14/12)', () => {
   })
 })
 
+describe('Maison Éco: optional pool (owner 14/12)', () => {
+  const src = read('MaisonEco.tsx')
+
+  it('agent 2’s PoolOption sits on the payment step, and the pool rides in the address (page + client)', () => {
+    expect(src).toMatch(/<PoolOption [^>]*value=\{pool\}/)
+    expect(src).toMatch(/const KEYS = \[[^\]]*'pool'/)
+    expect(readFileSync('app/[locale]/maison-eco/page.tsx', 'utf8')).toMatch(/for \(const key of \[[^\]]*'pool'/)
+  })
+
+  it('the plan applies to house + pool everywhere: payment, request, done, price bar', () => {
+    expect((src.match(/scheduleOf\(baseOf\(/g) ?? []).length).toBeGreaterThanOrEqual(3)
+    expect(src).toMatch(/const price = baseOf\(design, pool\)/)
+    expect(src).toMatch(/lineOf\(baseOf\(view\.design, view\.pool\)/)
+    expect((src.match(/describePool\(pool, locale\)/g) ?? []).length).toBeGreaterThanOrEqual(2)
+  })
+})
+
 describe('Maison Éco: delivery is a range', () => {
   it('no «in N days» anywhere in the copy, and the range words are 60–90', () => {
     for (const locale of LOCALES) {

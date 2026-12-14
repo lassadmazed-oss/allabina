@@ -7,13 +7,17 @@
 // Every amount goes through ./Amount (HT, logistics not included). The house is delivered semi-finished.
 // Payment (owner 14/12): 30 % at signature + the rest as the works progress, or all in cash; no monthly plans.
 // What the price covers is agent 2's list (plan/facts.ts); nothing is listed «at your charge».
+// Optional pool (owner 14/12): agent 2's PoolOption on the payment step; its estimate (midpoint) is added to the house,
+// the plan applies to the sum. It rides in the address too (?pool=4x8-p-h, agent 2's poolToParam).
 // Mock for now: the request is kept on this phone only (./memory.ts), nothing is written to the database.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { iconHref } from '@/components/ds/sprite-url'
 import { DesignFacts, PHASES } from '@/components/maison-eco/plan'
 import { INCLUDED } from '@/components/maison-eco/plan/facts'
+import { PoolOption } from '@/components/pool/PoolOption'
 import { exteriorOf } from '@/lib/maison-eco/images'
+import { describePool, poolEstimate, poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
 import Amount from './Amount'
 import {
@@ -33,6 +37,7 @@ import {
   sizeOf,
   type Design,
   type PaymentPlan,
+  type Schedule,
   type Size,
 } from './data'
 import { keepRequest, lastContact } from './memory'
@@ -44,11 +49,11 @@ import './maison-eco.css'
 type Step = 'hero' | 'size' | 'designs' | 'plan' | 'send' | 'done'
 const ORDER: Step[] = ['hero', 'size', 'designs', 'plan', 'send', 'done']
 const FLOW = ['size', 'designs', 'plan', 'send'] as const
-const KEYS = ['size', 'd', 'plan', 'step', 'ref'] as const
+const KEYS = ['size', 'd', 'plan', 'pool', 'step', 'ref'] as const
 type Patch = Partial<Record<(typeof KEYS)[number], string | null>>
 type Go = (patch: Patch, how?: 'push' | 'replace') => void
 
-type View = { step: Step; size?: Size; design?: Design; plan?: PaymentPlan; ref: string | null }
+type View = { step: Step; size?: Size; design?: Design; plan?: PaymentPlan; pool: PoolChoice | null; ref: string | null }
 
 /** The address → what to show. Wrong or partial addresses fall back to the nearest step that makes sense. */
 function resolve(q: URLSearchParams): View {
@@ -62,7 +67,7 @@ function resolve(q: URLSearchParams): View {
   if (step === 'designs' && !size) step = 'size'
   if ((step === 'plan' || step === 'send') && !design) step = size ? 'designs' : 'size'
   if (step === 'done' && !q.get('ref')) step = design ? 'send' : 'hero'
-  return { step, size, design, plan, ref: q.get('ref') }
+  return { step, size, design, plan, pool: poolFromParam(q.get('pool')), ref: q.get('ref') }
 }
 
 /** Where «back» goes when there is no page of ours before (the link was opened directly). */
@@ -97,6 +102,16 @@ function phoneOf(raw: string): string | null {
 }
 
 const toneOf = (d: Design) => Math.max(0, STYLE_IDS.indexOf(d.style))
+
+/** The pool's part of the price: the midpoint of its estimate range (owner 14/12); 0 without a pool. */
+function poolPart(pool: PoolChoice | null): number {
+  if (!pool) return 0
+  const e = poolEstimate(pool)
+  return Math.round((e.low + e.high) / 2)
+}
+
+/** What the plan applies to: the house, + the pool when one is asked. */
+const baseOf = (design: Design, pool: PoolChoice | null) => priceOf(design) + poolPart(pool)
 
 export default function MaisonEco({ locale, initial }: { locale: MeLocale; initial: string }) {
   const t = TEXTS[locale]
@@ -187,11 +202,11 @@ export default function MaisonEco({ locale, initial }: { locale: MeLocale; initi
               {step === 'hero' && <IntroPanel t={t} />}
               {step === 'size' && <SizePanel t={t} locale={locale} size={size} go={go} />}
               {step === 'designs' && size && shown && <DesignsPanel t={t} locale={locale} size={size} shown={shown} go={go} />}
-              {step === 'plan' && view.design && <PayPanel t={t} locale={locale} design={view.design} plan={plan} go={go} />}
+              {step === 'plan' && view.design && <PayPanel t={t} locale={locale} design={view.design} plan={plan} pool={view.pool} go={go} />}
               {step === 'send' && view.design && (
-                <SendPanel t={t} locale={locale} design={view.design} plan={plan} go={go} busy={busy} setBusy={setBusy} />
+                <SendPanel t={t} locale={locale} design={view.design} plan={plan} pool={view.pool} go={go} busy={busy} setBusy={setBusy} />
               )}
-              {step === 'done' && <DonePanel t={t} locale={locale} refCode={view.ref ?? ''} design={view.design} plan={plan} />}
+              {step === 'done' && <DonePanel t={t} locale={locale} refCode={view.ref ?? ''} design={view.design} plan={plan} pool={view.pool} />}
             </div>
           </div>
           <PriceBar t={t} locale={locale} view={view} shown={shown} plan={plan} go={go} busy={busy} onRestart={home} />
@@ -407,8 +422,22 @@ function DesignsPanel({ t, locale, size, shown, go }: { t: MeTexts; locale: MeLo
 
 /* ───────────────────────── 3. payment ───────────────────────── */
 
-function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocale; design: Design; plan: PaymentPlan; go: Go }) {
-  const price = priceOf(design)
+function PayPanel({
+  t,
+  locale,
+  design,
+  plan,
+  pool,
+  go,
+}: {
+  t: MeTexts
+  locale: MeLocale
+  design: Design
+  plan: PaymentPlan
+  pool: PoolChoice | null
+  go: Go
+}) {
+  const price = baseOf(design, pool)
   const s = scheduleOf(price, plan)
   return (
     <>
@@ -417,6 +446,8 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
         <span className="me2-badge">{t.badge}</span>
         {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span>
       </p>
+
+      <PoolOption locale={locale} value={pool} onChange={(c) => go({ pool: c ? poolToParam(c) : null }, 'replace')} compact className="me2-pool" />
 
       <div className="me2-opts" role="radiogroup" aria-label={t.planTitle}>
         {PLANS.map((p) => {
@@ -453,19 +484,37 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
 
       <p className="me2-note">{t.taxNote}</p>
 
+      {pool && (
+        <dl className="me2-rows me2-split">
+          <div>
+            <dt>{t.yourHouse}</dt>
+            <dd>
+              <Amount n={priceOf(design)} t={t} />
+            </dd>
+          </div>
+          <div>
+            <dt>{t.poolRow}</dt>
+            <dd>
+              <Amount n={poolPart(pool)} t={t} />
+            </dd>
+          </div>
+        </dl>
+      )}
+
       <div className="me2-total">
         <span>{t.payTotal}</span>
         <Amount n={s.total} t={t} main />
       </div>
 
-      <Milestones t={t} locale={locale} plan={plan} />
+      <Milestones t={t} locale={locale} plan={plan} s={s} />
     </>
   )
 }
 
-/** Signature (30 %, or everything in cash) → the build phases, by name (the rest follows them) → handover, 60–90 days.
- *  No amounts per phase: none is agreed (owner 14/12). The phases are agent 2's (lib/maison-eco/delivery PHASES). */
-function Milestones({ t, locale, plan }: { t: MeTexts; locale: MeLocale; plan: PaymentPlan }) {
+/** Signature (30 % and its amount, or everything in cash) → the rest (70 %, its amount, as the works progress) → the build
+ *  phases by name → handover, 60–90 days. No amount per phase: none is agreed (owner 14/12). Amounts from scheduleOf;
+ *  the phases are agent 2's (lib/maison-eco/delivery PHASES). */
+function Milestones({ t, locale, plan, s }: { t: MeTexts; locale: MeLocale; plan: PaymentPlan; s: Schedule }) {
   const cash = plan.kind === 'cash'
   const last = PHASES.length - 1
   return (
@@ -474,12 +523,14 @@ function Milestones({ t, locale, plan }: { t: MeTexts; locale: MeLocale; plan: P
       <ol>
         <li data-kind="sign">
           <b>{t.signing}</b>
-          <span>{cash ? t.allAtOnce : t.pct(pctOf(plan))}</span>
+          <span>
+            {cash ? t.allAtOnce : t.pct(pctOf(plan))} · <Amount n={s.upfront} t={t} />
+          </span>
         </li>
         {!cash && (
           <li data-kind="rest">
             <span>
-              {t.rest} {t.pct(100 - pctOf(plan))} · {t.asWorks}
+              {t.rest} {t.pct(100 - pctOf(plan))} · <Amount n={s.rest} t={t} /> · {t.asWorks}
             </span>
           </li>
         )}
@@ -515,6 +566,7 @@ function SendPanel({
   locale,
   design,
   plan,
+  pool,
   go,
   busy,
   setBusy,
@@ -523,11 +575,12 @@ function SendPanel({
   locale: MeLocale
   design: Design
   plan: PaymentPlan
+  pool: PoolChoice | null
   go: Go
   busy: boolean
   setBusy: (b: boolean) => void
 }) {
-  const s = scheduleOf(priceOf(design), plan)
+  const s = scheduleOf(baseOf(design, pool), plan)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [tried, setTried] = useState(false)
@@ -547,7 +600,7 @@ function SendPanel({
     if (!nameOk || !tel || busy) return
     setBusy(true)
     const ref = newRef()
-    keepRequest({ ref, at: new Date().toISOString(), size: design.size, design: design.id, plan: plan.id, total: s.total, name: name.trim(), phone: tel })
+    keepRequest({ ref, at: new Date().toISOString(), size: design.size, design: design.id, plan: plan.id, total: s.total, pool: pool ? poolToParam(pool) : undefined, name: name.trim(), phone: tel })
     // a short beat so «sending» is felt (mock: nothing leaves the phone yet)
     window.setTimeout(() => go({ step: 'done', ref }), 500)
   }
@@ -576,6 +629,15 @@ function SendPanel({
             {t.change}
           </button>
         </div>
+        {pool && (
+          <div>
+            <dt>{t.poolRow}</dt>
+            <dd className="me2-pooldesc">{describePool(pool, locale)}</dd>
+            <button type="button" onClick={() => go({ step: 'plan' })}>
+              {t.change}
+            </button>
+          </div>
+        )}
         <div>
           <dt>{t.payTotal}</dt>
           <dd>
@@ -617,8 +679,22 @@ function SendPanel({
 
 /* ───────────────────────── 5. done ───────────────────────── */
 
-function DonePanel({ t, locale, refCode, design, plan }: { t: MeTexts; locale: MeLocale; refCode: string; design?: Design; plan: PaymentPlan }) {
-  const s = design ? scheduleOf(priceOf(design), plan) : null
+function DonePanel({
+  t,
+  locale,
+  refCode,
+  design,
+  plan,
+  pool,
+}: {
+  t: MeTexts
+  locale: MeLocale
+  refCode: string
+  design?: Design
+  plan: PaymentPlan
+  pool: PoolChoice | null
+}) {
+  const s = design ? scheduleOf(baseOf(design, pool), plan) : null
   return (
     <div className="me2-done">
       <span className="me2-ok" aria-hidden>
@@ -644,6 +720,12 @@ function DonePanel({ t, locale, refCode, design, plan }: { t: MeTexts; locale: M
               <PlanLine t={t} locale={locale} plan={plan} upfront={s.upfront} />
             </dd>
           </div>
+          {pool && (
+            <div>
+              <dt>{t.poolRow}</dt>
+              <dd className="me2-pooldesc">{describePool(pool, locale)}</dd>
+            </div>
+          )}
           <div>
             <dt>{t.payTotal}</dt>
             <dd>
@@ -712,8 +794,8 @@ function PriceBar({
       </button>
     )
   } else if (view.design && step !== 'done') {
-    total = scheduleOf(priceOf(view.design), plan).total
-    sub = lineOf(priceOf(view.design), plan)
+    total = scheduleOf(baseOf(view.design, view.pool), plan).total
+    sub = lineOf(baseOf(view.design, view.pool), plan)
     action =
       step === 'plan' ? (
         <button type="button" className="me2-cta" onClick={() => go({ plan: plan.id, step: 'send' })}>

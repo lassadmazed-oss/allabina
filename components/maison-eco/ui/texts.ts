@@ -95,6 +95,7 @@ const ar = {
   allAtOnce: 'الكلّ',
   saved: 'توفّر',
   milestones: 'المراحل',
+  poolRow: 'المسبح (تقدير)',
   pct: (n: number) => `${n}%`,
   advanceOf: (pct: number) => `التسبقة ${pct}%:`,
   /** price bar line under the total (and the summary): the 30 % advance, or the cash price */
@@ -207,6 +208,7 @@ const fr: MeTexts = {
   allAtOnce: 'Tout',
   saved: 'Économie',
   milestones: 'Étapes',
+  poolRow: 'Piscine (estimation)',
   pct: (n) => `${n}\u00a0%`,
   advanceOf: (pct) => `Avance ${pct}\u00a0%\u00a0:`,
   barAdvance: (pct, amount) => `Avance ${pct}\u00a0% : ${amount} ${CURRENCY_HT.fr}`,

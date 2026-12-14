@@ -8,7 +8,7 @@ import { NOINDEX } from '@/lib/seo'
 /**
  * «المنزل الاقتصادي السريع» / «Maison Éco Rapide» (owner, 13/12/2026): size → one of 12 ready designs → payment
  * plan → request. LINK-ONLY: noindex, not in app/sitemap.ts, no link from the site, no site header/footer (the
- * section is not in lib/public-paths.ts). The page reads the address once (?size=&d=&plan=&step=) so a shared link
+ * section is not in lib/public-paths.ts). The page reads the address once (?size=&d=&plan=&pool=&step=) so a shared link
  * opens on the same choice; after that the client moves between steps without asking the server.
  */
 
@@ -29,7 +29,7 @@ export default async function MaisonEcoPage({
   if (!isLocale(locale)) notFound()
   const query = await searchParams
   const initial = new URLSearchParams()
-  for (const key of ['size', 'd', 'plan', 'step', 'ref']) {
+  for (const key of ['size', 'd', 'plan', 'pool', 'step', 'ref']) {
     const v = query[key]
     if (typeof v === 'string' && v) initial.set(key, v.slice(0, 40))
   }

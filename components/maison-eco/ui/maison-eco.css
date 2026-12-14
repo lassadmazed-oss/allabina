@@ -972,6 +972,23 @@ p.me2-badge {
   color: var(--text);
 }
 
+/* the pool (agent 2's PoolOption reads --text, --muted, --line, --surface, --accent, --accent-ink) */
+.me2-pool {
+  padding-bottom: 4px;
+}
+.me2-split {
+  margin-bottom: -8px;
+}
+.me2-pooldesc {
+  font-size: 15px;
+  font-weight: 600 !important;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.me2-rows .me2-pooldesc {
+  max-width: 70%;
+}
+
 /* the total, big */
 .me2-total {
   display: flex;

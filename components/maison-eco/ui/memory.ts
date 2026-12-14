@@ -10,7 +10,10 @@ export type KeptRequest = {
   size: number
   design: string
   plan: string
+  /** house + pool estimate (midpoint), after the plan */
   total: number
+  /** the pool, as in the link (poolToParam: «4x8-p-h»), when one was asked */
+  pool?: string
   name: string
   phone: string
 }
