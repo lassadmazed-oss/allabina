@@ -85,7 +85,6 @@ export default function Stage({
                 variant="stage"
                 level={floor}
                 onLevelChange={setLevel}
-                levelToggle={false}
                 showBearing={mode === 'walls'}
                 locale={locale}
                 className="me2-svg"
@@ -129,15 +128,6 @@ export default function Stage({
             </div>
           )}
 
-          {!photoMode && mode !== 'cut' && twoLevels && (
-            <div className="me2-levels" role="group">
-              {([0, 1] as const).map((l) => (
-                <button key={l} type="button" aria-pressed={floor === l} onClick={() => setLevel(l)}>
-                  {l ? t.level1 : t.level0}
-                </button>
-              ))}
-            </div>
-          )}
         </>
       )}
     </section>
@@ -157,7 +147,7 @@ function Fade({ img, alt, tone }: { img: Img; alt: string; tone: number }) {
           key={l.src}
           img={l}
           alt={n === layers.length - 1 ? alt : ''}
-          sizes="(min-width: 1024px) calc(100vw - 420px), 100vw"
+          sizes="(min-width: 1024px) calc(100vw - 480px), 100vw"
           eager
           className="me2-shot"
           tone={tone}

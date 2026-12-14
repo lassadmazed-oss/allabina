@@ -1,16 +1,19 @@
 'use client'
 
-// «المنزل الاقتصادي السريع» / «Maison Éco Rapide», v2 (agent 1, 14/12/2026): ONE configurator screen.
-// The house (Stage) on one side, a slim panel on the other: intro → size → design → payment → request → done.
+// «المنزل الاقتصادي السريع» / «Maison Éco Rapide», v3 «Showroom» (agent 1, 14/12/2026): ONE configurator screen.
+// The house (Stage) on one side, a panel on the other: intro → size → design → payment → request → done.
 // The choice lives in the address (?size=&d=&plan=&step=): a link opens the same choice, and the phone's back
 // button walks the steps back. Native history.pushState (synced with Next's router), so no server round trip.
+// Every amount goes through ./Amount (HT, logistics not included). The house is delivered semi-finished.
 // Mock for now: the request is kept on this phone only (./memory.ts), nothing is written to the database.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { iconHref } from '@/components/ds/sprite-url'
-import { DesignFacts } from '@/components/maison-eco/plan'
+import { DesignFacts, PHASES, phaseDays } from '@/components/maison-eco/plan'
+import { AT_CHARGE, INCLUDED } from '@/components/maison-eco/plan/facts'
 import { exteriorOf } from '@/lib/maison-eco/images'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
+import Amount from './Amount'
 import {
   PLANS,
   PRICE_PER_M2,
@@ -185,7 +188,7 @@ export default function MaisonEco({ locale, initial }: { locale: MeLocale; initi
               {step === 'send' && view.design && (
                 <SendPanel t={t} locale={locale} design={view.design} plan={plan} go={go} busy={busy} setBusy={setBusy} />
               )}
-              {step === 'done' && <DonePanel t={t} locale={locale} refCode={view.ref ?? ''} design={view.design} />}
+              {step === 'done' && <DonePanel t={t} locale={locale} refCode={view.ref ?? ''} design={view.design} plan={plan} />}
             </div>
           </div>
           <PriceBar t={t} locale={locale} view={view} shown={shown} plan={plan} go={go} busy={busy} onRestart={home} />
@@ -213,24 +216,63 @@ function Stepper({ t, step, onJump }: { t: MeTexts; step: Step; onJump: (s: (typ
   )
 }
 
-/* ───────────────────────── size control (shared) ───────────────────────── */
+/* ───────────────────────── shared bits ───────────────────────── */
 
 function SizeControl({ t, value, onPick }: { t: MeTexts; value?: Size; onPick: (s: Size) => void }) {
   return (
     <div className="me2-sizes" role="radiogroup" aria-label={t.sizeTitle}>
       {SIZES.map((s) => (
-        <button
-          key={s}
-          type="button"
-          role="radio"
-          aria-checked={value === s}
-          onClick={() => onPick(s)}
-          style={{ '--k': s / 250 } as React.CSSProperties}
-        >
+        <button key={s} type="button" role="radio" aria-checked={value === s} onClick={() => onPick(s)}>
           <b>{s}</b>
-          <i aria-hidden />
+          <small>{t.m2}</small>
         </button>
       ))}
+    </div>
+  )
+}
+
+function Tile({ d, t, locale, on, sizes, onClick }: { d: Design; t: MeTexts; locale: MeLocale; on?: boolean; sizes: string; onClick: () => void }) {
+  return (
+    <button type="button" className="me2-tile" aria-pressed={on} onClick={onClick}>
+      <span className="me2-tile-media">
+        <Photo img={exteriorOf(d.style)} alt="" sizes={sizes} className="me2-tile-img" tone={toneOf(d)} label={t.styles[d.style]} />
+        {on && (
+          <i className="me2-check" aria-hidden>
+            ✓
+          </i>
+        )}
+      </span>
+      <b>{d.name[locale]}</b>
+      <small>
+        {t.styles[d.style]} · {t.bedroomsShort(d.bedrooms)}
+        {d.levels === 2 ? ' · R+1' : ''}
+      </small>
+    </button>
+  )
+}
+
+/** What the price covers (the shell + pre-installations) and what stays at the client's charge (logistics first). */
+function Scope({ t, locale }: { t: MeTexts; locale: MeLocale }) {
+  return (
+    <div className="me2-scope">
+      <div>
+        <h2>{t.inclTitle}</h2>
+        <ul data-kind="in">
+          {INCLUDED.map((x) => (
+            <li key={x.fr}>{x[locale]}</li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <h2>{t.exclTitle}</h2>
+        <ul data-kind="out">
+          {AT_CHARGE.map((x, i) => (
+            <li key={x.fr} data-strong={i === 0 ? '' : undefined}>
+              {x[locale]}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 }
@@ -243,23 +285,21 @@ function IntroPanel({ t, go }: { t: MeTexts; go: Go }) {
       <p className="me2-badge">{t.badge}</p>
       <h1 className="me2-h1">{t.introTitle}</h1>
       <p className="me2-lead">{t.introLine}</p>
-      <ul className="me2-facts-inline">
-        <li>
-          <b dir="ltr">{PRICE_PER_M2}</b> {t.perM2}
-        </li>
-        <li>
-          {t.from} <b dir="ltr">{money(priceFrom(SIZES[0]))}</b> {t.dt}
-        </li>
-        <li>
-          <b>{t.deliveredIn}</b>
-        </li>
-      </ul>
-      <p className="me2-label">
-        <span>{t.sizeTitle}</span>
-        <small>{t.m2}</small>
-      </p>
+      <dl className="me2-rows">
+        <div>
+          <dt>{t.rowPerM2}</dt>
+          <dd>
+            <Amount n={PRICE_PER_M2} t={t} unit="m2" main />
+          </dd>
+        </div>
+        <div>
+          <dt>{t.rowDays}</dt>
+          <dd>{t.rangeLong}</dd>
+        </div>
+      </dl>
+      <p className="me2-note">{t.taxNote}</p>
+      <p className="me2-label">{t.sizeTitle}</p>
       <SizeControl t={t} onPick={(s) => go({ size: String(s), step: 'size' })} />
-      <p className="me2-fine">{t.taxNote}</p>
     </>
   )
 }
@@ -280,7 +320,7 @@ function SizePanel({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size
             </b>
             <span>{t.sizeHint[size]}</span>
           </p>
-          <dl className="me2-spec">
+          <dl className="me2-rows">
             <div>
               <dt>{t.rowBeds}</dt>
               <dd>{t.bedroomsShort(bedsOf(size))}</dd>
@@ -296,18 +336,14 @@ function SizePanel({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size
             <div>
               <dt>{t.rowFrom}</dt>
               <dd>
-                <span dir="ltr">{money(priceFrom(size))}</span> {t.dt}
+                <Amount n={priceFrom(size)} t={t} />
               </dd>
             </div>
           </dl>
-          <Scope t={t} />
-          <p className="me2-fine">{t.taxNote}</p>
-          <div className="me2-tiles me2-tiles-mini">
-            {list.slice(0, 6).map((d) => (
-              <button key={d.id} type="button" className="me2-tile" onClick={() => go({ size: String(size), d: d.id, step: null })}>
-                <Photo img={exteriorOf(d.style)} alt="" sizes="(min-width: 1024px) 128px, 30vw" className="me2-tile-img" tone={toneOf(d)} label={t.styles[d.style]} />
-                <small>{d.name[locale]}</small>
-              </button>
+          <Scope t={t} locale={locale} />
+          <div className="me2-tiles">
+            {list.slice(0, 4).map((d) => (
+              <Tile key={d.id} d={d} t={t} locale={locale} sizes="(min-width: 1024px) 210px, 45vw" onClick={() => go({ size: String(size), d: d.id, step: null })} />
             ))}
           </div>
         </>
@@ -316,45 +352,9 @@ function SizePanel({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size
   )
 }
 
-/** What the price covers (the shell + pre-installations) and what the client finishes (owner 14/12: «نصف جاهز»). */
-function Scope({ t }: { t: MeTexts }) {
-  return (
-    <div className="me2-scope">
-      <div>
-        <h2>{t.inclTitle}</h2>
-        <ul data-kind="in">
-          {t.incl.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-      </div>
-      <div>
-        <h2>{t.exclTitle}</h2>
-        <ul data-kind="out">
-          {t.excl.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  )
-}
-
 /* ───────────────────────── 2. design ───────────────────────── */
 
-function DesignsPanel({
-  t,
-  locale,
-  size,
-  shown,
-  go,
-}: {
-  t: MeTexts
-  locale: MeLocale
-  size: Size
-  shown: Design
-  go: Go
-}) {
+function DesignsPanel({ t, locale, size, shown, go }: { t: MeTexts; locale: MeLocale; size: Size; shown: Design; go: Go }) {
   const all = designsOf(size)
   const [f, setF] = useState<0 | 1 | 2>(0)
   const list = f ? all.filter((d) => d.levels === f) : all
@@ -369,7 +369,9 @@ function DesignsPanel({
     <>
       <p className="me2-eyebrow">
         <span className="me2-badge">{t.badge}</span>
-        {t.styles[shown.style]} · {t.designsTitle(all.length, size)}
+        <span>
+          {t.styles[shown.style]} · {t.designsTitle(all.length, size)}
+        </span>
       </p>
       <h1 className="me2-h2">{shown.name[locale]}</h1>
       <p className="me2-sub">{shown.tagline[locale]}</p>
@@ -383,7 +385,7 @@ function DesignsPanel({
       </ul>
 
       {both && (
-        <div className="me2-seg me2-filter" role="group">
+        <div className="me2-seg" role="group">
           {([0, 1, 2] as const).map((n) => (
             <button key={n} type="button" aria-pressed={f === n} onClick={() => filter(n)}>
               {n === 0 ? t.filterAll : n === 1 ? t.filterFlat : t.filterUp}
@@ -394,14 +396,7 @@ function DesignsPanel({
 
       <div className="me2-tiles">
         {list.map((d) => (
-          <button key={d.id} type="button" className="me2-tile" aria-pressed={d.id === shown.id} onClick={() => go({ d: d.id }, 'replace')}>
-            <Photo img={exteriorOf(d.style)} alt="" sizes="(min-width: 1024px) 128px, 45vw" className="me2-tile-img" tone={toneOf(d)} label={t.styles[d.style]} />
-            <b>{d.name[locale]}</b>
-            <small>
-              {t.styles[d.style]} · {t.bedroomsShort(d.bedrooms)}
-              {d.levels === 2 ? ' · R+1' : ''}
-            </small>
-          </button>
+          <Tile key={d.id} d={d} t={t} locale={locale} on={d.id === shown.id} sizes="(min-width: 1024px) 210px, 45vw" onClick={() => go({ d: d.id }, 'replace')} />
         ))}
         {!list.length && <p className="me2-empty">{t.noMatch}</p>}
       </div>
@@ -421,7 +416,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
       <h1 className="me2-h2">{t.planTitle}</h1>
       <p className="me2-sub">
         <span className="me2-badge">{t.badge}</span>
-        {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span> · <span dir="ltr">{money(price)}</span> {t.dt}
+        {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span>
       </p>
 
       <div className="me2-opts" role="radiogroup" aria-label={t.planTitle}>
@@ -438,7 +433,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
                 <small>
                   {o.months ? (
                     <>
-                      <span dir="ltr">{money(o.upfront)}</span> {t.dt} {t.upfront} · {t.monthsN(o.months)}
+                      <Amount n={o.upfront} t={t} /> {t.upfront} · {t.monthsN(o.months)}
                     </>
                   ) : (
                     <>
@@ -447,10 +442,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
                   )}
                 </small>
               </span>
-              <span className="me2-opt-num">
-                <b dir="ltr">{money(o.months ? o.monthly : o.total)}</b>
-                <small>{o.months ? t.perMonth : t.dt}</small>
-              </span>
+              <Amount n={o.months ? o.monthly : o.total} t={t} unit={o.months ? 'month' : 'total'} className="me2-opt-num" />
             </button>
           )
         })}
@@ -461,7 +453,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
           <tr>
             <th scope="row">{t.signing}</th>
             <td>
-              <span dir="ltr">{money(s.upfront)}</span>
+              <Amount n={s.upfront} t={t} />
             </td>
           </tr>
           {s.months > 0 && (
@@ -470,7 +462,7 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
                 {t.monthly} × {s.months}
               </th>
               <td>
-                <span dir="ltr">{money(s.monthly)}</span>
+                <Amount n={s.monthly} t={t} unit="month" />
               </td>
             </tr>
           )}
@@ -478,37 +470,57 @@ function PayPanel({ t, locale, design, plan, go }: { t: MeTexts; locale: MeLocal
             <tr>
               <th scope="row">{t.fee}</th>
               <td>
-                <span dir="ltr">+{money(s.fee)}</span>
+                <Amount n={s.fee} t={t} sign="+" />
               </td>
             </tr>
           )}
-          <tr className="me2-sched-total">
-            <th scope="row">{t.payTotal}</th>
-            <td>
-              <span dir="ltr">{money(s.total)}</span> <small>{t.dt}</small>
-            </td>
-          </tr>
         </tbody>
       </table>
 
-      <ol className="me2-line" aria-label={t.planTitle}>
+      <p className="me2-note">{t.taxNote}</p>
+
+      <div className="me2-total">
+        <span>{t.payTotal}</span>
+        <Amount n={s.total} t={t} main />
+      </div>
+
+      <Timeline t={t} locale={locale} design={design} upfront={s.upfront} months={s.months} />
+    </>
+  )
+}
+
+/** Signing → handover of the shell (the build phases, same days as DesignFacts: phaseDays) → the last instalment. */
+function Timeline({ t, locale, design, upfront, months }: { t: MeTexts; locale: MeLocale; design: Design; upfront: number; months: number }) {
+  const days = phaseDays(design.buildDays)
+  return (
+    <div className="me2-line" data-pay={months > 0 ? '' : undefined}>
+      <div className="me2-line-track" aria-hidden>
+        <span className="me2-line-build">
+          {days.map((d, i) => (
+            <i key={i} style={{ flexGrow: PHASES[i].share }} title={`${PHASES[i].name[locale]} · ${t.dayN(d.from)}–${d.to}`} />
+          ))}
+        </span>
+        {months > 0 && <span className="me2-line-pay" />}
+      </div>
+      <ol>
         <li>
           <b>{t.signing}</b>
-          <small>{t.dayN(0)}</small>
+          <span>
+            <Amount n={upfront} t={t} />
+          </span>
         </li>
         <li>
           <b>{t.handover}</b>
-          <small>{t.dayRange}</small>
+          <span>{t.range}</span>
         </li>
-        {s.months > 0 && (
+        {months > 0 && (
           <li>
-            <b>{t.payTotal}</b>
-            <small>{t.monthsN(s.months)}</small>
+            <b>{t.lastPay}</b>
+            <span>{t.monthN(months)}</span>
           </li>
         )}
       </ol>
-      <p className="me2-fine">{t.taxNote}</p>
-    </>
+    </div>
   )
 }
 
@@ -578,7 +590,7 @@ function SendPanel({
             {s.months > 0 && (
               <>
                 {' · '}
-                <span dir="ltr">{money(s.monthly)}</span> {t.perMonth}
+                <Amount n={s.monthly} t={t} unit="month" />
               </>
             )}
           </dd>
@@ -586,7 +598,15 @@ function SendPanel({
             {t.change}
           </button>
         </div>
+        <div>
+          <dt>{t.payTotal}</dt>
+          <dd>
+            <Amount n={s.total} t={t} main />
+          </dd>
+        </div>
       </dl>
+
+      <p className="me2-note">{t.taxNote}</p>
 
       <form id="me2-send" className="me2-form" onSubmit={submit} noValidate>
         <label className="me2-field" data-bad={tried && !nameOk ? '' : undefined}>
@@ -619,7 +639,8 @@ function SendPanel({
 
 /* ───────────────────────── 5. done ───────────────────────── */
 
-function DonePanel({ t, locale, refCode, design }: { t: MeTexts; locale: MeLocale; refCode: string; design?: Design }) {
+function DonePanel({ t, locale, refCode, design, plan }: { t: MeTexts; locale: MeLocale; refCode: string; design?: Design; plan: PaymentPlan }) {
+  const s = design ? scheduleOf(priceOf(design), plan) : null
   return (
     <div className="me2-done">
       <span className="me2-ok" aria-hidden>
@@ -631,13 +652,21 @@ function DonePanel({ t, locale, refCode, design }: { t: MeTexts; locale: MeLocal
         <small>{t.ref}</small>
         <b dir="ltr">{refCode}</b>
       </div>
-      {design && (
-        <p className="me2-hint">
-          <b>{design.name[locale]}</b>
-          <span dir="ltr">
-            {design.size} {t.m2}
-          </span>
-        </p>
+      {design && s && (
+        <dl className="me2-rows">
+          <div>
+            <dt>{t.yourHouse}</dt>
+            <dd>
+              {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>{t.payTotal}</dt>
+            <dd>
+              <Amount n={s.total} t={t} main />
+            </dd>
+          </div>
+        </dl>
       )}
       <p className="me2-fine">{t.keepRef}</p>
     </div>
@@ -676,7 +705,7 @@ function PriceBar({
     total = priceFrom(size ?? SIZES[0])
     lead = t.from
     const o = scheduleOf(total, def)
-    sub = o.months ? t.orMonthly(money(o.monthly), o.months) : `${PRICE_PER_M2} ${t.perM2}`
+    sub = o.months ? t.orMonthly(money(o.monthly), o.months) : null
     action =
       step === 'hero' ? (
         <button type="button" className="me2-cta" onClick={() => go({ step: 'size', size: '100' })}>
@@ -722,11 +751,11 @@ function PriceBar({
     <div className="me2-bar">
       {total > 0 && (
         <div className="me2-bar-price">
-          <b>
-            {lead && <small>{lead} </small>}
-            <span dir="ltr">{money(total)}</span> <small>{t.dt}</small>
-          </b>
-          {sub && <span>{sub}</span>}
+          <div className="me2-bar-num">
+            {lead && <span className="me2-bar-lead">{lead}</span>}
+            <Amount n={total} t={t} main />
+          </div>
+          {sub && <span className="me2-bar-sub">{sub}</span>}
         </div>
       )}
       {action}

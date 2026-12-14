@@ -5,7 +5,7 @@
 const { min, max } = BUILD_RANGE
 // AR (Tunisian-friendly) + FR. Agent 1 owns this file.
 import { BUILD_RANGE, formatBuildRange } from '@/lib/maison-eco/delivery'
-import { CURRENCY_HT, PRICE_TAX_NOTE } from '@/lib/maison-eco/pricing'
+import { CURRENCY_HT, PRICE_EXCL_TAG, PRICE_TAX_NOTE } from '@/lib/maison-eco/pricing'
 import type { Size, StyleId } from '@/lib/maison-eco/types'
 
 export type MeLocale = 'ar' | 'fr'
@@ -13,16 +13,23 @@ export type StageMode = 'ext' | 'shell' | 'int' | 'plan' | 'walls' | 'cut'
 
 const ar = {
   metaTitle: 'المنزل الاقتصادي السريع — اللّبنة',
-  metaDesc: 'دار نصف جاهزة بـ690 د.ت للمتر: الهيكل كامل والتمديدات محضّرة، والتشطيب على ذوقك.',
+  metaDesc: 'دار نصف جاهزة بـ690 د.ت HT للمتر، بلا لوجستيك: الهيكل كامل والتمديدات محضّرة، والتشطيب على ذوقك.',
   brand: 'المنزل الاقتصادي السريع',
   by: 'اللّبنة',
   otherLang: 'Français',
   otherLangShort: 'FR',
   back: 'رجوع',
   dt: CURRENCY_HT.ar,
+  cur: 'د.ت',
+  curM2: 'د.ت/م²',
+  exclTag: PRICE_EXCL_TAG.ar,
+  rowPerM2: 'سوم المتر',
+  lastPay: 'آخر قسط',
+  monthN: (n: number) => `الشهر ${n}`,
   perM2: `${CURRENCY_HT.ar}/م²`,
   taxNote: PRICE_TAX_NOTE.ar,
   range: formatBuildRange('ar', true),
+  rangeLong: formatBuildRange('ar'),
   m2: 'م²',
   from: 'من',
   badge: 'نصف جاهز · تمديدات مسبقة',
@@ -73,15 +80,6 @@ const ar = {
   afterFinish: 'بعد التشطيب · صورة توضيحية',
   inclTitle: 'داخل في السوم',
   exclTitle: 'على حسابك',
-  incl: [
-    'البلان والدراسة الهندسية',
-    'الأساسات والهيكل بالبيتون المسلّح',
-    'الحيوط الحاملة والحيوط الداخلية بالبريك',
-    'الدالة وعزل الماء متاع السطح',
-    'تمديدات الكهرباء (الغين والبواطات)',
-    'تمديدات الماء والصرف',
-  ],
-  excl: ['التلبيس', 'الكاريلاج', 'الدهن', 'المنيزري (أبواب وشبابك)', 'الكوجينة وبيت البانو', 'الضوء والبريزات'],
   level0: 'الأرضي',
   level1: 'الطابق',
   prev: 'الصورة اللي قبل',
@@ -128,20 +126,27 @@ export type MeTexts = typeof ar
 
 const fr: MeTexts = {
   metaTitle: 'Maison Éco Rapide — AL LABINA',
-  metaDesc: 'Maison semi-finie à 690 DT/m² : gros œuvre complet, pré-installations prêtes, les finitions à votre goût.',
+  metaDesc: 'Maison semi-finie à 690 DT HT/m², hors logistique : gros œuvre complet, pré-installations prêtes, les finitions à votre goût.',
   brand: 'Maison Éco Rapide',
   by: 'AL LABINA',
   otherLang: 'العربية',
   otherLangShort: 'ع',
   back: 'Retour',
   dt: CURRENCY_HT.fr,
+  cur: 'DT',
+  curM2: 'DT/m²',
+  exclTag: PRICE_EXCL_TAG.fr,
+  rowPerM2: 'Prix au m²',
+  lastPay: 'Dernière mensualité',
+  monthN: (n) => `Mois ${n}`,
   perM2: `${CURRENCY_HT.fr}/m²`,
   taxNote: PRICE_TAX_NOTE.fr,
   range: formatBuildRange('fr', true),
+  rangeLong: formatBuildRange('fr'),
   m2: 'm²',
   from: 'Dès',
   badge: 'Semi-fini · pré-installation',
-  introTitle: 'Votre maison semi-finie, en un temps record',
+  introTitle: 'Votre maison semi‑finie, en un temps record',
   introLine: 'Gros œuvre complet, pré-installations prêtes : les finitions, à votre goût.',
   deliveredIn: `Livrée en ${formatBuildRange('fr')}`,
   start: 'Commencer',
@@ -188,15 +193,6 @@ const fr: MeTexts = {
   afterFinish: 'Après finitions · illustration',
   inclTitle: 'Inclus',
   exclTitle: 'À votre charge',
-  incl: [
-    'Plans et étude de structure',
-    'Fondations et ossature en béton armé',
-    'Murs porteurs et cloisons en brique',
-    'Dalle et étanchéité de la toiture',
-    'Pré-installation électrique (gaines et boîtiers)',
-    'Pré-installation eau et évacuations',
-  ],
-  excl: ['Enduits', 'Carrelage', 'Peinture', 'Menuiseries (portes et fenêtres)', 'Cuisine et sanitaires', 'Appareillage électrique'],
   level0: 'RDC',
   level1: 'Étage',
   prev: 'Image précédente',
