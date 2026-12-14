@@ -96,7 +96,14 @@ export function buildNotice(q: QueueRow, c: Ctx): Notice | null {
         subject: e.partnerLeadSubject,
         greet: null,
         intro: [e.partnerLeadIntro],
-        recap: [...row(e.company, s(p.company)), ...row(e.client, s(p.name)), ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null), ...row(e.message, s(p.message))],
+        recap: [
+          ...row(e.company, s(p.company)),
+          ...row(e.client, s(p.name)),
+          ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null),
+          // the client's e-mail too (14/12/2026): the team answers the message the company never got
+          ...row(e.clientEmail, s(p.email) ? ltr(String(p.email)) : null),
+          ...row(e.message, s(p.message)),
+        ],
         next: [e.partnerLeadNext],
         link: href ? [e.open, href] : null,
       }
