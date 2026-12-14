@@ -21,8 +21,8 @@ import {
 import { getDict, toLocale } from '@/lib/i18n'
 import { flashOf, isPaymentPref, redirectTargetOf, stayResultOf, type StayResult } from '@/lib/partner-page'
 import { TAGLINE_MAX, cleanLine, cleanTags } from '@/lib/partner-profile'
-import { getPackSettings, getRunningPack } from '@/lib/partner-queries'
-import { isPeriod, isTrade, packFits, packPeriods, tradeForKind, tradeLocked } from '@/lib/partners'
+import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
+import { TRIAL_PACK, isPeriod, isTrade, packFits, packPeriods, tradeForKind, tradeLocked, trialEligible } from '@/lib/partners'
 import { revalidatePublic } from '@/lib/revalidate'
 import { parsePin } from '@/lib/shuraka'
 import { sb } from '@/lib/supabase'
@@ -135,6 +135,36 @@ export async function publishPartnerPageAction(form: FormData): Promise<void> {
   await emailPackRequested(session.supplierId, pack, period, payment)
   revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'pack_requested')}#merci`)
+}
+
+/**
+ * «انشر صفحتي بالتجربة» (Saif 14/12/2026، دليل دعوة المزوّدين): نفس «انشر صفحتي» أما بلا باك — الشركة تطلب التجربة،
+ * الفريق يراجع صفحتها وينشرها (startTrialAction)، والتجربة تبدا من نهار النشر. بلا إيميل فيه سوم: الجرس متاع الفريق
+ * يرنّ من القاعدة كي requested_pack يتبدّل (suppliers_notify_trg).
+ */
+export async function requestTrialAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const session = await requireSupplier(locale)
+  const page = `/${locale}/fournisseur/vitrine`
+  const at = (url: string) => `${url}#packs`
+  await writeIdentity(form, session, page)
+
+  const [{ data: me }, subs, settings, { data: trial }] = await Promise.all([
+    sb().from('suppliers').select('trade').eq('id', session.supplierId).maybeSingle(),
+    getSubscriptions(session.supplierId),
+    getPackSettings(),
+    sb().from('packs').select('code').eq('code', TRIAL_PACK).eq('is_trial', true).maybeSingle(),
+  ])
+  if (!trial || settings.trial_months < 1) redirect(at(withFlash(page, 'err', 'trial_off')))
+  const trade = (me?.trade as string | undefined) ?? null
+  if (!trialEligible(trade, [], settings.trial_months)) redirect(at(withFlash(page, 'err', 'trial_trade')))
+  if (!trialEligible(trade, subs, settings.trial_months)) redirect(at(withFlash(page, 'err', 'trial_used')))
+
+  const { error } = await sb().from('suppliers').update({ requested_pack: TRIAL_PACK, requested_period: 'month', requested_payment: null, pack_requested_at: new Date().toISOString() }).eq('id', session.supplierId)
+  if (error) redirect(at(withFlash(page, 'err', 'generic')))
+  await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack: TRIAL_PACK, trial: true } })
+  revalidatePublic(page)
+  redirect(`${withFlash(page, 'ok', 'trial_requested')}#merci`)
 }
 
 export async function quickArticleAction(form: FormData): Promise<void> {

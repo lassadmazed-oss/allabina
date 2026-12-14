@@ -8,7 +8,7 @@ import type { PartnerMeta } from '@/lib/catalogue'
 import { getCatalogue, getCatalogueArticle, getCatalogueCounts, getChoiceCategories, getPartnerMeta } from '@/lib/choice-queries'
 import { getConstructionMethods, getMethodDetail } from '@/lib/construction-queries'
 import { getDesignCounts, getModelSettings, getPublishedModel, getPublishedModels, getPublishedModelsOf } from '@/lib/model-queries'
-import { getBanners, getBranchZones, getDirectory, getGalleryHeads, getLaunchOffer, getPackSettings, getPacks, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
+import { getBanners, getBranchZones, getDirectory, getGalleryHeads, getLaunchOffer, getPackSettings, getPacks, getTrialOffer, getVisibleByIds, getVisiblePartner } from '@/lib/partner-queries'
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
@@ -163,3 +163,5 @@ export const publicAdSpaces = kept('ad-spaces', () => getAdSpaces())
 const keptPacks = kept('packs', () => getPacks())
 export const publicPacks = cache(async () => (await keptPacks()).map(readLimits))
 export const publicPackSettings = kept('pack-settings', () => getPackSettings())
+/** «التجربة 3 شهور ببلاش» (14/12/2026): /packs و/pro يعلنوها للمزوّدين */
+export const publicTrialOffer = kept('trial-offer', () => getTrialOffer())

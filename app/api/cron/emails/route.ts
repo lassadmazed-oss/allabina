@@ -4,6 +4,7 @@ import { sweepPendingUploads } from '@/lib/large-files'
 import { flushNotificationEmails } from '@/lib/notify-emails'
 import { runDueSocialPosts } from '@/lib/social-publish'
 import { runSiteAlerts } from '@/lib/site-alerts'
+import { runTrialNotices } from '@/lib/trial-notices'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -40,5 +41,7 @@ export async function GET(request: Request): Promise<Response> {
   const site = await runSiteAlerts().catch(() => ({ missing: 0, payDay: 0 }))
   // الملفّات الكبار اللي طلعت وما تسجّلتش، أقدم من نهار (أوديت 06/12/2026)
   const pending = await sweepPendingUploads().catch(() => ({ removed: 0 }))
-  return Response.json({ ...result, notifications, social, site, pending }, { headers: { 'Cache-Control': 'no-store' } })
+  // «التجربة 3 شهور» (14/12/2026): قبل ما توفى بـ15 يوم، جرس للشركة وللعون المسؤول عليها، مرّة لكلّ تجربة
+  const trials = await runTrialNotices().catch(() => ({ partners: 0, agents: 0 }))
+  return Response.json({ ...result, notifications, social, site, pending, trials }, { headers: { 'Cache-Control': 'no-store' } })
 }

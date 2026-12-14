@@ -71,7 +71,7 @@ describe('البانيير الإشهاري: ميزة من يشري باكاً،
   it('كلّ باك مدفوع يحمله، المجّاني لا — ويُبدَّل لكلّ باك من اللوحة', () => {
     expect(SQL).toContain('add column has_banner boolean not null default false')
     expect(SQL).toContain('update packs set has_banner = true where not is_free;')
-    expect(bodyOf(PARTNERS, 'savePackAction')).toContain("has_banner: before.is_free ? false : str(form, 'has_banner') === 'on'")
+    expect(bodyOf(PARTNERS, 'savePackAction')).toContain("has_banner: fixed ? false : str(form, 'has_banner') === 'on'")
     // a bank or an architect has no items in the showcase: the logo only (10/12/2026)
     expect(read('components/PackBenefits.tsx')).toContain("{pack.has_banner && <li>{audience === 'catalogue' ? p.bBanner : p.bBannerLogo}</li>}")
   })

@@ -7,8 +7,9 @@ import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/l
 import { todayIso } from '@/lib/form'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { getBranchCounts, getFollowups, getInvoices, getLaunchOffer, getPackSettings, getPacks, getSubscriptions } from '@/lib/partner-queries'
-import { isPeriod, isRunning, launchLeft, launchOpen, packBranches, packFits, partnerSlug, periodMonths, proposedStart, replacedOf, SUBSCRIPTION_MONTHS, tradeHasBranches, TRADES, upgradesNow } from '@/lib/partners'
+import { isPeriod, isRunning, launchLeft, launchOpen, packBranches, packFits, partnerSlug, periodMonths, proposedStart, replacedOf, SUBSCRIPTION_MONTHS, tradeHasBranches, TRADES, TRIAL_PACK, trialEligible, upgradesNow } from '@/lib/partners'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
+import TrialStart from '@/components/admin/areas/partners/TrialStart'
 
 /**
  * بطاقة «الباك والاشتراك» في صفحة الشريك عند الإدارة.
@@ -54,6 +55,8 @@ export default async function PartnerPackCard({
     return b ? [{ pack: x, count: b.count, monthly: Math.round(b.count * b.monthlyPrice * 1000) / 1000 }] : []
   })
   const firstTime = subscriptions.length === 0
+  // «التجربة 3 شهور» (14/12/2026): قبل أيّ باك، للمزوّدين برك؛ الحساب اللي يستنّى يتفعّل معاها لمن يفعّل الحسابات
+  const trial = trialEligible(supplier.trade, subscriptions, settings.trial_months) && packs.some((x) => x.is_trial) && (supplier.status === 'active' || (supplier.status === 'pending' && rights.trade))
   const invoiceOf = (subscriptionId: string) => invoices.find((i) => i.subscription_id === subscriptionId)
   // a pack an upgrade replaced (09/12/2026): «Remplacé par le pack Premium le 09/12/2026» under its pill
   const replaced = (reason: string | null) => {
@@ -122,6 +125,9 @@ export default async function PartnerPackCard({
             )}
           </div>
 
+          {rights.subscribe && trial && (
+            <TrialStart locale={locale} supplierId={supplier.id} pending={supplier.status === 'pending'} months={settings.trial_months} asked={supplier.requested_pack === TRIAL_PACK} back={`/${locale}/admin/fournisseurs/${supplier.id}?open=pack`} />
+          )}
           {rights.subscribe &&
             (supplier.status !== 'active' ? (
               <Banner tone="warn">{t.err.partner_inactive}</Banner>

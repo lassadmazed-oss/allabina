@@ -15,7 +15,8 @@ import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { fill, monthsText } from '@/lib/lbina-text'
 import { isPaymentPref } from '@/lib/partner-page'
 import { getInvoices, getPackSettings, getPacks, getRenewalState, getRequestedPayments, getSubscriptions, type PackInvoice } from '@/lib/partner-queries'
-import { isPeriod, packFits, periodPrice } from '@/lib/partners'
+import { TRIAL_PACK, isPeriod, packFits, periodPrice } from '@/lib/partners'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { todayIso } from '@/lib/form'
 import { withholdingOf } from '@/lib/retenue'
 import { SITE_URL } from '@/lib/seo'
@@ -60,7 +61,12 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
   const rsOf = (i: PackInvoice) => (i.status === 'cancelled' ? null : withholdingOf(i.amount_ttc, settings.withholding_rate, settings.withholding_threshold))
   const anyWithholding = invoices.some((i) => rsOf(i) !== null)
   const tone = { issued: 'amber', paid: 'green', cancelled: 'red' } as const
-  const packName = (code: string) => nameOf(locale, allPacks.find((x) => x.code === code)) || code
+  // the trial pack is not sold (is_active false): its name comes from the running pack row
+  // the trial pack is not sold (is_active false): its row comes from the running pack (st.packRow)
+  const packName = (code: string) => {
+    const row = allPacks.find((x) => x.code === code) ?? (st.packRow?.code === code ? st.packRow : undefined)
+    return row ? nameOf(locale, row) : code
+  }
 
   const running = st.pack
   // a pack paid for that starts later (a renewal, or one approved before 09/12/2026): «Premium à partir du 09/01/2027»
@@ -69,7 +75,9 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
   const runningRow = st.packRow
   // the subscription running today: a year one says «اشتراك 12 شهر» next to the monthly price (10/12/2026)
   const current = running ? (subscriptions.find((x) => x.status === 'active' && x.pack_code === running.pack_code && x.starts_on <= today && x.ends_on >= today) ?? null) : null
-  const paid = !!running && !running.is_free
+  // «التجربة 3 شهور» (14/12/2026): ببلاش وبلا فاتورة — موش «باك نشط» بسوم 0
+  const onTrial = running?.pack_code === TRIAL_PACK
+  const paid = !!running && !running.is_free && !onTrial
   // «ترقية للباك المميّز» برك كي يكون فما باك أغلى يناسب مهنتو؛ اللي عندو الأعلى يقرا «بدّل الباك»
   // a dearer pack already paid for and waiting (09/12/2026) counts: on the top pack, «change» instead of «upgrade»
   const nextRow = next ? (allPacks.find((x) => x.code === next.pack_code) ?? null) : null
@@ -151,7 +159,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
       {/* بطاقة فحمية للباك النشط */}
       <section id="pack-active" className="mb-3 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-ink p-5 text-white shadow-[0_18px_40px_-18px_rgb(20_23_26/0.45)] sm:p-6">
         <div className="min-w-0">
-          <span className="inline-flex rounded-full border border-gold-light/40 bg-gold-light/15 px-2.5 py-0.5 font-display text-xs font-medium text-gold-light">{paid ? e.active : running ? e.free : e.none}</span>
+          <span className="inline-flex rounded-full border border-gold-light/40 bg-gold-light/15 px-2.5 py-0.5 font-display text-xs font-medium text-gold-light">{onTrial ? packOfferText(locale).trialTag : paid ? e.active : running ? e.free : e.none}</span>
           {running ? (
             <>
               <h2 id="my-pack" className="display mt-2 text-xl font-bold sm:text-2xl">

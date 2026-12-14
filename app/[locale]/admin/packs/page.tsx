@@ -83,9 +83,9 @@ export default async function PacksAdminPage({
       <h2 className="display flex flex-wrap items-center gap-2 text-base font-bold text-brand">
         {nameOf(locale, pack)}
         {pack.is_free && <Pill tone="green">{p.freeTag}</Pill>}
-        {!pack.is_active && <Pill tone="gray">{t.common.inactive}</Pill>}
+        {pack.is_trial ? <Pill tone="amber">{o.trialTag}</Pill> : !pack.is_active && <Pill tone="gray">{t.common.inactive}</Pill>}
       </h2>
-      {pack.is_free ? <p className="text-xs leading-6 text-ink-soft">{p.freeLevelHint}</p> : <div className="-mt-2">{/* الثمن كيف يشوفو الشريك */}<PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} /></div>}
+      {pack.is_trial ? <p className="text-xs leading-6 text-ink-soft">{o.trialTeamHint(settings.trial_months)} {o.trialMonthsHint}</p> : pack.is_free ? <p className="text-xs leading-6 text-ink-soft">{p.freeLevelHint}</p> : <div className="-mt-2">{/* الثمن كيف يشوفو الشريك */}<PackPrice pack={pack} annualRate={settings.annual_discount_rate} locale={locale} t={t} /></div>}
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t.categories.nameAr}>
           <input id={`pk-ar-${pack.code}`} name="name_ar" required defaultValue={pack.name_ar} disabled={!canManage} className="ui-input" />
@@ -94,7 +94,8 @@ export default async function PacksAdminPage({
           <input id={`pk-fr-${pack.code}`} name="name_fr" dir="ltr" required defaultValue={pack.name_fr} disabled={!canManage} className="ui-input" />
         </Field>
       </div>
-      {pack.is_free ? (
+      {/* «التجربة 3 شهور» (14/12/2026): كيف المستوى المجّاني — بلا سوم، والمدّة في الإعدادات */}
+      {pack.is_free || pack.is_trial ? (
         <input type="hidden" name="monthly_price" value="0" />
       ) : (
         <>
@@ -131,7 +132,7 @@ export default async function PacksAdminPage({
             ))}
           </select>
         </Field>
-        {!pack.is_free && (
+        {!pack.is_free && !pack.is_trial && (
           <label className="flex items-center gap-2 self-end pb-2 text-sm text-ink">
             <input id={`pk-onreq-${pack.code}`} type="checkbox" name="price_on_request" defaultChecked={!!pack.price_on_request} disabled={!canManage} className="accent-brand" />
             {p.priceOnRequest}
@@ -171,7 +172,7 @@ export default async function PacksAdminPage({
           </Field>
         </div>
       )}
-      {!pack.is_free && (
+      {!pack.is_free && !pack.is_trial && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Field label={o.welcomeLabel} hint={o.welcomeHint}>
             <input id={`pk-welcome-${pack.code}`} name="welcome_free_months" inputMode="numeric" dir="ltr" required defaultValue={pack.welcome_free_months ?? 0} disabled={!canManage} className="ui-input" />
@@ -203,8 +204,9 @@ export default async function PacksAdminPage({
         [
           ['shows_phone', p.showsPhone, pack.shows_phone],
           ['featured', p.isFeatured, pack.featured],
-          ...(pack.is_free ? [] : ([['has_banner', p.bBanner, pack.has_banner]] as const)),
-          ['is_active', t.common.active, pack.is_active],
+          ...(pack.is_free || pack.is_trial ? [] : ([['has_banner', p.bBanner, pack.has_banner]] as const)),
+          // the trial pack is never sold: no «active» switch (packs_trial_check)
+          ...(pack.is_trial ? [] : ([['is_active', t.common.active, pack.is_active]] as const)),
         ] as const
       ).map(([name, label, on]) => (
         <label key={name} className="flex items-center gap-2 text-sm text-ink">
@@ -300,8 +302,10 @@ export default async function PacksAdminPage({
                   <li key={pack.code}>
                     <Link id={`pick-${pack.code}`} href={panelHref(pack.code)} aria-current={on ? 'page' : undefined} className={rowCls(on)}>
                       <span className="flex items-baseline justify-between gap-3">
-                        <span className={`min-w-0 break-words text-sm font-bold ${pack.is_active ? 'text-ink' : 'text-muted line-through'}`}>{nameOf(locale, pack)}</span>
-                        {pack.is_free ? (
+                        <span className={`min-w-0 break-words text-sm font-bold ${pack.is_active || pack.is_trial ? 'text-ink' : 'text-muted line-through'}`}>{nameOf(locale, pack)}</span>
+                        {pack.is_trial ? (
+                          <Pill tone="amber">{packOfferText(locale).trialTag}</Pill>
+                        ) : pack.is_free ? (
                           <Pill tone="green">{p.freeTag}</Pill>
                         ) : (
                           <span className="shrink-0 text-sm">
@@ -309,10 +313,10 @@ export default async function PacksAdminPage({
                           </span>
                         )}
                       </span>
-                      {!pack.is_free && <AmountWords amount={pack.monthly_price} locale={locale} className="text-end text-[11px] leading-4 text-faint" />}
+                      {!pack.is_free && !pack.is_trial && <AmountWords amount={pack.monthly_price} locale={locale} className="text-end text-[11px] leading-4 text-faint" />}
                       <span className="mt-0.5 block text-xs text-muted">
                         {pp.photos}: <span className="num">{limitText(pack.max_photos, pp.unlimited)}</span> · {pp.articles}: {isUnlimited(pack.max_articles) ? pp.unlimited : <span className="num">{pack.max_articles}</span>}
-                        {!pack.is_active && <> · {t.common.inactive}</>}
+                        {!pack.is_active && !pack.is_trial && <> · {t.common.inactive}</>}
                       </span>
                     </Link>
                   </li>
@@ -380,6 +384,9 @@ export default async function PacksAdminPage({
                     </Field>
                     <Field label={p.freePhotos}>
                       <input id="ps-free-photos" name="free_photos" inputMode="numeric" dir="ltr" required defaultValue={settings.free_photos} disabled={!canManage} className="ui-input" />
+                    </Field>
+                    <Field label={packOfferText(locale).trialMonthsLabel} hint={packOfferText(locale).trialMonthsHint}>
+                      <input id="ps-trial" name="trial_months" inputMode="numeric" dir="ltr" required defaultValue={settings.trial_months} disabled={!canManage} className="ui-input" />
                     </Field>
                     <p className="text-xs leading-6 text-muted sm:col-span-2">{p.annualHint}</p>
                     {/* «فما حاجة احنا عندنا 1% نتاع التاج … زيدها» (04/12/2026): الخصم من المورد على الفاتورة */}

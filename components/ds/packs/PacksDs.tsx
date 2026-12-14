@@ -67,6 +67,8 @@ export type PacksDsProps = {
   /** أكبر تخفيض للعام بين الباكات (0 لـ1): صفر = ما يتعلنش */
   yearOff: number
   launch: { rate: number; months: number; left: number } | null
+  /** «التجربة 3 شهور ببلاش» (14/12/2026): للمزوّدين برك (جمهور الكاتالوج)؛ null = مسكّرة */
+  trial?: { months: number; photos: number; articles: number } | null
   branch: { included: number; price: number } | null
   /** ملاحظة تحت الباكات لجمهور (Packs v2: `t.partners.bArchOptionalSub` للمعماري والمعماري الداخلي) — نفس شكل `.pa-foot`، id="packs-arch-note" */
   notes?: Partial<Record<PackAudience, string>>
@@ -145,7 +147,7 @@ const perkPack = (p: DsPack): PerkPack => ({
   free_cards: p.freeCards ?? 0,
 })
 
-export default function PacksDs({ locale, audience: first, packs: all, pics, annualRate, yearOff, launch, branch, notes }: PacksDsProps) {
+export default function PacksDs({ locale, audience: first, packs: all, pics, annualRate, yearOff, launch, trial = null, branch, notes }: PacksDsProps) {
   const L = (ar: string, fr: string) => (locale === 'fr' ? fr : ar)
   const to = (p: string) => `/${locale}${p}`
   const cur = L('د.ت', 'DT')
@@ -301,6 +303,20 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                     <b>{L('عرض الانطلاق', 'Offre de lancement')}</b>
                     <small>
                       <bdi dir="ltr">−{launch.rate}%</bdi> {L(`على أوّل ${launch.months} ${launch.months > 2 && launch.months <= 10 ? 'أشهر' : 'شهر'}`, `sur les ${launch.months} premiers mois`)} · {L('بقات', 'encore')} <bdi>{launch.left}</bdi> {L('بلاصة', launch.left > 1 ? 'places' : 'place')}
+                    </small>
+                  </span>
+                </p>
+              )}
+              {/* «جرّب 3 شهور ببلاش» (Saif 14/12/2026): تعوّض شهور الترحيب — للمزوّدين برك */}
+              {trial && aud === 'catalogue' && (
+                <p className="ds-pa-launch" id="trial-offer">
+                  <span className="ds-pa-launch-ic">
+                    <Ic3d name="medal" size={28} eager />
+                  </span>
+                  <span>
+                    <b>{packOfferText(locale).trialTitle(trial.months)}</b>
+                    <small>
+                      {packOfferText(locale).trialLimits(trial.photos, trial.articles)} · {packOfferText(locale).trialShort}
                     </small>
                   </span>
                 </p>

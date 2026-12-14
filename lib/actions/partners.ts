@@ -17,7 +17,7 @@ import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getPacks, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
 import { notifyPackPaid } from '@/lib/payment-notices'
-import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState, welcomeHeir } from '@/lib/partners'
+import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState, welcomeHeir, TRIAL_PACK, trialEligible } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -139,10 +139,12 @@ export async function savePackAction(form: FormData): Promise<void> {
     redirect(withFlash(back, 'err', 'quantity_invalid'))
   }
 
-  const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, max_catalogs, max_article_photos, welcome_free_months, branches_included, branch_monthly_price, free_cards, is_free, is_active, trades, audience, price_on_request').eq('code', code).maybeSingle()
+  const { data: before } = await sb().from('packs').select('code, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, max_catalogs, max_article_photos, welcome_free_months, branches_included, branch_monthly_price, free_cards, is_free, is_active, is_trial, trades, audience, price_on_request').eq('code', code).maybeSingle()
   if (!before) redirect(withFlash(back, 'err', 'not_found'))
-  const priceOnRequest = !before.is_free && str(form, 'price_on_request') === 'on'
-  const periods = periodFields(form, price, !!before.is_free || priceOnRequest)
+  // «التجربة 3 شهور» (14/12/2026): كيف المستوى المجّاني — بلا سوم ولا بانيير ولا بطاقات ولا فروع، وما يتباعش
+  const fixed = !!before.is_free || !!before.is_trial
+  const priceOnRequest = !fixed && str(form, 'price_on_request') === 'on'
+  const periods = periodFields(form, price, fixed || priceOnRequest)
   if ('error' in periods) redirect(withFlash(back, 'err', periods.error))
 
   const audienceRaw = str(form, 'audience')
@@ -152,9 +154,9 @@ export async function savePackAction(form: FormData): Promise<void> {
     name_ar: nameAr.slice(0, 60),
     name_fr: nameFr.slice(0, 60),
     // المستوى المجّاني مجّاني: ثمنه لا يُكتب، ولا بانيير له (البانيير ميزة من يشري باكاً)
-    monthly_price: before.is_free ? 0 : price,
+    monthly_price: fixed ? 0 : price,
     ...periods,
-    has_banner: before.is_free ? false : str(form, 'has_banner') === 'on',
+    has_banner: fixed ? false : str(form, 'has_banner') === 'on',
     // الباكات بلا مهنة (24/11/2026): لكلّ المهن ديما
     trades: null,
     audience,
@@ -164,19 +166,19 @@ export async function savePackAction(form: FormData): Promise<void> {
     ...(hasCatalogs ? { max_catalogs: catalogs } : {}),
     ...(hasArticlePhotos ? { max_article_photos: articlePhotos } : {}),
     // the free level takes no subscription: no welcome months
-    ...(hasWelcome ? { welcome_free_months: before.is_free ? 0 : welcome } : {}),
-    ...(hasBranches ? { branches_included: branchesIncluded, branch_monthly_price: branchPrice } : {}),
+    ...(hasWelcome ? { welcome_free_months: fixed ? 0 : welcome } : {}),
+    ...(hasBranches && !before.is_trial ? { branches_included: branchesIncluded, branch_monthly_price: branchPrice } : {}),
     ...(refProjects !== null ? { max_ref_projects: refProjects } : {}),
     ...(collections !== null ? { max_collections: collections } : {}),
     ...(projects !== null ? { max_projects: projects } : {}),
     ...(projectPhotos !== null ? { max_project_photos: projectPhotos } : {}),
     // the free level takes no subscription: no free cards
-    ...(freeCards !== null ? { free_cards: before.is_free ? 0 : freeCards } : {}),
+    ...(freeCards !== null ? { free_cards: fixed ? 0 : freeCards } : {}),
     ...(form.has('service_ar') ? { service_ar: opt(form, 'service_ar')?.slice(0, 400) ?? null } : {}),
     ...(form.has('service_fr') ? { service_fr: opt(form, 'service_fr')?.slice(0, 400) ?? null } : {}),
     shows_phone: str(form, 'shows_phone') === 'on',
     featured: str(form, 'featured') === 'on',
-    is_active: str(form, 'is_active') === 'on',
+    is_active: before.is_trial ? false : str(form, 'is_active') === 'on',
     updated_by: actor.userId,
     updated_at: new Date().toISOString(),
   }
@@ -274,12 +276,14 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
   // بلا باك: كم قطعة وكم صورة (30/11/2026، «خلّي عدد الاختيارات المجانية يتبدّل من الإدارة»)
   const freeArticles = whole(form, 'free_articles', 0, 100)
   const freePhotos = whole(form, 'free_photos', 0, 100)
+  // «التجربة 3 شهور» (14/12/2026): مدّتها، 0 = مسكّرة (قيد القاعدة 0..12)
+  const trialMonths = whole(form, 'trial_months', 0, 12)
   // الخصم من المورد على الفاتورة (04/12/2026، منصّة «تاج»): النسبة، والسقف بالأداء
   const withholding = rate(form, 'withholding_rate')
   const thresholdRaw = parseDecimal(str(form, 'withholding_threshold') || '0')
   const threshold = thresholdRaw !== null && thresholdRaw >= 0 && thresholdRaw <= 1000000 ? thresholdRaw : null
   // الفروع: في كلّ باك وحدو من 10/12/2026 (صاحب المشروع، savePackAction) — الإعدادات ما عادش تكتبهم
-  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null || threshold === null)
+  if (slots === null || months === null || notice === null || freeArticles === null || freePhotos === null || trialMonths === null || threshold === null)
     redirect(withFlash(back, 'err', 'quantity_invalid'))
   if (discount === null || vat === null || annual === null || withholding === null) redirect(withFlash(back, 'err', 'rate_invalid'))
   // بريد الفريق: فارغ أو عنوان صالح
@@ -295,6 +299,7 @@ export async function savePackSettingsAction(form: FormData): Promise<void> {
     renewal_notice_days: notice,
     free_articles: freeArticles,
     free_photos: freePhotos,
+    trial_months: trialMonths,
     withholding_rate: withholding,
     withholding_threshold: threshold,
     emails_enabled: str(form, 'emails_enabled') === 'on',
@@ -1233,4 +1238,56 @@ export async function resubmitCompanyAction(form: FormData): Promise<void> {
   await notifyStaffExcept('suppliers.approve', 'staff.partner_signup', partnerResubmittedPayload(done.ref as string | null, done.company_name as string | null), `/admin/fournisseurs/${session.supplierId}`, session.userId)
   revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'company_resubmitted'))
+}
+
+/**
+ * «التجربة 3 شهور ببلاش» (Saif 14/12/2026، «تعوّضها» ثمّ «إيه، ابدا»): الفريق يقبل صفحة مزوّد وينشرها بالتجربة —
+ * الحساب يتفعّل كان مازال يستنّى، والتجربة تبدا اليوم (start_partner_trial)، بلا فاتورة. مرّة وحدة، قبل أيّ باك.
+ * من «اقبل الباك» في ملفّ الشركة، ولّا من طلب التجربة في «الاشتراكات».
+ */
+export async function startTrialAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.subscribe')
+  const supplierId = str(form, 'supplier_id')
+  if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
+  // back to the screen it came from (the partner file or the requests list), never elsewhere
+  const asked = str(form, 'back')
+  const back = asked.startsWith(`/${locale}/admin/`) && !asked.includes('//') ? asked : `/${locale}/admin/fournisseurs/${supplierId}`
+  const [path, hash] = back.split('#')
+  const fail = (code: string): string => `${withFlash(path, 'err', code)}${hash ? `#${hash}` : ''}`
+  if (ownCompany(actor, supplierId)) redirect(fail('own_company'))
+
+  const [{ data: supplier }, subs, settings, { data: trialPack }] = await Promise.all([
+    sb().from('suppliers').select('id, status, trade').eq('id', supplierId).maybeSingle(),
+    getSubscriptions(supplierId),
+    getPackSettings(),
+    sb().from('packs').select('code').eq('code', TRIAL_PACK).eq('is_trial', true).maybeSingle(),
+  ])
+  if (!supplier) redirect(fail('not_found'))
+  if (supplier.status !== 'pending' && supplier.status !== 'active') redirect(fail('partner_inactive'))
+  if (supplier.status === 'pending' && !actor.permissions.has('suppliers.approve')) redirect(fail('partner_inactive'))
+  // everything checked before the account opens: no account opened on a trial that cannot start
+  if (!trialPack || settings.trial_months < 1) redirect(fail('trial_off'))
+  if (!trialEligible(supplier.trade as string, [], settings.trial_months)) redirect(fail('trial_trade'))
+  if (!trialEligible(supplier.trade as string, subs, settings.trial_months)) redirect(fail('trial_used'))
+
+  const activated = supplier.status === 'pending'
+  if (activated) {
+    const { error } = await sb().from('suppliers').update({ status: 'active' }).eq('id', supplierId).eq('status', 'pending')
+    if (error) redirect(fail('generic'))
+    await audit(actor, 'supplier.activate', 'supplier', supplierId, { before: { status: 'pending' }, after: { status: 'active' } })
+  }
+  const today = todayIso()
+  const { data: subId, error } = await sb().rpc('start_partner_trial', { p_supplier: supplierId, p_start: today, p_actor: actor.userId })
+  if (error || !subId) {
+    const message = error?.message ?? ''
+    redirect(fail(/only before any pack|one_trial|duplicate key/.test(message) ? 'trial_used' : /not offered to this trade/.test(message) ? 'trial_trade' : /trial is off|pack missing/.test(message) ? 'trial_off' : /must be active/.test(message) ? 'partner_inactive' : 'generic'))
+  }
+  await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null, requested_period: null, requested_payment: null }).eq('id', supplierId)
+  await audit(actor, 'pack.trial', 'supplier', supplierId, { after: { pack: TRIAL_PACK, starts_on: today, months: settings.trial_months, subscription: subId, activated } })
+  // the partner's bell («تحلّ اشتراكك: تجربة 3 شهور») rings from the subscriptions trigger, as for any pack
+  revalidatePublic(`/${locale}/admin/abonnements`)
+  revalidatePublic(`/${locale}/admin/fournisseurs/${supplierId}`)
+  revalidatePublic(`/${locale}/partenaires`)
+  redirect(`${withFlash(path, 'ok', 'trial_started')}${hash ? `#${hash}` : ''}`)
 }

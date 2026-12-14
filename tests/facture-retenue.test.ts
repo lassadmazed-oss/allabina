@@ -52,7 +52,7 @@ describe('الخصم من المورد: الإعداد والفاتورة', () =
 
   it('الإعدادات تقراهم وتحفظهم من الإدارة', () => {
     const q = read('lib/partner-queries.ts')
-    expect(q).toContain('free_photos, withholding_rate, withholding_threshold\').maybeSingle()')
+    expect(q).toContain('free_photos, withholding_rate, withholding_threshold, trial_months\').maybeSingle()')
     expect(q).toContain('withholding_rate: num(data?.withholding_rate ?? 1)')
     expect(q).toContain('withholding_threshold: num(data?.withholding_threshold ?? 1000)')
     const action = read('lib/actions/partners.ts')

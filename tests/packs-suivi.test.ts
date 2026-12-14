@@ -87,7 +87,9 @@ describe('الدخول المجّاني: من يظهر، وبأيّ حدود', (
     expect(request).toContain('if (!row || row.is_free) redirect(')
     expect(read('components/PartnerPackCard.tsx')).toContain('x.is_active && !x.is_free && packFits(x, supplier.trade)')
     // ثمنه لا يُكتب من النموذج
-    expect(bodyOf('savePackAction')).toContain('monthly_price: before.is_free ? 0 : price')
+    // the trial pack too (14/12/2026): fixed = is_free || is_trial
+    expect(bodyOf('savePackAction')).toContain('const fixed = !!before.is_free || !!before.is_trial')
+    expect(bodyOf('savePackAction')).toContain('monthly_price: fixed ? 0 : price')
   })
 })
 

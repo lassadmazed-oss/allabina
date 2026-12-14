@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { todayIso } from '@/lib/form'
 import { FREE_ARTICLES } from '@/lib/choices'
 import { limitOf, queryLimit, readLimits } from '@/lib/pack-limits'
-import { FREE_PHOTOS, followupOf, isRunning, isSpecialty, isTrade, packFits, renewalOf, tradeHasBranches, type FollowupKind, type LaunchOffer, type Pack, type Renewal, type Trade } from '@/lib/partners'
+import { FREE_PHOTOS, TRIAL_PACK, daysBetween, followupOf, isRunning, isSpecialty, isTrade, packFits, renewalOf, tradeHasBranches, type FollowupKind, type LaunchOffer, type Pack, type Renewal, type Trade } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -16,7 +16,7 @@ const num = (v: unknown): number => Number(v ?? 0)
 export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
   let query = sb()
     .from('packs')
-    .select('code, name_ar, name_fr, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner, audience, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos, service_ar, service_fr, price_on_request, welcome_free_months, branches_included, branch_monthly_price, free_cards')
+    .select('code, name_ar, name_fr, monthly_price, annual_price, sells_monthly, sells_annual, max_photos, max_articles, shows_phone, featured, sort, is_active, is_free, trades, has_banner, audience, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos, service_ar, service_fr, price_on_request, welcome_free_months, branches_included, branch_monthly_price, free_cards, is_trial')
     .order('sort')
   if (activeOnly) query = query.eq('is_active', true)
   const { data } = await query
@@ -27,6 +27,7 @@ export const getPacks = cache(async (activeOnly = true): Promise<Pack[]> => {
     sells_monthly: p.sells_monthly !== false,
     sells_annual: p.sells_annual !== false,
     is_free: !!p.is_free,
+    is_trial: !!p.is_trial,
     trades: p.trades && p.trades.length > 0 ? p.trades : null,
     has_banner: !!p.has_banner,
     audience: p.audience ?? 'supplier',
@@ -69,6 +70,8 @@ export type PackSettings = {
   /** بلا باك: كم قطعة في الكاتالوج وكم صورة في الصفحة (30/11/2026، يتبدّلو من الإدارة) */
   free_articles: number
   free_photos: number
+  /** «التجربة 3 شهور» (14/12/2026): مدّتها بالشهر، 0 = ما فمّاش تجربة */
+  trial_months: number
   /** الخصم من المورد على الفاتورة (%) والسقف بالأداء (04/12/2026، منصّة «تاج»): نسبة صفر = بلا سطر */
   withholding_rate: number
   withholding_threshold: number
@@ -78,7 +81,7 @@ export type PackSettings = {
 }
 
 export const getPackSettings = cache(async (): Promise<PackSettings> => {
-  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address, annual_discount_rate, renewal_notice_days, emails_enabled, team_email, branches_included, branch_monthly_price, free_articles, free_photos, withholding_rate, withholding_threshold').maybeSingle()
+  const { data } = await sb().from('pack_settings').select('launch_slots, launch_discount_rate, launch_months, vat_rate, seller_name, seller_tax_id, seller_address, annual_discount_rate, renewal_notice_days, emails_enabled, team_email, branches_included, branch_monthly_price, free_articles, free_photos, withholding_rate, withholding_threshold, trial_months').maybeSingle()
   return {
     launch_slots: num(data?.launch_slots ?? 100),
     launch_discount_rate: num(data?.launch_discount_rate),
@@ -93,6 +96,7 @@ export const getPackSettings = cache(async (): Promise<PackSettings> => {
     team_email: (data?.team_email as string | null) ?? null,
     free_articles: num(data?.free_articles ?? FREE_ARTICLES),
     free_photos: num(data?.free_photos ?? FREE_PHOTOS),
+    trial_months: num(data?.trial_months ?? 3),
     withholding_rate: num(data?.withholding_rate ?? 1),
     withholding_threshold: num(data?.withholding_threshold ?? 1000),
     branches_included: num(data?.branches_included ?? 1),
@@ -505,6 +509,14 @@ export type RunningPack = {
  * المستوى الذي يظهر به شريك اليوم، أو null إن كان لا يظهر — من النظرة نفسها التي تقرّر الظهور.
  * باكٌ مدفوع جارٍ، أو المستوى المجّاني إن كان مشغَّلاً (وعندها `ends_on` فارغ).
  */
+/** «التجربة 3 شهور ببلاش» (14/12/2026) كيف تتعلن: المدّة من الإعدادات، والتصاور والمنتوجات من باك التجربة. null = مسكّرة */
+export type TrialOffer = { months: number; photos: number; articles: number }
+export async function getTrialOffer(): Promise<TrialOffer | null> {
+  const [settings, { data }] = await Promise.all([getPackSettings(), sb().from('packs').select('max_photos, max_articles').eq('is_trial', true).maybeSingle()])
+  if (!data || settings.trial_months < 1) return null
+  return { months: settings.trial_months, photos: num(data.max_photos), articles: num(data.max_articles) }
+}
+
 export async function getRunningPack(supplierId: string): Promise<RunningPack | null> {
   const { data } = await sb()
     .from('partner_directory')
@@ -626,6 +638,9 @@ export type RenewalState = {
   canRenew: boolean
   /** يظهر اليوم بالمستوى المجّاني */
   onFree: boolean
+  /** «التجربة 3 شهور» (14/12/2026): جارية — قدّاش باقي وأوّل نهار برّا؛ ولّا وفات وما خذا حتّى باك */
+  trial: { daysLeft: number; endsOn: string } | null
+  trialEnded: boolean
 }
 
 /** ما يُقال للشريك عن اشتراكه في فضائه (لوحته وصفحة اشتراكه) — القاعدة في `renewalOf` */
@@ -637,13 +652,19 @@ export async function getRenewalState(supplierId: string): Promise<RenewalState>
     getRunningPack(supplierId),
     sb().from('suppliers').select('requested_pack, trade').eq('id', supplierId).maybeSingle(),
   ])
-  const renewal = renewalOf(subscriptions, todayIso(), settings.renewal_notice_days)
+  const today = todayIso()
+  const found = renewalOf(subscriptions, today, settings.renewal_notice_days)
+  // a trial is told every day on its own line; its «ends soon» waits the same 15 days as the bell
+  const renewal = found?.kind === 'soon' && found.pack_code === TRIAL_PACK ? null : found
+  const trialSub = subscriptions.find((s) => s.pack_code === TRIAL_PACK && s.status === 'active' && s.starts_on <= today && s.ends_on > today) ?? null
   const pack = renewal ? packs.find((x) => x.code === renewal.pack_code) : undefined
   return {
     renewal,
     requested: !!supplier?.requested_pack,
     canRenew: !!pack && !pack.is_free && packFits(pack, (supplier?.trade as string | undefined) ?? null),
     onFree: !!running?.is_free,
+    trial: trialSub ? { daysLeft: daysBetween(today, trialSub.ends_on), endsOn: trialSub.ends_on } : null,
+    trialEnded: !trialSub && renewal?.kind === 'ended' && renewal.pack_code === TRIAL_PACK,
   }
 }
 

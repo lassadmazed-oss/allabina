@@ -9,7 +9,7 @@ import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { DoorHead, Empty, Flash, Money, Pill, Row } from '@/components/espaces/kit'
 import MediaPick from '@/components/espaces/partner/MediaPick'
 import PageTabs from '@/components/espaces/partner/PageTabs'
-import { publishPartnerPageAction, savePartnerPageAction } from '@/lib/actions/partner-page'
+import { publishPartnerPageAction, requestTrialAction, savePartnerPageAction } from '@/lib/actions/partner-page'
 import { addCoverPhotoAction, addPartnerBranchAction, removePartnerBranchAction, removePartnerLogoAction, removePartnerPhotoAction, saveBannerSloganAction, savePartnerProfileAction, setCoverPhotoAction, uploadPartnerLogoAction } from '@/lib/actions/partners'
 import { BANNER_STRIP_VISIBLE } from '@/lib/ads'
 import { requireSupplier } from '@/lib/auth'
@@ -22,7 +22,7 @@ import { fill, tpl } from '@/lib/lbina-text'
 import { isPaymentPref, pageStateOf, recommendPack } from '@/lib/partner-page'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, TAGS_MAX, TAG_MAX, TAG_MIN } from '@/lib/partner-profile'
 import { getLaunchOffer, getMyLogo, getPackSettings, getPacks, getPartnerBranches, getPartnerMedia, getRequestedPayments, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isPeriod, isSupplierCategory, launchLeft, launchOpen, packAudience, packFits, packPeriods, partnerSlug, partnerSpaceOf, photoAllowance, signupKindOf, tradeHasBranches, tradeLocked, branchState } from '@/lib/partners'
+import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isPeriod, isSupplierCategory, launchLeft, launchOpen, packAudience, packFits, packPeriods, partnerSlug, partnerSpaceOf, photoAllowance, signupKindOf, tradeHasBranches, tradeLocked, branchState, TRIAL_PACK, trialEligible } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -123,7 +123,11 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
   // owner 10/12/2026: the welcome months are for a first paid subscription (none before but cancelled ones)
   const welcomed = subscriptions.every((s) => s.status === 'cancelled')
   const state = pageStateOf({ visible, requested: !!supplier?.requested_pack })
-  const canPublish = !pack && !requested && choices.length > 0
+  // «التجربة 3 شهور ببلاش» (14/12/2026): تعوّض شهور الترحيب — قبل أيّ باك، للمزوّدين برك؛ الفريق ينشر والتجربة تبدا
+  const requestedTrial = supplier?.requested_pack === TRIAL_PACK
+  const trialPack = allPacks.find((x) => x.is_trial) ?? null
+  const trialOpen = !pack && !requested && !requestedTrial && !!trialPack && trialEligible(trade, subscriptions, packSettings.trial_months)
+  const canPublish = !pack && !requested && !requestedTrial && choices.length > 0
 
   const options: PackOption[] = choices.map((x) => {
     const periods = packPeriods(x)
@@ -164,6 +168,16 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
       </DoorHead>
       <Flash ok={sp.ok} err={sp.err} t={t} />
       <PageTabs locale={locale} t={t} kind={space} on="page" />
+
+      {/* after a trial request: the team reviews the page and publishes it; the trial starts that day */}
+      {requestedTrial && (
+        <section id="merci" className="es-note is-ok mb-2 scroll-mt-28">
+          <b>
+            {po.trialAsked} · {po.trialTitle(packSettings.trial_months)}
+          </b>
+          <small>{po.trialAskHint}</small>
+        </section>
+      )}
 
       {/* after a pack request: the summary, the pro-forma and the team's WhatsApp (the request is with the team) */}
       {requested && (
@@ -675,7 +689,16 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
             photos: { title: tpl(k.packs.photosTitle, names), lede: k.packs.photosLede },
           }}
           note={
-            firstTime && launchOpen(offer) ? (
+            trialOpen && trialPack ? (
+              <div id="trial-offer" className="es-note is-ok">
+                <b>{po.trialTitle(packSettings.trial_months)}</b>
+                <span className="es-words">{po.trialLine(packSettings.trial_months, trialPack.max_photos, trialPack.max_articles)}</span>
+                <button type="submit" form={FORM} formAction={requestTrialAction} id="trial-ask" className="es-btn es-btn-yellow es-btn-block">
+                  {po.trialAsk}
+                </button>
+                <small>{po.trialAskHint}</small>
+              </div>
+            ) : firstTime && launchOpen(offer) ? (
               <p id="launch-offer" className="es-note is-warn">
                 {p.launchTitle}: {p.launchRate} <span className="num">{ltr(`${formatNumber(offer.rate)} %`)}</span> {p.launchMonths} <span className="num">{formatNumber(offer.months)}</span> · {p.launchLeft}: <span className="num">{formatNumber(launchLeft(offer))}</span>
               </p>

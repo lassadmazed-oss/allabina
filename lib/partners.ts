@@ -209,6 +209,8 @@ export type Pack = {
   service_fr?: string | null
   /** سعر يُثبّت لاحقاً بعد التجربة (مثلاً Studio اللّبنة قبل تثبيت السعر) */
   price_on_request?: boolean
+  /** «التجربة 3 شهور ببلاش» (14/12/2026): باك ما يتباعش، يبدا بـstart_partner_trial برك */
+  is_trial?: boolean
 }
 
 /**
@@ -556,4 +558,36 @@ export function welcomeHeir(cancelledFree: number, remaining: readonly WelcomeSu
   const ends = addMonthsIso(first.starts_on, first.months + first.pack_welcome)
   if (next && next.starts_on < ends) return null
   return { id: first.id, free_months: first.pack_welcome, ends_on: ends }
+}
+
+// ── «التجربة 3 شهور ببلاش» (Saif 14/12/2026: «تعوّضها» ثمّ «إيه، ابدا») ─────────────────────────────────────────
+// المزوّد يجرّب من نهار الفريق ينشر صفحتو؛ مرّة وحدة؛ بلا فاتورة وبلا تجديد أوتوماتيكي. القاعدة (start_partner_trial)
+// هي اللي تحكم؛ هوني نفس القواعد باش الشاشات ما تعرضش زرّ ما يخدمش.
+
+/** كود باك التجربة (packs.is_trial) */
+export const TRIAL_PACK = 'essai'
+/** التجربة للمزوّدين برك: موش البنوك وموش المعماريين */
+export const TRIAL_EXCLUDED_TRADES: readonly string[] = ['banque', 'architecte', 'architecteinterieur']
+/** قبل ما توفى بقدّاش من يوم نبعثو التنبيه للشركة وللعون */
+export const TRIAL_NOTICE_DAYS = 15
+
+export const isTrialCode = (code: string | null | undefined): boolean => code === TRIAL_PACK
+
+/** ينجّم ياخذ التجربة: مزوّد، التجربة محلولة، وحتّى اشتراك قبل (الباك الملغى ما يتحسبش، أمّا التجربة ولو ملغاة تتحسب) */
+export function trialEligible(trade: string | null | undefined, subscriptions: readonly { status: string; pack_code?: string }[], trialMonths: number): boolean {
+  if (trialMonths < 1) return false
+  if (!trade || TRIAL_EXCLUDED_TRADES.includes(trade)) return false
+  return subscriptions.every((s) => s.status === 'cancelled' && s.pack_code !== TRIAL_PACK)
+}
+
+/** آخر نهار صالح للتجربة (ends_on = أوّل نهار برّا) */
+export const trialLastDay = (endsOn: string): string => {
+  const d = new Date(`${endsOn}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - 1)
+  return d.toISOString().slice(0, 10)
+}
+
+/** التجارب اللي توفى في الـ15 يوم الجايين (مازالت جارية): هاذي اللي يتبعثلها التنبيه، مرّة لكلّ تجربة */
+export function trialsEnding<T extends { pack_code: string; status: string; ends_on: string }>(subscriptions: readonly T[], today: string, days = TRIAL_NOTICE_DAYS): T[] {
+  return subscriptions.filter((s) => s.pack_code === TRIAL_PACK && s.status === 'active' && s.ends_on > today && daysBetween(today, s.ends_on) <= days)
 }

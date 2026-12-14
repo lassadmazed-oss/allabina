@@ -163,7 +163,9 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       expect(src, f).toContain('await runSiteAlerts()')
       // وpending/ (أوديت 06/12/2026): الملفّات الكبار اللي ما تكمّلتش — عدد برك
       expect(src, f).toContain('await sweepPendingUploads()')
-      expect(src, f).toContain('return Response.json({ ...result, notifications, social, site, pending }')
+      // «التجربة 3 شهور» (14/12/2026): تنبيهات الـ15 يوم — أعداد برك
+      expect(src, f).toContain('await runTrialNotices()')
+      expect(src, f).toContain('return Response.json({ ...result, notifications, social, site, pending, trials }')
     }
   })
 

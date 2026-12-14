@@ -19,7 +19,8 @@ describe('«الباكات والأثمان» قائمة ولوحة', () => {
     expect(PAGE).toContain('<ul id="pack-levels"')
     expect(PAGE).toContain("{formatMoney(pack.monthly_price, locale)}</span> <span className=\"text-xs text-muted\">{p.perMonth}</span>")
     expect(PAGE).toContain('<AmountWords amount={pack.monthly_price} locale={locale}')
-    expect(PAGE).toContain("pack.is_active ? 'text-ink' : 'text-muted line-through'")
+    // the trial pack is never sold (14/12/2026) but it is not «stopped»: no line-through
+    expect(PAGE).toContain("pack.is_active || pack.is_trial ? 'text-ink' : 'text-muted line-through'")
     expect(PAGE).toContain('isUnlimited(pack.max_articles) ? pp.unlimited')
     expect(PAGE).toContain('<Link id="pick-settings" href={panelHref(\'settings\')}')
     // «+ باك جديد» لصاحب الصلاحية برك

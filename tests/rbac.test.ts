@@ -364,6 +364,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // طلبات الباكات (21/11/2026): القبول والتنحية لمن يسيّر الشركاء
       approvePackRequestAction: "requireStaff(locale, 'suppliers.subscribe')",
       dismissPackRequestAction: "requireStaff(locale, 'suppliers.subscribe')",
+      // «التجربة 3 شهور» (14/12/2026): الفريق يبداها، والمزوّد يطلبها من صفحتو
+      startTrialAction: "requireStaff(locale, 'suppliers.subscribe')",
       cancelSubscriptionAction: "requireStaff(locale, 'suppliers.subscribe')",
       startSubscriptionNowAction: "requireStaff(locale, 'suppliers.subscribe')",
       markPackInvoicePaidAction: "requireStaff(locale, 'suppliers.invoices')",
@@ -380,6 +382,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // «صفحتي للعموم» (05/12/2026): الحفظ، النشر، قطعة في سطر، والفعل اللي يقعد في الشاشة
       savePartnerPageAction: 'requireSupplier(locale)',
       publishPartnerPageAction: 'requireSupplier(locale)',
+      requestTrialAction: 'requireSupplier(locale)',
       quickArticleAction: 'requireSupplier(locale)',
       stayPartnerPageAction: 'requireSupplier(locale)',
       // فضاء الشريك كيما «استوديو التصميم» (P1–P5، 07/12/2026): الخطوات، القطع، النموذج، الردّ على الطلب

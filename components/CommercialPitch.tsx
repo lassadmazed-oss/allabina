@@ -87,6 +87,7 @@ export default function CommercialPitch({
   adSpaces,
   annualRate,
   offer,
+  trial = null,
   initialTab,
   initialAudience,
   initialMode = 'deck',
@@ -99,6 +100,8 @@ export default function CommercialPitch({
   adSpaces: readonly AdSpace[]
   annualRate: number
   offer: LaunchOffer
+  /** «التجربة 3 شهور ببلاش» (14/12/2026): للمزوّدين برك؛ null = مسكّرة */
+  trial?: { months: number; photos: number; articles: number } | null
   initialTab: PitchTab
   initialAudience?: DeckAudience
   initialMode?: 'deck' | 'offers'
@@ -316,6 +319,15 @@ export default function CommercialPitch({
             <span>
               <strong>{p.launchTitle}:</strong> {p.launchRate} <span className="num font-extrabold">{formatQuantity(offer.rate)} %</span> ({formatQuantity(offer.months)} {p.launchMonths}) · {p.launchLeft}:{' '}
               <span className="num font-extrabold">{formatQuantity(launchLeft(offer))}</span>
+            </span>
+          </p>
+        )}
+        {/* «جرّب 3 شهور ببلاش» (Saif 14/12/2026): تعوّض شهور الترحيب — العون يقولها للمزوّد قبل السوم */}
+        {tab === 'catalogue' && trial && (
+          <p id="pitch-trial" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-ok/30 bg-ok-soft px-3.5 py-2 text-xs font-semibold text-ink">
+            <Icon name="check" className="size-4 shrink-0 text-ok" />
+            <span>
+              <strong>{packOfferText(locale).trialTitle(trial.months)}:</strong> {packOfferText(locale).trialLimits(trial.photos, trial.articles)} · {packOfferText(locale).trialShort}
             </span>
           </p>
         )}

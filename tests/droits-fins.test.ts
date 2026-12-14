@@ -205,7 +205,8 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
   it('طلبات الباكات، الباكات، الفواتير، الاختيارات، الإشهار، والمتابعة', () => {
     const requests = read(`${A}/abonnements/page.tsx`)
     expect(requests).toContain('{canFollow && <div className="mt-3">{noteForm(r)}</div>}')
-    expect(requests).toContain('{canSubscribe &&\n                        (choices.length === 0 ? (')
+    // «التجربة 3 شهور» (14/12/2026): زرّ التجربة والباكات في نفس الخانة، والزوز لمن يحمل suppliers.subscribe
+    expect(requests).toContain('{canSubscribe && (\n                        <div className="grid gap-2">\n                        {askedTrial && <TrialStart ')
     expect(requests).toContain("{canEmail && (r.kind === 'never' || r.kind === 'ended' || r.kind === 'ending') && (")
     const packs = read(`${A}/packs/page.tsx`)
     expect(packs).toContain("const canManage = session.permissions.has('suppliers.packs')")

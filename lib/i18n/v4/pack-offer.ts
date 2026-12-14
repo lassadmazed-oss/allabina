@@ -52,11 +52,34 @@ export type PackOfferText = {
   freeCardsShort: string
   freeCardsLabel: string
   freeCardsHint: string
+  /** «التجربة 3 شهور ببلاش» (Saif 14/12/2026): تعوّض شهور الترحيب */
+  trialTitle: (months: number) => string
+  trialLine: (months: number, photos: number, articles: number) => string
+  trialShort: string
+  trialLimits: (photos: number, articles: number) => string
+  trialAsk: string
+  trialAskHint: string
+  trialAsked: string
+  trialStart: string
+  trialActivateStart: string
+  trialTeamHint: (months: number) => string
+  trialTag: string
+  trialDaysLeft: (days: number, date: string) => string
+  trialEnded: string
+  trialMonthsLabel: string
+  trialMonthsHint: string
+  trialChoose: string
 }
 
 const freeAr = (n: number): string => (n === 1 ? 'شهر مجّاني' : n === 2 ? 'شهرين مجّانيين' : n <= 10 ? `${n} أشهر مجّانية` : `${n} شهر مجّاني`)
 const blashAr = (n: number): string => (n === 1 ? 'شهر بلاش' : n === 2 ? 'شهرين بلاش' : n <= 10 ? `${n} أشهر بلاش` : `${n} شهر بلاش`)
 /** «الباك الأساسي» (the Arabic names carry their article), «باك برو» */
+/** «3 شهور»، «شهرين»، «شهر» */
+const monthsAr = (n: number): string => (n === 1 ? 'شهر' : n === 2 ? 'شهرين' : n <= 10 ? `${n} شهور` : `${n} شهر`)
+/** «يوم»، «يومين»، «5 أيّام»، «15 يوم» */
+const daysAr = (n: number): string => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? `${n} أيّام` : `${n} يوم`)
+const photosAr = (n: number): string => (n === 1 ? 'تصويرة وحدة' : n === 2 ? 'زوز تصاور' : n <= 10 ? `${n} تصاور` : `${n} تصويرة`)
+const articlesAr = (n: number): string => (n === 1 ? 'منتوج واحد' : n === 2 ? 'زوز منتوجات' : n <= 10 ? `${n} منتوجات` : `${n} منتوج`)
 const packAr = (name: string): string => (name.startsWith('ال') ? `الباك ${name}` : `باك ${name}`)
 const branchesAr = (n: number): string => (n === 1 ? 'فرع' : n === 2 ? 'زوز فروع' : n <= 10 ? `${n} فروع` : `${n} فرع`)
 
@@ -98,6 +121,22 @@ const AR: PackOfferText = {
   freeCardsShort: 'بطاقات اللّبنة مجّانية',
   freeCardsLabel: 'بطاقات اللّبنة المجّانية',
   freeCardsHint: 'قدّاش من «بطاقة اللّبنة» ياخذ الشريك مجّانية مع الباك. 0 = حتّى وحدة.',
+  trialTitle: (m) => `جرّب ${monthsAr(m)} ببلاش`,
+  trialLine: (m, photos, articles) => `ابدا بتجربة ${monthsAr(m)} ببلاش: ${photosAr(photos)} في الصفحة و${articlesAr(articles)} في الكاتالوج. بلا بطاقة بنكية وبلا تجديد أوتوماتيكي: كي توفى تختار باك، ولّا صفحتك تتخبّى ومعطياتك تقعد محفوظة.`,
+  trialShort: 'بلا بطاقة بنكية · بلا تجديد أوتوماتيكي',
+  trialLimits: (photos, articles) => `${photosAr(photos)} · ${articlesAr(articles)}`,
+  trialAsk: 'انشر صفحتي بالتجربة',
+  trialAskHint: 'فريق اللَّبنة يراجع صفحتك وينشرها، والتجربة تبدا من نهار النشر.',
+  trialAsked: 'طلب التجربة',
+  trialStart: 'ابدا التجربة',
+  trialActivateStart: 'فعّل الحساب وابدا التجربة',
+  trialTeamHint: (m) => `الصفحة تتنشر توّا والتجربة تبدا اليوم، ${monthsAr(m)}، بلا فاتورة. توفى وحدها: الصفحة تتخبّى والمعطيات تقعد.`,
+  trialTag: 'تجربة',
+  trialDaysLeft: (d, date) => `التجربة: باقيلك ${daysAr(d)}، حتّى ${date}`,
+  trialEnded: 'التجربة وفات: صفحتك متخبّية على العموم ومعطياتك محفوظة. اختار باك باش ترجع تبان.',
+  trialMonthsLabel: 'مدّة التجربة (بالشهر)',
+  trialMonthsHint: '0 = ما فمّاش تجربة. التصاور والمنتوجات تتبدّل في الباك «تجربة 3 شهور».',
+  trialChoose: 'اختار باك',
 }
 
 const FR: PackOfferText = {
@@ -138,6 +177,22 @@ const FR: PackOfferText = {
   freeCardsShort: 'Cartes Al Labina offertes',
   freeCardsLabel: 'Cartes Al Labina offertes',
   freeCardsHint: 'Nombre de cartes Al Labina offertes au partenaire avec le pack. 0 = aucune.',
+  trialTitle: (m) => `Essayez ${m} mois gratuitement`,
+  trialLine: (m, photos, articles) => `Commencez par ${m} mois d’essai gratuit : ${photos} photos sur la page et ${articles} produits au catalogue. Sans carte bancaire et sans renouvellement automatique : à la fin, vous choisissez un pack, ou votre page est masquée et vos données restent enregistrées.`,
+  trialShort: 'Sans carte bancaire · sans renouvellement automatique',
+  trialLimits: (photos, articles) => `${photos} photo${photos > 1 ? 's' : ''} · ${articles} produit${articles > 1 ? 's' : ''}`,
+  trialAsk: 'Publier ma page en essai',
+  trialAskHint: 'L’équipe AL LABINA relit votre page et la publie ; l’essai commence le jour de la publication.',
+  trialAsked: 'Essai demandé',
+  trialStart: 'Lancer l’essai',
+  trialActivateStart: 'Activer le compte et lancer l’essai',
+  trialTeamHint: (m) => `La page est publiée maintenant et l’essai commence aujourd’hui, ${m} mois, sans facture. Il s’arrête seul : la page est masquée, les données restent.`,
+  trialTag: 'Essai',
+  trialDaysLeft: (d, date) => `Essai : ${d} jour${d > 1 ? 's' : ''} restant${d > 1 ? 's' : ''}, jusqu’au ${date}`,
+  trialEnded: 'L’essai est terminé : votre page est masquée au public et vos données sont gardées. Choisissez un pack pour réapparaître.',
+  trialMonthsLabel: 'Durée de l’essai (mois)',
+  trialMonthsHint: '0 = pas d’essai. Photos et produits se règlent dans le pack « Essai 3 mois ».',
+  trialChoose: 'Choisir un pack',
 }
 
 export const packOfferText = (locale: Locale): PackOfferText => (locale === 'fr' ? FR : AR)

@@ -6,9 +6,10 @@ import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { isPaymentPref } from '@/lib/partner-page'
 import { getBranchCounts, getLaunchOffer, getPackSettings, getRequestedPayments, type Subscription } from '@/lib/partner-queries'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
-import { annualPriceFor, isPeriod, isRunning, launchOpen, packFits, periodMonths, proposedStart, tradeHasBranches, upgradesNow, type Pack } from '@/lib/partners'
+import { TRIAL_PACK, annualPriceFor, isPeriod, isRunning, launchOpen, packFits, periodMonths, proposedStart, tradeHasBranches, trialEligible, upgradesNow, type Pack } from '@/lib/partners'
 import { tunisToday } from '@/lib/sites'
 import type { Account } from './file-data'
+import TrialStart from './TrialStart'
 
 /**
  * V4 (agent 4), screen 2: "approve the pack" in the partner file, the same form and the same rules as the pack
@@ -41,7 +42,9 @@ export default async function ApproveSheet({ locale, t, account, subs, packs }: 
   // a paid upgrade starts today and replaces the running pack (09/12/2026); a renewal waits for its end
   const runningPack = running ? (packs.find((x) => x.code === running.pack_code) ?? null) : null
   const startFor = Object.fromEntries(offered.map((x) => [x.code, proposedStart(today, running?.ends_on, upgradesNow(x, runningPack))]))
-  const asked = account.requested_pack ?? choices[0]?.code ?? ''
+  const asked = account.requested_pack && choices.some((c) => c.code === account.requested_pack) ? account.requested_pack : (choices[0]?.code ?? '')
+  // «التجربة 3 شهور» (14/12/2026): قبل أيّ باك، للمزوّدين برك — والشركة اللي طلبتها تلقاها الأولى
+  const trial = trialEligible(account.trade, subs, settings.trial_months) && packs.some((x) => x.is_trial)
   // owner 10/12/2026: the branches are billed per pack — the form gets the count, each pack its price
   const branchCount = tradeHasBranches(trade) ? (branchCounts.get(account.id) ?? 0) : 0
   const payment = payments.get(account.id)
@@ -54,6 +57,11 @@ export default async function ApproveSheet({ locale, t, account, subs, packs }: 
           <b>{s.payment}:</b> {t.safhati.packs.pay[payment]}
         </p>
       ) : null}
+      {trial && (
+        <div className="mb-3">
+          <TrialStart locale={locale} supplierId={account.id} pending={pending} months={settings.trial_months} asked={account.requested_pack === TRIAL_PACK} back={`/${locale}/admin/fournisseurs/${account.id}`} />
+        </div>
+      )}
       {choices.length === 0 ? (
         <Notice err="pack_trade" t={t} />
       ) : (

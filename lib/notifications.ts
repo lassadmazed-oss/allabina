@@ -279,6 +279,15 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (n.kind === 'pack_invoice_paid' && typeof p.amount === 'number') text = `${text} — ${formatMoney(p.amount, locale as Locale)}`
       break
     }
+    // «التجربة 3 شهور» (14/12/2026): قبل ما توفى بـ15 يوم — للشركة، وللعون المسؤول عليها (باسمها)
+    case 'trial_ending':
+    case 'prospect_trial_ending': {
+      const name = str(p.name)
+      if (n.kind === 'prospect_trial_ending' && name) text = `${text}: ${name}`
+      const until = str(p.until)
+      if (until && /^\d{4}-\d{2}-\d{2}$/.test(until)) text = `${text} — ${formatDate(until)}`
+      break
+    }
     case 'mission_documents_shared': {
       const title = str(p.title)
       if (title) text = `${text}: ${title}`
@@ -512,6 +521,8 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (n.kind === 'staff.card_request' && str(p.event) === 'renewal' && k.card_renewal_request) text = k.card_renewal_request
       // «بطاقاتي المجّانية» (12/12/2026): شريك عطى بطاقة مجّانية ← الفريق يطبعها
       if (n.kind === 'staff.card_request' && str(p.event) === 'gift' && k.card_gift) text = k.card_gift
+      // «التجربة 3 شهور» (14/12/2026): طلب التجربة يتقرا غير طلب باك
+      if (n.kind === 'staff.pack_request' && str(p.pack) === 'essai' && k.trial_request) text = k.trial_request
       const who = str(p.name) ?? str(p.company)
       if (who) text = `${text}: ${who}`
       if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request' && n.kind !== 'staff.citizen_new') ref = null

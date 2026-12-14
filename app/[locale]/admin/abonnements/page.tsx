@@ -14,8 +14,9 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getBranchCounts, getLaunchOffer, getPackFollowup, getPackSettings, getPacks, getRequestedPayments, getRunningSubscriptions, type FollowupRow } from '@/lib/partner-queries'
 import { isPaymentPref } from '@/lib/partner-page'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
-import { FOLLOWUP_KINDS, annualPriceFor, daysBetween, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel, proposedStart, tradeHasBranches, upgradesNow } from '@/lib/partners'
+import { FOLLOWUP_KINDS, TRIAL_PACK, annualPriceFor, daysBetween, isPeriod, isTrade, launchOpen, packFits, periodMonths, phoneLabel, proposedStart, tradeHasBranches, upgradesNow } from '@/lib/partners'
 import KeepFold from '@/components/admin/kit/KeepFold'
+import TrialStart from '@/components/admin/areas/partners/TrialStart'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).subs.title }
@@ -187,7 +188,9 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                 // a paid upgrade starts today and replaces the running pack (09/12/2026); a renewal waits for its end
                 const runningPack = r.pack_code ? (packs.find((x) => x.code === r.pack_code) ?? null) : null
                 const startFor = Object.fromEntries(offered.map((x) => [x.code, proposedStart(today, r.date, upgradesNow(x, runningPack))]))
-                const asked = r.requested_pack ?? choices[0]?.code ?? ''
+                const asked = r.requested_pack && choices.some((c) => c.code === r.requested_pack) ? r.requested_pack : (choices[0]?.code ?? '')
+                // «التجربة 3 شهور» (14/12/2026): طلب التجربة يتقبل بزرّو، والباكات تحتو كان الفريق يحبّ يعطيه باك
+                const askedTrial = r.requested_pack === TRIAL_PACK
                 return (
                   <li key={r.id} id={`demande-${r.id}`} className="@container scroll-mt-4 rounded-xl border border-[#f2d77e] bg-surface p-3">
                     <div className="grid gap-3 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] @3xl:items-start">
@@ -216,8 +219,10 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                         <div className="mt-2">{trail(r)}</div>
                         {canFollow && <div className="mt-3">{noteForm(r)}</div>}
                       </div>
-                      {canSubscribe &&
-                        (choices.length === 0 ? (
+                      {canSubscribe && (
+                        <div className="grid gap-2">
+                        {askedTrial && <TrialStart locale={locale} supplierId={r.id} pending={pending} months={settings.trial_months} asked back={`/${locale}/admin/abonnements#demande-${r.id}`} />}
+                        {choices.length === 0 ? (
                           <Banner tone="warn">{t.err.pack_trade}</Banner>
                         ) : (
                           <ApproveRequestForm
@@ -251,7 +256,9 @@ export default async function PackRequestsPage({ params, searchParams }: { param
                               replaces: p.replacesHint,
                             }}
                           />
-                        ))}
+                        )}
+                        </div>
+                      )}
                     </div>
                   </li>
                 )

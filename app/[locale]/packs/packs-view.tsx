@@ -7,7 +7,7 @@ import { sizedFile } from '@/lib/file-image'
 import { articleIn, partnerIn } from '@/lib/french-text'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { coverOf } from '@/lib/models'
-import { publicCatalogue, publicDirectory, publicLaunchOffer, publicModels, publicPackSettings, publicPacks } from '@/lib/public-cache'
+import { publicCatalogue, publicDirectory, publicLaunchOffer, publicModels, publicPackSettings, publicPacks, publicTrialOffer } from '@/lib/public-cache'
 import { launchLeft, launchOpen, periodPrice, type PackAudience } from '@/lib/partners'
 import '@/styles/ds/packs.css'
 import '@/styles/ds-b2/packs.css'
@@ -40,13 +40,14 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
   const t = getDict(locale)
   const L = (ar: string, fr: string) => (locale === 'fr' ? fr : ar)
   const to = (p: string) => `/${locale}${p}`
-  const [allPacks, offer, settings, catalogue, models, directory] = await Promise.all([
+  const [allPacks, offer, settings, catalogue, models, directory, trial] = await Promise.all([
     publicPacks(),
     publicLaunchOffer(),
     publicPackSettings(),
     publicCatalogue(undefined, undefined),
     publicModels(),
     publicDirectory(undefined, undefined, undefined),
+    publicTrialOffer(),
   ])
 
   // الباكات الكلّ (للمهن الأربعة): المهنة تتبدّل في المتصفّح، وكلّ مهنة تشوف اللي يخصّها (packFitsAudience بـ`audience` متاع
@@ -113,6 +114,7 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
             annualRate={settings.annual_discount_rate}
             yearOff={yearOff}
             launch={launchOpen(offer) ? { rate: offer.rate, months: offer.months, left: launchLeft(offer) } : null}
+            trial={trial}
             // the branches are per pack now (owner 10/12/2026): each pack's own line in its perks, not one footer for all
             branch={null}
             notes={{ architect: t.partners.bArchOptionalSub, interior: t.partners.bArchOptionalSub }}

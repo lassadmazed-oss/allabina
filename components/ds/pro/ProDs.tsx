@@ -10,7 +10,7 @@ import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { coverOf } from '@/lib/models'
 import { isTrade, isUnlimited, launchLeft, launchOpen, packAudience, packFitsAudience, packPeriods, periodPrice, type Trade } from '@/lib/partners'
-import { publicCatalogue, publicDirectory, publicLaunchOffer, publicModels, publicPackSettings, publicPacks, publicPartner } from '@/lib/public-cache'
+import { publicCatalogue, publicDirectory, publicLaunchOffer, publicModels, publicPackSettings, publicPacks, publicPartner, publicTrialOffer } from '@/lib/public-cache'
 
 /**
  * «اللّبنة للشركاء» (/pro) = pro.html متاع التصميم كيما هو (07/12/2026، «use every design I made exactly… a full remake»):
@@ -88,13 +88,14 @@ export default async function ProDs({ locale }: { locale: Locale }) {
   const t = getDict(locale)
   const L = pick(locale)
   const to = (p: string) => `/${locale}${p}`
-  const [allPacks, settings, offer, catalogue, models, directory] = await Promise.all([
+  const [allPacks, settings, offer, catalogue, models, directory, trial] = await Promise.all([
     publicPacks(),
     publicPackSettings(),
     publicLaunchOffer(),
     publicCatalogue(undefined, undefined),
     publicModels(),
     publicDirectory(undefined, undefined, undefined),
+    publicTrialOffer(),
   ])
   // تصاور المعماريين الداخليين: أعمال أوّل ثلاثة ظاهرين
   const interiors = await Promise.all(
@@ -206,6 +207,18 @@ export default async function ProDs({ locale }: { locale: Locale }) {
           </b>
           <AmountWords amount={from} locale={locale} className="ds-words" />
           <span>{rate > 0 ? L(`وعام كامل بتخفيض ${formatPercent(rate)}`, `et ${formatPercent(rate)} de remise pour une année entière`) : L('بالشهر ولا بالعام', 'Au mois ou à l’année')}</span>
+        </li>
+      )}
+      {/* «جرّب 3 شهور ببلاش» (Saif 14/12/2026): تعوّض شهور الترحيب — للمزوّدين برك */}
+      {trial && (
+        <li id="pro-trial" data-up style={v({ '--d': '.54s' })}>
+          <span className="po-fact-ic">
+            <Ic3d name="medal" size={38} />
+          </span>
+          <b>{packOfferText(locale).trialTitle(trial.months)}</b>
+          <span>
+            {L('للمزوّدين', 'Pour les fournisseurs')} · {packOfferText(locale).trialShort}
+          </span>
         </li>
       )}
     </ul>

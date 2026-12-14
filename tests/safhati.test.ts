@@ -116,7 +116,8 @@ describe('القاعدة والطلب', () => {
     expect(publish).toContain('await emailPackRequested(session.supplierId, pack, period, payment)')
     // الطلب القديم بلا طريقة خلاص ما يخلّيش طريقة قديمة معلّقة
     expect(bodyOf(PARTNERS, 'requestPackAction')).toContain('requested_payment: null')
-    expect(PARTNERS.split('requested_payment: null').length - 1).toBe(3)
+    // + startTrialAction (14/12/2026): the trial clears the request it answers
+    expect(PARTNERS.split('requested_payment: null').length - 1).toBe(4)
   })
 
   it('طابور الإدارة يقرا طريقة الخلاص وحدها: عدّاد الطلبات ما يتعلّقش بالعمود الجديد', () => {

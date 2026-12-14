@@ -5,7 +5,7 @@ import { getAdSpaces } from '@/lib/ad-queries'
 import { requireStaff } from '@/lib/auth'
 import { siteUrl } from '@/lib/emails'
 import { getDict, toLocale } from '@/lib/i18n'
-import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
+import { getLaunchOffer, getPackSettings, getPacks, getTrialOffer } from '@/lib/partner-queries'
 import { getProspectByRef } from '@/lib/prospect-queries'
 import { prospectGroup } from '@/lib/prospects'
 
@@ -50,12 +50,13 @@ export default async function CommercialPresentationPage({
   await requireStaff(locale, 'suppliers.read')
 
   const ref = sp.ref?.trim() || ''
-  const [packs, settings, offer, adSpaces, prospect] = await Promise.all([
+  const [packs, settings, offer, adSpaces, prospect, trial] = await Promise.all([
     getPacks(true),
     getPackSettings(),
     getLaunchOffer(),
     getAdSpaces(true),
     ref ? getProspectByRef(ref) : Promise.resolve(null),
+    getTrialOffer(),
   ])
 
   // the site's own address (lib/emails siteUrl), not the host the admin happens to browse: links sent out say www.allabina.site
@@ -87,6 +88,7 @@ export default async function CommercialPresentationPage({
         adSpaces={adSpaces}
         annualRate={settings.annual_discount_rate}
         offer={offer}
+        trial={trial}
         initialTab={initialTab}
         initialAudience={initialAudience}
         initialMode={initialMode}
