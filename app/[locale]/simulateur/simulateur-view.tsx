@@ -34,7 +34,7 @@ import '@/styles/ds/start.css'
 import '@/styles/ds/wizard.css'
 import '@/styles/v4/sim-steps.css'
 import { iconHref } from '@/components/ds/sprite-url'
-import { POOL_PARAM, POOL_TAG, POOL_TEXT, poolAdd, poolEstimate, poolFromParam, poolPerM2Text, poolRangeText, poolSizeText, poolToParam } from '@/lib/pool/estimate'
+import { POOL_PARAM, POOL_TAG, POOL_TEXT, poolAdd, poolTotalTag, poolEstimate, poolFromParam, poolPerM2Text, poolRangeText, poolSizeText, poolToParam } from '@/lib/pool/estimate'
 
 const one = (v: string | string[] | undefined): string => (typeof v === 'string' ? v : '')
 
@@ -431,7 +431,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               </p>
               {pool && (
                 <p className="sx-res-label" id="sim-house-pool" style={{ fontSize: 16 }}>
-                  {POOL_TEXT.house[locale]} <Dt v={house} locale={locale} /> + {POOL_TEXT.title[locale]} <Dt v={poolIn.mid} locale={locale} /> = {POOL_TEXT.total[locale]} <Dt v={total} locale={locale} />
+                  {POOL_TEXT.house[locale]} <Dt v={house} locale={locale} /> + {POOL_TEXT.title[locale]} <Dt v={poolIn.mid} locale={locale} /> = {POOL_TEXT.total[locale]} <Dt v={total} locale={locale} /> · {poolTotalTag(mode, locale)}
                 </p>
               )}
               <Words v={total} locale={locale} />

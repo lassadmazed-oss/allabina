@@ -19,7 +19,7 @@ import {
   type PoolChoice,
 } from '@/lib/pool/estimate'
 import { formatRangeHT } from '@/lib/maison-eco/pricing'
-import { POOL_PARAM, poolAdd, poolFromParam, poolMid, poolToParam } from '@/lib/pool/estimate'
+import { POOL_PARAM, poolAdd, poolFromParam, poolMid, poolToParam, poolTotalTag } from '@/lib/pool/estimate'
 import { poolPart } from '@/components/maison-eco/ui/data'
 import { consultQuery } from '@/lib/consultation'
 import { cleanEstimateChoices } from '@/lib/journey'
@@ -234,5 +234,11 @@ describe('the pool adds INTO every total, on its own line (owner 14/12: «the sw
     expect(answers).toContain('ht: Math.round((ht + poolHt.mid) * 1000) / 1000,')
     expect(answers).toContain('ttc: Math.round((ttc + poolTtc.mid) * 1000) / 1000,')
     expect(answersUi).toContain('id="send-pool"')
+    // «HT · بلا لوجستيك» after each house + pool line (the manager 14/12), TTC when the site shows TTC
+    expect(poolTotalTag('ht', 'ar')).toBe('HT · بلا لوجستيك')
+    expect(poolTotalTag('ttc', 'fr')).toBe('TTC · hors logistique')
+    expect(sim).toContain('· {poolTotalTag(main, locale)}')
+    expect(view).toContain('· {poolTotalTag(mode, locale)}')
+    expect(answersUi).toContain('· {poolTotalTag(money.mode, locale)}')
   })
 })

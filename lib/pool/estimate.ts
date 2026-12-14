@@ -224,3 +224,7 @@ export function poolAdd(c: PoolChoice | null | undefined, mode: 'ht' | 'ttc', va
   const r = (n: number) => Math.round(n * k * 1000) / 1000
   return { mid: r(poolMid(e)), low: r(e.low), high: r(e.high) }
 }
+
+/** The tag after a total that holds the pool: «HT · بلا لوجستيك» (or «TTC · …» on a site that shows TTC), the pool's own tag. */
+export const poolTotalTag = (mode: 'ht' | 'ttc', locale: 'ar' | 'fr'): string =>
+  mode === 'ht' ? POOL_TAG[locale] : locale === 'fr' ? 'TTC · hors logistique' : 'TTC · بلا لوجستيك'

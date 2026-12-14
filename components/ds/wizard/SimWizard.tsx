@@ -19,7 +19,7 @@ import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, type HousingType, type Stage } from '@/lib/simulator'
 import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, type WorkKind } from '@/lib/work-kinds'
 import { PoolOption } from '@/components/pool/PoolOption'
-import { POOL_PARAM, POOL_TEXT, parsePool, poolAdd, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
+import { POOL_PARAM, POOL_TEXT, parsePool, poolAdd, poolToParam, poolTotalTag, type PoolChoice } from '@/lib/pool/estimate'
 
 /**
  * «المعطيات» في المحاكي: 7 خطوات (owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple,
@@ -827,7 +827,7 @@ export default function SimWizard(props: SimWizardProps) {
                 )}
                 {poolIn.mid > 0 && (
                   <p className="sx-unit" data-e="pool">
-                    {POOL_TEXT.house[locale]} <b><Dt v={houseTotal} locale={locale} /></b> + {POOL_TEXT.title[locale]} <b><Dt v={poolIn.mid} locale={locale} /></b>
+                    {POOL_TEXT.house[locale]} <b><Dt v={houseTotal} locale={locale} /></b> + {POOL_TEXT.title[locale]} <b><Dt v={poolIn.mid} locale={locale} /></b> · {poolTotalTag(main, locale)}
                   </p>
                 )}
                 {hasNumber && (

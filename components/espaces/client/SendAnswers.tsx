@@ -4,7 +4,7 @@ import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { editNames, type SendAnswer, type SendAnswers as Answers } from '@/components/espaces/client/send-answers'
 import { formatMoney, formatNumber } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
-import { POOL_TEXT } from '@/lib/pool/estimate'
+import { POOL_TEXT, poolTotalTag } from '@/lib/pool/estimate'
 
 const OPTION = 'flex items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft'
 
@@ -59,7 +59,7 @@ export default function SendAnswers({ data, page, locale, t }: { data: Answers; 
           {money.pool && (
             <p className="cx-ans-words" id="send-pool">
               {POOL_TEXT.house[locale]} <span className="num">{formatMoney(money.pool.house, locale)}</span> <AmountWords amount={money.pool.house} locale={locale} block={false} /> + {POOL_TEXT.title[locale]}{' '}
-              <span className="num">{formatMoney(money.pool.pool, locale)}</span> <AmountWords amount={money.pool.pool} locale={locale} block={false} /> {money.mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}
+              <span className="num">{formatMoney(money.pool.pool, locale)}</span> <AmountWords amount={money.pool.pool} locale={locale} block={false} /> · {poolTotalTag(money.mode, locale)}
             </p>
           )}
           <p className="cx-ans-words">
