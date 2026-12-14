@@ -9,7 +9,10 @@
 // sources are checked instead: every amount goes through ui/Amount.tsx or a texts.ts sentence built on CURRENCY_HT.)
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { designById, payOf, poolPart, priceOf } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
+import { planById } from '@/lib/maison-eco/pricing'
+import { poolEstimate, poolFromParam } from '@/lib/pool/estimate'
 
 const UI = 'components/maison-eco/ui'
 const read = (f: string) => readFileSync(`${UI}/${f}`, 'utf8')
@@ -102,11 +105,40 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
     expect(readFileSync('app/[locale]/maison-eco/page.tsx', 'utf8')).toMatch(/for \(const key of \[[^\]]*'pool'/)
   })
 
-  it('the plan applies to house + pool everywhere: payment, request, done, price bar', () => {
-    expect((src.match(/scheduleOf\(baseOf\(/g) ?? []).length).toBeGreaterThanOrEqual(3)
-    expect(src).toMatch(/const price = baseOf\(design, pool\)/)
-    expect(src).toMatch(/lineOf\(baseOf\(view\.design, view\.pool\)/)
+  it('one pay helper everywhere: payment (cards + total), request, done, price bar', () => {
+    expect((src.match(/payOf\(design, pool, (?:plan|p)\)/g) ?? []).length).toBeGreaterThanOrEqual(4)
+    expect(src).toMatch(/payOf\(view\.design, view\.pool, plan\)/)
+    expect(src).not.toMatch(/scheduleOf\([^)]*pool/)
     expect((src.match(/describePool\(pool, locale\)/g) ?? []).length).toBeGreaterThanOrEqual(2)
+  })
+
+  // prices are agent 2's and provisional (POOL_PRICES): computed here, never pinned
+  const d = designById('100-patio')!
+  const house = priceOf(d)
+  const pool = poolFromParam('4x8-p')!
+
+  it('the pool counts for the midpoint of its estimate range', () => {
+    const e = poolEstimate(pool)
+    expect(poolPart(pool)).toBe(Math.round((e.low + e.high) / 2))
+    expect(poolPart(null)).toBe(0)
+  })
+
+  it('cash: the −4 % is on the HOUSE only, the pool is added after it (manager 14/12)', () => {
+    const cash = payOf(d, pool, planById('cash'))
+    const houseCash = Math.round(house * 0.96)
+    expect(cash.total).toBe(houseCash + poolPart(pool))
+    expect(cash.discount).toBe(house - houseCash)
+    expect(cash.upfront).toBe(cash.total)
+    expect(cash.rest).toBe(0)
+    expect(payOf(d, null, planById('cash')).total).toBe(houseCash)
+  })
+
+  it('30 %: the advance and the rest are on house + pool, nothing discounted', () => {
+    const adv = payOf(d, pool, planById('avance-30'))
+    expect(adv.total).toBe(house + poolPart(pool))
+    expect(adv.upfront).toBe(Math.round(adv.total * 0.3))
+    expect(adv.upfront + adv.rest).toBe(adv.total)
+    expect(adv.discount).toBe(0)
   })
 })
 

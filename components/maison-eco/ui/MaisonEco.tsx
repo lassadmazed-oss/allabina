@@ -7,8 +7,9 @@
 // Every amount goes through ./Amount (HT, logistics not included). The house is delivered semi-finished.
 // Payment (owner 14/12): 30 % at signature + the rest as the works progress, or all in cash; no monthly plans.
 // What the price covers is agent 2's list (plan/facts.ts); nothing is listed «at your charge».
-// Optional pool (owner 14/12): agent 2's PoolOption on the payment step; its estimate (midpoint) is added to the house,
-// the plan applies to the sum. It rides in the address too (?pool=4x8-p-h, agent 2's poolToParam).
+// Optional pool (owner 14/12): agent 2's PoolOption on the payment step; its estimate (midpoint) is added to the house.
+// The 30 % advance is on the sum; the cash −4 % is on the house only (data.ts payOf). It rides in the address too
+// (?pool=4x8-p-h, agent 2's poolToParam).
 // Mock for now: the request is kept on this phone only (./memory.ts), nothing is written to the database.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -17,7 +18,7 @@ import { DesignFacts, PHASES } from '@/components/maison-eco/plan'
 import { INCLUDED } from '@/components/maison-eco/plan/facts'
 import { PoolOption } from '@/components/pool/PoolOption'
 import { exteriorOf } from '@/lib/maison-eco/images'
-import { describePool, poolEstimate, poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
+import { describePool, poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
 import Amount from './Amount'
 import {
@@ -29,7 +30,9 @@ import {
   designById,
   designsOf,
   money,
+  payOf,
   pctOf,
+  poolPart,
   planOf,
   priceFrom,
   priceOf,
@@ -102,16 +105,6 @@ function phoneOf(raw: string): string | null {
 }
 
 const toneOf = (d: Design) => Math.max(0, STYLE_IDS.indexOf(d.style))
-
-/** The pool's part of the price: the midpoint of its estimate range (owner 14/12); 0 without a pool. */
-function poolPart(pool: PoolChoice | null): number {
-  if (!pool) return 0
-  const e = poolEstimate(pool)
-  return Math.round((e.low + e.high) / 2)
-}
-
-/** What the plan applies to: the house, + the pool when one is asked. */
-const baseOf = (design: Design, pool: PoolChoice | null) => priceOf(design) + poolPart(pool)
 
 export default function MaisonEco({ locale, initial }: { locale: MeLocale; initial: string }) {
   const t = TEXTS[locale]
@@ -437,8 +430,7 @@ function PayPanel({
   pool: PoolChoice | null
   go: Go
 }) {
-  const price = baseOf(design, pool)
-  const s = scheduleOf(price, plan)
+  const s = payOf(design, pool, plan)
   return (
     <>
       <h1 className="me2-h2">{t.planTitle}</h1>
@@ -451,7 +443,7 @@ function PayPanel({
 
       <div className="me2-opts" role="radiogroup" aria-label={t.planTitle}>
         {PLANS.map((p) => {
-          const o = scheduleOf(price, p)
+          const o = payOf(design, pool, p)
           const cash = o.kind === 'cash'
           return (
             <button key={p.id} type="button" role="radio" aria-checked={p.id === plan.id} className="me2-opt" onClick={() => go({ plan: p.id }, 'replace')}>
@@ -580,7 +572,7 @@ function SendPanel({
   busy: boolean
   setBusy: (b: boolean) => void
 }) {
-  const s = scheduleOf(baseOf(design, pool), plan)
+  const s = payOf(design, pool, plan)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [tried, setTried] = useState(false)
@@ -694,7 +686,7 @@ function DonePanel({
   plan: PaymentPlan
   pool: PoolChoice | null
 }) {
-  const s = design ? scheduleOf(baseOf(design, pool), plan) : null
+  const s = design ? payOf(design, pool, plan) : null
   return (
     <div className="me2-done">
       <span className="me2-ok" aria-hidden>
@@ -766,15 +758,13 @@ function PriceBar({
   let sub: string | null = null
   let action: React.ReactNode
   // the line under the price: «تسبقة 30%: 20 700 د.ت HT», or «كاش: 66 240 د.ت HT» once cash is chosen
-  const lineOf = (price: number, p: PaymentPlan) => {
-    const o = scheduleOf(price, p)
-    return o.kind === 'cash' ? t.barCash(money(o.total)) : t.barAdvance(pctOf(p), money(o.upfront))
-  }
+  const lineOf = (o: Schedule, p: PaymentPlan) =>
+    o.kind === 'cash' ? t.barCash(money(o.total)) : t.barAdvance(pctOf(p), money(o.upfront))
 
   if (step === 'hero' || step === 'size') {
     total = priceFrom(size ?? SIZES[0])
     lead = t.from
-    sub = lineOf(total, defaultPlan())
+    sub = lineOf(scheduleOf(total, defaultPlan()), defaultPlan())
     action =
       step === 'hero' ? (
         <button type="button" className="me2-cta" onClick={() => go({ step: 'size', size: '100' })}>
@@ -787,15 +777,16 @@ function PriceBar({
       )
   } else if (step === 'designs' && shown) {
     total = priceOf(shown)
-    sub = lineOf(total, defaultPlan())
+    sub = lineOf(scheduleOf(total, defaultPlan()), defaultPlan())
     action = (
       <button type="button" className="me2-cta" onClick={() => go({ d: shown.id, step: 'plan' })}>
         {t.choose}
       </button>
     )
   } else if (view.design && step !== 'done') {
-    total = scheduleOf(baseOf(view.design, view.pool), plan).total
-    sub = lineOf(baseOf(view.design, view.pool), plan)
+    const o = payOf(view.design, view.pool, plan)
+    total = o.total
+    sub = lineOf(o, plan)
     action =
       step === 'plan' ? (
         <button type="button" className="me2-cta" onClick={() => go({ plan: plan.id, step: 'send' })}>
