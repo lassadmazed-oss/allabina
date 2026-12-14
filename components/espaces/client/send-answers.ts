@@ -7,6 +7,7 @@ import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, PUBLIC_STAGES, STAGES, STAGE_PARTS, type Part } from '@/lib/simulator'
 import type { SimulationRun } from '@/lib/simulator-data'
+import { POOL_TEXT, describePool, poolAdd, type PoolChoice } from '@/lib/pool/estimate'
 
 /**
  * «ابعثلنا» shows everything he answered (owner 09/12/2026, point 1: «show EVERYTHING he answered, each answer on
@@ -44,6 +45,8 @@ export type SendMoney = {
   parts: SendPart[]
   months: { min: number; max: number } | null
   quantities: [string, string, string][]
+  /** «مسبح (اختياري)» (owner 14/12): already inside low/high/ht/ttc; here the house alone and the pool, on the same basis */
+  pool: { house: number; pool: number } | null
 }
 export type SendAnswers = { keep: [string, string][]; lines: SendAnswer[]; money: SendMoney }
 
@@ -68,6 +71,7 @@ export function sendAnswers({
   methods,
   tax,
   quantities,
+  pool = null,
 }: {
   run: Extract<SimulationRun, { ok: true }>
   t: Dict
@@ -81,6 +85,8 @@ export function sendAnswers({
   tax: { mode: 'ht' | 'ttc'; vat: number }
   /** the calculator's material quantities as rows (hasibaQuantityRows, components/HasibaResult.tsx) */
   quantities: [string, string, string][]
+  /** the optional pool (h_pool), added into the money on its own line */
+  pool?: PoolChoice | null
 }): SendAnswers {
   const h = t.hasiba
   const s = t.v4espaces.send
@@ -207,19 +213,25 @@ export function sendAnswers({
   const sum = (amountsOf: { p1: number; p2: number; p3: number }) => included.reduce((acc, part) => acc + amountsOf[PART_IDS[part]], 0)
   const ht = snap ? sum(snap.ht) : tax.mode === 'ht' ? total : convertTax(total, 'TTC', 'HT', tax.vat)
   const ttc = snap ? sum(snap.ttc) : tax.mode === 'ttc' ? total : convertTax(total, 'HT', 'TTC', tax.vat)
+  // the pool: its own answer line, its middle in the totals, its min/max in the range (the parts' shares stay the house's)
+  if (pool) lines.push({ id: 'pool', label: POOL_TEXT.title[locale], value: describePool(pool, locale), edit: null })
+  const poolIn = poolAdd(pool, tax.mode, tax.vat)
+  const poolHt = poolAdd(pool, 'ht', tax.vat)
+  const poolTtc = poolAdd(pool, 'ttc', tax.vat)
 
   return {
     keep,
     lines,
     money: {
       mode: tax.mode,
-      low: run.result.low,
-      high: run.result.high,
-      ht: Math.round(ht * 1000) / 1000,
-      ttc: Math.round(ttc * 1000) / 1000,
+      low: run.result.low + poolIn.low,
+      high: run.result.high + poolIn.high,
+      ht: Math.round((ht + poolHt.mid) * 1000) / 1000,
+      ttc: Math.round((ttc + poolTtc.mid) * 1000) / 1000,
       parts,
       months: snap?.months ?? null,
       quantities: snap ? quantities : [],
+      pool: pool ? { house: Math.round(total * 1000) / 1000, pool: poolIn.mid } : null,
     },
   }
 }

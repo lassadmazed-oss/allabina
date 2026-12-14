@@ -16,7 +16,7 @@ import { publicGovernorates, publicHasiba } from '@/lib/public-cache'
 import { NOINDEX } from '@/lib/seo'
 import { STAGE_PARTS } from '@/lib/simulator'
 import { choicesFrom, getSimulatorConfig, runQuery, runSimulation } from '@/lib/simulator-data'
-import { POOL_PARAM, POOL_TAG, POOL_TEXT, describePool, poolEstimate, poolFromParam, poolPerM2Text, poolToParam } from '@/lib/pool/estimate'
+import { POOL_PARAM, POOL_TAG, POOL_TEXT, describePool, poolAdd, poolEstimate, poolFromParam, poolPerM2Text, poolSizeText, poolToParam } from '@/lib/pool/estimate'
 
 // ملخّص شخصي (مدخلات في العنوان): ما يتعدّش لـGoogle
 export const metadata = NOINDEX
@@ -50,9 +50,12 @@ export default async function EstimatePrintPage({
   const query = new URLSearchParams({ kind: 'construction', type: run.type, area: String(run.input.area), floors: String(run.input.floors), stage: run.stage })
   if (run.method) query.set('method', run.method.code)
   for (const [key, value] of runQuery(run)) query.set(key, value)
-  // «مسبح (اختياري)»: سطر وحدو، موش داخل في مجموع الدار (lib/pool/estimate.ts)
+  // «مسبح (اختياري)»: داخل في المجموع، على سطر وحدو (owner 14/12, lib/pool/estimate.ts)
   const pool = poolFromParam(one(sp[POOL_PARAM]))
   if (pool) query.set(POOL_PARAM, poolToParam(pool))
+  const poolHt = poolAdd(pool, 'ht', config.settings.vat_rate)
+  const poolTtc = poolAdd(pool, 'ttc', config.settings.vat_rate)
+  const poolIn = config.settings.tax_mode === 'ttc' ? poolTtc : poolHt
   const back = `/${locale}/simulateur?${query.toString()}#sim-steps`
 
   const parts = STAGE_PARTS[run.stage] as readonly string[]
@@ -64,14 +67,14 @@ export default async function EstimatePrintPage({
     ] as const
   ).filter(([, part]) => parts.includes(part))
   const sum = (amounts: { p1: number; p2: number; p3: number }) => rows.reduce((acc, [key]) => acc + Math.round(amounts[key] * 1000), 0) / 1000
-  const totalHt = sum(snap.ht)
-  const totalTtc = sum(snap.ttc)
+  const totalHt = sum(snap.ht) + poolHt.mid
+  const totalTtc = sum(snap.ttc) + poolTtc.mid
   const vat = Math.round((totalTtc - totalHt) * 1000) / 1000
   const wilaya = snap.wilaya ? wilayaPlace(governorates, snap.wilaya) : null
   const region = regionOf(hasiba.params, snap.wilaya)
   const advice = locale === 'fr' ? region.advice_fr : region.advice_ar
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
-  const plan = paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras }, config.settings.advance_percent)
+  const plan = paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras + poolIn.mid }, config.settings.advance_percent)
   const taxLabel = config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt
 
   return (
@@ -148,6 +151,21 @@ export default async function EstimatePrintPage({
                     </td>
                   </tr>
                 ))}
+                {pool && (
+                  <tr id="h-print-pool-row">
+                    <td className={cell}>
+                      {POOL_TEXT.title[locale]} · {poolSizeText(pool, locale)}
+                    </td>
+                    <td className={`${cell} text-end`}>
+                      <span className="num font-semibold">{formatMoney(poolHt.mid, locale)}</span>
+                      <AmountWords amount={poolHt.mid} locale={locale} />
+                    </td>
+                    <td className={`${cell} text-end`}>
+                      <span className="num font-semibold">{formatMoney(poolTtc.mid, locale)}</span>
+                      <AmountWords amount={poolTtc.mid} locale={locale} />
+                    </td>
+                  </tr>
+                )}
                 <tr>
                   <td className={`${cell} font-bold text-brand`}>{t.sim.total}</td>
                   <td className={`${cell} text-end`}>
@@ -174,7 +192,7 @@ export default async function EstimatePrintPage({
           {pool && (
             <section id="h-print-pool" className="avoid-break mt-5 rounded-lg border border-line px-3 py-2.5 text-sm">
               <h2 className="text-xs font-semibold text-muted">
-                {POOL_TEXT.title[locale]} · {POOL_TEXT.separate[locale]}
+                {POOL_TEXT.title[locale]} · {POOL_TEXT.inTotal[locale]}
               </h2>
               <p className="mt-1 font-bold">{describePool(pool, locale)}</p>
               <p className="text-xs text-muted">
@@ -189,10 +207,10 @@ export default async function EstimatePrintPage({
                 {h.range} ({taxLabel})
               </p>
               <p className="mt-1">
-                {h.between} <span className="num font-bold">{formatMoney(run.result.low, locale)}</span>
-                <AmountWords amount={run.result.low} locale={locale} />
-                {h.and} <span className="num font-bold">{formatMoney(run.result.high, locale)}</span>
-                <AmountWords amount={run.result.high} locale={locale} />
+                {h.between} <span className="num font-bold">{formatMoney(run.result.low + poolIn.low, locale)}</span>
+                <AmountWords amount={run.result.low + poolIn.low} locale={locale} />
+                {h.and} <span className="num font-bold">{formatMoney(run.result.high + poolIn.high, locale)}</span>
+                <AmountWords amount={run.result.high + poolIn.high} locale={locale} />
               </p>
               <p className="mt-2 text-xs font-semibold text-muted">{h.duration}</p>
               <p className="font-bold">

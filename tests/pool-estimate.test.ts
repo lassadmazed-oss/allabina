@@ -19,7 +19,8 @@ import {
   type PoolChoice,
 } from '@/lib/pool/estimate'
 import { formatRangeHT } from '@/lib/maison-eco/pricing'
-import { POOL_PARAM, poolFromParam, poolToParam } from '@/lib/pool/estimate'
+import { POOL_PARAM, poolAdd, poolFromParam, poolMid, poolToParam } from '@/lib/pool/estimate'
+import { poolPart } from '@/components/maison-eco/ui/data'
 import { consultQuery } from '@/lib/consultation'
 import { cleanEstimateChoices } from '@/lib/journey'
 
@@ -158,11 +159,80 @@ describe('pool in the house calculator (/simulateur)', () => {
     expect(sim).toContain('pool }')
     expect(view).toContain('if (pool) query.set(POOL_PARAM, poolToParam(pool))')
     expect(view).toContain('id="sim-pool"')
-    expect(view).toContain('POOL_TEXT.separate[locale]')
+    expect(view).toContain('POOL_TEXT.inTotal[locale]')
     expect(view).toContain('pool={pool}')
     expect(print).toContain('id="h-print-pool"')
     expect(consult).toContain('id="consult-pool"')
-    // never mixed into the house: no pool amount in the totals or the per-m² price
-    expect(view).not.toMatch(/total\s*\+\s*pool|perM2[^\n]*pool|pool[^\n]*result\.total/)
+    // the per-m² price stays the house's (owner 14/12: the pool is in the totals, not in the m² price)
+    expect(view).toContain('<Dt v={run.result.perM2} locale={locale} />')
+    expect(view).not.toMatch(/perM2\s*\+\s*pool/)
+  })
+})
+
+describe('the pool adds INTO every total, on its own line (owner 14/12: «the swimming pool is not getting into the calculations»)', () => {
+  const sim = readFileSync('components/ds/wizard/SimWizard.tsx', 'utf8')
+  const view = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
+  const print = readFileSync('app/[locale]/simulateur/imprimer/page.tsx', 'utf8')
+  const consult = readFileSync('app/[locale]/simulateur/consultation/page.tsx', 'utf8')
+  const send = readFileSync('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx', 'utf8')
+  const answers = readFileSync('components/espaces/client/send-answers.ts', 'utf8')
+  const answersUi = readFileSync('components/espaces/client/SendAnswers.tsx', 'utf8')
+
+  it('total = house + the pool\'s midpoint; the range = min + min, max + max; HT or TTC like the house', () => {
+    expect(poolAdd(null, 'ht', 19)).toEqual({ mid: 0, low: 0, high: 0 })
+    const c = pool({ size: '4x8' }) // 55 900 → 49 200 … 62 600
+    expect(poolMid(poolEstimate(c))).toBe(55900)
+    expect(poolAdd(c, 'ht', 19)).toEqual({ mid: 55900, low: 49200, high: 62600 })
+    expect(poolAdd(c, 'ttc', 19)).toEqual({ mid: 66521, low: 58548, high: 74494 })
+    // the same middle as Maison Éco's (agent 1, data.ts poolPart), for every size and option
+    for (const size of ['3x6', '4x8', '5x10'] as const)
+      for (const finish of ['mosaic', 'porcelain'] as const)
+        for (const heating of [true, false]) {
+          const x = pool({ size, finish, heating, overflow: !heating })
+          expect(poolAdd(x, 'ht', 19).mid).toBe(poolPart(x))
+        }
+    // a house of 159 531,429 HT with a 4×8 pool: 215 431,429 HT
+    const house = 159531.429
+    expect(Math.round((house + poolAdd(c, 'ht', 19).mid) * 1000) / 1000).toBe(215431.429)
+  })
+
+  it('the calculator\'s live estimate: house + pool, the m² price and the shares stay the house\'s', () => {
+    expect(sim).toContain('const total = houseTotal + poolIn.mid')
+    expect(sim).toContain('const totalOther = houseOther + poolOut.mid')
+    expect(sim).toContain('const low = houseTotal - margin + poolIn.low')
+    expect(sim).toContain('const high = houseTotal + margin + poolIn.high')
+    expect(sim).toContain('const unit = qty > 0 ? Math.round((houseTotal / qty) * 1000) / 1000 : 0')
+    expect(sim).toContain('const share = (n: number) => (houseTotal > 0 ? Math.round((n / houseTotal) * 100) : 0)')
+    expect(sim).toContain('data-e="pool"')
+  })
+
+  it('the result: «الدار X + المسبح Y = المجموع Z», the range, the other tax, the payment plan and the WhatsApp text', () => {
+    expect(view).toContain('const total = house + poolIn.mid')
+    expect(view).toContain('id="sim-house-pool"')
+    expect(view).toContain('{POOL_TEXT.house[locale]} <Dt v={house} locale={locale} /> + {POOL_TEXT.title[locale]} <Dt v={poolIn.mid} locale={locale} /> = {POOL_TEXT.total[locale]} <Dt v={total} locale={locale} />')
+    expect(view).toContain('<Dt v={run.result.low + poolIn.low} locale={locale} /> – <Dt v={run.result.high + poolIn.high} locale={locale} />')
+    expect(view).toContain('const otherAmount = (exactOther ?? otherTax(house, mode, vat)) + poolOther.mid')
+    expect(view).toContain('extras: run.result.extras + poolIn.mid')
+    expect(view).toContain('total: run.result.total + poolIn.mid')
+    expect(view).toContain('{pool ? POOL_TEXT.perM2House[locale] : t.sim.perM2}')
+    // the lots' shares are of the house
+    expect(view).toContain("parts.includes(x.part) ? x.amount : null, house, x.lines")
+  })
+
+  it('print, consultation and «ابعثلنا»: the same total', () => {
+    expect(print).toContain('const totalHt = sum(snap.ht) + poolHt.mid')
+    expect(print).toContain('const totalTtc = sum(snap.ttc) + poolTtc.mid')
+    expect(print).toContain('id="h-print-pool-row"')
+    expect(print).toContain('formatMoney(run.result.low + poolIn.low, locale)')
+    expect(print).toContain('extras: run.result.extras + poolIn.mid')
+    expect(consult).toContain('formatMoney(ok.result.low + poolIn.low, locale)')
+    expect(consult).toContain('formatMoney(ok.result.high + poolIn.high, locale)')
+    // «ابعثلنا»: runQuery drops h_pool, so the page carries it itself; the money adds it; one line shows the split
+    expect(send).toContain('...(pool ? ([[POOL_PARAM, poolToParam(pool)]] as [string, string][]) : []),')
+    expect(send).toContain('estimate.result.low + poolIn.low')
+    expect(answers).toContain('low: run.result.low + poolIn.low,')
+    expect(answers).toContain('ht: Math.round((ht + poolHt.mid) * 1000) / 1000,')
+    expect(answers).toContain('ttc: Math.round((ttc + poolTtc.mid) * 1000) / 1000,')
+    expect(answersUi).toContain('id="send-pool"')
   })
 })

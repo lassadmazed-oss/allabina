@@ -4,6 +4,7 @@ import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { editNames, type SendAnswer, type SendAnswers as Answers } from '@/components/espaces/client/send-answers'
 import { formatMoney, formatNumber } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
+import { POOL_TEXT } from '@/lib/pool/estimate'
 
 const OPTION = 'flex items-start gap-3 rounded-xl border border-line p-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft'
 
@@ -55,6 +56,12 @@ export default function SendAnswers({ data, page, locale, t }: { data: Answers; 
           </span>
         </summary>
         <div className="cx-ans-money">
+          {money.pool && (
+            <p className="cx-ans-words" id="send-pool">
+              {POOL_TEXT.house[locale]} <span className="num">{formatMoney(money.pool.house, locale)}</span> <AmountWords amount={money.pool.house} locale={locale} block={false} /> + {POOL_TEXT.title[locale]}{' '}
+              <span className="num">{formatMoney(money.pool.pool, locale)}</span> <AmountWords amount={money.pool.pool} locale={locale} block={false} /> {money.mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}
+            </p>
+          )}
           <p className="cx-ans-words">
             {h.range}: {t.sim.between} <span className="num">{formatMoney(money.low, locale)}</span> <AmountWords amount={money.low} locale={locale} block={false} /> {t.sim.and}{' '}
             <span className="num">{formatMoney(money.high, locale)}</span> <AmountWords amount={money.high} locale={locale} block={false} />

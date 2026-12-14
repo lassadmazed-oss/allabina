@@ -34,7 +34,7 @@ import '@/styles/ds/start.css'
 import '@/styles/ds/wizard.css'
 import '@/styles/v4/sim-steps.css'
 import { iconHref } from '@/components/ds/sprite-url'
-import { POOL_PARAM, POOL_TAG, POOL_TEXT, poolEstimate, poolFromParam, poolPerM2Text, poolRangeText, poolSizeText, poolToParam } from '@/lib/pool/estimate'
+import { POOL_PARAM, POOL_TAG, POOL_TEXT, poolAdd, poolEstimate, poolFromParam, poolPerM2Text, poolRangeText, poolSizeText, poolToParam } from '@/lib/pool/estimate'
 
 const one = (v: string | string[] | undefined): string => (typeof v === 'string' ? v : '')
 
@@ -121,6 +121,9 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
 
   // «مسبح (اختياري)»: تقدير وحدو، موش داخل في ثمن الدار (lib/pool/estimate.ts)، ويمشي في كلّ رابط كيف الاختيارات (h_pool)
   const pool = kind === 'construction' ? poolFromParam(one(sp[POOL_PARAM])) : null
+  // داخل في المجموع، على سطر وحدو (owner 14/12): وسطو في المجموع والخلاص، أقلّو وأكثرو في المدى، بأساس الصفحة (HT ولّا TTC)
+  const poolIn = poolAdd(run?.ok ? pool : null, mode, vat)
+  const poolOther = poolAdd(run?.ok ? pool : null, mode === 'ttc' ? 'ht' : 'ttc', vat)
   // نفس المدخلات، لتُحفظ أو ليرجع إليها بعد الدخول أو ليعدّلها
   const query = new URLSearchParams()
   if (run?.ok) {
@@ -173,7 +176,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const flow = gated ? await codeFlow() : null
 
   // «30% تسبقة، والباقي حسب كلّ مرحلة تكمل» (lib/payment-plan.ts)
-  const plan = run?.ok ? paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras }, config.settings.advance_percent) : null
+  // المسبح يتخلّص مع الزيادات
+  const plan = run?.ok ? paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras + poolIn.mid }, config.settings.advance_percent) : null
   const payHref = `${path}?${query.toString()}&pay=1#resultat`
   const budgetRaw = one(sp.budget)
   const budgetParsed = budgetRaw ? parseDecimal(budgetRaw) : null
@@ -208,7 +212,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
       ? hasibaWaText(t, locale, {
           project: `${t.requests.types[run.type]} · ${formatQuantity(run.input.area)} ${t.projects.squareMeters} · ${floorLabel(run.input.floors)} · ${regionName}`,
           stage: `${t.sim.stages[run.stage].name} · ${h.standingOpts[snap.choices.standing].name}`,
-          total: run.result.total,
+          total: run.result.total + poolIn.mid,
           tax: mode,
           url: `${SITE_URL}${back}`,
         })
@@ -369,7 +373,10 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
           { part: 'gros_oeuvre', name: t.sim.grosOeuvre, sub: t.sim.stages.gros_oeuvre.hint, amount: run.result.gros_oeuvre, lines: [...methodLine, ...lotsOf('gros_oeuvre')] },
           { part: 'second_oeuvre', name: t.sim.secondOeuvre, sub: t.sim.stages.semi_fini.hint, amount: run.result.second_oeuvre, lines: lotsOf('second_oeuvre') },
         ]
-    const total = run.result.total
+    /** الدار وحدها: الأجزاء ونسبها منها */
+    const house = run.result.total
+    /** المجموع: الدار + المسبح (owner 14/12)، والدار وحدها كي ما فمّاش مسبح */
+    const total = house + poolIn.mid
     const exactOther = snap
       ? (() => {
           const other = mode === 'ttc' ? snap.ht : snap.ttc
@@ -398,7 +405,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     // «التقدير المفصّل» صغير ونظيف (owner 08/12/2026: «looks awful, the way of listing»): المجموع أوّلاً، كبير، وحروفو في سطر؛
     // الأداء، المدى، المدّة والمتر في سطر؛ الأجزاء الثلاثة سطور تتحلّ على تفاصيلها؛ الموادّ حبّات صغار؛ والباقي يتطوى.
     // الحروف تحت كلّ مبلغ قاعدة (tests/amount-words.test.ts): تتطوى مع مبلغها، ما تطيحش.
-    const otherAmount = exactOther ?? otherTax(total, mode, vat)
+    const otherAmount = (exactOther ?? otherTax(house, mode, vat)) + poolOther.mid
     const quantityRows = snap ? hasibaQuantityRows(snap, t).filter(([, value]) => /[1-9]/.test(value)) : []
     return (
       <article className="wz-card sheet sx-res" aria-labelledby="sheet-title" id="resultat">
@@ -422,6 +429,11 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               <p className="sx-res-num">
                 <Dt v={total} locale={locale} />
               </p>
+              {pool && (
+                <p className="sx-res-label" id="sim-house-pool" style={{ fontSize: 16 }}>
+                  {POOL_TEXT.house[locale]} <Dt v={house} locale={locale} /> + {POOL_TEXT.title[locale]} <Dt v={poolIn.mid} locale={locale} /> = {POOL_TEXT.total[locale]} <Dt v={total} locale={locale} />
+                </p>
+              )}
               <Words v={total} locale={locale} />
             </div>
             <ul className="sx-res-row" id="sim-quick">
@@ -436,7 +448,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               <li className="sx-res-range">
                 <small>{h.range}</small>
                 <b>
-                  <Dt v={run.result.low} locale={locale} /> – <Dt v={run.result.high} locale={locale} />
+                  <Dt v={run.result.low + poolIn.low} locale={locale} /> – <Dt v={run.result.high + poolIn.high} locale={locale} />
                 </b>
               </li>
               {snap && (
@@ -451,7 +463,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                 </li>
               )}
               <li>
-                <small>{t.sim.perM2}</small>
+                <small>{pool ? POOL_TEXT.perM2House[locale] : t.sim.perM2}</small>
                 <b>
                   <Dt v={run.result.perM2} locale={locale} />
                 </b>
@@ -469,7 +481,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                 <p className="wz-hint">
                   {[POOL_TEXT[pool.finish][locale], pool.heating ? POOL_TEXT.heating[locale] : '', pool.overflow ? POOL_TEXT.overflow[locale] : ''].filter(Boolean).join(L('، ', ', '))} · {poolPerM2Text(poolEstimate(pool), locale)} · {POOL_TAG[locale]}
                 </p>
-                <p className="wz-hint">{POOL_TEXT.separate[locale]}</p>
+                <p className="wz-hint">{POOL_TEXT.inTotal[locale]}</p>
               </div>
             )}
             {quantityRows.length > 0 && (
@@ -494,14 +506,14 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
             )}
           </div>
           <div className="sx-res-side">
-            {lots.map((x, i) => lot(i, x.name, x.sub, parts.includes(x.part) ? x.amount : null, total, x.lines, `sim-lot-${x.part}`))}
+            {lots.map((x, i) => lot(i, x.name, x.sub, parts.includes(x.part) ? x.amount : null, house, x.lines, `sim-lot-${x.part}`))}
             {run.result.extras > 0 &&
               lot(
                 lots.length,
                 t.sim.extras,
                 t.sim.optionsDetail,
                 run.result.extras,
-                total,
+                house,
                 run.result.optionLines.map((line): [string, ReactNode] => [
                   `${nameOf(locale, line)}${line.input === 'count' ? ` (+${line.quantity})` : ''}`,
                   <>
@@ -552,7 +564,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                 <Ico id="chev" className="i" />
               </summary>
               {totals(total, {
-                exactOther,
+                exactOther: exactOther === undefined ? undefined : exactOther + poolOther.mid,
                 extra: (
                   <li className="ds-totals-note">
                     <span>
@@ -574,6 +586,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                   {h.range}
                 </h3>
                 <p className="wz-hint">
+                  {pool && `${POOL_TEXT.house[locale]}: `}
                   {h.between} <b><Dt v={run.result.low} locale={locale} /></b> {h.and} <b><Dt v={run.result.high} locale={locale} /></b> {taxLabel}{L('، أي', ', soit')} <b><Dt v={run.result.perM2} locale={locale} /></b> {h.perM2}.
                 </p>
                 <Words v={run.result.low} locale={locale} />
@@ -594,6 +607,17 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                   </p>
                   <Words v={otherTax(run.result.perM2, mode, vat)} locale={locale} />
                 </div>
+                {/* + المسبح (owner 14/12): مداه وحدو، والمجموع أقلّ مع أقلّ وأكثر مع أكثر */}
+                {pool && (
+                  <>
+                    <p className="wz-hint" id="sim-range-pool">
+                      {POOL_TEXT.title[locale]}: {poolRangeText(poolEstimate(pool), locale)}. {POOL_TEXT.total[locale]}: {h.between} <b><Dt v={run.result.low + poolIn.low} locale={locale} /></b> {h.and}{' '}
+                      <b><Dt v={run.result.high + poolIn.high} locale={locale} /></b> {taxLabel}
+                    </p>
+                    <Words v={run.result.low + poolIn.low} locale={locale} />
+                    <Words v={run.result.high + poolIn.high} locale={locale} />
+                  </>
+                )}
               </div>
               {snap && (
                 <div className="sheet-box" id="h-result-duration">

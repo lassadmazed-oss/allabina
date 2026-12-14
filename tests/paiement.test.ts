@@ -123,7 +123,8 @@ describe('الشاشات', () => {
   })
 
   it('الجدول من التقدير نفسو، والنسبة من الإعداد — لا رقم من العنوان', () => {
-    expect(SIM).toContain('paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras }, config.settings.advance_percent)')
+    // + the optional pool, paid with the extras (owner 14/12: the pool is inside every total, tests/pool-estimate.test.ts)
+    expect(SIM).toContain('paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras + poolIn.mid }, config.settings.advance_percent)')
   })
 
   it('كلّ مبلغ بحروفه، والنسبة معزولة', () => {

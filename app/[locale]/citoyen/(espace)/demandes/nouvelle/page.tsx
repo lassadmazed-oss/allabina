@@ -17,6 +17,7 @@ import { getConstructionMethods } from '@/lib/construction-queries'
 import { getGovernorates } from '@/lib/queries'
 import { choicesFrom, getSimulatorConfig, runQuery, runSimulation } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
+import { POOL_PARAM, poolAdd, poolFromParam, poolToParam } from '@/lib/pool/estimate'
 import { AMENAGEMENT_AREA, BUDGET_MAX, CLOTURE_LENGTH, isPlanWorkKind, isRequestWorkKind, isSpaceKind, type RequestWorkKind, type WorkKind } from '@/lib/work-kinds'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -99,6 +100,8 @@ export default async function NewRequestPage({
       ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method })
       : null
   const estimate = run?.ok ? run : null
+  // «مسبح (اختياري)» (owner 14/12): from the simulator's address or the saved project; runQuery doesn't carry it
+  const pool = estimate ? poolFromParam(sp[POOL_PARAM] ?? draft?.project.estimate_choices?.[POOL_PARAM]) : null
   // مسار «ابدأ مشروعك»: مشروعه ملخَّص فوق، ونوعه ومساحته لا يُسأل عنهما مرّة أخرى
   const guided = !!draft || !!estimate
   const house = draft
@@ -116,6 +119,7 @@ export default async function NewRequestPage({
         ...(estimate.method ? ([['method', estimate.method.code]] as [string, string][]) : []),
         // الخيارات (`opt_…`) واختيارات الحاسبة الذكية (`h_…`)
         ...runQuery(estimate),
+        ...(pool ? ([[POOL_PARAM, poolToParam(pool)]] as [string, string][]) : []),
       ]
     : []
   const estimateFields: [string, string][] = estimate && !draft ? runFields : []
@@ -203,8 +207,10 @@ export default async function NewRequestPage({
           methods,
           tax: { mode: simConfig.settings.tax_mode, vat: simConfig.settings.vat_rate },
           quantities: estimate.result.hasiba ? hasibaQuantityRows(estimate.result.hasiba, t) : [],
+          pool,
         })
       : null
+  const poolIn = poolAdd(pool, simConfig?.settings.tax_mode === 'ttc' ? 'ttc' : 'ht', simConfig?.settings.vat_rate ?? 0)
 
   const view: SendViewProps = {
     locale,
@@ -218,7 +224,7 @@ export default async function NewRequestPage({
       guided && house
         ? {
             house: { type: house.type, area: house.area, floors: house.floors, method: house.method ? nameOf(locale, house.method) : null, stage: house.stage || null },
-            estimate: estimate ? { low: estimate.result.low, high: estimate.result.high } : null,
+            estimate: estimate ? { low: estimate.result.low + poolIn.low, high: estimate.result.high + poolIn.high } : null,
             answers,
             picks,
             change: draft ? `${base}/projet` : `${simulator}&edit=1#sim-steps`,

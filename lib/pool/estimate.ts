@@ -69,7 +69,14 @@ export const POOL_TEXT = {
   },
   no: { ar: 'بلا مسبح', fr: 'Sans piscine' },
   title: { ar: 'المسبح', fr: 'La piscine' },
-  separate: { ar: 'تقدير وحدو، موش داخل في ثمن الدار', fr: 'Estimation à part, non comprise dans le prix de la maison' },
+  house: { ar: 'الدار', fr: 'La maison' },
+  total: { ar: 'المجموع', fr: 'Total' },
+  /** owner 14/12: «the swimming pool is not getting into the calculations» → it is added INTO every total, on its own line */
+  inTotal: { ar: 'داخل في المجموع، على سطر وحدو', fr: 'Compris dans le total, sur sa propre ligne' },
+  /** the price per m² stays the house's only */
+  perM2House: { ar: 'سوم المتر للدار', fr: 'Prix au m² de la maison' },
+  houseOnly: { ar: 'الدار برك', fr: 'maison seule' },
+  ofWhich: { ar: 'منها المسبح', fr: 'dont la piscine' },
 } satisfies Record<string, L>
 
 /** What the estimate covers, in our words. */
@@ -201,4 +208,19 @@ export function poolFromParam(v: string | null | undefined): PoolChoice | null {
   const l = Number(m[2])
   const preset = POOL_SIZES.find((p) => p.w === w && p.l === l)
   return parsePool({ size: preset?.id ?? 'custom', l, w, finish: m[3] === 'm' ? 'mosaic' : 'porcelain', heating: m[4].includes('-h'), overflow: m[4].includes('-o') })
+}
+
+/** The pool's middle amount: the midpoint of its range (Maison Éco uses the same). */
+export const poolMid = (e: PoolEstimate): number => (e.low + e.high) / 2
+
+/**
+ * What the pool adds to a house total shown HT or TTC (VAT in %, e.g. 19): its middle (added to the total) and its
+ * range (added min to min, max to max). Zero when there is no pool. The house's per-m² price never includes it.
+ */
+export function poolAdd(c: PoolChoice | null | undefined, mode: 'ht' | 'ttc', vatPercent: number): { mid: number; low: number; high: number } {
+  if (!c) return { mid: 0, low: 0, high: 0 }
+  const e = poolEstimate(c)
+  const k = mode === 'ttc' ? 1 + vatPercent / 100 : 1
+  const r = (n: number) => Math.round(n * k * 1000) / 1000
+  return { mid: r(poolMid(e)), low: r(e.low), high: r(e.high) }
 }

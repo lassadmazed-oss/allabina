@@ -13,7 +13,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { publicGovernorates } from '@/lib/public-cache'
 import { NOINDEX } from '@/lib/seo'
 import { choicesFrom, getSimulatorConfig, runSimulation } from '@/lib/simulator-data'
-import { POOL_PARAM, POOL_TEXT, describePool, poolFromParam } from '@/lib/pool/estimate'
+import { POOL_PARAM, POOL_TEXT, describePool, poolAdd, poolFromParam } from '@/lib/pool/estimate'
 
 // طلب شخصي (مدخلات في العنوان): ما يتعدّش لـGoogle
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -53,8 +53,9 @@ export default async function ConsultationPage({
   const wilaya = snap?.wilaya ? wilayaPlace(governorates, snap.wilaya) : null
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
   const booked = one(sp.ok) === 'consult_booked'
-  // «مسبح (اختياري)»: سطر وحدو تحت تقدير الدار (h_pool يمشي مع الطلب: consultQuery يخلّي خانات h_…)
+  // «مسبح (اختياري)»: داخل في المدى، على سطر وحدو (owner 14/12; h_pool يمشي مع الطلب: consultQuery يخلّي خانات h_…)
   const pool = ok ? poolFromParam(one(sp[POOL_PARAM])) : null
+  const poolIn = poolAdd(pool, config.settings.tax_mode === 'ttc' ? 'ttc' : 'ht', config.settings.vat_rate)
   const calc = `/${locale}/simulateur?kind=construction`
 
   return (
@@ -84,16 +85,16 @@ export default async function ConsultationPage({
                 {wilaya ? ` · ${nameOf(locale, wilaya)}` : ''}
               </p>
               <p className="display mt-2 text-xl font-extrabold text-brand-deep">
-                {t.sim.between} <span className="num">{formatMoney(ok.result.low, locale)}</span>
-                <AmountWords amount={ok.result.low} locale={locale} className="mb-1 text-xs font-normal" />
-                {t.sim.and} <span className="num">{formatMoney(ok.result.high, locale)}</span>
-                <AmountWords amount={ok.result.high} locale={locale} className="text-xs font-normal" />
+                {t.sim.between} <span className="num">{formatMoney(ok.result.low + poolIn.low, locale)}</span>
+                <AmountWords amount={ok.result.low + poolIn.low} locale={locale} className="mb-1 text-xs font-normal" />
+                {t.sim.and} <span className="num">{formatMoney(ok.result.high + poolIn.high, locale)}</span>
+                <AmountWords amount={ok.result.high + poolIn.high} locale={locale} className="text-xs font-normal" />
               </p>
               <p className="mt-1 text-xs text-muted">{config.settings.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}</p>
               {pool && (
                 <p id="consult-pool" className="mt-3 border-t border-line pt-3 text-sm">
-                  <span className="font-semibold text-ink">{POOL_TEXT.title[locale]}:</span> {describePool(pool, locale)}
-                  <span className="mt-0.5 block text-xs text-muted">{POOL_TEXT.separate[locale]}</span>
+                  <span className="font-semibold text-ink">{POOL_TEXT.ofWhich[locale]}:</span> {describePool(pool, locale)}
+                  <span className="mt-0.5 block text-xs text-muted">{POOL_TEXT.inTotal[locale]}</span>
                 </p>
               )}
             </>

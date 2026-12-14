@@ -19,7 +19,7 @@ import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, type HousingType, type Stage } from '@/lib/simulator'
 import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, type WorkKind } from '@/lib/work-kinds'
 import { PoolOption } from '@/components/pool/PoolOption'
-import { POOL_PARAM, parsePool, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
+import { POOL_PARAM, POOL_TEXT, parsePool, poolAdd, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
 
 /**
  * «المعطيات» في المحاكي: 7 خطوات (owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple,
@@ -196,16 +196,24 @@ export default function SimWizard(props: SimWizardProps) {
   const main: 'ht' | 'ttc' = taxMode
   const other: 'ht' | 'ttc' = taxMode === 'ttc' ? 'ht' : 'ttc'
   const clotureTotal = cloture && len !== null ? clotureCost(len, cloture.rate) : null
-  const total = r ? sumOf(main) : (clotureTotal ?? 0)
-  const totalOther = r ? sumOf(other) : clotureTotal !== null ? (taxMode === 'ttc' ? clotureTotal / (1 + vatRate / 100) : clotureTotal * (1 + vatRate / 100)) : 0
-  const margin = hasiba ? Math.round((mil(total) * Math.round(hasiba.params.rangePercent * 100)) / 10000) / 1000 : 0
+  const houseTotal = r ? sumOf(main) : (clotureTotal ?? 0)
+  const houseOther = r ? sumOf(other) : clotureTotal !== null ? (taxMode === 'ttc' ? clotureTotal / (1 + vatRate / 100) : clotureTotal * (1 + vatRate / 100)) : 0
+  // «مسبح (اختياري)» داخل في المجموع، على سطر وحدو (owner 14/12: «the swimming pool is not getting into the calculations»):
+  // وسطو في المجموع، وأقلّو وأكثرو في المدى؛ المتر المربّع والنسب للدار برك
+  const poolIn = poolAdd(kind === 'construction' && r ? pool : null, main, vatRate)
+  const poolOut = poolAdd(kind === 'construction' && r ? pool : null, other, vatRate)
+  const total = houseTotal + poolIn.mid
+  const totalOther = houseOther + poolOut.mid
+  const margin = hasiba ? Math.round((mil(houseTotal) * Math.round(hasiba.params.rangePercent * 100)) / 10000) / 1000 : 0
+  const low = houseTotal - margin + poolIn.low
+  const high = houseTotal + margin + poolIn.high
   const qty = hs ? Math.min(Math.max(hs.area, AREA_MIN), AREA_MAX) : (len ?? 0)
-  const unit = qty > 0 ? Math.round((total / qty) * 1000) / 1000 : 0
-  const share = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0)
+  const unit = qty > 0 ? Math.round((houseTotal / qty) * 1000) / 1000 : 0
+  const share = (n: number) => (houseTotal > 0 ? Math.round((n / houseTotal) * 100) : 0)
   const taxLabel = main === 'ttc' ? sim.taxTtc : sim.taxHt
   const otherLabel = other === 'ttc' ? sim.taxTtc : sim.taxHt
   const vat = `${formatPercent(vatRate)}`.replace(/[⁦⁩]/g, '')
-  const perLabel = kind === 'cloture' ? L('للمتر الطولي', 'le mètre linéaire') : h.perM2
+  const perLabel = kind === 'cloture' ? L('للمتر الطولي', 'le mètre linéaire') : poolIn.mid > 0 ? `${h.perM2} · ${POOL_TEXT.houseOnly[locale]}` : h.perM2
   /** فيه رقم حيني (الحاسبة الذكية، ولّا السور بثمن منشور) — 0 قبل ما يجاوب */
   const live = !!hasiba || (!!cloture && cloture.rate > 0)
   const hasNumber = !!r || clotureTotal !== null
@@ -817,6 +825,11 @@ export default function SimWizard(props: SimWizardProps) {
                     {kind === 'cloture' ? x.zeroCloture : x.zero}
                   </p>
                 )}
+                {poolIn.mid > 0 && (
+                  <p className="sx-unit" data-e="pool">
+                    {POOL_TEXT.house[locale]} <b><Dt v={houseTotal} locale={locale} /></b> + {POOL_TEXT.title[locale]} <b><Dt v={poolIn.mid} locale={locale} /></b>
+                  </p>
+                )}
                 {hasNumber && (
                   <p className="sx-unit" data-e="unit">
                     <b>
@@ -888,14 +901,14 @@ export default function SimWizard(props: SimWizardProps) {
                           <span>
                             {h.range}: {h.between}{' '}
                             <b data-e="lo">
-                              <Dt v={total - margin} locale={locale} />
+                              <Dt v={low} locale={locale} />
                             </b>{' '}
                             {h.and}{' '}
                             <b data-e="hi">
-                              <Dt v={total + margin} locale={locale} />
+                              <Dt v={high} locale={locale} />
                             </b>
-                            <Words v={total - margin} locale={locale} />
-                            <Words v={total + margin} locale={locale} />
+                            <Words v={low} locale={locale} />
+                            <Words v={high} locale={locale} />
                           </span>
                         </li>
                         <li>

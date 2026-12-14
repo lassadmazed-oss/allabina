@@ -134,8 +134,9 @@ describe('«احجز استشارة»', () => {
     expect(read('app/[locale]/simulateur/simulateur-view.tsx')).toContain('<Link className="wz-next sx-act" id="h-consult" href={`${path}/consultation?${query.toString()}`}>')
     const page = read('app/[locale]/simulateur/consultation/page.tsx')
     expect(page).toContain('return { ...NOINDEX, title: getDict(toLocale((await params).locale)).consult.title }')
-    expect(page).toContain('<AmountWords amount={ok.result.low}')
-    expect(page).toContain('<AmountWords amount={ok.result.high}')
+    // + the optional pool's range (owner 14/12, tests/pool-estimate.test.ts)
+    expect(page).toContain('<AmountWords amount={ok.result.low + poolIn.low}')
+    expect(page).toContain('<AmountWords amount={ok.result.high + poolIn.high}')
     // الجواب فوق، والفورم يتخبّى بعد ما يوصل
     expect(page).toContain("const booked = one(sp.ok) === 'consult_booked'")
     expect(page).toContain('{!booked && (')
