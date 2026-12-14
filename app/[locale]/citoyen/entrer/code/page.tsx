@@ -14,8 +14,10 @@ import { ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
 import { forCompany } from '@/lib/i18n/v4/company-door'
+import { maskEmail } from '@/lib/password-reset'
 import { devCodeFor, getPendingCode } from '@/lib/phone-codes'
-import { CODE_DIGITS, clientDoor, maskPhone } from '@/lib/sms'
+import { phoneKnown } from '@/lib/phone-login'
+import { CODE_DIGITS, canMailCode, clientDoor, maskPhone } from '@/lib/sms'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).sms.codeTitle, robots: { index: false, follow: false } }
@@ -47,6 +49,9 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   // «ما وصلكش الكود؟» (10/12/2026): the password door, unless a NEW account waits for this code (its password comes after)
   const signup = await readDoorSignup(pending.id)
   const password = signup ? null : `/${locale}/connexion${pending.next ? `?next=${encodeURIComponent(pending.next)}` : ''}`
+  // «ابعثلي الكود بالإيميل» (Saif 14/12/2026: «الميساج راهو ما يوصلش»): a NEW number only, on the e-mail typed with it
+  const byMail = pending.channel === 'email' && pending.email ? maskEmail(pending.email) : null
+  const mail = pending.email && canMailCode({ email: pending.email, phoneKnown: await phoneKnown(pending.phone) }) ? maskEmail(pending.email) : null
 
   return (
     <AuthShell
@@ -71,8 +76,17 @@ export default async function CodePage({ params, searchParams }: { params: Promi
           {L('اكتب الكود', 'Saisissez le code')}
         </h1>
         <p id="code-sent-to" className="ax-sub">
-          {L('بعثنا 6 أرقام للنمرة', 'Nous avons envoyé 6 chiffres au')} <b dir="ltr">{masked}</b>
-          {L('، باش نتأكّدو إنها متاعك.', ', pour vérifier qu’il est bien à vous.')}{' '}
+          {byMail ? (
+            <>
+              {L('بعثنا 6 أرقام للإيميل', 'Nous avons envoyé 6 chiffres à')} <b dir="ltr">{byMail}</b>
+              {L('. ما لقيتوش؟ شوف في Spam ولّا «Promotions».', '. Introuvable ? Regardez dans les spams ou « Promotions ».')}{' '}
+            </>
+          ) : (
+            <>
+              {L('بعثنا 6 أرقام للنمرة', 'Nous avons envoyé 6 chiffres au')} <b dir="ltr">{masked}</b>
+              {L('، باش نتأكّدو إنها متاعك.', ', pour vérifier qu’il est bien à vous.')}{' '}
+            </>
+          )}
           <Link id="code-edit" className="ax-link" href={door}>
             {L('بدّل النمرة', 'Changer de numéro')}
           </Link>
@@ -100,7 +114,7 @@ export default async function CodePage({ params, searchParams }: { params: Promi
           <AxSubmit id="code-submit" label={L('تأكيد', 'Confirmer')} kind="code" />
         </form>
         {/* «ما وصلكش الكود؟»: «عاود ابعثو» بعدّادو (45 ثانية كي الكود توّا خرج)، وبعد 30 ثانية الواتساب وكلمة السرّ */}
-        <CodeHelp locale={locale} wait={expired ? 0 : 45} now={expired} password={password} />
+        <CodeHelp locale={locale} wait={expired ? 0 : 45} now={expired} password={password} mail={mail} />
         <form id="code-resend-form" action={resendPhoneCodeAction}>
           <input type="hidden" name="locale" value={locale} />
           <input type="hidden" name="code_id" value={pending.id} />

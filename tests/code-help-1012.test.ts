@@ -13,7 +13,7 @@ const CSS = read('styles/v4/auth-code-help.css')
 
 describe('the code screen · «ما وصلكش الكود؟»', () => {
   it('sits under «تأكيد», keeps the one resend button and its countdown', () => {
-    expect(PAGE.indexOf('<CodeHelp locale={locale} wait={expired ? 0 : 45} now={expired} password={password} />')).toBeGreaterThan(PAGE.indexOf('<AxSubmit id="code-submit"'))
+    expect(PAGE.indexOf('<CodeHelp locale={locale} wait={expired ? 0 : 45} now={expired} password={password} mail={mail} />')).toBeGreaterThan(PAGE.indexOf('<AxSubmit id="code-submit"'))
     expect(PAGE).not.toContain('data-resend')
     expect(HELP.match(/ data-resend /g)).toHaveLength(1)
     expect(HELP).toContain('form="code-resend-form" data-resend data-wait={wait}')

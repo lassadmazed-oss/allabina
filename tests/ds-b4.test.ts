@@ -163,7 +163,9 @@ describe('«أنشئ حسابك» ثمّ الكود ثمّ الإيميل (inscr
   it('الكود: المعرّف وحدو في العنوان، الرقم مخبّي، «عاود ابعثو» بفورمولار وحدو بـTurnstile', () => {
     const src = read(PAGES.code)
     expect(src).toContain('const masked = ltr(maskPhone(pending.phone))')
-    expect(src.match(/pending\.phone/g)).toHaveLength(1)
+    // shown once, masked; the other is the server lookup for «ابعثلي الكود بالإيميل» (14/12/2026)
+    expect(src.match(/pending\.phone/g)).toHaveLength(2)
+    expect(src).toContain('phoneKnown: await phoneKnown(pending.phone)')
     expect(src).toContain('<form id="code-form" className="ax-form" data-form="code" action={verifyPhoneCodeAction}>')
     expect(src).toContain('<form id="code-resend-form" action={resendPhoneCodeAction}>')
     expect(src.match(/<Turnstile \/>/g)).toHaveLength(1)

@@ -67,6 +67,26 @@ export function parseWinSmsReply(raw: string): ProviderReply {
 /** الرقم مخبّي للشاشة: أوّل رقمين وآخر ثلاثة */
 export const maskPhone = (phone: string): string => (/^\d{8}$/.test(phone) ? `${phone.slice(0, 2)} ••• ${phone.slice(5)}` : '•••')
 
+/**
+ * How a code left (Saif 14/12/2026: «الميساج راهو ما يوصلش»): by SMS, which proves the phone, or by e-mail, which proves
+ * only the mailbox (phone_codes.channel).
+ */
+export type CodeChannel = 'sms' | 'email'
+export const isCodeChannel = (v: unknown): v is CodeChannel => v === 'sms' || v === 'email'
+
+/** «123 456»: the e-mailed code, easy to read and to type */
+export const spacedPhoneCode = (code: string): string => (/^\d{6}$/.test(code) ? `${code.slice(0, 3)} ${code.slice(3)}` : code)
+/** the copy kept in the e-mail outbox: never the code itself */
+export const HIDDEN_PHONE_CODE = '••• •••'
+
+/**
+ * «ابعثلي الكود بالإيميل»: only for a NEW number (no client file and no account on it), and only to the e-mail typed
+ * with it. A number already known keeps its own doors (password, «نسيت كلمة السرّ» to the account's own e-mail): an
+ * e-mailed code there would let anyone type that number with their own e-mail and walk into someone else's account.
+ */
+export const canMailCode = (input: { email: string | null | undefined; phoneKnown: boolean }): boolean =>
+  !input.phoneKnown && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((input.email ?? '').trim())
+
 export type SmsSettings = {
   enabled: boolean
   /**

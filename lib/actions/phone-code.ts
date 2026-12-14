@@ -11,9 +11,9 @@ import { citizenNext, isEmailAddress, isUuid, str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
 import { clearDoorSignup, keepDoorSignup, readDoorSignup } from '@/lib/door-signup'
 import { codeFlow, getPendingCode, requestCode, verifyCode } from '@/lib/phone-codes'
-import { setFirstPassword, signInByPhone } from '@/lib/phone-login'
+import { phoneKnown, setFirstPassword, signInByPhone } from '@/lib/phone-login'
 import { choicesFrom, runSimulation, storeSimulation } from '@/lib/simulator-data'
-import { SENDER_PATTERN, clientDoor, emailStep } from '@/lib/sms'
+import { SENDER_PATTERN, canMailCode, clientDoor, emailStep } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
 
@@ -93,6 +93,27 @@ export async function resendPhoneCodeAction(form: FormData): Promise<void> {
   redirect(withFlash(`/${locale}/citoyen/entrer/code?c=${asked.id}`, 'ok', 'code_resent'))
 }
 
+/**
+ * «ابعثلي الكود بالإيميل» (Saif 14/12/2026: «الميساج راهو ما يوصلش»): the same request, a new code, on the e-mail typed
+ * with it — only for a NEW number (lib/sms.ts canMailCode). A known number is told to use its password or WhatsApp.
+ * The SMS codes of the same request still work if they arrive late.
+ */
+export async function emailPhoneCodeAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const id = str(form, 'code_id')
+  const pending = isUuid(id) ? await getPendingCode(id) : null
+  if (!pending) redirect(clientDoor(locale, '', true))
+  const page = `/${locale}/citoyen/entrer/code?c=${pending.id}`
+  // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
+  if (!(await humanCheck(form))) redirect(withFlash(page, 'err', 'human_check'))
+  if (!canMailCode({ email: pending.email, phoneKnown: await phoneKnown(pending.phone) })) redirect(withFlash(page, 'err', 'code_mail_unavailable'))
+  const kept = await readDoorSignup(pending.id)
+  const asked = await requestCode({ phone: pending.phone, fullName: pending.full_name, email: pending.email, next: pending.next, locale }, 'email')
+  if (!asked.ok) redirect(withFlash(page, 'err', asked.error))
+  if (kept) await keepDoorSignup({ ...kept, codeId: asked.id })
+  redirect(withFlash(`/${locale}/citoyen/entrer/code?c=${asked.id}`, 'ok', 'code_mailed'))
+}
+
 export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const id = str(form, 'code_id')
@@ -109,7 +130,10 @@ export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
   const pending = await verifyCode(id, code)
   if (!pending) redirect(withFlash(page, 'err', 'sms_code_invalid'))
 
-  const login = await signInByPhone({ phone: pending.phone, fullName: pending.full_name, email: pending.email, locale: pending.locale })
+  // an e-mailed code proves the mailbox, not the phone: only a number nobody has yet (lib/phone-login.ts)
+  const byMail = pending.channel === 'email'
+  if (byMail && (await phoneKnown(pending.phone))) redirect(withFlash(clientDoor(locale, '', true), 'err', 'code_mail_unavailable'))
+  const login = await signInByPhone({ phone: pending.phone, fullName: pending.full_name, email: pending.email, locale: pending.locale, proof: byMail ? 'email' : 'sms' })
   if (!login.ok) redirect(withFlash(clientDoor(locale, '', true), 'err', login.error === 'team' ? 'team_password' : login.error === 'suspended' ? 'account_suspended' : 'generic'))
 
   // «أنشئ حسابك» (على طريقة مزاد، 03/12/2026): الحساب الجديد ياخذ كلمة السرّ والولاية اللي كتبهم قبل الكود — المرّة

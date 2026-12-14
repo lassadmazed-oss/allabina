@@ -43,7 +43,28 @@ export async function takeBack(userId: string, citizenId: string): Promise<{ ok:
   return { ok: true, emailRemoved }
 }
 
-export async function signInByPhone(input: { phone: string; fullName: string | null; email: string | null; locale: string }): Promise<PhoneLogin> {
+/**
+ * Is this number known: a client file (with or without an account) or an account carries it? An e-mailed code
+ * (14/12/2026) is only for a number nobody has yet. Server-only on purpose: never a server action (it would tell anyone
+ * which numbers have an account).
+ */
+export async function phoneKnown(phone: string): Promise<boolean> {
+  const [{ data: file }, { data: user }] = await Promise.all([
+    sb().from('citizens').select('id').eq('phone', phone).limit(1).maybeSingle(),
+    sb().from('users').select('id').eq('phone', phone).limit(1).maybeSingle(),
+  ])
+  return Boolean(file || user)
+}
+
+/**
+ * `proof` (14/12/2026): what the code proved. `sms` = the phone (as always). `email` = only the mailbox typed with a NEW
+ * number: a number that has a file by now is refused (never someone else's account through an e-mail), and the new
+ * file keeps its phone unproven (phone_verified_at null) — the day the owner of that number signs in with an SMS code,
+ * `takeBack` gives the account to them.
+ */
+export async function signInByPhone(input: { phone: string; fullName: string | null; email: string | null; locale: string; proof?: 'sms' | 'email' }): Promise<PhoneLogin> {
+  const proof = input.proof ?? 'sms'
+  if (proof === 'email' && (await phoneKnown(input.phone))) return { ok: false, error: 'generic' }
   const { data: existing } = await sb().from('citizens').select('id, user_id, full_name, phone_verified_at').eq('phone', input.phone).maybeSingle()
   let citizenId = (existing?.id as string | undefined) ?? null
   let userId = (existing?.user_id as string | null | undefined) ?? null
@@ -90,7 +111,7 @@ export async function signInByPhone(input: { phone: string; fullName: string | n
     } else {
       const { data: citizen, error: citizenError } = await sb()
         .from('citizens')
-        .insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId, phone_verified_at: new Date().toISOString() })
+        .insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId, phone_verified_at: proof === 'sms' ? new Date().toISOString() : null })
         .select('id, ref')
         .single()
       if (citizenError || !citizen) {
@@ -99,7 +120,7 @@ export async function signInByPhone(input: { phone: string; fullName: string | n
       }
       citizenId = citizen.id as string
       created = true
-      await audit({ userId, fullName }, 'citizen.signup', 'citizen', citizenId, { after: { ref: citizen.ref, by: 'sms' } })
+      await audit({ userId, fullName }, 'citizen.signup', 'citizen', citizenId, { after: { ref: citizen.ref, by: proof } })
     }
   }
 

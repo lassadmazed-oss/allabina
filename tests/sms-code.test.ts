@@ -66,7 +66,8 @@ describe('كلّ رسالة بالفلوس', () => {
     const order = ["return 'code_wait'", 'v_phone_hour >= p_per_phone_hour or v_phone_day >= p_per_phone_day', 'v_ip_hour >= p_per_ip_hour', "return 'code_cap'"].map((s) => reserve.indexOf(s))
     expect(order.every((i) => i > 0)).toBe(true)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
-    expect(CODES).toContain('p_resend_seconds: RESEND_SECONDS,')
+    // an e-mailed code (14/12/2026) costs nothing: no wait after the SMS, the same hourly and daily limits
+    expect(CODES).toContain("p_resend_seconds: channel === 'email' ? 0 : RESEND_SECONDS,")
     expect(RESEND_SECONDS).toBe(60)
     // صفر في السقف: ما تخرج حتّى رسالة (count >= 0)
     expect(reserve).toContain('if v_today >= p_daily_cap then')
@@ -120,7 +121,9 @@ describe('الكود مفتاح حساب', () => {
     expect(CODES).not.toMatch(/console\.(log|error|warn)/)
     const dev = CODES.slice(CODES.indexOf("if (flow === 'dev') {"), CODES.indexOf('const to = smsNumber(input.phone)'))
     expect(dev).toContain("status: 'dev', provider_ref: code")
-    expect(CODES.match(/provider_ref: code\b/g)).toHaveLength(1)
+    // the SMS code and the e-mailed one (14/12/2026): written to the log on the dev machine only
+    expect(CODES.match(/provider_ref: code\b/g)).toHaveLength(2)
+    expect(CODES).toContain("sender: 'email', status: 'dev', provider_ref: code")
     // جهاز التطوير: نفس أقفال الدخول السريع
     expect(CODES).toContain("devLoginEnabled((await headers()).get('host'))")
     expect(CODE_PAGE).toContain('const devCode = await devCodeFor(pending)')
@@ -131,7 +134,9 @@ describe('الكود مفتاح حساب', () => {
     expect(ACTIONS).not.toMatch(/[?&](phone|name|full_name|tel)=/)
     expect(maskPhone('20123456')).toBe('20 ••• 456')
     expect(CODE_PAGE).toContain('ltr(maskPhone(pending.phone))')
-    expect(CODE_PAGE.match(/pending\.phone/g)).toHaveLength(1)
+    // shown once, masked; the second is the server lookup for «ابعثلي الكود بالإيميل» (14/12/2026), never shown
+    expect(CODE_PAGE.match(/pending\.phone/g)).toHaveLength(2)
+    expect(CODE_PAGE).toContain('phoneKnown: await phoneKnown(pending.phone)')
     // خانة وحدة (صاحب المشروع 08/12/2026، كانت ستّة): تاخذ الكود من الرسالة (one-time-code في CodeField)، والخادم يلمّ «code»
     expect(CODE_PAGE).toContain('<CodeField id="code-input" n={CODE_DIGITS} describedBy="otp-err" autoFocus />')
     expect(ACTIONS).toContain(".getAll('code')")
@@ -164,7 +169,7 @@ describe('الحساب من أوّل لحظة', () => {
   it('رقم جديد يُفتح له حساب وملفّ؛ ملفّ فتحته الإدارة يُربط؛ حساب ثبت رقمه يدخل — وكلمة السرّ ما تتبدّل كان أوّل مرّة', () => {
     expect(LOGIN).toContain("password: randomBytes(32).toString('base64url')")
     expect(LOGIN).toContain(".update({ user_id: userId, phone_verified_at: new Date().toISOString() }).eq('id', citizenId).is('user_id', null)")
-    expect(LOGIN).toContain(".insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId, phone_verified_at: new Date().toISOString() })")
+    expect(LOGIN).toContain(".insert({ user_id: userId, full_name: fullName, phone: input.phone, email: input.email, created_by: userId, phone_verified_at: proof === 'sms' ? new Date().toISOString() : null })")
     expect(LOGIN).toContain("if (!profile || profile.status !== 'active') return { ok: false, error: 'suspended' }")
     // الحساب الواحد: شركة تسجّلت بالرقم تدخل بالكود؛ حساب بالإيميل (فريق، شريك قديم) لا
     expect(LOGIN).toContain("if (profile.kind === 'staff') return { ok: false, error: 'team' }")

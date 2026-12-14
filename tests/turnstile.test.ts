@@ -23,6 +23,7 @@ const bodyOf = (file: string, name: string) => {
 const ACTIONS: [file: string, name: string, before: string][] = [
   ['lib/actions/phone-code.ts', 'requestPhoneCodeAction', 'await requestCode('],
   ['lib/actions/phone-code.ts', 'resendPhoneCodeAction', 'await requestCode('],
+  ['lib/actions/phone-code.ts', 'emailPhoneCodeAction', 'await requestCode('],
   ['lib/actions/auth.ts', 'supplierSignupAction', "await takeFormSlot('partner_signup')"],
   ['lib/actions/citizen-portal.ts', 'citizenSignupAction', "await takeFormSlot('citizen_signup')"],
   // «ابعثلنا» من التقدير بلا كلمة سرّ (V4، 07/12/2026)

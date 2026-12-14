@@ -75,7 +75,8 @@ describe('2. الحساب يرجع لصاحب الرقم', () => {
     expect(SQL).toContain('if new.phone is distinct from old.phone then\n    new.phone_verified_at := null;')
     expect(SQL).toContain('create trigger citizens_phone_changed_trg before update of phone on citizens')
     // حساب جديد بالكود، وملفّ الإدارة يتربط بالكود: الرقم ثابت من أوّل لحظة
-    expect(LOGIN).toContain('created_by: userId, phone_verified_at: new Date().toISOString() })')
+    // an e-mailed code (14/12/2026) proves only the mailbox: the phone stays unproven
+    expect(LOGIN).toContain("created_by: userId, phone_verified_at: proof === 'sms' ? new Date().toISOString() : null })")
     expect(LOGIN).toContain('.update({ user_id: userId, phone_verified_at: new Date().toISOString() })')
   })
 

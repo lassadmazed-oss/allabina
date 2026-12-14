@@ -3,9 +3,12 @@ import { createHash, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { cache } from 'react'
 import { headers } from 'next/headers'
 import { devLoginEnabled } from '@/lib/dev-login'
-import { siteUrl } from '@/lib/emails'
+import { sendSecretEmail, siteUrl } from '@/lib/emails'
+import { accountSecretTopic } from '@/lib/email-senders'
+import { fillText } from '@/lib/format'
+import { getDict, toLocale } from '@/lib/i18n'
 import { clientIpHash } from '@/lib/form-limits'
-import { CODE_DIGITS, CODE_MAX_ATTEMPTS, RESEND_SECONDS, SMS_DEFAULTS, codeText, isCodeRefusal, parseWinSmsReply, segmentCount, smsEnvAllows, smsNumber, type SmsSettings } from '@/lib/sms'
+import { CODE_DIGITS, CODE_MAX_ATTEMPTS, HIDDEN_PHONE_CODE, RESEND_SECONDS, SMS_DEFAULTS, codeText, isCodeChannel, isCodeRefusal, parseWinSmsReply, segmentCount, smsEnvAllows, smsNumber, spacedPhoneCode, type CodeChannel, type SmsSettings } from '@/lib/sms'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -126,8 +129,14 @@ async function keepEarlierCodes(id: string, input: CodeRequest): Promise<void> {
 }
 export type CodeError = 'code_wait' | 'code_too_many' | 'code_cap' | 'code_unavailable' | 'code_send_failed'
 
-/** يطلب كوداً لرقم: يفحص الحدود، يكتب بصمته، ويبعثه. يرجع معرّف الطلب — الرقم لا يمشي في العنوان */
-export async function requestCode(input: CodeRequest): Promise<{ ok: true; id: string } | { ok: false; error: CodeError }> {
+/**
+ * يطلب كوداً لرقم: يفحص الحدود، يكتب بصمته، ويبعثه. يرجع معرّف الطلب — الرقم لا يمشي في العنوان.
+ * `email` (Saif 14/12/2026): the same code, on the e-mail typed with a NEW number, when the SMS does not arrive. The caller
+ * checks the number is new (lib/phone-login.ts phoneKnown); here: no wait after the SMS (an e-mail costs nothing), the same
+ * hourly and daily limits, the code marked `email`, and the outbox keeps the message without the code.
+ */
+export async function requestCode(input: CodeRequest, channel: CodeChannel = 'sms'): Promise<{ ok: true; id: string } | { ok: false; error: CodeError }> {
+  if (channel === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email ?? '')) return { ok: false, error: 'code_send_failed' }
   const flow = await codeFlow()
   if (!flow) return { ok: false, error: 'code_unavailable' }
   const settings = await getSmsSettings()
@@ -147,7 +156,7 @@ export async function requestCode(input: CodeRequest): Promise<{ ok: true; id: s
     p_ip_hash: ip,
     p_next: input.next,
     p_locale: input.locale === 'fr' ? 'fr' : 'ar',
-    p_resend_seconds: RESEND_SECONDS,
+    p_resend_seconds: channel === 'email' ? 0 : RESEND_SECONDS,
     p_per_phone_hour: settings.per_phone_hour,
     p_per_phone_day: settings.per_phone_day,
     p_per_ip_hour: settings.per_ip_hour,
@@ -156,6 +165,7 @@ export async function requestCode(input: CodeRequest): Promise<{ ok: true; id: s
   if (error) return { ok: false, error: 'code_send_failed' }
   if (refusal !== null) return { ok: false, error: isCodeRefusal(refusal) ? refusal : 'code_send_failed' }
   await keepEarlierCodes(id, input)
+  if (channel === 'email') return mailCode(id, code, input, settings.code_ttl_minutes, flow)
 
   // نفس عنوان الموقع الذي تكتبه الإيميلات (lib/emails.ts → siteUrl)، بلا بروتوكول
   const host = siteUrl().replace(/^https?:\/\//, '')
@@ -177,14 +187,63 @@ export async function requestCode(input: CodeRequest): Promise<{ ok: true; id: s
   return { ok: true, id }
 }
 
-export type PendingCode = { id: string; phone: string; full_name: string | null; email: string | null; next: string | null; locale: string; expires_at: string; used_at: string | null; attempts: number; created_at: string }
+export type PendingCode = { id: string; phone: string; full_name: string | null; email: string | null; next: string | null; locale: string; expires_at: string; used_at: string | null; attempts: number; created_at: string; channel: CodeChannel }
 
-const PENDING = 'id, phone, full_name, email, next, locale, expires_at, used_at, attempts, created_at'
+const PENDING = 'id, phone, full_name, email, next, locale, expires_at, used_at, attempts, created_at, channel'
 
 /** طلب الكود كما هو — لشاشة الإدخال (الرقم يُعرض مخبّياً) ولـ«عاود ابعث» */
 export async function getPendingCode(id: string): Promise<PendingCode | null> {
   const { data } = await sb().from('phone_codes').select(PENDING).eq('id', id).maybeSingle()
-  return (data as PendingCode | null) ?? null
+  if (!data) return null
+  const row = data as Omit<PendingCode, 'channel'> & { channel: unknown }
+  return { ...row, channel: isCodeChannel(row.channel) ? row.channel : 'sms' }
+}
+
+/**
+ * The e-mailed code (14/12/2026): marked `email` before it leaves, then sent with sendSecretEmail (the outbox keeps the
+ * message with «••• •••»). On the dev machine nothing leaves: the code is written to the local log and shown on the screen,
+ * as for an SMS («التجارب ما تبعث حتّى رسالة»). Not sent: the code dies, and the screen says so.
+ */
+async function mailCode(id: string, code: string, input: CodeRequest, ttlMinutes: number, flow: 'live' | 'dev'): Promise<{ ok: true; id: string } | { ok: false; error: CodeError }> {
+  const kill = async () => {
+    await sb().from('phone_codes').update({ used_at: new Date().toISOString() }).eq('id', id)
+  }
+  const { error: marked } = await sb().from('phone_codes').update({ channel: 'email' }).eq('id', id)
+  if (marked) {
+    await kill()
+    return { ok: false, error: 'code_send_failed' }
+  }
+  if (flow === 'dev') {
+    await sb().from('sms_log').insert({ phone: input.phone, template: 'code', segments: 0, sender: 'email', status: 'dev', provider_ref: code })
+    return { ok: true, id }
+  }
+  const locale = toLocale(input.locale)
+  const s = getDict(locale).sms
+  const notice = (shown: string) => ({
+    subject: s.mailSubject,
+    intro: [s.mailIntro],
+    recap: [
+      [s.mailCode, shown],
+      [s.mailValid, fillText(s.mailValidFor, { n: ttlMinutes })],
+    ] as [string, string][],
+    next: [s.mailNext, s.mailNotYou],
+    link: null,
+  })
+  const outcome = await sendSecretEmail({
+    kind: 'notify.client',
+    topic: accountSecretTopic('notify.client'),
+    to: input.email,
+    toName: input.fullName,
+    locale,
+    actorId: null,
+    data: { company: input.fullName ?? '', notice: notice(HIDDEN_PHONE_CODE) },
+    secretData: { company: input.fullName ?? '', notice: notice(spacedPhoneCode(code)) },
+  })
+  if (outcome !== 'sent') {
+    await kill()
+    return { ok: false, error: 'code_send_failed' }
+  }
+  return { ok: true, id }
 }
 
 /** جهاز التطوير وحده: الكود كما كُتب في السجلّ المحلّي، ليُعرض على الشاشة */
@@ -207,13 +266,14 @@ export async function devCodeFor(pending: PendingCode): Promise<string | null> {
 export async function verifyCode(id: string, code: string): Promise<PendingCode | null> {
   const asked = await getPendingCode(id)
   if (!asked || asked.used_at) return null
-  const { data: rows } = await sameRequest(sb().from('phone_codes').select('id'), asked)
+  const { data: rows } = await sameRequest(sb().from('phone_codes').select('id, channel'), asked)
     .is('used_at', null)
     .gt('expires_at', new Date().toISOString())
     .lt('attempts', CODE_MAX_ATTEMPTS)
     .order('created_at', { ascending: false })
     .limit(LIVE_MAX)
-  const live = ((rows ?? []) as { id: string }[]).map((r) => r.id)
+  const liveRows = (rows ?? []) as { id: string; channel: string }[]
+  const live = liveRows.map((r) => r.id)
   const claimed = await Promise.all(live.map(async (cid) => ({ id: cid, hash: (await sb().rpc('claim_phone_code_attempt', { p_id: cid, p_max: CODE_MAX_ATTEMPTS })).data as unknown })))
   if (!/^\d+$/.test(code)) return null
   const hit = claimed.find((c) => typeof c.hash === 'string' && sameHash(c.hash, hashOf(c.id, code)))
@@ -225,5 +285,7 @@ export async function verifyCode(id: string, code: string): Promise<PendingCode 
   // الباقين من نفس الطلب يموتو معاه (اللي على الشاشة زادة)
   const others = [...new Set([...live, id])].filter((x) => x !== hit.id)
   if (others.length > 0) await sb().from('phone_codes').update({ used_at: at }).in('id', others).is('used_at', null)
-  return { ...asked, used_at: at }
+  // the code that matched says what it proved: an SMS code the phone, an e-mailed one only the mailbox
+  const hitChannel = liveRows.find((r) => r.id === hit.id)?.channel
+  return { ...asked, used_at: at, channel: isCodeChannel(hitChannel) ? hitChannel : 'sms' }
 }
