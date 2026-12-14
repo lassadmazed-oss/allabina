@@ -64,12 +64,6 @@ export const INCLUDED: ScopeItem[] = [
   { ar: 'البريكادر متاع الأبواب والشبابك', fr: 'Précadres des portes et fenêtres' },
 ]
 
-/**
- * @deprecated The owner removed the «على حسابك» list (14/12): nothing is listed as at the client's charge any more.
- * Kept EMPTY only so the configurator still compiles until it drops its use; then this export goes.
- */
-export const AT_CHARGE: L[] = []
-
 /** INCLUDED for a design: the acrotère only on single-storey houses. Use this, not INCLUDED, when a design is known. */
 export function includedFor(levels: number): L[] {
   return INCLUDED.filter((it) => levels === 1 || !it.plainPiedOnly).map(({ ar, fr }) => ({ ar, fr }))

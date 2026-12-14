@@ -4,7 +4,8 @@
 // (this vitest setup does not transform JSX).
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { AT_CHARGE, FACT_GROUPS, INCLUDED, designFacts, includedFor, phaseDays } from '@/components/maison-eco/plan/facts'
+import * as facts from '@/components/maison-eco/plan/facts'
+import { FACT_GROUPS, INCLUDED, designFacts, includedFor, phaseDays } from '@/components/maison-eco/plan/facts'
 import { LABEL_SIZES, areaSize, fitLabel } from '@/components/maison-eco/plan/fit'
 import { DESIGNS, designById } from '@/lib/maison-eco/catalog'
 
@@ -38,7 +39,7 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
     expect(designFacts(one, 'ar').map((g) => g.id)).toEqual(FACT_GROUPS)
     expect(designFacts(one, 'ar').map((g) => g.title)).toEqual(['البيوت والمساحات', 'الهيكل', 'شنوّة داخل في السوم', 'المراحل'])
     expect(designFacts(one, 'fr').map((g) => g.title)).toEqual(['Pièces', 'Structure', 'Inclus', 'Étapes'])
-    expect(AT_CHARGE).toEqual([])
+    expect('AT_CHARGE' in facts).toBe(false) // the «على حسابك» list is gone (14/12)
   })
 
   it('semi-finished (owner 14/12, corrected): the package is his exact list, render included, no plans/study', () => {

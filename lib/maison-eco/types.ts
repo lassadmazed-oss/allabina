@@ -68,9 +68,7 @@ export type Design = {
 export type PaymentPlan = {
   id: string
   name: L
-  upfrontPct: number // 0.5 = half at the start
-  months: number // 0 = paid in full
-  feePct: number // markup on the financed part (we control it)
+  upfrontPct: number // 0.3 = 30 % at signature, 1 = everything (cash)
   discountPct: number // e.g. cash discount
   badge?: L
 }

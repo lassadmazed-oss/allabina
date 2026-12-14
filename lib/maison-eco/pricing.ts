@@ -52,10 +52,6 @@ export type MePlan = {
   upfrontPct: number
   discountPct: number
   badge?: L
-  /** @deprecated always 0: there are no monthly plans any more. Kept only until the configurator drops it. */
-  months: 0
-  /** @deprecated always 0: no plan has a fee any more. Kept only until the configurator drops it. */
-  feePct: 0
 }
 
 export const PLANS: MePlan[] = [
@@ -65,8 +61,6 @@ export const PLANS: MePlan[] = [
     name: { ar: '30% تسبقة والباقي حسب تقدّم الأشغال', fr: '30\u00a0% d’avance, le reste selon l’avancement des travaux' },
     upfrontPct: 0.3,
     discountPct: 0,
-    months: 0,
-    feePct: 0,
   },
   {
     id: 'cash',
@@ -75,8 +69,6 @@ export const PLANS: MePlan[] = [
     upfrontPct: 1,
     discountPct: 0.04,
     badge: { ar: 'تربح 4%', fr: '−4\u00a0%' },
-    months: 0,
-    feePct: 0,
   },
 ]
 
@@ -119,12 +111,6 @@ export type Schedule = {
   /** Saved with the cash discount (0 otherwise). */
   discount: number
   rows: ScheduleRow[]
-  /** @deprecated always 0 (no monthly plans). Kept only until the configurator drops it. */
-  months: 0
-  /** @deprecated always 0 (no monthly plans). Kept only until the configurator drops it. */
-  monthly: 0
-  /** @deprecated always 0 (no fees). Kept only until the configurator drops it. */
-  fee: 0
 }
 
 const pct = (f: number) => Math.round(f * 100)
@@ -137,7 +123,6 @@ export function scheduleOf(designOrTotal: Pick<Design, 'size'> | number, plan: P
   const base = Math.round(typeof designOrTotal === 'number' ? designOrTotal : priceOf(designOrTotal))
   const total = Math.round(base * (1 - plan.discountPct))
   const discount = base - total
-  const legacy = { months: 0, monthly: 0, fee: 0 } as const
   const kind: PlanKind = plan.kind ?? (plan.upfrontPct >= 1 ? 'cash' : 'progress')
   if (kind === 'cash') {
     return {
@@ -149,7 +134,6 @@ export function scheduleOf(designOrTotal: Pick<Design, 'size'> | number, plan: P
       total,
       discount,
       rows: [{ kind: 'signature', label: { ar: 'الكلّ عند الإمضاء', fr: 'Tout à la signature' }, amount: total }],
-      ...legacy,
     }
   }
   const upfront = Math.round(total * plan.upfrontPct)
@@ -169,7 +153,6 @@ export function scheduleOf(designOrTotal: Pick<Design, 'size'> | number, plan: P
       { kind: 'rest', label: { ar: `الباقي ${left}%`, fr: `Le reste, ${left}\u00a0%` }, amount: rest, when: AS_WORKS_PROGRESS },
       ...PHASES.map((ph): ScheduleRow => ({ kind: 'milestone', label: ph.name })),
     ],
-    ...legacy,
   }
 }
 

@@ -157,7 +157,7 @@ describe('maison-eco pricing', () => {
     const cash = planById('cash')
     expect([cash.upfrontPct, cash.discountPct, cash.badge?.ar]).toEqual([1, 0.04, 'تربح 4%'])
     // no monthly plan left anywhere; unknown or old ids fall back to the 30 % advance
-    PLANS.forEach((p) => expect([p.months, p.feePct]).toEqual([0, 0]))
+    PLANS.forEach((p) => expect(Object.keys(p).sort()).toEqual(['discountPct', 'id', 'kind', 'name', 'upfrontPct', ...(p.badge ? ['badge'] : [])].sort()))
     for (const old of ['moitie-12', 'moitie-24', 'tiers-36', 'half-12', 'nope', null, undefined]) expect(planById(old).id).toBe('avance-30')
   })
 
@@ -167,7 +167,7 @@ describe('maison-eco pricing', () => {
         const s = scheduleOf(d, plan)
         expect(s.upfront + s.rest).toBe(s.total)
         expect([s.upfront, s.rest, s.total].every(Number.isInteger)).toBe(true)
-        expect([s.months, s.monthly, s.fee]).toEqual([0, 0, 0])
+        expect(Object.keys(s).sort()).toEqual(['base', 'discount', 'kind', 'plan', 'rest', 'rows', 'total', 'upfront'])
         const paid = s.rows.reduce((a, r) => a + ('amount' in r ? r.amount : 0), 0)
         expect(paid).toBe(s.total)
         expect(scheduleOf(priceOf(d), plan)).toEqual(s) // a total in dinars works the same
