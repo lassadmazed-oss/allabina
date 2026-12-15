@@ -10,7 +10,8 @@
 // (The repo keeps jsx 'preserve' in vitest, so the screens' sources are checked, not rendered.)
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DESIGNS, designById, payOf, poolPart, priceOf } from '@/components/maison-eco/ui/data'
+import { payOf, poolPart, priceOf } from '@/components/maison-eco/ui/data'
+import { CATALOG as DESIGNS, designById } from '@/lib/maison-eco/catalog'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { RENDERED, STAGED, STAGES, exteriorOf, stagesOf } from '@/lib/maison-eco/images'
 import type { StyleId } from '@/lib/maison-eco/types'
@@ -39,11 +40,21 @@ describe('Maison Éco v4: the /modeles design', () => {
     expect(UI).toContain("closest?.('[data-d]')")
     expect(UI).toContain('role="dialog" aria-modal="true" aria-labelledby="mx-pop-title"')
     expect(UI).toContain('className="md-pop-track"')
-    expect(UI).toContain('className="md-pop-tabs"')
+    expect(UI).toContain('className="mx-rail" ref={tabsRef} role="tablist"')
   })
 
-  it('the popup follows the build: the plan, the 2D drawings, the step pictures, then the finished house and its rooms', () => {
-    expect(UI).toMatch(/\[\{ v: 'plan' \}, \{ v: 'walls' \}, \{ v: 'cut' \}, \.\.\.steps, \{ v: 'ext'.*v: 'salon'.*v: 'cuisine'.*v: 'chambre'.*v: 'sdb'/)
+  // Saif 15/12/2026: «the house should show the unfinished first, then at the end of the list the final»
+  it('the popup goes from the unfinished house to the finished one; the drawings and the model sit in the panel', () => {
+    expect(UI).toMatch(/return \[\.\.\.steps, \{ v: 'ext'.*v: 'salon'.*v: 'cuisine'.*v: 'chambre'.*v: 'sdb'/)
+    expect(UI).toContain(".filter((s) => s.stage !== 'maquette')")
+    expect(UI).toContain('<Drawings key={d.id} d={d} locale={locale} t={t} />')
+    expect(UI).toContain("const tabs: Drawing[] = model ? ['plan', 'walls', 'cut', 'maquette'] : ['plan', 'walls', 'cut']")
+    // the card shows the block walls first
+    expect(UI).toContain("const coverOf = (d: Design): Img => stagesOf(d.style, d.levels)?.find((s) => s.stage === 'bloc')?.img ?? galleryOf(d)[0]")
+    expect(UI).toContain('const ext = coverOf(d)')
+    // the bar under the pictures: the name of the picture in words, then the small pictures in two groups
+    expect(UI).toContain('{building ? t.groupBuild : t.groupFinal}')
+    expect(UI).not.toContain('className="mx-cap"')
     expect(UI).toContain('go(extIndex(d))')
     expect(UI).toContain('<FloorPlan ')
     expect(UI).toContain('<SectionCut ')
@@ -99,11 +110,11 @@ describe('Maison Éco: pictures (Saif 15/12: «no unfinished house pictures, the
       expect(steps?.map((x) => x.stage) ?? null).toEqual(STAGED.has(`${d.style}-${d.levels}`) ? [...STAGES] : null)
     }
     for (const locale of LOCALES) for (const st of STAGES) expect(TEXTS[locale].stageCap[st]).toMatch(/^(صورة توضيحية|Illustration) · /)
-    expect(UI).toContain("{s.stage === 'acrotere' && <p className=\"mx-here\">{t.deliveredHere}</p>}")
+    expect(UI).toContain("{now.stage === 'acrotere' && <em className=\"mx-here\">{t.deliveredHere}</em>}")
   })
 
   it('the finished pictures say they are an illustration, the rooms that the finishes are not included', () => {
-    expect(UI).toContain("{s.stage ? t.stageCap[s.stage] : s.v === 'ext' ? t.afterFinish : t.ideas}")
+    expect(UI).toContain("{now.stage ? t.stageCap[now.stage] : now.v === 'ext' ? t.afterFinish : t.ideas}")
     expect(TEXTS.ar.afterFinish).toContain('صورة توضيحية')
     expect(TEXTS.ar.ideas).toContain('موش داخلة في السوم')
   })

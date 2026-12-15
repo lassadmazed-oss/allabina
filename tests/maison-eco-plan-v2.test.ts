@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import * as facts from '@/components/maison-eco/plan/facts'
 import { FACT_GROUPS, INCLUDED, designFacts, includedFor, phaseDays } from '@/components/maison-eco/plan/facts'
 import { LABEL_SIZES, areaSize, fitLabel } from '@/components/maison-eco/plan/fit'
-import { DESIGNS, designById } from '@/lib/maison-eco/catalog'
+import { CATALOG, designById } from '@/lib/maison-eco/catalog'
 
 const src = (f: string) => readFileSync(`components/maison-eco/plan/${f}`, 'utf8')
 const one = designById('100-cube')!
@@ -92,7 +92,7 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
     expect(includedFor(1)).toHaveLength(11)
     expect(includedFor(2)).toHaveLength(10)
     expect(includedFor(2).some((x) => x.ar === 'الأكروتير')).toBe(false)
-    for (const d of DESIGNS) {
+    for (const d of CATALOG) {
       const inc = designFacts(d, 'fr').find((g) => g.id === 'included')!.rows.map((r) => r.k)
       expect(inc.includes('Acrotère'), d.id).toBe(d.levels === 1)
     }
@@ -110,7 +110,7 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
   })
 
   it('one row per room (per floor for a duplex) + built and net area', () => {
-    for (const d of DESIGNS) {
+    for (const d of CATALOG) {
       const rows = designFacts(d, 'fr')[0].rows
       const named = rows.filter((r) => !r.sub)
       expect(named.length, d.id).toBeGreaterThanOrEqual(d.rooms.length + 2)
@@ -125,7 +125,7 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
     const st = designFacts(one, 'fr')[1].rows.map((r) => (r.sub ? r.k : `${r.k}: ${r.v}`))
     expect(st).toEqual(expect.arrayContaining(['Murs porteurs: 25 cm', 'Cloisons: 10 cm', 'Plancher: Poutrelles + entrevous', 'Hauteur sous plafond: 3,00 m', 'Niveaux: Plain-pied']))
     expect(designFacts(duplex, 'fr')[1].rows.some((r) => !r.sub && r.v === 'RDC + étage')).toBe(true)
-    for (const d of DESIGNS) {
+    for (const d of CATALOG) {
       const p = phaseDays(d.buildDays)
       expect(p[0].from).toBe(1)
       expect(p[p.length - 1].to).toBe(d.buildDays)

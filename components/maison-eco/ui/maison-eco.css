@@ -5,7 +5,25 @@
 /* ---------- hero (server) ---------- */
 :where(.ds-c-mx) .mx-hero-facts b small { font-size: 15px; font-weight: 600; color: var(--muted); }
 :where(.ds-c-mx) .mx-hero-facts .ds-words { display: block; margin-top: 2px; font-size: 14px; }
-:where(.ds-c-mx) .mx-fan-pool figcaption i { background: #2BB3E6; }
+
+/* ---------- the search box (Saif 15/12/2026: «add a search bar in the page»): a full-width white pill above the
+   chips, the selects' line and height; a word filters the cards as it is typed ---------- */
+:where(.ds-c-mx) .mx-search {
+  flex: 1 1 100%; order: 1; display: flex; align-items: center; gap: 10px; height: 52px; padding-inline: 18px 12px;
+  border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--line); transition: box-shadow .25s;
+}
+:where(.ds-c-mx) .mx-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--ink); }
+:where(.ds-c-mx) .mx-search:has(input:focus-visible) { outline: 3px solid var(--yellow); outline-offset: 2px; }
+:where(.ds-c-mx) .mx-search .i { flex-shrink: 0; width: 20px; height: 20px; color: var(--muted); }
+:where(.ds-c-mx) .mx-search input {
+  flex: 1 1 0; width: 0; min-width: 0; height: 100%; padding: 0; border: 0; background: none;
+  color: var(--ink); font-family: var(--font-body); font-size: 16px;
+}
+:where(.ds-c-mx) .mx-search input:focus { outline: none; box-shadow: none; }
+:where(.ds-c-mx) .mx-search input::placeholder { color: #7D848C; }
+:where(.ds-c-mx) .mx-search input::-webkit-search-cancel-button { cursor: pointer; }
+:where(.ds-c-mx) .md-bar > h2 { order: 0; }
+:where(.ds-c-mx) .md-bar > .md-chips, :where(.ds-c-mx) .md-bar > .md-selects { order: 2; }
 
 /* ---------- cards ---------- */
 :where(.ds-c-mx) .mx-card-price { display: block; margin-top: 8px; }
@@ -18,28 +36,47 @@
 :where(.ds-c-mx) .mx-amt small { font-size: 14px; font-weight: 600; }
 :where(.ds-c-mx) .mx-tag { padding: 2px 8px; border-radius: 999px; background: var(--yellow); color: var(--ink); font-size: 14px; font-style: normal; font-weight: 700; }
 
-/* ---------- gallery: captions and drawings ---------- */
-:where(.ds-c-mx) .mx-cap { position: absolute; inset-block-start: 14px; inset-inline-start: 14px; max-width: calc(100% - 90px); padding: 6px 12px; border-radius: 999px; background: rgba(20, 23, 26, .72); color: #fff; font-size: 14px; font-weight: 600; line-height: 1.4; }
-:where(.ds-c-mx) .mx-here {
-  position: absolute; inset-block-end: 16px; inset-inline-start: 50%; transform: translateX(-50%);
-  margin: 0; padding: 8px 18px; border-radius: 999px; background: var(--yellow); color: var(--ink);
-  font-size: 16px; font-weight: 800; white-space: nowrap; box-shadow: 0 12px 26px -14px rgba(20, 23, 26, .7);
-}
-[dir='rtl'] :where(.ds-c-mx) .mx-here { transform: translateX(50%); }
-/* the steps are numbered in the strip under the pictures (1 the plan … the finished house) */
-:where(.ds-c-mx) .mx-tab-t { display: inline-flex; align-items: center; gap: 6px; }
+/* ---------- under the pictures (Saif 15/12/2026: «the bottom thing looks bad, not easy to use»): where you are in
+   words, then the small pictures in two groups, the build then the finished house; nothing written on the pictures ---------- */
+:where(.ds-c-mx) .mx-bar { flex-shrink: 0; background: #fff; border-top: 1px solid var(--line); }
+:where(.ds-c-mx) .mx-now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; padding: 12px 16px 2px; line-height: 1.45; }
+:where(.ds-c-mx) .mx-now b { color: var(--ink); font-size: 17px; font-weight: 800; }
+:where(.ds-c-mx) .mx-now-l { flex-basis: 100%; color: var(--muted); font-size: 14px; }
 :where(.ds-c-mx) .mx-tab-n {
-  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px;
-  background: #F1EEE6; color: var(--ink); font-style: normal; font-size: 14px; font-weight: 800; line-height: 1;
+  display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px;
+  background: var(--yellow); color: var(--ink); font-style: normal; font-size: 14px; font-weight: 800; line-height: 1;
 }
-:where(.ds-c-mx) .md-pop-tab[aria-selected="true"] .mx-tab-n { background: var(--yellow); }
-:where(.ds-c-mx) .mx-draw { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; padding: 16px 16px 12px; background: #fff; }
-:where(.ds-c-mx) .mx-svg { width: 100%; height: 100%; min-height: 0; }
+:where(.ds-c-mx) .mx-here { padding: 3px 12px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-style: normal; font-weight: 700; }
+.ds-c-mx .mx-bar .mx-rail { display: flex; gap: 18px; padding: 10px 16px 14px; overflow-x: auto; scrollbar-width: none; }
+.ds-c-mx .mx-bar .mx-rail::-webkit-scrollbar { display: none; }
+:where(.ds-c-mx) .mx-grp { display: grid; gap: 6px; flex: none; }
+:where(.ds-c-mx) .mx-grp-t { color: var(--muted); font-size: 14px; font-weight: 700; }
+:where(.ds-c-mx) .mx-grp-row { display: flex; gap: 6px; }
+:where(.ds-c-mx) .mx-thumb { position: relative; flex: none; padding: 0; border: 0; border-radius: 12px; background: none; cursor: pointer; opacity: .62; transition: opacity .2s, box-shadow .2s; }
+:where(.ds-c-mx) .mx-thumb img { display: block; width: 52px; height: 40px; border-radius: 12px; object-fit: cover; }
+:where(.ds-c-mx) .mx-thumb .mx-tab-n { position: absolute; inset-block-start: 3px; inset-inline-start: 3px; min-width: 20px; height: 20px; padding: 0 4px; background: rgba(255, 255, 255, .92); font-size: 14px; }
+:where(.ds-c-mx) .mx-thumb:hover { opacity: .9; }
+:where(.ds-c-mx) .mx-thumb[aria-selected="true"] { opacity: 1; box-shadow: 0 0 0 3px var(--yellow); }
+:where(.ds-c-mx) .mx-thumb[aria-selected="true"] .mx-tab-n { background: var(--yellow); }
+:where(.ds-c-mx) .mx-thumb:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .ds-c-mx .mx-bar .mx-rail { gap: 14px; padding: 8px 12px 12px; }
+  :where(.ds-c-mx) .mx-now { padding: 10px 12px 2px; }
+  :where(.ds-c-mx) .mx-thumb img { width: 50px; height: 38px; }
+}
+
+/* ---------- the plan, the bearing walls, the cut and the architect's model, in the panel ---------- */
+:where(.ds-c-mx) .mx-draws { display: flex; flex-direction: column; gap: 10px; margin-block: 18px; }
+:where(.ds-c-mx) .mx-seg { display: flex; flex-wrap: wrap; gap: 6px; }
+:where(.ds-c-mx) .mx-seg button {
+  min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink);
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+:where(.ds-c-mx) .mx-seg button[aria-selected="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+:where(.ds-c-mx) .mx-plan-box { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+:where(.ds-c-mx) .mx-plan-box img { display: block; width: 100%; height: auto; border-radius: 12px; }
+:where(.ds-c-mx) .mx-svg { width: 100%; height: auto; }
 :where(.ds-c-mx) .mx-legend { justify-content: center; font-size: 14px; }
-/* the legend's items sit inside the gallery track: not slides (modeles.css gives every track li a full width) */
-.ds-c-mx .md-pop-track .mx-legend li { position: static; flex: none; scroll-snap-align: none; scroll-snap-stop: normal; }
-:where(.ds-c-mx) .mx-tab-ic { display: grid; place-items: center; width: 54px; height: 42px; border-radius: 10px; background: #F4F1EA; color: var(--ink); }
-:where(.ds-c-mx) .mx-tab-ic .i { width: 24px; height: 24px; }
 
 /* ---------- the house ---------- */
 :where(.ds-c-mx) .mx-hl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -121,3 +158,6 @@
   :where(.ds-c-mx) .mx-card-price .mx-amt bdi { font-size: 16px; }
   .ds-c-mx .md-pi-specs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* one house on the site (Saif 15/12/2026): its card stands alone, wide, not lost in a row of four */
+:where(.ds-c-mx) .md-grid:has(> li:only-child) { grid-template-columns: minmax(0, 560px); justify-content: center; }

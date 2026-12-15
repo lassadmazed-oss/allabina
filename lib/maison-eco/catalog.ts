@@ -144,7 +144,8 @@ const NAMES: Record<StyleId, [string, string][]> = {
 }
 
 const TAGLINES: Record<StyleId, L> = {
-  medina: { ar: 'أبيض وأزرق، أقواس وسطح، وسط دار يجمع العيلة', fr: 'Blanc et bleu, arches et toit-terrasse, un séjour central' },
+  // no arch, no dome, no curve in the words (Saif 15/12/2026: «anything that has a curve, remove it completely»)
+  medina: { ar: 'أبيض وأزرق، سطح وخطوط صافية، وسط دار يجمع العيلة', fr: 'Blanc et bleu, toit-terrasse et lignes droites, un séjour central' },
   cube: { ar: 'كوب أبيض، بلّار كبير وضوء من كلّ جيهة', fr: 'Cube blanc, grandes baies, lumière partout' },
   pierre: { ar: 'حجر طبيعي وتراس محمي على شكل L', fr: 'Pierre naturelle et terrasse abritée en L' },
   brique: { ar: 'طوب أحمر ظاهر، دار مجموعة وما تضيّعش بلاصة', fr: 'Brique apparente, plan compact sans perte' },
@@ -153,7 +154,7 @@ const TAGLINES: Record<StyleId, L> = {
   pergola: { ar: 'تراس بعريشة قدّام الصالون، القعدة برّا', fr: 'Terrasse sous pergola devant le séjour' },
   tuile: { ar: 'سقف قرميد وبرطال قدّام وسط الدار', fr: 'Toit de tuiles et porche devant le séjour' },
   beton: { ar: 'بيتون رمادي، خطوط صافية، كلّ شي في بلاصتو', fr: 'Béton gris, lignes pures, tout à sa place' },
-  djerba: { ar: 'جدران بيضاء وقبّة، حوش قدّام الدار', fr: 'Volumes blanchis, coupole et cour devant' },
+  djerba: { ar: 'جدران بيضاء وسطوح، حوش قدّام الدار', fr: 'Volumes blanchis, toits plats et cour devant' },
   duplex: { ar: 'زوز طوابق: النهار لوطة والليل فوق', fr: 'Deux niveaux : le jour en bas, la nuit en haut' },
   jardin: { ar: 'طابق واحد على الجنينة وتراس كبير', fr: 'Plain-pied sur jardin, grande terrasse' },
 }
@@ -161,7 +162,7 @@ const TAGLINES: Record<StyleId, L> = {
 /** Two selling points per style; the size adds its own. */
 const STYLE_POINTS: Record<StyleId, [L, L]> = {
   medina: [
-    { ar: 'شبابك زرق وأقواس', fr: 'Volets bleus et arches' },
+    { ar: 'شبابك زرق وخطوط صافية', fr: 'Volets bleus et lignes droites' },
     { ar: 'كلّ الغرف على وسط الدار', fr: 'Toutes les pièces sur le séjour' },
   ],
   cube: [
@@ -197,7 +198,7 @@ const STYLE_POINTS: Record<StyleId, [L, L]> = {
     { ar: 'دار مجموعة، ساهلة في الصيانة', fr: 'Compacte, facile à entretenir' },
   ],
   djerba: [
-    { ar: 'قبّة وجدران بيضاء', fr: 'Coupole et murs blanchis' },
+    { ar: 'سطوح وجدران بيضاء', fr: 'Toits plats et murs blanchis' },
     { ar: 'حوش قدّام الدار', fr: 'Cour devant la maison' },
   ],
   duplex: [
@@ -255,15 +256,25 @@ function makeDesign(size: Size, style: StyleId): Design {
   }
 }
 
-/** All 84 designs: sizes in order, styles in STYLE_IDS order. */
-export const DESIGNS: Design[] = SIZES.flatMap((size) => STYLE_IDS.map((style) => makeDesign(size, style)))
+/** The whole catalogue, 84 designs: sizes in order, styles in STYLE_IDS order. Not all on the site (SHOWN_IDS). */
+export const CATALOG: Design[] = SIZES.flatMap((size) => STYLE_IDS.map((style) => makeDesign(size, style)))
 
-const BY_ID = new Map(DESIGNS.map((d) => [d.id, d]))
+/**
+ * The houses on the site. Saif 15/12/2026: «use them to create the one house and remove all the other houses»: one
+ * example house, «باب البحر» (100 m², one level), its build shown step by step in the pictures made from his real
+ * site photos (hollow blocks, poutrelles + entrevous). The other 83 come back by adding their ids here.
+ */
+export const SHOWN_IDS: readonly string[] = ['100-medina']
 
-/** The 12 designs of a size, in STYLE_IDS order. */
-export const designsForSize = (size: Size): Design[] => DESIGNS.filter((d) => d.size === size)
+/** The houses on the site, in the catalogue's order. A removed house's link (?d=) opens nothing; it cannot be asked for. */
+export const DESIGNS: Design[] = CATALOG.filter((d) => SHOWN_IDS.includes(d.id))
 
-/** A design by id ('100-patio'), or null. */
+const BY_ID = new Map(CATALOG.map((d) => [d.id, d]))
+
+/** The 12 designs of a size in the catalogue, in STYLE_IDS order. */
+export const designsForSize = (size: Size): Design[] => CATALOG.filter((d) => d.size === size)
+
+/** A design of the catalogue by id ('100-patio'), or null (the site's own lookup: components/maison-eco/ui/data.ts). */
 export const designById = (id: string | null | undefined): Design | null => (id ? BY_ID.get(id) ?? null : null)
 
 /** True when n is one of the sizes on offer (for reading ?taille= from the URL). */

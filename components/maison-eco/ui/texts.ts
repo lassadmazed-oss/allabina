@@ -48,6 +48,10 @@ const ar = {
   artPool: 'بالمسبح',
   artFront: 'الواجهة',
   artInside: 'من الداخل',
+  artBlock: 'بالبلوك',
+  groupBuild: 'مراحل البني',
+  groupFinal: 'بعد التشطيب',
+  plansTitle: 'البلان والماكيت',
 
   // the list
   listTitle: 'الديار',
@@ -83,6 +87,9 @@ const ar = {
   noMatch: 'ما فمّاش دار هكّا',
   noMatchLine: 'بدّل المساحة ولّا الشكل، ولّا ارجع للديار الكلّ.',
   showAll: 'ورّيني الكلّ',
+  // the search box above the list (Saif 15/12/2026: «add a search bar in the page»)
+  searchLabel: 'لوّج على دار',
+  searchHint: 'لوّج: قرطاج، 100 م²، S+3، أرضي…',
   levels: (n: 1 | 2): string => (n === 1 ? 'أرضي' : 'بطابق'),
   levelsSub: (n: 1 | 2): string => (n === 1 ? 'من غير دروج' : 'لوطة والفوق'),
   beds: (n: number): string => (n === 1 ? 'بيت نوم' : n === 2 ? 'زوز بيوت نوم' : `${n} بيوت نوم`),
@@ -210,6 +217,10 @@ const fr: MeTexts = {
   artPool: 'Avec piscine',
   artFront: 'La façade',
   artInside: 'L’intérieur',
+  artBlock: 'En blocs',
+  groupBuild: 'Le chantier',
+  groupFinal: 'Après finitions',
+  plansTitle: 'Plans et maquette',
 
   listTitle: 'Les maisons',
   sizeAll: 'Toutes',
@@ -244,6 +255,8 @@ const fr: MeTexts = {
   noMatch: 'Aucune maison ne correspond',
   noMatchLine: 'Changez la surface ou le style, ou revenez à toutes les maisons.',
   showAll: 'Tout afficher',
+  searchLabel: 'Chercher une maison',
+  searchHint: 'Chercher : Carthage, 100 m², S+3, plain-pied…',
   levels: (n) => (n === 1 ? 'Plain-pied' : 'À étage'),
   levelsSub: (n) => (n === 1 ? 'Sans escalier' : 'RDC + étage'),
   beds: (n) => `${n} chambre${n > 1 ? 's' : ''}`,

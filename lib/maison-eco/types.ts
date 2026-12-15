@@ -16,7 +16,7 @@ export type Size = (typeof SIZES)[number]
 
 /** Exterior style families. Each has AI renders in public/maison-eco/ext/<id>.webp (+ -480/-960). */
 export const STYLE_IDS = [
-  'medina', // Tunisian white + blue shutters, flat roof, arches
+  'medina', // Tunisian white + blue shutters, flat roof, straight openings (no arches, Saif 15/12/2026)
   'cube', // modern white cube, big glazing, wood accents
   'pierre', // contemporary with stone cladding
   'brique', // exposed terracotta brick, modern

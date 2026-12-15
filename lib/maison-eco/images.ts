@@ -46,7 +46,7 @@ export function galleryOf(design: { style: StyleId; levels: 1 | 2; mood: Mood },
  */
 export const STAGES = ['maquette', 'bloc', 'dalle', 'reseaux', 'enduit-ext', 'enduit-int', 'acrotere'] as const
 export type Stage = (typeof STAGES)[number]
-export const STAGED: ReadonlySet<string> = new Set<string>([])
+export const STAGED: ReadonlySet<string> = new Set<string>(['medina-1'])
 
 /** The step pictures of a look, in the STAGES order; null when that look has none yet. */
 export function stagesOf(style: StyleId, levels: 1 | 2 = 1): { stage: Stage; img: Img }[] | null {

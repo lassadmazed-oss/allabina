@@ -5,7 +5,7 @@ import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
 import { DESIGNS } from '@/lib/maison-eco/catalog'
-import { RENDERED, exteriorOf, interiorOf } from '@/lib/maison-eco/images'
+import { exteriorOf, interiorOf, stagesOf } from '@/lib/maison-eco/images'
 import { PRICE_PER_M2 } from '@/lib/maison-eco/pricing'
 import { SIZES } from '@/lib/maison-eco/types'
 import '@/styles/v4/home-maison-eco.css'
@@ -26,10 +26,14 @@ export default function HomeMaisonEco({ locale }: { locale: Locale }) {
   const L = pick(locale)
   const page = `/${locale}/maison-eco`
   // the page's three pictures: a house with its pool once rendered, its façade, its living room — a tap opens the house
-  const pooled = exteriorOf('medina', 1, true)
-  const front = exteriorOf('cube', 1)
-  const inside = interiorOf('salon', 'clair')
+  // one house on the site, the unfinished house first (Saif 15/12/2026: «the house should show the unfinished first,
+  // then at the end the final»): its walls in blocks big, its slab, then the finished façade
   const fanHouse = '100-medina'
+  const one = designById(fanHouse)
+  const steps = stagesOf('medina', 1)
+  const finished = exteriorOf('medina', 1)
+  const block = steps?.find((s) => s.stage === 'bloc')?.img ?? finished
+  const slab = steps?.find((s) => s.stage === 'dalle')?.img ?? interiorOf('salon', one?.mood ?? 'clair')
   const arrow = (
     <span className="arrow-swap" aria-hidden="true">
       <svg className="i">
@@ -81,14 +85,25 @@ export default function HomeMaisonEco({ locale }: { locale: Locale }) {
               <b>{t.range}</b>
               <span>{t.factDays}</span>
             </li>
-            <li>
-              <b>
-                <bdi>{DESIGNS.length}</bdi>
-              </b>
-              <span>
-                {t.factDesigns} · {t.factSizes(Math.min(...SIZES), Math.max(...SIZES))}
-              </span>
-            </li>
+            {DESIGNS.length === 1 && one ? (
+              <li>
+                <b>
+                  <bdi>{one.size}</bdi> <small>{t.m2}</small>
+                </b>
+                <span>
+                  {t.beds(one.bedrooms)} · {t.levels(one.levels as 1 | 2)}
+                </span>
+              </li>
+            ) : (
+              <li>
+                <b>
+                  <bdi>{DESIGNS.length}</bdi>
+                </b>
+                <span>
+                  {t.factDesigns} · {t.factSizes(Math.min(...SIZES), Math.max(...SIZES))}
+                </span>
+              </li>
+            )}
           </ul>
           <div className="hme-cta" data-up style={v({ '--d': '.24s' })}>
             <a className="hme-btn hme-btn--ink" href={page} id="hme-go">
@@ -105,27 +120,26 @@ export default function HomeMaisonEco({ locale }: { locale: Locale }) {
         <a className="hme-art" href={`${page}?d=${fanHouse}`} aria-label={L('شوف الدار', 'Voir la maison')} data-up style={v({ '--d': '.1s' })}>
           <figure className="hme-fan hme-fan--b">
             {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-            <img src={front.src} srcSet={front.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={front.w} height={front.h} loading="lazy" decoding="async" />
+            <img src={slab.src} srcSet={slab.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={slab.w} height={slab.h} loading="lazy" decoding="async" />
             <figcaption>
               <i></i>
-              {t.artFront}
+              {t.view.dalle}
             </figcaption>
           </figure>
-          <figure className={`hme-fan hme-fan--a${RENDERED.has('medina-1') ? ' hme-fan--pool' : ''}`}>
+          <figure className="hme-fan hme-fan--a">
             {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-            <img src={pooled.src} srcSet={pooled.srcSet} sizes="(max-width: 900px) 62vw, 360px" alt="" width={pooled.w} height={pooled.h} loading="lazy" decoding="async" />
+            <img src={block.src} srcSet={block.srcSet} sizes="(max-width: 900px) 62vw, 360px" alt="" width={block.w} height={block.h} loading="lazy" decoding="async" />
             <figcaption>
               <i></i>
-              {/* «بالمسبح» only once the pool render is in (RENDERED), else the house's name */}
-              {RENDERED.has('medina-1') ? t.artPool : designById(fanHouse)?.name[locale]}
+              {one?.name[locale]} · {t.artBlock}
             </figcaption>
           </figure>
           <figure className="hme-fan hme-fan--c">
             {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-            <img src={inside.src} srcSet={inside.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={inside.w} height={inside.h} loading="lazy" decoding="async" />
+            <img src={finished.src} srcSet={finished.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={finished.w} height={finished.h} loading="lazy" decoding="async" />
             <figcaption>
               <i></i>
-              {t.artInside}
+              {t.groupFinal}
             </figcaption>
           </figure>
         </a>

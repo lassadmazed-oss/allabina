@@ -1,0 +1,37 @@
+/**
+ * The search box above the houses (Saif 15/12/2026: «add a search bar in the page»). A house answers to its name in
+ * both languages (قرطاج / Carthage), its look, its m², its rooms (S+3, «3 بيوت نوم»), its floors; every word typed must
+ * be found. Arabic is compared without short vowels or tatweel, with one alef, ة as ه and ى as ي; French without accents.
+ */
+import { DESIGNS, type Design } from './data'
+import { TEXTS } from './texts'
+
+/** Text as the search compares it: lower case, no accents, no Arabic short vowels or tatweel, one alef, ة→ه, ى→ي. */
+export function fold(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f\u064b-\u0655\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[²]/g, '2')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** What a house answers to, in both languages: its name, its look, its m², its rooms (S+3), its floors. */
+function haystack(d: Design): string {
+  const parts: string[] = [d.name.ar, d.name.fr, `${d.size}`, `${d.size} m2`, `${d.size} م2`, `S+${d.bedrooms}`]
+  for (const l of ['ar', 'fr'] as const) parts.push(TEXTS[l].styles[d.style], TEXTS[l].levels(d.levels as 1 | 2), TEXTS[l].beds(d.bedrooms))
+  return fold(parts.join(' | '))
+}
+const HAY = new Map(DESIGNS.map((d) => [d.id, haystack(d)]))
+
+/** Every word typed must be found (S+3 100 → the 100 m² houses with three bedrooms). */
+export function matches(d: Design, q: string): boolean {
+  const words = fold(q).split(' ').filter(Boolean)
+  if (!words.length) return true
+  const hay = HAY.get(d.id) ?? haystack(d)
+  return words.every((w) => hay.includes(w))
+}

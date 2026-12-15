@@ -24,11 +24,12 @@ import { STYLE_IDS } from '@/lib/maison-eco/types'
 import { poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
 import { DESIGNS, PLANS, PRICE_PER_M2, SIZES, defaultPlan, designById, money, payOf, pctOf, planOf, poolPart, priceOf, sizeOf, type Design, type PaymentPlan, type Size } from './data'
 import { keepRequest, lastContact } from './memory'
+import { matches } from './search'
 import { TEXTS, type MeLocale, type MeTexts, type MeView } from './texts'
 import './maison-eco.css'
 
-type Filter = { size: '' | `${Size}`; lv: '' | '1' | '2'; style: string }
-type Slide = { v: MeView; img?: Img; stage?: Stage }
+type Filter = { size: '' | `${Size}`; lv: '' | '1' | '2'; style: string; q: string }
+type Slide = { v: MeView; img: Img; stage?: Stage }
 type Sent = { id: string; ref: string }
 
 const ORDER = (a: Design, b: Design) => a.size - b.size || STYLE_IDS.indexOf(a.style) - STYLE_IDS.indexOf(b.style) || a.levels - b.levels
@@ -36,16 +37,20 @@ const ALL = [...DESIGNS].sort(ORDER)
 const phoneDigits = (v: string) => v.replace(/\D/g, '').replace(/^216(?=\d{8}$)/, '')
 
 /**
- * The slides of a house, in the order it is built (Saif 15/12/2026: «steps organized in the images, starting with the
- * plan»): the plan, the 2D drawings (bearing walls, cut), then, when its look has them, the step pictures (the
- * architect's model, the block walls, the slab, the pre-installations, the rendering outside and inside, the acrotère
- * = delivery), then the finished façade (with the pool when asked) and four rooms.
+ * The pictures of a house, from the unfinished house to the finished one (Saif 15/12/2026: «the house should show
+ * the unfinished first, then at the end of the list the final»; «it looks like ads, photoshopped»): when its look
+ * has them, the build steps (the block walls, the slab, the pre-installations, the rendering outside and inside, the
+ * acrotère = delivery), then the finished façade (with the pool when asked) and four rooms. The drawings and the
+ * architect's model are in the panel (Drawings).
  */
 function slidesOf(d: Design, pool: boolean): Slide[] {
   const g = galleryOf(d, pool)
-  const steps: Slide[] = (stagesOf(d.style, d.levels) ?? []).map(({ stage, img }) => ({ v: stage, img, stage }))
-  return [{ v: 'plan' }, { v: 'walls' }, { v: 'cut' }, ...steps, { v: 'ext', img: g[0] }, { v: 'salon', img: g[1] }, { v: 'cuisine', img: g[2] }, { v: 'chambre', img: g[3] }, { v: 'sdb', img: g[4] }]
+  const steps: Slide[] = (stagesOf(d.style, d.levels) ?? []).filter((s) => s.stage !== 'maquette').map(({ stage, img }) => ({ v: stage, img, stage }))
+  return [...steps, { v: 'ext', img: g[0] }, { v: 'salon', img: g[1] }, { v: 'cuisine', img: g[2] }, { v: 'chambre', img: g[3] }, { v: 'sdb', img: g[4] }]
 }
+
+/** The first picture of a house on its card: its block walls when it has the step pictures, else its façade. */
+const coverOf = (d: Design): Img => stagesOf(d.style, d.levels)?.find((s) => s.stage === 'bloc')?.img ?? galleryOf(d)[0]
 
 /** Where the finished façade sits among the slides (the pool switch shows it). */
 const extIndex = (d: Design) => slidesOf(d, false).findIndex((s) => s.v === 'ext')
@@ -60,6 +65,43 @@ const Glyph = ({ id, className = 'i' }: { id: string; className?: string }) => (
     <use href={iconHref(id)} />
   </svg>
 )
+
+type Drawing = 'plan' | 'walls' | 'cut' | 'maquette'
+
+/** The plan, the bearing walls, the cut and the architect's model, in the panel; the pictures above go from the unfinished house to the finished one. */
+function Drawings({ d, locale, t }: { d: Design; locale: MeLocale; t: MeTexts }) {
+  const [v, setV] = useState<Drawing>('plan')
+  const model = stagesOf(d.style, d.levels)?.find((s) => s.stage === 'maquette')?.img
+  const tabs: Drawing[] = model ? ['plan', 'walls', 'cut', 'maquette'] : ['plan', 'walls', 'cut']
+  return (
+    <section className="mx-draws" aria-labelledby="mx-draws-t">
+      <p className="md-pi-k" id="mx-draws-t">
+        <Ic3d name="blueprint" size={32} />
+        {t.plansTitle}
+      </p>
+      <div className="mx-seg" role="tablist" aria-labelledby="mx-draws-t">
+        {tabs.map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={v === k} onClick={() => setV(k)}>
+            {t.view[k]}
+          </button>
+        ))}
+      </div>
+      <div className="mx-plan-box">
+        {v === 'maquette' && model ? (
+          // eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths
+          <img src={model.src} srcSet={model.srcSet} sizes="(max-width: 900px) 100vw, 440px" alt={`${d.name[locale]} — ${t.view.maquette}`} width={model.w} height={model.h} loading="lazy" decoding="async" />
+        ) : v === 'cut' ? (
+          <SectionCut design={d} locale={locale} variant="inline" className="mx-svg" />
+        ) : (
+          <>
+            <FloorPlan key={v} design={d} variant="inline" showBearing={v === 'walls'} locale={locale} className="mx-svg" />
+            <PlanLegend locale={locale} showBearing={v === 'walls'} className="mx-legend" />
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
 
 /** An amount: «69 000» left to right, then the currency with HT; a main amount adds «HT · بلا لوجستيك». */
 function Money({ n, t, main = false, sign = '' }: { n: number; t: MeTexts; main?: boolean; sign?: string }) {
@@ -81,20 +123,21 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   const words = (n: number) => amountWords(n, locale)
 
   /* ---------- the list ---------- */
-  const [F, setF] = useState<Filter>({ size: '', lv: '', style: '' })
+  const [F, setF] = useState<Filter>({ size: '', lv: '', style: '', q: '' })
   const [paint, setPaint] = useState(0)
   const lvSel = useRef<HTMLSelectElement>(null)
   const styleSel = useRef<HTMLSelectElement>(null)
   const listRef = useRef<HTMLElement>(null)
-  const base = useMemo(() => ALL.filter((d) => (!F.lv || String(d.levels) === F.lv) && (!F.style || d.style === F.style)), [F.lv, F.style])
+  const base = useMemo(() => ALL.filter((d) => (!F.lv || String(d.levels) === F.lv) && (!F.style || d.style === F.style) && matches(d, F.q)), [F.lv, F.style, F.q])
   const shown = useMemo(() => base.filter((d) => !F.size || String(d.size) === F.size), [base, F.size])
 
   const writeUrl = useCallback((f: Filter, open: { d: Design; plan: PaymentPlan; pool: PoolChoice | null } | null) => {
     const u = new URL(window.location.href)
-    for (const k of ['size', 'lv', 'style', 'd', 'plan', 'pool', 'step', 'ref']) u.searchParams.delete(k)
+    for (const k of ['size', 'lv', 'style', 'q', 'd', 'plan', 'pool', 'step', 'ref']) u.searchParams.delete(k)
     if (f.size) u.searchParams.set('size', f.size)
     if (f.lv) u.searchParams.set('lv', f.lv)
     if (f.style) u.searchParams.set('style', f.style)
+    if (f.q.trim()) u.searchParams.set('q', f.q.trim())
     if (open) {
       u.searchParams.set('d', open.d.id)
       if (open.plan.id !== defaultPlan().id) u.searchParams.set('plan', open.plan.id)
@@ -134,6 +177,12 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     setPaint((n) => n + 1)
     writeUrl(next, null)
   }
+  // typing: the cards follow each letter without replaying their entrance (no new paint)
+  const search = (q: string) => {
+    const next = { ...F, q: q.slice(0, 60) }
+    setF(next)
+    writeUrl(next, null)
+  }
 
   // the design's styled select (picker.js), as on /modeles
   useEffect(() => {
@@ -147,6 +196,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   }, [F.lv, F.style])
 
   const slides = useMemo(() => (cur ? slidesOf(cur.d, !!pool) : []), [cur, pool])
+  const now: Slide | undefined = slides[at]
   const dir = () => (trackRef.current && getComputedStyle(trackRef.current).direction === 'rtl' ? -1 : 1)
   const go = useCallback((n: number, smooth = true) => {
     const track = trackRef.current
@@ -200,7 +250,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   // the chosen picture stays visible in the row of small pictures
   useEffect(() => {
     const tabs = tabsRef.current
-    const el = tabs?.children[at] as HTMLElement | undefined
+    const el = tabs?.querySelectorAll('[role="tab"]')[at] as HTMLElement | undefined
     if (!tabs || !el) return
     const a = el.getBoundingClientRect()
     const b = tabs.getBoundingClientRect()
@@ -310,8 +360,8 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     const size = sizeOf(p.get('size'))
     const lv = p.get('lv')
     const style = p.get('style') ?? ''
-    const next: Filter = { size: size ? (`${size}` as Filter['size']) : '', lv: lv === '1' || lv === '2' ? lv : '', style: (STYLE_IDS as readonly string[]).includes(style) ? style : '' }
-    if (next.size || next.lv || next.style) setF(next)
+    const next: Filter = { size: size ? (`${size}` as Filter['size']) : '', lv: lv === '1' || lv === '2' ? lv : '', style: (STYLE_IDS as readonly string[]).includes(style) ? style : '', q: (p.get('q') ?? '').slice(0, 60) }
+    if (next.size || next.lv || next.style || next.q) setF(next)
     const kept = lastContact()
     if (kept) setContact(kept)
     const d = designById(p.get('d'))
@@ -366,7 +416,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
 
   /* ---------- a card ---------- */
   const card = (d: Design, i: number) => {
-    const ext = galleryOf(d)[0]
+    const ext = coverOf(d)
     const price = priceOf(d)
     return (
       <li key={d.id} className="md-card is-new" style={{ '--k': Math.min(i, 12) } as CSSProperties}>
@@ -463,6 +513,8 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
             ))}
           </ul>
         )}
+
+        <Drawings key={d.id} d={d} locale={locale} t={t} />
 
         <div className="mx-facts">
           <DesignFacts design={d} locale={locale} open={['rooms']} />
@@ -616,13 +668,19 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     )
   }
 
-  const thumbIcon: Partial<Record<MeView, string>> = { plan: 'blueprint', walls: 'wall', cut: 'structure' }
 
   return (
     <>
       <section className="md-list" id="md-list" aria-labelledby="md-list-t" ref={listRef}>
         <div className="container">
           <div className="md-bar">
+            {ALL.length > 1 && (
+            <>
+            <label className="mx-search" role="search">
+              <Glyph id="search" />
+              <span className="sr-only">{t.searchLabel}</span>
+              <input id="mx-q" type="search" value={F.q} placeholder={t.searchHint} autoComplete="off" enterKeyHint="search" maxLength={60} onChange={(e) => search(e.target.value)} />
+            </label>
             <h2 id="md-list-t">
               {t.listTitle}{' '}
               <span className="md-count" aria-live="polite">
@@ -666,6 +724,8 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
                 </select>
               </label>
             </div>
+            </>
+            )}
           </div>
 
           <ul key={paint} id="mx-list" className="md-grid">
@@ -676,7 +736,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
             <Ic3d name="magnifier" size={64} />
             <b>{t.noMatch}</b>
             <p>{t.noMatchLine}</p>
-            <button className="md-btn md-btn--line" type="button" onClick={() => update({ size: '', lv: '', style: '' })}>
+            <button className="md-btn md-btn--line" type="button" onClick={() => update({ size: '', lv: '', style: '', q: '' })}>
               {t.showAll}
             </button>
           </div>
@@ -696,24 +756,9 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
               <ul className="md-pop-track" ref={trackRef} aria-label={t.gallery}>
                 {cur &&
                   slides.map((s, n) => (
-                    <li key={`${cur.n}-${s.v}`} className={s.img ? '' : 'is-plan'} role="group" aria-roledescription={fr ? 'image' : 'تصويرة'} aria-label={`${t.view[s.v]} (${n + 1} / ${slides.length})`}>
-                      {s.img ? (
-                        <>
-                          {/* eslint-disable-next-line @next/next/no-img-element -- loads only when the popup opens */}
-                          <img key={s.img.src} src={s.img.src} srcSet={s.img.srcSet} sizes="(max-width: 900px) 100vw, 680px" alt={`${cur.d.name[locale]} — ${t.view[s.v]}`} width={s.img.w} height={s.img.h} decoding="async" loading={n ? 'lazy' : undefined} />
-                          <p className="mx-cap">{s.stage ? t.stageCap[s.stage] : s.v === 'ext' ? t.afterFinish : t.ideas}</p>
-                          {s.stage === 'acrotere' && <p className="mx-here">{t.deliveredHere}</p>}
-                        </>
-                      ) : (
-                        <div className="mx-draw">
-                          {s.v === 'cut' ? (
-                            <SectionCut design={cur.d} locale={locale} variant="stage" className="mx-svg" />
-                          ) : (
-                            <FloorPlan key={`${cur.d.id}-${s.v}`} design={cur.d} variant="stage" showBearing={s.v === 'walls'} locale={locale} className="mx-svg" />
-                          )}
-                          {s.v !== 'cut' && <PlanLegend locale={locale} showBearing={s.v === 'walls'} className="mx-legend" />}
-                        </div>
-                      )}
+                    <li key={`${cur.n}-${s.v}`} role="group" aria-roledescription={fr ? 'image' : 'تصويرة'} aria-label={`${t.view[s.v]} (${n + 1} / ${slides.length})`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- loads only when the popup opens */}
+                      <img key={s.img.src} src={s.img.src} srcSet={s.img.srcSet} sizes="(max-width: 900px) 100vw, 680px" alt={`${cur.d.name[locale]} — ${t.view[s.v]}`} width={s.img.w} height={s.img.h} decoding="async" loading={n ? 'lazy' : undefined} />
                     </li>
                   ))}
               </ul>
@@ -723,24 +768,37 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
               <button className="md-pop-nav md-pop-nav--next" type="button" aria-label={t.next} disabled={at >= slides.length - 1} onClick={() => go(at + 1)}>
                 <Glyph id="arrow" />
               </button>
-              <div className="md-pop-tabs" ref={tabsRef} role="tablist" aria-label={t.views}>
-                {cur &&
-                  slides.map((s, n) => (
-                    <button key={`${cur.n}-${s.v}`} className="md-pop-tab" type="button" role="tab" aria-selected={n === at} onClick={() => go(n)}>
-                      {s.img ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- a small picture
-                        <img src={s.img.srcSet.split(' ')[0]} alt="" width={480} height={270} loading="lazy" decoding="async" />
-                      ) : (
-                        <span className="mx-tab-ic">
-                          <Glyph id={thumbIcon[s.v] ?? 'blueprint'} />
-                        </span>
-                      )}
-                      <span className="mx-tab-t">
-                        <i className="mx-tab-n">{n + 1}</i>
-                        {t.view[s.v]}
-                      </span>
-                    </button>
-                  ))}
+              <div className="mx-bar">
+                {cur && now && (
+                  <p className="mx-now" aria-live="polite">
+                    <i className="mx-tab-n">{at + 1}</i>
+                    <b>{t.view[now.v]}</b>
+                    {now.stage === 'acrotere' && <em className="mx-here">{t.deliveredHere}</em>}
+                    <span className="mx-now-l">{now.stage ? t.stageCap[now.stage] : now.v === 'ext' ? t.afterFinish : t.ideas}</span>
+                  </p>
+                )}
+                <div className="mx-rail" ref={tabsRef} role="tablist" aria-label={t.views}>
+                  {cur &&
+                    [true, false].map((building) => {
+                      const group = slides.map((s, n) => ({ s, n })).filter(({ s }) => !!s.stage === building)
+                      return group.length ? (
+                        <div key={`${cur.n}-${building}`} className="mx-grp" role="presentation">
+                          <span className="mx-grp-t" aria-hidden="true">
+                            {building ? t.groupBuild : t.groupFinal}
+                          </span>
+                          <span className="mx-grp-row" role="presentation">
+                            {group.map(({ s, n }) => (
+                              <button key={s.v} className="mx-thumb" type="button" role="tab" aria-selected={n === at} aria-label={`${n + 1}. ${t.view[s.v]}`} onClick={() => go(n)}>
+                                {/* eslint-disable-next-line @next/next/no-img-element -- a small picture */}
+                                <img src={s.img.srcSet.split(' ')[0]} alt="" width={480} height={270} loading="lazy" decoding="async" />
+                                <i className="mx-tab-n">{n + 1}</i>
+                              </button>
+                            ))}
+                          </span>
+                        </div>
+                      ) : null
+                    })}
+                </div>
               </div>
             </div>
             <div className="md-pop-info" ref={infoRef}>

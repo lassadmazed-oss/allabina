@@ -9,7 +9,7 @@ export { DESIGNS, PLANS, PRICE_PER_M2, priceOf, scheduleOf, SIZES }
 export type PaymentPlan = MePlan
 export type { Design, Schedule, Size }
 
-export const designsOf = (size: Size): Design[] => designsForSize(size)
+export const designsOf = (size: Size): Design[] => designsForSize(size).filter((d) => DESIGNS.includes(d))
 
 export const designById = (id: string | null | undefined): Design | undefined =>
   id ? DESIGNS.find((d) => d.id === id) : undefined
