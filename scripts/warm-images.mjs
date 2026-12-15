@@ -21,10 +21,15 @@ const HEADERS = { 'user-agent': 'Mozilla/5.0 (compatible; AlLabinaWarm/1.0)', ac
 /** صفحات بلا حساب تترسم في كلّ طلب (دالّة الصفحات)، كاملة (HTML) وتنقّل (RSC) */
 export const RENDERED_PAGES = ['/ar/connexion', '/fr/connexion', '/ar/choix', '/ar/projet', '/ar/simulateur?kind=construction']
 
-/** روابط التصاور بالمقاس في صفحة (src، srcSet، preload، ومعطيات React) — بلا تكرار */
+/**
+ * روابط التصاور بالمقاس في صفحة (src، srcSet، preload، ومعطيات React) — بلا تكرار.
+ * بالنسخة زادة (15/12/2026، Saif: «اي صلّح سكريبت التسخين»): `<source type="image/avif">` (AvifPicture) يطلب
+ * `?w=…&f=avif`، وهي اللي يجيبها Chrome وSafari؛ قبل كنّا نسخّنو `?w=…` (WebP) برك، فنسخة AVIF تقعد باردة بعد كلّ
+ * نشر. الـ`&` تجي `&amp;` في الـHTML و`\u0026` في معطيات React: ترجع `&` كيما يطلبها المتصفّح.
+ */
 export function imageUrlsIn(html) {
-  const found = html.matchAll(/\/api\/files\/(?:photo|offer|model|partner|ad|site)\/[0-9a-f-]{36}\?w=\d{2,4}/g)
-  return [...new Set([...found].map((m) => m[0]))]
+  const found = html.matchAll(/\/api\/files\/(?:photo|offer|model|partner|ad|site)\/[0-9a-f-]{36}\?w=\d{2,4}(?:(?:&amp;|\\u0026|&)f=(?:avif|webp|jpg))?/g)
+  return [...new Set([...found].map((m) => m[0].replace(/(?:&amp;|\\u0026|&)f=/, '&f=')))]
 }
 
 /** الروابط اللي في الخريطة متاع نفس الموقع */

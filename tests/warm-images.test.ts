@@ -23,6 +23,23 @@ describe('تسخين التصاور بعد النشر', () => {
     )
   })
 
+  it('ياخو نسخة AVIF (و jpg) كيما يطلبها المتصفّح: &amp; في الـHTML و\\u0026 في معطيات React يرجعو &', () => {
+    const html = `
+      <picture><source type="image/avif" srcSet="/api/files/site/${ID}?w=320&amp;f=avif 320w, /api/files/site/${ID}?w=640&amp;f=avif 640w">
+      <img src="/api/files/site/${ID}?w=320" srcSet="/api/files/site/${ID}?w=320 320w"></picture>
+      <script>self.__next_f.push([1,"{\\"set\\":\\"/api/files/site/${ID2}?w=960\\u0026f=avif\\"}"])</script>
+      <meta property="og:image" content="/api/files/offer/${ID2}?w=1280&f=jpg">`
+    expect(imageUrlsIn(html).sort()).toEqual(
+      [
+        `/api/files/offer/${ID2}?w=1280&f=jpg`,
+        `/api/files/site/${ID2}?w=960&f=avif`,
+        `/api/files/site/${ID}?w=320`,
+        `/api/files/site/${ID}?w=320&f=avif`,
+        `/api/files/site/${ID}?w=640&f=avif`,
+      ].sort(),
+    )
+  })
+
   it('يخلّي الملفّات بلا مقاس والأنواع الخاصّة (وثائق، ملفّات مطالب)', () => {
     const html = `
       <a href="/api/files/model/${ID}">أصلي</a>
