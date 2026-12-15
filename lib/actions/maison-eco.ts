@@ -1,0 +1,87 @@
+'use server'
+
+import { randomBytes } from 'node:crypto'
+import { designById, defaultPlan, payOf, planOf, sizeOf } from '@/components/maison-eco/ui/data'
+import { getSession } from '@/lib/auth'
+import { normalizePhone } from '@/lib/citizens'
+import { CONSULT_PER_HOUR } from '@/lib/consultation'
+import { str } from '@/lib/form'
+import { takeFormSlot } from '@/lib/form-limits'
+import { toLocale } from '@/lib/i18n'
+import { poolFromParam, poolToParam } from '@/lib/pool/estimate'
+import { sb } from '@/lib/supabase'
+import { humanCheck } from '@/lib/turnstile'
+
+export type MaisonEcoAnswer = { ok: true; ref: string } | { ok: false; error: 'name' | 'phone' | 'house' | 'human' | 'busy' | 'generic' }
+
+const REF_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+
+/** ME-YYMM-XXXX, made on the server (the visitor's browser no longer invents it) */
+function newRef(now = new Date()): string {
+  const yymm = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}`
+  return `ME-${yymm}-${[...randomBytes(4)].map((b) => REF_ABC[b % REF_ABC.length]).join('')}`
+}
+
+/**
+ * «ابعث الطلب» of «المنزل الاقتصادي السريع» (Saif 15/12/2026, before the page goes on the landing page): the request
+ * becomes a row of «طلبات الاستشارة» (source maison_eco); the database rings the team and e-mails the team address
+ * (migration 20270505090000). The house is read again here from the catalogue (design, size, plan, pool), never the
+ * browser's amounts. Same guards as «احجز استشارة»: hidden field for robots, a limit per number per hour (answers
+ * «sent» with the last reference, nothing written), Turnstile, and the device/day limit. Nothing is sent to the visitor.
+ */
+export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnswer> {
+  const locale = toLocale(form.get('locale'))
+  const name = str(form, 'full_name')
+  const phone = normalizePhone(str(form, 'phone'))
+  if (name.length < 2) return { ok: false, error: 'name' }
+  if (!phone) return { ok: false, error: 'phone' }
+
+  const size = sizeOf(str(form, 'size'))
+  const design = designById(str(form, 'd'))
+  if (!design || (size && design.size !== size)) return { ok: false, error: 'house' }
+  const plan = planOf(str(form, 'plan')) ?? defaultPlan()
+  const pool = poolFromParam(str(form, 'pool'))
+
+  // a robot filled the hidden field: it is told «sent», nothing is written
+  if (str(form, 'company_url') !== '') return { ok: true, ref: newRef() }
+
+  const since = new Date(Date.now() - 3600_000).toISOString()
+  const { data: recent } = await sb().from('consultation_requests').select('ref').eq('phone', phone).gte('created_at', since).order('created_at', { ascending: false }).limit(CONSULT_PER_HOUR)
+  if ((recent ?? []).length >= CONSULT_PER_HOUR) {
+    const last = (recent ?? []).find((r) => typeof r.ref === 'string' && r.ref)?.ref as string | undefined
+    return { ok: true, ref: last ?? newRef() }
+  }
+  if (!(await humanCheck(form))) return { ok: false, error: 'human' }
+  const slot = await takeFormSlot('maison_eco')
+  if (slot !== 'ok') return { ok: false, error: 'busy' }
+
+  const pay = payOf(design, pool, plan)
+  const link = new URLSearchParams({ size: String(design.size), d: design.id, plan: plan.id })
+  if (pool) link.set('pool', poolToParam(pool))
+  const house = {
+    design: design.id,
+    design_ar: design.name.ar,
+    design_fr: design.name.fr,
+    size: design.size,
+    plan: plan.id,
+    plan_ar: plan.name.ar,
+    plan_fr: plan.name.fr,
+    pool: pool ? poolToParam(pool) : null,
+    total: pay.total,
+    upfront: pay.upfront,
+    discount: pay.discount,
+    query: link.toString(),
+  }
+
+  const session = await getSession()
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ref = newRef()
+    const { error } = await sb()
+      .from('consultation_requests')
+      .insert({ source: 'maison_eco', full_name: name.slice(0, 120), phone, house, ref, citizen_id: session?.citizenId ?? null, locale })
+    if (!error) return { ok: true, ref }
+    // the same reference twice (1 in a million): a new one
+    if (error.code !== '23505') break
+  }
+  return { ok: false, error: 'generic' }
+}

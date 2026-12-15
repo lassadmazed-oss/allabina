@@ -523,6 +523,8 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (n.kind === 'staff.card_request' && str(p.event) === 'gift' && k.card_gift) text = k.card_gift
       // «التجربة 3 شهور» (14/12/2026): طلب التجربة يتقرا غير طلب باك
       if (n.kind === 'staff.pack_request' && str(p.pack) === 'essai' && k.trial_request) text = k.trial_request
+      // «المنزل الاقتصادي السريع» (15/12/2026): نفس جرس الاستشارة، يتقرا «طلب دار»
+      if (n.kind === 'staff.consultation' && str(p.source) === 'maison_eco' && k.maison_eco_request) text = k.maison_eco_request
       const who = str(p.name) ?? str(p.company)
       if (who) text = `${text}: ${who}`
       if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request' && n.kind !== 'staff.citizen_new') ref = null

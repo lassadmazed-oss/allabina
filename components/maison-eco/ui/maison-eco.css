@@ -521,6 +521,19 @@ body:has(.me2) #install-banner {
   font-size: 14px;
   color: var(--muted);
 }
+/* the robot field (15/12/2026): out of sight, out of the tab order */
+.me2-hp {
+  position: absolute;
+  inset-inline-start: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.me2-err {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--err);
+}
 .me2-hint {
   display: flex;
   flex-wrap: wrap;

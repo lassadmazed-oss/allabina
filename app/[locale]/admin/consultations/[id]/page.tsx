@@ -9,12 +9,26 @@ import { displayPhone } from '@/lib/citizens'
 import { CONSULT_STATUSES, CONSULT_TONE, isConsultStage, isConsultStart, isConsultStatus, readEstimate } from '@/lib/consultation'
 import { formatDate, formatMoney, formatQuantity } from '@/lib/format'
 import { wilayaPlace } from '@/lib/hasiba'
+import { describePool, poolFromParam } from '@/lib/pool/estimate'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   return { title: getDict(toLocale((await params).locale)).consultAdmin.title }
+}
+
+/** «المنزل الاقتصادي السريع» (15/12/2026): الدار كيما تحسبت في الخادم (lib/actions/maison-eco.ts) */
+type HouseRow = {
+  design?: string
+  design_ar?: string
+  design_fr?: string
+  size?: number
+  plan_ar?: string
+  plan_fr?: string
+  pool?: string | null
+  total?: number
+  query?: string
 }
 
 const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
@@ -41,7 +55,7 @@ export default async function ConsultationPage({
   const [{ data: row }, governorates] = await Promise.all([
     sb()
       .from('consultation_requests')
-      .select('id, full_name, phone, project_stage, start_when, estimate, citizen_id, status, handled_at, created_at, handler:users!consultation_requests_handled_by_fkey(full_name)')
+      .select('id, full_name, phone, project_stage, start_when, estimate, citizen_id, status, handled_at, created_at, source, house, ref, handler:users!consultation_requests_handled_by_fkey(full_name)')
       .eq('id', id)
       .maybeSingle(),
     getGovernorates(),
@@ -51,9 +65,12 @@ export default async function ConsultationPage({
     id: string
     full_name: string
     phone: string
-    project_stage: string
-    start_when: string
+    project_stage: string | null
+    start_when: string | null
     estimate: unknown
+    source: string
+    house: HouseRow | null
+    ref: string | null
     citizen_id: string | null
     status: string
     handled_at: string | null
@@ -61,6 +78,8 @@ export default async function ConsultationPage({
     handler: { full_name: string } | null
   }
   const estimate = readEstimate(r.estimate)
+  const house = r.source === 'maison_eco' ? r.house : null
+  const housePool = house ? poolFromParam(house.pool ?? null) : null
   const status = isConsultStatus(r.status) ? r.status : 'new'
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
   const typeName = estimate && estimate.type in t.requests.types ? t.requests.types[estimate.type as keyof typeof t.requests.types] : null
@@ -93,13 +112,29 @@ export default async function ConsultationPage({
               </dd>
             </div>
             <div className="flex flex-wrap justify-between gap-3">
-              <dt className="text-muted">{c.stage}</dt>
-              <dd className="font-semibold">{isConsultStage(r.project_stage) ? t.consult.stages[r.project_stage] : '—'}</dd>
+              <dt className="text-muted">{c.source}</dt>
+              <dd className="font-semibold">{r.source === 'maison_eco' ? <Pill tone="gold">{c.sources.maison_eco}</Pill> : c.sources.simulator}</dd>
             </div>
-            <div className="flex flex-wrap justify-between gap-3">
-              <dt className="text-muted">{c.start}</dt>
-              <dd className="font-semibold">{isConsultStart(r.start_when) ? t.consult.starts[r.start_when] : '—'}</dd>
-            </div>
+            {r.ref && (
+              <div className="flex flex-wrap justify-between gap-3">
+                <dt className="text-muted">{c.ref}</dt>
+                <dd id="consult-ref" dir="ltr" className="num font-semibold">
+                  {r.ref}
+                </dd>
+              </div>
+            )}
+            {!house && (
+              <>
+                <div className="flex flex-wrap justify-between gap-3">
+                  <dt className="text-muted">{c.stage}</dt>
+                  <dd className="font-semibold">{r.project_stage && isConsultStage(r.project_stage) ? t.consult.stages[r.project_stage] : '—'}</dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-3">
+                  <dt className="text-muted">{c.start}</dt>
+                  <dd className="font-semibold">{r.start_when && isConsultStart(r.start_when) ? t.consult.starts[r.start_when] : '—'}</dd>
+                </div>
+              </>
+            )}
             <div className="flex flex-wrap justify-between gap-3">
               <dt className="text-muted">{c.when}</dt>
               <dd className="text-muted">{formatDate(r.created_at)}</dd>
@@ -139,31 +174,75 @@ export default async function ConsultationPage({
           </div>
         </Card>
 
-        <Card title={c.estimate}>
-          {estimate ? (
-            <div id="consult-estimate" className="grid gap-2 text-sm">
+        {house ? (
+          <Card title={c.house}>
+            <div id="consult-house" className="grid gap-2 text-sm">
               <p className="font-semibold">
-                {typeName ?? '—'} · <span className="num">{formatQuantity(estimate.area)}</span> {t.projects.squareMeters} · <span className="num">{floorLabel(estimate.floors)}</span>
-                {stageName ? ` · ${stageName}` : ''}
-                {wilaya ? ` · ${nameOf(locale, wilaya)}` : ''}
+                {(locale === 'fr' ? house.design_fr : house.design_ar) ?? house.design ?? '—'}
+                {house.size ? (
+                  <>
+                    {' · '}
+                    <span className="num">{formatQuantity(house.size)}</span> {t.projects.squareMeters}
+                  </>
+                ) : null}
               </p>
-              <p className="text-xs text-muted">{estimate.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}</p>
-              <p className="display text-lg font-extrabold text-brand-deep">
-                {t.sim.between} <span className="num">{formatMoney(estimate.low, locale)}</span>
-                <AmountWords amount={estimate.low} locale={locale} className="mb-1 text-xs font-normal" />
-                {t.sim.and} <span className="num">{formatMoney(estimate.high, locale)}</span>
-                <AmountWords amount={estimate.high} locale={locale} className="text-xs font-normal" />
-              </p>
-              {estimate.query && (
-                <Link href={`/${locale}/simulateur?${estimate.query}#sim-steps`} className={`${btnGhost} mt-2 w-full sm:w-auto`}>
-                  {c.openSim}
+              {(house.plan_ar || house.plan_fr) && (
+                <p>
+                  <span className="text-muted">{c.housePlan}: </span>
+                  {locale === 'fr' ? house.plan_fr : house.plan_ar}
+                </p>
+              )}
+              {housePool && (
+                <p>
+                  <span className="text-muted">{c.housePool}: </span>
+                  {describePool(housePool, locale)}
+                </p>
+              )}
+              {typeof house.total === 'number' && (
+                <>
+                  <p className="text-xs text-muted">
+                    {c.houseTotal} · {c.houseTax}
+                  </p>
+                  <p className="display text-lg font-extrabold text-brand-deep">
+                    <span className="num">{formatMoney(house.total, locale)}</span>
+                    <AmountWords amount={house.total} locale={locale} className="text-xs font-normal" />
+                  </p>
+                </>
+              )}
+              {house.query && (
+                <Link href={`/${locale}/maison-eco?${house.query}&step=plan`} className={`${btnGhost} mt-2 w-full sm:w-auto`}>
+                  {c.openHouse}
                 </Link>
               )}
             </div>
-          ) : (
-            <p className="text-sm text-muted">{c.noEstimate}</p>
-          )}
-        </Card>
+          </Card>
+        ) : (
+          <Card title={c.estimate}>
+            {estimate ? (
+              <div id="consult-estimate" className="grid gap-2 text-sm">
+                <p className="font-semibold">
+                  {typeName ?? '—'} · <span className="num">{formatQuantity(estimate.area)}</span> {t.projects.squareMeters} · <span className="num">{floorLabel(estimate.floors)}</span>
+                  {stageName ? ` · ${stageName}` : ''}
+                  {wilaya ? ` · ${nameOf(locale, wilaya)}` : ''}
+                </p>
+                <p className="text-xs text-muted">{estimate.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}</p>
+                <p className="display text-lg font-extrabold text-brand-deep">
+                  {t.sim.between} <span className="num">{formatMoney(estimate.low, locale)}</span>
+                  <AmountWords amount={estimate.low} locale={locale} className="mb-1 text-xs font-normal" />
+                  {t.sim.and} <span className="num">{formatMoney(estimate.high, locale)}</span>
+                  <AmountWords amount={estimate.high} locale={locale} className="text-xs font-normal" />
+                </p>
+                {estimate.query && (
+                  <Link href={`/${locale}/simulateur?${estimate.query}#sim-steps`} className={`${btnGhost} mt-2 w-full sm:w-auto`}>
+                    {c.openSim}
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">{c.noEstimate}</p>
+            )}
+          </Card>
+        )}
       </div>
     </>
   )

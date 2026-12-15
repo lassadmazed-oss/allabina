@@ -42,6 +42,8 @@ export const PUBLIC_PATHS = [
   '/etapes',
   '/brique-par-brique',
   '/carte-labina',
+  // «المنزل الاقتصادي السريع» (15/12/2026): من بعد ما الطلب ولّا يوصل للفريق
+  '/maison-eco',
   '/choix',
   '/realisations',
   '/methodes',

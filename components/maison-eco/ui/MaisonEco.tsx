@@ -10,13 +10,17 @@
 // Optional pool (owner 14/12): agent 2's PoolOption on the payment step; its estimate (midpoint) is added to the house.
 // The 30 % advance is on the sum; the cash −4 % is on the house only (data.ts payOf). It rides in the address too
 // (?pool=4x8-p-h, agent 2's poolToParam).
-// Mock for now: the request is kept on this phone only (./memory.ts), nothing is written to the database.
+// The request is REAL since 15/12/2026 (Saif, before the page went on the landing page): «ابعث الطلب» calls
+// sendMaisonEcoAction (a «طلبات الاستشارة» row + bell + e-mail to the team, migration 20270505090000). ./memory.ts
+// only keeps the name and number on this phone so the form fills itself next time.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Turnstile from '@/components/Turnstile'
 import { iconHref } from '@/components/ds/sprite-url'
 import { DesignFacts, PHASES } from '@/components/maison-eco/plan'
 import { INCLUDED } from '@/components/maison-eco/plan/facts'
 import { PoolOption } from '@/components/pool/PoolOption'
+import { sendMaisonEcoAction } from '@/lib/actions/maison-eco'
 import { exteriorOf } from '@/lib/maison-eco/images'
 import { describePool, poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
@@ -85,15 +89,6 @@ function parentOf(v: View): Patch {
     default:
       return { size: null, d: null, plan: null, step: null, ref: null }
   }
-}
-
-function newRef(): string {
-  const now = new Date()
-  const yymm = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}`
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  const bytes = new Uint8Array(4)
-  crypto.getRandomValues(bytes)
-  return `ME-${yymm}-${[...bytes].map((b) => abc[b % abc.length]).join('')}`
 }
 
 /** Tunisian mobile/landline: 8 digits (an optional +216 / 00216 in front is dropped). */
@@ -576,6 +571,7 @@ function SendPanel({
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [tried, setTried] = useState(false)
+  const [failed, setFailed] = useState<'human' | 'send' | null>(null)
   const nameOk = name.trim().length >= 2
   const tel = phoneOf(phone)
 
@@ -586,15 +582,33 @@ function SendPanel({
     if (last?.phone) setPhone(last.phone)
   }, [])
 
-  function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setTried(true)
+    setFailed(null)
     if (!nameOk || !tel || busy) return
     setBusy(true)
-    const ref = newRef()
-    keepRequest({ ref, at: new Date().toISOString(), size: design.size, design: design.id, plan: plan.id, total: s.total, pool: pool ? poolToParam(pool) : undefined, name: name.trim(), phone: tel })
-    // a short beat so «sending» is felt (mock: nothing leaves the phone yet)
-    window.setTimeout(() => go({ step: 'done', ref }), 500)
+    // the form's own fields (hidden robot field, Turnstile token) + the house; the server reads the house again
+    const data = new FormData(e.currentTarget)
+    data.set('locale', locale)
+    data.set('full_name', name.trim())
+    data.set('phone', tel)
+    data.set('size', String(design.size))
+    data.set('d', design.id)
+    data.set('plan', plan.id)
+    if (pool) data.set('pool', poolToParam(pool))
+    try {
+      const answer = await sendMaisonEcoAction(data)
+      if (answer.ok) {
+        keepRequest({ ref: answer.ref, at: new Date().toISOString(), size: design.size, design: design.id, plan: plan.id, total: s.total, pool: pool ? poolToParam(pool) : undefined, name: name.trim(), phone: tel })
+        go({ step: 'done', ref: answer.ref })
+        return
+      }
+      setFailed(answer.error === 'human' ? 'human' : 'send')
+    } catch {
+      setFailed('send')
+    }
+    setBusy(false)
   }
 
   return (
@@ -663,6 +677,14 @@ function SendPanel({
           </span>
           {tried && !tel && <em>{t.phoneErr}</em>}
         </label>
+        {/* a robot fills what a person never sees */}
+        <input name="company_url" tabIndex={-1} autoComplete="off" aria-hidden className="me2-hp" />
+        <Turnstile />
+        {failed && (
+          <p className="me2-err" role="alert" id="me2-send-err">
+            {failed === 'human' ? t.sendHumanErr : t.sendErr}
+          </p>
+        )}
         <p className="me2-fine">{t.privacy}</p>
       </form>
     </>

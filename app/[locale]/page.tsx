@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
 import HomeCarte from '@/components/ds/home/HomeCarte'
+import HomeMaisonEco from '@/components/ds/home/HomeMaisonEco'
 import HomeNijah from '@/components/ds/home/HomeNijah'
 import HomeShuraka, { type ShurakaCard, type ShurakaFamily, type ShurakaShot } from '@/components/ds/home/HomeShuraka'
 import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
@@ -132,6 +133,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <div className="ds">
         <main id="main">
           <HomeHero locale={locale} />
+          {/* «المنزل الاقتصادي السريع» (Saif 15/12/2026): تحت الصورة الكبيرة طول */}
+          <HomeMaisonEco locale={locale} />
           {show && families.length > 0 && <HomeShuraka locale={locale} t={t} families={families} work={work} />}
           {nijah.cards.length > 0 && <HomeNijah locale={locale} cards={nijah.cards} stats={nijah.stats} />}
           {/* Saif 11/12/2026: قسم «بطاقة اللّبنة» قريب من «شركاؤنا» (بعد «قصص النجاح» اللي تقعد تحتها طول)، و«اعرف أكثر» ← /carte-labina */}

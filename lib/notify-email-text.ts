@@ -1,6 +1,7 @@
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { workLabel } from '@/lib/work-kinds'
+import { describePool, poolFromParam } from '@/lib/pool/estimate'
 import { wantedStartLabel } from '@/components/admin/requests/wanted'
 
 /**
@@ -107,6 +108,30 @@ export function buildNotice(q: QueueRow, c: Ctx): Notice | null {
         next: [e.partnerLeadNext],
         link: href ? [e.open, href] : null,
       }
+    // «المنزل الاقتصادي السريع» (15/12/2026): الدار كيما تحسبت في الخادم، والمرجع اللي عند الحريف
+    case 'team:maison_eco': {
+      const fr = c.locale === 'fr'
+      const size = n(p.size)
+      const total = n(p.total)
+      const pool = poolFromParam(s(p.pool))
+      const house = s(fr ? p.design_fr : p.design_ar) ?? s(p.design)
+      return {
+        subject: e.maisonEcoSubject,
+        greet: null,
+        intro: [e.maisonEcoIntro],
+        recap: [
+          ...row(e.maisonEcoRef, s(p.ref) ? ltr(String(p.ref)) : null),
+          ...row(e.client, s(p.name)),
+          ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null),
+          ...row(e.maisonEcoHouse, house ? `${house}${size !== null ? ` · ${ltr(formatQuantity(size))} ${t.projects.squareMeters}` : ''}` : null),
+          ...row(e.maisonEcoPlan, s(fr ? p.plan_fr : p.plan_ar) ?? s(p.plan)),
+          ...row(e.maisonEcoPool, pool ? describePool(pool, c.locale) : null),
+          ...row(e.maisonEcoTotal, total !== null ? formatMoney(total, c.locale) : null),
+        ],
+        next: [e.maisonEcoNext],
+        link: href ? [e.open, href] : null,
+      }
+    }
     case 'citizen:offer_sent': {
       const amount = n(p.amount)
       return {

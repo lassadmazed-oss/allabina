@@ -13,7 +13,17 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: getDict(toLocale((await params).locale)).consultAdmin.title }
 }
 
-type Row = { id: string; full_name: string; phone: string; project_stage: string; start_when: string; status: string; created_at: string }
+type Row = {
+  id: string
+  full_name: string
+  phone: string
+  project_stage: string | null
+  start_when: string | null
+  status: string
+  created_at: string
+  source: string
+  house: { design_ar?: string; design_fr?: string; size?: number } | null
+}
 
 /**
  * «احجز استشارة» (05/12/2026): اللي حجزو من نتيجة الحاسبة، الجديد الأوّل. للّي يتبعو المطالب (citizens.requests).
@@ -34,7 +44,7 @@ export default async function ConsultationsPage({
   const base = `/${locale}/admin/consultations`
   const status = sp.status && isConsultStatus(sp.status) ? sp.status : ''
 
-  let query = sb().from('consultation_requests').select('id, full_name, phone, project_stage, start_when, status, created_at')
+  let query = sb().from('consultation_requests').select('id, full_name, phone, project_stage, start_when, status, created_at, source, house')
   if (status) query = query.eq('status', status)
   const { data } = await query.order('created_at', { ascending: false }).limit(300)
   const rows = (data ?? []) as Row[]
@@ -42,6 +52,7 @@ export default async function ConsultationsPage({
   const cols: Col[] = [
     { key: 'name', label: c.name, phone: 'title' },
     { key: 'phone', label: c.phone, num: true, phone: 'sub' },
+    { key: 'source', label: c.source, phone: 'meta' },
     { key: 'stage', label: c.stage, phone: 'meta' },
     { key: 'start', label: c.start, phone: 'hide' },
     { key: 'status', label: c.status, phone: 'meta' },
@@ -81,8 +92,15 @@ export default async function ConsultationsPage({
                       {displayPhone(r.phone)}
                     </span>
                   ),
-                  stage: isConsultStage(r.project_stage) ? t.consult.stages[r.project_stage] : '—',
-                  start: isConsultStart(r.start_when) ? t.consult.starts[r.start_when] : '—',
+                  // «المنزل الاقتصادي السريع» (15/12/2026): الدار في بلاصة «وين وصل»
+                  source: r.source === 'maison_eco' ? <Pill tone="gold">{c.sources.maison_eco}</Pill> : c.sources.simulator,
+                  stage:
+                    r.source === 'maison_eco' && r.house
+                      ? `${(locale === 'fr' ? r.house.design_fr : r.house.design_ar) ?? '—'}${r.house.size ? ` · ${r.house.size} ${t.projects.squareMeters}` : ''}`
+                      : r.project_stage && isConsultStage(r.project_stage)
+                        ? t.consult.stages[r.project_stage]
+                        : '—',
+                  start: r.start_when && isConsultStart(r.start_when) ? t.consult.starts[r.start_when] : '—',
                   status: isConsultStatus(r.status) ? <Pill tone={CONSULT_TONE[r.status]}>{c.statuses[r.status]}</Pill> : null,
                   when: <span className="text-xs">{formatDate(r.created_at)}</span>,
                 },
