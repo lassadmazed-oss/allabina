@@ -5,7 +5,6 @@ import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { buildNotice } from '@/lib/notify-email-text'
 import { PUBLIC_PATHS } from '@/lib/seo'
-import { HOME_HOUSES, designById } from '@/components/maison-eco/ui/data'
 
 /**
  * «المنزل الاقتصادي السريع» goes public (Saif 15/12/2026: «publish it, add it to the landing page»; he picked
@@ -122,21 +121,34 @@ describe('the page is public and on the home page', () => {
     expect(home.indexOf('<HomeMaisonEco locale={locale} />')).toBeLessThan(home.indexOf('<HomeShuraka'))
     const section = read('components/ds/home/HomeMaisonEco.tsx')
     expect(section).toContain('const page = `/${locale}/maison-eco`')
-    expect(section).toContain('<Link className="hme-all" href={page} id="hme-go"')
+    expect(section).toContain('<a className="hme-btn hme-btn--ink" href={page} id="hme-go">')
     // the price per m² HT with its words, from the page's own constants; the range in words, never a dash
     expect(section).toContain('<bdi>{PRICE_PER_M2}</bdi> <small>{t.dt}</small>')
     expect(section).toContain('{amountWords(PRICE_PER_M2, locale)}')
     expect(section).toContain('<b>{t.range}</b>')
   })
 
-  it('«redesign this» (Saif 15/12): a light section with real houses; each card opens its house on /maison-eco', () => {
+  // Saif 15/12/2026: «I want the landing page section to look like this, not like how it is» (/maison-eco's own top)
+  it('the home section wears the page\'s own top: chip, gold words, facts, two buttons, three pictures fanned', () => {
     const section = read('components/ds/home/HomeMaisonEco.tsx')
-    expect(section).toContain('<Link className="hme-card" href={`${page}?d=${d.id}`}>')
-    expect(section).toContain('<span className="ds-words">{amountWords(price, locale)}</span>')
-    expect(section).not.toContain('HERO')
-    for (const id of HOME_HOUSES) expect(designById(id), id).toBeTruthy()
-    expect(new Set(HOME_HOUSES.map((id) => designById(id)!.style)).size).toBe(HOME_HOUSES.length)
+    const page = read('app/[locale]/maison-eco/page.tsx')
+    // the same words and pictures as the page's top, from the same sources
+    for (const s of ['{t.heroChip} · {t.brand}', '{t.heroTitleB}', '{t.heroLead}', '{t.heroGo}', '{t.heroIncl}', '{t.artFront}', '{t.artInside}'])
+      expect(section, s).toContain(s)
+    for (const s of ["exteriorOf('medina', 1, true)", "exteriorOf('cube', 1)", "interiorOf('salon', 'clair')", "const fanHouse = '100-medina'"]) {
+      expect(section, s).toContain(s)
+      expect(page, s).toContain(s)
+    }
+    expect(section).toContain('<a className="hme-btn hme-btn--line" href={`${page}#mx-incl`}>')
+    expect(section).toContain('<a className="hme-art" href={`${page}?d=${fanHouse}`}')
+    // an h2 on the home (the home has its own h1), and no picture of this section competes with the home's hero
+    expect(section).toContain('<h2 id="hme-title"')
+    expect(section).not.toContain('<h1')
+    expect(section).not.toContain('fetchPriority')
+    expect(section).not.toContain('loading="eager"')
     const css = read('styles/v4/home-maison-eco.css')
+    expect(css).toContain(':where(.ds) .hme-fan--a { top: 34px; right: 0; width: 64%; rotate: -3deg; z-index: 2; }')
+    expect(css).toContain('@media (prefers-reduced-motion: no-preference) {')
     const sizes = [...css.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => Number(m[1]))
     expect(sizes.filter((n) => n < 14)).toEqual([])
     expect(css).not.toMatch(/\[dir='ltr'\][^{]*\.i\b/)

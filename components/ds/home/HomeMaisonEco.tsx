@@ -1,117 +1,134 @@
-import Link from 'next/link'
-import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
-import { HOME_HOUSES, designById, money, priceOf, type Design } from '@/components/maison-eco/ui/data'
+import { Ic3d, pick, v } from '@/components/ds/parts'
+import { iconHref } from '@/components/ds/sprite-url'
+import { designById } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
 import { DESIGNS } from '@/lib/maison-eco/catalog'
-import { galleryOf } from '@/lib/maison-eco/images'
+import { RENDERED, exteriorOf, interiorOf } from '@/lib/maison-eco/images'
 import { PRICE_PER_M2 } from '@/lib/maison-eco/pricing'
 import { SIZES } from '@/lib/maison-eco/types'
 import '@/styles/v4/home-maison-eco.css'
 
 /**
- * «المنزل الاقتصادي السريع» on the home page, right under the hero (Saif 15/12/2026: «publish it, add it to the
- * landing page»; then «redesign this»: the dark picture panel became a light section like the rest of the home).
- * The section head (kicker, title with the gold word, one line, «شوف الديار الكلّ»), three facts with their 3D icons
- * (690 DT HT per m² with its words, 60 to 90 days, how many designs in which sizes) and four real houses as the
- * /maison-eco cards: a tap opens that house's popup there (?d=). Every word comes from the page's own texts
- * (components/maison-eco/ui/texts.ts) and its catalogue, so the two never disagree. Prefix hme- (home maison éco).
+ * «المنزل الاقتصادي السريع» on the home page, right under the hero (Saif 15/12/2026: «publish it, add it to the landing
+ * page»; then «I want the landing page section to look like this, not like how it is», with a shot of /maison-eco's
+ * own top): the same top as the page. The chip («جديد من اللّبنة · المنزل الاقتصادي السريع»), the title with the gold
+ * words and the swoosh, the line, the three white facts (690 DT HT per m² with its words, 60 to 90 days, how many
+ * designs in which sizes), «شوف الديار» and «شنوّة داخل في السوم؟», and on the other side three pictures fanned (the
+ * façade, the house, the living room) that open the house on the page. Every word and picture comes from the page's
+ * own texts and catalogue (components/maison-eco/ui/texts.ts, lib/maison-eco/images.ts), so the two never disagree.
+ * Here the title is an h2 (the home has its own h1) and the pictures load lazily (the section is under the fold).
+ * Prefix hme- (home maison éco).
  */
 export default function HomeMaisonEco({ locale }: { locale: Locale }) {
   const t = TEXTS[locale]
   const L = pick(locale)
   const page = `/${locale}/maison-eco`
-  const houses = HOME_HOUSES.map((id) => designById(id)).filter((d): d is Design => !!d)
+  // the page's three pictures: a house with its pool once rendered, its façade, its living room — a tap opens the house
+  const pooled = exteriorOf('medina', 1, true)
+  const front = exteriorOf('cube', 1)
+  const inside = interiorOf('salon', 'clair')
+  const fanHouse = '100-medina'
+  const arrow = (
+    <span className="arrow-swap" aria-hidden="true">
+      <svg className="i">
+        <use href={iconHref('arrow')} />
+      </svg>
+      <svg className="i">
+        <use href={iconHref('arrow')} />
+      </svg>
+    </span>
+  )
   return (
-    <section className="hme" id="maison-eco" aria-labelledby="hme-title">
-      <div className="container">
-        <div className="hme-head" data-animate>
-          <div>
-            <p className="hme-kicker" data-up>
-              <span className="hme-new">{L('جديد', 'Nouveau')}</span>
-              {t.brand}
-            </p>
-            <h2 id="hme-title" data-up style={v({ '--d': '.06s' })}>
-              {t.heroTitleA} <span className="hme-gold">{t.heroTitleB}</span>
-            </h2>
-            <p className="hme-lead" data-up style={v({ '--d': '.1s' })}>
-              {t.introLine}
-            </p>
-          </div>
-          <Link className="hme-all" href={page} id="hme-go" data-up style={v({ '--d': '.14s' })}>
-            <span>{L('شوف الديار الكلّ', 'Voir toutes les maisons')}</span>
-            <span className="hme-all-ic" aria-hidden="true">
-              <Ico id="arrow" className="i" />
+    <section className="hme" id="maison-eco" aria-labelledby="hme-title" data-animate>
+      <span className="pt-sun" aria-hidden="true"></span>
+      <span className="pt-dotgrid" aria-hidden="true"></span>
+      <div className="container hme-in">
+        <div>
+          <p className="pt-chip" data-up>
+            <Ic3d name="stopwatch" size={36} />
+            {t.heroChip} · {t.brand}
+          </p>
+          <h2 id="hme-title" data-up style={v({ '--d': '.06s' })}>
+            {t.heroTitleA}{' '}
+            <span className="pt-gold">
+              {t.heroTitleB}
+              <svg className="pt-swoosh" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M2 31C70 14 170 7 298 15c-120 1-214 9-290 24Z" />
+              </svg>
             </span>
-          </Link>
-        </div>
-
-        <ul className="hme-facts" data-animate>
-          <li id="hme-price" data-up>
-            <Ic3d name="calculator" size={52} />
-            <span>
+            <span className="pt-spark" aria-hidden="true">
+              <i></i>
+              <i></i>
+            </span>
+          </h2>
+          <p className="hme-lead" data-up style={v({ '--d': '.12s' })}>
+            {t.heroLead}
+          </p>
+          <ul className="hme-facts" data-up style={v({ '--d': '.18s' })}>
+            <li id="hme-price">
               <b>
                 <bdi>{PRICE_PER_M2}</bdi> <small>{t.dt}</small>
               </b>
-              <span className="hme-fact-sub">{t.factPerM2}</span>
-              <span className="ds-words">{amountWords(PRICE_PER_M2, locale)}</span>
-            </span>
-          </li>
-          <li data-up style={v({ '--d': '.06s' })}>
-            <Ic3d name="stopwatch" size={52} />
-            <span>
-              {/* a word between the two numbers: «60 لـ90 يوم», never a dash range that flips in Arabic */}
+              <span>
+                {t.factPerM2}
+                <span className="ds-words">{amountWords(PRICE_PER_M2, locale)}</span>
+              </span>
+            </li>
+            <li>
+              {/* a word between the two numbers: «60 لـ90», never a dash that flips in Arabic */}
               <b>{t.range}</b>
-              <span className="hme-fact-sub">{t.factDays}</span>
-            </span>
-          </li>
-          <li data-up style={v({ '--d': '.12s' })}>
-            <Ic3d name="blueprint" size={52} />
-            <span>
+              <span>{t.factDays}</span>
+            </li>
+            <li>
               <b>
-                <bdi>{DESIGNS.length}</bdi> {t.factDesigns}
+                <bdi>{DESIGNS.length}</bdi>
               </b>
-              <span className="hme-fact-sub">{t.factSizes(Math.min(...SIZES), Math.max(...SIZES))}</span>
-            </span>
-          </li>
-        </ul>
+              <span>
+                {t.factDesigns} · {t.factSizes(Math.min(...SIZES), Math.max(...SIZES))}
+              </span>
+            </li>
+          </ul>
+          <div className="hme-cta" data-up style={v({ '--d': '.24s' })}>
+            <a className="hme-btn hme-btn--ink" href={page} id="hme-go">
+              <span>{t.heroGo}</span>
+              {arrow}
+            </a>
+            <a className="hme-btn hme-btn--line" href={`${page}#mx-incl`}>
+              <Ic3d name="blueprint" size={30} />
+              {t.heroIncl}
+            </a>
+          </div>
+        </div>
 
-        <ul className="hme-houses" data-animate>
-          {houses.map((d, i) => {
-            const img = galleryOf(d)[0]
-            const price = priceOf(d)
-            return (
-              <li key={d.id} data-up style={v({ '--d': `${0.05 * i}s` })}>
-                <Link className="hme-card" href={`${page}?d=${d.id}`}>
-                  <span className="hme-ph">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-                    <img src={img.src} srcSet={img.srcSet} sizes="(max-width: 640px) 78vw, (max-width: 1100px) 40vw, 290px" alt={d.name[locale]} width={img.w} height={img.h} loading="lazy" decoding="async" />
-                    <span className="hme-m2">
-                      <bdi>{d.size}</bdi> <small>{t.m2}</small>
-                    </span>
-                  </span>
-                  <span className="hme-body">
-                    <span className="hme-by">
-                      {t.styles[d.style]}
-                      <em>{t.badgeShort}</em>
-                    </span>
-                    <b className="hme-name">{d.name[locale]}</b>
-                    <span className="hme-specs">
-                      <span>{t.bedsShort(d.bedrooms)}</span>
-                      <span>{t.levels(d.levels)}</span>
-                      <span>{t.baths(d.bathrooms)}</span>
-                    </span>
-                    <span className="hme-price">
-                      <bdi dir="ltr">{money(price)}</bdi> <small>{t.dt}</small>
-                    </span>
-                    <span className="ds-words">{amountWords(price, locale)}</span>
-                  </span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+        <a className="hme-art" href={`${page}?d=${fanHouse}`} aria-label={L('شوف الدار', 'Voir la maison')} data-up style={v({ '--d': '.1s' })}>
+          <figure className="hme-fan hme-fan--b">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+            <img src={front.src} srcSet={front.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={front.w} height={front.h} loading="lazy" decoding="async" />
+            <figcaption>
+              <i></i>
+              {t.artFront}
+            </figcaption>
+          </figure>
+          <figure className={`hme-fan hme-fan--a${RENDERED.has('medina-1') ? ' hme-fan--pool' : ''}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+            <img src={pooled.src} srcSet={pooled.srcSet} sizes="(max-width: 900px) 62vw, 360px" alt="" width={pooled.w} height={pooled.h} loading="lazy" decoding="async" />
+            <figcaption>
+              <i></i>
+              {/* «بالمسبح» only once the pool render is in (RENDERED), else the house's name */}
+              {RENDERED.has('medina-1') ? t.artPool : designById(fanHouse)?.name[locale]}
+            </figcaption>
+          </figure>
+          <figure className="hme-fan hme-fan--c">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+            <img src={inside.src} srcSet={inside.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={inside.w} height={inside.h} loading="lazy" decoding="async" />
+            <figcaption>
+              <i></i>
+              {t.artInside}
+            </figcaption>
+          </figure>
+        </a>
       </div>
     </section>
   )
