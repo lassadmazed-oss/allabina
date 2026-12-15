@@ -39,8 +39,8 @@ export const COMPANY = {
   /** العنوان القصير (بطاقة «المكتب» في أسفل الصفحة)؛ الكامل في /contact والفواتير */
   addressShort: { ar: 'شارع الهادي نويرة، صفاقس', fr: 'Avenue Hédi Nouira, Sfax' },
   city: { ar: 'صفاقس', fr: 'Sfax' },
-  /** هاتف الشركة — أعطاه صاحب المشروع (20/11/2026): «98124111» */
-  phone: '98124111',
+  /** هاتف الشركة — أعطاه صاحب المشروع (20/11/2026)، وتبدّل 15/12/2026 (Saif: «change the phone number in the whole website 98 120 630») */
+  phone: '98120630',
   email: 'contact@allabina.site',
   website: 'www.allabina.site',
 } as const
@@ -96,7 +96,7 @@ export const officeCities = (locale: Locale): string => {
   return locale === 'fr' ? `${head} et ${c[c.length - 1]}` : `${head} و${c[c.length - 1]}`
 }
 
-/** الهاتف كما يُقرأ: «98 124 111»، ورابط الاتّصال به من الخارج */
+/** الهاتف كما يُقرأ: «98 120 630»، ورابط الاتّصال به من الخارج */
 export const companyPhoneLabel = (): string => `${COMPANY.phone.slice(0, 2)} ${COMPANY.phone.slice(2, 5)} ${COMPANY.phone.slice(5)}`
 export const companyPhoneHref = (): string => `tel:+216${COMPANY.phone}`
 /** واتساب الشركة (نفس الرقم، «فيه واتساب» — صاحب المشروع، 05/12/2026)، برسالة جاهزة */

@@ -92,8 +92,8 @@ describe('العروض التجارية (public/presentations)', () => {
         // النصّ الظاهر وحدو (موش أرقام الرسوم SVG)
         const text = readFileSync(join(DIR, `${name}-ar.html`), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ')
         expect(text, name).not.toMatch(/\d \d{3}\b/)
-        expect(text, name).not.toContain('98 124 111')
-        expect(text, name).toContain('98&nbsp;124&nbsp;111')
+        expect(text, name).not.toContain('98 120 630')
+        expect(text, name).toContain('98&nbsp;120&nbsp;630')
         expect(text, name).toContain('/ar/')
         expect(text, name).not.toContain('/fr/')
       }

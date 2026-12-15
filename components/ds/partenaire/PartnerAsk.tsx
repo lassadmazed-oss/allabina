@@ -14,7 +14,7 @@ import type { LeadKind } from '@/lib/partners'
 
 /**
  * بطاقة «اطلب عرض سعر» / «احكي مع المعماري» / «اطلب تمويل» = الفورم متاع partenaire.html (07/12/2026) على الفعل
- * الحقيقي sendPartnerLeadAction (كيف النافذة القديمة #contact): الاسم، التليفون بـ+216 (يتقسم «98 124 111» كيف
+ * الحقيقي sendPartnerLeadAction (كيف النافذة القديمة #contact): الاسم، التليفون بـ+216 (يتقسم «98 120 630» كيف
  * partenaire.js) والرسالة الاختيارية؛ والبنك يزيد المبلغ والمدّة (كانو في النافذة القديمة).
  *
  * زدنا (كانو قبل): الخانة المخبّية للروبوتات، Turnstile، «على التصميم: …» كي `?modele=` من تصاميمهم، الاسم معبّي
@@ -205,7 +205,7 @@ function AskForm({ p, params }: { p: PartnerAskProps; params: URLSearchParams | 
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
-              placeholder="98 124 111"
+              placeholder="98 120 630"
               aria-describedby="pv-e-tel"
               value={tel}
               /* صاحب المشروع 08/12/2026: «+216 98 123 456» ولّا «٩٨١٢٣٤٥٦» يتلصقو صحاح، والخانة ما تتبدّلش وسط كتيبة كلافيي التليفون (lib/typing.ts) */

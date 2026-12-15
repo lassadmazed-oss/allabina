@@ -73,7 +73,7 @@ describe('robots، sitemap، والذكاء الاصطناعي', () => {
   it('llms.txt: الشركة، الخدمات، والروابط — بلا إسم المسيّر', () => {
     const llms = read('public/llms.txt')
     expect(llms.startsWith('# AL LABINA')).toBe(true)
-    for (const piece of ['RNE 2005254J', '+216 98 124 111', 'contact@allabina.site', 'https://www.allabina.site/ar/commencer']) expect(llms, piece).toContain(piece)
+    for (const piece of ['RNE 2005254J', '+216 98 120 630', 'contact@allabina.site', 'https://www.allabina.site/ar/commencer']) expect(llms, piece).toContain(piece)
   })
 
   it('IndexNow: المفتاح ملفّ عمومي باسمو، والسكريبت يقرا الخريطة', () => {
@@ -85,7 +85,7 @@ describe('robots، sitemap، والذكاء الاصطناعي', () => {
 
   it('بطاقة الشركة: GeneralContractor، العنوان، الهاتف، الشبكات، بلا إسم المسيّر', () => {
     const graph = JSON.stringify(organizationJsonLd('ar', ar))
-    for (const piece of ['GeneralContractor', '"addressLocality":"Sfax"', '+21698124111', 'instagram.com/allabina11', '2005254J']) expect(graph, piece).toContain(piece)
+    for (const piece of ['GeneralContractor', '"addressLocality":"Sfax"', '+21698120630', 'instagram.com/allabina11', '2005254J']) expect(graph, piece).toContain(piece)
     expect(read('app/[locale]/page.tsx')).toContain('organizationJsonLd(locale, t)')
   })
 })

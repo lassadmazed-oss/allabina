@@ -61,7 +61,7 @@
     }
     const bricks = slides.map((t, j) => `<button type="button" data-go="${j}" class="${j < i ? 'on' : j === i ? 'cur' : ''}" title="${pad(j + 1)} · ${t.dataset.title || ''}" aria-label="${T.slide} ${j + 1}"></button>`).join('');
     s.insertAdjacentHTML('beforeend', `<footer class="chrome-bot">
-      <span class="site">www.allabina.site<i></i><span dir="ltr">98 124 111</span></span>
+      <span class="site">www.allabina.site<i></i><span dir="ltr">98 120 630</span></span>
       <span class="prog"><span class="bricks">${bricks}</span><span class="pg">${pad(i + 1)} <small>/ ${pad(N)}</small></span></span></footer>`);
   });
   stage.insertAdjacentHTML('beforeend', '<i class="wipe" aria-hidden="true"></i>');

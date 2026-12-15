@@ -227,7 +227,7 @@ export default async function QuoteView({ locale, slug, sp, session }: { locale:
                         </label>
                         <span className="fld fld-pre">
                           <span>+216</span>
-                          <input id="quote-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel-national" placeholder="98 124 111" className="inp" />
+                          <input id="quote-phone" name="phone" type="tel" dir="ltr" required inputMode="numeric" autoComplete="tel-national" placeholder="98 120 630" className="inp" />
                         </span>
                         <p className="wz-hint">{t.citizens.phoneHint}</p>
                       </div>

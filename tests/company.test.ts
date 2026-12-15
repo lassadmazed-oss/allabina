@@ -93,9 +93,9 @@ describe('هوية الشركة كما في السجلّ', () => {
   })
 
   it('هاتف الشركة كما أعطاه (20/11/2026): في «اتّصل بنا» وأسفل كلّ صفحة، رقمٌ واحد معزول الاتّجاه', () => {
-    expect(COMPANY.phone).toBe('98124111')
-    expect(companyPhoneLabel()).toBe('98 124 111')
-    expect(companyPhoneHref()).toBe('tel:+21698124111')
+    expect(COMPANY.phone).toBe('98120630')
+    expect(companyPhoneLabel()).toBe('98 120 630')
+    expect(companyPhoneHref()).toBe('tel:+21698120630')
     const contact = read('app/[locale]/contact/page.tsx')
     expect(contact).toContain('href={companyPhoneHref()}')
     // contact.html متاع التصميم (07/12/2026): الرقم في بطاقة «عيّطلنا» وبطاقة واتساب، معزول من اليسار لليمين

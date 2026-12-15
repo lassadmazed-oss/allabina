@@ -6548,7 +6548,7 @@ export const fr: Dict = {
       '/financement': 'Financement de la construction : demandez un crédit habitat auprès d’une banque partenaire via AL LABINA, avec un seul dossier.',
       '/comment-ca-marche': 'Comment fonctionne AL LABINA : estimation, devis, contrat, travaux et réception, avec un suivi quotidien de votre chantier.',
       '/presentation': 'Qui sommes-nous : AL LABINA, entreprise de bâtiment à Sfax, réunit l’entreprise, les architectes et les fournisseurs sur une seule plateforme.',
-      '/contact': 'Contacter AL LABINA : téléphone 98 124 111, e-mail contact@allabina.site, siège à Sfax.',
+      '/contact': 'Contacter AL LABINA : téléphone 98 120 630, e-mail contact@allabina.site, siège à Sfax.',
       '/professionnels': 'Artisan du bâtiment (maçon, électricien, plombier…) ? Travaillez avec AL LABINA sur des chantiers de votre région.',
       '/pro': 'Votre entreprise a sa vitrine sur AL LABINA : une page à votre nom, vos articles et réalisations, et des clients via AL LABINA. Ouverture en deux étapes.',
       '/packs': 'Packs partenaires : soyez visible auprès des clients dans le catalogue et l’annuaire AL LABINA, au mois ou à l’année.',
