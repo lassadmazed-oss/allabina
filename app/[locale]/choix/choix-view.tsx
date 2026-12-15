@@ -257,9 +257,9 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                 </span>
               </p>
               <h1 id="ch-title" data-up="" style={v({ '--d': '.06s' })}>
-                {L('اختر ما يدخل', 'Choisissez ce qui entre dans votre')}{' '}
+                {L('اختار شنوّة تحبّ في', 'Choisissez ce que vous aimez chez')}{' '}
                 <span className="pt-gold">
-                  {L('دارك', 'maison')}
+                  {L('دارك', 'vous')}
                   <svg className="pt-swoosh" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
                     <path d="M2 31C70 14 170 7 298 15c-120 1-214 9-290 24Z" />
                   </svg>

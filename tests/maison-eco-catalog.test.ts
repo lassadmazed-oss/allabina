@@ -87,7 +87,7 @@ describe('maison-eco catalogue', () => {
     expect(BUILD_RANGE).toEqual({ min: 60, max: 90 })
     expect(formatBuildRange('ar')).toBe('بين 60 و90 يوم')
     expect(formatBuildRange('fr')).toBe('60 à 90 jours')
-    expect(formatBuildRange('ar', true)).toBe('60–90 يوم')
+    expect(formatBuildRange('ar', true)).toBe('60 لـ90 يوم')
     expect(formatBuildRange('fr', true)).toBe('60–90 j')
   })
 

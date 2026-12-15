@@ -281,12 +281,6 @@ describe('الفلاش في كلّ صفحة', () => {
       // صفحة تحوّل برك وما تعرض شي (/commencer/maison، صاحب المشروع 08/12/2026): ما فيها حتّى شاشة يرجع منها
       const own = read(page.file)
       if (own.includes('redirect(') && !/return\s*[(<]/.test(own)) continue
-      // «المنزل الاقتصادي السريع» (13/12/2026): تجربة وحدها بالرابط برك، شريطها فوق وفيه «رجوع» متاعها
-      if (page.file.includes('/maison-eco/')) {
-        expect(read('components/maison-eco/ui/MaisonEco.tsx')).toContain('className="me-back" onClick={onBack}')
-        expect(isBarePath(`/ar${path}`), page.file).toBe(false)
-        continue
-      }
       const inSpace = page.file.includes('/admin/') || page.file.includes('/tache/') || page.file.includes('/(espace)/') || page.file.includes('/(portal)/')
       // الرأس في الملفّ المشترك كي يكون (./models-list، ./partenaires-view…، 04/12/2026)
       if (inSpace || withShared(page.file).includes('PublicHeader')) {

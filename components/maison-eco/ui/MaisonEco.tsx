@@ -1,844 +1,754 @@
 'use client'
 
-// «المنزل الاقتصادي السريع» / «Maison Éco Rapide», v3 «Showroom» (agent 1, 14/12/2026): ONE configurator screen.
-// The house (Stage) on one side, a panel on the other: intro → size → design → payment → request → done.
-// The choice lives in the address (?size=&d=&plan=&step=): a link opens the same choice, and the phone's back
-// button walks the steps back. Native history.pushState (synced with Next's router), so no server round trip.
-// Every amount goes through ./Amount (HT, logistics not included). The house is delivered semi-finished.
-// Payment (owner 14/12): 30 % at signature + the rest as the works progress, or all in cash; no monthly plans.
-// What the price covers is agent 2's list (plan/facts.ts); nothing is listed «at your charge».
-// Optional pool (owner 14/12): agent 2's PoolOption on the payment step; its estimate (midpoint) is added to the house.
-// The 30 % advance is on the sum; the cash −4 % is on the house only (data.ts payOf). It rides in the address too
-// (?pool=4x8-p-h, agent 2's poolToParam).
-// The request is REAL since 15/12/2026 (Saif, before the page went on the landing page): «ابعث الطلب» calls
-// sendMaisonEcoAction (a «طلبات الاستشارة» row + bell + e-mail to the team, migration 20270505090000). ./memory.ts
-// only keeps the name and number on this phone so the form fills itself next time.
+/**
+ * «المنزل الاقتصادي السريع» v4 (Saif 15/12/2026: «redesign it completely to match our website, like /modeles; each click
+ * shows the details of that house in a separate popup»). The /modeles design as it is (md-* classes, modeles.css):
+ * the bar (size chips, storeys and style), the grid of houses, and the house in a popup: its pictures (façade with or
+ * without the pool, four rooms, the plan, the load-bearing walls, the cut), its details, the pool, the price and the
+ * payment, and the request, sent from the popup itself (sendMaisonEcoAction → «طلبات الاستشارة» + bell + team e-mail).
+ *
+ * The address: ?size= ?lv= ?style= (filters), ?d= (the open house), ?plan= ?pool= (its choices). Old links keep working
+ * (?size=&d=&plan=&pool=&step=…): the admin's «افتح الدار في الصفحة» opens the house on its price.
+ */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import Turnstile from '@/components/Turnstile'
 import { iconHref } from '@/components/ds/sprite-url'
-import { DesignFacts, PHASES } from '@/components/maison-eco/plan'
-import { INCLUDED } from '@/components/maison-eco/plan/facts'
+import { DesignFacts, FloorPlan, PlanLegend, SectionCut } from '@/components/maison-eco/plan'
 import { PoolOption } from '@/components/pool/PoolOption'
 import { sendMaisonEcoAction } from '@/lib/actions/maison-eco'
-import { exteriorOf } from '@/lib/maison-eco/images'
-import { describePool, poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
+import { amountWords } from '@/lib/amount-words'
+import { installPicker } from '@/lib/ds/picker'
+import { galleryOf, stagesOf, type Img, type Stage } from '@/lib/maison-eco/images'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
-import Amount from './Amount'
-import {
-  PLANS,
-  PRICE_PER_M2,
-  SIZES,
-  bedsOf,
-  defaultPlan,
-  designById,
-  designsOf,
-  money,
-  payOf,
-  pctOf,
-  poolPart,
-  planOf,
-  priceFrom,
-  priceOf,
-  scheduleOf,
-  sizeOf,
-  type Design,
-  type PaymentPlan,
-  type Schedule,
-  type Size,
-} from './data'
+import { poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
+import { DESIGNS, PLANS, PRICE_PER_M2, SIZES, defaultPlan, designById, money, payOf, pctOf, planOf, poolPart, priceOf, sizeOf, type Design, type PaymentPlan, type Size } from './data'
 import { keepRequest, lastContact } from './memory'
-import Photo from './Photo'
-import Stage from './Stage'
-import { TEXTS, type MeLocale, type MeTexts } from './texts'
+import { TEXTS, type MeLocale, type MeTexts, type MeView } from './texts'
 import './maison-eco.css'
 
-type Step = 'hero' | 'size' | 'designs' | 'plan' | 'send' | 'done'
-const ORDER: Step[] = ['hero', 'size', 'designs', 'plan', 'send', 'done']
-const FLOW = ['size', 'designs', 'plan', 'send'] as const
-const KEYS = ['size', 'd', 'plan', 'pool', 'step', 'ref'] as const
-type Patch = Partial<Record<(typeof KEYS)[number], string | null>>
-type Go = (patch: Patch, how?: 'push' | 'replace') => void
+type Filter = { size: '' | `${Size}`; lv: '' | '1' | '2'; style: string }
+type Slide = { v: MeView; img?: Img; stage?: Stage }
+type Sent = { id: string; ref: string }
 
-type View = { step: Step; size?: Size; design?: Design; plan?: PaymentPlan; pool: PoolChoice | null; ref: string | null }
+const ORDER = (a: Design, b: Design) => a.size - b.size || STYLE_IDS.indexOf(a.style) - STYLE_IDS.indexOf(b.style) || a.levels - b.levels
+const ALL = [...DESIGNS].sort(ORDER)
+const phoneDigits = (v: string) => v.replace(/\D/g, '').replace(/^216(?=\d{8}$)/, '')
 
-/** The address → what to show. Wrong or partial addresses fall back to the nearest step that makes sense. */
-function resolve(q: URLSearchParams): View {
-  const size0 = sizeOf(q.get('size'))
-  const found = designById(q.get('d'))
-  const design = found && (!size0 || found.size === size0) ? found : undefined
-  const size = size0 ?? design?.size
-  const plan = planOf(q.get('plan'))
-  const asked = q.get('step') as Step | null
-  let step: Step = asked && ORDER.includes(asked) ? asked : design && plan ? 'plan' : size ? 'designs' : 'hero'
-  if (step === 'designs' && !size) step = 'size'
-  if ((step === 'plan' || step === 'send') && !design) step = size ? 'designs' : 'size'
-  if (step === 'done' && !q.get('ref')) step = design ? 'send' : 'hero'
-  return { step, size, design, plan, pool: poolFromParam(q.get('pool')), ref: q.get('ref') }
+/**
+ * The slides of a house, in the order it is built (Saif 15/12/2026: «steps organized in the images, starting with the
+ * plan»): the plan, the 2D drawings (bearing walls, cut), then, when its look has them, the step pictures (the
+ * architect's model, the block walls, the slab, the pre-installations, the rendering outside and inside, the acrotère
+ * = delivery), then the finished façade (with the pool when asked) and four rooms.
+ */
+function slidesOf(d: Design, pool: boolean): Slide[] {
+  const g = galleryOf(d, pool)
+  const steps: Slide[] = (stagesOf(d.style, d.levels) ?? []).map(({ stage, img }) => ({ v: stage, img, stage }))
+  return [{ v: 'plan' }, { v: 'walls' }, { v: 'cut' }, ...steps, { v: 'ext', img: g[0] }, { v: 'salon', img: g[1] }, { v: 'cuisine', img: g[2] }, { v: 'chambre', img: g[3] }, { v: 'sdb', img: g[4] }]
 }
 
-/** Where «back» goes when there is no page of ours before (the link was opened directly). */
-function parentOf(v: View): Patch {
-  switch (v.step) {
-    case 'designs':
-      return { step: 'size', d: null }
-    case 'plan':
-      return { plan: null, step: null }
-    case 'send':
-      return { step: 'plan' }
-    default:
-      return { size: null, d: null, plan: null, step: null, ref: null }
-  }
+/** Where the finished façade sits among the slides (the pool switch shows it). */
+const extIndex = (d: Design) => slidesOf(d, false).findIndex((s) => s.v === 'ext')
+
+function Ic3d({ name, size }: { name: string; size: number }) {
+  const b = `/ds/icons/ai/${name}`
+  // eslint-disable-next-line @next/next/no-img-element -- the design's icons in their four sizes, as on /modeles
+  return <img className="ic3d" src={`${b}.webp`} srcSet={`${b}-64.webp 64w, ${b}-128.webp 128w, ${b}-192.webp 192w, ${b}.webp 256w`} sizes={`auto, ${size}px`} alt="" width={256} height={256} loading="lazy" decoding="async" />
 }
+const Glyph = ({ id, className = 'i' }: { id: string; className?: string }) => (
+  <svg className={className} aria-hidden="true">
+    <use href={iconHref(id)} />
+  </svg>
+)
 
-/** Tunisian mobile/landline: 8 digits (an optional +216 / 00216 in front is dropped). */
-function phoneOf(raw: string): string | null {
-  let d = raw.replace(/\D/g, '')
-  if (d.startsWith('00216')) d = d.slice(5)
-  else if (d.length === 11 && d.startsWith('216')) d = d.slice(3)
-  return /^[2-9]\d{7}$/.test(d) ? d : null
-}
-
-const toneOf = (d: Design) => Math.max(0, STYLE_IDS.indexOf(d.style))
-
-export default function MaisonEco({ locale, initial }: { locale: MeLocale; initial: string }) {
-  const t = TEXTS[locale]
-  const [qs, setQs] = useState(initial)
-  const view = useMemo(() => resolve(new URLSearchParams(qs)), [qs])
-  const [busy, setBusy] = useState(false)
-
-  // Back / forward of the browser (and the phone's back gesture)
-  useEffect(() => {
-    const on = () => setQs(window.location.search.replace(/^\?/, ''))
-    window.addEventListener('popstate', on)
-    return () => window.removeEventListener('popstate', on)
-  }, [])
-
-  const go = useCallback<Go>((patch, how = 'push') => {
-    const now = new URLSearchParams(window.location.search)
-    for (const [k, v] of Object.entries(patch)) {
-      if (v == null || v === '') now.delete(k)
-      else now.set(k, v)
-    }
-    const next = new URLSearchParams()
-    for (const k of KEYS) {
-      const v = now.get(k)
-      if (v) next.set(k, v)
-    }
-    const s = next.toString()
-    const url = `${window.location.pathname}${s ? `?${s}` : ''}`
-    // `me` marks the entries we pushed: «back» may then use the browser's history without leaving the page
-    if (how === 'push') window.history.pushState({ me: 1 }, '', url)
-    else window.history.replaceState({ me: window.history.state?.me ? 1 : 0 }, '', url)
-    setQs(s)
-  }, [])
-
-  const onBack = useCallback(() => {
-    if (window.history.state?.me) window.history.back()
-    else go(parentOf(view), 'replace')
-  }, [go, view])
-
-  // A new step starts at the top of the panel
-  const scroller = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    scroller.current?.scrollTo({ top: 0 })
-    if (view.step !== 'send') setBusy(false)
-  }, [view.step])
-
-  const { step, size } = view
-  const plan = view.plan ?? defaultPlan()
-  const shown: Design | null = view.design ?? (size ? (designsOf(size)[0] ?? null) : null)
-  const home = () => go({ size: null, d: null, plan: null, step: null, ref: null })
-  const otherLocale = locale === 'ar' ? 'fr' : 'ar'
-  const otherHref = `/${otherLocale}/maison-eco${qs ? `?${qs}` : ''}`
-
-  function jump(s: (typeof FLOW)[number]) {
-    if (s === 'size') go({ step: 'size', d: null, plan: null })
-    else if (s === 'designs') go({ step: null, plan: null })
-    else if (s === 'plan') go({ step: 'plan' })
-  }
-
+/** An amount: «69 000» left to right, then the currency with HT; a main amount adds «HT · بلا لوجستيك». */
+function Money({ n, t, main = false, sign = '' }: { n: number; t: MeTexts; main?: boolean; sign?: string }) {
   return (
-    <div className="me2" data-step={step}>
-      <header className="me2-top">
-        {step !== 'hero' ? (
-          <button type="button" className="me-back" onClick={onBack} aria-label={t.back}>
-            <span aria-hidden className="me2-chev me2-chev-back" />
-          </button>
-        ) : null}
-        <button type="button" className="me2-brand" onClick={home}>
-          <svg className="me2-logo" aria-hidden="true">
-            <use href={iconHref('logo')} />
-          </svg>
-          <span>
-            <b>{t.brand}</b>
-            <small>{t.by}</small>
-          </span>
-        </button>
-        {step !== 'hero' && <Stepper t={t} step={step} onJump={jump} />}
-        <a className="me2-lang" href={otherHref} hrefLang={otherLocale} aria-label={t.otherLang}>
-          {t.otherLangShort}
-        </a>
-      </header>
-
-      <div className="me2-body">
-        <Stage t={t} locale={locale} design={step === 'hero' ? null : shown} />
-
-        <aside className="me2-panel">
-          <div className="me2-scroll" ref={scroller}>
-            <div key={step} className="me2-in">
-              {step === 'hero' && <IntroPanel t={t} />}
-              {step === 'size' && <SizePanel t={t} locale={locale} size={size} go={go} />}
-              {step === 'designs' && size && shown && <DesignsPanel t={t} locale={locale} size={size} shown={shown} go={go} />}
-              {step === 'plan' && view.design && <PayPanel t={t} locale={locale} design={view.design} plan={plan} pool={view.pool} go={go} />}
-              {step === 'send' && view.design && (
-                <SendPanel t={t} locale={locale} design={view.design} plan={plan} pool={view.pool} go={go} busy={busy} setBusy={setBusy} />
-              )}
-              {step === 'done' && <DonePanel t={t} locale={locale} refCode={view.ref ?? ''} design={view.design} plan={plan} pool={view.pool} />}
-            </div>
-          </div>
-          <PriceBar t={t} locale={locale} view={view} shown={shown} plan={plan} go={go} busy={busy} onRestart={home} />
-        </aside>
-      </div>
-    </div>
-  )
-}
-
-/* ───────────────────────── top bar: stepper ───────────────────────── */
-
-function Stepper({ t, step, onJump }: { t: MeTexts; step: Step; onJump: (s: (typeof FLOW)[number]) => void }) {
-  const at = step === 'done' ? FLOW.length : FLOW.indexOf(step as (typeof FLOW)[number])
-  return (
-    <ol className="me2-stepper">
-      {FLOW.map((s, i) => (
-        <li key={s} data-state={i < at ? 'done' : i === at ? 'now' : 'next'}>
-          <button type="button" disabled={i >= at || step === 'done'} onClick={() => onJump(s)} aria-current={i === at ? 'step' : undefined}>
-            <i aria-hidden>{i < at ? '✓' : i + 1}</i>
-            <span>{t.steps[s]}</span>
-          </button>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-/* ───────────────────────── shared bits ───────────────────────── */
-
-function SizeControl({ t, value, onPick }: { t: MeTexts; value?: Size; onPick: (s: Size) => void }) {
-  return (
-    <div className="me2-sizes" role="radiogroup" aria-label={t.sizeTitle}>
-      {SIZES.map((s) => (
-        <button key={s} type="button" role="radio" aria-checked={value === s} onClick={() => onPick(s)}>
-          <b>{s}</b>
-          <small>{t.m2}</small>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function Tile({ d, t, locale, on, sizes, onClick }: { d: Design; t: MeTexts; locale: MeLocale; on?: boolean; sizes: string; onClick: () => void }) {
-  return (
-    <button type="button" className="me2-tile" aria-pressed={on} onClick={onClick}>
-      <span className="me2-tile-media">
-        <Photo img={exteriorOf(d.style)} alt="" sizes={sizes} className="me2-tile-img" tone={toneOf(d)} label={t.styles[d.style]} />
-        {on && (
-          <i className="me2-check" aria-hidden>
-            ✓
-          </i>
-        )}
-      </span>
-      <b>{d.name[locale]}</b>
-      <small>
-        {t.styles[d.style]} · {t.bedroomsShort(d.bedrooms)}
-        {d.levels === 2 ? ' · R+1' : ''}
-      </small>
-    </button>
-  )
-}
-
-/** What the price covers: agent 2's list, the owner's order. No design is chosen yet on the size step, so a line that
- *  only applies to single-storey houses (the acrotère) says so. Once a design is known, DesignFacts uses includedFor. */
-function Scope({ t, locale }: { t: MeTexts; locale: MeLocale }) {
-  return (
-    <div className="me2-scope">
-      <h2>{t.inclTitle}</h2>
-      <ul>
-        {INCLUDED.map((x) => (
-          <li key={x.fr}>
-            {x[locale]}
-            {x.plainPiedOnly && <small> · {t.flatOnly}</small>}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-/* ───────────────────────── 0. intro ───────────────────────── */
-
-function IntroPanel({ t }: { t: MeTexts }) {
-  return (
-    <>
-      <p className="me2-badge">{t.badge}</p>
-      <h1 className="me2-h1">{t.introTitle}</h1>
-      <p className="me2-lead">{t.introLine}</p>
-      <ul className="me2-facts">
-        {t.introFacts.map((f) => (
-          <li key={f}>{f}</li>
-        ))}
-      </ul>
-      <dl className="me2-rows">
-        <div>
-          <dt>{t.rowPerM2}</dt>
-          <dd>
-            <Amount n={PRICE_PER_M2} t={t} unit="m2" main />
-          </dd>
-        </div>
-        <div>
-          <dt>{t.rowDays}</dt>
-          <dd>{t.rangeLong}</dd>
-        </div>
-      </dl>
-      <p className="me2-note">{t.taxNote}</p>
-      {/* the size picker is the next step's first control («ابدا»): kept off the intro so it fits one screen */}
-    </>
-  )
-}
-
-/* ───────────────────────── 1. size ───────────────────────── */
-
-function SizePanel({ t, locale, size, go }: { t: MeTexts; locale: MeLocale; size?: Size; go: Go }) {
-  const list = size ? designsOf(size) : []
-  return (
-    <>
-      <h1 className="me2-h2">{t.sizeTitle}</h1>
-      <SizeControl t={t} value={size} onPick={(s) => go({ size: String(s), d: null, plan: null }, 'replace')} />
-      {size && (
-        <>
-          <p className="me2-hint">
-            <b dir="ltr">
-              {size} {t.m2}
-            </b>
-            <span>{t.sizeHint[size]}</span>
-          </p>
-          <dl className="me2-rows">
-            <div>
-              <dt>{t.rowBeds}</dt>
-              <dd>{t.bedroomsShort(bedsOf(size))}</dd>
-            </div>
-            <div>
-              <dt>{t.rowDays}</dt>
-              <dd>{t.range}</dd>
-            </div>
-            <div>
-              <dt>{t.rowDesigns}</dt>
-              <dd>{list.length}</dd>
-            </div>
-            <div>
-              <dt>{t.rowFrom}</dt>
-              <dd>
-                <Amount n={priceFrom(size)} t={t} />
-              </dd>
-            </div>
-          </dl>
-          <Scope t={t} locale={locale} />
-          <div className="me2-tiles">
-            {list.slice(0, 4).map((d) => (
-              <Tile key={d.id} d={d} t={t} locale={locale} sizes="(min-width: 1024px) 210px, 45vw" onClick={() => go({ size: String(size), d: d.id, step: null })} />
-            ))}
-          </div>
-        </>
-      )}
-    </>
-  )
-}
-
-/* ───────────────────────── 2. design ───────────────────────── */
-
-function DesignsPanel({ t, locale, size, shown, go }: { t: MeTexts; locale: MeLocale; size: Size; shown: Design; go: Go }) {
-  const all = designsOf(size)
-  const [f, setF] = useState<0 | 1 | 2>(0)
-  const list = f ? all.filter((d) => d.levels === f) : all
-  const both = all.some((d) => d.levels === 1) && all.some((d) => d.levels === 2)
-  const filter = (n: 0 | 1 | 2) => {
-    setF(n)
-    const next = n ? all.filter((d) => d.levels === n) : all
-    if (next.length && !next.some((d) => d.id === shown.id)) go({ d: next[0].id }, 'replace')
-  }
-
-  return (
-    <>
-      <p className="me2-eyebrow">
-        <span className="me2-badge">{t.badge}</span>
-        <span>
-          {t.styles[shown.style]} · {t.designsTitle(all.length, size)}
-        </span>
-      </p>
-      <h1 className="me2-h2">{shown.name[locale]}</h1>
-      <p className="me2-sub">{shown.tagline[locale]}</p>
-      <ul className="me2-tags">
-        <li dir="ltr">
-          {shown.size} {t.m2}
-        </li>
-        <li>{t.bedroomsShort(shown.bedrooms)}</li>
-        <li>{t.levels(shown.levels)}</li>
-        <li>{t.range}</li>
-      </ul>
-
-      {both && (
-        <div className="me2-seg" role="group">
-          {([0, 1, 2] as const).map((n) => (
-            <button key={n} type="button" aria-pressed={f === n} onClick={() => filter(n)}>
-              {n === 0 ? t.filterAll : n === 1 ? t.filterFlat : t.filterUp}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="me2-tiles">
-        {list.map((d) => (
-          <Tile key={d.id} d={d} t={t} locale={locale} on={d.id === shown.id} sizes="(min-width: 1024px) 210px, 45vw" onClick={() => go({ d: d.id }, 'replace')} />
-        ))}
-        {!list.length && <p className="me2-empty">{t.noMatch}</p>}
-      </div>
-
-      <DesignFacts design={shown} locale={locale} className="me2-dfacts" />
-    </>
-  )
-}
-
-/* ───────────────────────── 3. payment ───────────────────────── */
-
-function PayPanel({
-  t,
-  locale,
-  design,
-  plan,
-  pool,
-  go,
-}: {
-  t: MeTexts
-  locale: MeLocale
-  design: Design
-  plan: PaymentPlan
-  pool: PoolChoice | null
-  go: Go
-}) {
-  const s = payOf(design, pool, plan)
-  return (
-    <>
-      <h1 className="me2-h2">{t.planTitle}</h1>
-      <p className="me2-sub">
-        <span className="me2-badge">{t.badge}</span>
-        {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span>
-      </p>
-
-      <PoolOption locale={locale} value={pool} onChange={(c) => go({ pool: c ? poolToParam(c) : null }, 'replace')} compact className="me2-pool" />
-
-      <div className="me2-opts" role="radiogroup" aria-label={t.planTitle}>
-        {PLANS.map((p) => {
-          const o = payOf(design, pool, p)
-          const cash = o.kind === 'cash'
-          return (
-            <button key={p.id} type="button" role="radio" aria-checked={p.id === plan.id} className="me2-opt" onClick={() => go({ plan: p.id }, 'replace')}>
-              <i className="me2-radio" aria-hidden />
-              <span className="me2-opt-main">
-                <b>
-                  {p.name[locale]}
-                  {p.badge && <em>{p.badge[locale]}</em>}
-                </b>
-                <span className="me2-opt-big">
-                  {!cash && <span>{t.advance}</span>}
-                  <Amount n={cash ? o.total : o.upfront} t={t} />
-                </span>
-                <small>
-                  {cash ? (
-                    <>
-                      {t.saved} <Amount n={o.discount} t={t} />
-                    </>
-                  ) : (
-                    <>
-                      {t.rest} <Amount n={o.rest} t={t} /> {t.asWorks}
-                    </>
-                  )}
-                </small>
-              </span>
-            </button>
-          )
-        })}
-      </div>
-
-      <p className="me2-note">{t.taxNote}</p>
-
-      {pool && (
-        <dl className="me2-rows me2-split">
-          <div>
-            <dt>{t.yourHouse}</dt>
-            <dd>
-              <Amount n={priceOf(design)} t={t} />
-            </dd>
-          </div>
-          <div>
-            <dt>{t.poolRow}</dt>
-            <dd>
-              <Amount n={poolPart(pool)} t={t} />
-            </dd>
-          </div>
-        </dl>
-      )}
-
-      <div className="me2-total">
-        <span>{t.payTotal}</span>
-        <Amount n={s.total} t={t} main />
-      </div>
-
-      <Milestones t={t} locale={locale} plan={plan} s={s} />
-    </>
-  )
-}
-
-/** Signature (30 % and its amount, or everything in cash) → the rest (70 %, its amount, as the works progress) → the build
- *  phases by name → handover, 60–90 days. No amount per phase: none is agreed (owner 14/12). Amounts from scheduleOf;
- *  the phases are agent 2's (lib/maison-eco/delivery PHASES). */
-function Milestones({ t, locale, plan, s }: { t: MeTexts; locale: MeLocale; plan: PaymentPlan; s: Schedule }) {
-  const cash = plan.kind === 'cash'
-  const last = PHASES.length - 1
-  return (
-    <div className="me2-miles">
-      <h2>{t.milestones}</h2>
-      <ol>
-        <li data-kind="sign">
-          <b>{t.signing}</b>
-          <span>
-            {cash ? t.allAtOnce : t.pct(pctOf(plan))} · <Amount n={s.upfront} t={t} />
-          </span>
-        </li>
-        {!cash && (
-          <li data-kind="rest">
-            <span>
-              {t.rest} {t.pct(100 - pctOf(plan))} · <Amount n={s.rest} t={t} /> · {t.asWorks}
-            </span>
-          </li>
-        )}
-        {PHASES.map((ph, i) => (
-          <li key={ph.name.fr} data-kind={i === last ? 'end' : undefined}>
-            <b>{ph.name[locale]}</b>
-            {i === last && <span>{t.range}</span>}
-          </li>
-        ))}
-      </ol>
-    </div>
-  )
-}
-
-/** «30% تسبقة … · التسبقة 30%: 20 700 د.ت HT» (or «الكلّ كاش») in the summary and on the done screen. */
-function PlanLine({ t, locale, plan, upfront }: { t: MeTexts; locale: MeLocale; plan: PaymentPlan; upfront: number }) {
-  return (
-    <span className="me2-planline">
-      <span>{plan.name[locale]}</span>
-      {plan.kind !== 'cash' && (
-        <span>
-          {t.advanceOf(pctOf(plan))} <Amount n={upfront} t={t} />
-        </span>
-      )}
+    <span className="mx-amt">
+      <bdi dir="ltr">
+        {sign}
+        {money(n)}
+      </bdi>{' '}
+      <small>{main ? t.cur : t.dt}</small>
+      {main && <em className="mx-tag">{t.exclTag}</em>}
     </span>
   )
 }
 
-/* ───────────────────────── 4. request ───────────────────────── */
+export default function MaisonEco({ locale }: { locale: MeLocale }) {
+  const t = TEXTS[locale]
+  const fr = locale === 'fr'
+  const words = (n: number) => amountWords(n, locale)
 
-function SendPanel({
-  t,
-  locale,
-  design,
-  plan,
-  pool,
-  go,
-  busy,
-  setBusy,
-}: {
-  t: MeTexts
-  locale: MeLocale
-  design: Design
-  plan: PaymentPlan
-  pool: PoolChoice | null
-  go: Go
-  busy: boolean
-  setBusy: (b: boolean) => void
-}) {
-  const s = payOf(design, pool, plan)
-  const [name, setName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [tried, setTried] = useState(false)
-  const [failed, setFailed] = useState<'human' | 'send' | null>(null)
-  const nameOk = name.trim().length >= 2
-  const tel = phoneOf(phone)
+  /* ---------- the list ---------- */
+  const [F, setF] = useState<Filter>({ size: '', lv: '', style: '' })
+  const [paint, setPaint] = useState(0)
+  const lvSel = useRef<HTMLSelectElement>(null)
+  const styleSel = useRef<HTMLSelectElement>(null)
+  const listRef = useRef<HTMLElement>(null)
+  const base = useMemo(() => ALL.filter((d) => (!F.lv || String(d.levels) === F.lv) && (!F.style || d.style === F.style)), [F.lv, F.style])
+  const shown = useMemo(() => base.filter((d) => !F.size || String(d.size) === F.size), [base, F.size])
 
-  // A visitor who already sent once from this phone gets the name + number back
-  useEffect(() => {
-    const last = lastContact()
-    if (last?.name) setName(last.name)
-    if (last?.phone) setPhone(last.phone)
+  const writeUrl = useCallback((f: Filter, open: { d: Design; plan: PaymentPlan; pool: PoolChoice | null } | null) => {
+    const u = new URL(window.location.href)
+    for (const k of ['size', 'lv', 'style', 'd', 'plan', 'pool', 'step', 'ref']) u.searchParams.delete(k)
+    if (f.size) u.searchParams.set('size', f.size)
+    if (f.lv) u.searchParams.set('lv', f.lv)
+    if (f.style) u.searchParams.set('style', f.style)
+    if (open) {
+      u.searchParams.set('d', open.d.id)
+      if (open.plan.id !== defaultPlan().id) u.searchParams.set('plan', open.plan.id)
+      if (open.pool) u.searchParams.set('pool', poolToParam(open.pool))
+    }
+    window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
   }, [])
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setTried(true)
-    setFailed(null)
-    if (!nameOk || !tel || busy) return
-    setBusy(true)
-    // the form's own fields (hidden robot field, Turnstile token) + the house; the server reads the house again
-    const data = new FormData(e.currentTarget)
-    data.set('locale', locale)
-    data.set('full_name', name.trim())
-    data.set('phone', tel)
-    data.set('size', String(design.size))
-    data.set('d', design.id)
-    data.set('plan', plan.id)
-    if (pool) data.set('pool', poolToParam(pool))
-    try {
-      const answer = await sendMaisonEcoAction(data)
-      if (answer.ok) {
-        keepRequest({ ref: answer.ref, at: new Date().toISOString(), size: design.size, design: design.id, plan: plan.id, total: s.total, pool: pool ? poolToParam(pool) : undefined, name: name.trim(), phone: tel })
-        go({ step: 'done', ref: answer.ref })
+  /* ---------- the popup ---------- */
+  const [cur, setCur] = useState<{ d: Design; n: number; at: 'top' | 'price' } | null>(null)
+  const [plan, setPlan] = useState<PaymentPlan>(defaultPlan())
+  const [pool, setPool] = useState<PoolChoice | null>(null)
+  const [hidden, setHidden] = useState(true)
+  const [isOpen, setIsOpen] = useState(false)
+  const [at, setAt] = useState(0)
+  const [sent, setSent] = useState<Sent | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState<'' | 'human' | 'generic'>('')
+  const [errs, setErrs] = useState<{ name?: boolean; phone?: boolean }>({})
+  const [contact, setContact] = useState({ name: '', phone: '' })
+  const popRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const trackRef = useRef<HTMLUListElement>(null)
+  const tabsRef = useRef<HTMLDivElement>(null)
+  const infoRef = useRef<HTMLDivElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const priceRef = useRef<HTMLDivElement>(null)
+  const fromRef = useRef<Element | null>(null)
+  const closeT = useRef(0)
+  const live = useRef({ F, shown, cur, at, hidden, plan, pool })
+  live.current = { F, shown, cur, at, hidden, plan, pool }
+  const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const update = (patch: Partial<Filter>) => {
+    const next = { ...F, ...patch }
+    setF(next)
+    setPaint((n) => n + 1)
+    writeUrl(next, null)
+  }
+
+  // the design's styled select (picker.js), as on /modeles
+  useEffect(() => {
+    const scope = listRef.current?.querySelector<HTMLElement>('.md-selects')
+    if (!scope) return
+    return installPicker(scope)
+  }, [])
+  useEffect(() => {
+    if (lvSel.current && lvSel.current.value !== F.lv) lvSel.current.value = F.lv
+    if (styleSel.current && styleSel.current.value !== F.style) styleSel.current.value = F.style
+  }, [F.lv, F.style])
+
+  const slides = useMemo(() => (cur ? slidesOf(cur.d, !!pool) : []), [cur, pool])
+  const dir = () => (trackRef.current && getComputedStyle(trackRef.current).direction === 'rtl' ? -1 : 1)
+  const go = useCallback((n: number, smooth = true) => {
+    const track = trackRef.current
+    if (!track || !track.children.length) return
+    n = Math.max(0, Math.min(track.children.length - 1, n))
+    track.scrollTo({ left: dir() * n * track.clientWidth, behavior: smooth && !reduce() ? 'smooth' : 'auto' })
+    setAt(n)
+  }, [])
+
+  const open = useCallback((id: string, opener: Element | null = null, where: 'top' | 'price' = 'top') => {
+    const d = designById(id)
+    if (!d) return
+    window.clearTimeout(closeT.current)
+    fromRef.current = opener ?? document.activeElement
+    setCur((c) => ({ d, n: (c?.n ?? 0) + 1, at: where }))
+    setFailed('')
+    setErrs({})
+    setHidden(false)
+    document.documentElement.classList.add('md-lock')
+    requestAnimationFrame(() => requestAnimationFrame(() => setIsOpen(true)))
+  }, [])
+
+  const close = useCallback(() => {
+    if (live.current.hidden) return
+    setIsOpen(false)
+    writeUrl(live.current.F, null)
+    window.clearTimeout(closeT.current)
+    closeT.current = window.setTimeout(() => {
+      setHidden(true)
+      if (panelRef.current) panelRef.current.style.translate = ''
+      document.documentElement.classList.remove('md-lock')
+      const c = live.current.cur
+      const back = fromRef.current && document.contains(fromRef.current) ? fromRef.current : c ? document.querySelector(`.md-grid [data-d="${c.d.id}"]`) : null
+      ;(back as HTMLElement | null)?.focus?.({ preventScroll: true })
+    }, reduce() ? 0 : 380)
+  }, [writeUrl])
+
+  // a new house: back to the top (or to its price), first picture, address follows
+  useLayoutEffect(() => {
+    if (!cur) return
+    if (infoRef.current) infoRef.current.scrollTop = 0
+    if (bodyRef.current) bodyRef.current.scrollTop = 0
+    go(0, false)
+    panelRef.current?.focus({ preventScroll: true })
+    if (cur.at === 'price') requestAnimationFrame(() => priceRef.current?.scrollIntoView({ block: 'start' }))
+  }, [cur, go])
+  useEffect(() => {
+    if (cur && !hidden) writeUrl(live.current.F, { d: cur.d, plan, pool })
+  }, [cur, plan, pool, hidden, writeUrl])
+
+  // the chosen picture stays visible in the row of small pictures
+  useEffect(() => {
+    const tabs = tabsRef.current
+    const el = tabs?.children[at] as HTMLElement | undefined
+    if (!tabs || !el) return
+    const a = el.getBoundingClientRect()
+    const b = tabs.getBoundingClientRect()
+    if (a.left < b.left) tabs.scrollBy({ left: a.left - b.left - 12, behavior: reduce() ? 'auto' : 'smooth' })
+    else if (a.right > b.right) tabs.scrollBy({ left: a.right - b.right + 12, behavior: reduce() ? 'auto' : 'smooth' })
+  }, [at, cur])
+
+  // swiping the big pictures
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track || hidden) return
+    let timer = 0
+    const onScroll = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const n = Math.round(Math.abs(track.scrollLeft) / Math.max(1, track.clientWidth))
+        if (n !== live.current.at && n < track.children.length) setAt(n)
+      }, 80)
+    }
+    track.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.clearTimeout(timer)
+      track.removeEventListener('scroll', onScroll)
+    }
+  }, [hidden, cur])
+
+  // keys: Escape closes, arrows change the picture, Tab stays inside the popup
+  useEffect(() => {
+    if (hidden) return
+    const onKey = (e: KeyboardEvent) => {
+      const panel = panelRef.current
+      if (!panel) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        close()
         return
       }
-      setFailed(answer.error === 'human' ? 'human' : 'send')
+      const target = e.target as Element | null
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !target?.closest('input, select, textarea')) {
+        e.preventDefault()
+        const rtl = getComputedStyle(panel).direction === 'rtl'
+        go(live.current.at + ((e.key === 'ArrowLeft') === rtl ? 1 : -1))
+        return
+      }
+      if (e.key === 'Tab') {
+        const f = [...panel.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input, summary, [tabindex="0"]')].filter((x) => x.offsetParent !== null)
+        if (!f.length) return
+        const first = f[0]
+        const last = f[f.length - 1]
+        if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [hidden, close, go])
+
+  // phone: drag the sheet down by its grip to close it
+  const drag = useRef<{ y0: number | null; dy: number }>({ y0: null, dy: 0 })
+  const gripDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    drag.current = { y0: e.clientY, dy: 0 }
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
     } catch {
-      setFailed('send')
+      /* a pointer that is already gone */
+    }
+    popRef.current?.classList.add('is-drag')
+  }
+  const gripMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (d.y0 === null) return
+    d.dy = Math.max(0, e.clientY - d.y0)
+    if (panelRef.current) panelRef.current.style.translate = `0 ${d.dy}px`
+  }
+  const gripUp = () => {
+    const d = drag.current
+    if (d.y0 === null) return
+    d.y0 = null
+    popRef.current?.classList.remove('is-drag')
+    if (panelRef.current) panelRef.current.style.translate = ''
+    if (d.dy > 110) close()
+  }
+
+  // a click on a card (or on the hero's pictures) opens the house in the popup; Ctrl/⌘ opens the link itself
+  useEffect(() => {
+    const main = listRef.current?.closest('main')
+    if (!main) return
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.('[data-d]') as HTMLElement | null
+      if (!a?.dataset.d) return
+      e.preventDefault()
+      open(a.dataset.d, a)
+    }
+    main.addEventListener('click', onClick)
+    return () => main.removeEventListener('click', onClick)
+  }, [open])
+
+  // the address, once: the filters, the open house and its choices (old links: ?step=plan|send → its price)
+  useEffect(() => {
+    const p = new URL(window.location.href).searchParams
+    const size = sizeOf(p.get('size'))
+    const lv = p.get('lv')
+    const style = p.get('style') ?? ''
+    const next: Filter = { size: size ? (`${size}` as Filter['size']) : '', lv: lv === '1' || lv === '2' ? lv : '', style: (STYLE_IDS as readonly string[]).includes(style) ? style : '' }
+    if (next.size || next.lv || next.style) setF(next)
+    const kept = lastContact()
+    if (kept) setContact(kept)
+    const d = designById(p.get('d'))
+    if (d) {
+      setPlan(planOf(p.get('plan')) ?? defaultPlan())
+      setPool(poolFromParam(p.get('pool')))
+      const step = p.get('step')
+      open(d.id, null, step === 'plan' || step === 'send' || step === 'done' ? 'price' : 'top')
+    }
+    return () => {
+      window.clearTimeout(closeT.current)
+      document.documentElement.classList.remove('md-lock')
+    }
+    // once, when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /* ---------- the request ---------- */
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!cur || busy) return
+    const name = contact.name.trim()
+    const phone = phoneDigits(contact.phone)
+    const bad = { name: name.length < 2, phone: phone.length !== 8 }
+    setErrs(bad)
+    if (bad.name || bad.phone) return
+    setBusy(true)
+    setFailed('')
+    const form = new FormData(e.currentTarget)
+    form.set('locale', locale)
+    form.set('full_name', name)
+    form.set('phone', phone)
+    form.set('size', String(cur.d.size))
+    form.set('d', cur.d.id)
+    form.set('plan', plan.id)
+    if (pool) form.set('pool', poolToParam(pool))
+    try {
+      const answer = await sendMaisonEcoAction(form)
+      if (answer.ok) {
+        keepRequest({ ref: answer.ref, at: new Date().toISOString(), size: cur.d.size, design: cur.d.id, plan: plan.id, total: payOf(cur.d, pool, plan).total, pool: pool ? poolToParam(pool) : undefined, name, phone })
+        setSent({ id: cur.d.id, ref: answer.ref })
+      } else if (answer.error === 'name' || answer.error === 'phone') {
+        setErrs({ [answer.error]: true })
+      } else {
+        setFailed(answer.error === 'human' ? 'human' : 'generic')
+      }
+    } catch {
+      setFailed('generic')
     }
     setBusy(false)
   }
 
-  return (
-    <>
-      <h1 className="me2-h2">{t.sendTitle}</h1>
-      <p className="me2-sub">{t.sendLine}</p>
-
-      <dl className="me2-recap">
-        <div>
-          <dt>{t.yourHouse}</dt>
-          <dd>
-            {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span>
-          </dd>
-          <button type="button" onClick={() => go({ step: null, plan: null })}>
-            {t.change}
-          </button>
-        </div>
-        <div>
-          <dt>{t.yourPlan}</dt>
-          <dd>
-            <PlanLine t={t} locale={locale} plan={plan} upfront={s.upfront} />
-          </dd>
-          <button type="button" onClick={() => go({ step: 'plan' })}>
-            {t.change}
-          </button>
-        </div>
-        {pool && (
-          <div>
-            <dt>{t.poolRow}</dt>
-            <dd className="me2-pooldesc">{describePool(pool, locale)}</dd>
-            <button type="button" onClick={() => go({ step: 'plan' })}>
-              {t.change}
-            </button>
-          </div>
-        )}
-        <div>
-          <dt>{t.payTotal}</dt>
-          <dd>
-            <Amount n={s.total} t={t} main />
-          </dd>
-        </div>
-      </dl>
-
-      <p className="me2-note">{t.taxNote}</p>
-
-      <form id="me2-send" className="me2-form" onSubmit={submit} noValidate>
-        <label className="me2-field" data-bad={tried && !nameOk ? '' : undefined}>
-          <span>{t.name}</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t.namePh} autoComplete="name" enterKeyHint="next" maxLength={80} />
-          {tried && !nameOk && <em>{t.nameErr}</em>}
-        </label>
-        <label className="me2-field" data-bad={tried && !tel ? '' : undefined}>
-          <span>{t.phone}</span>
-          <span className="me2-tel">
-            <span dir="ltr">+216</span>
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder={t.phonePh}
-              inputMode="tel"
-              autoComplete="tel-national"
-              dir="ltr"
-              enterKeyHint="send"
-              maxLength={16}
-            />
+  /* ---------- a card ---------- */
+  const card = (d: Design, i: number) => {
+    const ext = galleryOf(d)[0]
+    const price = priceOf(d)
+    return (
+      <li key={d.id} className="md-card is-new" style={{ '--k': Math.min(i, 12) } as CSSProperties}>
+        <a className="md-open" href={`/${locale}/maison-eco?d=${d.id}`} data-d={d.id}>
+          <span className="md-ph">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+            <img className="md-ph-a" src={ext.src} srcSet={ext.srcSet} sizes="(max-width: 640px) 46vw, (max-width: 1100px) 31vw, 290px" alt={d.name[locale]} width={ext.w} height={ext.h} loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />
+            <span className="md-m2">
+              <bdi>{d.size}</bdi>
+              <small>{t.m2}</small>
+            </span>
           </span>
-          {tried && !tel && <em>{t.phoneErr}</em>}
-        </label>
-        {/* a robot fills what a person never sees */}
-        <input name="company_url" tabIndex={-1} autoComplete="off" aria-hidden className="me2-hp" />
-        <Turnstile />
-        {failed && (
-          <p className="me2-err" role="alert" id="me2-send-err">
-            {failed === 'human' ? t.sendHumanErr : t.sendErr}
-          </p>
-        )}
-        <p className="me2-fine">{t.privacy}</p>
-      </form>
-    </>
-  )
-}
-
-/* ───────────────────────── 5. done ───────────────────────── */
-
-function DonePanel({
-  t,
-  locale,
-  refCode,
-  design,
-  plan,
-  pool,
-}: {
-  t: MeTexts
-  locale: MeLocale
-  refCode: string
-  design?: Design
-  plan: PaymentPlan
-  pool: PoolChoice | null
-}) {
-  const s = design ? payOf(design, pool, plan) : null
-  return (
-    <div className="me2-done">
-      <span className="me2-ok" aria-hidden>
-        ✓
-      </span>
-      <h1 className="me2-h2">{t.doneTitle}</h1>
-      <p className="me2-sub">{t.doneLine}</p>
-      <div className="me2-ref">
-        <small>{t.ref}</small>
-        <b dir="ltr">{refCode}</b>
-      </div>
-      {design && s && (
-        <dl className="me2-rows">
-          <div>
-            <dt>{t.yourHouse}</dt>
-            <dd>
-              {design.name[locale]} · <span dir="ltr">{design.size} {t.m2}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>{t.yourPlan}</dt>
-            <dd>
-              <PlanLine t={t} locale={locale} plan={plan} upfront={s.upfront} />
-            </dd>
-          </div>
-          {pool && (
-            <div>
-              <dt>{t.poolRow}</dt>
-              <dd className="me2-pooldesc">{describePool(pool, locale)}</dd>
-            </div>
-          )}
-          <div>
-            <dt>{t.payTotal}</dt>
-            <dd>
-              <Amount n={s.total} t={t} main />
-            </dd>
-          </div>
-        </dl>
-      )}
-      <p className="me2-fine">{t.keepRef}</p>
-    </div>
-  )
-}
-
-/* ───────────────────────── price bar ───────────────────────── */
-
-function PriceBar({
-  t,
-  locale,
-  view,
-  shown,
-  plan,
-  go,
-  busy,
-  onRestart,
-}: {
-  t: MeTexts
-  locale: MeLocale
-  view: View
-  shown: Design | null
-  plan: PaymentPlan
-  go: Go
-  busy: boolean
-  onRestart: () => void
-}) {
-  const { step, size } = view
-  let lead: string | null = null
-  let total = 0
-  let sub: string | null = null
-  let action: React.ReactNode
-  // the line under the price: «تسبقة 30%: 20 700 د.ت HT», or «كاش: 66 240 د.ت HT» once cash is chosen
-  const lineOf = (o: Schedule, p: PaymentPlan) =>
-    o.kind === 'cash' ? t.barCash(money(o.total)) : t.barAdvance(pctOf(p), money(o.upfront))
-
-  if (step === 'hero' || step === 'size') {
-    total = priceFrom(size ?? SIZES[0])
-    lead = t.from
-    sub = lineOf(scheduleOf(total, defaultPlan()), defaultPlan())
-    action =
-      step === 'hero' ? (
-        <button type="button" className="me2-cta" onClick={() => go({ step: 'size', size: '100' })}>
-          {t.start}
-        </button>
-      ) : (
-        <button type="button" className="me2-cta" onClick={() => go({ size: String(size ?? 100), step: null })}>
-          {t.seeDesigns}
-        </button>
-      )
-  } else if (step === 'designs' && shown) {
-    total = priceOf(shown)
-    sub = lineOf(scheduleOf(total, defaultPlan()), defaultPlan())
-    action = (
-      <button type="button" className="me2-cta" onClick={() => go({ d: shown.id, step: 'plan' })}>
-        {t.choose}
-      </button>
-    )
-  } else if (view.design && step !== 'done') {
-    const o = payOf(view.design, view.pool, plan)
-    total = o.total
-    sub = lineOf(o, plan)
-    action =
-      step === 'plan' ? (
-        <button type="button" className="me2-cta" onClick={() => go({ plan: plan.id, step: 'send' })}>
-          {t.continue}
-        </button>
-      ) : (
-        <button type="submit" form="me2-send" className="me2-cta" disabled={busy}>
-          {busy ? t.sending : t.submit}
-        </button>
-      )
-  } else {
-    action = (
-      <button type="button" className="me2-cta me2-cta-wide" onClick={onRestart}>
-        {t.restart}
-      </button>
+          <span className="md-body">
+            <span className="md-by">
+              <span className="md-av" aria-hidden="true">
+                {t.mark}
+              </span>
+              <span>{t.styles[d.style]}</span>
+              <em className="md-tag">{t.badgeShort}</em>
+            </span>
+            <b>{d.name[locale]}</b>
+            <span className="md-specs">
+              <span>{t.bedsShort(d.bedrooms)}</span>
+              <span>{t.levels(d.levels)}</span>
+              <span>{t.baths(d.bathrooms)}</span>
+            </span>
+            <span className="mx-card-price">
+              <Money n={price} t={t} />
+            </span>
+            <span className="ds-words">{words(price)}</span>
+          </span>
+        </a>
+      </li>
     )
   }
 
-  return (
-    <div className="me2-bar">
-      {total > 0 && (
-        <div className="me2-bar-price">
-          <div className="me2-bar-num">
-            {lead && <span className="me2-bar-lead">{lead}</span>}
-            <Amount n={total} t={t} main />
-          </div>
-          {sub && <span className="me2-bar-sub">{sub}</span>}
+  /* ---------- the popup: the house ---------- */
+  const info = (d: Design) => {
+    const i = shown.indexOf(d)
+    const pay = payOf(d, pool, plan)
+    const house = priceOf(d)
+    const poolAmt = poolPart(pool)
+    const done = sent?.id === d.id ? sent : null
+    return (
+      <>
+        <p className="md-pi-by">
+          <span className="md-av" aria-hidden="true">
+            {t.mark}
+          </span>
+          <span>
+            {t.design} <b>{t.by}</b> · {t.styles[d.style]}
+          </span>
+          <em className="md-tag">{t.badge}</em>
+        </p>
+        <h2 id="mx-pop-title">{d.name[locale]}</h2>
+        <p className="md-pi-desc">{d.tagline[locale]}</p>
+        <ul className="md-pi-specs">
+          <li>
+            <Ic3d name="blueprint" size={34} />
+            <b>
+              <bdi>{d.size}</bdi> {t.m2}
+            </b>
+            <small>{t.specM2}</small>
+          </li>
+          <li>
+            <Ic3d name="extension" size={34} />
+            <b>{t.levels(d.levels)}</b>
+            <small>{t.levelsSub(d.levels)}</small>
+          </li>
+          <li>
+            <Ic3d name="door" size={34} />
+            <b>{d.bedrooms}</b>
+            <small>{t.specBeds}</small>
+          </li>
+          <li>
+            <Ic3d name="bathtub" size={34} />
+            <b>{d.bathrooms}</b>
+            <small>{t.specBaths}</small>
+          </li>
+          <li>
+            <Ic3d name="stopwatch" size={34} />
+            {/* a word between the numbers, as everywhere on the site: «60 لـ90 يوم», never a dash range (Saif: never a flipped number) */}
+            <b>{t.range}</b>
+            <small>{t.specDaysSub}</small>
+          </li>
+        </ul>
+        {d.highlights.length > 0 && (
+          <ul className="mx-hl">
+            {d.highlights.map((h) => (
+              <li key={h.fr}>
+                <Glyph id="star" />
+                {h[locale]}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="mx-facts">
+          <DesignFacts design={d} locale={locale} open={['rooms']} />
         </div>
-      )}
-      {action}
-    </div>
+
+        <section className="mx-pool" aria-labelledby="mx-pool-t">
+          <p className="md-pi-k" id="mx-pool-t">
+            <Ic3d name="faucet" size={32} />
+            {t.poolTitle}
+          </p>
+          <p className="mx-line">{t.poolLine}</p>
+          <PoolOption
+            locale={locale}
+            value={pool}
+            compact
+            onChange={(p) => {
+              setPool(p)
+              go(extIndex(d))
+            }}
+          />
+        </section>
+
+        <div className="md-pi-cost mx-cost" ref={priceRef}>
+          <p className="md-pi-k">
+            <Ic3d name="calculator" size={32} />
+            {t.priceTitle}
+          </p>
+          <div className="mx-row">
+            <span>{t.houseRow(d.size)}</span>
+            <Money n={house} t={t} />
+          </div>
+          <span className="ds-words ds-words--dark">{words(house)}</span>
+          {pool && (
+            <>
+              <div className="mx-row">
+                <span>{t.poolRow}</span>
+                <Money n={poolAmt} t={t} />
+              </div>
+              <span className="ds-words ds-words--dark">{words(poolAmt)}</span>
+            </>
+          )}
+
+          <p className="mx-sub">{t.planTitle}</p>
+          <div className="mx-plans" role="radiogroup" aria-label={t.planTitle}>
+            {PLANS.map((p) => (
+              <button key={p.id} type="button" role="radio" aria-checked={plan.id === p.id} className="mx-plan" onClick={() => setPlan(p)}>
+                <span>{p.name[locale]}</span>
+                {p.badge && <em>{p.badge[locale]}</em>}
+              </button>
+            ))}
+          </div>
+          {pay.kind === 'cash' ? (
+            <>
+              <div className="mx-row">
+                <span>{t.cashRow}</span>
+                <Money n={pay.upfront} t={t} />
+              </div>
+              <span className="ds-words ds-words--dark">{words(pay.upfront)}</span>
+              {pay.discount > 0 && (
+                <div className="mx-row mx-save">
+                  <span>{t.saved}</span>
+                  <Money n={pay.discount} t={t} sign="−" />
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="mx-row">
+                <span>{t.advanceRow(pctOf(plan))}</span>
+                <Money n={pay.upfront} t={t} />
+              </div>
+              <span className="ds-words ds-words--dark">{words(pay.upfront)}</span>
+              <div className="mx-row">
+                <span>{t.restRow(100 - pctOf(plan))}</span>
+                <Money n={pay.rest} t={t} />
+              </div>
+              <span className="ds-words ds-words--dark">{words(pay.rest)}</span>
+            </>
+          )}
+          <div className="mx-row mx-total">
+            <span>{t.payTotal}</span>
+            <Money n={pay.total} t={t} main />
+          </div>
+          <span className="ds-words ds-words--dark">{words(pay.total)}</span>
+          <p className="md-pi-fine">
+            <bdi dir="ltr">{PRICE_PER_M2}</bdi> {t.perM2} · {t.taxNote}
+          </p>
+        </div>
+
+        {done ? (
+          <div className="mx-done" role="status">
+            <Ic3d name="key-gold" size={56} />
+            <b>{t.doneTitle}</b>
+            <p>{t.doneLine}</p>
+            <p className="mx-ref">
+              {t.ref}: <bdi dir="ltr">{done.ref}</bdi>
+            </p>
+            <small>{t.keepRef}</small>
+          </div>
+        ) : (
+          <form className="mx-send" onSubmit={submit} noValidate>
+            <p className="md-pi-k">
+              <Ic3d name="phone" size={32} />
+              {t.sendTitle}
+            </p>
+            <p className="mx-line">{t.sendLine}</p>
+            <label className="mx-field">
+              <span>{t.name}</span>
+              <input name="full_name" autoComplete="name" placeholder={t.namePh} value={contact.name} onChange={(e) => setContact((c) => ({ ...c, name: e.target.value }))} aria-invalid={errs.name || undefined} aria-describedby={errs.name ? 'mx-name-err' : undefined} />
+              {errs.name && (
+                <em className="mx-err" id="mx-name-err">
+                  {t.nameErr}
+                </em>
+              )}
+            </label>
+            <label className="mx-field">
+              <span>{t.phone}</span>
+              <input name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder={t.phonePh} value={contact.phone} onChange={(e) => setContact((c) => ({ ...c, phone: e.target.value }))} aria-invalid={errs.phone || undefined} aria-describedby={errs.phone ? 'mx-phone-err' : undefined} />
+              {errs.phone && (
+                <em className="mx-err" id="mx-phone-err">
+                  {t.phoneErr}
+                </em>
+              )}
+            </label>
+            <input name="company_url" tabIndex={-1} autoComplete="off" aria-hidden className="mx-hp" />
+            <Turnstile />
+            {failed && (
+              <p className="mx-err" role="alert">
+                {failed === 'human' ? t.sendHumanErr : t.sendErr}
+              </p>
+            )}
+            <button className="md-btn md-btn--y mx-go" type="submit" disabled={busy}>
+              {busy ? t.sending : t.submit}
+            </button>
+            <small className="mx-fine">{t.privacy}</small>
+          </form>
+        )}
+
+        <div className="md-pi-more">
+          <button type="button" disabled={i <= 0} onClick={() => i > 0 && open(shown[i - 1].id)}>
+            <Glyph id="arrow" />
+            {t.prevHouse}
+          </button>
+          <span>{i >= 0 && <bdi>{`${i + 1} / ${shown.length}`}</bdi>}</span>
+          <button type="button" disabled={i < 0 || i >= shown.length - 1} onClick={() => i >= 0 && i < shown.length - 1 && open(shown[i + 1].id)}>
+            {t.nextHouse}
+            <Glyph id="arrow" />
+          </button>
+        </div>
+      </>
+    )
+  }
+
+  const thumbIcon: Partial<Record<MeView, string>> = { plan: 'blueprint', walls: 'wall', cut: 'structure' }
+
+  return (
+    <>
+      <section className="md-list" id="md-list" aria-labelledby="md-list-t" ref={listRef}>
+        <div className="container">
+          <div className="md-bar">
+            <h2 id="md-list-t">
+              {t.listTitle}{' '}
+              <span className="md-count" aria-live="polite">
+                {shown.length}
+              </span>
+            </h2>
+            <div className="md-chips" role="group" aria-label={t.sizeLabel}>
+              {(['', ...SIZES.map(String)] as Filter['size'][]).map((x) => {
+                const n = base.filter((d) => !x || String(d.size) === x).length
+                return (
+                  <button key={x || 'all'} className="md-chip tap" type="button" aria-pressed={F.size === x} disabled={!n && !!x} onClick={() => update({ size: x })} title={x ? t.sizeHint[Number(x) as Size] : undefined}>
+                    {x ? (
+                      <>
+                        <bdi>{x}</bdi> {t.m2}
+                      </>
+                    ) : (
+                      t.sizeAll
+                    )}
+                    <small>{n}</small>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="md-selects">
+              <label>
+                <span className="sr-only">{t.levelsLabel}</span>
+                <select ref={lvSel} className="md-select" defaultValue={F.lv} data-pk-all={t.levelsAll} data-pk-title={t.levelsLabel} onChange={(e) => update({ lv: e.target.value as Filter['lv'] })}>
+                  <option value="">{t.levelsAll}</option>
+                  {([1, 2] as const).map((n) => (
+                    <option key={n} value={String(n)}>{`${t.levels(n)} (${ALL.filter((d) => d.levels === n).length})`}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span className="sr-only">{t.styleLabel}</span>
+                <select ref={styleSel} className="md-select" defaultValue={F.style} data-pk-all={t.styleAll} data-pk-title={t.styleLabel} onChange={(e) => update({ style: e.target.value })}>
+                  <option value="">{t.styleAll}</option>
+                  {STYLE_IDS.map((s) => (
+                    <option key={s} value={s}>{`${t.styles[s]} (${ALL.filter((d) => d.style === s).length})`}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <ul key={paint} id="mx-list" className="md-grid">
+            {shown.map(card)}
+          </ul>
+
+          <div className="md-empty" hidden={shown.length > 0}>
+            <Ic3d name="magnifier" size={64} />
+            <b>{t.noMatch}</b>
+            <p>{t.noMatchLine}</p>
+            <button className="md-btn md-btn--line" type="button" onClick={() => update({ size: '', lv: '', style: '' })}>
+              {t.showAll}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* the house in a popup (as /modeles) */}
+      <div className={`md-pop mx-pop${isOpen ? ' is-open' : ''}`} ref={popRef} hidden={hidden}>
+        <div className="md-pop-scrim" onClick={close}></div>
+        <div className="md-pop-panel" ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="mx-pop-title" tabIndex={-1}>
+          <div className="md-pop-grip" aria-hidden="true" onPointerDown={gripDown} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={gripUp}></div>
+          <button className="md-pop-x" type="button" aria-label={t.close} onClick={close}>
+            <Glyph id="close" />
+          </button>
+          <div className="md-pop-body" ref={bodyRef}>
+            <div className="md-pop-gal">
+              <ul className="md-pop-track" ref={trackRef} aria-label={t.gallery}>
+                {cur &&
+                  slides.map((s, n) => (
+                    <li key={`${cur.n}-${s.v}`} className={s.img ? '' : 'is-plan'} role="group" aria-roledescription={fr ? 'image' : 'تصويرة'} aria-label={`${t.view[s.v]} (${n + 1} / ${slides.length})`}>
+                      {s.img ? (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- loads only when the popup opens */}
+                          <img key={s.img.src} src={s.img.src} srcSet={s.img.srcSet} sizes="(max-width: 900px) 100vw, 680px" alt={`${cur.d.name[locale]} — ${t.view[s.v]}`} width={s.img.w} height={s.img.h} decoding="async" loading={n ? 'lazy' : undefined} />
+                          <p className="mx-cap">{s.stage ? t.stageCap[s.stage] : s.v === 'ext' ? t.afterFinish : t.ideas}</p>
+                          {s.stage === 'acrotere' && <p className="mx-here">{t.deliveredHere}</p>}
+                        </>
+                      ) : (
+                        <div className="mx-draw">
+                          {s.v === 'cut' ? (
+                            <SectionCut design={cur.d} locale={locale} variant="stage" className="mx-svg" />
+                          ) : (
+                            <FloorPlan key={`${cur.d.id}-${s.v}`} design={cur.d} variant="stage" showBearing={s.v === 'walls'} locale={locale} className="mx-svg" />
+                          )}
+                          {s.v !== 'cut' && <PlanLegend locale={locale} showBearing={s.v === 'walls'} className="mx-legend" />}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+              <button className="md-pop-nav md-pop-nav--prev" type="button" aria-label={t.prev} disabled={at <= 0} onClick={() => go(at - 1)}>
+                <Glyph id="arrow" />
+              </button>
+              <button className="md-pop-nav md-pop-nav--next" type="button" aria-label={t.next} disabled={at >= slides.length - 1} onClick={() => go(at + 1)}>
+                <Glyph id="arrow" />
+              </button>
+              <div className="md-pop-tabs" ref={tabsRef} role="tablist" aria-label={t.views}>
+                {cur &&
+                  slides.map((s, n) => (
+                    <button key={`${cur.n}-${s.v}`} className="md-pop-tab" type="button" role="tab" aria-selected={n === at} onClick={() => go(n)}>
+                      {s.img ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- a small picture
+                        <img src={s.img.srcSet.split(' ')[0]} alt="" width={480} height={270} loading="lazy" decoding="async" />
+                      ) : (
+                        <span className="mx-tab-ic">
+                          <Glyph id={thumbIcon[s.v] ?? 'blueprint'} />
+                        </span>
+                      )}
+                      <span className="mx-tab-t">
+                        <i className="mx-tab-n">{n + 1}</i>
+                        {t.view[s.v]}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+            <div className="md-pop-info" ref={infoRef}>
+              {cur && info(cur.d)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
   )
 }

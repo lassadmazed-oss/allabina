@@ -1,39 +1,215 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { Ic3d, v } from '@/components/ds/parts'
+import { iconHref } from '@/components/ds/sprite-url'
+import { PHASES, includedFor } from '@/components/maison-eco/plan/facts'
 import MaisonEco from '@/components/maison-eco/ui/MaisonEco'
+import { DESIGNS, PRICE_PER_M2, SIZES, designById } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
+import PublicHeader from '@/components/PublicHeader'
+import { amountWords } from '@/lib/amount-words'
+import { companyPhoneHref } from '@/lib/company'
 import { getDict, isLocale } from '@/lib/i18n'
+import { RENDERED, exteriorOf, interiorOf } from '@/lib/maison-eco/images'
 import { pageSeo } from '@/lib/seo'
+import '@/styles/ds/modeles.css'
+import '@/styles/ds/picker.css'
 
 /**
- * «المنزل الاقتصادي السريع» / «Maison Éco Rapide» (owner, 13/12/2026): size → one of 12 ready designs → payment
- * plan → request. PUBLIC since 15/12/2026 (Saif: «publish it, add it to the landing page», once the request reached
- * the team): indexed, in the sitemap (lib/seo PUBLIC_PATHS), linked from the home page (HomeMaisonEco). It keeps its
- * own full-screen layout: no site header/footer (the section is not in lib/public-paths.ts). The page reads the address once (?size=&d=&plan=&pool=&step=) so a shared link
- * opens on the same choice; after that the client moves between steps without asking the server.
+ * «المنزل الاقتصادي السريع» / «Maison Éco Rapide» v4 (Saif 15/12/2026: «redesign it completely to match our website,
+ * like /modeles»). The site's header and footer, the /modeles hero, the houses in cards with a popup each
+ * (components/maison-eco/ui/MaisonEco.tsx), then what the price includes, the finishes, the stages, and the custom line.
+ * PUBLIC since 15/12/2026: indexed, in the sitemap, linked from the home page (HomeMaisonEco).
+ *
+ * The same page for every visitor (no session, no address read on the server): the client reads ?size ?d ?plan ?pool.
  */
+export const revalidate = 300
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale: raw } = await params
   const locale = isLocale(raw) ? raw : 'ar'
-  const t = TEXTS[locale]
-  return { ...pageSeo(locale, '/maison-eco', getDict(locale)), title: { absolute: t.metaTitle }, description: t.metaDesc }
+  const me = TEXTS[locale]
+  return { ...pageSeo(locale, '/maison-eco', getDict(locale)), title: { absolute: me.metaTitle }, description: me.metaDesc }
 }
 
-export default async function MaisonEcoPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ locale: string }>
-  searchParams: Promise<Record<string, string | string[] | undefined>>
-}) {
+export default async function MaisonEcoPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
-  const query = await searchParams
-  const initial = new URLSearchParams()
-  for (const key of ['size', 'd', 'plan', 'pool', 'step', 'ref']) {
-    const v = query[key]
-    if (typeof v === 'string' && v) initial.set(key, v.slice(0, 40))
-  }
-  return <MaisonEco locale={locale} initial={initial.toString()} />
+  const me = TEXTS[locale]
+  const t = getDict(locale)
+  const to = (p: string) => `/${locale}${p}`
+  const arrow = (
+    <span className="arrow-swap" aria-hidden="true">
+      <svg className="i">
+        <use href={iconHref('arrow')} />
+      </svg>
+      <svg className="i">
+        <use href={iconHref('arrow')} />
+      </svg>
+    </span>
+  )
+  // the hero's three pictures: a house with its pool, its façade, its living room — a click opens the house
+  const pooled = exteriorOf('medina', 1, true)
+  const front = exteriorOf('cube', 1)
+  const inside = interiorOf('salon', 'clair')
+  const fanHouse = '100-medina'
+
+  return (
+    <>
+      <PublicHeader locale={locale} t={t} path="/maison-eco" overlay solid />
+      <div className="ds ds-c-modeles ds-c-picker ds-c-mx">
+        <main id="main" className="md">
+          <section className="md-hero" aria-labelledby="mx-title" data-animate="">
+            <span className="pt-sun" aria-hidden="true"></span>
+            <span className="pt-dotgrid" aria-hidden="true"></span>
+            <div className="container md-hero-in">
+              <div>
+                <p className="pt-chip" data-up="">
+                  <Ic3d name="stopwatch" size={36} eager />
+                  {me.heroChip} · {me.brand}
+                </p>
+                <h1 id="mx-title" data-up="" style={v({ '--d': '.06s' })}>
+                  {me.heroTitleA}{' '}
+                  <span className="pt-gold">
+                    {me.heroTitleB}
+                    <svg className="pt-swoosh" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
+                      <path d="M2 31C70 14 170 7 298 15c-120 1-214 9-290 24Z" />
+                    </svg>
+                  </span>
+                  <span className="pt-spark" aria-hidden="true">
+                    <i></i>
+                    <i></i>
+                  </span>
+                </h1>
+                <p className="md-lead" data-up="" style={v({ '--d': '.12s' })}>
+                  {me.heroLead}
+                </p>
+                <ul className="md-facts mx-hero-facts" data-up="" style={v({ '--d': '.18s' })}>
+                  <li>
+                    <b>
+                      <bdi>{PRICE_PER_M2}</bdi> <small>{me.dt}</small>
+                    </b>
+                    <span>
+                      {me.factPerM2}
+                      <span className="ds-words">{amountWords(PRICE_PER_M2, locale)}</span>
+                    </span>
+                  </li>
+                  <li>
+                    {/* a word between the two numbers: «60 لـ90», never a dash that flips in Arabic */}
+                    <b>{me.range}</b>
+                    <span>{me.factDays}</span>
+                  </li>
+                  <li>
+                    <b>{DESIGNS.length}</b>
+                    <span>
+                      {me.factDesigns} · {me.factSizes(Math.min(...SIZES), Math.max(...SIZES))}
+                    </span>
+                  </li>
+                </ul>
+                <div className="md-hero-cta" data-up="" style={v({ '--d': '.24s' })}>
+                  <a className="md-btn md-btn--ink" href="#md-list">
+                    <span>{me.heroGo}</span>
+                    {arrow}
+                  </a>
+                  <a className="md-btn md-btn--line" href="#mx-incl">
+                    <Ic3d name="blueprint" size={30} eager />
+                    {me.heroIncl}
+                  </a>
+                </div>
+              </div>
+
+              <a className="md-hero-art" href={to(`/maison-eco?d=${fanHouse}`)} data-d={fanHouse} aria-label={me.heroGo} data-up="" style={v({ '--d': '.1s' })}>
+                <figure className="md-fan md-fan--b">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static WebP */}
+                  <img src={front.src} srcSet={front.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={front.w} height={front.h} decoding="async" loading="eager" />
+                  <figcaption>
+                    <i></i>
+                    {me.artFront}
+                  </figcaption>
+                </figure>
+                <figure className="md-fan md-fan--a mx-fan-pool">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- the big picture of the hero (LCP) */}
+                  <img src={pooled.src} srcSet={pooled.srcSet} sizes="(max-width: 900px) 62vw, 360px" alt="" width={pooled.w} height={pooled.h} fetchPriority="high" decoding="async" loading="eager" />
+                  <figcaption>
+                    <i></i>
+                    {/* «بالمسبح» only once the pool render is in (RENDERED), else the house's name */}
+                    {RENDERED.has('medina-1') ? me.artPool : designById(fanHouse)?.name[locale]}
+                  </figcaption>
+                </figure>
+                <figure className="md-fan md-fan--c">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static WebP */}
+                  <img src={inside.src} srcSet={inside.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={inside.w} height={inside.h} decoding="async" loading="eager" />
+                  <figcaption>
+                    <i></i>
+                    {me.artInside}
+                  </figcaption>
+                </figure>
+              </a>
+            </div>
+          </section>
+
+          <MaisonEco locale={locale} />
+
+          <section className="mx-incl" id="mx-incl" aria-labelledby="mx-incl-t">
+            <div className="container">
+              <h2 id="mx-incl-t">{me.inclTitle}</h2>
+              <p className="mx-incl-lead">{me.inclLead}</p>
+              <div className="mx-incl-grid">
+                <ul className="mx-incl-list">
+                  {includedFor(1).map((it) => (
+                    <li key={it.fr}>
+                      <svg className="i" aria-hidden="true">
+                        <use href={iconHref('shield')} />
+                      </svg>
+                      {it[locale]}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mx-finish">
+                  <Ic3d name="palette" size={64} />
+                  <b>{me.finishTitle}</b>
+                  <p>{me.finishLine}</p>
+                  <a className="md-btn md-btn--y" href={to('/choix')}>
+                    {me.finishGo}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="mx-steps" aria-labelledby="mx-steps-t">
+            <div className="container">
+              <h2 id="mx-steps-t">{me.stepsTitle}</h2>
+              <p className="mx-incl-lead">{me.stepsLead(me.rangeLong)}</p>
+              <ol>
+                {PHASES.map((p) => (
+                  <li key={p.name.fr}>{p.name[locale]}</li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          <section className="md-cta" aria-labelledby="mx-cta-t" data-animate="">
+            <div className="container">
+              <div className="md-cta-box" data-up="">
+                <Ic3d name="key" size={96} className="md-cta-ic ic3d" />
+                <div>
+                  <h2 id="mx-cta-t">{me.ctaTitle}</h2>
+                  <p>{me.ctaLine}</p>
+                </div>
+                <div className="md-cta-acts">
+                  <a className="md-btn md-btn--y" href={to('/commencer')}>
+                    {me.ctaStart}
+                  </a>
+                  <a className="md-btn md-btn--glass" href={companyPhoneHref()}>
+                    {me.ctaCall}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </>
+  )
 }

@@ -52,7 +52,7 @@ export type Design = {
   size: Size
   style: StyleId
   mood: Mood
-  name: L // short, catchy («دار الياسمين» / «Maison Jasmin»)
+  name: L // a historical Tunisian place («باب البحر» / «Bab Bhar»), Saif 15/12/2026
   tagline: L
   bedrooms: number
   bathrooms: number

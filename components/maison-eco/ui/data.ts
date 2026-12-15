@@ -68,3 +68,6 @@ export const money = (n: number): string =>
   Math.round(n)
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+
+/** The houses on the home page (HomeMaisonEco): four sizes, four looks, one with a floor; a tap opens it here (?d=). */
+export const HOME_HOUSES = ['100-medina', '120-djerba', '85-cube', '200-duplex'] as const

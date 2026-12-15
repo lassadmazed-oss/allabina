@@ -5,6 +5,7 @@ import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { buildNotice } from '@/lib/notify-email-text'
 import { PUBLIC_PATHS } from '@/lib/seo'
+import { HOME_HOUSES, designById } from '@/components/maison-eco/ui/data'
 
 /**
  * «المنزل الاقتصادي السريع» goes public (Saif 15/12/2026: «publish it, add it to the landing page»; he picked
@@ -57,8 +58,8 @@ describe('the request reaches the team', () => {
   })
 
   it('the page sends for real: the action, the robot field, Turnstile, an error line; no browser-made reference', () => {
-    expect(PAGE).toContain('const answer = await sendMaisonEcoAction(data)')
-    expect(PAGE).toContain("go({ step: 'done', ref: answer.ref })")
+    expect(PAGE).toContain('const answer = await sendMaisonEcoAction(form)')
+    expect(PAGE).toContain('setSent({ id: cur.d.id, ref: answer.ref })')
     expect(PAGE).toContain('<input name="company_url" tabIndex={-1}')
     expect(PAGE).toContain('<Turnstile />')
     expect(PAGE).toContain("{failed === 'human' ? t.sendHumanErr : t.sendErr}")
@@ -71,7 +72,7 @@ describe('the request reaches the team', () => {
       {
         audience: 'team',
         kind: 'maison_eco',
-        payload: { name: 'زائر', phone: '20123456', ref: 'ME-2612-ABCD', design_ar: 'دار الياسمين', design_fr: 'Maison Jasmin', size: 100, plan_ar: 'الكلّ كاش', total: 66240 },
+        payload: { name: 'زائر', phone: '20123456', ref: 'ME-2612-ABCD', design_ar: 'سيدي بوسعيد', design_fr: 'Sidi Bou Saïd', size: 100, plan_ar: 'الكلّ كاش', total: 66240 },
         link: '/admin/consultations/x',
       },
       { t: ar, locale: 'ar', site: 'https://www.allabina.site', governorate: () => null, name: null }
@@ -82,7 +83,7 @@ describe('the request reaches the team', () => {
     expect(recap[ar.notify.email.maisonEcoRef]).toContain('ME-2612-ABCD')
     expect(recap[ar.notify.email.client]).toBe('زائر')
     expect(recap[ar.notify.email.phone]).toContain('20 123 456')
-    expect(recap[ar.notify.email.maisonEcoHouse]).toContain('دار الياسمين')
+    expect(recap[ar.notify.email.maisonEcoHouse]).toContain('سيدي بوسعيد')
     expect(recap[ar.notify.email.maisonEcoPlan]).toBe('الكلّ كاش')
     expect(recap[ar.notify.email.maisonEcoTotal]).toBeTruthy()
     expect(n!.link?.[1]).toBe('https://www.allabina.site/ar/admin/consultations/x')
@@ -121,9 +122,23 @@ describe('the page is public and on the home page', () => {
     expect(home.indexOf('<HomeMaisonEco locale={locale} />')).toBeLessThan(home.indexOf('<HomeShuraka'))
     const section = read('components/ds/home/HomeMaisonEco.tsx')
     expect(section).toContain('const page = `/${locale}/maison-eco`')
-    expect(section).toContain('<Link href={page} className="btn btn-primary btn-lg" id="hme-go">')
-    // the price with its words, HT and without logistics, from the page's own constants
-    expect(section).toContain('<AmountWords amount={PRICE_PER_M2} locale={locale} />')
-    expect(section).toContain('{PRICE_EXCL_TAG[locale]}')
+    expect(section).toContain('<Link className="hme-all" href={page} id="hme-go"')
+    // the price per m² HT with its words, from the page's own constants; the range in words, never a dash
+    expect(section).toContain('<bdi>{PRICE_PER_M2}</bdi> <small>{t.dt}</small>')
+    expect(section).toContain('{amountWords(PRICE_PER_M2, locale)}')
+    expect(section).toContain('<b>{t.range}</b>')
+  })
+
+  it('«redesign this» (Saif 15/12): a light section with real houses; each card opens its house on /maison-eco', () => {
+    const section = read('components/ds/home/HomeMaisonEco.tsx')
+    expect(section).toContain('<Link className="hme-card" href={`${page}?d=${d.id}`}>')
+    expect(section).toContain('<span className="ds-words">{amountWords(price, locale)}</span>')
+    expect(section).not.toContain('HERO')
+    for (const id of HOME_HOUSES) expect(designById(id), id).toBeTruthy()
+    expect(new Set(HOME_HOUSES.map((id) => designById(id)!.style)).size).toBe(HOME_HOUSES.length)
+    const css = read('styles/v4/home-maison-eco.css')
+    const sizes = [...css.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => Number(m[1]))
+    expect(sizes.filter((n) => n < 14)).toEqual([])
+    expect(css).not.toMatch(/\[dir='ltr'\][^{]*\.i\b/)
   })
 })

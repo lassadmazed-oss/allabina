@@ -138,7 +138,7 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
     expect(ph.count).toBe('60–90 j')
     expect(ph.rows[ph.rows.length - 1]).toMatchObject({ k: 'Durée totale', v: '60 à 90 jours', total: true })
     const phAr = designFacts(duplex, 'ar').find((x) => x.id === 'phases')!
-    expect(phAr.count).toBe('60–90 يوم')
+    expect(phAr.count).toBe('60 لـ90 يوم')
     expect(phAr.rows[phAr.rows.length - 1]).toMatchObject({ v: 'بين 60 و90 يوم' })
   })
 })

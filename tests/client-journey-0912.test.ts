@@ -137,9 +137,9 @@ describe('one start for everyone', () => {
     expect(read('styles/v4/client-space.css')).toContain('.cx-drow-why {')
   })
 
-  // 12/12/2026 (Saif): «اختار كلّ ما يدخل دارك» في كلّ بلاصة — كلمتو هو، تعوّض قاعدة «موش دارك» متاع 09/12
-  it('labels: «اختار كلّ ما يدخل دارك», never «موادّ دارك»', () => {
-    expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار كلّ ما يدخل دارك')
+  // 12/12/2026 (Saif): «اختار شنوّة تحبّ في دارك» في كلّ بلاصة — كلمتو هو، تعوّض قاعدة «موش دارك» متاع 09/12
+  it('labels: «اختار شنوّة تحبّ في دارك», never «موادّ دارك»', () => {
+    expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار شنوّة تحبّ في دارك')
     expect(ar.v4espaces.cx.fin.askTitle).not.toContain('موادّ')
   })
 })

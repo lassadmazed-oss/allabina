@@ -7,10 +7,13 @@ import type { L } from './types'
 
 export const BUILD_RANGE = { min: 60, max: 90 } as const
 
-/** «بين 60 و90 يوم» / «60 à 90 jours»; short: «60–90 يوم» / «60–90 j». */
+/**
+ * «بين 60 و90 يوم» / «60 à 90 jours»; short: «60 لـ90 يوم» / «60–90 j». In Arabic never «60–90»: in a right-to-left
+ * line the dash range shows as «90–60» (Saif 15/12/2026: «never a flipped number»), a word between them never flips.
+ */
 export function formatBuildRange(locale: 'ar' | 'fr', short = false): string {
   const { min, max } = BUILD_RANGE
-  if (short) return locale === 'ar' ? `${min}–${max} يوم` : `${min}–${max} j`
+  if (short) return locale === 'ar' ? `${min} لـ${max} يوم` : `${min}–${max} j`
   return locale === 'ar' ? `بين ${min} و${max} يوم` : `${min} à ${max} jours`
 }
 

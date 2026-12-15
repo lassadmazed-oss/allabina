@@ -1,72 +1,117 @@
 import Link from 'next/link'
-import AmountWords from '@/components/AmountWords'
-import { Ico, pick, v } from '@/components/ds/parts'
+import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
+import { HOME_HOUSES, designById, money, priceOf, type Design } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
-import { fillText } from '@/lib/format'
+import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
 import { DESIGNS } from '@/lib/maison-eco/catalog'
-import { formatBuildRange } from '@/lib/maison-eco/delivery'
-import { HERO } from '@/lib/maison-eco/images'
-import { PRICE_EXCL_TAG, PRICE_PER_M2 } from '@/lib/maison-eco/pricing'
+import { galleryOf } from '@/lib/maison-eco/images'
+import { PRICE_PER_M2 } from '@/lib/maison-eco/pricing'
 import { SIZES } from '@/lib/maison-eco/types'
 import '@/styles/v4/home-maison-eco.css'
 
 /**
- * «المنزل الاقتصادي السريع» on the home page (Saif 15/12/2026: «publish it, add it to the landing page», placed right
- * under the hero image). One wide panel on the house render: the name, the promise, three facts (690 DT HT per m²
- * with its words, 60–90 days, how many designs in how many sizes) and «اختار دارك» → /maison-eco, the configurator.
- * Every word comes from the page's own texts (components/maison-eco/ui/texts.ts) or its catalogue, so the two never
- * disagree. Prefix hme- (home maison éco).
+ * «المنزل الاقتصادي السريع» on the home page, right under the hero (Saif 15/12/2026: «publish it, add it to the
+ * landing page»; then «redesign this»: the dark picture panel became a light section like the rest of the home).
+ * The section head (kicker, title with the gold word, one line, «شوف الديار الكلّ»), three facts with their 3D icons
+ * (690 DT HT per m² with its words, 60 to 90 days, how many designs in which sizes) and four real houses as the
+ * /maison-eco cards: a tap opens that house's popup there (?d=). Every word comes from the page's own texts
+ * (components/maison-eco/ui/texts.ts) and its catalogue, so the two never disagree. Prefix hme- (home maison éco).
  */
 export default function HomeMaisonEco({ locale }: { locale: Locale }) {
   const t = TEXTS[locale]
   const L = pick(locale)
   const page = `/${locale}/maison-eco`
-  const designs = fillText(L('{n} {n|تصميم|تصاميم}', '{n} {n|modèle|modèles}'), { n: DESIGNS.length })
-  const sizes = fillText(L('{n} {n|قياس|قياسات}', '{n} {n|taille|tailles}'), { n: SIZES.length })
+  const houses = HOME_HOUSES.map((id) => designById(id)).filter((d): d is Design => !!d)
   return (
-    <section className="hme" id="maison-eco" aria-labelledby="hme-title" data-animate>
+    <section className="hme" id="maison-eco" aria-labelledby="hme-title">
       <div className="container">
-        <div className="hme-panel">
-          {/* eslint-disable-next-line @next/next/no-img-element -- the render's own WebP copies (lib/maison-eco/images) */}
-          <img className="hme-img" src={HERO.src} srcSet={HERO.srcSet} sizes="(max-width: 900px) 100vw, 1200px" width={HERO.w} height={HERO.h} alt="" loading="lazy" decoding="async" />
-          <div className="hme-shade" aria-hidden="true" />
-          <div className="hme-text">
-            <p className="hme-pill" data-up>
+        <div className="hme-head" data-animate>
+          <div>
+            <p className="hme-kicker" data-up>
               <span className="hme-new">{L('جديد', 'Nouveau')}</span>
               {t.brand}
             </p>
-            <h2 id="hme-title" className="hme-h2" data-up style={v({ '--d': '.06s' })}>
-              {t.introTitle}
+            <h2 id="hme-title" data-up style={v({ '--d': '.06s' })}>
+              {t.heroTitleA} <span className="hme-gold">{t.heroTitleB}</span>
             </h2>
             <p className="hme-lead" data-up style={v({ '--d': '.1s' })}>
               {t.introLine}
             </p>
-            <ul className="hme-facts" data-up style={v({ '--d': '.14s' })}>
-              <li id="hme-price">
-                <b className="num">
-                  {PRICE_PER_M2} <small>{t.perM2}</small>
-                </b>
-                <AmountWords amount={PRICE_PER_M2} locale={locale} />
-              </li>
-              <li>
-                <b>{formatBuildRange(locale)}</b>
-                <small>{t.badge}</small>
-              </li>
-              <li>
-                <b className="num">{designs}</b>
-                <small>{sizes}</small>
-              </li>
-            </ul>
-            <p className="hme-acts" data-up style={v({ '--d': '.2s' })}>
-              <Link href={page} className="btn btn-primary btn-lg" id="hme-go">
-                {L('اختار دارك', 'Choisir ma maison')}
-                <Ico id="arrow" className="i i-move" />
-              </Link>
-              <small className="hme-tax">{PRICE_EXCL_TAG[locale]}</small>
-            </p>
           </div>
+          <Link className="hme-all" href={page} id="hme-go" data-up style={v({ '--d': '.14s' })}>
+            <span>{L('شوف الديار الكلّ', 'Voir toutes les maisons')}</span>
+            <span className="hme-all-ic" aria-hidden="true">
+              <Ico id="arrow" className="i" />
+            </span>
+          </Link>
         </div>
+
+        <ul className="hme-facts" data-animate>
+          <li id="hme-price" data-up>
+            <Ic3d name="calculator" size={52} />
+            <span>
+              <b>
+                <bdi>{PRICE_PER_M2}</bdi> <small>{t.dt}</small>
+              </b>
+              <span className="hme-fact-sub">{t.factPerM2}</span>
+              <span className="ds-words">{amountWords(PRICE_PER_M2, locale)}</span>
+            </span>
+          </li>
+          <li data-up style={v({ '--d': '.06s' })}>
+            <Ic3d name="stopwatch" size={52} />
+            <span>
+              {/* a word between the two numbers: «60 لـ90 يوم», never a dash range that flips in Arabic */}
+              <b>{t.range}</b>
+              <span className="hme-fact-sub">{t.factDays}</span>
+            </span>
+          </li>
+          <li data-up style={v({ '--d': '.12s' })}>
+            <Ic3d name="blueprint" size={52} />
+            <span>
+              <b>
+                <bdi>{DESIGNS.length}</bdi> {t.factDesigns}
+              </b>
+              <span className="hme-fact-sub">{t.factSizes(Math.min(...SIZES), Math.max(...SIZES))}</span>
+            </span>
+          </li>
+        </ul>
+
+        <ul className="hme-houses" data-animate>
+          {houses.map((d, i) => {
+            const img = galleryOf(d)[0]
+            const price = priceOf(d)
+            return (
+              <li key={d.id} data-up style={v({ '--d': `${0.05 * i}s` })}>
+                <Link className="hme-card" href={`${page}?d=${d.id}`}>
+                  <span className="hme-ph">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+                    <img src={img.src} srcSet={img.srcSet} sizes="(max-width: 640px) 78vw, (max-width: 1100px) 40vw, 290px" alt={d.name[locale]} width={img.w} height={img.h} loading="lazy" decoding="async" />
+                    <span className="hme-m2">
+                      <bdi>{d.size}</bdi> <small>{t.m2}</small>
+                    </span>
+                  </span>
+                  <span className="hme-body">
+                    <span className="hme-by">
+                      {t.styles[d.style]}
+                      <em>{t.badgeShort}</em>
+                    </span>
+                    <b className="hme-name">{d.name[locale]}</b>
+                    <span className="hme-specs">
+                      <span>{t.bedsShort(d.bedrooms)}</span>
+                      <span>{t.levels(d.levels)}</span>
+                      <span>{t.baths(d.bathrooms)}</span>
+                    </span>
+                    <span className="hme-price">
+                      <bdi dir="ltr">{money(price)}</bdi> <small>{t.dt}</small>
+                    </span>
+                    <span className="ds-words">{amountWords(price, locale)}</span>
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
       </div>
     </section>
   )

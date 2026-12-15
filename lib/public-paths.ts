@@ -24,6 +24,8 @@ export const PUBLIC_SECTIONS = [
   'contact',
   'etapes',
   'financement',
+  // «المنزل الاقتصادي السريع» (Saif 15/12/2026: «match our website»): the site's header and footer
+  'maison-eco',
   'methodes',
   'modeles',
   // «شركتك عندها فترينة في اللَّبنة» — صفحة الشركاء على طريقة مزاد (03/12/2026)

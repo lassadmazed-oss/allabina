@@ -4,11 +4,11 @@ import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 
 /**
- * «اختار كلّ ما يدخل دارك» (Saif، 12/12/2026: «change anything that says تشطيبات, the one اختار تشطيباتك»، والزرّ
- * «اختار التشطيبات» زادة، والفرنسية «tout ce qui entre chez moi / vous»). الكلمة التقنية «التشطيب» (مرحلة الأشغال،
+ * «اختار شنوّة تحبّ في دارك» (Saif، 12/12/2026: «change anything that says تشطيبات, the one اختار تشطيباتك»، والزرّ
+ * «اختار التشطيبات» زادة، والفرنسية «ce que j’aime chez moi / vous»). الكلمة التقنية «التشطيب» (مرحلة الأشغال،
  * مستوى التشطيب في الحاسبة) تقعد.
  */
-const K = 'كلّ ما يدخل دارك'
+const K = 'شنوّة تحبّ في دارك'
 const read = (p: string) => readFileSync(p, 'utf8')
 const SOURCES = [
   'lib/i18n/ar.ts',
@@ -21,7 +21,7 @@ const SOURCES = [
   'public/presentations/client.html',
 ]
 
-describe('«اختار كلّ ما يدخل دارك» عوض «اختار التشطيبات / تشطيباتك»', () => {
+describe('«اختار شنوّة تحبّ في دارك» عوض «اختار التشطيبات / تشطيباتك»', () => {
   it('حتّى نصّ يبان ما يقول «اختار التشطيبات» ولا «تشطيباتك»', () => {
     for (const p of SOURCES) {
       const visible = read(p).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n')
@@ -37,9 +37,9 @@ describe('«اختار كلّ ما يدخل دارك» عوض «اختار ال�
     expect(ar.v4espaces.cx.hints.noChoices).toBe(`اختار ${K}`)
   })
   it('وبالفرنسي', () => {
-    expect(fr.build.chooseFinishes).toBe('Choisir tout ce qui entre chez moi')
-    expect(fr.v4espaces.cx.fin.pick).toBe('Choisir tout ce qui entre chez moi')
-    expect(fr.v4espaces.cx.fin.forTitle).toBe('Choisir tout ce qui entre chez moi pour {ref}')
-    expect(fr.v4espaces.cx.hints.noChoices).toBe('Choisissez tout ce qui entre chez vous')
+    expect(fr.build.chooseFinishes).toBe('Choisir ce que j’aime chez moi')
+    expect(fr.v4espaces.cx.fin.pick).toBe('Choisir ce que j’aime chez moi')
+    expect(fr.v4espaces.cx.fin.forTitle).toBe('Choisir ce que j’aime chez moi pour {ref}')
+    expect(fr.v4espaces.cx.hints.noChoices).toBe('Choisissez ce que vous aimez chez vous')
   })
 })
