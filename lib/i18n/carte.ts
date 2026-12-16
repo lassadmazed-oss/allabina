@@ -75,6 +75,10 @@ const ar = {
     count: '{n} {n|شريك|شركاء} بتخفيض',
     best: 'أكبر تخفيض',
     more: 'اعرف أكثر على البطاقة',
+    // Saif 16/12/2026 («ديزاين احلى… تتحرك… ظهر كود كير»): ثلاث خطوات تحت البطاقة، والرمز في ظهرها
+    stepsTitle: 'كيفاش تخدم؟',
+    steps: ['اطلب البطاقة', 'وريها للشريك', 'خوذ تخفيضك'],
+    scan: 'امسح الرمز بتليفونك',
   },
   ask: {
     title: 'اطلب بطاقة اللَّبنة',
@@ -476,6 +480,9 @@ const fr: CarteText = {
     count: '{n} {n|partenaire|partenaires} avec remise',
     best: 'la plus forte remise',
     more: 'En savoir plus sur la carte',
+    stepsTitle: 'Comment ça marche ?',
+    steps: ['Demandez la carte', 'Montrez-la au partenaire', 'Profitez de votre remise'],
+    scan: 'Scannez le code avec votre téléphone',
   },
   ask: {
     title: 'Demander la carte Al Labina',

@@ -157,6 +157,33 @@
   line-height: 1.5;
   color: #e6e8eb;
 }
+/* ظهر الكارطة في الصفحة الأولى (CardPromoBack): الرمز وجنبو «امسح الرمز» */
+.bqf-scan {
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+  margin-top: 1.4cqw;
+}
+.bqf-scan .bqf-qr {
+  width: 23cqw;
+  height: 23cqw;
+}
+.bqf-scan-txt {
+  display: grid;
+  gap: 1.2cqw;
+  max-width: 44cqw;
+}
+.bqf-scan-txt b {
+  font-size: 4.3cqw;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--bqf-gold);
+}
+.bqf-scan-txt small {
+  font-size: 3cqw;
+  line-height: 1.5;
+  color: #e6e8eb;
+}
 .bqf-back-foot {
   margin-top: auto;
   align-items: flex-end;

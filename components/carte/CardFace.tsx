@@ -238,6 +238,41 @@ export function CardPromo({ locale, valid, id = 'bqf-promo', className = '' }: {
   )
 }
 
+/**
+ * ظهر الكارطة في قسم الصفحة الأولى (Saif 16/12/2026: «ظهر كود كير»): رمز QR حقيقي يحلّ صفحة البطاقة، «امسح الرمز
+ * بتليفونك» وجملة الظهر، والموقع والهاتف تحت. البطاقة تتقلب وحدها وتوريه (components/ds/home/HomeCarte.tsx).
+ */
+export function CardPromoBack({ locale, qr, scan, id = 'bqf-promo-back' }: { locale: Locale; qr: string; scan: string; id?: string }) {
+  const c = carteText(locale)
+  return (
+    <div className="bqf bqf-promo">
+      <div className="bqf-card bqf-back" role="img" aria-label={`${c.name} — ${scan}`}>
+        <CardArt id={id} rise />
+        <Top locale={locale} id={id} />
+        <div className="bqf-scan">
+          <span className="bqf-qr">
+            <QrCode value={qr} label={scan} />
+          </span>
+          <span className="bqf-scan-txt">
+            <b>{scan}</b>
+            <small>{c.face.back}</small>
+          </span>
+        </div>
+        <div className="bqf-foot bqf-back-foot">
+          <span>
+            <small>{c.face.partners}</small>
+            <b>{ltr('allabina.site/carte-labina')}</b>
+          </span>
+          <span>
+            <small>{c.face.phone}</small>
+            <b>{ltr(companyPhoneLabel())}</b>
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function CardBack({ locale, id = 'bqf-gold-back' }: { locale: Locale; id?: string }) {
   const c = carteText(locale)
   return (

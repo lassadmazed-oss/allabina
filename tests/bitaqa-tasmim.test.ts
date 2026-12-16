@@ -15,9 +15,10 @@ const CSS = read('styles/carte-face.css')
 
 describe('the card face like his picture', () => {
   it('every face draws the same art, the gold mark and the «Carte avantages» frame', () => {
-    for (const face of ['CardFront', 'CardPreview', 'CardPromo', 'CardBack']) expect(FACE).toContain(`export function ${face}(`)
-    expect(FACE.match(/<CardArt id=\{id\}/g)?.length).toBe(4)
-    expect(FACE.match(/<Top locale=\{locale\} id=\{id\} \/>/g)?.length).toBe(4)
+    // CardPromoBack: the home card's back with the QR (Saif 16/12/2026)
+    for (const face of ['CardFront', 'CardPreview', 'CardPromo', 'CardPromoBack', 'CardBack']) expect(FACE).toContain(`export function ${face}(`)
+    expect(FACE.match(/<CardArt id=\{id\}/g)?.length).toBe(5)
+    expect(FACE.match(/<Top locale=\{locale\} id=\{id\} \/>/g)?.length).toBe(5)
     expect(FACE).toContain('<span className="bqf-pill">{c.face.kind}</span>')
     // the official mark (circle in the middle), in metallic gold — not the old flat LogoMark
     expect(FACE).toContain("const MARK = 'M44.86 17A22 22 0 1 0 44.86 31H36.7A14.5 14.5 0 1 1 36.7 17Z'")
