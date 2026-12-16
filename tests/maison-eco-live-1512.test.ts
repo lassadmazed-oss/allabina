@@ -169,7 +169,7 @@ describe('/maison-eco: one house on the site, built in the step pictures', () =>
     expect(read('lib/actions/maison-eco.ts')).toContain("import { designById, defaultPlan, payOf, planOf, sizeOf } from '@/components/maison-eco/ui/data'")
   })
 
-  it('its seven step pictures are in, and the list has nothing to filter', async () => {
+  it('its step pictures are in, and the list has nothing to filter', async () => {
     const { STAGED, STAGES } = await import('@/lib/maison-eco/images')
     expect(STAGED.has('medina-1')).toBe(true)
     for (const st of STAGES) for (const w of ['', '-960', '-480']) expect(existsSync(`public/maison-eco/stages/medina-1/${st}${w}.webp`), `${st}${w}`).toBe(true)

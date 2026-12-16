@@ -7,8 +7,8 @@ const read = (p: string) => readFileSync(p, 'utf8')
 
 // Saif 15/12/2026: «this offer is built with blocks, poteaux, poutrelles and entrevous: value them too and keep them present»
 describe('/maison-eco: «بآش نبنيوها؟», the construction system', () => {
-  it('four parts in build order, each with its close-up in three widths', () => {
-    expect([...SYSTEM_PARTS]).toEqual(['bloc', 'poteau', 'poutrelle', 'entrevous'])
+  it('the parts in build order, each with its close-up in three widths (+ the pre-installations, Saif 16/12)', () => {
+    expect([...SYSTEM_PARTS]).toEqual(['bloc', 'poteau', 'poutrelle', 'entrevous', 'elec', 'plomberie'])
     for (const k of SYSTEM_PARTS) {
       expect(systemOf(k).src).toBe(`/maison-eco/systeme/${k}-960.webp`)
       for (const w of ['', '-960', '-480']) expect(existsSync(`public/maison-eco/systeme/${k}${w}.webp`), `${k}${w}`).toBe(true)

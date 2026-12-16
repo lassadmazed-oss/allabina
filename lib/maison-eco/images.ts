@@ -43,8 +43,22 @@ export function galleryOf(design: { style: StyleId; levels: 1 | 2; mood: Mood },
  * outside and inside, the slab's acrotère»). One set per look (style + storeys), like the façades, in this order.
  * Files: stages/<style>-<levels>/<stage>.webp (+ -480/-960). Only the looks in STAGED show them (first example: the
  * medina house on one level, «باب البحر», added once he has seen it).
+ * Saif 16/12/2026: the foundations first («نحفروا وين باش نحطوا السمير… كيفاش نطلعوا 60 سنتيم اللي فوق الارض… كيفاش نصبوا
+ * الميدة، ومن بعد كيفاش نبنيو الحيوط»): fouille → semelle → soubassement → dallage, then the block walls.
  */
-export const STAGES = ['maquette', 'bloc', 'dalle', 'reseaux', 'enduit-ext', 'enduit-int', 'acrotere'] as const
+export const STAGES = [
+  'maquette',
+  'fouille',
+  'semelle',
+  'soubassement',
+  'dallage',
+  'bloc',
+  'dalle',
+  'reseaux',
+  'enduit-ext',
+  'enduit-int',
+  'acrotere',
+] as const
 export type Stage = (typeof STAGES)[number]
 export const STAGED: ReadonlySet<string> = new Set<string>(['medina-1'])
 
@@ -58,10 +72,20 @@ export function stagesOf(style: StyleId, levels: 1 | 2 = 1): { stage: Stage; img
  * The construction system of the offer (Saif 15/12/2026: «its construction is with blocks, poteaux, poutrelles and
  * entrevous: value them too and keep them present»): close-ups made from his real site photos, in build order.
  * Files: systeme/<part>.webp (+ -480/-960).
+ * Saif 16/12/2026: + the pre-installations through the blocks («كيفاش نعديو البري انستالاسيون في البلوك»), electricity
+ * then water.
  */
-export const SYSTEM_PARTS = ['bloc', 'poteau', 'poutrelle', 'entrevous'] as const
+export const SYSTEM_PARTS = ['bloc', 'poteau', 'poutrelle', 'entrevous', 'elec', 'plomberie'] as const
 export type SystemPart = (typeof SYSTEM_PARTS)[number]
 export const systemOf = (part: SystemPart): Img => img(`systeme/${part}`)
+/** The four structural parts (the home's round pictures and its «بلوك كرو، عرص، بوترال وأونتروفو» line name only these). */
+export const CORE_PARTS = ['bloc', 'poteau', 'poutrelle', 'entrevous'] as const satisfies readonly SystemPart[]
+
+/**
+ * The state he receives (Saif 16/12/2026: «باش يعرف هو المرحلة اللي مش يوصل لها»): walls rendered, ceiling left raw
+ * because the ceiling is done in plaster, not in the price. Same picture as the «enduit-int» step of the example house.
+ */
+export const DELIVERED: Img = img('stages/medina-1/enduit-int')
 
 /** Hero of the landing (cinematic wide shot). */
 export const HERO: Img = img('ext/hero')

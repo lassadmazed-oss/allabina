@@ -101,7 +101,8 @@ describe('Maison Éco: pictures (Saif 15/12: «no unfinished house pictures, the
   })
 
   it('the step pictures (Saif 15/12): in the build order, each one says what it shows, the acrotère says «delivered here»', () => {
-    expect([...STAGES]).toEqual(['maquette', 'bloc', 'dalle', 'reseaux', 'enduit-ext', 'enduit-int', 'acrotere'])
+    // Saif 16/12/2026: the foundations (fouille, semelle, soubassement, dallage) come before the block walls
+    expect([...STAGES]).toEqual(['maquette', 'fouille', 'semelle', 'soubassement', 'dallage', 'bloc', 'dalle', 'reseaux', 'enduit-ext', 'enduit-int', 'acrotere'])
     for (const look of STAGED) {
       for (const st of STAGES) for (const w of ['', '-480', '-960']) expect(existsSync(`public/maison-eco/stages/${look}/${st}${w}.webp`), `${look} ${st}${w}`).toBe(true)
     }

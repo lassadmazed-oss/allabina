@@ -10,7 +10,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { amountWords } from '@/lib/amount-words'
 import { companyPhoneHref } from '@/lib/company'
 import { getDict, isLocale } from '@/lib/i18n'
-import { SYSTEM_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
+import { DELIVERED, SYSTEM_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/modeles.css'
 import '@/styles/ds/picker.css'
@@ -191,6 +191,16 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                     </li>
                   )
                 })}
+                {/* Saif 16/12/2026: «باش يعرف هو المرحلة اللي مش يوصل لها»: walls rendered, the ceiling left for the plaster */}
+                <li className="mx-sys-card mx-sys-wide" data-up="" style={v({ '--d': `${0.1 + SYSTEM_PARTS.length * 0.06}s` })}>
+                  <span className="mx-sys-ph">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+                    <img src={DELIVERED.src} srcSet={DELIVERED.srcSet} sizes="(max-width: 1100px) 92vw, 620px" alt={me.deliveredTitle} width={DELIVERED.w} height={DELIVERED.h} loading="lazy" decoding="async" />
+                    <em className="mx-here">{me.deliveredHere}</em>
+                  </span>
+                  <b>{me.deliveredTitle}</b>
+                  <span className="mx-sys-line">{me.deliveredLine}</span>
+                </li>
               </ol>
             </div>
           </section>
