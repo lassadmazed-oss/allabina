@@ -6,7 +6,8 @@ import { MOODS, SIZES, STYLE_IDS, type Design, type L, type Mood, type Size, typ
 
 /** Style family labels (exterior). */
 export const STYLE_LABELS: Record<StyleId, L> = {
-  medina: { ar: 'مدينة', fr: 'Médina' },
+  // Saif 16/12/2026: «باب البحر» became a modern villa («مش ستيل عربي… على الاوروبيان ولا على امريكا»)
+  medina: { ar: 'عصرية', fr: 'Moderne' },
   cube: { ar: 'كوب عصري', fr: 'Cube moderne' },
   pierre: { ar: 'حجر', fr: 'Pierre' },
   brique: { ar: 'طوب', fr: 'Brique' },
@@ -145,7 +146,7 @@ const NAMES: Record<StyleId, [string, string][]> = {
 
 const TAGLINES: Record<StyleId, L> = {
   // no arch, no dome, no curve in the words (Saif 15/12/2026: «anything that has a curve, remove it completely»)
-  medina: { ar: 'أبيض وأزرق، سطح وخطوط صافية، وسط دار يجمع العيلة', fr: 'Blanc et bleu, toit-terrasse et lignes droites, un séjour central' },
+  medina: { ar: 'بلّار وألمنيوم وعود، جردة بالغازون، ووسط دار يجمع العيلة', fr: 'Verre, aluminium et bois, jardin engazonné, un séjour central' },
   cube: { ar: 'كوب أبيض، بلّار كبير وضوء من كلّ جيهة', fr: 'Cube blanc, grandes baies, lumière partout' },
   pierre: { ar: 'حجر طبيعي وتراس محمي على شكل L', fr: 'Pierre naturelle et terrasse abritée en L' },
   brique: { ar: 'طوب أحمر ظاهر، دار مجموعة وما تضيّعش بلاصة', fr: 'Brique apparente, plan compact sans perte' },
@@ -162,7 +163,7 @@ const TAGLINES: Record<StyleId, L> = {
 /** Two selling points per style; the size adds its own. */
 const STYLE_POINTS: Record<StyleId, [L, L]> = {
   medina: [
-    { ar: 'شبابك زرق وخطوط صافية', fr: 'Volets bleus et lignes droites' },
+    { ar: 'بلّار وألمنيوم وعود', fr: 'Verre, aluminium et bois' },
     { ar: 'كلّ الغرف على وسط الدار', fr: 'Toutes les pièces sur le séjour' },
   ],
   cube: [

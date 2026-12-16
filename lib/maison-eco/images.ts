@@ -26,6 +26,17 @@ export const RENDERED: ReadonlySet<string> = new Set<string>([])
 export const exteriorOf = (style: StyleId, levels: 1 | 2 = 1, pool = false): Img =>
   RENDERED.has(`${style}-${levels}`) ? img(`ext/${style}-${levels}${pool ? '-pool' : ''}`) : img(`ext/${style}`)
 
+/**
+ * More finished views of a look, right after its main façade (Saif 16/12/2026: «اعمل لها 2 ولا 3 تصاور من برا، من تروا
+ * كوتي ولا من 4 كوتي»). Files: ext/<style>-<view>.webp (+ -480/-960). «باب البحر» (medina, one level): the main façade
+ * is the modern villa at dusk (his pick, v4), then the same by day, from the side, and the back garden.
+ */
+export const EXTRA_VIEWS = ['jour', 'cote', 'jardin'] as const
+export type ExtraView = (typeof EXTRA_VIEWS)[number]
+const VIEWS_OF: Readonly<Record<string, readonly ExtraView[]>> = { 'medina-1': EXTRA_VIEWS }
+export const viewsOf = (style: StyleId, levels: 1 | 2 = 1): { view: ExtraView; img: Img }[] =>
+  (VIEWS_OF[`${style}-${levels}`] ?? []).map((view) => ({ view, img: img(`ext/${style}-${view}`) }))
+
 /** Interior render of one room in a mood. */
 export const interiorOf = (room: InteriorRoom, mood: Mood): Img => img(`int/${room}-${mood}`)
 

@@ -19,7 +19,7 @@ import { PoolOption } from '@/components/pool/PoolOption'
 import { sendMaisonEcoAction } from '@/lib/actions/maison-eco'
 import { amountWords } from '@/lib/amount-words'
 import { installPicker } from '@/lib/ds/picker'
-import { galleryOf, stagesOf, type Img, type Stage } from '@/lib/maison-eco/images'
+import { EXTRA_VIEWS, galleryOf, stagesOf, viewsOf, type Img, type Stage } from '@/lib/maison-eco/images'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
 import { poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
 import { DESIGNS, PLANS, PRICE_PER_M2, SIZES, defaultPlan, designById, money, payOf, pctOf, planOf, poolPart, priceOf, sizeOf, type Design, type PaymentPlan, type Size } from './data'
@@ -46,11 +46,15 @@ const phoneDigits = (v: string) => v.replace(/\D/g, '').replace(/^216(?=\d{8}$)/
 function slidesOf(d: Design, pool: boolean): Slide[] {
   const g = galleryOf(d, pool)
   const steps: Slide[] = (stagesOf(d.style, d.levels) ?? []).filter((s) => s.stage !== 'maquette').map(({ stage, img }) => ({ v: stage, img, stage }))
-  return [...steps, { v: 'ext', img: g[0] }, { v: 'salon', img: g[1] }, { v: 'cuisine', img: g[2] }, { v: 'chambre', img: g[3] }, { v: 'sdb', img: g[4] }]
+  const views: Slide[] = viewsOf(d.style, d.levels).map(({ view, img }) => ({ v: view, img }))
+  return [...steps, { v: 'ext', img: g[0] }, ...views, { v: 'salon', img: g[1] }, { v: 'cuisine', img: g[2] }, { v: 'chambre', img: g[3] }, { v: 'sdb', img: g[4] }]
 }
 
 /** The first picture of a house on its card: its block walls when it has the step pictures, else its façade. */
 const coverOf = (d: Design): Img => stagesOf(d.style, d.levels)?.find((s) => s.stage === 'bloc')?.img ?? galleryOf(d)[0]
+
+/** The finished house seen from outside (the façade and its extra views) vs the rooms («ideas, not in the price»). */
+const isOutside = (v: MeView) => v === 'ext' || (EXTRA_VIEWS as readonly string[]).includes(v)
 
 /** Where the finished façade sits among the slides (the pool switch shows it). */
 const extIndex = (d: Design) => slidesOf(d, false).findIndex((s) => s.v === 'ext')
@@ -774,7 +778,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
                     <i className="mx-tab-n">{at + 1}</i>
                     <b>{t.view[now.v]}</b>
                     {now.stage === 'acrotere' && <em className="mx-here">{t.deliveredHere}</em>}
-                    <span className="mx-now-l">{now.stage ? t.stageCap[now.stage] : now.v === 'ext' ? t.afterFinish : t.ideas}</span>
+                    <span className="mx-now-l">{now.stage ? t.stageCap[now.stage] : isOutside(now.v) ? t.afterFinish : t.ideas}</span>
                   </p>
                 )}
                 <div className="mx-rail" ref={tabsRef} role="tablist" aria-label={t.views}>

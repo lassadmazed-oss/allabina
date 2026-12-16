@@ -115,7 +115,7 @@ describe('Maison Éco: pictures (Saif 15/12: «no unfinished house pictures, the
   })
 
   it('the finished pictures say they are an illustration, the rooms that the finishes are not included', () => {
-    expect(UI).toContain("{now.stage ? t.stageCap[now.stage] : now.v === 'ext' ? t.afterFinish : t.ideas}")
+    expect(UI).toContain("{now.stage ? t.stageCap[now.stage] : isOutside(now.v) ? t.afterFinish : t.ideas}")
     expect(TEXTS.ar.afterFinish).toContain('صورة توضيحية')
     expect(TEXTS.ar.ideas).toContain('موش داخلة في السوم')
   })

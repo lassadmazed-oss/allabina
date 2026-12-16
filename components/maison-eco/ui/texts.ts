@@ -10,10 +10,10 @@ import { formatBuildRange } from '@/lib/maison-eco/delivery'
 import type { SystemPart } from '@/lib/maison-eco/images'
 import { AS_WORKS_PROGRESS, CURRENCY_HT, PRICE_EXCL_TAG, PRICE_TAX_NOTE } from '@/lib/maison-eco/pricing'
 import type { Size, StyleId } from '@/lib/maison-eco/types'
-import type { Stage } from '@/lib/maison-eco/images'
+import type { ExtraView, Stage } from '@/lib/maison-eco/images'
 
 export type MeLocale = 'ar' | 'fr'
-export type MeView = 'ext' | 'salon' | 'cuisine' | 'chambre' | 'sdb' | 'plan' | 'walls' | 'cut' | Stage
+export type MeView = 'ext' | ExtraView | 'salon' | 'cuisine' | 'chambre' | 'sdb' | 'plan' | 'walls' | 'cut' | Stage
 
 const ar = {
   metaTitle: 'المنزل الاقتصادي السريع — اللّبنة',
@@ -72,7 +72,7 @@ const ar = {
   styleLabel: 'الشكل',
   styleAll: 'كلّ الأشكال',
   styles: {
-    medina: 'مدينة',
+    medina: 'عصرية',
     cube: 'مكعّب',
     pierre: 'حجر',
     brique: 'ياجور',
@@ -105,6 +105,9 @@ const ar = {
   next: 'التصويرة اللي بعد',
   view: {
     ext: 'الواجهة',
+    jour: 'في النهار',
+    cote: 'من الجنب',
+    jardin: 'الجردة',
     salon: 'الصالة',
     cuisine: 'الكوجينة',
     chambre: 'بيت النوم',
@@ -263,7 +266,7 @@ const fr: MeTexts = {
   styleLabel: 'Le style',
   styleAll: 'Tous les styles',
   styles: {
-    medina: 'Médina',
+    medina: 'Moderne',
     cube: 'Cube',
     pierre: 'Pierre',
     brique: 'Brique',
@@ -294,6 +297,9 @@ const fr: MeTexts = {
   next: 'Image suivante',
   view: {
     ext: 'La façade',
+    jour: 'De jour',
+    cote: 'De côté',
+    jardin: 'Le jardin',
     salon: 'Le séjour',
     cuisine: 'La cuisine',
     chambre: 'La chambre',
