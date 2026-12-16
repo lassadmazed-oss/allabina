@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { maisonQuery, readMaisonEco } from '@/lib/maison-eco/carry'
 import { redirect } from 'next/navigation'
 import PublicHeader from '@/components/PublicHeader'
 import { ArrowGlyph } from '@/components/ds/b6/parts'
@@ -52,6 +53,9 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
   const x = t.v4public.projet
   const session = await getSession()
   if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)
+  // came from a fast house (16/12/2026): his project is that house, not the calculator's — back to it, to send
+  const maison = session ? null : await readMaisonEco()
+  if (maison) redirect(`/${locale}/maison-eco?${maisonQuery(maison)}&choix=1`)
 
   const sp = await searchParams
   const needAccount = !session && (await getSmsSettings()).gate_estimate

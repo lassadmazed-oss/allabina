@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { SHOWN_IDS } from '@/lib/maison-eco/catalog'
 import { notFound } from 'next/navigation'
 import { Ic3d, v } from '@/components/ds/parts'
 import { iconHref } from '@/components/ds/sprite-url'
@@ -233,7 +234,8 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   <Ic3d name="palette" size={64} />
                   <b>{me.finishTitle}</b>
                   <p>{me.finishLine}</p>
-                  <a className="md-btn md-btn--y" href={to('/choix')}>
+                  {/* the house shown (one for now): the catalogue remembers it and sends him back to it (16/12/2026) */}
+                  <a className="md-btn md-btn--y" href={to(`/maison-eco/choisir?d=${SHOWN_IDS[0]}`)}>
                     {me.finishGo}
                   </a>
                 </div>

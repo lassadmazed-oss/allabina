@@ -1,5 +1,6 @@
 'use server'
 
+import { clearMaisonEco } from '@/lib/maison-eco/carry'
 import { after } from 'next/server'
 import { revalidatePath } from '@/lib/revalidate'
 import { isSpaceKind } from '@/lib/work-kinds'
@@ -62,6 +63,8 @@ function cartOf(form: FormData): string | undefined {
  */
 export async function startChoicesAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
+  // came from the calculator → continues in the calculator (Saif 16/12/2026), not with a fast house he opened before
+  await clearMaisonEco()
   const session = await getSession()
   if (session?.citizenId) return saveBoardAction(form)
   if (!session) {

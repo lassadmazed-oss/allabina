@@ -16,7 +16,9 @@ import Turnstile from '@/components/Turnstile'
 import { iconHref } from '@/components/ds/sprite-url'
 import { DesignFacts, FloorPlan, PlanLegend, SectionCut } from '@/components/maison-eco/plan'
 import { PoolOption } from '@/components/pool/PoolOption'
-import { sendMaisonEcoAction } from '@/lib/actions/maison-eco'
+import { maisonPicksAction, sendMaisonEcoAction } from '@/lib/actions/maison-eco'
+import type { MaisonPicks } from '@/lib/maison-eco/picks'
+import { formatQuantity } from '@/lib/format'
 import { amountWords } from '@/lib/amount-words'
 import { installPicker } from '@/lib/ds/picker'
 import { EXTRA_VIEWS, galleryOf, stagesOf, viewsOf, type Img, type Stage } from '@/lib/maison-eco/images'
@@ -162,6 +164,8 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   const [failed, setFailed] = useState<'' | 'human' | 'generic'>('')
   const [errs, setErrs] = useState<{ name?: boolean; phone?: boolean }>({})
   const [contact, setContact] = useState({ name: '', phone: '' })
+  // what he chose in the catalogue for this house, priced on its m² (16/12/2026), read from his browser's basket
+  const [picks, setPicks] = useState<MaisonPicks | null>(null)
   const popRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLUListElement>(null)
@@ -374,7 +378,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
       const fromLink = poolFromParam(p.get('pool'))
       setPool(fromLink ? asShell(fromLink) : null)
       const step = p.get('step')
-      open(d.id, null, step === 'plan' || step === 'send' || step === 'done' ? 'price' : 'top')
+      open(d.id, null, step === 'plan' || step === 'send' || step === 'done' || p.get('choix') === '1' ? 'price' : 'top')
     }
     return () => {
       window.clearTimeout(closeT.current)
@@ -383,6 +387,19 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     // once, when the page opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // his picks, each time a house opens (the catalogue sends him back here with ?choix=1)
+  const openId = cur?.d.id ?? ''
+  useEffect(() => {
+    if (!openId) return
+    let on = true
+    maisonPicksAction(openId)
+      .then((p) => on && setPicks(p))
+      .catch(() => on && setPicks(null))
+    return () => {
+      on = false
+    }
+  }, [openId])
 
   /* ---------- the request ---------- */
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -458,6 +475,13 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     )
   }
 
+  /** «اختار شنوّة تحبّ في دارك»: remembers this house (plan, pool) and opens the catalogue (maison-eco/choisir). */
+  const chooseHref = (d: Design) => {
+    const q = new URLSearchParams({ d: d.id, plan: plan.id })
+    if (pool) q.set('pool', poolToParam(pool))
+    return `/${locale}/maison-eco/choisir?${q.toString()}`
+  }
+
   /* ---------- the popup: the house ---------- */
   const info = (d: Design) => {
     const i = shown.indexOf(d)
@@ -465,6 +489,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     const house = priceOf(d)
     const poolAmt = poolPart(pool)
     const done = sent?.id === d.id ? sent : null
+    const myPicks = picks?.lines ?? []
     return (
       <>
         <p className="md-pi-by">
@@ -564,42 +589,29 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
           )}
 
           <p className="mx-sub">{t.planTitle}</p>
-          <div className="mx-plans" role="radiogroup" aria-label={t.planTitle}>
-            {PLANS.map((p) => (
-              <button key={p.id} type="button" role="radio" aria-checked={plan.id === p.id} className="mx-plan" onClick={() => setPlan(p)}>
-                <span>{p.name[locale]}</span>
-                {p.badge && <em>{p.badge[locale]}</em>}
-              </button>
-            ))}
-          </div>
-          {pay.kind === 'cash' ? (
-            <>
-              <div className="mx-row">
-                <span>{t.cashRow}</span>
-                <Money n={pay.upfront} t={t} />
-              </div>
-              <span className="ds-words ds-words--dark">{words(pay.upfront)}</span>
-              {pay.discount > 0 && (
-                <div className="mx-row mx-save">
-                  <span>{t.saved}</span>
-                  <Money n={pay.discount} t={t} sign="−" />
-                </div>
-              )}
-            </>
+          {PLANS.length > 1 ? (
+            <div className="mx-plans" role="radiogroup" aria-label={t.planTitle}>
+              {PLANS.map((p) => (
+                <button key={p.id} type="button" role="radio" aria-checked={plan.id === p.id} className="mx-plan" onClick={() => setPlan(p)}>
+                  <span>{p.name[locale]}</span>
+                  {p.badge && <em>{p.badge[locale]}</em>}
+                </button>
+              ))}
+            </div>
           ) : (
-            <>
-              <div className="mx-row">
-                <span>{t.advanceRow(pctOf(plan))}</span>
-                <Money n={pay.upfront} t={t} />
-              </div>
-              <span className="ds-words ds-words--dark">{words(pay.upfront)}</span>
-              <div className="mx-row">
-                <span>{t.restRow(100 - pctOf(plan))}</span>
-                <Money n={pay.rest} t={t} />
-              </div>
-              <span className="ds-words ds-words--dark">{words(pay.rest)}</span>
-            </>
+            // one plan since 16/12/2026 (the cash −4 % is gone): said, not chosen
+            <p className="mx-plan-one">{plan.name[locale]}</p>
           )}
+          <div className="mx-row">
+            <span>{t.advanceRow(pctOf(plan))}</span>
+            <Money n={pay.upfront} t={t} />
+          </div>
+          <span className="ds-words ds-words--dark">{words(pay.upfront)}</span>
+          <div className="mx-row">
+            <span>{t.restRow(100 - pctOf(plan))}</span>
+            <Money n={pay.rest} t={t} />
+          </div>
+          <span className="ds-words ds-words--dark">{words(pay.rest)}</span>
           <div className="mx-row mx-total">
             <span>{t.payTotal}</span>
             <Money n={pay.total} t={t} main />
@@ -609,6 +621,58 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
             <bdi dir="ltr">{PRICE_PER_M2}</bdi> {t.perM2} · {t.taxNote}
           </p>
         </div>
+
+        <section className="mx-choose" id="mx-choose" aria-labelledby="mx-choose-t">
+          <p className="md-pi-k" id="mx-choose-t">
+            <Ic3d name="palette" size={32} />
+            {myPicks.length ? t.picksTitle : t.chooseTitle}
+          </p>
+          {myPicks.length ? (
+            <>
+              <ul className="mx-picks">
+                {myPicks.map((l) => (
+                  <li key={l.ref}>
+                    <span>
+                      <b>{l.name}</b>
+                      <small>
+                        {l.company}
+                        {l.mode !== 'fixed' && (
+                          <>
+                            {' · '}
+                            <bdi dir="ltr">{formatQuantity(l.quantity)}</bdi> {t.pickUnit[l.mode]}
+                          </>
+                        )}
+                      </small>
+                    </span>
+                    <span className="mx-pick-amt">
+                      <Money n={l.amount} t={t} />
+                      <span className="ds-words">{words(l.amount)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mx-row mx-picks-sum">
+                <span>{t.picksTotal}</span>
+                <Money n={picks?.total ?? 0} t={t} />
+              </div>
+              <span className="ds-words">{words(picks?.total ?? 0)}</span>
+              <a className="md-btn mx-choose-more" href={chooseHref(d)}>
+                {t.picksMore}
+              </a>
+            </>
+          ) : (
+            <>
+              <p className="mx-line">{t.chooseLine(d.size)}</p>
+              <a className="md-btn md-btn--y mx-choose-go" href={chooseHref(d)}>
+                {t.finishGo}
+                <svg className="i b6-flip" aria-hidden="true">
+                  <use href={iconHref('arrow')} />
+                </svg>
+              </a>
+            </>
+          )}
+          <p className="mx-fine">{t.picksNote}</p>
+        </section>
 
         {done ? (
           <div className="mx-done" role="status">

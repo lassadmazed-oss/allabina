@@ -29,6 +29,9 @@ type HouseRow = {
   pool?: string | null
   /** 'shell' since 16/12/2026: the pool's concrete structure only, at a fixed price */
   pool_kind?: 'shell' | null
+  /** his catalogue picks for this house (16/12/2026), priced on its m², HT */
+  choices?: { ref?: string; name?: string; company?: string; qty?: number; mode?: string; amount?: number }[]
+  choices_total?: number
   total?: number
   query?: string
 }
@@ -199,6 +202,40 @@ export default async function ConsultationPage({
                   <span className="text-muted">{c.housePool}: </span>
                   {house?.pool_kind === 'shell' ? describePoolShell(housePool, locale) : describePool(housePool, locale)}
                 </p>
+              )}
+              {Array.isArray(house.choices) && house.choices.length > 0 && (
+                <div id="consult-house-choices" className="grid gap-1">
+                  <p className="text-muted">{c.houseChoices}:</p>
+                  <ul className="grid gap-1">
+                    {house.choices.map((x, i) => (
+                      <li key={`${x.ref ?? ''}-${i}`} className="flex flex-wrap justify-between gap-2">
+                        <span>
+                          {x.name ?? x.ref ?? '—'}
+                          {x.company ? <span className="text-muted"> · {x.company}</span> : null}
+                          {typeof x.qty === 'number' && x.mode !== 'fixed' ? (
+                            <span className="text-muted">
+                              {' '}
+                              · <span className="num">{formatQuantity(x.qty)}</span>
+                              {x.mode === 'area' ? ` ${t.projects.squareMeters}` : ''}
+                            </span>
+                          ) : null}
+                        </span>
+                        {typeof x.amount === 'number' && (
+                          <span className="text-end">
+                            <span className="num font-semibold">{formatMoney(x.amount, locale)}</span>
+                            <AmountWords amount={x.amount} locale={locale} className="text-xs font-normal" />
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  {typeof house.choices_total === 'number' && (
+                    <p className="font-semibold">
+                      {c.houseChoicesTotal}: <span className="num">{formatMoney(house.choices_total, locale)}</span>
+                      <AmountWords amount={house.choices_total} locale={locale} className="text-xs font-normal" />
+                    </p>
+                  )}
+                </div>
               )}
               {typeof house.total === 'number' && (
                 <>

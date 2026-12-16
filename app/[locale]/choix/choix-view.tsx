@@ -20,6 +20,8 @@ import { arCount, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { journeySteps, sendQuery, simulatorQuery } from '@/lib/journey'
 import { readCarried } from '@/lib/journey-carry'
+import { maisonQuery, readMaisonEco } from '@/lib/maison-eco/carry'
+import { maisonPicks } from '@/lib/maison-eco/picks'
 import { partnerSlug, refFromSlug } from '@/lib/partners'
 import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
 import { articleIn } from '@/lib/french-text'
@@ -73,7 +75,12 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
   const canPick = !session || !!session.citizenId
   // «الاختيار زادة يطلب الاسم والرقم قبل» (23/11/2026): ما ضغط عليه الزائر يستنّى اسمه ورقمه — لا يُسمّى «في مشروعك»
   const needAccount = !session && sms.gate_estimate
-  const myProject = `/${locale}/${session?.citizenId ? 'citoyen/projet' : 'projet'}`
+  // «المنزل الاقتصادي السريع» (Saif 16/12/2026: «ما يرجعوش للحاسبة الأولى إذا كانوا جا من هونية»): the visitor who
+  // came from a fast house sees that house on top, his picks priced on its m², and goes back to it to send
+  const fast = personal && !session ? await readMaisonEco() : null
+  const fastPicks = fast ? await maisonPicks(fast.design.size) : null
+  const fastBack = fast ? `/${locale}/maison-eco?${maisonQuery(fast)}&choix=1` : ''
+  const myProject = fast ? fastBack : `/${locale}/${session?.citizenId ? 'citoyen/projet' : 'projet'}`
   const category = categories.some((x) => x.code === sp.categorie) ? (sp.categorie as string) : ''
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
   const q = (sp.q ?? '').trim().slice(0, 60)
@@ -235,7 +242,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
 
   // «مشروعي»: القطع اللي اختارها، بأثمانها (الحريف: كلفة لوحته الكلّية؛ الزائر: مجموع أثمان الوحدة كيما التصميم)
   const picks = everything.filter((a) => mine.has(a.article_id))
-  const picksSum = draft ? draft.totals.total : picks.reduce((s, a) => s + a.price, 0)
+  const picksSum = draft ? draft.totals.total : fastPicks ? fastPicks.total : picks.reduce((s, a) => s + a.price, 0)
   const picksFirms = new Set(picks.map((a) => a.supplier_id)).size
 
   return (
@@ -332,7 +339,36 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
             <div className="container ch-grid">
               <aside className="ch-side" aria-label={L('مشروعك والشركات', 'Votre projet et les entreprises')}>
                 {/* بطاقة المشروع: مشروعه في المسار، ولّا الدعوة لـ«ابدأ مشروعك» */}
-                {project ? (
+                {fast ? (
+                  <section className="ch-proj ch-proj--maison" id="maison-eco-project" aria-label={L('دارك', 'Votre maison')}>
+                    <span className="ch-proj-ic">
+                      <Ic3d name="house" size={52} />
+                    </span>
+                    <p className="ch-proj-t">
+                      <b>{L('دارك', 'Votre maison')}:</b> {fast.design.name[locale]} · <bdi dir="ltr">{fast.design.size}</bdi> {t.projects.squareMeters} ·{' '}
+                      {fast.design.levels === 1 ? L('أرضي', 'Plain-pied') : L('بطابق', 'À étage')}
+                    </p>
+                    {fastPicks && fastPicks.lines.length > 0 ? (
+                      <p className="ds-ch-total" id="maison-eco-picks">
+                        {L('اختياراتك', 'Vos choix')} (<bdi dir="ltr">{fastPicks.lines.length}</bdi>):{' '}
+                        <b>
+                          <Dt v={fastPicks.total} locale={locale} />
+                        </b>
+                        <Words v={fastPicks.total} locale={locale} dark />
+                      </p>
+                    ) : (
+                      <p className="ch-saved" id="maison-eco-picks">
+                        {L('مازلت ما اخترت حتّى قطعة: اختار من الكاتالوج، وكلّ قطعة تتزاد لدارك.', 'Aucun article choisi pour l’instant : choisissez dans le catalogue, chacun s’ajoute à votre maison.')}
+                      </p>
+                    )}
+                    <Link id="maison-eco-back" href={fastBack} className="btn btn-primary ch-proj-go magnetic">
+                      {L('رجّع لداري وابعث الطلب', 'Revenir à ma maison et envoyer')} <Ico id="arrow" className="i" />
+                    </Link>
+                    <p className="ch-saved">
+                      {L(`كلّ قطعة تختارها تتحسب على ${fast.design.size} م² متاع دارك، بسوم HT.`, `Chaque article choisi est calculé sur les ${fast.design.size} m² de votre maison, prix HT.`)}
+                    </p>
+                  </section>
+                ) : project ? (
                   <section className="ch-proj" id="journey-project" aria-label={j.yourProject}>
                     <span className="ch-proj-ic">
                       <Ic3d name="calculator" size={52} />
@@ -640,7 +676,11 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                 <p className="ch-sheet-note">
                   {t.sim.taxHt}. {L('الكمّيات تتحسب مع مساحة مشروعك.', 'Les quantités se calculent avec la surface de votre projet.')}
                 </p>
-                {sendHref ? (
+                {fast ? (
+                  <Link className="btn btn-primary ch-sheet-go" href={fastBack}>
+                    {L('رجّع لداري وابعث الطلب', 'Revenir à ma maison et envoyer')} <Ico id="arrow" className="i" />
+                  </Link>
+                ) : sendHref ? (
                   <Link className="btn btn-primary ch-sheet-go" href={sendHref}>
                     {j.sendShort} <Ico id="arrow" className="i" />
                   </Link>

@@ -1,7 +1,7 @@
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { workLabel } from '@/lib/work-kinds'
-import { describePool, poolFromParam } from '@/lib/pool/estimate'
+import { describePool, describePoolShell, poolFromParam } from '@/lib/pool/estimate'
 import { wantedStartLabel } from '@/components/admin/requests/wanted'
 
 /**
@@ -114,6 +114,8 @@ export function buildNotice(q: QueueRow, c: Ctx): Notice | null {
       const size = n(p.size)
       const total = n(p.total)
       const pool = poolFromParam(s(p.pool))
+      const picksCount = Array.isArray(p.choices) ? p.choices.length : 0
+      const picksTotal = n(p.choices_total)
       const house = s(fr ? p.design_fr : p.design_ar) ?? s(p.design)
       return {
         subject: e.maisonEcoSubject,
@@ -125,8 +127,11 @@ export function buildNotice(q: QueueRow, c: Ctx): Notice | null {
           ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null),
           ...row(e.maisonEcoHouse, house ? `${house}${size !== null ? ` · ${ltr(formatQuantity(size))} ${t.projects.squareMeters}` : ''}` : null),
           ...row(e.maisonEcoPlan, s(fr ? p.plan_fr : p.plan_ar) ?? s(p.plan)),
-          ...row(e.maisonEcoPool, pool ? describePool(pool, c.locale) : null),
+          // the fast house's pool is its concrete structure only since 16/12/2026 (pool_kind 'shell')
+          ...row(e.maisonEcoPool, pool ? (s(p.pool_kind) === 'shell' ? describePoolShell(pool, c.locale) : describePool(pool, c.locale)) : null),
           ...row(e.maisonEcoTotal, total !== null ? formatMoney(total, c.locale) : null),
+          // his catalogue picks for the house (16/12/2026): how many and their total HT; the list is on the request page
+          ...row(e.maisonEcoChoices, picksCount > 0 ? `${picksCount} · ${formatMoney(picksTotal ?? 0, c.locale)}` : null),
         ],
         next: [e.maisonEcoNext],
         link: href ? [e.open, href] : null,

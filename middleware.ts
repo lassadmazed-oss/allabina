@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { ACCOUNT_HINT_COOKIE, BASKET_COOKIE_NAME, CARRY_COOKIE_NAME, hintChange } from './lib/account-hint'
+import { ACCOUNT_HINT_COOKIE, BASKET_COOKIE_NAME, CARRY_COOKIE_NAME, MAISON_COOKIE_NAME, hintChange } from './lib/account-hint'
 import { filterKey, type FilterPage } from './lib/filter-key'
 import { isAreaBand } from './lib/models'
 import { packAudience } from './lib/partners'
@@ -154,7 +154,7 @@ function cachedTwin(request: NextRequest, signedIn: boolean): URL | null {
     return null
   }
   // الكاتالوج الشخصي: صاحب الحساب، السلّة، المشروع المحمول، ولّا الجواب بعد «زيد لمشروعي» (?ok=…، ?err=…)
-  if (page === 'choix' && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME) || params.has('ok') || params.has('err'))) {
+  if (page === 'choix' && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME) || request.cookies.has(MAISON_COOKIE_NAME) || params.has('ok') || params.has('err'))) {
     return to('choix/filtre')
   }
   // «ابدأ مشروعك» يكمّل (V4، الحلقة المغلقة، 07/12/2026): صاحب الحساب، السلّة، ولّا التقدير المحمول ← «/commencer/suite»

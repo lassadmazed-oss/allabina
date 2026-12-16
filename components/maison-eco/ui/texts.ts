@@ -3,8 +3,8 @@
 // The house is delivered SEMI-FINISHED (owner 14/12: «نصف جاهز»): structure + plaster + pre-installations, the client
 // finishes. Never write «ready / finished / keys / tiles, paint, kitchen included». The finished pictures say so.
 // Every amount is HT and without logistics (owner 14/12). Delivery is a RANGE (60 to 90 days), never a dash range in
-// Arabic (lib/maison-eco/delivery.ts). Payment (owner 14/12): 30 % at signature + the rest as the works progress, or
-// all in cash (−4 % on the house). NO monthly plans. Nothing is listed «at your charge».
+// Arabic (lib/maison-eco/delivery.ts). Payment: 30 % at signature + the rest as the works progress, nothing else (the
+// cash −4 % was removed 16/12/2026). NO monthly plans. Nothing is listed «at your charge».
 // Anything custom is discussed on its own and its price changes (owner 13/12): the custom line says so.
 import { formatBuildRange } from '@/lib/maison-eco/delivery'
 import type { SystemPart } from '@/lib/maison-eco/images'
@@ -158,9 +158,14 @@ const ar = {
   planTitle: 'كيفاش تخلّص؟',
   advanceRow: (pct: number) => `التسبقة ${pct}% عند الإمضاء`,
   restRow: (pct: number) => `الباقي ${pct}%، ${AS_WORKS_PROGRESS.ar}`,
-  cashRow: 'الكلّ عند الإمضاء',
-  saved: 'توفّر',
   payTotal: 'المجموع',
+  chooseTitle: 'حبّ تختار شنوّة يدخل لدارك؟',
+  chooseLine: (m2: number) => `الدهن، الضوء، الكوجينة، السانيتار… من الكاتالوج، كلّ قطعة بسومها، تتحسب على ${m2} م² متاع دارك. ترجع هوني وتبعث الطلب بالكلّ.`,
+  picksTitle: 'اختياراتك لدارك',
+  picksTotal: 'مجموع اختياراتك',
+  picksMore: 'زيد ولّا بدّل اختياراتك',
+  picksNote: 'سوم القطع HT من الكاتالوج، يتأكّد في الديفي، وموش داخل في سوم الدار.',
+  pickUnit: { area: 'م²', count: 'قطعة', fixed: '' },
   sendTitle: 'عجبتك؟ ابعثلنا طلبك',
   sendLine: 'بلا التزام. نكلّموك باش نثبّتو الأرض والتفاصيل.',
   name: 'الاسم',
@@ -349,9 +354,14 @@ const fr: MeTexts = {
   planTitle: 'Comment payer ?',
   advanceRow: (pct) => `Avance de ${pct} % à la signature`,
   restRow: (pct) => `Le reste, ${pct} %, ${AS_WORKS_PROGRESS.fr}`,
-  cashRow: 'Tout à la signature',
-  saved: 'Économie',
   payTotal: 'Total',
+  chooseTitle: 'Choisir ce qui entre chez vous ?',
+  chooseLine: (m2) => `Peinture, éclairage, cuisine, sanitaires… dans le catalogue, chaque article à son prix, calculé sur les ${m2} m² de votre maison. Vous revenez ici et envoyez le tout.`,
+  picksTitle: 'Vos choix pour la maison',
+  picksTotal: 'Total de vos choix',
+  picksMore: 'Ajouter ou changer vos choix',
+  picksNote: 'Prix HT du catalogue, confirmés dans le devis, en plus du prix de la maison.',
+  pickUnit: { area: 'm²', count: 'pièce(s)', fixed: '' },
   sendTitle: 'Elle vous plaît ? Envoyez votre demande',
   sendLine: 'Sans engagement. On vous rappelle pour le terrain et les détails.',
   name: 'Nom',

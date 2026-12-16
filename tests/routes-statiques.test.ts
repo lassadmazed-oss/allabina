@@ -96,7 +96,7 @@ describe('الكاتالوج و«اطلب ديفي» مخبّيين للزائر
     expect(page).toContain('<ChoicesView locale={toLocale((await params).locale)} sp={{}} personal={false} />')
     expect(page).not.toMatch(/getSession|searchParams|session=/)
     expect(read('app/[locale]/choix/filtre/page.tsx')).toContain('<ChoicesView locale={toLocale(locale)} sp={sp} personal />')
-    expect(mw).toContain("if (page === 'choix' && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME) || params.has('ok') || params.has('err'))) {")
+    expect(mw).toContain("if (page === 'choix' && (signedIn || request.cookies.has(BASKET_COOKIE_NAME) || request.cookies.has(CARRY_COOKIE_NAME) || request.cookies.has(MAISON_COOKIE_NAME) || params.has('ok') || params.has('err'))) {")
     // الكعكة اللي يقراها الكاتالوج هي اللي يشوفها الـmiddleware
     expect(read('lib/journey-carry.ts')).toContain('export const CARRY_COOKIE = CARRY_COOKIE_NAME')
     const view = read('app/[locale]/choix/choix-view.tsx')

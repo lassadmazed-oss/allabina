@@ -142,12 +142,13 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
   // محروستان في tests/confirmation-email.test.ts
   // bookConsultationAction («احجز استشارة»، 05/12/2026): عمومية كيما sendPartnerLeadAction — خانة للروبوتات، حدّ بالساعة
   // للرقم، Turnstile وحدّ الجهاز. ما تبعث للزائر شيء. محروسة في tests/qararat-0512.test.ts
+  // maisonPicksAction (16/12/2026): reads only the visitor's own basket cookie and the public catalogue, writes nothing.
   // sendMaisonEcoAction («المنزل الاقتصادي السريع»، 15/12/2026): نفس الاستشارة — خانة للروبوتات، حدّ بالساعة للرقم،
   // Turnstile وحدّ الجهاز، الدار تتقرا من الكاتالوج. ما تبعث للزائر شيء. محروسة في tests/maison-eco-live-1512.test.ts
   // sendEstimateAction · verifyEstimateCodeAction · resendEstimateCodeAction («ابعثلنا» من التقدير بلا كلمة سرّ، V4
   // 07/12/2026): قبل الهويّة كالتسجيل — خانة للروبوتات، Turnstile، حدّ الجهاز، والكود يثبت الرقم كي يكون محلول.
   // داخل حسابو: requireCitizen وملفّو هو. محروسة في tests/v4-send-estimate.test.ts
-  const PUBLIC = ['sendEstimateAction', 'verifyEstimateCodeAction', 'resendEstimateCodeAction', 'requestPhoneCodeAction', 'resendPhoneCodeAction', 'emailPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'togglePickAction', 'resetByEmailAction', 'resetByAgentAction', 'resetBySmsAction', 'confirmPartnerEmailAction', 'resendPartnerConfirmAction', 'bookConsultationAction', 'sendMaisonEcoAction']
+  const PUBLIC = ['sendEstimateAction', 'verifyEstimateCodeAction', 'resendEstimateCodeAction', 'requestPhoneCodeAction', 'resendPhoneCodeAction', 'emailPhoneCodeAction', 'verifyPhoneCodeAction', 'loginAction', 'logoutAction', 'devLoginAction', 'sendPartnerLeadAction', 'supplierSignupAction', 'citizenSignupAction', 'requestPasswordResetAction', 'redeemCodeAction', 'submitProApplicationAction', 'submitAdRequestAction', 'startChoicesAction', 'requestQuoteAction', 'pickArticleAction', 'unpickArticleAction', 'togglePickAction', 'resetByEmailAction', 'resetByAgentAction', 'resetBySmsAction', 'confirmPartnerEmailAction', 'resendPartnerConfirmAction', 'bookConsultationAction', 'sendMaisonEcoAction', 'maisonPicksAction']
 
   it('كلّ عملية تطلب صلاحيتها هي، لا صلاحية أخفّ', () => {
     // الجدول مكتوب باليد عمداً: من يُرخي صلاحية عملية يجب أن يبدّل هذا السطر أيضاً

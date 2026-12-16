@@ -5,7 +5,7 @@ import { SIZES, type Design, type Size } from '@/lib/maison-eco/types'
 import { poolShellCost, type PoolChoice } from '@/lib/pool/estimate'
 
 export { DESIGNS, PLANS, PRICE_PER_M2, priceOf, scheduleOf, SIZES }
-/** Owner 14/12: 2 plans only, «30% تسبقة والباقي حسب تقدّم الأشغال» (default) and «الكلّ كاش». */
+/** One plan since 16/12/2026: «30% تسبقة والباقي حسب تقدّم الأشغال» (the cash −4 % is gone). */
 export type PaymentPlan = MePlan
 export type { Design, Schedule, Size }
 
@@ -28,8 +28,8 @@ export function poolPart(pool: PoolChoice | null): number {
 }
 
 /**
- * What the client pays for a design (+ the pool) under a plan. The plan's discount (cash −4 %) is on the HOUSE only:
- * the pool is an estimate, not a fixed price (manager 14/12). The 30 % advance / the rest are on the sum.
+ * What the client pays for a design (+ the pool) under a plan. A plan discount (none today; the cash −4 % went 16/12)
+ * would be on the HOUSE only (manager 14/12). The 30 % advance / the rest are on the sum.
  * base = house + pool before discount; discount = the house's saving.
  */
 export function payOf(design: Design, pool: PoolChoice | null, plan: PaymentPlan): Schedule {

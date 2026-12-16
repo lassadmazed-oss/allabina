@@ -49,9 +49,9 @@ describe('«المنزل الاقتصادي السريع»: the pool is its conc
     expect(read('app/[locale]/admin/consultations/[id]/page.tsx')).toContain("house?.pool_kind === 'shell' ? describePoolShell(housePool, locale) : describePool(housePool, locale)")
   })
 
-  it('the cash discount stays on the house only', () => {
+  it('house + pool structure, 30 % then the rest, no discount (the cash −4 % went 16/12)', () => {
     const d = designById('100-medina')!
-    const cash = payOf(d, asShell(p), planById('cash'))
-    expect(cash.total).toBe(Math.round(priceOf(d) * 0.96) + 40000)
+    const pay = payOf(d, asShell(p), planById('cash'))
+    expect([pay.total, pay.discount]).toEqual([priceOf(d) + 40000, 0])
   })
 })

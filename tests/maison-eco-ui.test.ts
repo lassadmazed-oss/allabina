@@ -69,7 +69,7 @@ describe('Maison Éco v4: the /modeles design', () => {
 
   it('old links still open the house (the admin’s «افتح الدار في الصفحة» → its price)', () => {
     expect(UI).toContain("p.get('d')")
-    expect(UI).toContain("step === 'plan' || step === 'send' || step === 'done' ? 'price' : 'top'")
+    expect(UI).toContain("step === 'plan' || step === 'send' || step === 'done' || p.get('choix') === '1' ? 'price' : 'top'")
   })
 })
 
@@ -201,14 +201,12 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
     expect(poolPart(pool)).toBeLessThan(poolEstimate(pool).low) // the full pool (finish, equipment) is another calculation
   })
 
-  it('cash: the −4 % is on the HOUSE only, the pool is added after it (manager 14/12)', () => {
-    const cash = payOf(d, pool, planById('cash'))
-    const houseCash = Math.round(house * 0.96)
-    expect(cash.total).toBe(houseCash + poolPart(pool))
-    expect(cash.discount).toBe(house - houseCash)
-    expect(cash.upfront).toBe(cash.total)
-    expect(cash.rest).toBe(0)
-    expect(payOf(d, null, planById('cash')).total).toBe(houseCash)
+  it('no cash −4 % any more (Saif 16/12/2026): one plan, said not chosen, and an old cash link pays the full price', () => {
+    expect(payOf(d, pool, planById('cash'))).toEqual(payOf(d, pool, planById('avance-30')))
+    expect(UI).toContain('<p className="mx-plan-one">{plan.name[locale]}</p>')
+    expect(UI).not.toContain('t.cashRow')
+    expect(UI).not.toContain('t.saved')
+    expect(JSON.stringify(TEXTS)).not.toMatch(/4\s?%|كاش|Comptant/)
   })
 
   it('30 %: the advance and the rest are on house + pool, nothing discounted', () => {

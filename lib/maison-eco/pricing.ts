@@ -1,5 +1,5 @@
 // «المنزل الاقتصادي السريع» — price and payment plans (agent 2, 13/12 → 14/12). All amounts are HT (hors taxe).
-// ONE config array (PLANS): two plans only (owner 14/12), a 30 % advance with the rest as the works progress, or cash.
+// ONE config array (PLANS): one plan since 16/12/2026, a 30 % advance with the rest as the works progress (no cash −4 %).
 import { PHASES } from './delivery'
 import type { Design, L } from './types'
 
@@ -37,14 +37,15 @@ export function formatRangeHT(low: number, high: number, locale: 'ar' | 'fr'): s
 export const priceOf = (design: Pick<Design, 'size'>): number => design.size * PRICE_PER_M2
 
 /**
- * The plans on offer, in display order (owner 14/12: «30% advance, the rest as the works progress, that's the only one
- * we have, and the full cash option»). EXACTLY two. No monthly plan, no instalments, no fee.
+ * The plans on offer. ONE since 16/12/2026 (Saif: «ما عنديش فاسيليتي… حوايج الرميز دو 4% نحّيها»): the 30 % advance,
+ * the rest as the works progress. No cash discount, no monthly plan, no instalments, no fee. An old link or request with
+ * plan=cash opens this plan (planById falls back); old requests keep the plan name they were sent with (plan_ar/plan_fr).
  * - kind: 'progress' = advance at signature, the rest paid as the works progress; 'cash' = everything at signature.
  * - upfrontPct: share paid at signature, as a fraction (0.3 = 30 %, 1 = everything).
  * - discountPct: discount on the whole price (cash).
  */
 export type PlanKind = 'progress' | 'cash'
-export type PlanId = 'avance-30' | 'cash'
+export type PlanId = 'avance-30'
 export type MePlan = {
   id: PlanId
   kind: PlanKind
@@ -61,14 +62,6 @@ export const PLANS: MePlan[] = [
     name: { ar: '30% تسبقة والباقي حسب تقدّم الأشغال', fr: '30\u00a0% d’avance, le reste selon l’avancement des travaux' },
     upfrontPct: 0.3,
     discountPct: 0,
-  },
-  {
-    id: 'cash',
-    kind: 'cash',
-    name: { ar: 'الكلّ كاش', fr: 'Comptant' },
-    upfrontPct: 1,
-    discountPct: 0.04,
-    badge: { ar: 'تربح 4%', fr: '−4\u00a0%' },
   },
 ]
 

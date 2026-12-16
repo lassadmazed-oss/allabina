@@ -11,6 +11,7 @@ import { toLocale } from '@/lib/i18n'
 import { asShell, poolFromParam, poolShellCost, poolToParam } from '@/lib/pool/estimate'
 import { sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
+import { maisonPicks, type MaisonPicks } from '@/lib/maison-eco/picks'
 
 export type MaisonEcoAnswer = { ok: true; ref: string } | { ok: false; error: 'name' | 'phone' | 'house' | 'human' | 'busy' | 'generic' }
 
@@ -58,6 +59,8 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
   if (slot !== 'ok') return { ok: false, error: 'busy' }
 
   const pay = payOf(design, pool, plan)
+  // what he chose in the catalogue for this house (16/12/2026), priced on its m²: goes with the request
+  const picks = await maisonPicks(design.size)
   const link = new URLSearchParams({ size: String(design.size), d: design.id, plan: plan.id })
   if (pool) link.set('pool', poolToParam(pool))
   const house = {
@@ -75,6 +78,12 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
     upfront: pay.upfront,
     discount: pay.discount,
     query: link.toString(),
+    ...(picks.lines.length
+      ? {
+          choices: picks.lines.map((l) => ({ ref: l.ref, name: l.name.slice(0, 120), company: l.company.slice(0, 120), qty: l.quantity, mode: l.mode, amount: l.amount })),
+          choices_total: picks.total,
+        }
+      : {}),
   }
 
   const session = await getSession()
@@ -88,4 +97,14 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
     if (error.code !== '23505') break
   }
   return { ok: false, error: 'generic' }
+}
+
+/**
+ * His catalogue picks for a fast house, priced on its m² (Saif 16/12/2026: «ياخذ لافير هذايا ومعاه شنو اختار لدارو»):
+ * the popup shows them above the request. Read only from his own browser's basket; an unknown house → nothing.
+ */
+export async function maisonPicksAction(designId: string): Promise<MaisonPicks> {
+  const design = designById(String(designId ?? ''))
+  if (!design) return { lines: [], total: 0 }
+  return maisonPicks(design.size)
 }
