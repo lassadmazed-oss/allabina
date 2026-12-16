@@ -8,7 +8,7 @@ import { CONSULT_PER_HOUR } from '@/lib/consultation'
 import { str } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
-import { poolFromParam, poolToParam } from '@/lib/pool/estimate'
+import { asShell, poolFromParam, poolShellCost, poolToParam } from '@/lib/pool/estimate'
 import { sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
 
@@ -40,7 +40,9 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
   const design = designById(str(form, 'd'))
   if (!design || (size && design.size !== size)) return { ok: false, error: 'house' }
   const plan = planOf(str(form, 'plan')) ?? defaultPlan()
-  const pool = poolFromParam(str(form, 'pool'))
+  // the fast house's pool is its concrete structure only (Saif 16/12): an old link's finish/options are dropped
+  const asked = poolFromParam(str(form, 'pool'))
+  const pool = asked ? asShell(asked) : null
 
   // a robot filled the hidden field: it is told «sent», nothing is written
   if (str(form, 'company_url') !== '') return { ok: true, ref: newRef() }
@@ -67,6 +69,8 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
     plan_ar: plan.name.ar,
     plan_fr: plan.name.fr,
     pool: pool ? poolToParam(pool) : null,
+    pool_kind: pool ? 'shell' : null,
+    pool_amount: pool ? poolShellCost(pool) : null,
     total: pay.total,
     upfront: pay.upfront,
     discount: pay.discount,

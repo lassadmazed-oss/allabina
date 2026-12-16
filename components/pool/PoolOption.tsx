@@ -9,6 +9,9 @@ import {
   DEFAULT_POOL,
   POOL_FACTORS,
   POOL_INCLUDED,
+  POOL_SHELL_INCLUDED,
+  POOL_SHELL_PER_M2,
+  POOL_SHELL_TEXT,
   POOL_SIDE,
   POOL_SIZES,
   POOL_TAG,
@@ -16,10 +19,12 @@ import {
   poolEstimate,
   poolPerM2Text,
   poolRangeText,
+  poolShellCost,
   poolSides,
   type PoolChoice,
   type PoolFinish,
 } from '@/lib/pool/estimate'
+import { formatHT } from '@/lib/maison-eco/pricing'
 
 export type PoolOptionProps = {
   locale: 'ar' | 'fr'
@@ -27,6 +32,8 @@ export type PoolOptionProps = {
   onChange: (next: PoolChoice | null) => void
   /** Tighter: no «included / what moves the price» lists (Maison Éco's side panel). */
   compact?: boolean
+  /** The concrete structure only, at a fixed price per m² (Maison Éco, Saif 16/12): no finish, no options. */
+  shell?: boolean
   className?: string
 }
 
@@ -75,7 +82,7 @@ color:var(--p-text);font:inherit;font-size:16px;font-variant-numeric:tabular-num
 
 const fmtSide = (n: number, fr: boolean) => (fr ? String(n).replace('.', ',') : String(n))
 
-export function PoolOption({ locale, value, onChange, compact = false, className }: PoolOptionProps) {
+export function PoolOption({ locale, value, onChange, compact = false, shell = false, className }: PoolOptionProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const fr = locale === 'fr'
   const T = (k: keyof typeof POOL_TEXT) => POOL_TEXT[k][locale]
@@ -142,45 +149,73 @@ export function PoolOption({ locale, value, onChange, compact = false, className
             ) : null}
           </fieldset>
 
-          <fieldset className="pool-q">
-            <legend>{T('finish')}</legend>
-            <div className="pool-chips">
-              {(['porcelain', 'mosaic'] as PoolFinish[]).map((f) => (
-                <button key={f} type="button" className="pool-chip" aria-pressed={c.finish === f} onClick={() => set({ finish: f })}>
-                  {T(f)}
+          {shell ? (
+            <div className="pool-res" aria-live="polite">
+              <span className="pool-eyebrow">
+                {POOL_SHELL_TEXT.title[locale]} · <bdi dir="ltr">{`${fmtSide(sides.w, fr)} × ${fmtSide(sides.l, fr)}`}</bdi> {m}
+              </span>
+              <strong className="pool-range">{formatHT(poolShellCost(c), locale)}</strong>
+              <span className="pool-per">
+                <span>
+                  {formatHT(POOL_SHELL_PER_M2, locale)} {T('perM2')}
+                </span>
+                <span className="pool-tag">{POOL_TAG[locale]}</span>
+              </span>
+              <div className="pool-lists">
+                <div>
+                  <h4>{POOL_SHELL_TEXT.included[locale]}</h4>
+                  <ul>
+                    {POOL_SHELL_INCLUDED.map((x) => (
+                      <li key={x.fr}>{x[locale]}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <p className="pool-note">{POOL_SHELL_TEXT.excluded[locale]}</p>
+            </div>
+          ) : (
+            <>
+            <fieldset className="pool-q">
+              <legend>{T('finish')}</legend>
+              <div className="pool-chips">
+                {(['porcelain', 'mosaic'] as PoolFinish[]).map((f) => (
+                  <button key={f} type="button" className="pool-chip" aria-pressed={c.finish === f} onClick={() => set({ finish: f })}>
+                    {T(f)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <fieldset className="pool-q">
+              <legend>{T('options')}</legend>
+              <div className="pool-chips">
+                <button type="button" className="pool-chip" aria-pressed={c.heating} onClick={() => set({ heating: !c.heating })}>
+                  {T('heating')}
                 </button>
-              ))}
+                <button type="button" className="pool-chip" aria-pressed={c.overflow} onClick={() => set({ overflow: !c.overflow })}>
+                  {T('overflow')}
+                </button>
+              </div>
+            </fieldset>
+
+            <div className="pool-res" aria-live="polite">
+              <span className="pool-eyebrow">
+                {T('estimate')} · <bdi dir="ltr">{`${fmtSide(sides.w, fr)} × ${fmtSide(sides.l, fr)}`}</bdi> {m}
+              </span>
+              <strong className="pool-range">{poolRangeText(est, locale)}</strong>
+              <span className="pool-src">{T('market')}</span>
+              <span className="pool-per">
+                <span>{poolPerM2Text(est, locale)}</span>
+                <span className="pool-tag">{POOL_TAG[locale]}</span>
+              </span>
+              <p className="pool-note">
+                {T('note')} {T('indicative')}
+              </p>
             </div>
-          </fieldset>
+            </>
+          )}
 
-          <fieldset className="pool-q">
-            <legend>{T('options')}</legend>
-            <div className="pool-chips">
-              <button type="button" className="pool-chip" aria-pressed={c.heating} onClick={() => set({ heating: !c.heating })}>
-                {T('heating')}
-              </button>
-              <button type="button" className="pool-chip" aria-pressed={c.overflow} onClick={() => set({ overflow: !c.overflow })}>
-                {T('overflow')}
-              </button>
-            </div>
-          </fieldset>
-
-          <div className="pool-res" aria-live="polite">
-            <span className="pool-eyebrow">
-              {T('estimate')} · <bdi dir="ltr">{`${fmtSide(sides.w, fr)} × ${fmtSide(sides.l, fr)}`}</bdi> {m}
-            </span>
-            <strong className="pool-range">{poolRangeText(est, locale)}</strong>
-            <span className="pool-src">{T('market')}</span>
-            <span className="pool-per">
-              <span>{poolPerM2Text(est, locale)}</span>
-              <span className="pool-tag">{POOL_TAG[locale]}</span>
-            </span>
-            <p className="pool-note">
-              {T('note')} {T('indicative')}
-            </p>
-          </div>
-
-          {compact ? null : (
+          {compact || shell ? null : (
             <div className="pool-lists">
               <div>
                 <h4>{T('included')}</h4>

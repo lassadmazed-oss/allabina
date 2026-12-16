@@ -21,7 +21,7 @@ import { amountWords } from '@/lib/amount-words'
 import { installPicker } from '@/lib/ds/picker'
 import { EXTRA_VIEWS, galleryOf, stagesOf, viewsOf, type Img, type Stage } from '@/lib/maison-eco/images'
 import { STYLE_IDS } from '@/lib/maison-eco/types'
-import { poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
+import { asShell, poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
 import { DESIGNS, PLANS, PRICE_PER_M2, SIZES, defaultPlan, designById, money, payOf, pctOf, planOf, poolPart, priceOf, sizeOf, type Design, type PaymentPlan, type Size } from './data'
 import { keepRequest, lastContact } from './memory'
 import { matches } from './search'
@@ -371,7 +371,8 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     const d = designById(p.get('d'))
     if (d) {
       setPlan(planOf(p.get('plan')) ?? defaultPlan())
-      setPool(poolFromParam(p.get('pool')))
+      const fromLink = poolFromParam(p.get('pool'))
+      setPool(fromLink ? asShell(fromLink) : null)
       const step = p.get('step')
       open(d.id, null, step === 'plan' || step === 'send' || step === 'done' ? 'price' : 'top')
     }
@@ -534,8 +535,9 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
             locale={locale}
             value={pool}
             compact
+            shell
             onChange={(p) => {
-              setPool(p)
+              setPool(p ? asShell(p) : null)
               go(extIndex(d))
             }}
           />

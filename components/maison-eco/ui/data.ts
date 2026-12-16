@@ -2,7 +2,7 @@
 import { DESIGNS, designsForSize } from '@/lib/maison-eco/catalog'
 import { DEFAULT_PLAN_ID, PLANS, PRICE_PER_M2, planById, priceOf, scheduleOf, type MePlan, type Schedule } from '@/lib/maison-eco/pricing'
 import { SIZES, type Design, type Size } from '@/lib/maison-eco/types'
-import { poolEstimate, type PoolChoice } from '@/lib/pool/estimate'
+import { poolShellCost, type PoolChoice } from '@/lib/pool/estimate'
 
 export { DESIGNS, PLANS, PRICE_PER_M2, priceOf, scheduleOf, SIZES }
 /** Owner 14/12: 2 plans only, «30% تسبقة والباقي حسب تقدّم الأشغال» (default) and «الكلّ كاش». */
@@ -22,11 +22,9 @@ export const defaultPlan = (): PaymentPlan => planById(DEFAULT_PLAN_ID)
 /** 30 for «30 %»: the share paid at signature. */
 export const pctOf = (plan: PaymentPlan): number => Math.round(plan.upfrontPct * 100)
 
-/** The pool's part of the price: the midpoint of its estimate range (owner 14/12); 0 without a pool. */
+/** The pool's part of the price: its concrete structure only, 1 250 DT HT per m² of water (Saif 16/12); 0 without. */
 export function poolPart(pool: PoolChoice | null): number {
-  if (!pool) return 0
-  const e = poolEstimate(pool)
-  return Math.round((e.low + e.high) / 2)
+  return pool ? poolShellCost(pool) : 0
 }
 
 /**

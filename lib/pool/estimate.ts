@@ -98,6 +98,31 @@ export const POOL_FACTORS: L[] = [
   { ar: 'الحافة اللامتناهية', fr: 'Le bord à débordement' },
 ]
 
+/**
+ * The pool of «المنزل الاقتصادي السريع»: its STRUCTURE only (Saif 16/12/2026: «خليه له كان gros œuvre… كان بعد يكمل
+ * يفينيس على روحه… كل توسكي بيتون احنا نخدموه مع ليتاب هذي… واذا كان يحب يمشي يختار شنو مش يدخل لها وشنو الديكور
+ * نتاعها تولي حسبة اخرى»; price «1250 HT» per m² of water). The digging, the reinforced-concrete tank (floor and walls)
+ * and the concrete deck around it, at a FIXED price (not a range). Waterproofing, finish, equipment, lights and
+ * decoration are another calculation. The house calculator (/simulateur, /commencer) keeps the full pool above.
+ */
+export const POOL_SHELL_PER_M2 = 1250
+export const poolShellCost = (c: PoolChoice): number => Math.round(POOL_SHELL_PER_M2 * poolArea(c))
+/** A choice as a structure-only pool: the size stays, the finish and the options go. */
+export const asShell = (c: PoolChoice): PoolChoice => ({ ...c, finish: 'porcelain', heating: false, overflow: false })
+export const POOL_SHELL_TEXT = {
+  title: { ar: 'هيكل المسبح بالبيتون', fr: 'Gros œuvre de la piscine' },
+  included: { ar: 'شنوّة داخل', fr: 'Compris' },
+  excluded: {
+    ar: 'موش داخل: عزل الماء، التكسية، المعدّات، الضوء والديكور. تكمّلهم إنتي من بعد، ولّا نحسبوهملك وحدهم.',
+    fr: 'Non compris : étanchéité, revêtement, équipements, éclairage et décoration. Vous les terminez ensuite, ou nous les chiffrons à part.',
+  },
+} as const
+export const POOL_SHELL_INCLUDED: L[] = [
+  { ar: 'الحفر', fr: 'Le terrassement' },
+  { ar: 'الحوض بالبيتون المسلّح: القاع والحيوط', fr: 'Le bassin en béton armé : fond et parois' },
+  { ar: 'الدالة بالبيتون اللي داير بيه', fr: 'La plage en béton autour' },
+]
+
 /** The short tag next to the amounts (same as Maison Éco): «HT · بلا لوجستيك». */
 export const POOL_TAG: L = PRICE_EXCL_TAG
 
@@ -170,6 +195,11 @@ export function describePool(c: PoolChoice | null, locale: 'ar' | 'fr'): string 
   const sep = locale === 'ar' ? '، ' : ', '
   const opts = [c.heating ? POOL_TEXT.heating[locale] : '', c.overflow ? POOL_TEXT.overflow[locale] : ''].filter(Boolean).join(sep)
   return [poolSizeText(c, locale), POOL_TEXT[c.finish][locale], opts, poolRangeText(poolEstimate(c), locale)].filter(Boolean).join(' · ')
+}
+
+/** One line for a fast-house request: «4 × 8 م (32 م²) · هيكل المسبح بالبيتون · 40 000 د.ت HT». */
+export function describePoolShell(c: PoolChoice, locale: 'ar' | 'fr'): string {
+  return [poolSizeText(c, locale), POOL_SHELL_TEXT.title[locale], formatHT(poolShellCost(c), locale)].join(' · ')
 }
 
 /** A stored value (browser memory, URL) back to a valid choice, or null. */

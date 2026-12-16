@@ -181,7 +181,7 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
   it('agent 2’s PoolOption sits in the popup, and the pool rides in the address', () => {
     expect(UI).toMatch(/<PoolOption\s+locale=\{locale\}\s+value=\{pool\}/)
     expect(UI).toContain("u.searchParams.set('pool', poolToParam(open.pool))")
-    expect(UI).toContain("setPool(poolFromParam(p.get('pool')))")
+    expect(UI).toContain("const fromLink = poolFromParam(p.get('pool'))\n      setPool(fromLink ? asShell(fromLink) : null)")
   })
 
   it('one pay helper: the popup and the request use payOf(design, pool, plan)', () => {
@@ -195,10 +195,10 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
   const house = priceOf(d)
   const pool = poolFromParam('4x8-p')!
 
-  it('the pool counts for the midpoint of its estimate range', () => {
-    const e = poolEstimate(pool)
-    expect(poolPart(pool)).toBe(Math.round((e.low + e.high) / 2))
+  it('the pool counts for its concrete structure only: 1 250 HT per m² of water (Saif 16/12)', () => {
+    expect(poolPart(pool)).toBe(1250 * 32)
     expect(poolPart(null)).toBe(0)
+    expect(poolPart(pool)).toBeLessThan(poolEstimate(pool).low) // the full pool (finish, equipment) is another calculation
   })
 
   it('cash: the −4 % is on the HOUSE only, the pool is added after it (manager 14/12)', () => {

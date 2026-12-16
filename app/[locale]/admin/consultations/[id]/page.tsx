@@ -9,7 +9,7 @@ import { displayPhone } from '@/lib/citizens'
 import { CONSULT_STATUSES, CONSULT_TONE, isConsultStage, isConsultStart, isConsultStatus, readEstimate } from '@/lib/consultation'
 import { formatDate, formatMoney, formatQuantity } from '@/lib/format'
 import { wilayaPlace } from '@/lib/hasiba'
-import { describePool, poolFromParam } from '@/lib/pool/estimate'
+import { describePool, describePoolShell, poolFromParam } from '@/lib/pool/estimate'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -27,6 +27,8 @@ type HouseRow = {
   plan_ar?: string
   plan_fr?: string
   pool?: string | null
+  /** 'shell' since 16/12/2026: the pool's concrete structure only, at a fixed price */
+  pool_kind?: 'shell' | null
   total?: number
   query?: string
 }
@@ -195,7 +197,7 @@ export default async function ConsultationPage({
               {housePool && (
                 <p>
                   <span className="text-muted">{c.housePool}: </span>
-                  {describePool(housePool, locale)}
+                  {house?.pool_kind === 'shell' ? describePoolShell(housePool, locale) : describePool(housePool, locale)}
                 </p>
               )}
               {typeof house.total === 'number' && (

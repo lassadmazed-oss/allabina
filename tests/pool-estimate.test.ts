@@ -184,12 +184,14 @@ describe('the pool adds INTO every total, on its own line (owner 14/12: «the sw
     expect(poolMid(poolEstimate(c))).toBe(55900)
     expect(poolAdd(c, 'ht', 19)).toEqual({ mid: 55900, low: 49200, high: 62600 })
     expect(poolAdd(c, 'ttc', 19)).toEqual({ mid: 66521, low: 58548, high: 74494 })
-    // the same middle as Maison Éco's (agent 1, data.ts poolPart), for every size and option
+    // Maison Éco is no longer the same pool (Saif 16/12): there it is the concrete structure only, 1 250 HT per m²,
+    // whatever finish or option a link carries; the calculator keeps the full pool
     for (const size of ['3x6', '4x8', '5x10'] as const)
       for (const finish of ['mosaic', 'porcelain'] as const)
         for (const heating of [true, false]) {
           const x = pool({ size, finish, heating, overflow: !heating })
-          expect(poolAdd(x, 'ht', 19).mid).toBe(poolPart(x))
+          expect(poolPart(x)).toBe(1250 * poolArea(x))
+          expect(poolPart(x)).toBeLessThan(poolAdd(x, 'ht', 19).mid)
         }
     // a house of 159 531,429 HT with a 4×8 pool: 215 431,429 HT
     const house = 159531.429
