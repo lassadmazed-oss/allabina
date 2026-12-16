@@ -54,5 +54,14 @@ export function stagesOf(style: StyleId, levels: 1 | 2 = 1): { stage: Stage; img
   return STAGED.has(look) ? STAGES.map((stage) => ({ stage, img: img(`stages/${look}/${stage}`) })) : null
 }
 
+/**
+ * The construction system of the offer (Saif 15/12/2026: «its construction is with blocks, poteaux, poutrelles and
+ * entrevous: value them too and keep them present»): close-ups made from his real site photos, in build order.
+ * Files: systeme/<part>.webp (+ -480/-960).
+ */
+export const SYSTEM_PARTS = ['bloc', 'poteau', 'poutrelle', 'entrevous'] as const
+export type SystemPart = (typeof SYSTEM_PARTS)[number]
+export const systemOf = (part: SystemPart): Img => img(`systeme/${part}`)
+
 /** Hero of the landing (cinematic wide shot). */
 export const HERO: Img = img('ext/hero')

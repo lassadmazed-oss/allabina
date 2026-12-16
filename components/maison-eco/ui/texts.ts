@@ -7,6 +7,7 @@
 // all in cash (−4 % on the house). NO monthly plans. Nothing is listed «at your charge».
 // Anything custom is discussed on its own and its price changes (owner 13/12): the custom line says so.
 import { formatBuildRange } from '@/lib/maison-eco/delivery'
+import type { SystemPart } from '@/lib/maison-eco/images'
 import { AS_WORKS_PROGRESS, CURRENCY_HT, PRICE_EXCL_TAG, PRICE_TAX_NOTE } from '@/lib/maison-eco/pricing'
 import type { Size, StyleId } from '@/lib/maison-eco/types'
 import type { Stage } from '@/lib/maison-eco/images'
@@ -177,6 +178,15 @@ const ar = {
   finishGo: 'اختار شنوّة تحبّ في دارك',
   stepsTitle: 'كيفاش نبنيوها؟',
   stepsLead: (range: string) => `ستّة مراحل، وتتسلّمها ${range}.`,
+  sysTitle: 'بآش نبنيوها؟',
+  sysLead: 'نفس البني في كلّ دار: البلوك الكرو، العرص، البوترال والأونتروفو.',
+  sysParts: {
+    bloc: { name: 'البلوك الكرو', size: '20×20×50', line: 'الساس والحيوط الحاملة متاع 25 صم.' },
+    poteau: { name: 'العرص', size: '', line: 'عرسة بالبيطون المسلّح كلّ زوز متر، تشدّ الحيوط والصبّة.' },
+    poutrelle: { name: 'البوترال', size: '', line: 'تتحطّ فوق الحيوط، وهي اللّي تهزّ الصبّة.' },
+    entrevous: { name: 'الأونتروفو', size: '', line: 'يتحطّو بين البوترال، وفوقهم الشبكة والصبّة.' },
+  } satisfies Record<SystemPart, { name: string; size: string; line: string }>,
+  sysChip: 'بلوك كرو، عرص، بوترال وأونتروفو',
   ctaTitle: 'تحبّ حاجة على قياسك؟',
   ctaLine: 'أي تبديل في التصميم ولّا في التفاصيل نحكيو فيه وحدو، والسوم يتحسب من جديد.',
   ctaStart: 'ابدأ مشروعك',
@@ -341,6 +351,15 @@ const fr: MeTexts = {
   finishGo: 'Choisir ce que j’aime chez moi',
   stepsTitle: 'Comment la construisons-nous ?',
   stepsLead: (range) => `Six étapes, et la livraison en ${range}.`,
+  sysTitle: 'Avec quoi la construisons-nous ?',
+  sysLead: 'Le même gros œuvre pour chaque maison : blocs creux, poteaux, poutrelles et entrevous.',
+  sysParts: {
+    bloc: { name: 'Blocs creux', size: '20×20×50', line: 'Soubassement et murs porteurs de 25 cm.' },
+    poteau: { name: 'Poteaux', size: '', line: 'Un poteau en béton armé tous les deux mètres, qui tient les murs et la dalle.' },
+    poutrelle: { name: 'Poutrelles', size: '', line: 'Posées sur les murs, elles portent la dalle.' },
+    entrevous: { name: 'Entrevous', size: '', line: 'Entre les poutrelles, sous le treillis et la dalle de compression.' },
+  },
+  sysChip: 'Blocs creux, poteaux, poutrelles et entrevous',
   ctaTitle: 'Envie de quelque chose sur mesure ?',
   ctaLine: 'Tout changement de plan ou de détail se discute à part, et le prix est recalculé.',
   ctaStart: 'Lancer votre projet',

@@ -86,3 +86,18 @@
   :where(.ds) .hme-cta .hme-btn { flex: 1 1 auto; }
   :where(.ds) .hme-art { height: 280px; }
 }
+
+/* the construction system in one line, to its section on /maison-eco (Saif 15/12/2026) */
+:where(.ds) .hme-sys {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%; margin-top: 16px; padding: 6px 16px 6px 6px;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 700;
+  line-height: 1.4; text-decoration: none; box-shadow: 0 14px 30px -24px rgba(20, 23, 26, .55);
+}
+[dir='rtl'] :where(.ds) .hme-sys { padding: 6px 6px 6px 16px; }
+:where(.ds) .hme-sys-ph { display: flex; flex: none; }
+:where(.ds) .hme-sys-ph img { width: 38px; height: 38px; border: 2px solid #fff; border-radius: 999px; object-fit: cover; }
+:where(.ds) .hme-sys-ph img + img { margin-inline-start: -12px; }
+:where(.ds) .hme-sys .arrow-swap { flex: none; }
+:where(.ds) .hme-sys:hover { border-color: var(--ink); }
+:where(.ds) .hme-sys:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+@media (max-width: 640px) { :where(.ds) .hme-sys { font-size: 14px; } :where(.ds) .hme-sys-ph img { width: 32px; height: 32px; } }

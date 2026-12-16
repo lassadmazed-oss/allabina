@@ -5,7 +5,7 @@ import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
 import { DESIGNS } from '@/lib/maison-eco/catalog'
-import { exteriorOf, interiorOf, stagesOf } from '@/lib/maison-eco/images'
+import { SYSTEM_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
 import { PRICE_PER_M2 } from '@/lib/maison-eco/pricing'
 import { SIZES } from '@/lib/maison-eco/types'
 import '@/styles/v4/home-maison-eco.css'
@@ -105,6 +105,17 @@ export default function HomeMaisonEco({ locale }: { locale: Locale }) {
               </li>
             )}
           </ul>
+          {/* the construction system in one line, to its section (Saif 15/12/2026: «value them, keep them present») */}
+          <a className="hme-sys" href={`${page}#mx-sys`} data-up style={v({ '--d': '.21s' })}>
+            <span className="hme-sys-ph" aria-hidden="true">
+              {SYSTEM_PARTS.map((k) => (
+                // eslint-disable-next-line @next/next/no-img-element -- a small round picture
+                <img key={k} src={systemOf(k).srcSet.split(' ')[0]} alt="" width={480} height={270} loading="lazy" decoding="async" />
+              ))}
+            </span>
+            {t.sysChip}
+            {arrow}
+          </a>
           <div className="hme-cta" data-up style={v({ '--d': '.24s' })}>
             <a className="hme-btn hme-btn--ink" href={page} id="hme-go">
               <span>{t.heroGo}</span>

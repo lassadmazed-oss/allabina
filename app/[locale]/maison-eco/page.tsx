@@ -10,7 +10,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { amountWords } from '@/lib/amount-words'
 import { companyPhoneHref } from '@/lib/company'
 import { getDict, isLocale } from '@/lib/i18n'
-import { exteriorOf, interiorOf, stagesOf } from '@/lib/maison-eco/images'
+import { SYSTEM_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/modeles.css'
 import '@/styles/ds/picker.css'
@@ -159,6 +159,39 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   </figcaption>
                 </figure>
               </a>
+            </div>
+          </section>
+
+          {/* «بآش نبنيوها؟»: the blocks, the poteaux, the poutrelles and the entrevous, right under the top (Saif 15/12/2026) */}
+          <section className="mx-sys" id="mx-sys" aria-labelledby="mx-sys-t" data-animate="">
+            <div className="container">
+              <h2 id="mx-sys-t" data-up="">
+                {me.sysTitle}
+              </h2>
+              <p className="mx-incl-lead" data-up="" style={v({ '--d': '.06s' })}>
+                {me.sysLead}
+              </p>
+              <ol className="mx-sys-grid">
+                {SYSTEM_PARTS.map((k, i) => {
+                  const part = me.sysParts[k]
+                  const pic = systemOf(k)
+                  return (
+                    <li key={k} className="mx-sys-card" data-up="" style={v({ '--d': `${0.1 + i * 0.06}s` })}>
+                      <span className="mx-sys-ph">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+                        <img src={pic.src} srcSet={pic.srcSet} sizes="(max-width: 640px) 46vw, (max-width: 1100px) 46vw, 300px" alt={part.name} width={pic.w} height={pic.h} loading="lazy" decoding="async" />
+                        <i className="mx-sys-n">{i + 1}</i>
+                      </span>
+                      <b>
+                        {part.name}
+                        {/* a size reads left to right in Arabic too, never flipped */}
+                        {part.size && <bdi dir="ltr">{part.size}</bdi>}
+                      </b>
+                      <span className="mx-sys-line">{part.line}</span>
+                    </li>
+                  )
+                })}
+              </ol>
             </div>
           </section>
 

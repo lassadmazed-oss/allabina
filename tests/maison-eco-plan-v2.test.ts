@@ -3,6 +3,7 @@
 // The pure parts (label fitting, spec-table data) are run; the components are checked on their source
 // (this vitest setup does not transform JSX).
 import { readFileSync } from 'node:fs'
+import { ltr } from '@/lib/format'
 import { describe, expect, it } from 'vitest'
 import * as facts from '@/components/maison-eco/plan/facts'
 import { FACT_GROUPS, INCLUDED, designFacts, includedFor, phaseDays } from '@/components/maison-eco/plan/facts'
@@ -66,7 +67,7 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
     // AR keeps the Tunisian site words; a duplex has no acrotère in the package
     expect(ar.included.rows.map((r: { k: string }) => r.k)).toEqual([
       'المايدة: سمال فيلانت 60 صم في الأرض',
-      'الساس بالبلوك كرو 20×20×50',
+      `الساس بالبلوك كرو ${ltr('20×20×50')}`,
       'العرص والحيوط',
       'الصبّة بالبوترال والأونتروفو',
       'العزل متاع السطح',
@@ -172,7 +173,7 @@ describe('Maison Éco v2: components follow the design system', () => {
     const s = src('SectionCut.tsx')
     for (const label of [
       "semelle: { ar: 'المايدة: سمال فيلانت 60 صم', fr: 'Semelle filante 60 cm' }",
-      "soubassement: { ar: 'الساس: بلوك كرو 20×20×50', fr: 'Soubassement 20×20×50' }",
+      "soubassement: { ar: `الساس: بلوك كرو ${ltr('20×20×50')}`, fr: 'Soubassement 20×20×50' }",
       "poteau: { ar: 'العرصة', fr: 'Poteau' }",
       "plancher: { ar: 'الصبّة: بوترال وأونتروفو', fr: 'Poutrelles + entrevous' }",
       "etancheite: { ar: 'العزل متاع السطح', fr: 'Étanchéité de la toiture' }",

@@ -9,6 +9,10 @@ import { PHASES, formatBuildRange, phaseDays } from '@/lib/maison-eco/delivery'
 import { isOutdoor, netArea, outdoorArea, roomArea } from '@/lib/maison-eco/plans'
 import type { Design, L } from '@/lib/maison-eco/types'
 import type { PlanLocale } from './tokens'
+import { ltr } from '@/lib/format'
+
+/** The block size reads left to right inside Arabic, never «50×20×20» (Saif: never a flipped number on the site). */
+const BLOCK_AR = ltr('20×20×50')
 
 export type FactGroupId = 'rooms' | 'structure' | 'included' | 'phases'
 export const FACT_GROUPS: FactGroupId[] = ['rooms', 'structure', 'included', 'phases']
@@ -29,7 +33,7 @@ export const FACT_TITLES: Record<FactGroupId, L> = {
 /** The structure system, owner's words (14/12). The roof row depends on the levels: see structureRows(). */
 export const STRUCTURE: [L, L][] = [
   [{ ar: 'المايدة', fr: 'Fondations' }, { ar: 'سمال فيلانت 60 صم', fr: 'Semelle filante 60 cm' }],
-  [{ ar: 'الساس', fr: 'Soubassement' }, { ar: 'بلوك كرو 20×20×50', fr: 'Blocs creux 20×20×50' }],
+  [{ ar: 'الساس', fr: 'Soubassement' }, { ar: `بلوك كرو ${BLOCK_AR}`, fr: 'Blocs creux 20×20×50' }],
   [{ ar: 'الهيكل', fr: 'Ossature' }, { ar: 'عرص وحيوط', fr: 'Poteaux + murs' }],
   [{ ar: 'الحيوط الحاملة', fr: 'Murs porteurs' }, { ar: '25 صم', fr: '25 cm' }],
   [{ ar: 'الحيوط الداخلية', fr: 'Cloisons' }, { ar: '10 صم', fr: '10 cm' }],
@@ -52,7 +56,7 @@ export type ScopeItem = L & { plainPiedOnly?: true }
  */
 export const INCLUDED: ScopeItem[] = [
   { ar: 'المايدة: سمال فيلانت 60 صم في الأرض', fr: 'Fondations : semelle filante de 60 cm' },
-  { ar: 'الساس بالبلوك كرو 20×20×50', fr: 'Soubassement en blocs creux 20×20×50' },
+  { ar: `الساس بالبلوك كرو ${BLOCK_AR}`, fr: 'Soubassement en blocs creux 20×20×50' },
   { ar: 'العرص والحيوط', fr: 'Poteaux et murs' },
   { ar: 'الصبّة بالبوترال والأونتروفو', fr: 'Plancher en poutrelles et entrevous' },
   { ar: 'الأكروتير', fr: 'Acrotère', plainPiedOnly: true },

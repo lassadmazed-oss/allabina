@@ -9,6 +9,7 @@
 // real pixels; margins sized in pixels and callouts kept ≥ 24 px apart, so nothing overlaps or gets cut on a phone.
 // The labels use the same words as the package list (facts.ts). variant 'stage' fills its parent box, 'inline' flows.
 import { useId } from 'react'
+import { ltr } from '@/lib/format'
 import type { Design } from '@/lib/maison-eco/types'
 import { Frame, NUM, T, svgStyle, useDrawingScale, type PlanLocale, type PlanVariant } from './drawing'
 
@@ -33,7 +34,8 @@ const LABELS = {
   precadre: { ar: 'البريكادر', fr: 'Précadre' },
   poteau: { ar: 'العرصة', fr: 'Poteau' },
   boitiers: { ar: 'الكيسونات والتمديدات', fr: 'Boîtiers + gaines' },
-  soubassement: { ar: 'الساس: بلوك كرو 20×20×50', fr: 'Soubassement 20×20×50' },
+  // the size isolated left to right: never «50×20×20» inside the Arabic label (Saif: never a flipped number)
+  soubassement: { ar: `الساس: بلوك كرو ${ltr('20×20×50')}`, fr: 'Soubassement 20×20×50' },
   semelle: { ar: 'المايدة: سمال فيلانت 60 صم', fr: 'Semelle filante 60 cm' },
   enduit: { ar: 'التلبيس', fr: 'Enduit' },
   title: { ar: 'القطعة الاقتصادية', fr: 'Coupe économique' },
