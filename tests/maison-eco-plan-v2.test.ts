@@ -60,8 +60,11 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
       'Pré-installation électricité et fluides',
       'Boîtiers électriques (caissons)',
       'Précadres des portes et fenêtres',
+      // Saif 16/12/2026: «السقف بالجبس… ماهوش داخل في السوم», the last row, marked «Non compris»
+      'Plafond en plâtre',
     ])
-    const inc = words('included').join(' ')
+    expect(g.included.rows.at(-1)).toEqual({ k: 'Plafond en plâtre', v: 'Non compris' })
+    const inc = words('included').slice(0, -1).join(' ')
     for (const notIn of ['Plans', 'étude', 'Carrelage', 'Peinture', 'Menuiseries', 'logistique', 'équipée']) expect(inc).not.toContain(notIn)
     const ar = Object.fromEntries(designFacts(duplex, 'ar').map((x) => [x.id, x]))
     // AR keeps the Tunisian site words; a duplex has no acrotère in the package
@@ -76,7 +79,9 @@ describe('Maison Éco v2: spec tables (DesignFacts data)', () => {
       'تمديدات الكهرباء والماء (préinstallation)',
       'الكيسونات',
       'البريكادر متاع الأبواب والشبابك',
+      'السقف بالجبس',
     ])
+    expect(ar.included.rows.at(-1)).toEqual({ k: 'السقف بالجبس', v: 'موش داخل' })
     const all = designFacts(duplex, 'ar').flatMap((x) => x.rows.map((r) => r.k)).join(' ')
     expect(all).not.toContain('على حسابك')
     expect(all).not.toContain('البلان')

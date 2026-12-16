@@ -187,6 +187,8 @@ const ar = {
     entrevous: { name: 'الأونتروفو', size: '', line: 'يتحطّو بين البوترال، وفوقهم الشبكة والصبّة.' },
   } satisfies Record<SystemPart, { name: string; size: string; line: string }>,
   sysChip: 'بلوك كرو، عرص، بوترال وأونتروفو',
+  /** Saif 16/12/2026: «السقف بالجبس… ماهوش داخل في السوم» */
+  ceilingNote: 'السقف بالجبس موش داخل في السوم: ما يتليّقش، ويتعمل بالجبس في التشطيب.',
   ctaTitle: 'تحبّ حاجة على قياسك؟',
   ctaLine: 'أي تبديل في التصميم ولّا في التفاصيل نحكيو فيه وحدو، والسوم يتحسب من جديد.',
   ctaStart: 'ابدأ مشروعك',
@@ -360,6 +362,7 @@ const fr: MeTexts = {
     entrevous: { name: 'Entrevous', size: '', line: 'Entre les poutrelles, sous le treillis et la dalle de compression.' },
   },
   sysChip: 'Blocs creux, poteaux, poutrelles et entrevous',
+  ceilingNote: 'Le plafond en plâtre n’est pas compris dans le prix : il n’est pas enduit, il se fait en plâtre aux finitions.',
   ctaTitle: 'Envie de quelque chose sur mesure ?',
   ctaLine: 'Tout changement de plan ou de détail se discute à part, et le prix est recalculé.',
   ctaStart: 'Lancer votre projet',

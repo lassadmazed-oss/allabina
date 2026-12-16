@@ -68,6 +68,12 @@ export const INCLUDED: ScopeItem[] = [
   { ar: 'البريكادر متاع الأبواب والشبابك', fr: 'Précadres des portes et fenêtres' },
 ]
 
+/** Saif 16/12/2026: «السقف بالجبس… ماهوش داخل في السوم»: the ceiling is not rendered, it is done in plaster at the finishing. */
+export const CEILING_EXCLUDED: [L, L] = [
+  { ar: 'السقف بالجبس', fr: 'Plafond en plâtre' },
+  { ar: 'موش داخل', fr: 'Non compris' },
+]
+
 /** INCLUDED for a design: the acrotère only on single-storey houses. Use this, not INCLUDED, when a design is known. */
 export function includedFor(levels: number): L[] {
   return INCLUDED.filter((it) => levels === 1 || !it.plainPiedOnly).map(({ ar, fr }) => ({ ar, fr }))
@@ -120,7 +126,7 @@ export function designFacts(design: FactsDesign, locale: PlanLocale): FactGroup[
   return [
     { id: 'rooms', title: FACT_TITLES.rooms[locale], count: ar ? `${indoor} بلايص` : `${indoor} pièces`, rows: rooms },
     { id: 'structure', title: FACT_TITLES.structure[locale], rows: structure },
-    { id: 'included', title: FACT_TITLES.included[locale], rows: includedFor(design.levels).map((it) => ({ k: it[locale], v: '✓' })) },
+    { id: 'included', title: FACT_TITLES.included[locale], rows: [...includedFor(design.levels).map((it) => ({ k: it[locale], v: '✓' })), { k: CEILING_EXCLUDED[0][locale], v: CEILING_EXCLUDED[1][locale] }] },
     { id: 'phases', title: FACT_TITLES.phases[locale], count: formatBuildRange(locale, true), rows: phases },
   ]
 }

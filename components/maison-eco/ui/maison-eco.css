@@ -131,6 +131,9 @@
 :where(.ds-c-mx) .mx-incl-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 :where(.ds-c-mx) .mx-incl-list li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; border-radius: 14px; background: var(--paper); font-size: 15px; font-weight: 600; line-height: 1.45; }
 :where(.ds-c-mx) .mx-incl-list .i { flex: none; width: 18px; height: 18px; color: #1E8E4E; }
+/* Saif 16/12/2026: «السقف بالجبس… ماهوش داخل في السوم»: one line, the whole width, not a «not included» group */
+:where(.ds-c-mx) .mx-incl-list .mx-incl-no { grid-column: 1 / -1; background: #FBF1EE; color: var(--ink); }
+:where(.ds-c-mx) .mx-incl-list .mx-incl-no .i { color: #B4432F; }
 :where(.ds-c-mx) .mx-finish { display: grid; align-content: start; gap: 10px; padding: 22px; border-radius: 22px; background: var(--ink); color: #fff; }
 :where(.ds-c-mx) .mx-finish img { width: 64px; height: 64px; }
 :where(.ds-c-mx) .mx-finish b { font-family: var(--font-head); font-size: 22px; }

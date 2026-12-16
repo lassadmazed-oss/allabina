@@ -211,6 +211,13 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                       {it[locale]}
                     </li>
                   ))}
+                  {/* Saif 16/12/2026: «السقف بالجبس… ماهوش داخل في السوم»: one line after the included ones */}
+                  <li className="mx-incl-no">
+                    <svg className="i" aria-hidden="true">
+                      <use href={iconHref('close')} />
+                    </svg>
+                    {me.ceilingNote}
+                  </li>
                 </ul>
                 <div className="mx-finish">
                   <Ic3d name="palette" size={64} />
