@@ -52,12 +52,14 @@ describe('«بطاقتي»: the two buttons open windows in the same space', () 
 })
 
 describe('home: the card section', () => {
-  it('right after «قصص النجاح» (which stays right under «شركاؤنا») and before «لبنة بلبنة»', () => {
+  it('right after «قصص النجاح» (which stays right under «شركاؤنا») and before «من فكرتك… إلى دارك»', () => {
     const nijah = HOME.indexOf('<HomeNijah ')
     const carte = HOME.indexOf('<HomeCarte ')
     expect(nijah).toBeGreaterThan(HOME.indexOf('<HomeShuraka '))
     expect(carte).toBeGreaterThan(nijah)
-    expect(carte).toBeLessThan(HOME.indexOf('<HomeLbinaPromo '))
+    expect(carte).toBeLessThan(HOME.indexOf('<HomeJourney '))
+    // Saif 16/12/2026: كارطة «لبنة بلبنة» طلعت قبل «شركاؤنا»
+    expect(HOME.indexOf('<HomeLbinaPromo ')).toBeLessThan(HOME.indexOf('<HomeShuraka '))
   })
   it('«اعرف أكثر» opens the page that explains the card; «نحبّ البطاقة» the request', () => {
     expect(HOME_CARTE).toMatch(/const page = `\/\$\{locale\}\/carte-labina`/)

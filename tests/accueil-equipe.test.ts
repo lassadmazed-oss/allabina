@@ -154,7 +154,8 @@ describe('المورّدون بعد الفريق وأعماله، والقائم
     // الشعارات القديم اللي كان تحت الفريق تلمّ فيه (الشركاء ما يتعاودوش). الواجهة (HomeOffers) تقعد تحت الفريق.
     // صاحب المشروع 08/12/2026: «مشاريعكم»، «من فكرتك… إلى دارك» و«مع شكون تتعامل؟» رجعو تحت منتوجات الشركاء
     // صاحب المشروع 08/12/2026: «من فكرتك… إلى دارك» (HomeJourney) تحت كارطة «لبنة بلبنة» طول
-    const order = ['<HomeHero ', '<HomeShuraka ', '<HomeLbinaPromo ', '<HomeJourney ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaDs ', '<HomeTeam ', '<HomeCta ']
+    // Saif 16/12/2026: «المنزل الاقتصادي السريع» ← كارطة «لبنة بلبنة» ← «شركاؤنا»
+    const order = ['<HomeHero ', '<HomeMaisonEco ', '<HomeLbinaPromo ', '<HomeShuraka ', '<HomeJourney ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaDs ', '<HomeTeam ', '<HomeCta ']
     const at = order.map((piece) => HOME.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)

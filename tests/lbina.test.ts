@@ -406,10 +406,12 @@ describe('بلوك البرنامج في الصفحة الرئيسية', () => {
   // صاحب المشروع 08/12/2026 («flip these places»): الكارطة (HomeLbinaPromo) بعد «شركاؤنا»، و«دارك تتبنى» (HomeLbinaDs) بعد «مشاريعكم»
   // صاحب المشروع 08/12/2026 («remove this section»): «مراحل الأشغال» تنحّات
   // صاحب المشروع 08/12/2026: «من فكرتك… إلى دارك» تحت الكارطة طول، فـ«دارك تتبنى» يجي قبل «مع شكون تتعامل؟»
-  it('الكارطة بعد «شركاؤنا» و«من فكرتك…» تحتها، «دارك تتبنى» بعد «مشاريعكم» وقبل «مع شكون تتعامل؟»، وكي يتسكّر البرنامج ما يظهرش', () => {
+  // Saif 16/12/2026: الكارطة بعد «المنزل الاقتصادي السريع» وقبل «شركاؤنا»
+  it('الكارطة بعد «المنزل الاقتصادي السريع» وقبل «شركاؤنا»، «دارك تتبنى» بعد «مشاريعكم» وقبل «مع شكون تتعامل؟»، وكي يتسكّر البرنامج ما يظهرش', () => {
     const shuraka = page.indexOf('<HomeShuraka ')
     const promo = page.indexOf('<HomeLbinaPromo ')
-    expect(promo).toBeGreaterThan(shuraka)
+    expect(promo).toBeGreaterThan(page.indexOf('<HomeMaisonEco '))
+    expect(promo).toBeLessThan(shuraka)
     const journey = page.indexOf('<HomeJourney ')
     expect(journey).toBeGreaterThan(promo)
     expect(page.indexOf('<HomeOffers ')).toBeGreaterThan(journey)

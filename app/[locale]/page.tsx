@@ -135,13 +135,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <HomeHero locale={locale} />
           {/* «المنزل الاقتصادي السريع» (Saif 15/12/2026): تحت الصورة الكبيرة طول */}
           <HomeMaisonEco locale={locale} />
+          {/* Saif 16/12/2026: كارطة «برنامج لبنة بلبنة» بعد «المنزل الاقتصادي السريع»، ومن بعدها «شركاؤنا» */}
+          {lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}
           {show && families.length > 0 && <HomeShuraka locale={locale} t={t} families={families} work={work} />}
           {nijah.cards.length > 0 && <HomeNijah locale={locale} cards={nijah.cards} stats={nijah.stats} />}
           {/* Saif 11/12/2026: قسم «بطاقة اللّبنة» قريب من «شركاؤنا» (بعد «قصص النجاح» اللي تقعد تحتها طول)، و«اعرف أكثر» ← /carte-labina */}
           <HomeCarte locale={locale} count={cardOffers.count} best={cardOffers.best} />
-          {/* صاحب المشروع 08/12/2026 («flip these places»): كارطة «برنامج لبنة بلبنة» بعد «شركاؤنا»، و«دارك تتبنى مرحلة بمرحلة» بعد «مشاريعكم» */}
-          {lbina.enabled && <HomeLbinaPromo locale={locale} params={lbina.params} />}
-          {/* صاحب المشروع 08/12/2026: «من فكرتك… إلى دارك» تحت كارطة «لبنة بلبنة» طول */}
+          {/* «من فكرتك… إلى دارك» (كانت تحت كارطة «لبنة بلبنة» طول قبل 16/12) */}
           <HomeJourney locale={locale} />
           {showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}
           {/* صاحب المشروع 08/12/2026 («get them back but put them in the bottom»): الثلاثة رجعو في آخر الصفحة */}
