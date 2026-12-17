@@ -79,7 +79,7 @@ export default async function ForgotPasswordPage({
       errors={errsOf(t, ['phone_invalid', 'email_invalid', 'password_short', 'password_short_staff', 'password_mismatch', 'account_code_invalid', 'form_too_many', 'form_busy'])}
       x={{
         by: L('بأشنوّة تدخل؟', 'Vous entrez avec…'),
-        phone: identifier === 'phone' ? t.citizens.phone : L('نمرة التليفون', 'Numéro de téléphone'),
+        phone: identifier === 'phone' ? t.citizens.phone : L('رقم الهاتف', 'Numéro de téléphone'),
         mail: forAccount ? s.resetAccountEmail : L('الإيميل اللي تدخل بيه', 'L’e-mail de connexion'),
         code: s.code,
         codeHint: s.codeHint,

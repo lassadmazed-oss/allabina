@@ -77,7 +77,7 @@ const AR = {
     openDeck: 'افتح العرض (ملء الشاشة)',
     pdf: 'حمّل الـPDF',
     whatsapp: 'ابعث واتساب',
-    whatsappNoPhone: 'ما فمّاش نومرو للواتساب',
+    whatsappNoPhone: 'ما فمّاش رقم للواتساب',
     choosePack: 'اختار الباك',
     changePack: 'بدّل الباك',
     cards: {

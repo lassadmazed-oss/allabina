@@ -54,7 +54,7 @@ export const v4espacesAr = {
   /** What a page still lacks, in the partner's words */
   checks: {
     name: 'اكتب اسم شركتك',
-    phone: 'زيد رقم تليفونك',
+    phone: 'زيد رقم هاتفك',
     presentation: 'اكتب كلمتين على خدمتك',
     logo: 'حطّ لوقو شركتك',
     governorate: 'اختار ولايتك',

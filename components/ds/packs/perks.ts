@@ -105,7 +105,7 @@ export function perkRows(pack: PerkPack, audience: PackAudience, locale: Locale,
   else if (audience === 'catalogue') rows.push({ ic: 'mail', t: L('طلبات الحرفاء توصل لفضاءك', 'Les demandes des clients arrivent dans votre espace') })
   else rows.push({ ic: 'mail', t: L('طلبات الاستشارة توصل لفضاءك', 'Les demandes de consultation arrivent dans votre espace') })
   // الهاتف: ظاهر، ولّا الحريف يخلّي نمرتو
-  rows.push(pack.shows_phone ? { ic: 'phone', t: L('نمرة تليفونك ظاهرة في صفحتك', 'Votre numéro visible sur votre page') } : { ic: 'phone', t: L('الحريف يخلّي نمرتو وإنت تكلّمو', 'Le client laisse son numéro et vous le rappelez') })
+  rows.push(pack.shows_phone ? { ic: 'phone', t: L('رقم هاتفك ظاهر في صفحتك', 'Votre numéro visible sur votre page') } : { ic: 'phone', t: L('الحريف يخلّي رقمو وإنت تكلّمو', 'Le client laisse son numéro et vous le rappelez') })
   // الخدمة المضافة (Packs v2): بلغة القارئ، وكي ما فمّاش ترجمة باللغة الأخرى
   const service = locale === 'fr' ? pack.service_fr || pack.service_ar : pack.service_ar || pack.service_fr
   if (service) rows.push({ ic: 'handshake', lead: L('الخدمة المضافة:', 'Service inclus :'), t: service })

@@ -828,7 +828,7 @@ export default async function ArchitectDs({ locale, slug }: { locale: Locale; sl
                         {displayPhone(phone)}
                       </a>
                     ) : example ? (
-                      <b>{L('مكتب مثال، ما عندوش نمرة', 'Bureau d’exemple, sans numéro')}</b>
+                      <b>{L('مكتب مثال، ما عندوش رقم', 'Bureau d’exemple, sans numéro')}</b>
                     ) : (
                       <a href={companyPhoneHref()}>
                         <bdi dir="ltr">{companyPhoneLabel()}</bdi> · {L('اللّبنة', 'Al Labina')}

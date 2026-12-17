@@ -514,7 +514,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
           </div>
           <p className="pa-foot">
             {L('الأسوام بالدينار التونسي، من غير الأداءات. كلّ الباكات فيها صفحتك وطلبات الحرفاء', 'Prix en dinars tunisiens, hors taxes. Chaque pack comprend votre page et les demandes des clients')}
-            {packs.filter((p) => !p.isFree).every((p) => p.showsPhone) ? L('، ونمرة تليفونك.', ', et votre numéro de téléphone.') : '.'}
+            {packs.filter((p) => !p.isFree).every((p) => p.showsPhone) ? L('، ورقم هاتفك.', ', et votre numéro de téléphone.') : '.'}
           </p>
           {notes?.[aud] && (
             <p className="pa-foot ds-pa-note" id="packs-arch-note">
@@ -545,7 +545,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
             </h2>
             <ol className="pa-how-l">
               {[
-                { ic: 'shop', b: L('سجّل شركتك', 'Inscrivez votre entreprise'), s: L('حساب بنمرة تليفونك، وتعرّف بشركتك.', 'Un compte avec votre numéro de téléphone, et la présentation de votre entreprise.') },
+                { ic: 'shop', b: L('سجّل شركتك', 'Inscrivez votre entreprise'), s: L('حساب برقم هاتفك، وتعرّف بشركتك.', 'Un compte avec votre numéro de téléphone, et la présentation de votre entreprise.') },
                 { ic: 'laptop', b: L('اطلب الباك من فضاءك', 'Demandez le pack depuis votre espace'), s: L('الباك اللي اخترتو هوني، شهري ولا عام كامل.', 'Le pack choisi ici, au mois ou pour l’année.') },
                 { ic: 'headset', b: L('فريق اللّبنة يكلّمك', 'L’équipe Al Labina vous appelle'), s: L('الفاتورة توصلك، وتخلّص برّا المنصّة.', 'Vous recevez la facture, et vous payez hors plateforme.') },
               ].map((x, i) => (

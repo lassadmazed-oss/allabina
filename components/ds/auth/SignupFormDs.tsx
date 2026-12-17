@@ -69,7 +69,7 @@ export default function SignupFormDs({ locale, next, governorates, company = fal
       </div>
       <div className="ax-f">
         <label className="ax-l" htmlFor="door-phone">
-          {L('نمرة التليفون', 'Numéro de téléphone')}
+          {L('رقم الهاتف', 'Numéro de téléphone')}
         </label>
         <div className="ax-box" dir="ltr">
           <span className="ax-cc">

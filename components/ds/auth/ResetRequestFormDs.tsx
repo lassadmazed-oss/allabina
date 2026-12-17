@@ -16,7 +16,7 @@ export default function ResetRequestFormDs({ locale, idPrefix = 'rs' }: { locale
     <form className="ax-form" data-form="reset" action={requestPasswordResetAction}>
       <input type="hidden" name="locale" value={locale} />
       <IdSeg fr={fr} label={L('بأشنوّة تدخل؟', 'Vous entrez avec…')} />
-      <TelField id={`${idPrefix}-phone`} label={L('نمرة التليفون', 'Numéro de téléphone')} autoFocus by="phone" />
+      <TelField id={`${idPrefix}-phone`} label={L('رقم الهاتف', 'Numéro de téléphone')} autoFocus by="phone" />
       {/* الشريك وفريق اللّبنة يدخلو بالإيميل: الرمز يمشيلهم على إيميل الدخول (نفس الخانة للخادم) */}
       <MailField id={`${idPrefix}-mail`} name="phone" label={L('الإيميل اللي تدخل بيه', 'L’e-mail de connexion')} icon={<Ic3d name="mail" size={24} />} required autoComplete="username" autoFocus by="mail" off />
       <AxSubmit label={L('كمّل', 'Continuer')} kind="reset" />

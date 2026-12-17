@@ -83,12 +83,12 @@ export default async function CodePage({ params, searchParams }: { params: Promi
             </>
           ) : (
             <>
-              {L('بعثنا 6 أرقام للنمرة', 'Nous avons envoyé 6 chiffres au')} <b dir="ltr">{masked}</b>
+              {L('بعثنا كود من 6 أرقام للرقم', 'Nous avons envoyé 6 chiffres au')} <b dir="ltr">{masked}</b>
               {L('، باش نتأكّدو إنها متاعك.', ', pour vérifier qu’il est bien à vous.')}{' '}
             </>
           )}
           <Link id="code-edit" className="ax-link" href={door}>
-            {L('بدّل النمرة', 'Changer de numéro')}
+            {L('بدّل الرقم', 'Changer de numéro')}
           </Link>
         </p>
         <AxFlash err={sp.err} t={t} />

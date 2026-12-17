@@ -61,7 +61,7 @@ export default function LoginViews({
         <h1 className="ax-h" id="v-login-h" tabIndex={-1}>
           {L('ادخل لحسابك', 'Connectez-vous à votre compte')}
         </h1>
-        <p className="ax-sub">{L('بنمرة تليفونك ولّا بإيميلك، وكلمة السرّ.', 'Avec votre numéro ou votre e-mail, et votre mot de passe.')}</p>
+        <p className="ax-sub">{L('برقم هاتفك ولّا بإيميلك، وكلمة السرّ.', 'Avec votre numéro ou votre e-mail, et votre mot de passe.')}</p>
         <LoginFormDs
           locale={locale}
           next={next}
@@ -72,7 +72,7 @@ export default function LoginViews({
             by: L('كيفاش تحب تدخل؟', 'Comment voulez-vous entrer ?'),
             byPhone: L('بالتليفون', 'Par téléphone'),
             byMail: L('بالإيميل', 'Par e-mail'),
-            phone: L('نمرة التليفون', 'Numéro de téléphone'),
+            phone: L('رقم الهاتف', 'Numéro de téléphone'),
             mail: L('الإيميل', 'E-mail'),
             password: L('كلمة السرّ', 'Mot de passe'),
             forgot: L('نسيتها؟', 'Oublié ?'),
@@ -134,7 +134,7 @@ export default function LoginViews({
         </h2>
         <p className="ax-sub">
           {L(
-            'يصير لكلّ واحد. اكتب نمرتك، ومن بعد تختار: كود على إيميلك، ولّا عون من اللّبنة يكلّمك.',
+            'يصير لكلّ واحد. اكتب رقمك، ومن بعد تختار: كود على إيميلك، ولّا عون من اللّبنة يكلّمك.',
             'Ça arrive à tout le monde. Saisissez votre numéro, puis choisissez : un code par e-mail, ou un agent AL LABINA qui vous appelle.',
           )}
         </p>

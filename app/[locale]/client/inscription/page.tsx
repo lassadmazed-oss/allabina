@@ -77,7 +77,7 @@ export default async function CitizenSignupPage({
             firstPh: L('أمين', 'Amine'),
             last: L('اللقب', 'Nom'),
             lastPh: L('بن صالح', 'Ben Salah'),
-            phone: L('نمرة التليفون', 'Numéro de téléphone'),
+            phone: L('رقم الهاتف', 'Numéro de téléphone'),
             phoneHint: L('بيها تدخل لحسابك.', 'C’est avec lui que vous entrerez.'),
             governorate: t.citizens.governorate,
             govTitle: company ? c.govTitle : L('وين باش تبني؟', 'Où allez-vous construire ?'),

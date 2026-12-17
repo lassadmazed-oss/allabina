@@ -140,7 +140,7 @@ function AskForm({ p, params }: { p: AskProps; params: URLSearchParams | null })
     }
     if (!/^[2-9]\d{7}$/.test(telDigits(tel))) {
       e.preventDefault()
-      setErr(L('النمرة فيها 8 أرقام، كيما 20 123 456.', 'Le numéro a 8 chiffres, comme 20 123 456.'))
+      setErr(L('الرقم فيه 8 أرقام، كيما 20 123 456.', 'Le numéro a 8 chiffres, comme 20 123 456.'))
       setBad('tel')
       telRef.current?.focus()
       return
@@ -184,11 +184,11 @@ function AskForm({ p, params }: { p: AskProps; params: URLSearchParams | null })
         </h2>
         <p className="aq-lead" data-ask-lead>
           {p.example ? (
-            L('اكتب إسمك ونمرتك وشنوّة تحبّ تبني. المكتب هذا مثال، فهمّا فريق اللّبنة اللي يكلّمك.', 'Écrivez votre nom, votre numéro et ce que vous voulez bâtir. Ce bureau est un exemple : c’est l’équipe Al Labina qui vous appellera.')
+            L('اكتب إسمك ورقمك وشنوّة تحبّ تبني. المكتب هذا مثال، فهمّا فريق اللّبنة اللي يكلّمك.', 'Écrivez votre nom, votre numéro et ce que vous voulez bâtir. Ce bureau est un exemple : c’est l’équipe Al Labina qui vous appellera.')
           ) : fr ? (
             <>Écrivez votre nom, votre numéro et ce que vous voulez bâtir, et {nameNode} vous appelle.</>
           ) : (
-            <>اكتب إسمك ونمرتك وشنوّة تحبّ تبني، و{nameNode} يكلّمك.</>
+            <>اكتب إسمك ورقمك وشنوّة تحبّ تبني، و{nameNode} يكلّمك.</>
           )}
         </p>
         {about && (
@@ -277,7 +277,7 @@ function AskForm({ p, params }: { p: AskProps; params: URLSearchParams | null })
           <Send label={L('ابعث الطلب', 'Envoyer la demande')} />
           <p className="aq-fine">
             <Ic3d name="shield" size={22} />
-            {p.example ? L('نمرتك تمشي لفريق اللّبنة برك.', 'Votre numéro ne va qu’à l’équipe Al Labina.') : L('نمرتك تمشي للمعماري هذا برك.', 'Votre numéro ne va qu’à cet architecte.')}
+            {p.example ? L('رقمك يمشي لفريق اللّبنة برك.', 'Votre numéro ne va qu’à l’équipe Al Labina.') : L('رقمك يمشي للمعماري هذا برك.', 'Votre numéro ne va qu’à cet architecte.')}
           </p>
         </div>
         <Turnstile />

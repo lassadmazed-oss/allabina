@@ -560,7 +560,7 @@ export default function ProLive({
           <ol className="po-st">
             <li className="po-st-i" data-step="0">
               <div className="po-mini po-mini--tel" aria-hidden="true">
-                <span className="po-m-lab">{L('نمرة التليفون', 'Numéro de téléphone')}</span>
+                <span className="po-m-lab">{L('رقم الهاتف', 'Numéro de téléphone')}</span>
                 <span className="po-m-field" dir="ltr">
                   <span className="po-m-cc">+216</span>
                   <span className="po-m-type">20 123 456</span>
@@ -578,7 +578,7 @@ export default function ProLive({
               <div className="po-st-t">
                 <span className="po-st-n">1</span>
                 <h3>{L('حلّ حسابك', 'Créez votre compte')}</h3>
-                <p>{L('بنمرة تليفونك.', 'Avec votre numéro de téléphone.')}</p>
+                <p>{L('برقم هاتفك.', 'Avec votre numéro de téléphone.')}</p>
               </div>
             </li>
             <li className="po-st-i" data-step="1">

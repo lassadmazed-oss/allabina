@@ -333,7 +333,7 @@ export default async function AdvertisePage({ params }: { params: Promise<{ loca
                         </div>
                         <div className="pb-q" data-q="phone">
                           <label className="pb-label" htmlFor="f-phone">
-                            {L('رقم التليفون', 'Numéro de téléphone')}
+                            {L('رقم الهاتف', 'Numéro de téléphone')}
                           </label>
                           <span className="pb-pre">
                             <span dir="ltr">+216</span>
