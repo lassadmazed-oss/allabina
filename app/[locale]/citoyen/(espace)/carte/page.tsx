@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import { CardFront, CardPreview, QrCode } from '@/components/carte/CardFace'
 import CardPartnersList, { type CardPartnerRow } from '@/components/carte/CardPartnersList'
@@ -10,7 +11,7 @@ import { decideCardUseAction, requestCardAction, requestCardRenewalAction } from
 import { requireCitizen } from '@/lib/auth'
 import { CARD_MONTHS, CARD_PRICE_TTC, CARD_STATE_TONE, CARD_USE_TONE, cardDiscountLabel, cardPaidBack, cardRenewable, cardState, cardUseSplit, cardVerifyUrl, savedTotal } from '@/lib/carte'
 import { cardPartners } from '@/lib/carte-partners'
-import { latestCardOf, usesOfCitizen } from '@/lib/carte-queries'
+import { getCardOpenFresh, latestCardOf, usesOfCitizen } from '@/lib/carte-queries'
 import { displayPhone } from '@/lib/citizens'
 import { currencyLabel, fillText, formatDate, formatMoney, formatNumber, isolate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -50,13 +51,16 @@ export default async function MyCardPage({ params, searchParams }: { params: Pro
   const m = c.mine
   const session = await requireCitizen(locale)
   const today = tunisToday()
-  const [card, { data: open }, uses, partnerList, { data: me }] = await Promise.all([
+  const [card, { data: open }, uses, partnerList, { data: me }, cardOpen] = await Promise.all([
     latestCardOf(session.citizenId, today),
     sb().from('card_requests').select('id').eq('citizen_id', session.citizenId).neq('status', 'closed').limit(1).maybeSingle(),
     usesOfCitizen(session.citizenId),
     cardPartners(locale),
     sb().from('citizens').select('full_name, phone').eq('id', session.citizenId).maybeSingle(),
+    getCardOpenFresh(),
   ])
+  // Saif 17/12/2026: البطاقة مخبّية حتّى يكثرو الشركاء — اللي ما عندوش بطاقة ولا طلب يرجع لـ«مشروعي»
+  if (!cardOpen && !card && !open) redirect(`/${locale}/citoyen`)
   const partnerRows: CardPartnerRow[] = partnerList.map((p) => ({
     slug: p.slug,
     name: p.name,

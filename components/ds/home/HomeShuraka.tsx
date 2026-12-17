@@ -127,7 +127,7 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
                 </h3>
                 <p>{w.familyLines[f.key]}</p>
               </div>
-              <SeeFamily href={to(`/partenaires#famille-${f.key}`)} text={x.familyAll.replace('{n}', String(f.total))} />
+              <SeeFamily href={to(`/partenaires#famille-${f.key}`)} text={x.familyAll} />
             </div>
             <ul className="pn-grid pnf-row">
               {f.cards.map((c, i) => {

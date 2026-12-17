@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { publicCatalogue, publicDirectory, publicMethods, publicModels, publicStories } from '@/lib/public-cache'
+import { publicCardOpen, publicCatalogue, publicDirectory, publicMethods, publicModels, publicStories } from '@/lib/public-cache'
 import { articleSlug } from '@/lib/choices'
 import { partnerSlug } from '@/lib/partners'
 import { articleReadyInFrench, partnerReadyInFrench } from '@/lib/french-text'
@@ -44,16 +44,18 @@ async function safe<T>(load: () => Promise<T[]>): Promise<T[]> {
 const PRIORITY: Record<string, number> = { '': 1, '/commencer': 0.9, '/modeles': 0.8, '/realisations': 0.8, '/architectes': 0.7, '/choix': 0.7, '/partenaires': 0.7 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [stories, models, methods, partners, articles] = await Promise.all([
+  const [stories, models, methods, partners, articles, cardOpen] = await Promise.all([
     safe(() => publicStories(500)),
     safe(() => publicModels()),
     safe(() => publicMethods()),
     safe(() => publicDirectory(undefined, undefined, undefined)),
     safe(() => publicCatalogue(undefined, undefined)),
+    // Saif 17/12/2026: «بطاقة اللّبنة» مخبّية حتّى يكثرو الشركاء — ما تدخلش للخريطة (زرّ في /admin/cartes)
+    publicCardOpen().catch(() => false),
   ])
 
   return [
-    ...PUBLIC_PATHS.flatMap((path) => entries(path, { priority: PRIORITY[path] ?? 0.5, changeFrequency: path === '' ? 'daily' : 'weekly' })),
+    ...PUBLIC_PATHS.filter((path) => cardOpen || path !== '/carte-labina').flatMap((path) => entries(path, { priority: PRIORITY[path] ?? 0.5, changeFrequency: path === '' ? 'daily' : 'weekly' })),
     ...entries('/projets', { priority: 0.8, changeFrequency: 'monthly' }),
     ...stories.flatMap((s) => {
       const story = s as { slug: string; published_at?: string | null }

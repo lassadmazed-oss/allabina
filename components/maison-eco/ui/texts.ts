@@ -17,7 +17,8 @@ export type MeView = 'ext' | ExtraView | 'salon' | 'cuisine' | 'chambre' | 'sdb'
 
 const ar = {
   metaTitle: 'المنزل الاقتصادي السريع — اللّبنة',
-  metaDesc: 'دار نصف جاهزة بـ690 د.ت HT للمتر، بلا لوجستيك: 84 تصميم من 70 لـ250 م²، الهيكل والتلبيس والتمديدات، تتسلّمها بين 60 و90 يوم.',
+  // Saif 17/12/2026 («اي تصادم تلقاها في الارقام صلحوا»): دار وحدة معروضة («باب البحر»، 100 م²)، موش «84 تصميم»
+  metaDesc: 'دار نصف جاهزة بـ690 د.ت HT للمتر، بلا لوجستيك: «باب البحر» 100 م² بالبلوك، الهيكل والتلبيس والتمديدات، تتسلّمها بين 60 و90 يوم.',
   brand: 'المنزل الاقتصادي السريع',
   by: 'اللّبنة',
   /** the avatar letter on the cards */
@@ -39,12 +40,12 @@ const ar = {
   heroChip: 'جديد من اللّبنة',
   heroTitleA: 'دارك نصف جاهزة،',
   heroTitleB: 'في وقت قياسي',
-  heroLead: 'اختار دارك من التصاميم متاعنا. نبنيوها بالبلوك: الهيكل كامل، التلبيس برّا وداخل، وتمديدات الضوء والماء محضّرة. والتشطيب؟ تختار شنوّة تحبّ في دارك.',
+  heroLead: 'نبنيولك دارك بالبلوك: الهيكل كامل، التلبيس برّا وداخل، وتمديدات الضوء والماء محضّرة. والتشطيب؟ تختار شنوّة تحبّ في دارك.',
   factPerM2: 'للمتر المربّع',
   factDays: 'باش تتسلّمها',
   factDesigns: 'تصميم',
   factSizes: (min: number, max: number) => `من ${min} لـ${max} م²`,
-  heroGo: 'شوف الديار',
+  heroGo: 'شوف الدار',
   heroIncl: 'شنوّة داخل في السوم؟',
   artPool: 'بالمسبح',
   artFront: 'الواجهة',
@@ -55,7 +56,7 @@ const ar = {
   plansTitle: 'البلان والماكيت',
 
   // the list
-  listTitle: 'الديار',
+  listTitle: 'الدار',
   sizeAll: 'الكلّ',
   sizeLabel: 'المساحة',
   sizeHint: {
@@ -86,11 +87,11 @@ const ar = {
     jardin: 'جنينة',
   } satisfies Record<StyleId, string>,
   noMatch: 'ما فمّاش دار هكّا',
-  noMatchLine: 'بدّل المساحة ولّا الشكل، ولّا ارجع للديار الكلّ.',
+  noMatchLine: 'بدّل اللي كتبتو ولّا المساحة.',
   showAll: 'ورّيني الكلّ',
   // the search box above the list (Saif 15/12/2026: «add a search bar in the page»)
   searchLabel: 'لوّج على دار',
-  searchHint: 'لوّج: قرطاج، 100 م²، S+3، أرضي…',
+  searchHint: 'لوّج: باب البحر، 100 م²، أرضي…',
   levels: (n: 1 | 2): string => (n === 1 ? 'أرضي' : 'بطابق'),
   levelsSub: (n: 1 | 2): string => (n === 1 ? 'من غير دروج' : 'لوطة والفوق'),
   beds: (n: number): string => (n === 1 ? 'بيت نوم' : n === 2 ? 'زوز بيوت نوم' : `${n} بيوت نوم`),
@@ -156,8 +157,9 @@ const ar = {
   houseRow: (size: number) => `الدار: ${size} م² × 690`,
   poolRow: 'هيكل المسبح بالبيتون',
   planTitle: 'كيفاش تخلّص؟',
-  advanceRow: (pct: number) => `التسبقة ${pct}% عند الإمضاء`,
-  restRow: (pct: number) => `الباقي ${pct}%، ${AS_WORKS_PROGRESS.ar}`,
+  // the percent isolated left-to-right, or Arabic shows «%30» (audit 17/12/2026)
+  advanceRow: (pct: number) => `التسبقة \u2066${pct}\u00a0%\u2069 عند الإمضاء`,
+  restRow: (pct: number) => `الباقي \u2066${pct}\u00a0%\u2069، ${AS_WORKS_PROGRESS.ar}`,
   payTotal: 'المجموع',
   chooseTitle: 'حبّ تختار شنوّة يدخل لدارك؟',
   chooseLine: (m2: number) => `الدهن، الضوء، الكوجينة، السانيتار… من الكاتالوج، كلّ قطعة بسومها، تتحسب على ${m2} م² متاع دارك. ترجع هوني وتبعث الطلب بالكلّ.`,
@@ -195,7 +197,7 @@ const ar = {
   stepsTitle: 'كيفاش نبنيوها؟',
   stepsLead: (range: string) => `ستّة مراحل، وتتسلّمها ${range}.`,
   sysTitle: 'بآش نبنيوها؟',
-  sysLead: 'نفس البني في كلّ دار: البلوك الكرو، العرص، البوترال والأونتروفو، والتمديدات تتعدّى في وسط البلوك.',
+  sysLead: 'البني متاعها: البلوك الكرو، العرص، البوترال والأونتروفو، والتمديدات تتعدّى في وسط البلوك.',
   sysParts: {
     bloc: { name: 'البلوك الكرو', size: '20×20×50', line: 'الساس والحيوط الحاملة متاع 25 صم.' },
     poteau: { name: 'العرص', size: '', line: 'عرسة بالبيطون المسلّح كلّ زوز متر، تشدّ الحيوط والصبّة.' },
@@ -219,7 +221,7 @@ export type MeTexts = typeof ar
 
 const fr: MeTexts = {
   metaTitle: 'Maison Éco Rapide — AL LABINA',
-  metaDesc: 'Maison semi-finie à 690 DT HT/m², hors logistique : 84 modèles de 70 à 250 m², gros œuvre, enduits et gaines, livrée en 60 à 90 jours.',
+  metaDesc: 'Maison semi-finie à 690 DT HT/m², hors logistique : « Bab Bhar », 100 m² en blocs, gros œuvre, enduits et gaines, livrée en 60 à 90 jours.',
   brand: 'Maison Éco Rapide',
   by: 'AL LABINA',
   mark: 'L',
@@ -239,12 +241,12 @@ const fr: MeTexts = {
   heroChip: 'Nouveau chez AL LABINA',
   heroTitleA: 'Votre maison semi‑finie,',
   heroTitleB: 'en un temps record',
-  heroLead: 'Choisissez votre maison parmi nos modèles. Nous la construisons en blocs : gros œuvre complet, enduits dedans et dehors, gaines d’électricité et d’eau en place. Les finitions ? Vous choisissez ce que vous aimez chez vous.',
+  heroLead: 'Nous construisons votre maison en blocs : gros œuvre complet, enduits dedans et dehors, gaines d’électricité et d’eau en place. Les finitions ? Vous choisissez ce que vous aimez chez vous.',
   factPerM2: 'le m²',
   factDays: 'pour la livraison',
   factDesigns: 'modèles',
   factSizes: (min, max) => `de ${min} à ${max} m²`,
-  heroGo: 'Voir les maisons',
+  heroGo: 'Voir la maison',
   heroIncl: 'Qu’est-ce qui est inclus ?',
   artPool: 'Avec piscine',
   artFront: 'La façade',
@@ -254,7 +256,7 @@ const fr: MeTexts = {
   groupFinal: 'Après finitions',
   plansTitle: 'Plans et maquette',
 
-  listTitle: 'Les maisons',
+  listTitle: 'La maison',
   sizeAll: 'Toutes',
   sizeLabel: 'La surface',
   sizeHint: {
@@ -285,10 +287,10 @@ const fr: MeTexts = {
     jardin: 'Jardin',
   },
   noMatch: 'Aucune maison ne correspond',
-  noMatchLine: 'Changez la surface ou le style, ou revenez à toutes les maisons.',
+  noMatchLine: 'Changez votre recherche ou la surface.',
   showAll: 'Tout afficher',
   searchLabel: 'Chercher une maison',
-  searchHint: 'Chercher : Carthage, 100 m², S+3, plain-pied…',
+  searchHint: 'Chercher : Bab Bhar, 100 m², plain-pied…',
   levels: (n) => (n === 1 ? 'Plain-pied' : 'À étage'),
   levelsSub: (n) => (n === 1 ? 'Sans escalier' : 'RDC + étage'),
   beds: (n) => `${n} chambre${n > 1 ? 's' : ''}`,
@@ -390,7 +392,7 @@ const fr: MeTexts = {
   stepsTitle: 'Comment la construisons-nous ?',
   stepsLead: (range) => `Six étapes, et la livraison en ${range}.`,
   sysTitle: 'Avec quoi la construisons-nous ?',
-  sysLead: 'Le même gros œuvre pour chaque maison : blocs creux, poteaux, poutrelles et entrevous, et les gaines passent dans les blocs.',
+  sysLead: 'Son gros œuvre : blocs creux, poteaux, poutrelles et entrevous, et les gaines passent dans les blocs.',
   sysParts: {
     bloc: { name: 'Blocs creux', size: '20×20×50', line: 'Soubassement et murs porteurs de 25 cm.' },
     poteau: { name: 'Poteaux', size: '', line: 'Un poteau en béton armé tous les deux mètres, qui tient les murs et la dalle.' },

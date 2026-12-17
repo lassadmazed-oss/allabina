@@ -32,6 +32,8 @@ export type HomeDash = {
   evening: boolean
   /** his valid card: until when, and what it saved him (confirmed purchases) — null = «اطلب بطاقتك» */
   card: { validUntil: string; saved: number } | null
+  /** Saif 17/12/2026: «بطاقة اللّبنة» مخبّية حتّى يكثرو الشركاء — الشريط والزرّ يبانو كان مفتوحة ولّا عندو بطاقة */
+  cardShown: boolean
   /** the papers the team waits for (the red count on «وثائقي») */
   missing: number
   /** unread news (the count on «الأخبار») */
@@ -310,6 +312,7 @@ function Hello({ locale, t, base, dash }: ProjectsHomeProps) {
           </b>
         </h1>
       </div>
+      {dash.cardShown && (
       <Link href={`${base}/carte`} className={`cxh-card${c ? ' is-on' : ''}`} id="cxh-card" aria-label={`${d.card.title} · ${d.card.open}`}>
         <span className="cxh-card-txt">
           <b>{d.card.title}</b>
@@ -319,6 +322,7 @@ function Hello({ locale, t, base, dash }: ProjectsHomeProps) {
         </span>
         <Ai name="wallet" size={40} className="cxh-card-ic" />
       </Link>
+      )}
     </section>
   )
 }
@@ -369,7 +373,8 @@ function Quick({ locale, t, base, dash }: ProjectsHomeProps) {
     { id: 'models', label: q.models, ai: 'blueprint', sheet: MODELS_SHEET },
     { id: 'choices', label: q.choices, ai: 'sofa', href: `${base}/projet` },
     { id: 'documents', label: q.documents, ai: 'upload', href: `${base}/documents`, count: dash.missing, hot: true },
-    { id: 'card', label: q.card, ai: 'wallet', href: `${base}/carte` },
+    // Saif 17/12/2026: البطاقة مخبّية ← في بلاصتها «أسئلة متكرّرة» (الثمانية يقعدو ثمانية)
+    dash.cardShown ? { id: 'card', label: q.card, ai: 'wallet', href: `${base}/carte` } : { id: 'faq', label: q.faq, ai: 'magnifier', href: `/${locale}/questions` },
     { id: 'news', label: q.news, ai: 'megaphone', sheet: NEWS_SHEET, count: dash.unread },
     { id: 'settings', label: q.settings, ai: 'key', href: `${base}/profil` },
     { id: 'call', label: q.call, ai: 'phone', sheet: CALL_SHEET, dark: true },

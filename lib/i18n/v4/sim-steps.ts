@@ -67,7 +67,8 @@ export const v4simStepsAr = {
   typeIn: 'اكتب الرقم',
   optional: 'اختياري',
   of: 'من',
-  step: 'الخطوة',
+  // «السؤال 1 من 7»: the questions inside «المعطيات», not the five stages of the bar above (audit 17/12/2026)
+  step: 'السؤال',
   fromModel: 'ابدأ من نموذج',
   modelsTitle: 'نماذج جاهزة',
   modelsHint: 'يعبّي الأجوبة ويمشي للخطوة الأخيرة، وتنجم تبدّل أيّ جواب.',
@@ -136,7 +137,7 @@ export const v4simStepsFr: typeof v4simStepsAr = {
   typeIn: 'Tapez le chiffre',
   optional: 'facultatif',
   of: 'sur',
-  step: 'Étape',
+  step: 'Question',
   fromModel: 'Partir d’un modèle',
   modelsTitle: 'Modèles prêts',
   modelsHint: 'Il remplit les réponses et va à la dernière étape ; vous pouvez changer chaque réponse.',

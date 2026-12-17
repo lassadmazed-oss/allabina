@@ -8,6 +8,7 @@ import FreshOnResume from '@/components/FreshOnResume'
 import NavProgress from '@/components/NavProgress'
 import PublicOnly from '@/components/PublicOnly'
 import SiteFooter from '@/components/SiteFooter'
+import { publicCardOpen } from '@/lib/public-cache'
 import UploadLimit from '@/components/UploadLimit'
 import { dirOf, getDict, isLocale } from '@/lib/i18n'
 import { ACCOUNT_HINT_SCRIPT } from '@/lib/account-hint'
@@ -90,6 +91,8 @@ export default async function RootLayout({
 }) {
   const { locale } = await params
   if (!isLocale(locale)) notFound()
+  // Saif 17/12/2026: «بطاقة اللّبنة» مخبّية حتّى يكثرو الشركاء — رابطها في أسفل الصفحة ما يتعرضش (محفوظة، زرّ في الإدارة)
+  const cardOpen = await publicCardOpen()
 
   return (
     // suppressHydrationWarning: السكريبت اللي تحت يزيد علامة على <html> قبل ما React يركب (lib/account-hint.ts)
@@ -113,7 +116,7 @@ export default async function RootLayout({
         <InstallApp texts={getDict(locale).install} />
         {/* أسفل الصفحات العمومية: الشركة، الاتّصال، الخصوصية. الفضاءات والدخول بلا أسفل */}
         <PublicOnly>
-          <SiteFooter locale={locale} t={getDict(locale)} />
+          <SiteFooter locale={locale} t={getDict(locale)} cardOpen={cardOpen} />
         </PublicOnly>
       </body>
     </html>

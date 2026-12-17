@@ -142,8 +142,8 @@ export function scheduleOf(designOrTotal: Pick<Design, 'size'> | number, plan: P
     total,
     discount,
     rows: [
-      { kind: 'signature', label: { ar: `التسبقة ${up}% عند الإمضاء`, fr: `Avance de ${up}\u00a0% à la signature` }, amount: upfront },
-      { kind: 'rest', label: { ar: `الباقي ${left}%`, fr: `Le reste, ${left}\u00a0%` }, amount: rest, when: AS_WORKS_PROGRESS },
+      { kind: 'signature', label: { ar: `التسبقة \u2066${up}\u00a0%\u2069 عند الإمضاء`, fr: `Avance de ${up}\u00a0% à la signature` }, amount: upfront },
+      { kind: 'rest', label: { ar: `الباقي \u2066${left}\u00a0%\u2069`, fr: `Le reste, ${left}\u00a0%` }, amount: rest, when: AS_WORKS_PROGRESS },
       ...PHASES.map((ph): ScheduleRow => ({ kind: 'milestone', label: ph.name })),
     ],
   }

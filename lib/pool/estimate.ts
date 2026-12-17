@@ -186,7 +186,9 @@ export const poolPerM2Text = (e: PoolEstimate, locale: 'ar' | 'fr') => `≈ ${fo
 export function poolSizeText(c: PoolChoice, locale: 'ar' | 'fr'): string {
   const { l, w } = poolSides(c)
   const u = locale === 'ar' ? 'م' : 'm'
-  return `${num(w, locale)} × ${num(l, locale)} ${u} (${num(poolArea(c), locale)} ${u}²)`
+  // «4 × 8» isolated left-to-right, or Arabic shows «8 × 4» (audit 17/12/2026)
+  const size = `${num(w, locale)} × ${num(l, locale)}`
+  return `${locale === 'ar' ? `\u2066${size}\u2069` : size} ${u} (${num(poolArea(c), locale)} ${u}²)`
 }
 
 /** One line for a summary or a request note: size · finish · options · range; «بلا مسبح» when null. */

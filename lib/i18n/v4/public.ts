@@ -89,7 +89,8 @@ export const v4publicAr = {
     lead: 'معماريين، مزوّدين وصنايعية نخدمو معاهم من البلان للمفتاح. شوف خدمتهم وأسوامهم، واطلب منهم مباشرة.',
     all: 'كلّ الشركاء',
     // تحت بطاقات كلّ عائلة (المنسّق 10/12/2026) ← قسمها في /partenaires
-    familyAll: 'شوف الكلّ ({n})',
+    // no number: «(18)» counted the «مثال» examples next to the real count above it (audit 17/12/2026)
+    familyAll: 'شوف الكلّ',
     featured: 'شريك مميّز',
     join: 'عندك شركة؟ اعرضها معانا',
     joinSub: 'معماري، مزوّد ولّا صنايعي: شركتك تبان هوني.',
@@ -245,7 +246,7 @@ export const v4publicFr: typeof v4publicAr = {
     title: 'Nos partenaires',
     lead: 'Architectes, fournisseurs et artisans avec qui nous travaillons, du plan à la remise des clés. Voyez leurs réalisations et leurs prix, et contactez-les directement.',
     all: 'Tous les partenaires',
-    familyAll: 'Tout voir ({n})',
+    familyAll: 'Tout voir',
     featured: 'Partenaire vedette',
     join: 'Vous avez une entreprise ? Présentez-la avec nous',
     joinSub: 'Architecte, fournisseur ou artisan : votre entreprise apparaît ici.',

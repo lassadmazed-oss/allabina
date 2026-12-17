@@ -115,6 +115,7 @@ const ar = {
     termsFr: 'الشرط بالفرنسي (اختياري)',
     remove: 'نحّي التخفيض',
     seePage: 'شوف صفحة البطاقة',
+    notYet: 'البطاقة مازالت ما تعرضتش على الحرفاء: التخفيض متاعك يتسجّل، ويبان كي نحلّوها.',
     visible: 'التخفيض يبان كي شركتك تكون ظاهرة في «شركاء اللَّبنة»: حساب مفعّل وباك جاري.',
     since: 'آخر تبديل: {date}',
   },
@@ -138,6 +139,11 @@ const ar = {
   },
   admin: {
     title: 'طلبات بطاقة اللَّبنة',
+    // Saif 17/12/2026: زرّ يخبّي البطاقة على الزوّار والحرفاء حتّى يكثرو الشركاء
+    publicOn: 'البطاقة ظاهرة للزوّار والحرفاء: الصفحة الأولى، أسفل الصفحة، Google، صفحتها وحساب الحريف.',
+    publicOff: 'البطاقة مخبّية على الزوّار والحرفاء. الشركاء يقعدو يحطّو التخفيض متاعهم، والـ QR متاع البطاقات اللي تطبعت يقعد يخدم.',
+    publicOpen: 'ورّيها للزوّار والحرفاء',
+    publicClose: 'خبّيها على الزوّار والحرفاء',
     link: 'بطاقة اللَّبنة',
     name: 'الاسم',
     phone: 'الرقم',
@@ -519,6 +525,7 @@ const fr: CarteText = {
     termsFr: 'Condition en français (facultatif)',
     remove: 'Retirer ma remise',
     seePage: 'Voir la page de la carte',
+    notYet: 'La carte n’est pas encore présentée aux clients : votre remise est enregistrée et apparaîtra à son ouverture.',
     visible: 'La remise s’affiche quand votre entreprise est visible dans « Les partenaires Al Labina » : compte actif et pack en cours.',
     since: 'Dernière modification : {date}',
   },
@@ -541,6 +548,10 @@ const fr: CarteText = {
   },
   admin: {
     title: 'Demandes de carte Al Labina',
+    publicOn: 'La carte est visible pour les visiteurs et les clients : accueil, pied de page, Google, sa page et l’espace client.',
+    publicOff: 'La carte est masquée pour les visiteurs et les clients. Les partenaires fixent toujours leur remise, et le QR des cartes déjà imprimées fonctionne toujours.',
+    publicOpen: 'La montrer aux visiteurs et aux clients',
+    publicClose: 'La masquer aux visiteurs et aux clients',
     link: 'Carte Al Labina',
     name: 'Nom',
     phone: 'Téléphone',

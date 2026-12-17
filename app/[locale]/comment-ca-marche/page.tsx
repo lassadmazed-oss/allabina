@@ -2,6 +2,7 @@ import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
 import { ArrowI, ArrowSwap } from '@/components/ds/bits'
 import CommentRuntime from '@/components/ds/comment/CommentRuntime'
+import Garantie from '@/components/ds/Garantie'
 import { Ic3d, pick, v } from '@/components/ds/parts'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -89,7 +90,7 @@ export default async function HowItWorksPage({ params }: { params: Promise<{ loc
       who: 'us',
       when: L('في الآخر', 'À la fin'),
       title: L('تستلم، والضمان يبدا', 'Vous réceptionnez, la garantie commence'),
-      body: L('نمضيو محضر التسليم مع بعضنا، وتاخو المفتاح وضمان عشر سنين على البني.', 'Nous signons ensemble le procès-verbal de réception : vous recevez les clés et une garantie de dix ans sur le gros œuvre.'),
+      body: L('نمضيو محضر التسليم مع بعضنا، وتاخو المفتاح وضمان عشر سنين على الهيكل (الغروزوفر).', 'Nous signons ensemble le procès-verbal de réception : vous recevez les clés et une garantie de dix ans sur le gros œuvre.'),
     },
   ]
 
@@ -188,6 +189,13 @@ export default async function HowItWorksPage({ params }: { params: Promise<{ loc
                   </li>
                 ))}
               </ol>
+            </div>
+          </section>
+
+          {/* Saif 17/12/2026: «شنوّة نضمنو؟» — علينا عشر سنين على الهيكل، على الشريك، وموش علينا (lib/garantie.ts) */}
+          <section className="cm-garantie" aria-labelledby="garantie-t" data-animate>
+            <div className="container" style={{ paddingBlock: 'clamp(40px, 6vw, 72px)' }}>
+              <Garantie locale={locale} id="garantie" />
             </div>
           </section>
 

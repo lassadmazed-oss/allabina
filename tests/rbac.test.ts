@@ -598,6 +598,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setConsultationStatusAction: "requireStaff(locale, 'citizens.requests')",
       // «بطاقة اللّبنة» (11/12/2026): الحريف يطلب، الشريك يحطّ تخفيضو، والفريق يصلّحو ويتبع الطلبات
       requestCardAction: 'requireCitizen(locale)',
+      // Saif 17/12/2026: البطاقة مخبّية حتّى يكثرو الشركاء — نفس باب «لبنة بلبنة» (الفتح والغلق)
+      setCardPublicAction: "requireStaff(locale, 'rates.publish')",
       saveMyCardDiscountAction: 'requireSupplier(locale)',
       // «بطاقاتي المجّانية» (12/12/2026): الشريك يعطي بطاقات باكو ويلغيها، متاعو هو برك
       givePackCardAction: 'requireSupplier(locale)',

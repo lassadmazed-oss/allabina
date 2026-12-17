@@ -69,7 +69,6 @@ export function HomeOffers({
       .slice(0, PER_TAB)
       .map((a, i) => ({ tab, a: inLocale(locale, a, ['name', 'company_name']), first: i === 0 && n < ALL_PICKS }))
   )
-  const partnersCount = new Set(articles.map((a) => a.supplier_id)).size
   const link = ad ? adHref(ad, locale) : null
 
   return (
@@ -158,7 +157,8 @@ export function HomeOffers({
             </ul>
             <p className="of-foot">
               <span>
-                <b>{articles.length}</b> {L('قطعة من', 'pièces de')} <b>{partnersCount}</b> {L('شريك، بالأسعار المرجعية', 'partenaires, aux prix de référence')}
+                {/* no partner count here: it counted the «مثال» examples and said 26 next to «11 شريك» above (audit 17/12/2026) */}
+                <b>{articles.length}</b> {L('قطعة في الكاتالوج، بالأسعار المرجعية', 'pièces au catalogue, aux prix de référence')}
               </span>
               <Link href={to('/partenaires')}>
                 {L('شركاء اللَّبنة', 'Les partenaires Al Labina')} {ARROW}

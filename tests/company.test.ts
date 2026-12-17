@@ -143,7 +143,7 @@ describe('أسفل الصفحات العمومية', () => {
 
   it('في التخطيط مرّة واحدة، وفيه الشركة والاتّصال والخصوصية', () => {
     const layout = read('app/[locale]/layout.tsx')
-    expect(layout).toMatch(/<PublicOnly>\s+<SiteFooter locale=\{locale\} t=\{getDict\(locale\)\} \/>\s+<\/PublicOnly>/)
+    expect(layout).toMatch(/<PublicOnly>\s+<SiteFooter locale=\{locale\} t=\{getDict\(locale\)\} cardOpen=\{cardOpen\} \/>\s+<\/PublicOnly>/)
     const footer = read('components/SiteFooter.tsx')
     // أسفل التصميم (06/12/2026): المعرّف معزول بـ<bdi>، والمكتب سطر قصير يفتح «اتّصل بنا» (العنوان كامل غادي)
     for (const piece of ['COMPANY.legalName[locale]', 'COMPANY.form[locale]', '<bdi>{COMPANY.rne}</bdi>', 'mailto:${COMPANY.email}', "to('/contact')", "to('/confidentialite')"]) expect(footer, piece).toContain(piece)

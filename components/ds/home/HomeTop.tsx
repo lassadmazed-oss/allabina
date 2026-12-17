@@ -17,17 +17,22 @@ const ARROW_SWAP = (
   </span>
 )
 
-/** صور الواجهة (images/build.py في التصميم): data-pos = شنوّة يقعد ظاهر من التصويرة */
+/**
+ * صور الواجهة: data-pos = شنوّة يقعد ظاهر من التصويرة.
+ * Saif 17/12/2026: تصاور الفريق (AI، نفس الوجوه معاودة) تنحّاو حتّى تجي تصاور الفريق الحقيقي. في الأثناء تصاور حضيرة
+ * بلا وجوه، من الدار الاقتصادية اللي صادق عليها (البلوك، الصبّة، الشبكات، الليقة، والدار جاهزة)، والكتيبة تقول شنوّة في
+ * التصويرة، موش «هذا فريقنا». تصاور الفريق team-* تقعد في public/ds/images كي يحبّ يرجّعها.
+ */
 const SLIDES: { name: string; widths: number[]; pos: string; ar: string; fr: string }[] = [
-  { name: 'team-1', widths: [640, 960, 1200], pos: '50% 42%', ar: 'فريق اللّبنة في الورشة', fr: 'L’équipe Al Labina sur le chantier' },
-  { name: 'team-7', widths: [640, 960, 1200], pos: '50% 38%', ar: 'فريق كامل يتكفّل بمشروعك', fr: 'Une équipe complète pour votre projet' },
-  { name: 'team-3', widths: [640, 960, 1200], pos: '50% 42%', ar: 'روح فريق واحد', fr: 'Un véritable esprit d’équipe' },
-  { name: 'team-4', widths: [640, 960, 1200], pos: '50% 42%', ar: 'في الحضيرة، جنبك', fr: 'Sur le chantier, à vos côtés' },
-  { name: 'team-2', widths: [640, 960, 1200], pos: '50% 45%', ar: 'نخطّطو قبل ما نبنيو', fr: 'On planifie avant de construire' },
+  { name: 'hero-bloc', widths: [640, 960, 1200], pos: '50% 50%', ar: 'حيوط بالبلوك \u206620×50\u2069', fr: 'Des murs en blocs 20×50' },
+  { name: 'hero-dalle', widths: [640, 960, 1200], pos: '50% 50%', ar: 'الصبّة: بوتريل وأنتروفو', fr: 'Le plancher : poutrelles et entrevous' },
+  { name: 'hero-reseaux', widths: [640, 960, 1200], pos: '50% 50%', ar: 'الماء والضوء في الحيوط', fr: 'L’eau et l’électricité dans les murs' },
+  { name: 'hero-enduit', widths: [640, 960, 1200], pos: '50% 55%', ar: 'الليقة من برّا', fr: 'L’enduit extérieur' },
+  { name: 'hero-villa', widths: [640, 960, 1200], pos: '50% 60%', ar: 'ودارك جاهزة', fr: 'Et votre maison est prête' },
 ]
 const set = (name: string, widths: number[], ext: 'avif' | 'webp') => widths.map((w) => `/ds/images/${name}-${w}.${ext} ${w}w`).join(', ')
 export const HERO_SIZES = '(max-width: 640px) 160vw, 100vw'
-export const HERO_AVIF = set('team-1', [640, 960, 1200], 'avif')
+export const HERO_AVIF = set('hero-bloc', [640, 960, 1200], 'avif')
 
 /**
  * الزرّ الذهبي «أحسب داري» = المحاكي الكامل (كلّ الأسئلة والتقدير الحيني على الجنب)، موش الحاسبة الصغيرة
@@ -58,7 +63,7 @@ export function HomeHero({ locale }: { locale: Locale }) {
             <picture>
               <source type="image/avif" srcSet={HERO_AVIF} sizes={HERO_SIZES} />
               {/* eslint-disable-next-line @next/next/no-img-element -- صور التصميم بنسخها، كيما هي */}
-              <img className="hero-img" src="/ds/images/team-1-1200.webp" srcSet={set('team-1', [640, 960, 1200], 'webp')} sizes={HERO_SIZES} width={2000} height={1125} alt="" fetchPriority="high" loading="eager" decoding="async" />
+              <img className="hero-img" src="/ds/images/hero-bloc-1200.webp" srcSet={set('hero-bloc', [640, 960, 1200], 'webp')} sizes={HERO_SIZES} width={2000} height={1125} alt="" fetchPriority="high" loading="eager" decoding="async" />
             </picture>
             <canvas className="hero-bricks" />
           </div>
@@ -160,7 +165,8 @@ export function HomeHero({ locale }: { locale: Locale }) {
             {[
               { ic: 'handshake', ar: 'شريك تثق فيه', fr: 'Un partenaire de confiance' },
               { ic: 'stopwatch', ar: 'احترام الآجال', fr: 'Délais respectés' },
-              { ic: 'medal', ar: 'جودة مضمونة', fr: 'Qualité garantie' },
+              // Saif 17/12/2026: الضمان واضح — عشر سنين على الهيكل (الغروزوفر)، موش «جودة مضمونة» على كلّ شي
+              { ic: 'medal', ar: 'الهيكل مضمون 10 سنين', fr: 'Gros œuvre garanti 10 ans' },
             ].map((b, i) => (
               <li key={b.ic} style={v({ '--i': String(i) })}>
                 <span className="hb-ic">

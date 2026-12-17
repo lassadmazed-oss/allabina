@@ -20,7 +20,7 @@ export function HomeJourney({ locale }: { locale: Locale }) {
     { ic: 'upload', t: L('ابعثلنا مشروعك', 'Envoyez-nous votre projet'), p: L('تعمل حسابك باسمك وتليفونك وقت ما تبعث.', 'Vous créez votre compte avec votre nom et votre téléphone au moment de l’envoi.') },
     { ic: 'headset', t: L('ندرسو ونعطيوك عرض واضح', 'On étudie et on vous fait une offre claire'), p: L('فريق اللَّبنة يتّصل بيك ويحضّرلك عرض قبل التعاقد.', 'L’équipe Al Labina vous appelle et vous prépare une offre avant le contrat.') },
     { ic: 'laptop', t: L('تابع ورشتك من حسابك', 'Suivez votre chantier depuis votre compte'), p: L('وين وصلنا وشنوّة باقي، بالتصاور والتقارير.', 'Où on en est et ce qui reste, en photos et en rapports.') },
-    { ic: 'shield', t: L('التسليم والضمان', 'La remise et la garantie'), p: L('محضر تسليم في الآخر، وضمان عشر سنين.', 'Un procès-verbal de remise à la fin, et une garantie de dix ans.') },
+    { ic: 'shield', t: L('التسليم والضمان', 'La remise et la garantie'), p: L('محضر تسليم في الآخر، وضمان عشر سنين على الهيكل (الغروزوفر).', 'Un procès-verbal de remise à la fin, et une garantie de dix ans sur le gros œuvre.') },
   ]
   const total = String(steps.length).padStart(2, '0')
   return (
@@ -77,7 +77,11 @@ export function HomeJourney({ locale }: { locale: Locale }) {
             </div>
             <p className="jr-meter">
               <span>
-                {L('الخطوة', 'Étape')} <b className="jr-cur">01</b> / {total}
+                {L('الخطوة', 'Étape')}{' '}
+                {/* «01 / 07» left-to-right, or Arabic shows «07 / 01» (audit 17/12/2026) */}
+                <bdi dir="ltr">
+                  <b className="jr-cur">01</b> / {total}
+                </bdi>
               </span>
               <span className="jr-dots">
                 {steps.map((s, i) => (

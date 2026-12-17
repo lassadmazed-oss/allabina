@@ -2,6 +2,25 @@ import 'server-only'
 import { type CardUseStatus, cardDiscountOf, isCardUseStatus, tunisDayStart } from '@/lib/carte'
 import { sb } from '@/lib/supabase'
 
+/**
+ * «بطاقة اللّبنة» ظاهرة للزوّار والحرفاء؟ (Saif 17/12/2026: مخبّية حتّى يكثرو الشركاء). قراءة فشلت ترمي، باش الحافظة
+ * ما تحفظش «مسكّرة» غالطة (lib/public-cache.ts: publicCardOpen، والاحتياط مسكّرة).
+ */
+export async function loadCardOpen(): Promise<boolean> {
+  const { data, error } = await sb().from('card_settings').select('public_open').eq('id', true).maybeSingle()
+  if (error) throw new Error(`card_settings: ${error.code ?? 'read failed'}`)
+  return !!data?.public_open
+}
+
+/** للإدارة ولفضاء الحريف: ديما آخر حالة، والفشل = مسكّرة */
+export async function getCardOpenFresh(): Promise<boolean> {
+  try {
+    return await loadCardOpen()
+  } catch {
+    return false
+  }
+}
+
 /** تخفيض شريك لحاملي «بطاقة اللّبنة» كيما يتقرا للصفحة العمومية (الظهور يتفحص مع «شركاء اللّبنة») */
 export type CardOffer = {
   supplier_id: string

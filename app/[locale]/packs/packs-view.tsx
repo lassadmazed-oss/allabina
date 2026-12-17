@@ -7,7 +7,7 @@ import { sizedFile } from '@/lib/file-image'
 import { articleIn, partnerIn } from '@/lib/french-text'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { coverOf } from '@/lib/models'
-import { publicCatalogue, publicDirectory, publicLaunchOffer, publicModels, publicPackSettings, publicPacks, publicTrialOffer } from '@/lib/public-cache'
+import { publicCardOpen, publicCatalogue, publicDirectory, publicLaunchOffer, publicModels, publicPackSettings, publicPacks, publicTrialOffer } from '@/lib/public-cache'
 import { launchLeft, launchOpen, periodPrice, type PackAudience } from '@/lib/partners'
 import '@/styles/ds/packs.css'
 import '@/styles/ds-b2/packs.css'
@@ -101,6 +101,9 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
     bank: local,
   }
 
+  // Saif 17/12/2026: «بطاقة اللّبنة» مخبّية حتّى يكثرو الشركاء — سطر «البطاقات» يقعد بلا رابط لصفحتها
+  const cardOpen = await publicCardOpen()
+
   return (
     <>
       <PublicHeader locale={locale} t={t} path="/packs" overlay solid />
@@ -118,6 +121,7 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
             // the branches are per pack now (owner 10/12/2026): each pack's own line in its perks, not one footer for all
             branch={null}
             notes={{ architect: t.partners.bArchOptionalSub, interior: t.partners.bArchOptionalSub }}
+            cardLink={cardOpen}
           />
 
           <section className="pa-more" aria-label={L('أسئلة أخرى', 'Autres questions')} data-animate>

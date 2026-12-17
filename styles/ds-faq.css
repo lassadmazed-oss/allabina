@@ -1,0 +1,57 @@
+/* «الأسئلة المتكرّرة» (Saif 17/12/2026) — /questions و HomeFaq. الحروف 14px ولّا أكثر. */
+.fq { background: linear-gradient(180deg, #FBF8F2 0, #F6F1E6 520px, var(--paper, #F7F5EF) 100%); }
+.fq-hero { padding: calc(var(--header-h, 86px) + clamp(28px, 6vw, 64px)) 0 clamp(18px, 3vw, 28px); text-align: center; }
+.fq-chip {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 14px 6px 8px;
+  background: #fff; border: 1px solid var(--line, #E4E0D6); border-radius: 999px; font: 500 15px/1 var(--font-head);
+}
+.fq-chip { white-space: nowrap; }
+.fq-chip .ic3d, .fq-chip img { width: 30px; height: 30px; }
+.fq-hero h1 { margin: 0 0 12px; font: 700 clamp(32px, 5vw, 52px)/1.15 var(--font-head); color: var(--ink, #14171A); }
+.fq-lead { max-width: 34em; margin: 0 auto; font-size: 17px; line-height: 1.8; color: var(--muted, #4B5158); text-wrap: pretty; }
+.fq-body { padding: clamp(12px, 3vw, 24px) 0 clamp(48px, 8vw, 96px); }
+
+.fq-list { display: grid; gap: 12px; max-width: 880px; margin: 0 auto; }
+.fq-item {
+  background: #fff; border: 1px solid var(--line, #E4E0D6); border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(20, 23, 26, .04); transition: box-shadow .25s ease, border-color .25s ease;
+}
+.fq-item[open] { border-color: var(--yellow, #F6C324); box-shadow: 0 18px 40px -26px rgba(20, 23, 26, .35); }
+.fq-item summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 22px;
+  cursor: pointer; list-style: none; font: 600 clamp(16px, 2vw, 18px)/1.45 var(--font-head); color: var(--ink, #14171A);
+}
+.fq-item summary::-webkit-details-marker { display: none; }
+.fq-item summary:focus-visible { outline: 2px solid var(--ink, #14171A); outline-offset: 2px; border-radius: 18px; }
+.fq-plus { position: relative; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #F3EFE6; transition: background .25s ease, transform .3s ease; }
+.fq-plus::before, .fq-plus::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 12px; height: 2px; margin: -1px 0 0 -6px; background: var(--ink, #14171A); border-radius: 2px; }
+.fq-plus::after { transform: rotate(90deg); transition: transform .3s ease; }
+.fq-item[open] .fq-plus { background: var(--yellow, #F6C324); }
+.fq-item[open] .fq-plus::after { transform: rotate(0deg); }
+.fq-a { padding: 0 22px 20px; }
+.fq-a > p { margin: 0; font-size: 16px; line-height: 1.85; color: var(--muted, #4B5158); text-wrap: pretty; }
+.fq-a .gx { margin: 4px 0 0; text-align: start; }
+.fq-a .gx-t { display: none; } /* the question above already says it */
+.fq-a .gx-list { grid-template-columns: 1fr; gap: 10px; }
+.fq-link {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 9px 16px; border-radius: 999px;
+  background: var(--ink, #14171A); color: #fff; font: 600 15px/1 var(--font-head); text-decoration: none;
+}
+.fq-link:hover { background: #2A2F35; }
+
+.fq-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; max-width: 880px; margin: 28px auto 0; }
+.fq-end p { margin: 0; font: 600 17px/1.4 var(--font-head); color: var(--ink, #14171A); }
+.fq-call, .fq-go {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px;
+  font: 600 16px/1 var(--font-head); text-decoration: none;
+}
+.fq-call { background: #fff; border: 1px solid var(--line, #E4E0D6); color: var(--ink, #14171A); }
+.fq-go { background: var(--yellow, #F6C324); color: var(--ink, #14171A); }
+
+/* الصفحة الأولى */
+.hfq { padding: clamp(48px, 8vw, 96px) 0; background: var(--paper, #F7F5EF); }
+.hfq-head { text-align: center; margin: 0 auto 24px; }
+.hfq-head h2 { margin: 0 0 8px; font: 700 clamp(26px, 3.6vw, 38px)/1.2 var(--font-head); color: var(--ink, #14171A); }
+.hfq-head p { margin: 0; font-size: 16px; line-height: 1.8; color: var(--muted, #4B5158); }
+.hfq-all { display: flex; justify-content: center; margin-top: 22px; }
+.hfq-all a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px; background: var(--ink, #14171A); color: #fff; font: 600 16px/1 var(--font-head); text-decoration: none; }

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import PartnersMap from '@/components/PartnersMap'
 import PublicHeader from '@/components/PublicHeader'
@@ -7,6 +8,7 @@ import { Swoosh } from '@/components/ds/b6/parts'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import { CARD_MONTHS, CARD_PRICE_TTC, cardDiscountLabel } from '@/lib/carte'
 import { cardPartners } from '@/lib/carte-partners'
+import { publicCardOpen } from '@/lib/public-cache'
 import { TRADE_ICONS } from '@/lib/catalogue'
 import { displayPhone } from '@/lib/citizens'
 import { currencyLabel, fillText, formatNumber } from '@/lib/format'
@@ -43,6 +45,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function CardPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
+  // Saif 17/12/2026: مخبّية على الزوّار حتّى يكثرو الشركاء (زرّ في /admin/cartes). صفحة التحقّق /v/<رمز> تقعد تخدم
+  if (!(await publicCardOpen())) notFound()
   const t = getDict(locale)
   const c = carteText(locale)
   const partners = await cardPartners(locale)

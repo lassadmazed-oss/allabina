@@ -40,6 +40,8 @@ export const PUBLIC_SECTIONS = [
   // «كلّ أنواع المشاريع» (08/12/2026): عوض قسم «مشاريعكم» في الصفحة الأولى
   'projets',
   'publicite',
+  // «الأسئلة المتكرّرة» (Saif 17/12/2026)
+  'questions',
   'realisations',
   'simulateur',
 ] as const

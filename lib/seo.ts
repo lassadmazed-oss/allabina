@@ -49,6 +49,8 @@ export const PUBLIC_PATHS = [
   '/methodes',
   '/financement',
   '/comment-ca-marche',
+  // «الأسئلة المتكرّرة» (Saif 17/12/2026)
+  '/questions',
   '/presentation',
   '/contact',
   '/professionnels',

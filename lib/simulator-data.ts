@@ -6,6 +6,7 @@ import { convertTax } from '@/lib/calc'
 import { getLots } from '@/lib/estimates'
 import { HASIBA_KEYS, choicesFromRecord, choicesToQuery, computeHasiba, snapshotOf, type HasibaChoices, type HasibaParams, type HasibaResult } from '@/lib/hasiba'
 import { wallsFor } from '@/lib/ds/build-way'
+import { hasibaParts, hasibaRange } from '@/lib/hasiba-stages'
 import type { HasibaConfig } from '@/lib/hasiba-data'
 import { publicHasiba, publicMethods, publicSimulatorConfig } from '@/lib/public-cache'
 import { getBordereauLibrary } from '@/lib/metre-queries'
@@ -228,14 +229,9 @@ function hasibaRun(
   // «قدّاش نربح بالبلوك»: الهيكل بلا نسبة ناقص الهيكل بالنسبة (المراحل الكلّ فيها الهيكل)
   const plain = rate > 0 ? computeHasiba(hInput, params, config.settings.vat_rate, 0) : null
   const saving = plain ? Math.round(((config.settings.tax_mode === 'ttc' ? plain.ttc : plain.ht).p1 - amounts.p1) * 1000) / 1000 : 0
-  const mil = (n: number): number => Math.round(n * 1000)
-  const parts: Record<'gros_oeuvre' | 'second_oeuvre' | 'finitions', number> = { gros_oeuvre: mil(amounts.p1), second_oeuvre: mil(amounts.p2), finitions: mil(amounts.p3) }
-  const areaC = Math.round(input.area * 100)
-  const range = (x: Stage) => {
-    const total = STAGE_PARTS[x].reduce((sum, part) => sum + parts[part], 0)
-    const margin = Math.round((total * Math.round(params.rangePercent * 100)) / 10000)
-    return { stage: x, total: total / 1000, low: (total - margin) / 1000, high: (total + margin) / 1000, perM2: areaC > 0 ? Math.round((total * 100) / areaC) / 1000 : 0 }
-  }
+  // نفس الحساب متاع «احسب دارك» في الصفحة الأولى (lib/hasiba-stages.ts)
+  const parts = hasibaParts(amounts)
+  const range = (x: Stage) => hasibaRange(parts, x, params.rangePercent, input.area)
   const own = range(stage)
   const included = (part: 'gros_oeuvre' | 'second_oeuvre' | 'finitions') => ((STAGE_PARTS[stage] as readonly string[]).includes(part) ? parts[part] / 1000 : 0)
   const result: SimResult = {

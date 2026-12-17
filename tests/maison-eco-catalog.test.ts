@@ -177,10 +177,10 @@ describe('maison-eco pricing', () => {
     expect(s.total).toBe(base)
     expect(s.upfront).toBe(Math.round(base * 0.3))
     expect(s.rest).toBe(base - s.upfront)
-    expect(s.rows[0]).toEqual({ kind: 'signature', label: { ar: 'التسبقة 30% عند الإمضاء', fr: 'Avance de 30\u00a0% à la signature' }, amount: s.upfront })
+    expect(s.rows[0]).toEqual({ kind: 'signature', label: { ar: 'التسبقة \u206630\u00a0%\u2069 عند الإمضاء', fr: 'Avance de 30\u00a0% à la signature' }, amount: s.upfront })
     expect(s.rows[1]).toEqual({
       kind: 'rest',
-      label: { ar: 'الباقي 70%', fr: 'Le reste, 70\u00a0%' },
+      label: { ar: 'الباقي \u206670\u00a0%\u2069', fr: 'Le reste, 70\u00a0%' },
       amount: s.rest,
       when: { ar: 'حسب تقدّم الأشغال', fr: 'selon l’avancement des travaux' },
     })

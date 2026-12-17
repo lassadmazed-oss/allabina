@@ -72,6 +72,8 @@ export type PacksDsProps = {
   branch: { included: number; price: number } | null
   /** ملاحظة تحت الباكات لجمهور (Packs v2: `t.partners.bArchOptionalSub` للمعماري والمعماري الداخلي) — نفس شكل `.pa-foot`، id="packs-arch-note" */
   notes?: Partial<Record<PackAudience, string>>
+  /** Saif 17/12/2026: «بطاقة اللّبنة» مخبّية على الزوّار حتّى يكثرو الشركاء — السطر يقعد، الرابط لصفحتها لا */
+  cardLink?: boolean
 }
 
 /** المهن الأربعة كيما التصميم (data-trade) ← جمهور الباكات */
@@ -147,7 +149,7 @@ const perkPack = (p: DsPack): PerkPack => ({
   free_cards: p.freeCards ?? 0,
 })
 
-export default function PacksDs({ locale, audience: first, packs: all, pics, annualRate, yearOff, launch, trial = null, branch, notes }: PacksDsProps) {
+export default function PacksDs({ locale, audience: first, packs: all, pics, annualRate, yearOff, launch, trial = null, branch, notes, cardLink = false }: PacksDsProps) {
   const L = (ar: string, fr: string) => (locale === 'fr' ? fr : ar)
   const to = (p: string) => `/${locale}${p}`
   const cur = L('د.ت', 'DT')
@@ -462,7 +464,7 @@ export default function PacksDs({ locale, audience: first, packs: all, pics, ann
                       <dl className="ds-pa-spec" data-spec>
                         {spec.map((r) => (
                           <div key={r.k}>
-                            <dt>{r.k === 'cards' ? <a href={to('/carte-labina')}>{r.label}</a> : r.label}</dt>
+                            <dt>{r.k === 'cards' && cardLink ? <a href={to('/carte-labina')}>{r.label}</a> : r.label}</dt>
                             {r.v === 0 ? (
                               <dd className="is-none">—</dd>
                             ) : Number.isFinite(r.v) ? (

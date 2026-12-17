@@ -32,7 +32,7 @@ describe('«المنزل الاقتصادي السريع»: the pool is its conc
   it('what is in it, and what is another calculation', () => {
     expect(POOL_SHELL_INCLUDED.map((x) => x.ar)).toEqual(['الحفر', 'الحوض بالبيتون المسلّح: القاع والحيوط', 'الدالة بالبيتون اللي داير بيه'])
     for (const w of ['عزل الماء', 'التكسية', 'المعدّات', 'الضوء', 'الديكور']) expect(POOL_SHELL_TEXT.excluded.ar).toContain(w)
-    expect(describePoolShell(asShell(p), 'ar')).toBe('4 × 8 م (32 م²) · هيكل المسبح بالبيتون · 40\u202f000 د.ت HT')
+    expect(describePoolShell(asShell(p), 'ar')).toBe('\u20664 × 8\u2069 م (32 م²) · هيكل المسبح بالبيتون · 40\u202f000 د.ت HT')
     expect(TEXTS.ar.poolRow).toBe('هيكل المسبح بالبيتون')
     expect(TEXTS.ar.poolLine).not.toMatch(/التصويرة/)
   })

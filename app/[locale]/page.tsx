@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
+import HomeCalc from '@/components/ds/home/HomeCalc'
+import HomeFaq from '@/components/ds/home/HomeFaq'
 import HomeCarte from '@/components/ds/home/HomeCarte'
 import HomeMaisonEco from '@/components/ds/home/HomeMaisonEco'
 import HomeNijah from '@/components/ds/home/HomeNijah'
@@ -13,19 +15,26 @@ import { cardPartners } from '@/lib/carte-partners'
 import { HOME_FAMILY_ROW, homePartnersLimit, pickHomeFamilies, pickHomeWork } from '@/lib/ds/home-partners'
 import { homeStoriesLimit, pickHomeStories } from '@/lib/ds/home-stories'
 import { partnerIn } from '@/lib/french-text'
+import { wilayaChoices } from '@/lib/hasiba'
+import { pickMethod } from '@/lib/construction'
+import { STAGES } from '@/lib/simulator'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import {
   publicAds,
   publicBanners,
+  publicCardOpen,
   publicCatalogue,
   publicChoiceCategories,
   publicDesignCounts,
   publicDirectory,
   publicGalleryHeads,
   publicGovernorates,
+  publicHasiba,
   publicLbina,
+  publicMethods,
   publicModelSettings,
   publicStories,
+  publicSimulatorConfig,
   publicStoryMedia,
 } from '@/lib/public-cache'
 import { organizationJsonLd, pageSeo } from '@/lib/seo'
@@ -119,8 +128,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const stories = storyLimit > 0 ? await publicStories(60) : []
   const storyMedia = new Map(await Promise.all(stories.slice(0, storyLimit).map(async (s) => [s.project_id, await publicStoryMedia(s.project_id)] as const)))
   const nijah = pickHomeStories(stories, (id) => storyMedia.get(id) ?? [], locale, storyLimit)
-  // «بطاقة اللّبنة» (Saif 11/12/2026): قدّاش من شريك حقيقي يعطي تخفيض وأكبر تخفيض (نفس القراءات المخبّية)
-  const cardOffers = cardOfferSummary(await cardPartners(locale))
+  // «بطاقة اللّبنة» (Saif 11/12/2026): قدّاش من شريك حقيقي يعطي تخفيض وأكبر تخفيض (نفس القراءات المخبّية).
+  // Saif 17/12/2026: مخبّية حتّى يكثرو الشركاء (زرّ في /admin/cartes) — القسم ما يتعرضش
+  const cardOpen = await publicCardOpen()
+  const cardOffers = cardOpen ? cardOfferSummary(await cardPartners(locale)) : null
+  // «احسب دارك في دقيقة» (Saif 17/12/2026): نفس إعدادات المحاكي؛ الحاسبة مسكّرة ولّا المحاكي موش منشور ← القسم ما يتعرضش
+  const [hasiba, simConfig, methods] = await Promise.all([publicHasiba(), publicSimulatorConfig(), publicMethods()])
+  const calcOn = hasiba.enabled && simConfig.settings.published
+  const activeMethods = methods.filter((m) => m.is_active)
 
   return (
     <>
@@ -133,6 +148,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <div className="ds">
         <main id="main">
           <HomeHero locale={locale} />
+          {/* Saif 17/12/2026: «فالوريزيو… الحاسبة» — قسم حي تحت الصورة الكبيرة طول */}
+          {calcOn && (
+            <HomeCalc
+              locale={locale}
+              params={hasiba.params}
+              vat={simConfig.settings.vat_rate}
+              taxMode={simConfig.settings.tax_mode === 'ttc' ? 'ttc' : 'ht'}
+              methods={activeMethods.map((m) => ({ code: m.code, name: nameOf(locale, m), discount: Number(m.discount_rate) || 0 }))}
+              defaultMethod={pickMethod(activeMethods, '')?.code ?? ''}
+              places={wilayaChoices(governorates).map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
+              stageNames={Object.fromEntries(STAGES.map((st) => [st, t.sim.stages[st].name])) as Record<(typeof STAGES)[number], string>}
+            />
+          )}
           {/* «المنزل الاقتصادي السريع» (Saif 15/12/2026): تحت الصورة الكبيرة طول */}
           <HomeMaisonEco locale={locale} />
           {/* Saif 16/12/2026: كارطة «برنامج لبنة بلبنة» بعد «المنزل الاقتصادي السريع»، ومن بعدها «شركاؤنا» */}
@@ -140,7 +168,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           {show && families.length > 0 && <HomeShuraka locale={locale} t={t} families={families} work={work} />}
           {nijah.cards.length > 0 && <HomeNijah locale={locale} cards={nijah.cards} stats={nijah.stats} />}
           {/* Saif 11/12/2026: قسم «بطاقة اللّبنة» قريب من «شركاؤنا» (بعد «قصص النجاح» اللي تقعد تحتها طول)، و«اعرف أكثر» ← /carte-labina */}
-          <HomeCarte locale={locale} count={cardOffers.count} best={cardOffers.best} />
+          {cardOffers && <HomeCarte locale={locale} count={cardOffers.count} best={cardOffers.best} />}
           {/* «من فكرتك… إلى دارك» (كانت تحت كارطة «لبنة بلبنة» طول قبل 16/12) */}
           <HomeJourney locale={locale} />
           {showcase.length > 0 && <HomeOffers locale={locale} articles={showcase} categories={categories} stageOf={stageOf} ad={ad} />}
@@ -149,6 +177,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           <HomeTeam locale={locale} />
           {/* «مراحل الأشغال» تنحّات من الصفحة الأولى (صاحب المشروع 08/12/2026: «remove this section») */}
+          {/* «الأسئلة المتكرّرة» (Saif 17/12/2026): ستّة أسئلة و«كلّ الأسئلة» */}
+          <HomeFaq locale={locale} />
           <HomeCta locale={locale} />
         </main>
       </div>

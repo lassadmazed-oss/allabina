@@ -107,7 +107,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
       tag: 'site',
       icon: 'key',
       title: L('تستلم', 'Vous réceptionnez'),
-      body: L('تتبّع الحضيرة من تليفونك حتّى المفتاح، والضمان يبدا من نهار التسليم.', 'Vous suivez le chantier sur votre téléphone jusqu’aux clés, et la garantie démarre le jour de la réception.'),
+      body: L('تتبّع الحضيرة من تليفونك حتّى المفتاح، وضمان العشر سنين على الهيكل يبدا من نهار التسليم.', 'Vous suivez le chantier sur votre téléphone jusqu’aux clés, et la garantie de dix ans sur le gros œuvre démarre le jour de la réception.'),
       go: { href: to('/realisations'), label: L('حضيرة من الحقيقة', 'Un vrai chantier') },
     },
   ]
@@ -233,7 +233,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                   <span>
                     <Ic3d name="shield" size={64} eager />
                   </span>
-                  {L('ضمان بعد التسليم', 'Garantie après réception')}
+                  {L('الهيكل مضمون 10 سنين', 'Gros œuvre garanti 10 ans')}
                 </span>
               </div>
             </div>
@@ -297,7 +297,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
                   {L('من الفكرة للمفتاح', 'De l’idée aux clés')}
                 </p>
                 <h2 id="ap-path-t" data-up style={v({ '--d': '.05s' })}>
-                  {L('أربعة خطوات،', 'Quatre étapes,')} <span className="ap-hl">{L('وإنت ديما تعرف وين واقف', 'et vous savez toujours où vous en êtes')}</span>
+                  {L('خطوة بخطوة،', 'Pas à pas,')} <span className="ap-hl">{L('وإنت ديما تعرف وين واقف', 'et vous savez toujours où vous en êtes')}</span>
                 </h2>
                 <p className="ap-legend" data-up style={v({ '--d': '.1s' })}>
                   <span className="ap-tag ap-tag--web">{web}</span>

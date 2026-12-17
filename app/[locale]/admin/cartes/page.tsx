@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
-import { Pill } from '@/components/ui'
+import { Banner, Pill, btnDanger, btnGold } from '@/components/ui'
+import { setCardPublicAction } from '@/lib/actions/carte'
 import { Chips, Empty, Notice, PageHead, Stat, Stats, Table, Tabs, withParam, type Col } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
@@ -20,7 +21,7 @@ import {
   soonExpiring,
   useFigures,
 } from '@/lib/carte'
-import { cardsByIds, cardsForFigures, cardsOfRequests, renewalsForFigures, usesForFigures } from '@/lib/carte-queries'
+import { cardsByIds, cardsForFigures, cardsOfRequests, getCardOpenFresh, renewalsForFigures, usesForFigures } from '@/lib/carte-queries'
 import { displayPhone } from '@/lib/citizens'
 import { fillText, formatDate, formatMoney, formatNumber, isolate, ltr } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -89,6 +90,7 @@ export default async function CardRequestsPage({
       usesForFigures(from),
       renewalsForFigures(from),
       sb().from('card_requests').select('id', { count: 'exact', head: true }).neq('status', 'closed'),
+      getCardOpenFresh(),
     ]),
   )
   const listRead = started(
@@ -105,8 +107,9 @@ export default async function CardRequestsPage({
       return { rows, cards, renewing }
     })(),
   )
-  await requireStaff(locale, 'citizens.requests')
-  const [[allCards, uses, renewals, { count: openCount }], { rows, cards, renewing }] = await Promise.all([figuresRead, listRead])
+  const session = await requireStaff(locale, 'citizens.requests')
+  const canPublish = session.permissions.has('rates.publish')
+  const [[allCards, uses, renewals, { count: openCount }, publicOpen], { rows, cards, renewing }] = await Promise.all([figuresRead, listRead])
   const fig = cardFigures(allCards, today, from, renewals)
   const uf = useFigures(uses)
   const open = openCount ?? 0
@@ -128,6 +131,22 @@ export default async function CardRequestsPage({
         />
       </PageHead>
       <Notice ok={sp.ok} err={sp.err} t={t} />
+
+      {/* Saif 17/12/2026: البطاقة مخبّية على الزوّار والحرفاء حتّى يكثرو الشركاء — زرّ واحد يحلّها */}
+      <div id="card-public" className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1">
+          <Banner tone={publicOpen ? 'ok' : 'warn'}>{publicOpen ? c.publicOn : c.publicOff}</Banner>
+        </div>
+        {canPublish && (
+          <form action={setCardPublicAction}>
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="open" value={publicOpen ? '0' : '1'} />
+            <button id="card-public-toggle" type="submit" className={publicOpen ? btnDanger : btnGold}>
+              {publicOpen ? c.publicClose : c.publicOpen}
+            </button>
+          </form>
+        )}
+      </div>
 
       <div id="card-figures">
         <Stats label={f.cardsGroup}>

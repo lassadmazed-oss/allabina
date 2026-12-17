@@ -101,12 +101,13 @@ describe('العائلات (صاحب المشروع 10/12/2026: «separate the p
     expect(CARD).toContain('<Ic3d name={FAMILY_ICON[f.key]} size={34} />')
     expect(CARD).toContain("<span className=\"pnf-n num\" style={v({ '--nd': String(f.count).length })}>\n                    <span data-count={f.count}>{f.count}</span>")
     expect(CARD).toContain('<p>{w.familyLines[f.key]}</p>')
-    expect(CARD).toContain("<SeeFamily href={to(`/partenaires#famille-${f.key}`)} text={x.familyAll.replace('{n}', String(f.total))} />")
+    expect(CARD).toContain('<SeeFamily href={to(`/partenaires#famille-${f.key}`)} text={x.familyAll} />')
     expect(CARD).toContain('<ul className="pn-grid pnf-row">')
     expect(HOME).toContain('pickHomeFamilies(directory, photoOf, Math.min(HOME_FAMILY_ROW, homePartnersLimit(modelSettings.partners_count)))')
     expect(read('app/[locale]/partenaires/families-view.tsx')).toContain('id={`famille-${f}`}')
-    expect(ar.v4public.home.familyAll).toBe('شوف الكلّ ({n})')
-    expect(fr.v4public.home.familyAll).toBe('Tout voir ({n})')
+    // 17/12/2026: بلا عدد — «(18)» كان يحسب «مثال» حذا «11 شريك»
+    expect(ar.v4public.home.familyAll).toBe('شوف الكلّ')
+    expect(fr.v4public.home.familyAll).toBe('Tout voir')
   })
 
   it('بلا تصويرة ← تصويرة عائلتو (من تصاور الموقع)؛ بلا شعار ← أيقونة صنعتو؛ ما فمّا حتّى حرف', () => {

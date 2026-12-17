@@ -1,12 +1,12 @@
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
 import PublicHeader from '@/components/PublicHeader'
 import { Ic3d, Ico } from '@/components/ds/parts'
 import { requestCardAction } from '@/lib/actions/carte'
 import { getSession } from '@/lib/auth'
 import { CARD_MONTHS, CARD_PRICE_TTC, cardRenewable, isCardStatus } from '@/lib/carte'
-import { activeCardOf, latestCardOf } from '@/lib/carte-queries'
+import { activeCardOf, getCardOpenFresh, latestCardOf } from '@/lib/carte-queries'
 import { displayPhone } from '@/lib/citizens'
 import { currencyLabel, fillText, formatDate, formatNumber } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -40,6 +40,8 @@ export default async function CardRequestPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const here = `/${locale}/carte-labina/demande`
+  // Saif 17/12/2026: البطاقة مخبّية — طلب جديد من هنا ما يتحلّش (اللي عندو بطاقة يجدّد من «بطاقتي»)
+  if (!(await getCardOpenFresh())) notFound()
   const session = await getSession()
   if (!session) redirect(`/${locale}/citoyen/entrer?next=${encodeURIComponent(here)}`)
   if (!session.citizenId) redirect(`/${locale}/citoyen/inscription?next=${encodeURIComponent(here)}`)

@@ -21,7 +21,7 @@ const SOCIAL = {
  *
  * زدنا (القطع الناقصة): هويّة الشركة كما في السجلّ الوطني تحت الحقوق — ما يطلبه المتجران.
  */
-export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
+export default function SiteFooter({ locale, t, cardOpen = false }: { locale: Locale; t: Dict; cardOpen?: boolean }) {
   const L = pick(locale)
   const to = (p: string) => `/${locale}${p}`
   const other = locale === 'ar' ? 'fr' : 'ar'
@@ -33,6 +33,8 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
       title: L('الموقع', 'Le site'),
       links: [
         { href: to('/comment-ca-marche'), label: L('كيف تشتغل', t.site.how) },
+        // «الأسئلة المتكرّرة» (Saif 17/12/2026)
+        { href: to('/questions'), label: L('الأسئلة المتكرّرة', 'Questions fréquentes') },
         { href: to('/realisations'), label: L('قصص النجاح', t.nav.stories) },
         { href: to('/partenaires'), label: L('الشركاء', t.partners.nav) },
         { href: to('/presentation'), label: L('من نحن', t.site.about) },
@@ -46,8 +48,8 @@ export default function SiteFooter({ locale, t }: { locale: Locale; t: Dict }) {
         { href: to('/projets'), label: L('أنواع المشاريع', 'Types de projets') },
         // «لبنة بلبنة» في أسفل كلّ صفحة (05/12/2026) — قطعة ناقصة في أسفل التصميم
         { href: to('/brique-par-brique'), label: L('لبنة بلبنة', t.lbina.nav) },
-        // «بطاقة اللّبنة» (11/12/2026)
-        { href: to('/carte-labina'), label: L('بطاقة اللَّبنة', 'Carte Al Labina') },
+        // «بطاقة اللّبنة» (11/12/2026) — Saif 17/12/2026: مخبّية حتّى يكثرو الشركاء (زرّ في /admin/cartes)
+        ...(cardOpen ? [{ href: to('/carte-labina'), label: L('بطاقة اللَّبنة', 'Carte Al Labina') }] : []),
         { href: to('/modeles'), label: L('نماذج', t.site.models) },
         { href: to('/architectes'), label: L('المعماريون', t.nav.architects) },
         { href: to('/methodes'), label: L('طرق البناء', t.app.methods) },

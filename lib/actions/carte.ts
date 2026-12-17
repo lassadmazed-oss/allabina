@@ -27,7 +27,7 @@ import {
   parsePaidOn,
   renewalPeriod,
 } from '@/lib/carte'
-import { activeCardOf, cardById, cardByToken, latestCardOf } from '@/lib/carte-queries'
+import { activeCardOf, cardById, cardByToken, getCardOpenFresh, latestCardOf } from '@/lib/carte-queries'
 import { normalizePhone } from '@/lib/citizens'
 import { getRunningPack } from '@/lib/partner-queries'
 import { isUuid, str, withFlash } from '@/lib/form'
@@ -73,6 +73,8 @@ function readCard(form: FormData): CardFields | 'card_discount_invalid' | 'card_
 export async function requestCardAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
+  // Saif 17/12/2026: البطاقة مخبّية — طلب جديد ما يتقبلش. اللي عندو بطاقة (صالحة ولّا وفات) يقعد يطلب التجديد
+  if (!(await getCardOpenFresh()) && !(await latestCardOf(session.citizenId, tunisToday()))) redirect(`/${locale}/citoyen`)
   // من النافذة في «بطاقتي» (Saif 11/12/2026: الطلب يقعد في نفس الفضاء): يرجع لـ«بطاقتي» والجواب الفوق
   const fromSpace = str(form, 'from') === 'space'
   const page = fromSpace ? `/${locale}/citoyen/carte` : `/${locale}/carte-labina/demande`
@@ -526,4 +528,21 @@ export async function cancelPackCardAction(form: FormData): Promise<void> {
   if (!done) redirect(back)
   await audit(session, 'card.gift_cancel', 'card', id, { after: { number: done.number, holder_name: done.holder_name, reason } })
   redirect(withFlash(back, 'ok', 'card_gift_cancelled'))
+}
+
+/**
+ * Saif 17/12/2026: «نخبيوها الساعة على خاطر مازلنا ما عندناش برشا شركاء». زرّ واحد في /admin/cartes: مسكّرة = الصفحة
+ * الأولى وأسفل الصفحة وGoogle وصفحتها وحساب الحريف (إلاّ اللي عندو بطاقة) ما يورّيوهاش. الشركاء يقعدو يشوفوها.
+ */
+export async function setCardPublicAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'rates.publish')
+  const open = str(form, 'open') === '1'
+  const page = `/${locale}/admin/cartes`
+  const before = await getCardOpenFresh()
+  const { error } = await sb().from('card_settings').upsert({ id: true, public_open: open, updated_by: actor.userId, updated_at: new Date().toISOString() })
+  if (error) redirect(withFlash(page, 'err', 'generic'))
+  await audit(actor, 'card.public', 'card_settings', null, { before, after: open })
+  revalidatePublic()
+  redirect(withFlash(page, 'ok', open ? 'card_public_on' : 'card_public_off'))
 }

@@ -23,7 +23,7 @@ import {
   packCardsUsed,
   partnerFigures,
 } from '@/lib/carte'
-import { packCardsOf, supplierUseTotals, usesOfSupplier } from '@/lib/carte-queries'
+import { getCardOpenFresh, packCardsOf, supplierUseTotals, usesOfSupplier } from '@/lib/carte-queries'
 import { getRunningPack } from '@/lib/partner-queries'
 import { tunisToday } from '@/lib/sites'
 import { fillText, formatDate, formatMoney, formatNumber, ltr } from '@/lib/format'
@@ -70,7 +70,7 @@ export default async function PartnerCardPage({
   const c = carteText(locale)
   const w = c.partner
   const session = await requireSupplier(locale)
-  const [state, { data: row }, { data: listed }, uses, totals, running, gifts] = await Promise.all([
+  const [state, { data: row }, { data: listed }, uses, totals, running, gifts, cardOpen] = await Promise.all([
     getPartnerState(session.supplierId, session.supplierStatus),
     sb().from('suppliers').select('company_name, trade, card_discount, card_terms, card_terms_fr, card_updated_at').eq('id', session.supplierId).maybeSingle(),
     sb().from('partner_directory').select('supplier_id').eq('supplier_id', session.supplierId).maybeSingle(),
@@ -78,6 +78,8 @@ export default async function PartnerCardPage({
     supplierUseTotals(session.supplierId),
     getRunningPack(session.supplierId),
     packCardsOf(session.supplierId),
+    // Saif 17/12/2026: البطاقة مخبّية على الحرفاء حتّى يكثرو الشركاء — الشريك يحطّ تخفيضو، وصفحتها العمومية مسكّرة
+    getCardOpenFresh(),
   ])
   // «بطاقاتي المجّانية» (صاحب المشروع 12/12/2026): العدد من الباك الجاري، البنك لا؛ صالحة حتّى يوفى الباك
   const { data: runningPack } = running ? await sb().from('packs').select('free_cards, is_free').eq('code', running.pack_code).maybeSingle() : { data: null }
@@ -256,11 +258,12 @@ export default async function PartnerCardPage({
           {(!listed || on || row?.card_updated_at) && (
             <div className="es-note" id="card-visible">
               {!listed && <b>{w.visible}</b>}
-              {listed && on && (
+              {listed && on && cardOpen && (
                 <Link href={`/${locale}/carte-labina#bq-partners`} className="es-btn es-btn-line es-btn-sm">
                   {w.seePage}
                 </Link>
               )}
+              {!cardOpen && <span className="es-words">{w.notYet}</span>}
               {row?.card_updated_at && (
                 <span className="es-words">
                   {fillText(w.since, {

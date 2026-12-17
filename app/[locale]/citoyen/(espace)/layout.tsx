@@ -3,7 +3,7 @@ import ClientFrame, { type HubPage } from '@/components/espaces/client/ClientFra
 import { missingDocuments, totalOf } from '@/components/espaces/client/documents'
 import { requireCitizen, spaceLinks, spacesOf } from '@/lib/auth'
 import { CARD_PRICE_TTC } from '@/lib/carte'
-import { activeCardOf } from '@/lib/carte-queries'
+import { activeCardOf, getCardOpenFresh } from '@/lib/carte-queries'
 import { displayPhone, isOpenRequest } from '@/lib/citizens'
 import { myCartLine } from '@/lib/board-queries'
 import { getClientRequests } from '@/lib/client-space'
@@ -41,7 +41,7 @@ export default async function CitizenLayout({
   const x = t.v4espaces.cx
 
   // إشعارات الحريف برك (04/12/2026، صاحب المشروع: «الجرس كلّ فضاء وحدو»)، وعلى باب الشركة والإدارة اللي ما تقراش فيهم
-  const [bell, elsewhere, requests, cart, { data: me }, missing, email, card] = await Promise.all([
+  const [bell, elsewhere, requests, cart, { data: me }, missing, email, card, cardOpen] = await Promise.all([
     getBell(session.userId, t, locale, 'client'),
     getUnreadElsewhere(session.userId, 'client', spacesOf(session)),
     getClientRequests(session.citizenId),
@@ -52,6 +52,8 @@ export default async function CitizenLayout({
     session.kind === 'staff' ? Promise.resolve('staff') : personEmail(session.userId),
     // «بطاقتي» (بطاقة اللّبنة، القطعة الثانية 11/12/2026): «صالحة حتّى …» ولّا السوم في العام
     activeCardOf(session.citizenId, tunisToday()),
+    // Saif 17/12/2026: البطاقة مخبّية حتّى يكثرو الشركاء — «بطاقتي» تبان كان لصاحب بطاقة
+    getCardOpenFresh(),
   ])
   const mine = carteText(locale).mine
   const open = requests.filter((r) => isOpenRequest(r.status)).length
@@ -75,13 +77,13 @@ export default async function CitizenLayout({
       count: { value: missing, hot: true, label: fill(x.hints.documents, { n: formatNumber(missing) }) },
     },
     { href: `${base}/projet`, label: x.pages.choices, short: x.tabs.choices, hint: cart ? fill(countForm(locale, cart.pieces, x.fin.choices), { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) }) : x.hints.noChoices, ai: 'sofa' },
-    {
+    ...(cardOpen || card ? [{
       href: `${base}/carte`,
       label: mine.title,
       hint: card ? fillText(mine.hintActive, { date: formatDate(card.valid_until) }) : fillText(mine.hintNone, { price: `${formatNumber(CARD_PRICE_TTC)} ${currencyLabel(locale)}` }),
-      ai: 'wallet',
+      ai: 'wallet' as const,
       menu: true,
-    },
+    }] : []),
     { href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', menu: true },
   ]
 

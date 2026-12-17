@@ -56,7 +56,7 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
   // صاحب المشروع 08/12/2026 («get this back»): الواجهة رجعت كيما الموقع المنشور (6ffcbfb7)، وHomeIntro (أمر F) تنحّى
   it('الواجهة كيما التصميم: السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، فعلان، ثمّ صور الورشة والشارات', () => {
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
-    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to(CALC_HREF)}>", "'أحسب داري'", '<a className="btn-glass" href="#team">', "'تعرّف على فريقنا'", '<div className="hero-slides"', '<ul className="hero-badges">', "ar: 'شريك تثق فيه'", "ar: 'احترام الآجال'", "ar: 'جودة مضمونة'"]
+    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to(CALC_HREF)}>", "'أحسب داري'", '<a className="btn-glass" href="#team">', "'تعرّف على فريقنا'", '<div className="hero-slides"', '<ul className="hero-badges">', "ar: 'شريك تثق فيه'", "ar: 'احترام الآجال'", "ar: 'الهيكل مضمون 10 سنين'"]
     const at = order.map((piece) => hero.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)

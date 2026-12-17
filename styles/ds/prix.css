@@ -169,7 +169,7 @@
 .anim-ready :where(.ds-c-prix) .px-group:not(.is-in) .px-range i { transform: scaleX(0); }
 :where(.ds-c-prix) .px-range i { transition: transform 1.1s var(--ease-io) .5s; }
 :where(.ds-c-prix) .px-alt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin-top: 2px; padding: 7px 10px; border-radius: 12px; background: #FAF7F0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
-:where(.ds-c-prix) .px-alt-l { font-weight: 600; color: var(--ink); }
+:where(.ds-c-prix) .px-alt-l { font-weight: 600; color: var(--ink); unicode-bidi: isolate; } /* the label and its colon stay together in Arabic (audit 17/12/2026) */
 :where(.ds-c-prix) .px-alt-l::after { content: ":"; }
 :where(.ds-c-prix) .px-alt b { font-weight: 600; color: var(--ink); white-space: nowrap; }
 :where(.ds-c-prix) .px-alt--txt { color: var(--ink); }

@@ -56,8 +56,10 @@ export default async function ArchitectsView({ locale, sp, session }: { locale: 
   const isInterior = (x: Office) => x.trade === 'architecteinterieur' || x.specialties.includes('interieur')
   const inType = (x: Office) => !type || isInterior(x)
   const inZone = (x: Office) => !zone || x.governorate_code === zone
-  const shown = offices.filter((x) => inType(x) && inZone(x) && (!specialty || x.specialties.includes(specialty)))
-  const countFor = (s: string) => offices.filter((x) => inType(x) && inZone(x) && (!s || x.specialties.includes(s))).length
+  // an interior architect does interior design: the «تصميم داخلي» tab and chip count the same offices (audit 17/12/2026: 6 vs 4)
+  const hasSpec = (x: Office, s: string) => x.specialties.includes(s) || (s === 'interieur' && x.trade === 'architecteinterieur')
+  const shown = offices.filter((x) => inType(x) && inZone(x) && (!specialty || hasSpec(x, specialty)))
+  const countFor = (s: string) => offices.filter((x) => inType(x) && inZone(x) && (!s || hasSpec(x, s))).length
 
   const zoneName = (code: string | null) => {
     const name = nameOf(locale, governorates.find((g) => g.code === code))
@@ -66,7 +68,7 @@ export default async function ArchitectsView({ locale, sp, session }: { locale: 
   const present = new Set(offices.map((x) => x.governorate_code).filter(Boolean))
   const zones = governorates.filter((g) => g.code === zone || present.has(g.code)).map((g) => ({ code: g.code, label: nameOf(locale, g) }))
   const totalDesigns = offices.reduce((n, x) => n + (designs.get(x.supplier_id)?.count ?? 0), 0)
-  const covered = SPECIALTIES.filter((s) => offices.some((x) => x.specialties.includes(s))).length
+  const covered = SPECIALTIES.filter((s) => offices.some((x) => hasSpec(x, s))).length
   // العدد بالعربي: 1 مفرد، 2–10 جمع، 11 وأكثر مفرد (كيما architectes.js)
   const many = (n: number, one: string, few: string, fr1: string, frN: string) => (locale === 'fr' ? (n === 1 ? fr1 : frN) : n === 1 || n > 10 ? one : few)
   const officesWord = (n: number) => many(n, 'مكتب', 'مكاتب', 'bureau', 'bureaux')

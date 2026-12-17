@@ -88,7 +88,7 @@ export default async function StartView({ locale, sp, session }: { locale: Local
     [L('ابعثلنا مشروعك', 'Envoyez-nous votre projet'), L('تعمل حسابك باسمك وتليفونك وقت ما تبعث، موش قبل.', 'Vous créez votre compte avec votre nom et votre téléphone au moment d’envoyer, pas avant.')],
     [L('ندرسو ونعطيوك عرض واضح', 'Nous étudions et vous faisons une offre claire'), L('فريق اللَّبنة يتّصل بيك، يدرس التفاصيل، ويحضّرلك عرض أشغال واضح قبل التعاقد.', 'L’équipe AL LABINA vous appelle, étudie les détails et vous prépare une offre de travaux claire avant tout contrat.')],
     [L('تابع ورشتك من حسابك', 'Suivez votre chantier depuis votre compte'), L('كي تبدا الخدمة: وين وصلنا، شنوّة تكمّل وشنوّة باقي، بالتصاور والتقارير المعتمدة.', 'Dès le début des travaux : où on en est, ce qui est fait et ce qui reste, avec photos et rapports validés.')],
-    [L('التسليم والضمان', 'La livraison et la garantie'), L('محضر تسليم في الآخر، وضمان عشر سنين.', 'Un procès-verbal de livraison à la fin, et une garantie de dix ans.')],
+    [L('التسليم والضمان', 'La livraison et la garantie'), L('محضر تسليم في الآخر، وضمان عشر سنين على الهيكل (الغروزوفر).', 'Un procès-verbal de livraison à la fin, et une garantie de dix ans sur le gros œuvre.')],
   ]
   const card = (x: (typeof kinds)[number], i: number) => (
     <li key={x.key} className={`st-card st-card--${x.calc ? 'now' : 'plan'}`} data-up="" style={v({ '--d': `${(0.08 + i * 0.06).toFixed(2)}s` })}>

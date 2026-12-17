@@ -56,6 +56,8 @@ export default async function PublicHeader({
 
   // «اكتشف»: نفس الترتيب ونفس الأيقونات اللي في التصميم
   const discover: { href: string; label: string; icon: string }[] = [
+    // Saif 17/12/2026: «فالوريزيو… الحاسبة» — أوّل حاجة في القائمة
+    { href: to('/simulateur?kind=construction'), label: L('أحسب داري', 'Calculer ma maison'), icon: 'calculator' },
     { href: to('/modeles'), label: L('نماذج', t.site.models), icon: 'blueprint' },
     { href: to('/architectes'), label: L('المعماريون', t.nav.architects), icon: 'compass' },
     { href: to('/methodes'), label: L('طرق البناء', t.app.methods), icon: 'toolbox' },
@@ -66,9 +68,12 @@ export default async function PublicHeader({
     { href: to('/annuaire'), label: L('دليل الشركات', t.annuaire.nav), icon: 'addressbook' },
     // «شوف الباكات» في بلايص أكثر (Saif 10/12/2026): الشركات تلقاها من القائمة
     { href: to('/packs'), label: L('باكات الشركات', 'Packs entreprises'), icon: 'coins' },
+    // «الأسئلة المتكرّرة» (Saif 17/12/2026)
+    { href: to('/questions'), label: L('الأسئلة المتكرّرة', 'Questions fréquentes'), icon: 'magnifier' },
   ]
   // القائمة على الهاتف: الستّة متاع التصميم
   const menu: { href: string; label: string; icon: string }[] = [
+    { href: to('/simulateur?kind=construction'), label: L('أحسب داري', 'Calculer ma maison'), icon: 'calculator' },
     { href: to('/partenaires'), label: L('الشركاء', t.partners.nav), icon: 'handshake' },
     { href: to('/realisations'), label: L('قصص النجاح', t.nav.stories), icon: 'trophy' },
     { href: to('/comment-ca-marche'), label: L('كيف تشتغل', t.site.how), icon: 'roadmap' },

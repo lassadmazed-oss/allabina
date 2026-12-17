@@ -5,7 +5,7 @@ import { Flash } from '@/components/espaces/kit'
 import { requireCitizen, spaceLinks, spacesOf } from '@/lib/auth'
 import { myRequestChoices } from '@/lib/board-queries'
 import { savedTotal } from '@/lib/carte'
-import { activeCardOf, usesOfCitizen } from '@/lib/carte-queries'
+import { activeCardOf, getCardOpenFresh, usesOfCitizen } from '@/lib/carte-queries'
 import { coverOf } from '@/lib/models'
 import { firstModels, getPublishedModels } from '@/lib/model-queries'
 import { clientChoicesCount } from '@/lib/client-space'
@@ -41,7 +41,7 @@ export default async function CitizenHome({ params, searchParams }: { params: Pr
   const session = await requireCitizen(locale)
   const base = `/${locale}/citoyen`
 
-  const [{ data: me }, cards, picks, news, governorates, choices, card, uses, missing, models, elsewhere] = await Promise.all([
+  const [{ data: me }, cards, picks, news, governorates, choices, card, uses, missing, models, elsewhere, cardOpen] = await Promise.all([
     sb().from('citizens').select('email').eq('id', session.citizenId).maybeSingle(),
     getProjectCards(session.citizenId),
     clientChoicesCount(session.citizenId),
@@ -55,6 +55,7 @@ export default async function CitizenHome({ params, searchParams }: { params: Pr
     // the space never reads the public cache (tests/vitesse): the published models straight from the base
     getPublishedModels(),
     getUnreadElsewhere(session.userId, 'client', spacesOf(session)),
+    getCardOpenFresh(),
   ])
   const spaces = spaceLinks(session, locale, t.spaces, 'client', elsewhere)
 
@@ -73,6 +74,7 @@ export default async function CitizenHome({ params, searchParams }: { params: Pr
         name: session.fullName,
         evening: tunisHour() >= 12,
         card: card ? { validUntil: card.valid_until, saved: savedTotal(uses) } : null,
+        cardShown: cardOpen || !!card,
         missing,
         unread: news.filter((n) => !n.read).length,
         models: firstModels(models, MODELS_SHOWN).map((m) => ({

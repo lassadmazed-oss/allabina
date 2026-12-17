@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { SHOWN_IDS } from '@/lib/maison-eco/catalog'
 import { notFound } from 'next/navigation'
+import Garantie from '@/components/ds/Garantie'
 import { Ic3d, v } from '@/components/ds/parts'
 import { iconHref } from '@/components/ds/sprite-url'
 import { PHASES, includedFor } from '@/components/maison-eco/plan/facts'
@@ -240,6 +241,13 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   </a>
                 </div>
               </div>
+            </div>
+          </section>
+
+          {/* Saif 17/12/2026: «شنوّة نضمنو؟» — علينا عشر سنين على الهيكل، على الشريك، وموش علينا (lib/garantie.ts) */}
+          <section className="mx-garantie" aria-labelledby="mx-garantie-t">
+            <div className="container" style={{ paddingBlock: 'clamp(28px, 5vw, 56px)' }}>
+              <Garantie locale={locale} id="mx-garantie" compact />
             </div>
           </section>
 
