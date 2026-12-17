@@ -118,6 +118,6 @@ describe('المطلب', () => {
   })
 
   it('بعد الإرسال: صفحة المطلب بنفس الرسالة متاع الخطوة 5', () => {
-    expect(ACTIONS).toContain("withFlash(`/${locale}/citoyen/demandes/${requestId}`, 'ok', 'request_deposited')")
+    expect(ACTIONS).toContain("withFlash(`/${locale}/client/demandes/${requestId}`, 'ok', 'request_deposited')")
   })
 })

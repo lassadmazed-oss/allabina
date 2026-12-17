@@ -190,7 +190,7 @@ export function homeOf(session: Session, locale: Locale): string {
   if (tasksOnly(session)) return `/${locale}/tache`
   if (session.kind === 'staff') return `/${locale}/admin`
   if (session.kind === 'supplier') return `/${locale}/fournisseur`
-  if (session.kind === 'citizen') return `/${locale}/citoyen`
+  if (session.kind === 'citizen') return `/${locale}/client`
   return `/${locale}`
 }
 
@@ -251,7 +251,7 @@ export async function requireCitizen(locale: Locale): Promise<Session & { citize
   if (session.mustChangePassword && session.kind === 'staff') redirect(`/${locale}/admin/compte`)
   // الحساب الواحد (26/11/2026): ملفّ حريف مربوط بالحساب — عضو فريق ولّا شركة عندهم ملفّ يدخلوه. ما عندوش؟
   // «افتح فضاء الحريف» في نفس الحساب (الدفعة الثانية)، موش «ممنوع»
-  if (!session.citizenId) redirect(`/${locale}/citoyen/inscription`)
+  if (!session.citizenId) redirect(`/${locale}/client/inscription`)
   return session as Session & { citizenId: string }
 }
 

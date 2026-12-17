@@ -21,7 +21,7 @@ export function spacesOf(session: Session): SpaceKey[] {
 }
 
 export function spaceHref(space: SpaceKey, locale: Locale): string {
-  return space === 'admin' ? `/${locale}/admin` : space === 'company' ? `/${locale}/fournisseur` : `/${locale}/citoyen`
+  return space === 'admin' ? `/${locale}/admin` : space === 'company' ? `/${locale}/fournisseur` : `/${locale}/client`
 }
 
 /**

@@ -143,7 +143,7 @@ describe('التنقّل فوري: الصفحة تتحضّر قبل الضغطة
     const bar = read('components/NavProgress.tsx')
     expect(bar).toContain("for (const a of document.querySelectorAll<HTMLAnchorElement>('header a[href], #mobile-menu a[href], #app-menu a[href]')) {")
     expect(bar).toContain('if (href && !PRIVATE.test(href) && href.startsWith(`/${locale}`)) list.add(href)')
-    expect(bar).toContain('const PRIVATE = /^\\/(ar|fr)\\/(admin|citoyen|fournisseur|connexion|tache|notifications)(\\/|$)/')
+    expect(bar).toContain('const PRIVATE = /^\\/(ar|fr)\\/(admin|client|fournisseur|connexion|tache|notifications)(\\/|$)/')
     expect(bar).toContain('const IDLE_MAX = 18')
     expect(bar).toContain('timer = window.setTimeout(step, IDLE_GAP_MS)')
     // الاتّصال الضعيف ولّا saveData: ما يحضّر شيء

@@ -22,8 +22,8 @@ export type ResumeInput =
 export function resumeTarget(locale: string, s: ResumeInput): string | null {
   if (s.who === 'citizen') {
     const draft = s.draft
-    if (draft && draft.work_kind === 'construction' && draft.details_confirmed) return `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
-    if ((draft && (draft.details_confirmed || draft.picks > 0)) || s.carried) return `/${locale}/citoyen/projet`
+    if (draft && draft.work_kind === 'construction' && draft.details_confirmed) return `/${locale}/client/demandes/nouvelle?travaux=construction&projet=1`
+    if ((draft && (draft.details_confirmed || draft.picks > 0)) || s.carried) return `/${locale}/client/projet`
     return null
   }
   if (s.who === 'visitor') return s.carried || s.picks > 0 ? `/${locale}/projet` : null

@@ -24,8 +24,8 @@ function walk(dir: string, out: string[] = []): string[] {
   return out
 }
 
-/** ملفّاتي (TRACKS.md): كلّ مسار في app/[locale] إلّا admin/citoyen/fournisseur/tache، وcomponents/ds وlib/ds والرأس والأسفل */
-const NOT_MINE = /^app\/\[locale\]\/(admin|citoyen|fournisseur|tache)\//
+/** ملفّاتي (TRACKS.md): كلّ مسار في app/[locale] إلّا admin/client/fournisseur/tache، وcomponents/ds وlib/ds والرأس والأسفل */
+const NOT_MINE = /^app\/\[locale\]\/(admin|client|fournisseur|tache)\//
 const MINE = [
   ...walk('app/[locale]').filter((f) => !NOT_MINE.test(f)),
   ...walk('components/ds').filter((f) => !f.endsWith('sprite.generated.ts')),

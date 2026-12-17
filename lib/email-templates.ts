@@ -510,7 +510,7 @@ function docOf(kind: EmailKind, locale: EmailLocale, d: EmailData, site: string)
           ...(d.rest !== undefined ? (d.rest > 0 ? [cash(w.restDue, d.rest, locale)] : ([[w.restDue, w.allPaid]] as [string, string][])) : []),
         ],
         next: [w.payClientNext],
-        links: [[w.linkPayments, `${base}/citoyen/chantier`]],
+        links: [[w.linkPayments, `${base}/client/chantier`]],
       }
     case 'payment.pack':
       return {

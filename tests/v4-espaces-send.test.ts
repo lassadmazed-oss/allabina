@@ -9,7 +9,7 @@ import { v4espacesAr, v4espacesFr } from '@/lib/i18n/v4/espaces'
  * who the team will call (from the account, never asked again) and lists the pieces that go with the request.
  */
 // «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
-const PAGE = readFileSync('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx', 'utf8') + readFileSync('components/espaces/client/SendView.tsx', 'utf8')
+const PAGE = readFileSync('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx', 'utf8') + readFileSync('components/espaces/client/SendView.tsx', 'utf8')
 const PICKS = readFileSync('components/espaces/client/SendPicks.tsx', 'utf8')
 const NOW = new Date('2026-12-07T10:00:00Z')
 

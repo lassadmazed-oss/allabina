@@ -24,7 +24,7 @@ const PICKS = read('components/PendingPicks.tsx')
 const ACTIONS = read('lib/actions/phone-code.ts')
 const ADMIN = read('app/[locale]/admin/sms/page.tsx')
 // the door (gateDoor, lib/actions/basket.ts, 09/12/2026): the same for the form and for the button that stays on the page
-const GATE = 'return clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null)'
+const GATE = 'return clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/client/projet`, (await codeFlow()) !== null)'
 const CALL = 'const door = await gateDoor(back, locale)'
 
 /**
@@ -77,24 +77,24 @@ describe('«زيد لمشروعي» للزائر: القطعة تُحفظ، ثم
   it('العنوان يحمل وجهة من الموقع وحدها: لا قطعة، لا اسم، لا رقم', () => {
     expect(GATE).not.toMatch(/article|name|phone/i)
     // الوجهة صفحة حريف أو كاتالوج (citizenNext)، وغيرها «مشروعي»
-    expect(GATE).toContain('citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`')
+    expect(GATE).toContain('citizenNext(back, locale) === back ? back : `/${locale}/client/projet`')
   })
 
   it('الكود مسكّر والإعداد مفتوح: نفس الباب بكلمة السرّ (clientDoor)، لا طريق مسدود', () => {
     expect(GATE).toContain('(await codeFlow()) !== null')
-    expect(read('lib/sms.ts')).toContain("`/${locale}/citoyen/${withCode ? 'entrer' : 'inscription'}${next ? `?next=${encodeURIComponent(next)}` : ''}`")
+    expect(read('lib/sms.ts')).toContain("`/${locale}/client/${withCode ? 'entrer' : 'inscription'}${next ? `?next=${encodeURIComponent(next)}` : ''}`")
   })
 })
 
 describe('«مشروعك» للزائر', () => {
   it('عنده قطع تستنّى: الباب، ومشروعه يُفتح في حسابه — قبل أيّ حساب للّوحة', () => {
-    const door = 'if (needAccount && (await readBasket()).length > 0) redirect(clientDoor(locale, `/${locale}/citoyen/projet`, (await codeFlow()) !== null))'
+    const door = 'if (needAccount && (await readBasket()).length > 0) redirect(clientDoor(locale, `/${locale}/client/projet`, (await codeFlow()) !== null))'
     expect(PROJECT).toContain('const needAccount = !session && (await getSmsSettings()).gate_estimate')
     expect(PROJECT).toContain(door)
     expect(PROJECT.indexOf(door)).toBeLessThan(PROJECT.indexOf('const board = await getVisitorBoard()'))
     // الحريف الداخل يمشي للوحته قبل كلّ هذا
-    expect(PROJECT.indexOf("if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)")).toBeGreaterThan(-1)
-    expect(PROJECT.indexOf("if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)")).toBeLessThan(PROJECT.indexOf(door))
+    expect(PROJECT.indexOf("if (session?.citizenId) redirect(`/${locale}/client/projet`)")).toBeGreaterThan(-1)
+    expect(PROJECT.indexOf("if (session?.citizenId) redirect(`/${locale}/client/projet`)")).toBeLessThan(PROJECT.indexOf(door))
   })
 
   it('بلا قطع: الصفحة تبقى، وكلمتها تقول متى نطلبو الاسم والرقم', () => {
@@ -104,10 +104,10 @@ describe('«مشروعك» للزائر', () => {
 
 describe('الباب يعرض ما اختاره، وبعد الكود يُقال له أين صار', () => {
   it('فوق نموذج الاسم والرقم، في البابين (الكود وكلمة السرّ)', () => {
-    const door = read('app/[locale]/citoyen/entrer/page.tsx')
+    const door = read('app/[locale]/client/entrer/page.tsx')
     expect(door).toContain('<PendingPicks locale={locale} t={t} />')
     expect(door.indexOf('<PendingPicks')).toBeLessThan(door.indexOf('<SignupFormDs locale={locale} next={next} governorates={govs} company={company} />'))
-    const signup = read('app/[locale]/citoyen/inscription/page.tsx')
+    const signup = read('app/[locale]/client/inscription/page.tsx')
     expect(signup.indexOf('<PendingPicks locale={locale} t={t} />')).toBeGreaterThan(-1)
     expect(signup.indexOf('<PendingPicks')).toBeLessThan(signup.indexOf('<SignupPassFormDs'))
   })

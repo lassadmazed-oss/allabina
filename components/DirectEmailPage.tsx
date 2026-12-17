@@ -34,7 +34,7 @@ export default async function DirectEmailPage({
   const [target, roles, senders] = await Promise.all([audience === 'client' ? clientTarget(id) : partnerTarget(id), getStaffRoleEmails(), getEmailSenders()])
   if (!target) notFound()
   const defaultRole = audience === 'client' ? senders['client.request'] : senders['partner.account']
-  const fileHref = audience === 'client' ? `/${locale}/admin/citoyens/${id}` : `/${locale}/admin/fournisseurs/${id}`
+  const fileHref = audience === 'client' ? `/${locale}/admin/clients/${id}` : `/${locale}/admin/fournisseurs/${id}`
 
   return (
     <>

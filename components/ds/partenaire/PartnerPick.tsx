@@ -61,7 +61,7 @@ function usePicked(): Picks | undefined {
   return value
 }
 
-const basketHref = (locale: Locale, citizen: boolean) => `/${locale}/${citizen ? 'citoyen/projet' : 'projet'}`
+const basketHref = (locale: Locale, citizen: boolean) => `/${locale}/${citizen ? 'client/projet' : 'projet'}`
 
 /**
  * الزرّ «+»: يستنّى الفعل، وكي يوفى يعاود يجيب اللي اختارو وعدد السلّة في الرأس. الفعل يرجّع لـ«?ok=choice_saved»، والصفحة

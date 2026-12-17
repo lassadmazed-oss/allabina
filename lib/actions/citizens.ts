@@ -50,7 +50,7 @@ function money(form: FormData, key: string): number | null | 'bad' {
 export async function saveCitizenAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'citizens.register')
-  const base = `/${locale}/admin/citoyens`
+  const base = `/${locale}/admin/clients`
 
   const id = str(form, 'id')
   const page = id ? `${base}/${id}` : base
@@ -111,7 +111,7 @@ export async function saveCitizenAction(form: FormData): Promise<void> {
 export async function saveFinancialProfileAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'citizens.finance')
-  const base = `/${locale}/admin/citoyens`
+  const base = `/${locale}/admin/clients`
   const citizenId = str(form, 'citizen_id')
   if (!isUuid(citizenId)) redirect(withFlash(base, 'err', 'not_found'))
   const page = `${base}/${citizenId}`
@@ -187,7 +187,7 @@ export async function issueAccountCodeAction(_prev: IssueCodeState, form: FormDa
     .eq('status', 'pending')
 
   await audit(actor, 'citizen.account_code', 'citizen', citizenId, { after: { purpose } })
-  revalidatePath(`/${locale}/admin/citoyens`)
+  revalidatePath(`/${locale}/admin/clients`)
   return { code: issued.code, expiresAt: issued.expiresAt, purpose }
 }
 
@@ -204,11 +204,11 @@ export async function emailResetCodeAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'citizens.access')
   const citizenId = str(form, 'citizen_id')
-  if (!isUuid(citizenId)) redirect(withFlash(`/${locale}/admin/citoyens`, 'err', 'not_found'))
-  const page = `/${locale}/admin/citoyens/${citizenId}`
+  if (!isUuid(citizenId)) redirect(withFlash(`/${locale}/admin/clients`, 'err', 'not_found'))
+  const page = `/${locale}/admin/clients/${citizenId}`
 
   const { data: citizen } = await sb().from('citizens').select('id, full_name, email, user_id, users!citizens_user_id_fkey(locale)').eq('id', citizenId).maybeSingle()
-  if (!citizen) redirect(withFlash(`/${locale}/admin/citoyens`, 'err', 'not_found'))
+  if (!citizen) redirect(withFlash(`/${locale}/admin/clients`, 'err', 'not_found'))
   // ملفّ بلا حساب: يُفعَّل برمز يمليه العون، لا بالإيميل
   if (!citizen.user_id) redirect(`${withFlash(page, 'err', 'no_account')}#account`)
 
@@ -227,7 +227,7 @@ export async function emailResetCodeAction(form: FormData): Promise<void> {
   const now = new Date().toISOString()
   if (request) await sb().from('password_reset_requests').update({ status: 'handled', handled_by: actor.userId, handled_at: now, code_sent_at: now }).eq('id', request.id)
   await audit(actor, 'citizen.reset_code_emailed', 'citizen', citizenId, { after: { email: maskEmail(to) } })
-  revalidatePath(`/${locale}/admin/citoyens`)
+  revalidatePath(`/${locale}/admin/clients`)
   redirect(`${withFlash(page, 'ok', 'reset_code_emailed')}#account`)
 }
 
@@ -238,7 +238,7 @@ export async function createHousingRequestAction(form: FormData): Promise<void> 
   // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
   after(() => flushNotificationEmails())
   const actor = await requireStaff(locale, 'citizens.requests')
-  const base = `/${locale}/admin/citoyens`
+  const base = `/${locale}/admin/clients`
   const citizenId = str(form, 'citizen_id')
   if (!isUuid(citizenId)) redirect(withFlash(base, 'err', 'not_found'))
   const page = `${base}/${citizenId}`

@@ -208,7 +208,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
                     {/* باب واحد (21/11/2026): المحاكي بنوعو، كيما «احسب الكلفة» في الصفحة الأولى — موش محاكي بلا نوع */}
                     <Link href={to('/simulateur?kind=construction')}>{L('احسب الكلفة', 'Calculer le coût')}</Link>
                     {/* الحريف يمشي لمطلب جديد، والزائر يسجّل: يتختار في المتصفّح */}
-                    <CitizenLink citizenHref={to('/citoyen/demandes/nouvelle')} visitorHref={to('/citoyen/entrer')} className="">
+                    <CitizenLink citizenHref={to('/client/demandes/nouvelle')} visitorHref={to('/client/entrer')} className="">
                       {L('أودع مطلبك', 'Déposer ma demande')}
                     </CitizenLink>
                   </p>

@@ -111,7 +111,7 @@ describe('the actions', () => {
     const first = body('requestCardAction')
     expect(first).toContain('card_id: renews')
     // صفحة الطلب: بطاقة وفات ← «بطاقتي» (صندوق التجديد)
-    expect(read('app/[locale]/carte-labina/demande/page.tsx')).toContain("if (last && cardRenewable(last, tunisToday())) redirect(`/${locale}/citoyen/carte#bq-renew`)")
+    expect(read('app/[locale]/carte-labina/demande/page.tsx')).toContain("if (last && cardRenewable(last, tunisToday())) redirect(`/${locale}/client/carte#bq-renew`)")
   })
 
   it('texts exist in both languages: flash, audit, bell', () => {
@@ -151,7 +151,7 @@ describe('the screens', () => {
   })
 
   it('«my card»: the renew box on top, the request button only for a cancelled card', () => {
-    const mine = read('app/[locale]/citoyen/(espace)/carte/page.tsx')
+    const mine = read('app/[locale]/client/(espace)/carte/page.tsx')
     expect(mine).toContain('id="bq-renew"')
     expect(mine).toContain('requestCardRenewalAction')
     expect(mine.indexOf('id="bq-renew"')).toBeLessThan(mine.indexOf('className="bqm-grid"'))

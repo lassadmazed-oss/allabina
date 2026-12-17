@@ -172,7 +172,7 @@ describe('«مشروعي»: ما لا اختيار فيه + اختياراته',
     expect(core).toContain('getCatalogueByIds([articleId])')
     expect(bodyOf(actions, 'chooseArchitectAction')).toContain("eq('trade', 'architecte')")
     // لا معرّف مشروع في عنوان صفحته
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('getMyBoard(session.citizenId)')
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain('getMyBoard(session.citizenId)')
   })
 
   it('سلّة واحدة قيد التحضير لكلّ مطلب (وواحدة بلا مطلب)، وما بُعث يتجمّد — في القاعدة', () => {
@@ -202,10 +202,10 @@ describe('«مشروعي»: ما لا اختيار فيه + اختياراته',
 
   it('بعد الدخول يرجع الحريف إلى الكاتالوج الذي جاء منه — لا إلى عنوان آخر', () => {
     expect(citizenNext('/ar/choix?categorie=portes', 'ar')).toBe('/ar/choix?categorie=portes')
-    expect(citizenNext('/ar/citoyen/projet?modele=x', 'ar')).toBe('/ar/citoyen/projet?modele=x')
-    expect(citizenNext('/ar/admin', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('https://evil.example/ar/choix', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('/ar/choix//evil.example', 'ar')).toBe('/ar/citoyen')
+    expect(citizenNext('/ar/client/projet?modele=x', 'ar')).toBe('/ar/client/projet?modele=x')
+    expect(citizenNext('/ar/admin', 'ar')).toBe('/ar/client')
+    expect(citizenNext('https://evil.example/ar/choix', 'ar')).toBe('/ar/client')
+    expect(citizenNext('/ar/choix//evil.example', 'ar')).toBe('/ar/client')
   })
 })
 

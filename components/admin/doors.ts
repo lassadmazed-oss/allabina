@@ -46,7 +46,7 @@ const SEGMENTS: readonly (readonly [string, DoorKey])[] = [
   // clients: from the first request to the signed offer and the project file
   ['suivi', 'clients'],
   ['demandes', 'clients'],
-  ['citoyens', 'clients'],
+  ['clients', 'clients'],
   ['consultations', 'clients'],
   // «بطاقة اللّبنة» (11/12/2026): طلبات البطاقة، جنب الاستشارات
   ['cartes', 'clients'],
@@ -143,9 +143,9 @@ export const GROUP_AI: Record<MoreGroup, string> = { clients: 'team', sites: 'ha
 export const MORE_SHEET = 'ak-more'
 
 /** sections whose detail page is part of a file (you reach them from a project or a request) */
-const FILE_DEEP = new Set(['projets', 'demandes', 'citoyens', 'devis', 'metres', 'chantiers', 'missions', 'consultations', 'cartes'])
+const FILE_DEEP = new Set(['projets', 'demandes', 'clients', 'devis', 'metres', 'chantiers', 'missions', 'consultations', 'cartes'])
 /** the list «الملفّات» opens, the first one the account may open */
-const FILES_HOME = ['/projets', '/demandes', '/citoyens'] as const
+const FILES_HOME = ['/projets', '/demandes', '/clients'] as const
 
 /** the lit door of any admin path: Today, a file (the list or a detail page of a file section), or «المزيد» */
 export function navDoorOf(pathname: string): NavDoor | null {

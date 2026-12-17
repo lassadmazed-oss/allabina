@@ -52,8 +52,8 @@ describe('V4 speed: every section answers at once with its own shape', () => {
     'projets/[id]': 'file',
     demandes: 'list',
     'demandes/[id]': 'file',
-    citoyens: 'list',
-    'citoyens/[id]': 'file',
+    clients: 'list',
+    'clients/[id]': 'file',
     consultations: 'list',
     'consultations/[id]': 'file',
     devis: 'list',
@@ -297,7 +297,7 @@ describe('order F frame (owner 07/12: "10 or 100 times easier"): 3 doors, the re
     expect(menu.groups.flatMap((g) => g.pages).filter((p) => p.href.endsWith('/corbeille'))).toHaveLength(1)
   })
   it('«الملفّات» opens the first list the account has; a temporary password only gets «المزيد» (my account)', () => {
-    expect(buildAdminMenu([item('demandes'), item('citoyens')], base, labels, false).doors.find((d) => d.key === 'files')?.href).toBe(`${base}/demandes`)
+    expect(buildAdminMenu([item('demandes'), item('clients')], base, labels, false).doors.find((d) => d.key === 'files')?.href).toBe(`${base}/demandes`)
     expect(buildAdminMenu([item('chantiers')], base, labels, false).doors.map((d) => d.key)).toEqual(['today', 'more'])
     const temp = buildAdminMenu([item('compte')], base, labels, true)
     expect(temp.doors.map((d) => d.key)).toEqual(['more'])
@@ -604,7 +604,7 @@ describe('the bell (manager\'s test 08/12, 64622aca): a tap closes it for good, 
     expect(bell).toContain('.filter((x) => !shown.includes(x.id))')
     expect(bell).toContain("setShown((s) => [...s, ...freshKey.split(',').map(Number)])")
   })
-  it('a new notice never opens the window over the page (manager 09/12: it opened by itself on /ar/citoyen/projet): only the short line, which counts as seen', () => {
+  it('a new notice never opens the window over the page (manager 09/12: it opened by itself on /ar/client/projet): only the short line, which counts as seen', () => {
     expect(bell).not.toContain('firstLook')
     const ring = bell.slice(bell.indexOf("setShown((s) => [...s, ...freshKey.split(',').map(Number)])"))
     expect(ring.slice(0, ring.indexOf('}, [freshKey, locale, toastText])'))).not.toContain('showModal')

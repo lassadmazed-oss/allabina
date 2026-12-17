@@ -24,7 +24,7 @@ export const smsDate = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) 
 /** A client paid on his project: amount, project, paid so far and what is left (when the agreement says), his page */
 export type ClientPaid = { amount: number; projectRef: string; paid: number | null; rest: number | null }
 export function clientPaidSms(d: ClientPaid, locale: NoticeLocale, host: string): string {
-  const link = `${host}/${locale}/citoyen/chantier`
+  const link = `${host}/${locale}/client/chantier`
   const left = d.rest === null || d.paid === null ? null : d.rest
   if (locale === 'fr') {
     const state = left === null ? '' : left > 0 ? ` Payé: ${smsAmount(d.paid ?? 0)} DT, reste ${smsAmount(left)} DT.` : ' Tout est réglé.'

@@ -15,7 +15,7 @@ const SQL = read('supabase/migrations/20261213090000_parcours.sql')
 const START = read('app/[locale]/commencer/commencer-view.tsx')
 const PLAN = read('components/ds/wizard/PlanWizard.tsx')
 // «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
-const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
+const FORM = read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
 const ACTIONS = read('lib/actions/citizen-portal.ts')
 const deposit = ACTIONS.slice(ACTIONS.indexOf('export async function depositRequestAction('), ACTIONS.indexOf('export async function uploadMyDocumentAction('))
 
@@ -78,11 +78,11 @@ describe('«ابدأ مشروعك» — عمومية، بلا حساب', () => {
   })
 
   it('«ابعثلنا»: الحساب وقته — التسجيل ثمّ النموذج معمّراً في فضاء الحريف', () => {
-    expect(PLAN).toContain('const sendHref = citizen ? target : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`')
-    expect(PLAN).toContain("const target = `/${locale}/citoyen/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`")
+    expect(PLAN).toContain('const sendHref = citizen ? target : `/${locale}/client/entrer?next=${encodeURIComponent(target)}`')
+    expect(PLAN).toContain("const target = `/${locale}/client/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`")
     // الحريف يتعرف في المتصفّح: الصفحة تتخبّى لكلّ زائر
     expect(PLAN).toContain('const citizen = !!user?.citizen')
-    expect(read('lib/form.ts')).toContain('(citoyen|simulateur|choix|fournisseur/inscription)')
+    expect(read('lib/form.ts')).toContain('(client|simulateur|choix|fournisseur/inscription)')
   })
 })
 
@@ -111,7 +111,7 @@ describe('النموذج والإرسال', () => {
   it('الإدارة وفضاء الحريف يعرضان ما قاله: المدينة، الطوابق، قدّاش عنده، البلان، المعماري', () => {
     const admin = read('app/[locale]/admin/demandes/[id]/page.tsx')
     for (const piece of ['request.budget_amount', 'request.has_plan', 'request.city', 'architect:suppliers!housing_requests_architect_id_fkey']) expect(admin, piece).toContain(piece)
-    const mine = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
+    const mine = read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')
     expect(mine).toContain('budget_amount, city, floors, has_plan')
   })
 })

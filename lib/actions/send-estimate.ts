@@ -55,7 +55,7 @@ export type SendEstimateState = {
   codeId?: string
 }
 
-const sentTo = (locale: Locale, requestId: string): string => withFlash(`/${locale}/citoyen/demandes/${requestId}`, 'ok', 'request_deposited')
+const sentTo = (locale: Locale, requestId: string): string => withFlash(`/${locale}/client/demandes/${requestId}`, 'ok', 'request_deposited')
 
 export async function sendEstimateAction(_prev: SendEstimateState, form: FormData): Promise<SendEstimateState> {
   const locale = toLocale(form.get('locale'))
@@ -107,7 +107,7 @@ export async function sendEstimateAction(_prev: SendEstimateState, form: FormDat
   await adoptVisitorBasket(opened.citizenId)
   const requestId = await createEstimateRequest({ userId: opened.userId, fullName: values.fullName }, opened.citizenId, run, { governorate: values.governorate, wantedStart, inputs })
   // الحساب تفتح وهو داخل: الغلطة تتقال في فضاءو، وتقديرو محفوظ في متصفّحو
-  if (!requestId) redirect(withFlash(`/${locale}/citoyen`, 'err', 'generic'))
+  if (!requestId) redirect(withFlash(`/${locale}/client`, 'err', 'generic'))
   redirect(sentTo(locale, requestId))
 }
 
@@ -144,7 +144,7 @@ export async function verifyEstimateCodeAction(_prev: SendEstimateState, form: F
 
   const actor = { userId: String(file?.user_id ?? ''), fullName: String(file?.full_name ?? pending.full_name ?? '') }
   const requestId = await createEstimateRequest(actor, login.citizenId, run, { governorate: kept.governorate, wantedStart: kept.wantedStart, inputs: kept.inputs })
-  if (!requestId) redirect(withFlash(`/${locale}/citoyen`, 'err', 'generic'))
+  if (!requestId) redirect(withFlash(`/${locale}/client`, 'err', 'generic'))
   redirect(sentTo(locale, requestId))
 }
 

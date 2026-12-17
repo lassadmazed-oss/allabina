@@ -14,7 +14,7 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const SQL = read('supabase/migrations/20261214090000_offre_client.sql')
 const ACTIONS = read('lib/actions/client-offers.ts')
 const SEND = read('app/[locale]/admin/devis/[id]/offre/page.tsx')
-const CLIENT = read('app/[locale]/citoyen/(espace)/demandes/[id]/offre/[offre]/page.tsx')
+const CLIENT = read('app/[locale]/client/(espace)/demandes/[id]/offre/[offre]/page.tsx')
 const DOC = read('components/EstimateDocument.tsx')
 const bodyOf = (src: string, name: string) => {
   const start = src.indexOf(`export async function ${name}(`)

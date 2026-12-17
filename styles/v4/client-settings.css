@@ -1,5 +1,5 @@
 /* «الإعدادات» in the client space (agent 3, owner 08/12/2026: «the settings page … change password or delete account, can
-   change phone number of course + SMS verification, cleanly»): app/[locale]/citoyen/(espace)/profil. Scope: .cst, inside
+   change phone number of course + SMS verification, cleanly»): app/[locale]/client/(espace)/profil. Scope: .cst, inside
    the client frame (.es tokens, styles/v4/espaces.css). Phone: a short list like a phone's settings, each row says what it
    holds and opens in place. Desktop (owner 08/12: «compact … show more on the screen without scrolling»): the four rows
    become four open cards, two per row (details | password, phone | delete), fields two per row, so it fits 1366 × 768.
@@ -108,7 +108,7 @@ select.cst-in { cursor: pointer; }
 .cst-more { margin: 14px 2px 0; text-align: center; font-size: .86rem; }
 .cst-more .cst-link { display: inline-flex; align-items: center; min-height: 40px; }
 
-/* «حسابك تسكّر» (/citoyen/au-revoir): one card, in the middle, after the account is closed */
+/* «حسابك تسكّر» (/client/au-revoir): one card, in the middle, after the account is closed */
 .cst-bye-page { display: grid; place-items: center; padding: 24px 16px; }
 .cst-bye {
   display: grid; justify-items: center; gap: 10px; width: 100%; max-width: 440px; padding: 28px 22px; border-radius: 28px;

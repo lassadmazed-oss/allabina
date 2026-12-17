@@ -45,9 +45,9 @@ import { pickForCitizen, unpickForCitizen } from '@/lib/pick'
 function backTo(form: FormData, locale: string): string {
   const back = str(form, 'back')
   const inside =
-    new RegExp(`^/${locale}/(citoyen/projet|choix|partenaires|architectes|modeles)(/[a-z0-9-]+)?([?][a-z0-9=&_-]*)?$`).test(back) ||
-    new RegExp(`^/${locale}/citoyen/demandes/nouvelle([?][A-Za-z0-9=&_.,%+-]*)?$`).test(back)
-  return inside ? back : `/${locale}/citoyen/projet`
+    new RegExp(`^/${locale}/(client/projet|choix|partenaires|architectes|modeles)(/[a-z0-9-]+)?([?][a-z0-9=&_-]*)?$`).test(back) ||
+    new RegExp(`^/${locale}/client/demandes/nouvelle([?][A-Za-z0-9=&_.,%+-]*)?$`).test(back)
+  return inside ? back : `/${locale}/client/projet`
 }
 
 /** the request whose cart a form changes (one open cart per request, 09/12/2026); none = the cart he works on */
@@ -88,7 +88,7 @@ export async function startChoicesAction(form: FormData): Promise<void> {
 export async function saveBoardAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/projet`
+  const page = `/${locale}/client/projet`
 
   // دار، أو تهيئة محلّ («ما نخرّجوش عندنا جروز أوفر»): نوعه 'autre'، طابق واحد، وما يحسب هو نوع المحلّ
   const shop = str(form, 'work_kind') === 'amenagement'
@@ -157,7 +157,7 @@ export async function saveBoardAction(form: FormData): Promise<void> {
 export async function chooseArticleAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const board = `/${locale}/citoyen/projet`
+  const board = `/${locale}/client/projet`
   const back = backTo(form, locale)
 
   const articleId = str(form, 'article_id')
@@ -185,14 +185,14 @@ export async function setPickQuantityAction(input: { locale: string; articleId: 
   const project = isUuid(String(input.requestId ?? '')) ? String(input.requestId) : undefined
   const err = await pickForCitizen(session.citizenId, articleId, String(input.quantity ?? ''), project)
   if (err) return { ok: false, err: err === 'no_draft' ? 'generic' : err }
-  revalidatePath(`/${locale}/citoyen/projet`)
+  revalidatePath(`/${locale}/client/projet`)
   return { ok: true }
 }
 
 export async function removeChoiceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/projet`
+  const page = `/${locale}/client/projet`
   const articleId = str(form, 'article_id')
   if (!isUuid(articleId)) redirect(withFlash(page, 'err', 'not_found'))
   const err = await unpickForCitizen(session.citizenId, articleId, cartOf(form))
@@ -206,7 +206,7 @@ export async function removeChoiceAction(form: FormData): Promise<void> {
 export async function chooseArchitectAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/projet`
+  const page = `/${locale}/client/projet`
   const supplierId = str(form, 'architect_id')
   // من صفحة المعماري يرجع إليها؛ من لوحته يبقى فيها
   const back = str(form, 'back') ? backTo(form, locale) : null
@@ -241,7 +241,7 @@ export async function chooseArchitectAction(form: FormData): Promise<void> {
 export async function pickProjectAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/projet`
+  const page = `/${locale}/client/projet`
   const requestId = str(form, 'request_id')
   if (!isUuid(requestId)) redirect(withFlash(page, 'err', 'not_found'))
   const { data: req } = await sb()
@@ -288,7 +288,7 @@ export async function requestArchitectMeetingAction(form: FormData): Promise<voi
   after(() => flushNotificationEmails())
   const session = await requireCitizen(locale)
   const requestId = str(form, 'request_id')
-  const base = `/${locale}/citoyen/demandes`
+  const base = `/${locale}/client/demandes`
   if (!isUuid(requestId)) redirect(withFlash(base, 'err', 'not_found'))
   const page = `${base}/${requestId}`
 
@@ -340,7 +340,7 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   // الإشعارات (21/11/2026): الإيميلات التي كتبتها القاعدة لهذا الحدث تُبعث بعد الردّ
   after(() => flushNotificationEmails())
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/projet`
+  const page = `/${locale}/client/projet`
 
   // a project's cart sends its request (one open cart per request, 09/12/2026); else the board he works on
   const project = cartOf(form)
@@ -378,11 +378,11 @@ export async function sendBoardAction(form: FormData): Promise<void> {
     // the team sees it in the bell (bell only, no email), routed like the other request notices
     await notifyStaffExcept('citizens.requests', 'staff.choices_sent', { ref: req.ref, name: session.fullName, total: board.totals.choices }, `/admin/demandes/${tied}#choix`, session.userId)
     revalidatePath(page)
-    redirect(withFlash(`/${locale}/citoyen/demandes/${tied}`, 'ok', 'choices_sent'))
+    redirect(withFlash(`/${locale}/client/demandes/${tied}`, 'ok', 'choices_sent'))
   }
 
   // الدار: أجوبته من شاشة «ابعثلنا» — والخطأ يرجع إليها
-  const sendPage = `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
+  const sendPage = `/${locale}/client/demandes/nouvelle?travaux=construction&projet=1`
   const asked = house ? await readPlanAnswers(form, { architect: true }) : null
   if (asked && !asked.ok) redirect(withFlash(sendPage, 'err', asked.error))
   const answers = asked ? asked.answers : null
@@ -393,7 +393,7 @@ export async function sendBoardAction(form: FormData): Promise<void> {
   // الولاية: ما كتبه في «ابعثلنا»، وإلّا ولاية ملفّه
   const { data: citizen } = await sb().from('citizens').select('governorate_code').eq('id', session.citizenId).maybeSingle()
   const governorate = (house ? str(form, 'governorate_code') : '') || citizen?.governorate_code || ''
-  if (!governorate) redirect(withFlash(house ? sendPage : `/${locale}/citoyen/profil`, 'err', 'zone_required'))
+  if (!governorate) redirect(withFlash(house ? sendPage : `/${locale}/client/profil`, 'err', 'zone_required'))
 
   // المرحلة اللي اختارها في التقدير: تقديرها يُعاد حسابه هنا ويُرفق بالمطلب. بلاها (لوحة فُتحت من الكاتالوج): لا تقدير يُخمَّن
   const stage = house ? publicStage(board.project.completion_stage) : ''
@@ -446,5 +446,5 @@ export async function sendBoardAction(form: FormData): Promise<void> {
 
   await audit(session, 'board.send', 'client_project', board.project.id, { after: { request: String(requestId), total: board.totals.total, choices: snapshot.lines.length } })
   revalidatePath(page)
-  redirect(withFlash(`/${locale}/citoyen/demandes/${requestId}`, 'ok', 'project_sent'))
+  redirect(withFlash(`/${locale}/client/demandes/${requestId}`, 'ok', 'project_sent'))
 }

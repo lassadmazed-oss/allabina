@@ -24,9 +24,9 @@ export const FLASH_PARAMS = ['ok', 'err', 'envoye', 'mail', 'unknown', 'noqty'] 
 const SUCCESS_PARAMS = ['ok', 'envoye', 'mail']
 
 /** صفحات الدخول والتسجيل: بلا رأس، ولا يُرجَع إليها بعد الدخول («فضاءاتك» بعد الدخول، 08/12/2026: نفس الباب) */
-export const AUTH_PATHS = ['/connexion', '/connexion/porte', '/connexion/espaces', '/citoyen/entrer', '/citoyen/entrer/code', '/citoyen/entrer/email', '/citoyen/inscription', '/citoyen/mot-de-passe', '/fournisseur/inscription', '/fournisseur/inscription/verifier', '/fournisseur/confirmer']
+export const AUTH_PATHS = ['/connexion', '/connexion/porte', '/connexion/espaces', '/client/entrer', '/client/entrer/code', '/client/entrer/email', '/client/inscription', '/client/mot-de-passe', '/fournisseur/inscription', '/fournisseur/inscription/verifier', '/fournisseur/confirmer']
 /** «ممنوع» و«حسابك تسكّر» (الإعدادات، 08/12/2026): لا يُرجَع إليها أبداً */
-const NEVER_PATHS = ['/interdit', '/citoyen/au-revoir']
+const NEVER_PATHS = ['/interdit', '/client/au-revoir']
 /** صفحات بلا رأس ولا هيكل: فلاشها يُرسم فوقها وحده (components/BackArrow.tsx، `BareBack`) */
 export const BARE_PATHS = [...AUTH_PATHS, ...NEVER_PATHS]
 
@@ -34,7 +34,7 @@ export const BARE_PATHS = [...AUTH_PATHS, ...NEVER_PATHS]
 const FORM_ENDINGS = ['nouveau', 'nouvelle', 'complement', 'modifier']
 
 /**
- * مسارات ليست صفحات (مجلّد بلا صفحة): «/citoyen/demandes» مثلاً. الصعود إلى الأمّ يتخطّاها.
+ * مسارات ليست صفحات (مجلّد بلا صفحة): «/client/demandes» مثلاً. الصعود إلى الأمّ يتخطّاها.
  * `*` = جزء متغيّر (رقم ملفّ، تاريخ). الاختبار يحرسها من مجلّد `app` نفسه.
  */
 export const GAPS = [
@@ -48,8 +48,8 @@ export const GAPS = [
   // صفحة العون التجاري (11/12/2026): «agent» موش صفحة، أمّها «الشركاء المحتملون»
   '/admin/prospection/agent',
   '/admin/projets/*/budget/ahda',
-  '/citoyen/demandes',
-  '/citoyen/demandes/*/offre',
+  '/client/demandes',
+  '/client/demandes/*/offre',
   '/fournisseur/abonnement/facture',
   // النماذج مفروزة (/modeles?s=… يمشي لـ/modeles/s/<الفرز>، 04/12/2026): «s» موش صفحة، أمّها النماذج
   '/modeles/s',
@@ -76,15 +76,15 @@ const PARENTS: [pattern: string, parent: string][] = [
   ['/admin/metres/*', '/admin/projets'],
   // «تحليل المصاريف» (09/12/2026): رئيس المشروع يشوفو وما يحلّش دفتر المصاريف — الفلاش يرجّع لـ«توّا»
   ['/admin/depenses/analyse', '/admin'],
-  ['/citoyen/mot-de-passe', '/connexion'],
+  ['/client/mot-de-passe', '/connexion'],
   // «حسابك تسكّر» (08/12/2026): الحساب تسكّر، فالفلاش يمشي للصفحة الأولى — موش لفضاءو اللي يرجّع للدخول
-  ['/citoyen/au-revoir', ''],
+  ['/client/au-revoir', ''],
   // «فضاءاتك» (08/12/2026): «رجوع للموقع» يرجّع للموقع، موش لصفحة الدخول (هو داخل أصلاً)
   ['/connexion/espaces', ''],
   // «ادخل» المخبّية (السرعة #4، 10/12/2026): تتحضّر تحت /connexion/porte والمتصفّح يقرا /connexion — نفس الأمّ، نفس الرسم
   ['/connexion/porte', ''],
-  ['/citoyen/entrer', ''],
-  ['/citoyen/inscription', ''],
+  ['/client/entrer', ''],
+  ['/client/inscription', ''],
   ['/fournisseur/inscription', ''],
   // تأكيد إيميل الشريك (24/11/2026): الرابط من الإيميل يرجّع لـ«تثبّت من إيميلك»، وهذي للتسجيل
   ['/fournisseur/confirmer', '/fournisseur/inscription/verifier'],
@@ -161,7 +161,7 @@ export function isBarePath(pathname: string): boolean {
 export function backTarget(urls: readonly (string | null | undefined)[], index: number, signedIn: boolean): number | null {
   // «حسابك تسكّر»: ما قبلها فضاء تسكّر — الصفحة الأمّ (الأولى) دائماً
   const here = urls[index]
-  if (here && pathOf(here) === '/citoyen/au-revoir') return null
+  if (here && pathOf(here) === '/client/au-revoir') return null
   const stack = screenStack(urls, index, signedIn)
   return stack.length >= 2 ? stack[stack.length - 2].at : null
 }

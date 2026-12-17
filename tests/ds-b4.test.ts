@@ -18,9 +18,9 @@ const PAGES = {
   stories: 'app/[locale]/realisations/page.tsx',
   story: 'app/[locale]/realisations/[slug]/page.tsx',
   login: 'app/[locale]/connexion/page.tsx',
-  door: 'app/[locale]/citoyen/entrer/page.tsx',
-  code: 'app/[locale]/citoyen/entrer/code/page.tsx',
-  email: 'app/[locale]/citoyen/entrer/email/page.tsx',
+  door: 'app/[locale]/client/entrer/page.tsx',
+  code: 'app/[locale]/client/entrer/code/page.tsx',
+  email: 'app/[locale]/client/entrer/email/page.tsx',
 }
 const AUTH = 'components/ds/auth'
 const LOGIN_FORM = read(`${AUTH}/LoginFormDs.tsx`)
@@ -117,7 +117,7 @@ describe('الدخول (connexion.html): نفس الخلفية، نفس الحم
   it('«ادخل بكود SMS» كي يكون الكود محلول برك؛ «نسيتها؟» للاسترجاع الحقيقي بـTurnstile', () => {
     expect(page).toContain('const withCode = (await codeFlow()) !== null')
     expect(views).toMatch(/\{withCode && \(/)
-    // «نسيتها؟»: الرقم ولّا الإيميل — نفس الفورمولار هنا وفي أوّل /citoyen/mot-de-passe (ResetRequestFormDs)
+    // «نسيتها؟»: الرقم ولّا الإيميل — نفس الفورمولار هنا وفي أوّل /client/mot-de-passe (ResetRequestFormDs)
     expect(views).toContain('<ResetRequestFormDs locale={locale} />')
     const reset = read(`${AUTH}/ResetRequestFormDs.tsx`)
     expect(reset).toContain('<form className="ax-form" data-form="reset" action={requestPasswordResetAction}>')
@@ -125,7 +125,7 @@ describe('الدخول (connexion.html): نفس الخلفية، نفس الحم
     expect(page).not.toContain('<Turnstile />')
     expect(views).not.toContain('<Turnstile />')
     // بلا سكريبت: «نسيتها؟» صفحة الاسترجاع؛ بالسكريبت: الشاشة هنا
-    expect(views).toContain('forgotHref={`/${locale}/citoyen/mot-de-passe`}')
+    expect(views).toContain('forgotHref={`/${locale}/client/mot-de-passe`}')
   })
 
   it('الفلاش الطاير متاع الرجوع يتخبّى في إطار التصميم (رجوع واحد)', () => {
@@ -138,7 +138,7 @@ describe('«أنشئ حسابك» ثمّ الكود ثمّ الإيميل (inscr
   it('الباب: نفس الوجهة ونفس التحويلات (داخل، بلا ملفّ حريف، الكود مسكّر)', () => {
     const src = read(PAGES.door)
     expect(src).toContain("const next = asked !== '' && citizenNext(asked, locale) === asked ? asked : ''")
-    expect(src).toContain('if (session?.citizenId) redirect(next || `/${locale}/citoyen`)')
+    expect(src).toContain('if (session?.citizenId) redirect(next || `/${locale}/client`)')
     expect(src).toContain('if (session) redirect(clientDoor(locale, next, false))')
     expect(src).toContain('if (!(await codeFlow())) redirect(clientDoor(locale, next, false))')
   })
@@ -200,8 +200,8 @@ describe('ملفّات المتصفّح ما تجبدش شريحة الأيقو�
 })
 
 describe('الشاشات اللي كانت على AuthScreen (07/12/2026): نفس الأفعال ونفس الحماية في إطار التصميم', () => {
-  const RESET = read('app/[locale]/citoyen/mot-de-passe/page.tsx')
-  const SIGNUP = read('app/[locale]/citoyen/inscription/page.tsx')
+  const RESET = read('app/[locale]/client/mot-de-passe/page.tsx')
+  const SIGNUP = read('app/[locale]/client/inscription/page.tsx')
   const PRO = read('app/[locale]/fournisseur/inscription/page.tsx')
   const PORTAL = read('lib/actions/citizen-portal.ts')
 

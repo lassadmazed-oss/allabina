@@ -174,7 +174,7 @@ describe('the pool adds INTO every total, on its own line (owner 14/12: «the sw
   const view = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
   const print = readFileSync('app/[locale]/simulateur/imprimer/page.tsx', 'utf8')
   const consult = readFileSync('app/[locale]/simulateur/consultation/page.tsx', 'utf8')
-  const send = readFileSync('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx', 'utf8')
+  const send = readFileSync('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx', 'utf8')
   const answers = readFileSync('components/espaces/client/send-answers.ts', 'utf8')
   const answersUi = readFileSync('components/espaces/client/SendAnswers.tsx', 'utf8')
 

@@ -40,7 +40,7 @@ describe('تطبيق الهوية الموحّدة 60/30/10 + التصغير ا�
   it('«اقتراحي وتجربتي» مربوطة في فضاء الحريف وفي المونتاج مع ترحيلة الإضافة فقط', () => {
     expect(existsSync('supabase/migrations/20270329090000_iqtirahi.sql')).toBe(true)
     // order F (07/12): «اقتراحي وتجربتي» left the first screen; its page is one tap from the home («⋯») and under «حسابي»
-    const cit = read('app/[locale]/citoyen/(espace)/avis/page.tsx')
+    const cit = read('app/[locale]/client/(espace)/avis/page.tsx')
     const mon = read('app/[locale]/admin/montage/page.tsx')
     // owner, 08/12/2026 23:15 («remove this»): gone from the client space; the old address lands on «مشروعي», nothing
     // links to it, and what was already sent stays for the team (montage)
@@ -48,7 +48,7 @@ describe('تطبيق الهوية الموحّدة 60/30/10 + التصغير ا�
     expect(cit).not.toContain('IqtirahiCard')
     expect(existsSync('components/IqtirahiCard.tsx')).toBe(false)
     expect(read('components/espaces/client/ProjectsHome.tsx')).not.toContain('/avis')
-    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).not.toContain('/avis')
+    expect(read('app/[locale]/client/(espace)/layout.tsx')).not.toContain('/avis')
     expect(mon).toContain('id="montage-iqtirahi"')
     expect(ar.iqtirahi.title).toBeTruthy()
     expect(fr.iqtirahi.title).toBeTruthy()

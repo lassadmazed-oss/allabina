@@ -162,7 +162,7 @@ async function spaceCount(userId: string, kind: string): Promise<number> {
 }
 
 /** بعد الخروج: صفحة الدخول، أو صفحة التسجيل التي جاء منها — لا عنوان آخر */
-const AFTER_LOGOUT = ['connexion', 'citoyen/inscription', 'fournisseur/inscription']
+const AFTER_LOGOUT = ['connexion', 'client/inscription', 'fournisseur/inscription']
 
 export async function logoutAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -201,7 +201,7 @@ export async function devLoginAction(form: FormData): Promise<void> {
   await markSignedIn()
 
   const { data: profile } = await sb().from('users').select('kind').eq('id', data.user.id).maybeSingle()
-  redirect(profile?.kind === 'staff' ? await staffStart(data.user.id, locale) : profile?.kind === 'supplier' ? `/${locale}/fournisseur` : `/${locale}/citoyen`)
+  redirect(profile?.kind === 'staff' ? await staffStart(data.user.id, locale) : profile?.kind === 'supplier' ? `/${locale}/fournisseur` : `/${locale}/client`)
 }
 
 // ───────────────────────────────────────── تسجيل مزوّد (§2.3)
@@ -285,7 +285,7 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
 
   // دور المزوّد لفضاء الشركة، ودور الحريف لفضاء الحريف — نفس الحساب
   const { data: roles } = await sb().from('roles').select('id').in('code', ['fournisseur', 'citoyen'])
-  if ((roles ?? []).length !== 2) return fail('role', 'roles fournisseur/citoyen missing')
+  if ((roles ?? []).length !== 2) return fail('role', 'roles fournisseur/client missing')
   const { error: roleError } = await sb().from('user_roles').insert((roles ?? []).map((r) => ({ user_id: userId, role_id: r.id })))
   if (roleError) return fail('user_role', roleError.message)
 

@@ -47,7 +47,7 @@ export type DevisViewProps = {
  * then without tax and the tax, all with their words, the duration, the big parts as bars — then ONE gold «نوافق» and
  * a quiet «عندي ملاحظات», each opening the same sheet as on the offer page (2 taps, no page load), and a quiet link to
  * the full quote. Under it, the contract. «مطالبي» (requests, notifications, simulations) and «مطلب جديد» are in «⋯».
- * Used by `/citoyen/devis` and by the dev-only `/fournisseur/apercu/f?p=devis`.
+ * Used by `/client/devis` and by the dev-only `/fournisseur/apercu/f?p=devis`.
  *
  * Compact (manager 10/12/2026, one screen at 375 and 1366): the duration and the full quote's link share one row; a
  * part that is the whole quote (100 %) says its name and share only — its bar, amount and words would repeat the total

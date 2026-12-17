@@ -5,17 +5,17 @@ import { v4settingsAr, v4settingsFr } from '@/lib/i18n/v4/settings'
 
 /**
  * «الإعدادات» متاع الحريف (agent 3, owner 08/12/2026: change password, change phone number with an SMS code, delete the
- * account, cleanly). These pins keep the safety rules of app/[locale]/citoyen/(espace)/profil and its actions in place:
+ * account, cleanly). These pins keep the safety rules of app/[locale]/client/(espace)/profil and its actions in place:
  * the client only ever touches their own account, a new number is proven by a code sent to it, and closing an account
  * never deletes a business record.
  */
 
-const PAGE = readFileSync('app/[locale]/citoyen/(espace)/profil/page.tsx', 'utf8')
+const PAGE = readFileSync('app/[locale]/client/(espace)/profil/page.tsx', 'utf8')
 const ACTIONS = readFileSync('lib/actions/citizen-account.ts', 'utf8')
 const HELPERS = readFileSync('lib/citizen-account.ts', 'utf8')
 const RUNTIME = readFileSync('components/espaces/client/SettingsRuntime.tsx', 'utf8')
 const AUTH_RUNTIME = readFileSync('components/ds/auth/AuthRuntime.tsx', 'utf8')
-const BYE = readFileSync('app/[locale]/citoyen/au-revoir/page.tsx', 'utf8')
+const BYE = readFileSync('app/[locale]/client/au-revoir/page.tsx', 'utf8')
 const SQL = readFileSync('supabase/migrations/20270410090000_v4_client_account_close.sql', 'utf8')
 
 const bodyOf = (src: string, name: string): string => {
@@ -173,13 +173,13 @@ describe('«الإعدادات»: تسكير الحساب بلا ما يتفسخ
   it('صفحة «بالسلامة» تبان كان بعد التسكير، لهالمتصفّح', () => {
     expect(BYE).toContain("get(BYE_COOKIE)?.value !== '1'")
     expect(close).toContain('BYE_COOKIE')
-    expect(close).toContain('/citoyen/au-revoir')
+    expect(close).toContain('/client/au-revoir')
   })
 
   it('فلاش «حسابك تسكّر» يمشي للصفحة الأولى، موش للفضاء اللي يرجّع للدخول (manager 08/12)', () => {
-    expect(parentOf('/ar/citoyen/au-revoir')).toBe('/ar')
-    expect(parentOf('/fr/citoyen/au-revoir')).toBe('/fr')
-    expect(backTarget(['/ar', '/ar/citoyen/profil', '/ar/citoyen/au-revoir'], 2, false)).toBeNull()
-    expect(backTarget(['/ar', '/ar/citoyen/profil', '/ar/citoyen/au-revoir'], 2, true)).toBeNull()
+    expect(parentOf('/ar/client/au-revoir')).toBe('/ar')
+    expect(parentOf('/fr/client/au-revoir')).toBe('/fr')
+    expect(backTarget(['/ar', '/ar/client/profil', '/ar/client/au-revoir'], 2, false)).toBeNull()
+    expect(backTarget(['/ar', '/ar/client/profil', '/ar/client/au-revoir'], 2, true)).toBeNull()
   })
 })

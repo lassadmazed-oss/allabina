@@ -33,7 +33,7 @@ export type OfferViewProps = {
  * The client's quote, the part above the full document (order F, owner's go 07/12/2026: "accept a quote: 3 pages →
  * 1"): what it costs (both amounts with their words), how long, the team's word, then ONE gold «نوافق» and a quiet
  * «عندي ملاحظات», each opening its sheet on the same page — the summary of what is accepted and the confirm button,
- * or the note. Used by `/citoyen/demandes/[id]/offre/[offre]` and by the dev-only `/fournisseur/apercu/f?p=offer`.
+ * or the note. Used by `/client/demandes/[id]/offre/[offre]` and by the dev-only `/fournisseur/apercu/f?p=offer`.
  */
 export default function OfferView({ locale, t, offer, requestId, amountTtc, estimateRef, estimateTitle, answerable, step, note, flash }: OfferViewProps) {
   const o = t.clientOffer

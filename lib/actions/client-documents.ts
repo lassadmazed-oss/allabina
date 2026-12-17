@@ -13,7 +13,7 @@ import { sb } from '@/lib/supabase'
 
 /**
  * «وثائقي» (owner, 08/12/2026). The team asks the client for one document at a time (document_asks); the client sends
- * the file from /citoyen/documents. The file goes to application_documents like every other file of the request, so
+ * the file from /client/documents. The file goes to application_documents like every other file of the request, so
  * the request's page, the admin list and the team's «new document» notification keep working as they are.
  */
 
@@ -43,7 +43,7 @@ async function addFile(requestId: string, kind: string, title: string, stored: E
 export async function sendAskedDocumentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/documents`
+  const page = `/${locale}/client/documents`
   const askId = str(form, 'ask_id')
   if (!isUuid(askId)) redirect(withFlash(page, 'err', 'not_found'))
 
@@ -73,7 +73,7 @@ export async function sendAskedDocumentAction(form: FormData): Promise<void> {
     .in('status', ['open', 'refused'])
 
   revalidatePath(page)
-  revalidatePath(`/${locale}/citoyen`)
+  revalidatePath(`/${locale}/client`)
   redirect(`${withFlash(page, 'ok', 'document_added')}#ask-${ask.id}`)
 }
 
@@ -81,7 +81,7 @@ export async function sendAskedDocumentAction(form: FormData): Promise<void> {
 export async function addMyFileAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/documents`
+  const page = `/${locale}/client/documents`
   const requestId = str(form, 'request_id')
   if (!isUuid(requestId)) redirect(withFlash(page, 'err', 'not_found'))
 

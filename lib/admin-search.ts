@@ -230,7 +230,7 @@ export function scoreHit(p: ParsedQuery, hit: Scored): number {
 export function seeAllHref(kind: SearchKind, base: string, q: string): string | null {
   const page: Partial<Record<SearchKind, string>> = {
     project: 'projets',
-    client: 'citoyens',
+    client: 'clients',
     quote: 'devis',
     supplier: 'fournisseurs',
     prospect: 'fournisseurs',

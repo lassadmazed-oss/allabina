@@ -145,7 +145,7 @@ export default async function CardRequestPage({
               <div className="flex flex-wrap justify-between gap-3">
                 <dt className="text-muted">{c.account}</dt>
                 <dd>
-                  <Link href={`/${locale}/admin/citoyens/${r.citizen_id}`} className="text-brand underline-offset-4 hover:underline">
+                  <Link href={`/${locale}/admin/clients/${r.citizen_id}`} className="text-brand underline-offset-4 hover:underline">
                     {r.full_name}
                   </Link>
                 </dd>

@@ -15,7 +15,7 @@ export default function FinishesButton({ locale, t, requestId, set, className, i
   const label = finishesAction(set, t.v4espaces.cx.fin)
   if (set?.status === 'sent') {
     return (
-      <Link href={`/${locale}/citoyen/projet?demande=${requestId}`} className={className} id={id}>
+      <Link href={`/${locale}/client/projet?demande=${requestId}`} className={className} id={id}>
         {label}
       </Link>
     )

@@ -117,7 +117,7 @@ describe('البنوك: الكلام عليهم يبان كي يمضي أوّل 
       expect(read(page), page).toContain('publicHasBanks()')
     }
     // فضاء الحريف: من القاعدة مباشرة (موش من حافظة الواجهة)
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain("getDirectory({ trade: 'banque' }).then((banks) => banks.length > 0)")
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain("getDirectory({ trade: 'banque' }).then((banks) => banks.length > 0)")
     expect(read('components/HomeDesk.tsx')).toContain('hasBanks ? t.partners.lede : t.partners.ledeNoBanks')
     // «لبنة بلبنة» بالتصميم (07/12/2026): ناس كلّ لبنة وبطاقات «شكون معاك» من lib/ds/brique-design.ts
     expect(read('lib/ds/brique-design.ts')).toContain("opts.hasBanks || w !== 'banque'")

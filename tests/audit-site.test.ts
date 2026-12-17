@@ -14,7 +14,7 @@ const read = (file: string) => readFileSync(file, 'utf8')
 describe('اللغة الأخرى بنفس الاختيارات', () => {
   it('الاختيارات تتعدّى كيما هي، والصفحة اللي في «next» تتبدّل لغتها', () => {
     expect(carryQuery('?kind=construction&surface=120&etages=1&methode=bloc&stage=gros_oeuvre', 'fr')).toBe('?kind=construction&surface=120&etages=1&methode=bloc&stage=gros_oeuvre')
-    expect(carryQuery('?next=%2Far%2Fcitoyen%2Fdemandes%2Fnouvelle%3Ftravaux%3Dmaison', 'fr')).toBe('?next=%2Ffr%2Fcitoyen%2Fdemandes%2Fnouvelle%3Ftravaux%3Dmaison')
+    expect(carryQuery('?next=%2Far%2Fclient%2Fdemandes%2Fnouvelle%3Ftravaux%3Dmaison', 'fr')).toBe('?next=%2Ffr%2Fclient%2Fdemandes%2Fnouvelle%3Ftravaux%3Dmaison')
     expect(carryQuery('next=/fr/commencer', 'ar')).toBe('?next=%2Far%2Fcommencer')
     expect(carryQuery('?q=/arbre', 'fr')).toBe('?q=%2Farbre')
     expect(carryQuery('', 'fr')).toBe('')
@@ -40,11 +40,11 @@ describe('مطلب واحد ولو يتبعث مرّتين', () => {
   it('زرّ الإرسال يتسكّر من الضغطة الأولى (صفحة المطلب ولوحة «مشروعي»)', () => {
     expect(read('components/SubmitOnce.tsx')).toContain('disabled={disabled || pending}')
     // «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
-    const page = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
+    const page = read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
     expect(page).toContain('<SubmitOnce className={`${btnGold} min-h-12 w-full sm:w-auto`} pendingLabel={t.common.sending}>')
     expect(page).not.toMatch(/<button type="submit" className=\{`\$\{btnGold\} min-h-12/)
     // «اختياراتي» compact (08/12/2026): the same button in the space's own shape
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('<SubmitOnce disabled={!board.lines.some((l) => l.available)} className="es-btn es-btn-yellow cx-ch-send" pendingLabel={t.common.sending}>')
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain('<SubmitOnce disabled={!board.lines.some((l) => l.available)} className="es-btn es-btn-yellow cx-ch-send" pendingLabel={t.common.sending}>')
     expect(ar.common.sending).toBe('قاعد يتبعث…')
     expect(fr.common.sending).toBeTruthy()
   })

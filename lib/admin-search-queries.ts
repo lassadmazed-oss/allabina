@@ -174,7 +174,7 @@ function citizensRead(c: Ctx): Promise<Citizen[]> | null {
 
 async function clients(c: Ctx, found: Promise<Citizen[]> | null): Promise<SearchHit[]> {
   return ((await found) ?? []).map((r) =>
-    hit(c, 'client', { id: r.id, path: `/citoyens/${r.id}`, code: r.ref, title: r.full_name, sub: dot(phone(r.phone), c.gov(r.governorate_code), r.email), pill: null, phone: r.phone }),
+    hit(c, 'client', { id: r.id, path: `/clients/${r.id}`, code: r.ref, title: r.full_name, sub: dot(phone(r.phone), c.gov(r.governorate_code), r.email), pill: null, phone: r.phone }),
   )
 }
 

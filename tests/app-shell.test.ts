@@ -72,7 +72,7 @@ describe('بطاقة التطبيق: ما يأخذه الهاتف والمتجر
     const guarded = new RegExp(`^${matcher}$`)
     for (const path of ['/manifest.webmanifest', '/icon.png', '/apple-icon.png', '/icons/labina-192.png', '/icons/labina-maskable-512.png', '/og-labina.jpg']) expect(guarded.test(path), path).toBe(false)
     // والصفحات تبقى محروسة
-    for (const path of ['/', '/ar', '/admin', '/ar/citoyen', '/ar/partenaires/frn-0007']) expect(guarded.test(path), path).toBe(true)
+    for (const path of ['/', '/ar', '/admin', '/ar/client', '/ar/partenaires/frn-0007']) expect(guarded.test(path), path).toBe(true)
     // الدوسيات اللي تبدا بنقطة تمشي للـ404 الصغيرة، موش لـ«/ar/…» (أوديت 06/12/2026)
     for (const path of ['/.git/config', '/.aws/credentials', '/ar/.git/HEAD']) expect(guarded.test(path), path).toBe(false)
   })
@@ -168,7 +168,7 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
     // و«application»: رأس التصميم وأسفله ما فيهمش رابط ليها — القاعدة محروسة في tests/seo.test.ts («ثبّت التطبيق»)
     // و«maison-eco» («المنزل الاقتصادي السريع»، 13/12/2026): الرابط ليها في الصفحة الأولى (HomeMaisonEco،
     // tests/maison-eco-live-1512)، موش في الرأس؛ من 15/12/2026 تلبس رأس الموقع وأسفله كيما «النماذج»
-    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'citoyen', 'fournisseur', 'tache', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]', 'notifications', 'application', 'maison-eco'].includes(name))
+    const folders = readdirSync('app/[locale]').filter((name) => statSync(`app/[locale]/${name}`).isDirectory() && !['admin', 'client', 'fournisseur', 'tache', 'connexion', 'interdit', 'projet', 'offres', 'simulateur', 'choix', '[...introuvable]', 'notifications', 'application', 'maison-eco'].includes(name))
     expect(linked).not.toContain('/offres')
     expect(linked).not.toContain('/simulateur')
     expect(linked).not.toContain('/choix')
@@ -181,7 +181,7 @@ describe('الصفحات العمومية: رأس التصميم، روابطه�
   it('كلّ صفحة عمومية تحمل هذا الرأس — فتحمل الأبواب والورقة', () => {
     const pages = tsxFiles('app/[locale]')
       .map((p) => p.replace(/\\/g, '/'))
-      .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|citoyen|fournisseur|tache|connexion|interdit|\[\.\.\.introuvable\])\//.test(p))
+      .filter((p) => p.endsWith('/page.tsx') && !/\/(admin|client|fournisseur|tache|connexion|interdit|\[\.\.\.introuvable\])\//.test(p))
     expect(pages.length).toBeGreaterThanOrEqual(20)
     // الصفحات المخبّية (revalidate، 04/12/2026): الرأس بلا جلسة، الحساب في المتصفّح؛ الباقي (والتوائم «…/filtre») يعطيه
     // الجلسة. الرأس ينجّم يكون في الملفّ المشترك (./models-list، ./partenaires-view…)
@@ -230,7 +230,7 @@ describe('الفضاءات (المواطن، المزوّد، الإدارة) ع
 
   it('فضاء المواطن: صفحات الحساب، بأيقوناتها الثلاثية الأبعاد', () => {
     // owner, 08/12/2026 («something like profile»): the hub's pages مشروعي · وثائقي · اختياراتي · الإعدادات (was three doors)
-    const layout = read('app/[locale]/citoyen/(espace)/layout.tsx')
+    const layout = read('app/[locale]/client/(espace)/layout.tsx')
     // «بطاقتي» (بطاقة اللّبنة، 11/12/2026): قبل الإعدادات، وفي «حسابي» على الهاتف (menu)
     expect(layout.match(/ai: '(\w+)'/g)).toEqual(["ai: 'house'", "ai: 'upload'", "ai: 'sofa'", "ai: 'wallet'", "ai: 'key'"])
   })
@@ -330,10 +330,10 @@ describe('الشعار في الصفحات (النهائي، 06/12/2026 — تف
     // 07/12/2026): العلامة رسمة (aria-hidden)، والاسم مكتوب بجنبها وفي اسم الرابط
     for (const file of [
       'app/[locale]/connexion/page.tsx',
-      'app/[locale]/citoyen/entrer/page.tsx',
-      'app/[locale]/citoyen/entrer/code/page.tsx',
-      'app/[locale]/citoyen/inscription/page.tsx',
-      'app/[locale]/citoyen/mot-de-passe/page.tsx',
+      'app/[locale]/client/entrer/page.tsx',
+      'app/[locale]/client/entrer/code/page.tsx',
+      'app/[locale]/client/inscription/page.tsx',
+      'app/[locale]/client/mot-de-passe/page.tsx',
       'app/[locale]/fournisseur/inscription/page.tsx',
     ]) {
       expect(read(file), file).toContain('<AuthShell')

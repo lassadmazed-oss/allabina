@@ -278,7 +278,7 @@ describe('السلاسل', () => {
     expect(QUERIES).toContain(".eq('status', 'validated')")
     const lib = read('lib/client-site.ts')
     expect(lib).toContain(".from('site_weekly_reports').select('id').eq('project_id', projectId).eq('status', 'validated').contains('media_ids', [mediaId])")
-    const client = read('app/[locale]/citoyen/(espace)/chantier/page.tsx')
+    const client = read('app/[locale]/client/(espace)/chantier/page.tsx')
     expect(client).toContain('<WeeklyClient reports={weekly} phases={phases} locale={locale} />')
     expect(read('components/tache/WeeklyClient.tsx')).not.toMatch(/<form|@\/lib\/actions/)
   })

@@ -46,8 +46,8 @@ check('عمارة: الولاية، المدينة، المساحة، الطوا
 const usine = await get('/ar/commencer?type=usine')
 check('مصنع: بلا سؤال الطوابق', usine.status === 200 && !usine.html.includes('name="etages"'))
 const recap = await get('/ar/commencer?type=immeuble&etape=recap&gov=61&ville=Sakiet&surface=400&etages=4&budget=250000&plan=non')
-const target = '/ar/citoyen/demandes/nouvelle?travaux=immeuble&gov=61&ville=Sakiet&surface=400&etages=4&budget=250000&plan=non'
-check('الملخّص: «ابعثلنا» يمرّ بالتسجيل ويرجع للنموذج معمّراً', recap.status === 200 && recap.html.includes(`/ar/citoyen/inscription?next=${encodeURIComponent(target).replace(/&/g, '&amp;')}`))
+const target = '/ar/client/demandes/nouvelle?travaux=immeuble&gov=61&ville=Sakiet&surface=400&etages=4&budget=250000&plan=non'
+check('الملخّص: «ابعثلنا» يمرّ بالتسجيل ويرجع للنموذج معمّراً', recap.status === 200 && recap.html.includes(`/ar/client/inscription?next=${encodeURIComponent(target).replace(/&/g, '&amp;')}`))
 check('الملخّص: بلا بلان ← رابط المعماريين', recap.html.includes('/ar/architectes'))
 const home = await get('/ar')
 check('الصفحة الأولى: «ابدأ مشروعك»', home.status === 200 && home.html.includes('id="hero-start"') && home.html.includes('href="/ar/commencer"'))
@@ -64,9 +64,9 @@ const filled = ['value="Sakiet"', 'value="400"', 'value="4"', 'value="250000"'].
 const planNo = /value="non"[^>]*checked|checked[^>]*value="non"/.test(form.html)
 check('معمّر: الولاية صفاقس، المدينة، المساحة، الطوابق، قدّاش عندك، بلا بلان', selectedGov && filled && planNo)
 check('حقول على البلان: البلان، المعماري، عندك بلان؟، قدّاش عندك', ['name="plan_file"', 'name="architect_id"', 'name="has_plan"', 'name="budget_amount"', 'name="work_kind"', 'value="immeuble"'].every((x) => form.html.includes(x)))
-const house = await get('/ar/citoyen/demandes/nouvelle?travaux=construction', citizen)
+const house = await get('/ar/client/demandes/nouvelle?travaux=construction', citizen)
 check('بناء دار: «قدّاش عندك» زادة', house.status === 200 && house.html.includes('name="budget_amount"'))
-const kinds = await get('/ar/citoyen/demandes/nouvelle', citizen)
+const kinds = await get('/ar/client/demandes/nouvelle', citizen)
 check('شاشة الأنواع: المحسوبة والتي على البلان', kinds.status === 200 && kinds.html.includes('?travaux=cloture') && kinds.html.includes('?travaux=extension'))
 
 console.log(failures === 0 ? 'ALL OK' : `${failures} FAILED`)

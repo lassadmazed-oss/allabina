@@ -4,7 +4,7 @@ import 'server-only'
  * دخول سريع بحسابات التجربة — على جهاز التطوير وحده.
  *
  * صاحب المشروع يجرّب المنصّة على حاسوبه ويتنقّل بين الفضاءات (المدير، المشتريات،
- * المزوّد، المواطن…). بلا هذا يلزمه أن يحفظ بريد كلّ حساب وكلمة سرّه.
+ * المزوّد، الحريف…). بلا هذا يلزمه أن يحفظ بريد كلّ حساب وكلمة سرّه.
  *
  * ثلاثة أقفال، كلّها لازمة:
  *   1. NODE_ENV = development — `next build` و Vercel يضعانها production دائماً
@@ -37,7 +37,7 @@ export const DEV_ACCOUNTS: readonly DevAccount[] = [
   { id: 'interieur2', login: 'interieur2@labina.test', ar: 'داخلي مثال: محلّات', fr: 'Intérieur exemple : commerces' },
   { id: 'interieur3', login: 'interieur3@labina.test', ar: 'داخلي مثال: ترميم', fr: 'Intérieur exemple : rénovation' },
   { id: 'banque', login: 'banque@labina.test', ar: 'بنك', fr: 'Banque' },
-  { id: 'citoyen', login: '29000001', ar: 'مواطن', fr: 'Citoyen' },
+  { id: 'citoyen', login: '29000001', ar: 'حريف', fr: 'Client' },
 ]
 
 const LOCAL_NAMES = new Set(['localhost', '127.0.0.1', '[::1]'])

@@ -135,17 +135,17 @@ describe('الواجهة', () => {
 
   it('«ابعث مطلبك» في شريط الكاتالوج: زائرٌ اختار قطعاً يصل بلوحته، لا بشاشة التقدير التي تتجاهلها', () => {
     const list = read('app/[locale]/choix/choix-view.tsx')
-    expect(list.includes("const boardSend = project?.work_kind === 'amenagement' ? `/${locale}/citoyen/projet` : `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`")).toBe(true)
-    expect(list.includes('`/${locale}/citoyen/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`')).toBe(true)
+    expect(list.includes("const boardSend = project?.work_kind === 'amenagement' ? `/${locale}/client/projet` : `/${locale}/client/demandes/nouvelle?travaux=construction&projet=1`")).toBe(true)
+    expect(list.includes('`/${locale}/client/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`')).toBe(true)
     // والحريف الذي له لوحة: نفس الطريق
     expect(/: draft\n\s+\? boardSend\n\s+: isCitizen/.test(list)).toBe(true)
   })
 
   it('«مشروعك» للزائر: الحريف يُرسَل إلى لوحته، والحساب يُطلب عند البعث وحده', () => {
     const page = read('app/[locale]/projet/page.tsx')
-    expect(page.includes("if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)")).toBe(true)
+    expect(page.includes("if (session?.citizenId) redirect(`/${locale}/client/projet`)")).toBe(true)
     expect(page.includes('visitor amenagement={shop}')).toBe(true)
-    expect(page.includes('/citoyen/entrer?next=${encodeURIComponent(next)}')).toBe(true)
+    expect(page.includes('/client/entrer?next=${encodeURIComponent(next)}')).toBe(true)
     expect(page.includes('robots: { index: false, follow: false }')).toBe(true)
   })
 
@@ -153,7 +153,7 @@ describe('الواجهة', () => {
     // الحساب في الرأس (lib/header-account.ts): في الخادم، ولّا من /api/session للصفحات المخبّية (04/12/2026)
     const account = read('lib/header-account.ts')
     expect(account.includes('const visitorBasket = session ? 0 : (await readBasket()).length')).toBe(true)
-    expect(account.includes("basketHref: session ? '/citoyen/projet' : '/projet',")).toBe(true)
+    expect(account.includes("basketHref: session ? '/client/projet' : '/projet',")).toBe(true)
   })
 
   it('النصوص بالعربية والفرنسية', () => {

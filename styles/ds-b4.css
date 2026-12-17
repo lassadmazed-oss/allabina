@@ -181,7 +181,7 @@ body:has(.ds-c-auth .ax-back) > .no-print.fixed:has(> a[data-back]) { display: n
 /* حلقة الموقع على الخانات (globals.css) ما تدخلش للصندوق: الصندوق (.ax-box:focus-within) هو اللي يشعل، كيما التصميم */
 :where(.ds-c-auth) .ax-box .ax-in:focus-visible { outline: none; box-shadow: none; }
 
-/* ---------- «نسيت كلمة السرّ» و«عندي رمز» (/citoyen/mot-de-passe) والتسجيل بكلمة السرّ: الزيادات ---------- */
+/* ---------- «نسيت كلمة السرّ» و«عندي رمز» (/client/mot-de-passe) والتسجيل بكلمة السرّ: الزيادات ---------- */
 /* رمز الاسترجاع ثمانية أرقام (lib/account-codes.ts) في عوض ستّة متاع SMS */
 :where(.ds-c-auth) .ax-otp[data-n='8'] { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 :where(.ds-c-auth) .ax-otp[data-n='8'] input:nth-child(7) { animation-delay: 300ms; }

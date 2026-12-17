@@ -114,7 +114,7 @@ describe('الإيميل المكتوب باليد', () => {
       ['آخر مطلب', 'DEM-0012'],
       ['الحالة', 'قيد الدراسة'],
     ],
-    link: ['ادخل لفضائك', 'https://www.allabina.site/ar/citoyen'],
+    link: ['ادخل لفضائك', 'https://www.allabina.site/ar/client'],
   }
 
   it('رسالة الفريق، ثمّ ملخّص ملفّو كاملاً، ثمّ الرابط، والإمضاء متاع الدور', () => {
@@ -122,7 +122,7 @@ describe('الإيميل المكتوب باليد', () => {
     expect(data.notice?.intro).toEqual(['السلام عليكم،', 'نحبّو نجيو نشوفو الأرض نهار السبت.'])
     const mail = renderEmail('direct.client', 'ar', data, 'https://www.allabina.site')
     expect(mail.subject).toBe('موعد زيارة الأرض')
-    for (const part of ['مرحباً حريف التجربة', 'نحبّو نجيو نشوفو الأرض نهار السبت.', 'المرجع: CIT-0007', 'آخر مطلب: DEM-0012', 'الحالة: قيد الدراسة', 'ادخل لفضائك: https://www.allabina.site/ar/citoyen', 'عون تجاري — فريق اللَّبنة']) expect(mail.text, part).toContain(part)
+    for (const part of ['مرحباً حريف التجربة', 'نحبّو نجيو نشوفو الأرض نهار السبت.', 'المرجع: CIT-0007', 'آخر مطلب: DEM-0012', 'الحالة: قيد الدراسة', 'ادخل لفضائك: https://www.allabina.site/ar/client', 'عون تجاري — فريق اللَّبنة']) expect(mail.text, part).toContain(part)
     expect(mail.text).not.toContain('\nفريق اللَّبنة\n')
   })
 

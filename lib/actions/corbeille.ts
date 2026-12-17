@@ -32,11 +32,11 @@ export async function trashCitizenAction(form: FormData): Promise<void> {
 
   const at = new Date().toISOString()
   const { error } = await sb().from('citizens').update({ deleted_at: at, deleted_by: actor.userId }).eq('id', id).is('deleted_at', null)
-  if (error) redirect(withFlash(`/${locale}/admin/citoyens/${id}`, 'err', 'generic'))
+  if (error) redirect(withFlash(`/${locale}/admin/clients/${id}`, 'err', 'generic'))
   // مطالبو معاه، بنفس الوقت (باش «رجّع» يرجّع اللي تحطّو معاه برك)
   await sb().from('housing_requests').update({ deleted_at: at, deleted_by: actor.userId }).eq('citizen_id', id).is('deleted_at', null)
   await audit(actor, 'citizen.trash', 'citizen', id, { after: { ref: c.ref, name: c.full_name } })
-  revalidatePath(`/${locale}/admin/citoyens`)
+  revalidatePath(`/${locale}/admin/clients`)
   redirect(withFlash(TRASH(locale), 'ok', 'trashed'))
 }
 
@@ -54,7 +54,7 @@ export async function restoreCitizenAction(form: FormData): Promise<void> {
     await audit(actor, 'citizen.restore', 'citizen', id, { after: { ref: c.ref } })
   }
   revalidatePath(TRASH(locale))
-  redirect(withFlash(`/${locale}/admin/citoyens/${id}`, 'ok', 'restored'))
+  redirect(withFlash(`/${locale}/admin/clients/${id}`, 'ok', 'restored'))
 }
 
 export async function trashRequestAction(form: FormData): Promise<void> {
@@ -159,7 +159,7 @@ export async function purgeCitizenAction(form: FormData): Promise<void> {
     },
   })
   revalidatePath(trash)
-  revalidatePath(`/${locale}/admin/citoyens`)
+  revalidatePath(`/${locale}/admin/clients`)
   const report = new URLSearchParams({ ok: 'purged', ref: done.citizen, n: String(done.requests.length) })
   if (done.projects_deleted.length) report.set('del', done.projects_deleted.join(' '))
   if (done.projects_kept.length) report.set('kept', done.projects_kept.join(' '))

@@ -13,8 +13,8 @@ import { fr } from '@/lib/i18n/fr'
 const read = (file: string) => readFileSync(file, 'utf8')
 const HOME = read('components/espaces/client/ProjectsHome.tsx')
 const DATA = read('components/espaces/client/projects.ts')
-const REQUEST = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
-const DEVIS = read('app/[locale]/citoyen/(espace)/devis/page.tsx')
+const REQUEST = read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')
+const DEVIS = read('app/[locale]/client/(espace)/devis/page.tsx')
 const DEVIS_VIEW = read('components/espaces/client/DevisView.tsx')
 const SEND = read('components/espaces/client/SendView.tsx')
 const DOCS = read('components/espaces/client/DocumentsView.tsx')
@@ -113,8 +113,8 @@ describe('every page reads the same story', () => {
   it('the chooser and «مطالبي» say the journey’s word', () => {
     expect(read('components/client/ProjectPicker.tsx')).toContain('states?.get(r.id)?.word ??')
     // speed 09/12/2026 (tests/speed-client-cards.test.ts): the cards start with his requests, same «more than one» rule
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('reqs.length > 1 ? getProjectCards(session.citizenId) : null')
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('const states = cards ? journeyStates(cards, t) : undefined')
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain('reqs.length > 1 ? getProjectCards(session.citizenId) : null')
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain('const states = cards ? journeyStates(cards, t) : undefined')
     expect(read('components/client/RequestsBlock.tsx')).toContain('const states = journeyStates(cards, t)')
   })
 })

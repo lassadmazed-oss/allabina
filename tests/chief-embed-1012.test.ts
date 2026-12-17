@@ -17,7 +17,7 @@ describe('the chef de projet is read through the member’s own link', () => {
     expect(LIB).toContain(".from('project_members').select(`project_id, ${CHIEF}`)")
   })
   it('no bare users(…) embed from project_members is left in the client’s reads', () => {
-    for (const file of ['lib/client-space.ts', 'components/espaces/client/projects.ts', 'app/[locale]/citoyen/(espace)/chantier/page.tsx']) {
+    for (const file of ['lib/client-space.ts', 'components/espaces/client/projects.ts', 'app/[locale]/client/(espace)/chantier/page.tsx']) {
       const src = readFileSync(file, 'utf8')
       expect(src, file).not.toMatch(/from\('project_members'\)\.select\('[^']*\busers\(/)
     }

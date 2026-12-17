@@ -53,7 +53,7 @@ export default function TrashBar({
     )
   }
   if (!canDelete) return null
-  const href = kind === 'citizen' ? `/${locale}/admin/citoyens/${id}/supprimer` : kind === 'request' ? `/${locale}/admin/demandes/${id}/supprimer` : `/${locale}/admin/projets/${id}/supprimer`
+  const href = kind === 'citizen' ? `/${locale}/admin/clients/${id}/supprimer` : kind === 'request' ? `/${locale}/admin/demandes/${id}/supprimer` : `/${locale}/admin/projets/${id}/supprimer`
   return (
     <p className="-mt-2 mb-4 text-end text-xs">
       <Link id="trash-delete" href={href} className="text-bad underline underline-offset-4 hover:text-ink">

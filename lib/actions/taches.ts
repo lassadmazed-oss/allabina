@@ -934,14 +934,14 @@ async function notifyClient(projectId: string, weekEnd: string): Promise<void> {
     const user = r.citizens?.user_id
     if (!user || r.citizens?.users?.status !== 'active' || seen.has(user)) continue
     seen.add(user)
-    await notifyUser(user, 'client_site_report', { ref: r.ref, date: weekEnd }, `/citoyen/chantier#jma-${weekEnd}`)
+    await notifyUser(user, 'client_site_report', { ref: r.ref, date: weekEnd }, `/client/chantier#jma-${weekEnd}`)
   }
 }
 
 async function publishWeekly(locale: Locale, id: string, projectId: string, phaseCode: string | null, weekEnd: string, actorId: string): Promise<void> {
   if (phaseCode) await completeStage(projectId, phaseCode, weekEnd, actorId)
   await notifyClient(projectId, weekEnd)
-  revalidatePath(`/${locale}/citoyen/chantier`)
+  revalidatePath(`/${locale}/client/chantier`)
   revalidatePath(`/${locale}/admin/chantiers/${projectId}`)
   void id
 }

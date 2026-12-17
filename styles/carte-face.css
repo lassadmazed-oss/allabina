@@ -245,7 +245,7 @@
   }
 }
 
-/* «بطاقتي» عند الحريف (app/[locale]/citoyen/(espace)/carte): البطاقة وجنبها الرمز الكبير والخلاص — شاشة وحدة */
+/* «بطاقتي» عند الحريف (app/[locale]/client/(espace)/carte): البطاقة وجنبها الرمز الكبير والخلاص — شاشة وحدة */
 .bqm-grid {
   display: grid;
   grid-template-columns: minmax(0, 430px) minmax(0, 1fr);

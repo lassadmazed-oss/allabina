@@ -48,7 +48,7 @@ describe('الإدارة مقسومة', () => {
       expect(ar.nav.groups[g]).toBeTruthy()
       expect(fr.nav.groups[g]).toBeTruthy()
     }
-    const order = ['/projets`', '/suivi`', '/demandes`', '/reponses`', '/citoyens`', '/devis`', '/chantiers`', '/fournisseurs`', '/materiaux`', '/utilisateurs`'].map((p) => LAYOUT.indexOf(p))
+    const order = ['/projets`', '/suivi`', '/demandes`', '/reponses`', '/clients`', '/devis`', '/chantiers`', '/fournisseurs`', '/materiaux`', '/utilisateurs`'].map((p) => LAYOUT.indexOf(p))
     for (const i of order) expect(i).toBeGreaterThan(0)
     expect([...order].sort((a, b) => a - b)).toEqual(order)
     expect(LAYOUT).toContain('group: g.clients')

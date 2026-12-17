@@ -146,7 +146,7 @@ describe('admin search · groups, rights, «شوف الكلّ», recent', () => 
     expect(seeAllHref('offer', '/ar/admin', 'x')).toBeNull()
     const lists: Record<string, string> = {
       projets: 'components/admin/projects/queries.ts',
-      citoyens: 'app/[locale]/admin/citoyens/page.tsx',
+      clients: 'app/[locale]/admin/clients/page.tsx',
       devis: 'app/[locale]/admin/devis/page.tsx',
       factures: 'app/[locale]/admin/factures/page.tsx',
       materiaux: 'app/[locale]/admin/materiaux/page.tsx',

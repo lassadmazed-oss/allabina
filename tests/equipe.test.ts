@@ -98,7 +98,7 @@ describe('الشاشة', () => {
     const portal = read('lib/actions/citizen-portal.ts')
     // والشركة ولّا المهندس اللي تسجّل بالرقم يرجع لصفحة الشركة، كيما كي يرجّعها بالإيميل (المدير، 10/12/2026 —
     // السلوك مجرّب في tests/reset-all-accounts-1012.test.ts)
-    expect(portal).toContain("redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : owner?.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/citoyen`, 'ok', 'password_set'))")
+    expect(portal).toContain("redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : owner?.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/client`, 'ok', 'password_set'))")
   })
 })
 

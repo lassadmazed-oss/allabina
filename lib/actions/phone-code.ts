@@ -74,7 +74,7 @@ export async function requestPhoneCodeAction(form: FormData): Promise<void> {
   const asked = await requestCode({ phone, fullName, email: email || null, next: next || null, locale })
   if (!asked.ok) redirect(withFlash(door, 'err', asked.error))
   if (full) await keepDoorSignup({ codeId: asked.id, password, governorate: governorate || null })
-  redirect(`/${locale}/citoyen/entrer/code?c=${asked.id}`)
+  redirect(`/${locale}/client/entrer/code?c=${asked.id}`)
 }
 
 /** «عاود ابعث»: نفس الرقم والاسم والوجهة، بكود جديد — وبنفس الحدود */
@@ -83,14 +83,14 @@ export async function resendPhoneCodeAction(form: FormData): Promise<void> {
   const id = str(form, 'code_id')
   const pending = isUuid(id) ? await getPendingCode(id) : null
   if (!pending) redirect(clientDoor(locale, '', true))
-  const page = `/${locale}/citoyen/entrer/code?c=${pending.id}`
+  const page = `/${locale}/client/entrer/code?c=${pending.id}`
   // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
   if (!(await humanCheck(form))) redirect(withFlash(page, 'err', 'human_check'))
   const kept = await readDoorSignup(pending.id)
   const asked = await requestCode({ phone: pending.phone, fullName: pending.full_name, email: pending.email, next: pending.next, locale })
   if (!asked.ok) redirect(withFlash(page, 'err', asked.error))
   if (kept) await keepDoorSignup({ ...kept, codeId: asked.id })
-  redirect(withFlash(`/${locale}/citoyen/entrer/code?c=${asked.id}`, 'ok', 'code_resent'))
+  redirect(withFlash(`/${locale}/client/entrer/code?c=${asked.id}`, 'ok', 'code_resent'))
 }
 
 /**
@@ -103,7 +103,7 @@ export async function emailPhoneCodeAction(form: FormData): Promise<void> {
   const id = str(form, 'code_id')
   const pending = isUuid(id) ? await getPendingCode(id) : null
   if (!pending) redirect(clientDoor(locale, '', true))
-  const page = `/${locale}/citoyen/entrer/code?c=${pending.id}`
+  const page = `/${locale}/client/entrer/code?c=${pending.id}`
   // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
   if (!(await humanCheck(form))) redirect(withFlash(page, 'err', 'human_check'))
   if (!canMailCode({ email: pending.email, phoneKnown: await phoneKnown(pending.phone) })) redirect(withFlash(page, 'err', 'code_mail_unavailable'))
@@ -111,14 +111,14 @@ export async function emailPhoneCodeAction(form: FormData): Promise<void> {
   const asked = await requestCode({ phone: pending.phone, fullName: pending.full_name, email: pending.email, next: pending.next, locale }, 'email')
   if (!asked.ok) redirect(withFlash(page, 'err', asked.error))
   if (kept) await keepDoorSignup({ ...kept, codeId: asked.id })
-  redirect(withFlash(`/${locale}/citoyen/entrer/code?c=${asked.id}`, 'ok', 'code_mailed'))
+  redirect(withFlash(`/${locale}/client/entrer/code?c=${asked.id}`, 'ok', 'code_mailed'))
 }
 
 export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const id = str(form, 'code_id')
   if (!isUuid(id)) redirect(clientDoor(locale, '', true))
-  const page = `/${locale}/citoyen/entrer/code?c=${id}`
+  const page = `/${locale}/client/entrer/code?c=${id}`
   // خانة وحدة (المحاكي) ولّا ستّة بنفس الاسم (شاشة الكود متاع التصميم، 07/12/2026): الأرقام تتلمّ
   const code = form
     .getAll('code')
@@ -162,7 +162,7 @@ export async function verifyPhoneCodeAction(form: FormData): Promise<void> {
   // المعاملة الكلّ بالإيميل (صاحب المشروع، 28/11/2026): ما عندوش إيميل؟ أوّل شاشة بعد الكود تطلبو، و«من بعد» يكمّل
   const { data: me } = await sb().from('citizens').select('email').eq('id', login.citizenId).maybeSingle()
   if (!me?.email) redirect(withFlash(emailStep(locale, next), 'ok', welcome))
-  redirect(flashed(next || `/${locale}/citoyen`, welcome))
+  redirect(flashed(next || `/${locale}/client`, welcome))
 }
 
 /**
@@ -182,7 +182,7 @@ export async function saveDoorEmailAction(form: FormData): Promise<void> {
   if (error) redirect(withFlash(page, 'err', 'generic'))
   await audit(session, 'citizen.email_added', 'citizen', session.citizenId, { after: { had_email: Boolean(before?.email), by: 'door' } })
 
-  revalidatePath(`/${locale}/citoyen`)
+  revalidatePath(`/${locale}/client`)
   redirect(emailStep(locale, next, true))
 }
 
@@ -197,7 +197,7 @@ function flashed(target: string, code: string): string {
  * يُصدَّق. بهذا يلقى الفريق ما حسبه الحريف، ولو ما بعثش مطلبه.
  */
 async function keepEstimate(citizenId: string, next: string, locale: string): Promise<void> {
-  if (!next.startsWith(`/${locale}/simulateur?`) && !next.startsWith(`/${locale}/citoyen/demandes/nouvelle?`)) return
+  if (!next.startsWith(`/${locale}/simulateur?`) && !next.startsWith(`/${locale}/client/demandes/nouvelle?`)) return
   const params = new URLSearchParams(next.slice(next.indexOf('?') + 1))
   const house = params.get('kind') === 'construction' || params.get('travaux') === 'construction'
   if (!house || !params.get('area')) return

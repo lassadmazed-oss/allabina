@@ -110,7 +110,7 @@ describe('session-free reads start with the session check', () => {
   it.each([
     ['materiaux', 'const categoriesRead = started(getCategories())'],
     ['materiaux/[id]', 'const cardRead = valid ? started(cardReads(id)) : null'],
-    ['citoyens/[id]', 'const early = isUuid(id) ? citizenReads(id) : null'],
+    ['clients/[id]', 'const early = isUuid(id) ? citizenReads(id) : null'],
     ['equipe/[id]', 'const fileRead = isUuid(id) ? started(getStaffFile(id)) : null'],
     ['compte/dossier', 'const positionsRead = started(getPositions())'],
     ['publications', 'const reads = started('],
@@ -146,7 +146,7 @@ describe('the reads behind a right still start after the session check', () => {
   })
 
   it('a citizen: the finance profile and the projects by right, after the session', () => {
-    const src = page('citoyens/[id]')
+    const src = page('clients/[id]')
     before(src, "await requireStaff(locale, 'citizens.read')", "canFinance ? sb().from('financial_profiles')")
     before(src, "await requireStaff(locale, 'citizens.read')", 'seesProjects\n        ? sb().from(')
     expect(src).not.toMatch(/function citizenReads[\s\S]*financial_profiles/)

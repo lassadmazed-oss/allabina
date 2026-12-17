@@ -99,7 +99,7 @@ describe('الرفع المباشر', () => {
     expect(input).toContain("input.value = ''")
     expect(input).toContain('if (!file || file.size <= UPLOAD_FORM_MAX_BYTES) return')
     for (const [f, n] of [
-      ['app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 1],
+      ['app/[locale]/client/(espace)/demandes/[id]/page.tsx', 1],
       ['app/[locale]/admin/demandes/[id]/page.tsx', 1],
       ['components/espaces/client/SendView.tsx', 2],
       ['components/gestion.tsx', 1],

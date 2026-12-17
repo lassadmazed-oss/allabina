@@ -143,8 +143,8 @@ describe('the actions', () => {
 
   it('a client with a valid card is sent to «my card», not to a new request', () => {
     // التجديد (11/12/2026): اليوم في متغيّر، والبطاقة اللي وفات تتجدّد
-    expect(body('requestCardAction')).toContain('if (await activeCardOf(session.citizenId, today)) redirect(`/${locale}/citoyen/carte`)')
-    expect(read('app/[locale]/carte-labina/demande/page.tsx')).toContain('if (await activeCardOf(session.citizenId, tunisToday())) redirect(`/${locale}/citoyen/carte`)')
+    expect(body('requestCardAction')).toContain('if (await activeCardOf(session.citizenId, today)) redirect(`/${locale}/client/carte`)')
+    expect(read('app/[locale]/carte-labina/demande/page.tsx')).toContain('if (await activeCardOf(session.citizenId, tunisToday())) redirect(`/${locale}/client/carte`)')
   })
 
   it('every code has its words, in both languages', () => {
@@ -165,20 +165,20 @@ describe('the actions', () => {
   })
 
   it('the client bell: one line with the number, opens «my card»', () => {
-    const row: NotificationRow = { id: 1, kind: 'card_activated', request_id: null, payload: { number: 'LB-00001', until: '2027-12-10' }, link: '/citoyen/carte', read_at: null, created_at: '2026-12-11T08:00:00Z' }
+    const row: NotificationRow = { id: 1, kind: 'card_activated', request_id: null, payload: { number: 'LB-00001', until: '2027-12-10' }, link: '/client/carte', read_at: null, created_at: '2026-12-11T08:00:00Z' }
     expect(notificationLine(row, ar, 'ar').text).toContain('بطاقة اللَّبنة متاعك تفعّلت')
     expect(notificationLine(row, ar, 'ar').text).toContain('LB-00001')
     expect(notificationLine(row, fr, 'fr').text).toContain('carte Al Labina')
-    expect(notificationLine(row, ar, 'ar').href).toContain('/citoyen/carte')
+    expect(notificationLine(row, ar, 'ar').href).toContain('/client/carte')
   })
 })
 
 describe('the screens', () => {
   it('«my card» is in the client menu (in «my account» on a phone), read by the session only', () => {
-    const layout = read('app/[locale]/citoyen/(espace)/layout.tsx')
+    const layout = read('app/[locale]/client/(espace)/layout.tsx')
     expect(layout).toContain('href: `${base}/carte`')
     expect(layout).toContain('activeCardOf(session.citizenId, tunisToday())')
-    const page = read('app/[locale]/citoyen/(espace)/carte/page.tsx')
+    const page = read('app/[locale]/client/(espace)/carte/page.tsx')
     expect(page).toContain('requireCitizen(locale)')
     expect(page).toContain('latestCardOf(session.citizenId, today)')
     // no card id from the address: the session's own file only

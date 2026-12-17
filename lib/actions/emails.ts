@@ -87,7 +87,7 @@ export async function sendDirectEmailAction(form: FormData): Promise<void> {
   const actor = await requireStaff(locale, audience === 'client' ? 'citizens.email' : 'suppliers.email')
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(`/${locale}/admin`, 'err', 'not_found'))
-  const sheet = audience === 'client' ? `/${locale}/admin/citoyens/${id}` : `/${locale}/admin/fournisseurs/${id}`
+  const sheet = audience === 'client' ? `/${locale}/admin/clients/${id}` : `/${locale}/admin/fournisseurs/${id}`
   const composer = `${sheet}/email`
 
   const subject = str(form, 'subject').slice(0, 180)

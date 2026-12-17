@@ -73,7 +73,7 @@ const TOAST_ARM_MS = 700
  * - المقروء والمشوف يتبعثو بـPOST عادي (موش «عملية»): عملية تستنّى في الطابور كانت توقّف الانتقال وتعاود ترسم
  *   الصفحة من بعدو. والرقم ينقص هنا فوراً، بلا ما تتعاود الصفحة من الخادم.
  *
- * 09/12/2026 (المنسّق، بعد ما طلعت وحدها فوق /ar/citoyen/projet): النافذة ما عادش تطلع وحدها فوق الصفحة. الإشعار الجديد
+ * 09/12/2026 (المنسّق، بعد ما طلعت وحدها فوق /ar/client/projet): النافذة ما عادش تطلع وحدها فوق الصفحة. الإشعار الجديد
  * يرنّ مرّة: الرقم وسطر قصير لوطة (الضغطة عليه = النافذة)، والسطر هو اللي يتسجّل «شافو» (`seen_at`) عوض النافذة.
  */
 export function NotificationCenter({
@@ -113,7 +113,7 @@ export function NotificationCenter({
     .filter((x) => !shown.includes(x.id))
   const freshKey = fresh.map((x) => x.id).join(',')
   // a new notice only rings: the count, and one short line at the bottom (tap = the window). The window never opens by
-  // itself over the page (manager 09/12/2026, agent 2 on /ar/citoyen/projet: the first look of a visit opened it over
+  // itself over the page (manager 09/12/2026, agent 2 on /ar/client/projet: the first look of a visit opened it over
   // the page; before, owner 21/11 and 29/11: it opened by itself once per new notice). The line is that one showing.
   const [toast, setToast] = useState<{ text: string; ids: string } | null>(null)
   const toastText = fresh[0]?.text ?? ''

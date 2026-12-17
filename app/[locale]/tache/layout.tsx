@@ -75,7 +75,7 @@ export default async function TacheLayout({ children, params }: { children: Reac
               </Link>
             )}
             {session.citizenId && (
-              <Link href={`/${locale}/citoyen`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 px-4 font-display text-xs font-medium text-white/90 hover:bg-white/10 hover:text-white max-sm:px-3">
+              <Link href={`/${locale}/client`} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/20 px-4 font-display text-xs font-medium text-white/90 hover:bg-white/10 hover:text-white max-sm:px-3">
                 <Icon name="home" className="size-4" />
                 <span className="max-sm:sr-only">{w.client}</span>
               </Link>

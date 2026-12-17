@@ -159,7 +159,7 @@ describe('the money: without and with tax, the three parts with their share, the
 describe('«بدّل» stays on the send step: no simulator, no restart, the page where it was', () => {
   const VIEW = read('components/espaces/client/SendAnswers.tsx')
   const SEND = read('components/espaces/client/SendView.tsx')
-  const PAGE = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')
+  const PAGE = read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx')
 
   it('a sheet per answer with a GET form to this same page, every other answer carried as it is', () => {
     expect(VIEW).toContain("import Form from 'next/form'")

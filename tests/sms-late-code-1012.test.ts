@@ -153,7 +153,7 @@ describe('a dead code stays dead', () => {
   })
 
   it('of another request: another next page, another name', async () => {
-    const elsewhere = await ask({ next: '/ar/citoyen/projet' })
+    const elsewhere = await ask({ next: '/ar/client/projet' })
     later(70)
     const here = await ask()
     expect(await verifyCode(here.id, elsewhere.code)).toBeNull()

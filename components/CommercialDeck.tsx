@@ -53,7 +53,7 @@ const SLIDE_META: Record<DeckAudience, readonly SlideMeta[]> = {
     { image: '/pitch/simulateur.webp', path: '/simulateur?kind=construction', urlLabel: 'allabina.site/simulateur' },
     { image: '/pitch/lbina.webp', path: '/brique-par-brique', urlLabel: 'allabina.site/brique-par-brique' },
     { image: '/pitch/choix.webp', path: '/choix', urlLabel: 'allabina.site/choix' },
-    { image: '/pitch/chantier.webp', path: '/citoyen/chantier', urlLabel: 'allabina.site/citoyen/chantier' },
+    { image: '/pitch/chantier.webp', path: '/client/chantier', urlLabel: 'allabina.site/client/chantier' },
   ],
 }
 

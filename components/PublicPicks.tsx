@@ -105,7 +105,7 @@ export function CardPick({ locale, articleId, back, labels }: { locale: Locale; 
   const mine = usePicks()
   if (mine?.articles.includes(articleId)) {
     return (
-      <Link href={`/${locale}/${user?.citizen ? 'citoyen/projet' : 'projet'}`} className={`${btnGhost} ${btnSmall} w-full`}>
+      <Link href={`/${locale}/${user?.citizen ? 'client/projet' : 'projet'}`} className={`${btnGhost} ${btnSmall} w-full`}>
         {labels.inProject}
       </Link>
     )
@@ -124,7 +124,7 @@ export function CardPick({ locale, articleId, back, labels }: { locale: Locale; 
 }
 
 /** نموذج «ابعثلنا» (مطلب جديد) اللي ما تبعثش وجا منو لهنا في نفس التبويب */
-const REQUEST_FORM = '/citoyen/demandes/nouvelle'
+const REQUEST_FORM = '/client/demandes/nouvelle'
 
 /**
  * «كي نحبّ نرجع … ما يرجّعنيش وين كنت» (05/12/2026): إن جا من مطلب ما تبعثش (ابعثلنا ← «شوف المعماريين
@@ -176,7 +176,7 @@ export function ArchitectChoice({
   return (
     <p className="text-sm leading-6 text-ink-soft">
       {labels.loginToChoose}{' '}
-      <Link href={`/${locale}/citoyen/entrer?next=${encodeURIComponent(back)}`} className="font-semibold text-brand underline underline-offset-4">
+      <Link href={`/${locale}/client/entrer?next=${encodeURIComponent(back)}`} className="font-semibold text-brand underline underline-offset-4">
         {labels.signup}
       </Link>{' '}
       ·{' '}

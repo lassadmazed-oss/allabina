@@ -72,7 +72,7 @@ describe('«كلّ أنواع المشاريع» و«من نحنا»', () => {
 describe('«الإعدادات» متاع الحريف: الإيميل موش «اختياري»', () => {
   it('الحقل مطلوب، والسيرفر يرفض الفارغ (الفريق لا)', async () => {
     const { readFileSync } = await import('node:fs')
-    const page = readFileSync('app/[locale]/citoyen/(espace)/profil/page.tsx', 'utf8')
+    const page = readFileSync('app/[locale]/client/(espace)/profil/page.tsx', 'utf8')
     expect(page).not.toContain('x.details.optional')
     expect(page).toContain("required={session.kind !== 'staff'}")
     const act = readFileSync('lib/actions/citizen-account.ts', 'utf8')

@@ -79,5 +79,5 @@ export const spacedCode = (code: string): string => `${code.slice(0, 4)} ${code.
  * (الإيميل والرمز)، كتب رقمو ← «عندي رمز» (?etape=code: الرقم ولّا الإيميل). قبل: الخطوة الأولى.
  */
 export const accountResetPath = (locale: string, via: 'email' | 'phone'): string =>
-  `/${locale}/citoyen/mot-de-passe?etape=code${via === 'email' ? '&via=compte' : ''}`
+  `/${locale}/client/mot-de-passe?etape=code${via === 'email' ? '&via=compte' : ''}`
 export const HIDDEN_CODE = '•••• ••••'

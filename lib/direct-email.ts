@@ -51,7 +51,7 @@ export async function clientTarget(citizenId: string): Promise<DirectTarget | nu
     email: (c.email as string | null) || null,
     locale,
     recap,
-    link: [m.openClient, `${siteUrl()}/${locale}/citoyen`],
+    link: [m.openClient, `${siteUrl()}/${locale}/client`],
   }
 }
 

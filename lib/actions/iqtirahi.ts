@@ -71,7 +71,7 @@ export async function submitIqtirahiAction(form: FormData): Promise<{ ok: boolea
     return { ok: false, error: 'generic' }
   }
 
-  revalidatePath(`/${locale}/citoyen`)
+  revalidatePath(`/${locale}/client`)
   revalidatePath(`/${locale}/admin/montage`)
   return { ok: true }
 }

@@ -59,8 +59,8 @@ export function citizenNext(next: string, locale: string): string {
   if (isCardVerifyPath(next, locale)) return next
   // «سجّل شركتك» زادة (الحساب الواحد، 26/11/2026): الزائر يدخل برقمو ويرجع لاستمارة الشركة
   // «بطاقة اللّبنة» (11/12/2026): الزائر يدخل ويرجع لشاشة الطلب — هي برك، بلا وسائط
-  const inside = new RegExp(`^/${locale}/(citoyen|simulateur|choix|fournisseur/inscription)(/|[?]|$)`).test(next) || next === `/${locale}/carte-labina/demande`
-  return inside && !next.includes('//') && !next.includes(String.fromCharCode(92)) ? next : `/${locale}/citoyen`
+  const inside = new RegExp(`^/${locale}/(client|simulateur|choix|fournisseur/inscription)(/|[?]|$)`).test(next) || next === `/${locale}/carte-labina/demande`
+  return inside && !next.includes('//') && !next.includes(String.fromCharCode(92)) ? next : `/${locale}/client`
 }
 
 export const todayIso = (): string => new Date().toISOString().slice(0, 10)

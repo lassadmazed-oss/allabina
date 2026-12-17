@@ -138,7 +138,7 @@ beforeEach(() => {
 
 describe('ادخل بالجيميل — الحساب اللي تعمل بالرقم', () => {
   it('الجيميل المكتوب على ملفّ الحريف + كلمة السرّ الصحيحة ← يدخل', async () => {
-    expect(await login('Safwen.Test@gmail.com ', 'secret123')).toBe('/ar/citoyen')
+    expect(await login('Safwen.Test@gmail.com ', 'secret123')).toBe('/ar/client')
     // جرّب الإيميل كيما هو، ومن بعد إيميل الدخول متاع الحساب (الاسم المستعار)
     expect(tries).toEqual(['safwen.test@gmail.com', phoneAlias('98124111')])
   })
@@ -170,7 +170,7 @@ describe('ادخل بالجيميل — الحساب اللي تعمل بالر�
     expect(await login('equipe@allabina.site', 'staffpass1')).toBe('/ar/admin')
     expect(tries).toEqual(['equipe@allabina.site'])
     tries.length = 0
-    expect(await login('98 124 111', 'secret123')).toBe('/ar/citoyen')
+    expect(await login('98 124 111', 'secret123')).toBe('/ar/client')
     expect(tries).toEqual([phoneAlias('98124111')])
   })
 
@@ -188,6 +188,6 @@ describe('ادخل بالجيميل — الحساب اللي تعمل بالر�
     db.auth.push({ id: 'u-other', email: phoneAlias('55666777'), password: 'otherpass1' })
     db.citizens.push({ id: 'c2', user_id: 'u-other', email: 'safwen.test@gmail.com' })
     db.users['u-other'] = { kind: 'citizen', status: 'active' }
-    expect(await login('safwen.test@gmail.com', 'otherpass1')).toBe('/ar/citoyen')
+    expect(await login('safwen.test@gmail.com', 'otherpass1')).toBe('/ar/client')
   })
 })

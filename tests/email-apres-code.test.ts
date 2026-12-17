@@ -16,17 +16,17 @@ import { emailStep } from '@/lib/sms'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 const ACTIONS = read('lib/actions/phone-code.ts')
-const PAGE = read('app/[locale]/citoyen/entrer/email/page.tsx')
-const SPACE = read('app/[locale]/citoyen/(espace)/page.tsx')
+const PAGE = read('app/[locale]/client/entrer/email/page.tsx')
+const SPACE = read('app/[locale]/client/(espace)/page.tsx')
 const RECAP = read('app/[locale]/admin/devis/[id]/offre/page.tsx')
 const slice = (src: string, from: string, to?: string) => src.slice(src.indexOf(from), to ? src.indexOf(to, src.indexOf(from) + from.length) : undefined)
 
 describe('emailStep: عنوان شاشة الإيميل', () => {
   it('الوجهة تمشي معها، والنتيجة بـ etape=ok', () => {
-    expect(emailStep('ar', '')).toBe('/ar/citoyen/entrer/email')
-    expect(emailStep('ar', '/ar/citoyen')).toBe('/ar/citoyen/entrer/email?next=%2Far%2Fcitoyen')
-    expect(emailStep('fr', '/fr/simulateur?x=1', true)).toBe('/fr/citoyen/entrer/email?etape=ok&next=%2Ffr%2Fsimulateur%3Fx%3D1')
-    expect(emailStep('ar', '', true)).toBe('/ar/citoyen/entrer/email?etape=ok')
+    expect(emailStep('ar', '')).toBe('/ar/client/entrer/email')
+    expect(emailStep('ar', '/ar/client')).toBe('/ar/client/entrer/email?next=%2Far%2Fclient')
+    expect(emailStep('fr', '/fr/simulateur?x=1', true)).toBe('/fr/client/entrer/email?etape=ok&next=%2Ffr%2Fsimulateur%3Fx%3D1')
+    expect(emailStep('ar', '', true)).toBe('/ar/client/entrer/email?etape=ok')
   })
 })
 
@@ -36,7 +36,7 @@ describe('1. بعد الكود', () => {
     expect(verify).toContain(".from('citizens').select('email').eq('id', login.citizenId)")
     expect(verify).toContain("if (!me?.email) redirect(withFlash(emailStep(locale, next), 'ok', welcome))")
     // اللي عندو إيميل: نفس الطريق القديم
-    expect(verify).toContain('redirect(flashed(next || `/${locale}/citoyen`, welcome))')
+    expect(verify).toContain('redirect(flashed(next || `/${locale}/client`, welcome))')
     // السلّة والتقدير يتحفظو قبل ما يمشي لشاشة الإيميل
     expect(verify.indexOf('adoptVisitorBasket(')).toBeLessThan(verify.indexOf('emailStep('))
     expect(verify.indexOf('keepEstimate(')).toBeLessThan(verify.indexOf('emailStep('))
@@ -65,7 +65,7 @@ describe('2. حفظ الإيميل', () => {
     for (const id of ['email-form', 'email-input', 'email-submit', 'email-later', 'email-saved', 'email-continue', 'email-change']) expect(PAGE).toContain(`id="${id}"`)
     // الوجهة ما ترجعش للشاشة هذي، وما تخرجش من فضاء الحريف
     expect(PAGE).toContain('citizenNext(asked, locale)')
-    expect(PAGE).toContain('!asked.startsWith(`/${locale}/citoyen/entrer`)')
+    expect(PAGE).toContain('!asked.startsWith(`/${locale}/client/entrer`)')
     // الرسالة فوق العنوان (AxFlash: نفس كلام Flash في شكل التصميم)
     expect(PAGE).toContain('<AxFlash ok={sp.ok} err={sp.err} t={t} />')
     expect(PAGE.indexOf('<AxFlash')).toBeLessThan(PAGE.indexOf("{nbsp(locale === 'fr', s.emailTitle)}"))
@@ -99,7 +99,7 @@ describe('4. قبل ما يتبعث العرض', () => {
     expect(RECAP).toContain('citizens(full_name, phone, email, user_id)')
     expect(RECAP).toContain('id="offer-email"')
     expect(RECAP).toContain('id="offer-no-email"')
-    expect(RECAP).toContain('/admin/citoyens/${request.citizen_id}')
+    expect(RECAP).toContain('/admin/clients/${request.citizen_id}')
     expect(ar.clientOffer.noEmail).toContain('ما عندوش إيميل')
     expect(fr.clientOffer.noEmail.length).toBeGreaterThan(10)
   })

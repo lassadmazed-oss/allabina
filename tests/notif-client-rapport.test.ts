@@ -58,13 +58,13 @@ describe('السطر في الجرس', () => {
     expect(line.text.startsWith('تقرير جديد في «حضيرتك» — ')).toBe(true)
     expect(line.text).toContain('18/11/2026')
     expect(line.ref).toBe('DEM-00004')
-    expect(line.href).toBe('/ar/citoyen/demandes/req-1/chantier#r-2026-11-18')
+    expect(line.href).toBe('/ar/client/demandes/req-1/chantier#r-2026-11-18')
     expect(notificationLine(row({ ref: 'DEM-00004', date: '2026-11-18' }, null), fr, 'fr').text.startsWith('Nouveau rapport dans « Votre chantier »')).toBe(true)
   })
 
   it('بلا رابط: صفحة «حضيرتك» متاع المطلب؛ ونهار موش صحيح ما يتكتبش', () => {
     const line = notificationLine(row({ ref: 'DEM-00004', date: 'x' }, null), ar, 'ar')
-    expect(line.href).toBe('/ar/citoyen/demandes/req-1/chantier')
+    expect(line.href).toBe('/ar/client/demandes/req-1/chantier')
     expect(line.text).toBe(ar.notify.kinds.client_site_report)
   })
 })

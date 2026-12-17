@@ -118,7 +118,7 @@ if (s.category) {
   await page.goto(`${BASE}/ar/partenaires/${slug}`)
   await submitAndWait(page.locator('form:has(input[name="architect_id"]) button[type=submit]').first())
 }
-await page.goto(`${BASE}/ar/citoyen/projet`)
+await page.goto(`${BASE}/ar/client/projet`)
 // المعماري المختار في «مشروعي» سطر وحدو (اسمو، 20 بكسل): أقلّ ارتفاع 16
 await shoot('board', { marks: [['company', s.category ? 'main li, main section' : '#architecte p, main li, main section', s.category ? articles[0].name : shown, s.category ? 30 : 16], ['total', '#board-total, [id*=total]']] })
 

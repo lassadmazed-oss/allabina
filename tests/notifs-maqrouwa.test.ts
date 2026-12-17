@@ -77,7 +77,7 @@ describe('الإشعار يتعلّم مقروء كي يتحلّ', () => {
 
   it('جا للصفحة متاع إشعار ما تقراش: يتعلّم مقروء', () => {
     expect(pagePath('/ar/admin/chantiers/x/rapport/2026-11-28?step=envoi')).toBe('/ar/admin/chantiers/x/rapport/2026-11-28')
-    expect(pagePath('/ar/citoyen/demandes/x#offre')).toBe('/ar/citoyen/demandes/x')
+    expect(pagePath('/ar/client/demandes/x#offre')).toBe('/ar/client/demandes/x')
     expect(center).toContain('!isRead(x) && x.href !== null && pagePath(x.href) === pathname')
     expect(center).toContain("for (const id of ids) post(locale, id, 'read')")
   })

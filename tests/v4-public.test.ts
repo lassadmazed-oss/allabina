@@ -86,12 +86,12 @@ describe('لبنات V4 (components/ds/v4)', () => {
 
 describe('«المسار المسكّر» (أمر صاحب المشروع، 07/12): الأجوبة تقعد، و«ابدأ مشروعك» يكمّل', () => {
   it('«ابدأ مشروعك» يرجع للخطوة الجاية اللي ما كمّلهاش، موش من الصفر', () => {
-    const send = '/ar/citoyen/demandes/nouvelle?travaux=construction&projet=1'
+    const send = '/ar/client/demandes/nouvelle?travaux=construction&projet=1'
     expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: true, picks: 0 }, carried: false })).toBe(send)
     expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: true, picks: 3 }, carried: false })).toBe(send)
-    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'amenagement', details_confirmed: true, picks: 2 }, carried: false })).toBe('/ar/citoyen/projet')
-    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: false, picks: 2 }, carried: false })).toBe('/ar/citoyen/projet')
-    expect(resumeTarget('fr', { who: 'citizen', draft: null, carried: true })).toBe('/fr/citoyen/projet')
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'amenagement', details_confirmed: true, picks: 2 }, carried: false })).toBe('/ar/client/projet')
+    expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: false, picks: 2 }, carried: false })).toBe('/ar/client/projet')
+    expect(resumeTarget('fr', { who: 'citizen', draft: null, carried: true })).toBe('/fr/client/projet')
     // لوحة فارغة بلا دار، ولّا ما عندو شيء: البداية العادية
     expect(resumeTarget('ar', { who: 'citizen', draft: { work_kind: 'construction', details_confirmed: false, picks: 0 }, carried: false })).toBeNull()
     expect(resumeTarget('ar', { who: 'citizen', draft: null, carried: false })).toBeNull()
@@ -122,7 +122,7 @@ describe('«المسار المسكّر» (أمر صاحب المشروع، 07/1
 
   it('«مشروعك»: دار بلا قطع توصل لـ«ابعثلنا» بداره في العنوان (التسجيل ما يفتحش لوحة بلا قطع)', () => {
     const page = read('app/[locale]/projet/page.tsx')
-    expect(page).toMatch(/board\.lines\.length > 0\s*\?\s*`\/\$\{locale\}\/citoyen\/demandes\/nouvelle\?travaux=construction&projet=1`\s*:\s*`\/\$\{locale\}\/citoyen\/demandes\/nouvelle\?\$\{sendQuery\(house\)\}`/)
+    expect(page).toMatch(/board\.lines\.length > 0\s*\?\s*`\/\$\{locale\}\/client\/demandes\/nouvelle\?travaux=construction&projet=1`\s*:\s*`\/\$\{locale\}\/client\/demandes\/nouvelle\?\$\{sendQuery\(house\)\}`/)
   })
 
   it('«مشروعك»: دار محسوبة بلا قطع تبان باللوحة (دارو، مجموعها، «ابعثلنا») — موش «ما اخترت شي» (08/12/2026)', () => {
@@ -153,6 +153,6 @@ describe('«وقتاش تحبّ تبدا؟» يوصل لـ«ابعثلنا» (ا
   it('المعالج يحطّو في رابط «ابعثلنا» مع البقيّة (carry)', () => {
     const src = read('components/ds/wizard/PlanWizard.tsx')
     expect(src).toMatch(/const month = planWantedStart\(s\.start\)\s+if \(month\) q\.set\('wanted_start', month\)/)
-    expect(src).toContain("const target = `/${locale}/citoyen/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`")
+    expect(src).toContain("const target = `/${locale}/client/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`")
   })
 })

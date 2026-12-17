@@ -42,7 +42,7 @@ describe('السلّة', () => {
     expect(fn('restoreRequestAction')).toContain("redirect(withFlash(TRASH(locale), 'err', 'trash_citizen_first'))")
   })
   it('المخبّي ما يبانش في القوائم ولا في العدّادات', () => {
-    expect(read('app/[locale]/admin/citoyens/page.tsx')).toContain(".is('deleted_at', null)")
+    expect(read('app/[locale]/admin/clients/page.tsx')).toContain(".is('deleted_at', null)")
     expect(read('app/[locale]/admin/demandes/page.tsx')).toContain(".is('deleted_at', null)")
     expect(read('lib/pipeline-queries.ts')).toContain(".is('deleted_at', null)")
     expect(read('lib/queries.ts')).toContain(".eq('status', 'pending_decision').is('deleted_at', null)")
@@ -51,7 +51,7 @@ describe('السلّة', () => {
   it('البطاقة والمطلب: «احذف…» لشاشة تأكيد، ولّا «في السلّة» و«رجّع»', () => {
     expect(BAR).toContain('/supprimer')
     expect(BAR).toContain('id="trash-restore"')
-    expect(read('app/[locale]/admin/citoyens/[id]/page.tsx')).toContain('<TrashBar kind="citizen"')
+    expect(read('app/[locale]/admin/clients/[id]/page.tsx')).toContain('<TrashBar kind="citizen"')
     expect(read('app/[locale]/admin/demandes/[id]/page.tsx')).toContain('<TrashBar kind="request"')
     expect((read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))).toContain("if (has('citizens.delete')) items.push({ href: `${base}/corbeille`")
   })

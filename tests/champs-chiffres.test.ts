@@ -57,7 +57,7 @@ describe('the code and the key: one field each', () => {
   })
 
   it('the SMS code page and the recovery key use it; no box-per-digit row is left', () => {
-    const CODE = read('app/[locale]/citoyen/entrer/code/page.tsx')
+    const CODE = read('app/[locale]/client/entrer/code/page.tsx')
     const REDEEM = read('components/ds/auth/RedeemFormDs.tsx')
     expect(CODE).toContain('<CodeField id="code-input" n={CODE_DIGITS} describedBy="otp-err" autoFocus />')
     expect(REDEEM).toContain('<CodeField id="rc-code" n={digits} describedBy="rc-otp-hint rc-otp-err" />')
@@ -114,7 +114,7 @@ describe('«الإعدادات»: the code that confirms a new phone number', ()
   })
 
   it('no maxLength or pattern on the field: a pasted «482 915» or Arabic digits reach the runtime whole', () => {
-    const PAGE = read('app/[locale]/citoyen/(espace)/profil/page.tsx')
+    const PAGE = read('app/[locale]/client/(espace)/profil/page.tsx')
     const RUNTIME = read('components/espaces/client/SettingsRuntime.tsx')
     const field = PAGE.slice(PAGE.indexOf('id="st-code"'), PAGE.indexOf('/>', PAGE.indexOf('id="st-code"')))
     expect(field).toContain('data-code={CODE_DIGITS}')

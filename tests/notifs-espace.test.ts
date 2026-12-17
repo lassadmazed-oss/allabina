@@ -27,8 +27,8 @@ describe('الفضاء يتحسب في القاعدة', () => {
     // طلب السوم والطلبية ← /fournisseur في notificationLine، والقاعدة تحطّهم في الشركة
     expect(lines).toContain("link ??= n.kind === 'order_sent' ? (order ? `/fournisseur/commandes/${order}` : '/fournisseur/commandes')")
     for (const kind of ['rfq', 'quote_accepted', 'quote_declined', 'order_sent']) expect(lines, kind).toContain(`case '${kind}':`)
-    // مطالب الحريف ← /citoyen: ما فمّاش قاعدة ليهم، يطيحو في «الحريف»
-    expect(lines).toContain('link ??= n.request_id ? `/citoyen/demandes/${n.request_id}` : null')
+    // مطالب الحريف ← /client: ما فمّاش قاعدة ليهم، يطيحو في «الحريف»
+    expect(lines).toContain('link ??= n.request_id ? `/client/demandes/${n.request_id}` : null')
   })
 })
 
@@ -43,7 +43,7 @@ describe('الجرس كلّ فضاء وحدو', () => {
   it('كلّ فضاء يطلب جرسو، وعلى باب الأخرين اللي ما تقراش', () => {
     const cases = [
       ['app/[locale]/admin/layout.tsx', 'admin'],
-      ['app/[locale]/citoyen/(espace)/layout.tsx', 'client'],
+      ['app/[locale]/client/(espace)/layout.tsx', 'client'],
       ['app/[locale]/fournisseur/(portal)/layout.tsx', 'company'],
     ] as const
     for (const [file, space] of cases) {

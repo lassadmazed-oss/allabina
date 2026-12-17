@@ -214,7 +214,7 @@ export async function verifySupplierAction(form: FormData): Promise<void> {
  * - يُطلب تثبّتٌ صريح بالتليفون (`confirmed`) قبل أيّ بعث — لا رمز يخرج بلا مكالمة.
  * - الرمز لا يمشي إلّا لعنوانٍ مكتوبٍ على الحساب نفسه (emailUserCode يرفض سواه): لا تحويل للدخول إلى بريد غريب.
  * - الرمز لا يراه العون، لا يُكتب في سجلّ الإيميلات (نسخة بلا أرقام)، ولا في التدقيق (العنوان مخفيّ الوسط).
- * الشريك بعدها يرجّع كلمته وحده في /citoyen/mot-de-passe (redeemAccountCode، على حسابه نفسه).
+ * الشريك بعدها يرجّع كلمته وحده في /client/mot-de-passe (redeemAccountCode، على حسابه نفسه).
  */
 export async function issuePartnerCodeAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))

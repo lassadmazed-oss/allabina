@@ -225,13 +225,13 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
   })
 
   it('بطاقة الحريف ومطلبه: التسجيل، رمز الدخول، المطلب، الإيميل، القرار، والعرض', () => {
-    const sheet = read(`${A}/citoyens/[id]/page.tsx`)
+    const sheet = read(`${A}/clients/[id]/page.tsx`)
     expect(sheet).toContain("const canManage = has('citizens.register')")
     // admin compact (08/12): «ابعث إيميل» sits on the title row and «مطلب جديد» opens in a sheet; the same two permissions
     expect(sheet).toContain("has('citizens.email') ? (\n            <Link id=\"compose-email\"")
     expect(sheet).toContain('{canAccess && citizen.user_id && (\n                <form action={emailResetCodeAction}')
     expect(sheet).toMatch(/\{canRequests && \(\n\s*<Sheet id=\{REQUEST_SHEET\}[^\n]*\n\s*<form action=\{createHousingRequestAction\}/)
-    const list = read(`${A}/citoyens/page.tsx`)
+    const list = read(`${A}/clients/page.tsx`)
     expect(list).toContain("const canManage = session.permissions.has('citizens.register')")
     expect(list).toContain("canAccess\n      ? sb().from('password_reset_requests')")
     const request = read(`${A}/demandes/[id]/page.tsx`)
@@ -268,7 +268,7 @@ describe('الصفحات: كلّ نموذج يظهر لمن يحمل علامت�
     expect(home).toContain("when(has('citizens.read') && has('citizens.access'), () => counts.then((c) => c.resets), 0),")
     expect(home).toContain("when(has('suppliers.approve'), () => countRows('suppliers', (q) => q.eq('status', 'pending')), 0),")
     expect(home).toContain("when(has('catalog.validate'), () => countRows('materials', (q) => q.eq('status', 'pending')), 0),")
-    for (const href of ['/citoyens#resets`', '/fournisseurs?status=pending`', '/materiaux?status=pending`']) expect(home, href).toContain(href)
+    for (const href of ['/clients#resets`', '/fournisseurs?status=pending`', '/materiaux?status=pending`']) expect(home, href).toContain(href)
     const menu = (read(`${A}/layout.tsx`) + read('lib/admin-nav.ts'))
     // العدّادات مخبّية (lib/admin-nav-counts.ts، 09/12/2026): الشرط في القائمة والعدّاد في الكاش، مربوطين بالاسم
     const counts = read('lib/admin-nav-counts.ts')

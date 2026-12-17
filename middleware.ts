@@ -22,7 +22,7 @@ import { isWorkKind } from './lib/work-kinds'
  */
 
 const LOCALES = ['ar', 'fr']
-const PROTECTED = /^\/(ar|fr)\/(admin|fournisseur|citoyen|connexion|tache)(\/|$)/
+const PROTECTED = /^\/(ar|fr)\/(admin|fournisseur|client|connexion|tache)(\/|$)/
 /** جهاز التطوير: «ادخل» يقعد الصفحة الحيّة بأزرار حسابات التجربة (lib/dev-login.ts) — موش النسخة المخبّية */
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/i
 

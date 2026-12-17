@@ -47,7 +47,7 @@ export function ArticleAddNote({ locale, articleId, gate, labels }: { locale: Lo
   if (on) {
     return (
       <p className="ds-art-note">
-        <Link className="tap" id="article-my-project" href={`/${locale}/${user?.citizen ? 'citoyen/projet' : 'projet'}`}>
+        <Link className="tap" id="article-my-project" href={`/${locale}/${user?.citizen ? 'client/projet' : 'projet'}`}>
           {labels.myProject}
         </Link>
       </p>

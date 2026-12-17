@@ -7,7 +7,7 @@ import { sb } from '@/lib/supabase'
 
 /**
  * «الإعدادات» متاع الحريف (صاحب المشروع، 08/12/2026: «the settings page where he can change password or delete account,
- * can change phone number of course + SMS verification, cleanly») — اللي يلزم الصفحة (app/[locale]/citoyen/(espace)/profil)
+ * can change phone number of course + SMS verification, cleanly») — اللي يلزم الصفحة (app/[locale]/client/(espace)/profil)
  * وأفعالها (lib/actions/citizen-account.ts) في الخادم.
  */
 
@@ -50,7 +50,7 @@ export async function closeBlocker(citizenId: string): Promise<CloseBlocker | nu
 /** إيميل الدخول متاع حساب تسكّر: يحرّر الرقم باش ينجم يتسجّل من جديد (نفس اللي يعملو المسح النهائي متاع الفريق) */
 export const closedLogin = (userId: string): string => `deleted-${userId}@citoyen.labina.invalid`
 
-/** «حسابك تسكّر» (/citoyen/au-revoir) يبان كان بعد الحذف مباشرة: كوكي دقيقتين، بلا أيّ معطى فيها */
+/** «حسابك تسكّر» (/client/au-revoir) يبان كان بعد الحذف مباشرة: كوكي دقيقتين، بلا أيّ معطى فيها */
 export const BYE_COOKIE = 'labina-bye'
 export const BYE_SECONDS = 120
 

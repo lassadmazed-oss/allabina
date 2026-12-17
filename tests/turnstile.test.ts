@@ -45,15 +45,15 @@ const FORMS: [string, number][] = [
   ['components/PhoneDoor.tsx', 1],
   // «ابعثلنا» من التقدير (أمر F): الورقة والـ«عاود ابعث الكود»
   ['components/ds/calc/EstimateSendSheet.tsx', 2],
-  ['app/[locale]/citoyen/entrer/code/page.tsx', 1],
+  ['app/[locale]/client/entrer/code/page.tsx', 1],
   // التصميم (07/12/2026): «أنشئ حسابك» (inscription.html)، و«نسيت كلمة السرّ؟» (الرقم ولّا الإيميل) في شاشة الدخول
-  // (connexion.html) وفي أوّل /citoyen/mot-de-passe — نفس الفورمولار ResetRequestFormDs
+  // (connexion.html) وفي أوّل /client/mot-de-passe — نفس الفورمولار ResetRequestFormDs
   ['components/ds/auth/SignupFormDs.tsx', 1],
   ['components/ds/auth/ResetRequestFormDs.tsx', 1],
   ['components/SignupForm.tsx', 1],
   ['components/ds/auth/SignupPassFormDs.tsx', 1],
   // الاختيار (كود SMS + عون يكلّمني)، الإيميل، و«عون يكلّمني» تحت الرمز
-  ['app/[locale]/citoyen/mot-de-passe/page.tsx', 4],
+  ['app/[locale]/client/mot-de-passe/page.tsx', 4],
   // صفحة الشريك والمعماري (07/12/2026، partenaire.html وarchitecte.html): الفورم في ملفّو
   ['components/ds/partenaire/PartnerAsk.tsx', 1],
   ['components/ds/architecte/ArchitectAsk.tsx', 1],

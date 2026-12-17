@@ -19,7 +19,7 @@ const strip = (s: string) => s.replace(/[⁦-⁩]/g, '')
 const SQL = read('supabase/migrations/20261130090000_travaux.sql')
 const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 // «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
-const REQUEST = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
+const REQUEST = read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
 const PORTAL = read('lib/actions/citizen-portal.ts')
 const bodyOf = (src: string, name: string) => {
   const start = src.indexOf(`export async function ${name}(`)
@@ -55,7 +55,7 @@ describe('ثلاثة أنواع: دار، سور، تهيئة محلّ', () => {
     expect(workLabel({ work_kind: 'construction', housing_type: 'villa' }, ar)).toBe(ar.requests.types.villa)
     // مطالب قديمة بلا نوع: دار
     expect(workLabel({ housing_type: 'maison' }, fr)).toBe(fr.requests.types.maison)
-    for (const file of ['app/[locale]/admin/demandes/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 'components/client/RequestsBlock.tsx', 'app/[locale]/admin/citoyens/[id]/page.tsx']) {
+    for (const file of ['app/[locale]/admin/demandes/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/client/(espace)/demandes/[id]/page.tsx', 'components/client/RequestsBlock.tsx', 'app/[locale]/admin/clients/[id]/page.tsx']) {
       const src = read(file)
       expect(src, file).toMatch(/workLabel\((r|request), t\)/)
       expect(src, file).not.toMatch(/types as Record<string, string>\)\[(r|request)\.housing_type\]/)
@@ -101,7 +101,7 @@ describe('التهيئة: بلا أشغال كبرى، مباشرة إلى ال�
     expect(shop.total).toBe(7200)
     // اللوحة تقول ذلك، في الأماكن الثلاثة التي تُعرض فيها
     expect(read('components/BoardView.tsx')).toContain('{!amenagement && row(c.baseTitle, totals.base)}')
-    for (const file of ['app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/projet/[token]/page.tsx', 'app/[locale]/citoyen/(espace)/projet/page.tsx']) {
+    for (const file of ['app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/projet/[token]/page.tsx', 'app/[locale]/client/(espace)/projet/page.tsx']) {
       expect(read(file), file).toContain("amenagement={board.project.work_kind === 'amenagement'}")
     }
   })

@@ -37,7 +37,7 @@ type SimulationRow = {
 const REQUEST_KINDS = new Set(['request_status', 'details_request', 'client_offer'])
 
 export default async function RequestsBlock({ citizenId, userId, locale, t }: { citizenId: string; userId: string; locale: Locale; t: Dict }) {
-  const base = `/${locale}/citoyen`
+  const base = `/${locale}/client`
   const [{ data: requestData }, { data: notificationData }, { data: simulationData }, governorates, levels, cards] = await Promise.all([
     sb().from('housing_requests').select('id, ref, housing_type, work_kind, linear_meters, space_kind, governorate_code, status, created_at').eq('citizen_id', citizenId).order('created_at', { ascending: false }),
     // إشعارات الحريف برك (04/12/2026، صاحب المشروع على إشعارات الإدارة اللي طلعت هنا: «اعملها»): متاع الشركة

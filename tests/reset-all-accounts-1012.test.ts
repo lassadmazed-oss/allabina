@@ -378,11 +378,11 @@ const STAFF_NEW = 'staff-new-pass-2026'
 
 describe('حريف (تعمل بالرقم)', () => {
   it('كتب الجيميل: الرمز على الجيميل متاع الملفّ، والكلمة الجديدة تخدم بالرقم وبالجيميل', async () => {
-    expect(await ask('Client.One@Gmail.com')).toBe('/ar/citoyen/mot-de-passe?etape=code&via=compte')
+    expect(await ask('Client.One@Gmail.com')).toBe('/ar/client/mot-de-passe?etape=code&via=compte')
     expect(mails).toHaveLength(1)
     expect(mails[0]).toMatchObject({ kind: 'notify.client', to: 'client.one@gmail.com', citizenId: 'c-client' })
     const out = await redeem('client.one@gmail.com', codeIn(mails[0]), NEW)
-    expect(out).toBe('/ar/citoyen?ok=password_set')
+    expect(out).toBe('/ar/client?ok=password_set')
     expect(await login('20 111 222', NEW)).toBe('u-client')
     expect(await login('client.one@gmail.com', NEW)).toBe('u-client')
     expect(await login('20111222', OLD)).toBeNull()
@@ -390,11 +390,11 @@ describe('حريف (تعمل بالرقم)', () => {
 
   it('كتب الرقم ثمّ «رمز على إيميلي»: نفس النتيجة', async () => {
     const url = await ask('20 111 222')
-    expect(url).toMatch(/^\/ar\/citoyen\/mot-de-passe\?demande=[0-9a-f-]{36}$/)
+    expect(url).toMatch(/^\/ar\/client\/mot-de-passe\?demande=[0-9a-f-]{36}$/)
     expect(await askByEmail(url, 'client.one@gmail.com')).toContain('&etape=code&via=email')
     expect(mails).toHaveLength(1)
     expect(mails[0]).toMatchObject({ kind: 'notify.client', to: 'client.one@gmail.com' })
-    expect(await redeem('20111222', codeIn(mails[0]), NEW)).toBe('/ar/citoyen?ok=password_set')
+    expect(await redeem('20111222', codeIn(mails[0]), NEW)).toBe('/ar/client?ok=password_set')
     expect(await login('20111222', NEW)).toBe('u-client')
     expect(await login('client.one@gmail.com', NEW)).toBe('u-client')
   })
@@ -492,8 +492,8 @@ describe('فريق اللّبنة', () => {
 
 describe('ما يتبعث شيء، ونفس الشاشة', () => {
   it('الاسم المستعار، إيميل ولّا رقم ما عندهمش حساب', async () => {
-    expect(await ask(phoneAlias('20111222'))).toBe('/ar/citoyen/mot-de-passe?etape=code&via=compte')
-    expect(await ask('nobody@gmail.com')).toBe('/ar/citoyen/mot-de-passe?etape=code&via=compte')
+    expect(await ask(phoneAlias('20111222'))).toBe('/ar/client/mot-de-passe?etape=code&via=compte')
+    expect(await ask('nobody@gmail.com')).toBe('/ar/client/mot-de-passe?etape=code&via=compte')
     const url = await ask('29999999')
     expect(url).toMatch(/\?demande=[0-9a-f-]{36}$/)
     await askByEmail(url, 'client.one@gmail.com')
@@ -551,7 +551,7 @@ describe('كود SMS على نمرتي (المدير، 10/12/2026)', () => {
     const smsId = smsIdOf(url)
     expect(smsCodeOf(smsId)).toHaveLength(6)
     // أوّل تثبيت للرقم: takeBack ينحّي الإيميل المكتوب، والرسالة welcome_email_removed
-    expect(await redeemSms(smsId, '20111222', smsCodeOf(smsId), NEW)).toBe('/ar/citoyen?ok=welcome_email_removed')
+    expect(await redeemSms(smsId, '20111222', smsCodeOf(smsId), NEW)).toBe('/ar/client?ok=welcome_email_removed')
     expect(db.citizens.find((c) => c.id === 'c-client')?.email).toBeNull()
     expect(await login('20111222', NEW)).toBe('u-client')
     expect(await login('20111222', OLD)).toBeNull()
@@ -561,7 +561,7 @@ describe('كود SMS على نمرتي (المدير، 10/12/2026)', () => {
     ;(db.citizens.find((c) => c.id === 'c-client') as Row).phone_verified_at = '2026-12-01T10:00:00Z'
     const url = await sendSms('20111222')
     const smsId = smsIdOf(url)
-    expect(await redeemSms(smsId, '20111222', smsCodeOf(smsId), NEW)).toBe('/ar/citoyen?ok=password_set')
+    expect(await redeemSms(smsId, '20111222', smsCodeOf(smsId), NEW)).toBe('/ar/client?ok=password_set')
     expect(db.citizens.find((c) => c.id === 'c-client')?.email).toBe('client.one@gmail.com')
     expect(await login('20111222', NEW)).toBe('u-client')
   })
@@ -608,7 +608,7 @@ describe('كود SMS على نمرتي (المدير، 10/12/2026)', () => {
     const code = smsCodeOf(smsId)
     expect(await redeemSms(smsId, '20111222', code, 'short')).toBe('state:password_short')
     // نفس الكود مازال صالح: بكلمة صحيحة ينجح
-    expect(await redeemSms(smsId, '20111222', code, NEW)).toBe('/ar/citoyen?ok=welcome_email_removed')
+    expect(await redeemSms(smsId, '20111222', code, NEW)).toBe('/ar/client?ok=welcome_email_removed')
     expect(await login('20111222', NEW)).toBe('u-client')
   })
 })

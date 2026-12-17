@@ -1,7 +1,7 @@
 /**
  * أيّ باب مفتوح (07/12/2026، «كلّ فضاء خمسة أبواب»): الباب يتعلّم على مسارو وعلى مسارات أخرى تابعة ليه (`also`)،
- * و`*` تعوّض قطعة وحدة من المسار — «/ar/citoyen/demandes/*\/chantier» يعلّم «صور الورشة» في صفحة حضيرة أيّ مطلب.
- * الأطول يربح: «/ar/citoyen» ما يبلعش «/ar/citoyen/devis».
+ * و`*` تعوّض قطعة وحدة من المسار — «/ar/client/demandes/*\/chantier» يعلّم «صور الورشة» في صفحة حضيرة أيّ مطلب.
+ * الأطول يربح: «/ar/client» ما يبلعش «/ar/client/devis».
  */
 
 export type NavMatchable = { href: string; exact?: boolean; also?: readonly string[] }

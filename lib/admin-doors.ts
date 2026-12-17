@@ -46,7 +46,7 @@ const SEGMENT_DOOR: Record<string, Door> = {
   suivi: 'files',
   demandes: 'files',
   reponses: 'files',
-  citoyens: 'files',
+  clients: 'files',
   devis: 'files',
   metres: 'files',
   offres: 'files',

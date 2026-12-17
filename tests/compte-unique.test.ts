@@ -44,7 +44,7 @@ describe('فضاءات الحساب', () => {
     expect(spacesOf(s)).toEqual(['client', 'company', 'admin'])
     const links = spaceLinks(s, 'ar', ar.spaces, 'company')
     expect(links.map((l) => [l.href, l.label, l.current])).toEqual([
-      ['/ar/citoyen', 'الحريف', false],
+      ['/ar/client', 'الحريف', false],
       ['/ar/fournisseur', 'الشركة', true],
       ['/ar/admin', 'الإدارة', false],
     ])
@@ -65,7 +65,7 @@ describe('فضاءات الحساب', () => {
     expect(auth).not.toContain("profile.kind === 'citizen' ?")
     expect(auth).toContain("if (!session.supplierId || !session.permissions.has('supplier.self')) redirect(`/${locale}/interdit`)")
     // بلا ملفّ: «افتح فضاء الحريف» في نفس الحساب (الدفعة الثانية)، موش «ممنوع»
-    expect(auth).toContain('if (!session.citizenId) redirect(`/${locale}/citoyen/inscription`)')
+    expect(auth).toContain('if (!session.citizenId) redirect(`/${locale}/client/inscription`)')
     // الإدارة: نوع الحساب كيما قبل
     expect(auth).toContain("if (session.kind !== 'staff') redirect(`/${locale}/interdit`)")
   })
@@ -84,8 +84,8 @@ describe('فضاءات الحساب', () => {
       'app/[locale]/partenaires/[ref]/page.tsx',
       'app/[locale]/projet/page.tsx',
       'app/[locale]/simulateur/simulateur-view.tsx',
-      'app/[locale]/citoyen/entrer/page.tsx',
-      'app/[locale]/citoyen/entrer/code/page.tsx',
+      'app/[locale]/client/entrer/page.tsx',
+      'app/[locale]/client/entrer/code/page.tsx',
       'lib/actions/basket.ts',
       'lib/actions/board.ts',
       'lib/actions/partners.ts',
@@ -152,7 +152,7 @@ describe('«فضاءاتك» في الهيكل', () => {
     expect(read('components/admin/AdminShell.tsx')).toContain('if (list.length < 2) return null')
     // «مهامي» comes with spaceLinks itself (stored tasks, origin/v1 07/12/2026): tests/v4-espaces-homes.test.ts
     expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}")
-    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'client', elsewhere)}")
+    expect(read('app/[locale]/client/(espace)/layout.tsx')).toContain("spaces={spaceLinks(session, locale, t.spaces, 'client', elsewhere)}")
     const shell = read('components/Shell.tsx')
     expect(shell).toContain('const many = spaces && spaces.length > 1 ? spaces : null')
     expect(shell).toContain('id="space-switch"')
@@ -237,8 +237,8 @@ describe('الرقم هو الحساب', () => {
     expect(companySignupPath('ar', 'AbC_123-xyz', 'architecte')).toBe('/ar/fournisseur/inscription?invitation=AbC_123-xyz&metier=architecte')
     expect(companySignupPath('fr', 'x&y=1', 'A B')).toBe('/fr/fournisseur/inscription')
     expect(citizenNext('/ar/fournisseur/inscription?invitation=abc', 'ar')).toBe('/ar/fournisseur/inscription?invitation=abc')
-    expect(citizenNext('/ar/fournisseur', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('/ar/fournisseur/inscription//evil.example', 'ar')).toBe('/ar/citoyen')
+    expect(citizenNext('/ar/fournisseur', 'ar')).toBe('/ar/client')
+    expect(citizenNext('/ar/fournisseur/inscription//evil.example', 'ar')).toBe('/ar/client')
   })
 })
 
@@ -303,11 +303,11 @@ describe('فضاء الحريف لحساب داخل', () => {
   })
 
   it('الصفحات: «افتح فضاء الحريف» بلاصة «اخرج وادخل بحساب آخر»', () => {
-    const signupPage = read('app/[locale]/citoyen/inscription/page.tsx')
+    const signupPage = read('app/[locale]/client/inscription/page.tsx')
     expect(signupPage.indexOf('if (session && !session.citizenId) return <OpenClientSpace')).toBeGreaterThan(-1)
     expect(signupPage.indexOf('if (session && !session.citizenId) return <OpenClientSpace')).toBeLessThan(signupPage.indexOf('if (session) return <AlreadyIn'))
-    expect(read('app/[locale]/citoyen/entrer/page.tsx')).toContain('if (session) redirect(clientDoor(locale, next, false))')
-    expect(read('lib/auth.ts')).toContain('if (!session.citizenId) redirect(`/${locale}/citoyen/inscription`)')
+    expect(read('app/[locale]/client/entrer/page.tsx')).toContain('if (session) redirect(clientDoor(locale, next, false))')
+    expect(read('lib/auth.ts')).toContain('if (!session.citizenId) redirect(`/${locale}/client/inscription`)')
     expect(read('components/AccountGate.tsx')).toContain('{next && !session.citizenId && (')
   })
 

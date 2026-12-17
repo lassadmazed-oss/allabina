@@ -54,7 +54,7 @@ describe('required at every sign-up', () => {
     expect(read('components/SignupForm.tsx')).toContain('id="su-email" name="email" type="email" dir="ltr" required')
     expect(read('components/CompanyWizard.tsx')).toContain('id="cw-email" name="email" type="email" dir="ltr" required')
     expect(read('components/PhoneDoor.tsx')).toContain('name="email" type="email" dir="ltr" required')
-    const page = read('app/[locale]/citoyen/inscription/page.tsx')
+    const page = read('app/[locale]/client/inscription/page.tsx')
     expect(page).not.toContain('t.common.optional')
     expect(page).not.toContain('t.notify.emailHint')
   })
@@ -102,7 +102,7 @@ describe('the forced sheet', () => {
     expect(sheet).not.toMatch(/closeLabel|aria-label="close"|>×</)
   })
   it('the client space and the partner space (suppliers, architects, banks) mount it when the person has none; never the team', () => {
-    for (const file of ['app/[locale]/citoyen/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) {
+    for (const file of ['app/[locale]/client/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) {
       const src = read(file)
       expect(src, file).toContain("session.kind === 'staff' ? Promise.resolve('staff') : personEmail(session.userId),")
       expect(src, file).toContain('{!email && <EmailRequiredSheet locale={locale} />}')

@@ -65,7 +65,7 @@ export default function ProjectPicker({
 }) {
   const fin = t.v4espaces.cx.fin
   const statusLabels = t.requests.status as Record<string, string>
-  const base = `/${locale}/citoyen/projet`
+  const base = `/${locale}/client/projet`
   return (
     <ul className="cx-pp" id="cx-pick-list">
       {requests.map((r) => {

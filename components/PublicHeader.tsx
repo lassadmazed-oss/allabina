@@ -230,7 +230,7 @@ export default async function PublicHeader({
           </div>
           <div className="mm-meta">
             <DsVisitorOnly initial={initial}>
-              <Link href={to('/citoyen/entrer')}>
+              <Link href={to('/client/entrer')}>
                 <span className="mm-dot">
                   <Ic3d name="avatar" size={24} eager />
                 </span>

@@ -50,7 +50,7 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/cartes', right: 'citizens.requests', under: '/demandes', title: { ar: 'بطاقة اللَّبنة', fr: 'Carte Al Labina' }, keys: 'بطاقة البطاقة كارت تخفيض عضوية اشتراك طلبات أرقام شراءات تنتهي carte cartes remise adhésion membre demandes chiffres achats expirent' },
   { path: '/reponses', right: 'citizens.read', keys: 'العروض وأجوبتها جواب قبول ملاحظات رد offres reponses acceptee remarques' },
   { path: '/offres', right: 'citizens.read', under: '/reponses', title: 'offers.adminTitle', keys: 'العروض عرض للحريف offres offre client' },
-  { path: '/citoyens', right: 'citizens.read', keys: 'الحرفاء حريف عملاء كليان klient kliyen clients client citoyens' },
+  { path: '/clients', right: 'citizens.read', keys: 'الحرفاء حريف عملاء كليان klient kliyen clients client citoyens' },
   { path: '/modeles', right: 'citizens.read', keys: 'نماذج المساكن نموذج دار فيلا مخطط modeles modele maisons villa plans' },
   { path: '/corbeille', keys: 'المحذوفات محذوف فسخ حذف سلة corbeille supprimes effaces poubelle' },
   // ── study
@@ -125,7 +125,7 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/projets/nouveau', right: 'projects.file', under: '/projets', title: 'projects.new', keys: 'مشروع جديد زيد مشروع افتح ملف nouveau projet ajouter creer dossier' },
 
   // ── actions inside pages (a sheet to open or a section to reach)
-  { path: '/citoyens', right: 'citizens.read', under: '/citoyens', sheet: 'citizen-new', title: 'citizens.new', keys: 'زيد حريف جديد سجل حريف ajouter client nouveau creer' },
+  { path: '/clients', right: 'citizens.read', under: '/clients', sheet: 'citizen-new', title: 'citizens.new', keys: 'زيد حريف جديد سجل حريف ajouter client nouveau creer' },
   { path: '/depenses', right: 'budgets.read', under: '/depenses', sheet: 'expense-new', title: 'expenses.new', keys: 'زيد مصروف سجل مصروف دفعت ajouter depense nouvelle saisir' },
   { path: '/devis', right: 'estimates.read', under: '/devis', sheet: 'estimate-settings-sheet', title: 'estimates.settingsTitle', keys: 'إعدادات الديفي هامش أداء reglages devis marge tva' },
   { path: '/categories', right: 'catalog.read', under: '/categories', sheet: 'category-form', title: A('صنف جديد', 'Nouvelle catégorie'), keys: 'زيد صنف ajouter categorie' },

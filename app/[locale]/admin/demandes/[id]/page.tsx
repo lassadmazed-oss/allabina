@@ -203,7 +203,7 @@ export default async function HousingRequestPage({
 
   const v = t.v4admin
   const deletedAt = (request as { deleted_at?: string | null }).deleted_at ?? null
-  const clientHref = `/${locale}/admin/citoyens/${citizen.id}`
+  const clientHref = `/${locale}/admin/clients/${citizen.id}`
   const what = workLabel(request, t)
   const city = nameOf(locale, request.governorates as { name_ar: string; name_fr: string } | null)
   const lede = [ltr(request.ref), what, city && city !== '—' ? city : ''].filter(Boolean).join(' · ')
@@ -587,7 +587,7 @@ export default async function HousingRequestPage({
               {request.details_requested_at && request.details_note && <p className="mt-2 text-sm text-ink-soft">{request.details_note}</p>}
               {request.details_submitted_at && canFinance && (
                 <p className="mt-2 text-sm">
-                  <Link href={`/${locale}/admin/citoyens/${citizen.id}#finance`} className="font-semibold text-brand underline underline-offset-4">
+                  <Link href={`/${locale}/admin/clients/${citizen.id}#finance`} className="font-semibold text-brand underline underline-offset-4">
                     {t.citizens.finance}
                   </Link>
                 </p>

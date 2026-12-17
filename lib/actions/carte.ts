@@ -74,10 +74,10 @@ export async function requestCardAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
   // Saif 17/12/2026: البطاقة مخبّية — طلب جديد ما يتقبلش. اللي عندو بطاقة (صالحة ولّا وفات) يقعد يطلب التجديد
-  if (!(await getCardOpenFresh()) && !(await latestCardOf(session.citizenId, tunisToday()))) redirect(`/${locale}/citoyen`)
+  if (!(await getCardOpenFresh()) && !(await latestCardOf(session.citizenId, tunisToday()))) redirect(`/${locale}/client`)
   // من النافذة في «بطاقتي» (Saif 11/12/2026: الطلب يقعد في نفس الفضاء): يرجع لـ«بطاقتي» والجواب الفوق
   const fromSpace = str(form, 'from') === 'space'
-  const page = fromSpace ? `/${locale}/citoyen/carte` : `/${locale}/carte-labina/demande`
+  const page = fromSpace ? `/${locale}/client/carte` : `/${locale}/carte-labina/demande`
   // الجواب فوق: الشاشة تتحلّ على «وصل طلبك»، موش في الوسط حيث كان الزرّ
   const done = withFlash(`${page}${fromSpace ? '#bq-mine' : '#bq-ask-done'}`, 'ok', 'card_requested')
 
@@ -85,7 +85,7 @@ export async function requestCardAction(form: FormData): Promise<void> {
   if (!me) redirect(withFlash(page, 'err', 'generic'))
   const today = tunisToday()
   // عندو بطاقة صالحة: يشوفها (والتجديد من «بطاقتي»)، وما يتزادش طلب
-  if (await activeCardOf(session.citizenId, today)) redirect(`/${locale}/citoyen/carte`)
+  if (await activeCardOf(session.citizenId, today)) redirect(`/${locale}/client/carte`)
   const { data: open } = await sb().from('card_requests').select('id').eq('citizen_id', session.citizenId).neq('status', 'closed').limit(1).maybeSingle()
   if (open) redirect(done)
   // التجديد: بطاقتو وفات (موش ملغاة) ← الطلب يجدّدها هي، بنفس الرقم، موش بطاقة جديدة
@@ -118,7 +118,7 @@ export async function requestCardAction(form: FormData): Promise<void> {
 export async function requestCardRenewalAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/carte`
+  const page = `/${locale}/client/carte`
   const done = withFlash(`${page}#bq-renew`, 'ok', 'card_renewal_requested')
   const today = tunisToday()
   const card = await latestCardOf(session.citizenId, today)
@@ -275,7 +275,7 @@ export async function activateCardAction(form: FormData): Promise<void> {
     after: { number: card.number, request: id, holder_name: name, paid_on: paidOn, valid_until: validUntil, price_ttc: CARD_PRICE_TTC, vat_percent: vatRate, pay_method: 'cash' },
   })
   const { data: citizen } = await sb().from('citizens').select('user_id').eq('id', req.citizen_id).maybeSingle()
-  if (citizen?.user_id) await notifyUser(citizen.user_id as string, 'card_activated', { number: card.number, until: validUntil }, '/citoyen/carte')
+  if (citizen?.user_id) await notifyUser(citizen.user_id as string, 'card_activated', { number: card.number, until: validUntil }, '/client/carte')
   redirect(issued)
 }
 
@@ -365,7 +365,7 @@ export async function renewCardAction(form: FormData): Promise<void> {
   })
   if (card.citizen_id) {
     const { data: citizen } = await sb().from('citizens').select('user_id').eq('id', card.citizen_id).maybeSingle()
-    if (citizen?.user_id) await notifyUser(citizen.user_id as string, 'card_activated', { number: card.number, until, event: 'renewed' }, '/citoyen/carte')
+    if (citizen?.user_id) await notifyUser(citizen.user_id as string, 'card_activated', { number: card.number, until, event: 'renewed' }, '/client/carte')
   }
   redirect(done)
 }
@@ -419,7 +419,7 @@ export async function recordCardUseAction(form: FormData): Promise<void> {
   })
   if (card.citizen_id) {
     const { data: citizen } = await sb().from('citizens').select('user_id').eq('id', card.citizen_id).maybeSingle()
-    if (citizen?.user_id) await notifyUser(citizen.user_id as string, 'card_use', { name: company, amount: split.amount, saving: split.saving }, '/citoyen/carte')
+    if (citizen?.user_id) await notifyUser(citizen.user_id as string, 'card_use', { name: company, amount: split.amount, saving: split.saving }, '/client/carte')
   }
   redirect(done)
 }
@@ -431,7 +431,7 @@ export async function recordCardUseAction(form: FormData): Promise<void> {
 export async function decideCardUseAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
-  const page = `/${locale}/citoyen/carte`
+  const page = `/${locale}/client/carte`
   const id = str(form, 'id')
   const decision = str(form, 'decision')
   if (!isUuid(id) || !isCardUseDecision(decision)) redirect(page)

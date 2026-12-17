@@ -40,7 +40,7 @@ describe('the partners board: «Sans e-mail»', () => {
 
 describe('the clients list: a «Sans e-mail» chip', () => {
   it('filters on an empty e-mail and counts both, deleted clients left out', () => {
-    const page = read('app/[locale]/admin/citoyens/page.tsx')
+    const page = read('app/[locale]/admin/clients/page.tsx')
     expect(page).toContain("const noMail = sp.email === 'sans'")
     expect(page).toContain('if (noMail) query = query.or(NO_MAIL)')
     expect(page).toContain("sb().from('citizens').select('id', { count: 'exact', head: true }).is('deleted_at', null).or(NO_MAIL)")

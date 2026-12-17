@@ -329,14 +329,14 @@ describe('دخول المواطن: رقم هاتف وكلمة سرّ، بلا SM
 
   it('بعد الدخول: المواطن إلى فضائه أو المحاكي، لا إلى عنوان يُملى عليه', () => {
     expect(citizenNext('/ar/simulateur?area=120&type=maison', 'ar')).toBe('/ar/simulateur?area=120&type=maison')
-    expect(citizenNext('/ar/citoyen/demandes/nouvelle', 'ar')).toBe('/ar/citoyen/demandes/nouvelle')
-    expect(citizenNext('/ar/admin', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('https://example.com', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('//example.com/ar/citoyen', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('/ar/citoyen//example.com', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('/ar/simulateurx', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('/fr/citoyen', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('', 'fr')).toBe('/fr/citoyen')
+    expect(citizenNext('/ar/client/demandes/nouvelle', 'ar')).toBe('/ar/client/demandes/nouvelle')
+    expect(citizenNext('/ar/admin', 'ar')).toBe('/ar/client')
+    expect(citizenNext('https://example.com', 'ar')).toBe('/ar/client')
+    expect(citizenNext('//example.com/ar/client', 'ar')).toBe('/ar/client')
+    expect(citizenNext('/ar/client//example.com', 'ar')).toBe('/ar/client')
+    expect(citizenNext('/ar/simulateurx', 'ar')).toBe('/ar/client')
+    expect(citizenNext('/fr/client', 'ar')).toBe('/ar/client')
+    expect(citizenNext('', 'fr')).toBe('/fr/client')
   })
 })
 
@@ -407,7 +407,7 @@ describe('استرجاع كلمة السرّ: رمزٌ يمليه عون، لا 
 // ───────────────────────────────────────────────── ملفّه هو، لا ملفّ غيره
 
 describe('المواطن يرى ملفّه هو (السيناريو 14 · 15)', () => {
-  const pages = walk('app/[locale]/citoyen/(espace)').filter((f) => f.endsWith('.tsx'))
+  const pages = walk('app/[locale]/client/(espace)').filter((f) => f.endsWith('.tsx'))
 
   it('كلّ صفحة في فضائه تبدأ بـrequireCitizen', () => {
     expect(pages.length).toBeGreaterThanOrEqual(5)
@@ -490,7 +490,7 @@ describe('تاريخ المطلب كما يراه المواطن', () => {
   })
 
   it('وصفحة المتابعة تمرّ بهذا الفلتر، ولا تقرأ كاتب السطر', () => {
-    const page = readFileSync('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 'utf8')
+    const page = readFileSync('app/[locale]/client/(espace)/demandes/[id]/page.tsx', 'utf8')
     expect(page).toContain('citizenVisibleHistory(')
     expect(page).not.toMatch(/author:|full_name/)
   })

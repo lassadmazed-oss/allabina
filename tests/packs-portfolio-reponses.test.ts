@@ -117,7 +117,7 @@ describe('المرحلة 1 — الباكات، ملفّ الأعمال، كات
     expect(sql2).toContain('revoke all on all tables in schema public from anon, authenticated;')
 
     expect(read('app/[locale]/admin/projets/[id]/page.tsx')).toContain('id="file-architect"')
-    expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')).toContain('requestArchitectMeetingAction')
+    expect(read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')).toContain('requestArchitectMeetingAction')
     expect(read('app/[locale]/admin/achats/[id]/page.tsx')).toContain('importQuoteToDevisAction')
     // the owner's new limits (12/12/2026): 5 / 10 catalogues
     expect(read('public/presentations/fournisseurs.html')).toContain('5 catalogues · 25 produits')

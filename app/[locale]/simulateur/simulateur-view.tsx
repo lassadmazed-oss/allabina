@@ -194,9 +194,9 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
       : null
 
   // المطلب بنفس المعطيات: الحريف مباشرة، الزائر يعمل حسابو، وحساب آخر (الفريق، شريك) يبدّل الحساب ويرجع
-  const requestHref = (q: string) => `/${locale}/citoyen/demandes/nouvelle?${q}`
+  const requestHref = (q: string) => `/${locale}/client/demandes/nouvelle?${q}`
   const otherAccount = !!session && !citizen
-  const asClient = (target: string) => (citizen ? target : otherAccount ? `/${locale}/connexion?next=${encodeURIComponent(target)}` : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`)
+  const asClient = (target: string) => (citizen ? target : otherAccount ? `/${locale}/connexion?next=${encodeURIComponent(target)}` : `/${locale}/client/entrer?next=${encodeURIComponent(target)}`)
   const houseSend = requestHref(`travaux=construction&${new URLSearchParams([...query].filter(([key]) => key !== 'kind')).toString()}`)
   const clotureSend = requestHref(`travaux=cloture&ml=${lengthValue}`)
   const shopSend = requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`)

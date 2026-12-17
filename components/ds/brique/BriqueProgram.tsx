@@ -205,9 +205,9 @@ export default function BriqueProgram({ locale, data, hasBanks, company, copy }:
 
   /* ---------- الروابط اللي تهزّ الأرقام ---------- */
   // «نبداو باللبنة الأولى»: استمارة الطلب بالمساحة والفلوس، والملخّص يتكتب في الخادم من lbina (lib/lbina.ts)
-  const startHref = `${to('/citoyen/demandes/nouvelle')}?${new URLSearchParams({ travaux: 'construction', surface: String(plan.area), budget: String(plan.cash), lbina: lbinaToken(plan) }).toString()}`
+  const startHref = `${to('/client/demandes/nouvelle')}?${new URLSearchParams({ travaux: 'construction', surface: String(plan.area), budget: String(plan.cash), lbina: lbinaToken(plan) }).toString()}`
   // الزائر يتعدّى على الدخول ويرجع للاستمارة بنفس الأرقام (الصفحة مخبّية: الحساب يتعرف في المتصفّح)
-  const signupHref = `${to('/citoyen/entrer')}?next=${encodeURIComponent(startHref)}`
+  const signupHref = `${to('/client/entrer')}?next=${encodeURIComponent(startHref)}`
   const waVars = { area: plan.area, cash: formatNumber(plan.cash), n: plan.unlocked, stages: LBINA_STAGES }
   const waHref = companyWhatsappHref(plain(fill(copy.waHead, waVars)))
 

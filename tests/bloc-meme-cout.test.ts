@@ -75,7 +75,7 @@ describe('العرض: «نفس الكلفة · أسرع»', () => {
     expect(methods).toContain('{x.code === DEFAULT_METHOD && <p')
     expect(methods).not.toContain('x.discount_rate === 0')
     expect(methods).toContain('{discounted && <p')
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('{methods.some((m) => m.discount_rate > 0) && <span')
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain('{methods.some((m) => m.discount_rate > 0) && <span')
     expect(read('app/[locale]/methodes/[code]/page.tsx')).toContain('{method.discount_rate > 0 && <p')
   })
 })

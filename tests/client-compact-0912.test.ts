@@ -9,9 +9,9 @@ import { describe, expect, it } from 'vitest'
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const CSS = read('styles/v4/client-space.css')
-const REQUEST = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
+const REQUEST = read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')
 const DOCS = read('components/espaces/client/DocumentsView.tsx')
-const SITE = read('app/[locale]/citoyen/(espace)/chantier/page.tsx')
+const SITE = read('app/[locale]/client/(espace)/chantier/page.tsx')
 const SEND = read('components/espaces/client/SendView.tsx')
 
 describe('the request page', () => {

@@ -30,7 +30,7 @@ const PLAN_ICONS: Record<PlanWorkKind, AiName> = { immeuble: 'crane', usine: 'fa
 export type SendViewProps = {
   locale: Locale
   t: Dict
-  /** `/citoyen/demandes/nouvelle` */
+  /** `/client/demandes/nouvelle` */
   page: string
   base: string
   kind: RequestWorkKind | null
@@ -66,7 +66,7 @@ export type SendViewProps = {
  * start month if the link did not bring it, «عندك بلان؟» and «عندك معماري؟» always for a house — the owner's rule of
  * 23/11 — «عندك بلان؟» on a plan); the rest behind «زيد تفاصيل» (city, the plan file, which architect, budget,
  * note). Same fields, same names, same actions (`depositRequestAction`, `sendBoardAction` from «مشروعي»); nothing
- * deleted. Used by `/citoyen/demandes/nouvelle` and the dev-only `/fournisseur/apercu/f?p=send`.
+ * deleted. Used by `/client/demandes/nouvelle` and the dev-only `/fournisseur/apercu/f?p=send`.
  */
 export default function SendView({ locale, t, page, base, kind, title, sp, recap, draft, hidden, attached, values, sizeKnown, governorates, architects, contact }: SendViewProps) {
   const w = t.works

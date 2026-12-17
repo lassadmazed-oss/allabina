@@ -21,7 +21,7 @@ describe('عند الفريق (24/11/2026، «زيد الجدول في ملفّ 
   })
 
   it('في ملفّ الحريف (كلّ تقدير، الأخير مفتوح) وفي المطلب (مع «قدّاش عندك للبداية؟»)', () => {
-    const file = read2('app/[locale]/admin/citoyens/[id]/page.tsx')
+    const file = read2('app/[locale]/admin/clients/[id]/page.tsx')
     expect(file).toContain('<PaymentPlanTable id={`citizen-pay-${x.id}`} result={x.result} percent={advancePercent} open={index === 0} locale={locale} t={t} />')
     // speed (11/12/2026): today's percent, read only when the file has simulations (as before), started with the first reads
     expect(file).toContain('((simulationData ?? []).length > 0 ? getSimulatorConfig().then((c) => c.settings.advance_percent) : 0)')

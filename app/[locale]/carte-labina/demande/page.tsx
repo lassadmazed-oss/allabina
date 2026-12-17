@@ -43,13 +43,13 @@ export default async function CardRequestPage({
   // Saif 17/12/2026: البطاقة مخبّية — طلب جديد من هنا ما يتحلّش (اللي عندو بطاقة يجدّد من «بطاقتي»)
   if (!(await getCardOpenFresh())) notFound()
   const session = await getSession()
-  if (!session) redirect(`/${locale}/citoyen/entrer?next=${encodeURIComponent(here)}`)
-  if (!session.citizenId) redirect(`/${locale}/citoyen/inscription?next=${encodeURIComponent(here)}`)
+  if (!session) redirect(`/${locale}/client/entrer?next=${encodeURIComponent(here)}`)
+  if (!session.citizenId) redirect(`/${locale}/client/inscription?next=${encodeURIComponent(here)}`)
   // القطعة الثانية: عندو بطاقة صالحة = يشوفها في «بطاقتي»، ما يطلبش وحدة أخرى
-  if (await activeCardOf(session.citizenId, tunisToday())) redirect(`/${locale}/citoyen/carte`)
+  if (await activeCardOf(session.citizenId, tunisToday())) redirect(`/${locale}/client/carte`)
   // التجديد (11/12/2026): بطاقتو وفات (موش ملغاة) = يجدّدها من «بطاقتي» بنفس الرقم، موش بطاقة جديدة
   const last = await latestCardOf(session.citizenId, tunisToday())
-  if (last && cardRenewable(last, tunisToday())) redirect(`/${locale}/citoyen/carte#bq-renew`)
+  if (last && cardRenewable(last, tunisToday())) redirect(`/${locale}/client/carte#bq-renew`)
 
   const t = getDict(locale)
   const c = carteText(locale)
@@ -141,7 +141,7 @@ export default async function CardRequestPage({
                   </div>
                   {rows}
                   <p className="bq-hint">
-                    {c.ask.wrongPhone} <Link href={`/${locale}/citoyen/profil`}>{c.ask.settings}</Link>
+                    {c.ask.wrongPhone} <Link href={`/${locale}/client/profil`}>{c.ask.settings}</Link>
                   </p>
                   <button id="bq-ask-send" type="submit" className="btn btn-primary btn-lg">
                     {c.ask.send}

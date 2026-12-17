@@ -31,7 +31,7 @@ const UA = 'Mozilla/5.0 (allabina release-ci)'
 export const ROUTES = [
   '/ar', '/fr', '/ar/choix', '/ar/partenaires', '/ar/simulateur', '/ar/commencer', '/ar/modeles', '/ar/prix',
   '/ar/packs', '/ar/brique-par-brique', '/ar/etapes', '/ar/connexion', '/fr/connexion',
-  '/ar/admin', '/ar/citoyen', '/ar/fournisseur', '/sitemap.xml', '/robots.txt',
+  '/ar/admin', '/ar/client', '/ar/fournisseur', '/sitemap.xml', '/robots.txt',
 ]
 
 /** الرقعة متاع React (#418، scripts/patch-react-hydration.mjs) في الـchunk متاع react-dom */

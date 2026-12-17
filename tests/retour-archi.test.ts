@@ -16,7 +16,7 @@ import { SKIPPED_TYPES, keepKey, parseKept, restorable, resync, shouldRestore, t
 
 const read = (file: string) => readFileSync(file, 'utf8')
 // «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
-const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
+const FORM = read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
 const PICKS = read('components/PublicPicks.tsx')
 const ARROW = read('components/BackArrow.tsx')
 const KEEP = read('components/KeepAnswers.tsx')
@@ -34,7 +34,7 @@ describe('من المطلب للمعماريين ورجوع', () => {
     expect(FORM).not.toContain('target="_blank"')
     expect(FORM.match(/href=\{`\/\$\{locale\}\/architectes`\}/g)).toHaveLength(2)
     // المطلب ← المعماريين ← معماري: ضغطتين وهو في المطلب
-    const urls = ['/ar/simulateur?kind=construction', '/ar/citoyen/demandes/nouvelle?travaux=construction&type=villa&area=150', '/ar/architectes', '/ar/partenaires/arc-12']
+    const urls = ['/ar/simulateur?kind=construction', '/ar/client/demandes/nouvelle?travaux=construction&type=villa&area=150', '/ar/architectes', '/ar/partenaires/arc-12']
     expect(backTarget(urls, 3, true)).toBe(2)
     expect(backTarget(urls, 2, true)).toBe(1)
   })
@@ -52,30 +52,30 @@ describe('من المطلب للمعماريين ورجوع', () => {
   })
 
   it('«اختارو معماري مشروعي» جا من مطلب ما تبعثش: يرجّعو للمطلب', () => {
-    const urls = ['/ar/citoyen/demandes/nouvelle?travaux=construction&area=150&ok=x', '/ar/architectes', '/ar/partenaires/arc-12']
-    expect(openBelow(urls, 2, true, '/citoyen/demandes/nouvelle')).toBe(0)
-    expect(withoutFlash(urls[0])).toBe('/ar/citoyen/demandes/nouvelle?travaux=construction&area=150')
+    const urls = ['/ar/client/demandes/nouvelle?travaux=construction&area=150&ok=x', '/ar/architectes', '/ar/partenaires/arc-12']
+    expect(openBelow(urls, 2, true, '/client/demandes/nouvelle')).toBe(0)
+    expect(withoutFlash(urls[0])).toBe('/ar/client/demandes/nouvelle?travaux=construction&area=150')
     expect(withoutFlash('/ar/architectes?ok=a&type=interieur#x')).toBe('/ar/architectes?type=interieur')
     // مطلب بُعث: سقط، ما يرجعلوش
-    const sent = ['/ar/citoyen/demandes/nouvelle?travaux=construction', '/ar/citoyen/demandes/x1?ok=request_deposited', '/ar/architectes', '/ar/partenaires/arc-12']
-    expect(openBelow(sent, 3, true, '/citoyen/demandes/nouvelle')).toBeNull()
+    const sent = ['/ar/client/demandes/nouvelle?travaux=construction', '/ar/client/demandes/x1?ok=request_deposited', '/ar/architectes', '/ar/partenaires/arc-12']
+    expect(openBelow(sent, 3, true, '/client/demandes/nouvelle')).toBeNull()
     // ما جاش من مطلب
-    expect(openBelow(['/ar', '/ar/architectes', '/ar/partenaires/arc-12'], 2, true, '/citoyen/demandes/nouvelle')).toBeNull()
+    expect(openBelow(['/ar', '/ar/architectes', '/ar/partenaires/arc-12'], 2, true, '/client/demandes/nouvelle')).toBeNull()
     // هو في المطلب نفسو: موش «تحتو»
-    expect(openBelow(['/ar', '/ar/citoyen/demandes/nouvelle'], 1, true, '/citoyen/demandes/nouvelle')).toBeNull()
+    expect(openBelow(['/ar', '/ar/client/demandes/nouvelle'], 1, true, '/client/demandes/nouvelle')).toBeNull()
   })
 
   it('الصفحة تقرا السجلّ في المتصفّح، والخادم يقبل عنوان المطلب وحدو', () => {
-    expect(PICKS).toContain("const REQUEST_FORM = '/citoyen/demandes/nouvelle'")
+    expect(PICKS).toContain("const REQUEST_FORM = '/client/demandes/nouvelle'")
     expect(PICKS).toContain('openBelow(trail.urls, trail.index, true, REQUEST_FORM)')
     expect(PICKS).toContain('<input type="hidden" name="back" value={request ?? back} />')
     // الإجابة على الخادم: مطلب جديد بلغتو، وما فيه لا «//» لا «/» في البقيّة
-    const line = BOARD.split('\n').find((l) => l.includes('citoyen/demandes/nouvelle'))
-    expect(line).toContain('new RegExp(`^/${locale}/citoyen/demandes/nouvelle([?][A-Za-z0-9=&_.,%+-]*)?$`)')
-    const allowed = new RegExp('^/ar/citoyen/demandes/nouvelle([?][A-Za-z0-9=&_.,%+-]*)?$')
-    expect(allowed.test('/ar/citoyen/demandes/nouvelle?travaux=construction&type=villa&area=150.5&ville=%D8%B3%D9%88%D8%B3%D8%A9')).toBe(true)
-    expect(allowed.test('/ar/citoyen/demandes/nouvelle?next=//evil.example')).toBe(false)
-    expect(allowed.test('/ar/citoyen/demandes/nouvelle/../../admin')).toBe(false)
+    const line = BOARD.split('\n').find((l) => l.includes('client/demandes/nouvelle'))
+    expect(line).toContain('new RegExp(`^/${locale}/client/demandes/nouvelle([?][A-Za-z0-9=&_.,%+-]*)?$`)')
+    const allowed = new RegExp('^/ar/client/demandes/nouvelle([?][A-Za-z0-9=&_.,%+-]*)?$')
+    expect(allowed.test('/ar/client/demandes/nouvelle?travaux=construction&type=villa&area=150.5&ville=%D8%B3%D9%88%D8%B3%D8%A9')).toBe(true)
+    expect(allowed.test('/ar/client/demandes/nouvelle?next=//evil.example')).toBe(false)
+    expect(allowed.test('/ar/client/demandes/nouvelle/../../admin')).toBe(false)
     expect(ar.archi.forRequest).toBe('ترجع لمطلبك، والمعماري هذا مختار فيه.')
     expect(fr.archi.forRequest).toContain('demande')
   })
@@ -122,7 +122,7 @@ describe('الأجوبة في التبويب: ترجع كيف ما خلّاها'
     expect(parseKept('{')).toBeNull()
     expect(parseKept(JSON.stringify({ values: { a: 'x' }, defaults: {}, sent: false }))).toBeNull()
     expect(SKIPPED_TYPES).toEqual(expect.arrayContaining(['password', 'file', 'hidden']))
-    expect(keepKey('nr-house', '/citoyen/demandes/nouvelle?travaux=construction')).toBe('labina-answers:nr-house:/citoyen/demandes/nouvelle?travaux=construction')
+    expect(keepKey('nr-house', '/client/demandes/nouvelle?travaux=construction')).toBe('labina-answers:nr-house:/client/demandes/nouvelle?travaux=construction')
     // في التبويب وحدو، والشاشة بلا لغة ولا رسالة
     expect(KEEP).toContain('window.sessionStorage')
     expect(KEEP).not.toContain('localStorage')

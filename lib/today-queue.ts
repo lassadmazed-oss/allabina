@@ -228,7 +228,7 @@ export async function todayBoard(session: Session, t: Dict, locale: Locale): Pro
     count('accepted', stages.accepted, 'todo', 'clients', 'chat', d.todoAccepted, `${base}/reponses?f=accepted`)
     count('remarks', stages.remarks, 'todo', 'clients', 'chat', d.todoRemarks, `${base}/reponses?f=declined`)
   }
-  count('resets', resets, 'todo', 'clients', 'user', d.resetRequests, `${base}/citoyens#resets`)
+  count('resets', resets, 'todo', 'clients', 'user', d.resetRequests, `${base}/clients#resets`)
   count('decide', housingToDecide, 'review', 'admin', 'file', d.requestsToDecide, `${base}/demandes?status=pending_decision`)
   count('estimates', estimates, 'review', 'admin', 'calc', d.estimatesPending, `${base}/devis?status=pending_validation`)
   count('purchases', purchases, 'review', 'finance', 'basket', d.requestsPending, `${base}/achats?status=submitted`)

@@ -239,7 +239,7 @@ describe('أوديت 05/12/2026: إصلاح الحاسبة', () => {
     const board = read('lib/actions/board.ts')
     expect(board).toContain('choices: choicesFrom(board.project.estimate_choices ?? {})')
     expect(board).not.toContain('choices: {}, method: board.project.construction_method')
-    expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')).toContain('choices: choicesFrom(draft.project.estimate_choices ?? {})')
+    expect(read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx')).toContain('choices: choicesFrom(draft.project.estimate_choices ?? {})')
     expect(read('lib/board-draft.ts')).toContain('estimate_choices: carried.estimate_choices')
     // التشطيبات موش من المحاكي (المدير 09/12/2026): المحاكي ما عادش يبعث للوحة؛ اختياراتو تمشي مع المطلب اللي يبعثو
     expect(read('app/[locale]/simulateur/simulateur-view.tsx')).not.toContain('startChoicesAction')
@@ -311,7 +311,7 @@ describe('جربة وحدها في قائمة الولايات (05/12/2026: «ز
   it('الطلب والإدارة ياخذو الولاية الحقيقية: جربة ← مدنين (82)', () => {
     expect(governorateOfWilaya('82-djerba')).toBe('82')
     expect(governorateOfWilaya('61')).toBe('61')
-    expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')).toContain('governorateOfWilaya(estimate.hasiba.choices.wilaya)')
+    expect(read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx')).toContain('governorateOfWilaya(estimate.hasiba.choices.wilaya)')
     expect(read('lib/actions/hasiba.ts')).toContain('isWilayaCode(m[1])')
     expect(read('app/[locale]/admin/hasiba/page.tsx')).toContain('wilayaChoices(governorates).map')
     for (const file of ['app/[locale]/simulateur/simulateur-view.tsx', 'app/[locale]/simulateur/imprimer/page.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx'])

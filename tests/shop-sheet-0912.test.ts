@@ -9,7 +9,7 @@ import { fr } from '@/lib/i18n/fr'
  */
 const read = (file: string) => readFileSync(file, 'utf8')
 const SHOP = read('components/espaces/client/ShopSheet.tsx')
-const PAGE = read('app/[locale]/citoyen/(espace)/projet/page.tsx')
+const PAGE = read('app/[locale]/client/(espace)/projet/page.tsx')
 const BOARD = read('components/client/ChoicesBoard.tsx')
 const ACTIONS = read('lib/actions/board.ts')
 const QTY = ACTIONS.slice(ACTIONS.indexOf('export async function setPickQuantityAction'), ACTIONS.indexOf('export async function removeChoiceAction'))

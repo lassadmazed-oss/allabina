@@ -16,7 +16,7 @@ import { clientDoor } from '@/lib/sms'
 
 /** وين يمشي الرابط: «ادخل بكود SMS» ولّا «أنشئ واحد»، بنفس «next» */
 const hrefFor = (to: 'code' | 'signup', locale: string, next: string): string =>
-  to === 'code' ? clientDoor(locale, next, true) : `/${locale}/citoyen/entrer${next ? `?next=${encodeURIComponent(next)}` : ''}`
+  to === 'code' ? clientDoor(locale, next, true) : `/${locale}/client/entrer${next ? `?next=${encodeURIComponent(next)}` : ''}`
 
 type LinkProps = { id: string; to: 'code' | 'signup'; locale: string; className?: string; children: ReactNode }
 

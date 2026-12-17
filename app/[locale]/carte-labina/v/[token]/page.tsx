@@ -135,7 +135,7 @@ export default async function CardVerifyPage({
 
                 {card && state === 'active' && own && (
                   <p className="bq-use-note">
-                    {u.own} <Link href={`/${locale}/citoyen/carte`}>{u.mine}</Link>
+                    {u.own} <Link href={`/${locale}/client/carte`}>{u.mine}</Link>
                   </p>
                 )}
                 {card && state === 'active' && !own && partnerId && !canRecord && (

@@ -20,7 +20,7 @@ describe('one button, its words from the request’s finishes', () => {
   })
 
   it('the request page and the home popup show it, for every request that takes finishes', () => {
-    const request = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
+    const request = read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')
     expect(request).toContain('<FinishesButton locale={locale} t={t} requestId={id} set={finishes} className="es-btn es-btn-ink es-btn-sm" id="rq-finishes-go" />')
     const home = read('components/espaces/client/ProjectsHome.tsx')
     expect(home).toContain('{finishesOpen(c) && (\n          <div className="cx-pop-fin">')
@@ -31,7 +31,7 @@ describe('one button, its words from the request’s finishes', () => {
     const button = read('components/espaces/client/FinishesButton.tsx')
     expect(button).toContain('<form action={pickProjectAction} className="cx-rq-pick">')
     // one open cart per request (09/12/2026): a cart is opened through the action, which makes it the one he works on
-    expect(button).toMatch(/if \(set\?\.status === 'sent'\) \{\s*return \(\s*<Link href=\{`\/\$\{locale\}\/citoyen\/projet\?demande=\$\{requestId\}`\}/)
+    expect(button).toMatch(/if \(set\?\.status === 'sent'\) \{\s*return \(\s*<Link href=\{`\/\$\{locale\}\/client\/projet\?demande=\$\{requestId\}`\}/)
     expect(button.match(/<Link /g)?.length).toBe(1)
   })
 })

@@ -36,6 +36,6 @@ describe('a count of choices says «اختيار», in the right form (manager 0
   })
   it('the project picker and the request page count the same way', () => {
     expect(readFileSync('components/client/ProjectPicker.tsx', 'utf8')).toContain('fill(countForm(locale, set.pieces, fin.choices), {')
-    expect(readFileSync('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 'utf8')).toContain('fill(countForm(locale, finishes.pieces, fin.choices), {')
+    expect(readFileSync('app/[locale]/client/(espace)/demandes/[id]/page.tsx', 'utf8')).toContain('fill(countForm(locale, finishes.pieces, fin.choices), {')
   })
 })

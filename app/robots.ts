@@ -5,7 +5,7 @@ import { SITE_URL } from '@/lib/seo'
  * /robots.txt (البحث، 25/11/2026): الواجهة العمومية مفتوحة لجوجل وبينغ ومحرّكات الذكاء الاصطناعي (GEO: تنجّم تقرا
  * الموقع وتذكرو في أجوبتها)، والفضاءات الخاصّة (الإدارة، الشريك، الحريف، الدخول، المشروع) والـAPI مسكّرة.
  */
-const PRIVATE = ['/api/', '/ar/admin', '/fr/admin', '/ar/fournisseur', '/fr/fournisseur', '/ar/citoyen', '/fr/citoyen', '/ar/connexion', '/fr/connexion', '/ar/projet/', '/fr/projet/', '/ar/interdit', '/fr/interdit']
+const PRIVATE = ['/api/', '/ar/admin', '/fr/admin', '/ar/fournisseur', '/fr/fournisseur', '/ar/client', '/fr/client', '/ar/connexion', '/fr/connexion', '/ar/projet/', '/fr/projet/', '/ar/interdit', '/fr/interdit']
 
 /** محرّكات الذكاء الاصطناعي اللي نحبّوها تقرا الواجهة (نفس القاعدة متاع الكلّ، مكتوبة بالإسم باش تكون واضحة) */
 const AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended', 'Bingbot', 'CCBot']

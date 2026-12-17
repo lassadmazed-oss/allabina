@@ -33,8 +33,8 @@ describe('1. رموز الحساب تخرج من مرسل الحساب، موش 
   })
 
   it('الرابط يحلّ شاشة الرمز اللي يتكتب فيها توّا', () => {
-    expect(accountResetPath('ar', 'email')).toBe('/ar/citoyen/mot-de-passe?etape=code&via=compte')
-    expect(accountResetPath('fr', 'phone')).toBe('/fr/citoyen/mot-de-passe?etape=code')
+    expect(accountResetPath('ar', 'email')).toBe('/ar/client/mot-de-passe?etape=code&via=compte')
+    expect(accountResetPath('fr', 'phone')).toBe('/fr/client/mot-de-passe?etape=code')
     expect(read('lib/reset-flow.ts')).toContain('link: [s.resetMailLink, `${siteUrl()}${accountResetPath(locale, via)}`],')
     // نفس الشاشة اللي الصفحة تبعث لها بعد ما يكتب إيميلو
     expect(read('lib/actions/citizen-portal.ts')).toContain('redirect(`${page}?etape=code&via=compte`)')

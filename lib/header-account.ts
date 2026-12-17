@@ -40,6 +40,6 @@ export async function readHeaderAccount(session: Session | null, locale: Locale)
         }
       : null,
     basket,
-    basketHref: session ? '/citoyen/projet' : '/projet',
+    basketHref: session ? '/client/projet' : '/projet',
   }
 }

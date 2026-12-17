@@ -376,7 +376,7 @@ export default function ModelsDs({
     const sf = Math.max(1, ...m.c.map((c) => c[2]))
     const bar = (lo: number, hi: number) => ({ '--a': `${((lo / sf) * 100).toFixed(1)}%`, '--w': `${(((hi - lo) / sf) * 100).toFixed(1)}%` }) as CSSProperties
     const arch = archs.find((a) => a.s === m.a)
-    const start = to(`/citoyen/projet?modele=${m.id}`)
+    const start = to(`/client/projet?modele=${m.id}`)
     const words = (v: number) => amountWords(Math.round(v / 1000) * 1000, locale, { afterPreposition: true })
     return (
       <>
@@ -461,7 +461,7 @@ export default function ModelsDs({
           <a className="md-btn md-btn--y" href={to(`/simulateur?type=${m.ty}&area=${m.m2}&floors=${m.fl}`)}>
             {L('احسب كلفتها بالتفصيل', 'Calculer son coût en détail')}
           </a>
-          <CitizenLink citizenHref={start} visitorHref={to(`/citoyen/entrer?next=${encodeURIComponent(start)}`)} className="md-btn md-btn--ink">
+          <CitizenLink citizenHref={start} visitorHref={to(`/client/entrer?next=${encodeURIComponent(start)}`)} className="md-btn md-btn--ink">
             {L('ابدأ مشروعك بيها', 'Lancer votre projet avec')}
           </CitizenLink>
           {arch && (

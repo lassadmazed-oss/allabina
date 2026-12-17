@@ -20,8 +20,8 @@ const SECU = read('supabase/migrations/20261224090000_securite_sms.sql')
 const CODES = read('lib/phone-codes.ts')
 const LOGIN = read('lib/phone-login.ts')
 const ACTIONS = read('lib/actions/phone-code.ts')
-const DOOR = read('app/[locale]/citoyen/entrer/page.tsx')
-const CODE_PAGE = read('app/[locale]/citoyen/entrer/code/page.tsx')
+const DOOR = read('app/[locale]/client/entrer/page.tsx')
+const CODE_PAGE = read('app/[locale]/client/entrer/code/page.tsx')
 const FORM = read('components/PhoneDoor.tsx')
 const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 const ADMIN = read('app/[locale]/admin/sms/page.tsx')
@@ -130,7 +130,7 @@ describe('الكود مفتاح حساب', () => {
   })
 
   it('لا اسم ولا رقم في أيّ عنوان: معرّف طلب الكود وحدو، والرقم مخبّي على الشاشة', () => {
-    expect(ACTIONS).toContain('redirect(`/${locale}/citoyen/entrer/code?c=${asked.id}`)')
+    expect(ACTIONS).toContain('redirect(`/${locale}/client/entrer/code?c=${asked.id}`)')
     expect(ACTIONS).not.toMatch(/[?&](phone|name|full_name|tel)=/)
     expect(maskPhone('20123456')).toBe('20 ••• 456')
     expect(CODE_PAGE).toContain('ltr(maskPhone(pending.phone))')
@@ -149,8 +149,8 @@ describe('الكود مفتاح حساب', () => {
     expect(ACTIONS).toContain("const safeNext = (next: string, locale: string): string => (next !== '' && next.length <= 600 && citizenNext(next, locale) === next ? next : '')")
     expect(FORM).toContain('<input name="company_url" tabIndex={-1} autoComplete="off" />')
     expect(read('components/ds/auth/SignupFormDs.tsx')).toContain('<input name="company_url" tabIndex={-1} autoComplete="off" />')
-    expect(clientDoor('ar', '/ar/simulateur?kind=construction', true)).toBe('/ar/citoyen/entrer?next=%2Far%2Fsimulateur%3Fkind%3Dconstruction')
-    expect(clientDoor('ar', '', false)).toBe('/ar/citoyen/inscription')
+    expect(clientDoor('ar', '/ar/simulateur?kind=construction', true)).toBe('/ar/client/entrer?next=%2Far%2Fsimulateur%3Fkind%3Dconstruction')
+    expect(clientDoor('ar', '', false)).toBe('/ar/client/inscription')
   })
 })
 
@@ -208,12 +208,12 @@ describe('الحساب من أوّل لحظة', () => {
 
 describe('الأبواب', () => {
   it('«ادخل برقمك»: الحريف الداخل يتعدّى، حساب آخر يبدّل الحساب، وبلا كود يرجع الباب القديم', () => {
-    expect(DOOR).toContain("if (session?.citizenId) redirect(next || `/${locale}/citoyen`)")
+    expect(DOOR).toContain("if (session?.citizenId) redirect(next || `/${locale}/client`)")
     // داخل بلا ملفّ حريف: «افتح فضاء الحريف» في نفس الحساب (الحساب الواحد، الدفعة الثانية)
     expect(DOOR).toContain('if (session) redirect(clientDoor(locale, next, false))')
     expect(DOOR).toContain('if (!(await codeFlow())) redirect(clientDoor(locale, next, false))')
     // وباب التسجيل القديم يحوّل للجديد كي يكون الكود مفتوحاً: كلّ رابط قديم يوصل، بنفس الوجهة
-    expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain("if (await codeFlow()) redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))")
+    expect(read('app/[locale]/client/inscription/page.tsx')).toContain("if (await codeFlow()) redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))")
     // الشاشتين في LoginViews (السرعة #4، 10/12/2026): الصفحة الحيّة ونسختها المخبّية connexion/porte يستعملوها
     expect(read('components/ds/auth/LoginViews.tsx')).toContain('<Link id="login-code" href={clientDoor(locale, typeof next === \'string\' ? next : \'\', true)}')
   })

@@ -167,7 +167,7 @@ export function BoardTiles({ lines, categories, locale, t, editable, shop = fals
                     <input type="hidden" name="locale" value={locale} />
                     <input type="hidden" name="article_id" value={l.article_id} />
                     {project && <input type="hidden" name="request_id" value={project} />}
-                    {project && <input type="hidden" name="back" value={`/${locale}/citoyen/projet?demande=${project}`} />}
+                    {project && <input type="hidden" name="back" value={`/${locale}/client/projet?demande=${project}`} />}
                     <input
                       name="quantity"
                       inputMode="decimal"
@@ -187,7 +187,7 @@ export function BoardTiles({ lines, categories, locale, t, editable, shop = fals
                   <input type="hidden" name="locale" value={locale} />
                   <input type="hidden" name="article_id" value={l.article_id} />
                   {project && <input type="hidden" name="request_id" value={project} />}
-                  {project && <input type="hidden" name="back" value={`/${locale}/citoyen/projet?demande=${project}`} />}
+                  {project && <input type="hidden" name="back" value={`/${locale}/client/projet?demande=${project}`} />}
                   <button type="submit" className="es-btn es-btn-sm es-btn-line cx-ch-remove">
                     {c.remove}
                   </button>

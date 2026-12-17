@@ -134,7 +134,7 @@ export function simulatorQuery(
 }
 
 /**
- * عنوان «ابعثلنا» بنفس المشروع (بعد «/citoyen/demandes/nouvelle?») — بلا ما يتعدّى على التشطيبات
+ * عنوان «ابعثلنا» بنفس المشروع (بعد «/client/demandes/nouvelle?») — بلا ما يتعدّى على التشطيبات
  * (23/11/2026). نفس أسماء المحاكي: شاشة «ابعثلنا» تعيد الحساب على الخادم وتعرض نفس التقدير.
  */
 export function sendQuery(project: Parameters<typeof simulatorQuery>[0]): string {

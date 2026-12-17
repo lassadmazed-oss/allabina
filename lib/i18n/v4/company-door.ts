@@ -3,7 +3,7 @@ import type { Locale } from '@/lib/i18n'
 /**
  * «أنشئ حسابك» في طريق «سجّل شركتك» (Saif 10/12/2026: «in the company وين موجودة الشركة not where you are going to
  * build … find all these kind of problems they don't make sense»). الزائر اللي ضغط «سجّل شركتك» يعمل حسابو الأوّل في
- * نفس باب الحريف (/citoyen/entrer، ولّا /citoyen/inscription كي الكود مسكّر)، والوجهة `next` ترجّعو لاستمارة الشركة.
+ * نفس باب الحريف (/client/entrer، ولّا /client/inscription كي الكود مسكّر)، والوجهة `next` ترجّعو لاستمارة الشركة.
  * الكلام هنا هو اللي يتبدّل في الطريق هذا؛ الباقي (الاسم، الرقم، كلمة السرّ) نفسو.
  */
 const ar = {

@@ -128,7 +128,7 @@ describe('الطريقة تُقرأ من القاعدة، لا من العنوا
     expect(read('lib/board-queries.ts')).toContain('const chosen = pickMethod(methods, project.construction_method)')
     expect(read('lib/board-queries.ts')).toContain('getChoiceCategories(false),\n    getConstructionMethods(),')
     expect(read('lib/actions/board.ts')).toContain("pickMethod(await getConstructionMethods(), str(form, 'construction_method'))")
-    for (const page of ['app/[locale]/simulateur/simulateur-view.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/citoyen/(espace)/projet/page.tsx']) {
+    for (const page of ['app/[locale]/simulateur/simulateur-view.tsx', 'app/[locale]/methodes/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/client/(espace)/projet/page.tsx']) {
       expect(read(page), page).not.toMatch(/sp\.(discount|rate|remise)/)
     }
   })
@@ -253,7 +253,7 @@ describe('العرض', () => {
     expect(drop.codePointAt(drop.length - 1)).toBe(0x2069)
     expect(drop).toContain('15')
     // ولا صفحة تكتب العلامة خارج العزل
-    for (const f of ['app/[locale]/methodes/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/citoyen/(espace)/projet/page.tsx']) {
+    for (const f of ['app/[locale]/methodes/page.tsx', 'app/[locale]/modeles/[slug]/page.tsx', 'app/[locale]/client/(espace)/projet/page.tsx']) {
       expect(readFileSync(f, 'utf8'), f).not.toMatch(/[−-]\{formatPercent\(/)
     }
   })

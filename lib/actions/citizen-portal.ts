@@ -148,7 +148,7 @@ export async function citizenSignupAction(_prev: CitizenSignupState, form: FormD
  */
 export async function requestPasswordResetAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const page = `/${locale}/citoyen/mot-de-passe`
+  const page = `/${locale}/client/mot-de-passe`
   // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
   if (!(await humanCheck(form))) redirect(withFlash(page, 'err', 'human_check'))
   // السبام (24/11/2026): حدّ لكلّ جهاز وسقف للنهار، قبل أيّ قراءة — نفس الجواب لكلّ رقم، معروف ولّا لا
@@ -180,7 +180,7 @@ export async function requestPasswordResetAction(form: FormData): Promise<void> 
  */
 export async function resetByEmailAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const page = `/${locale}/citoyen/mot-de-passe`
+  const page = `/${locale}/client/mot-de-passe`
   const id = str(form, 'demande')
   if (!isUuid(id)) redirect(page)
   const email = normalizeEmail(str(form, 'email'))
@@ -241,7 +241,7 @@ export async function resetByEmailAction(form: FormData): Promise<void> {
 /** «عون من اللَّبنة يكلّمني»: الفريق يُبلَّغ (إشعار وإيميل)، مرّة واحدة لكلّ طلب */
 export async function resetByAgentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const page = `/${locale}/citoyen/mot-de-passe`
+  const page = `/${locale}/client/mot-de-passe`
   const id = str(form, 'demande')
   if (!isUuid(id)) redirect(page)
   // Cloudflare Turnstile (24/11/2026): إنسان موش روبوت — يتقبل وحدو ما دام المفاتيح موش موجودين
@@ -269,7 +269,7 @@ export async function resetByAgentAction(form: FormData): Promise<void> {
  */
 export async function resetBySmsAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const page = `/${locale}/citoyen/mot-de-passe`
+  const page = `/${locale}/client/mot-de-passe`
   const id = str(form, 'demande')
   if (!isUuid(id)) redirect(page)
   if (!(await humanCheck(form))) redirect(withFlash(`${page}?demande=${id}`, 'err', 'human_check'))
@@ -350,7 +350,7 @@ async function redeemAccountCode(locale: Locale, raw: string, code: string, pass
   const client = await authClient()
   const signedIn = login ? !(await client.auth.signInWithPassword({ email: login, password })).error : false
   if (signedIn) await markSignedIn()
-  redirect(withFlash(account.kind === 'staff' ? `/${locale}/admin/compte` : account.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/citoyen`, 'ok', 'password_set'))
+  redirect(withFlash(account.kind === 'staff' ? `/${locale}/admin/compte` : account.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/client`, 'ok', 'password_set'))
 }
 
 /**
@@ -378,7 +378,7 @@ async function redeemSmsCode(locale: Locale, smsId: string, rawPhone: string, co
   if (!(await client.auth.signInWithPassword({ email: phoneAlias(phone), password })).error) await markSignedIn()
   await rememberDevice(account.citizenId)
   // شركة ولّا مهندس تسجّل بالرقم → صفحة الشركة؛ وإلّا فضاء الحريف (الفريق محيّد في smsResetAccount)
-  const dest = account.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/citoyen`
+  const dest = account.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/client`
   redirect(withFlash(dest, 'ok', emailRemoved ? 'welcome_email_removed' : 'password_set'))
 }
 
@@ -457,7 +457,7 @@ export async function redeemCodeAction(_prev: RedeemState, form: FormData): Prom
   // عضو فريق جاء من حساب عادي (24/11/2026): يرجع لـ«حسابي» في الإدارة، موش لفضاء الحريف. شركة ولّا مهندس تسجّل
   // بالرقم (المدير، 10/12/2026): لصفحة الشركة، كيما كي يرجّعها بالإيميل
   const { data: owner } = await sb().from('users').select('kind').eq('id', userId).maybeSingle()
-  redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : owner?.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/citoyen`, 'ok', 'password_set'))
+  redirect(withFlash(owner?.kind === 'staff' ? `/${locale}/admin/compte` : owner?.kind === 'supplier' ? `/${locale}/fournisseur/entreprise` : `/${locale}/client`, 'ok', 'password_set'))
 }
 
 /**
@@ -472,8 +472,8 @@ export async function submitComplementAction(form: FormData): Promise<void> {
   after(() => flushNotificationEmails())
   const session = await requireCitizen(locale)
   const requestId = str(form, 'request_id')
-  if (!isUuid(requestId)) redirect(withFlash(`/${locale}/citoyen`, 'err', 'not_found'))
-  const tracking = `/${locale}/citoyen/demandes/${requestId}`
+  if (!isUuid(requestId)) redirect(withFlash(`/${locale}/client`, 'err', 'not_found'))
+  const tracking = `/${locale}/client/demandes/${requestId}`
   const page = `${tracking}/complement`
 
   const amount = (key: string): number | null | 'bad' => {
@@ -503,7 +503,7 @@ export async function submitComplementAction(form: FormData): Promise<void> {
   })
   if (error) {
     const code = error.message.includes('not requested') ? 'details_not_requested' : error.message.includes('closed') ? 'request_closed' : error.message.includes('not found') ? 'not_found' : 'generic'
-    redirect(withFlash(code === 'not_found' ? `/${locale}/citoyen` : tracking, 'err', code))
+    redirect(withFlash(code === 'not_found' ? `/${locale}/client` : tracking, 'err', code))
   }
 
   // السجلّ يشهد أنّه كمّل — ولا يحمل أرقامه
@@ -532,8 +532,8 @@ export async function saveSimulationAction(form: FormData): Promise<void> {
   if (!id) redirect(`${withFlash(simulator, 'err', 'generic')}#sim-steps`)
 
   // «transmettre son projet à AL LABINA pour étude technique» (§6.3)
-  if (str(form, 'then') === 'request') redirect(`/${locale}/citoyen/demandes/nouvelle?simulation=${id}`)
-  redirect(withFlash(`/${locale}/citoyen`, 'ok', 'simulation_saved'))
+  if (str(form, 'then') === 'request') redirect(`/${locale}/client/demandes/nouvelle?simulation=${id}`)
+  redirect(withFlash(`/${locale}/client`, 'ok', 'simulation_saved'))
 }
 
 
@@ -557,7 +557,7 @@ export async function depositRequestAction(form: FormData): Promise<void> {
   else if (isRequestWorkKind(workKind)) again.set('travaux', workKind)
   // ومعها اختيارات الحاسبة (`h_…`، أوديت 05/12/2026): قبل كانت تضيع والتقدير يرجع بالاختيارات العادية
   if (fromEstimate) for (const [key, value] of form.entries()) if (typeof value === 'string' && (ESTIMATE_INPUTS.includes(key) || isEstimateKey(key))) again.set(key, value)
-  const page = `/${locale}/citoyen/demandes/nouvelle${again.size ? `?${again.toString()}` : ''}`
+  const page = `/${locale}/client/demandes/nouvelle${again.size ? `?${again.toString()}` : ''}`
   if (!isRequestWorkKind(workKind)) redirect(withFlash(page, 'err', 'generic'))
   const onPlan = isPlanWorkKind(workKind)
   const house = workKind === 'construction'
@@ -672,14 +672,14 @@ export async function depositRequestAction(form: FormData): Promise<void> {
   }
 
   await audit(session, 'request.deposit', 'housing_request', String(data))
-  redirect(withFlash(`/${locale}/citoyen/demandes/${data}`, 'ok', 'request_deposited'))
+  redirect(withFlash(`/${locale}/client/demandes/${data}`, 'ok', 'request_deposited'))
 }
 
 export async function uploadMyDocumentAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const session = await requireCitizen(locale)
   const requestId = str(form, 'request_id')
-  const home = `/${locale}/citoyen`
+  const home = `/${locale}/client`
   if (!isUuid(requestId)) redirect(withFlash(home, 'err', 'not_found'))
   const page = `${home}/demandes/${requestId}`
 
@@ -714,6 +714,6 @@ export async function markNotificationsReadAction(form: FormData): Promise<void>
   const session = await requireCitizen(locale)
   // إشعارات الحريف برك (04/12/2026): متاع الشركة والإدارة يتعلّمو مقروءين في فضاءاتهم
   await sb().from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', session.userId).eq('space', 'client').is('read_at', null)
-  revalidatePath(`/${locale}/citoyen`)
-  redirect(`/${locale}/citoyen`)
+  revalidatePath(`/${locale}/client`)
+  redirect(`/${locale}/client`)
 }

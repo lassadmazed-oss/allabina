@@ -19,13 +19,13 @@ import { PUBLIC_STAGES } from '@/lib/simulator'
 const read = (file: string) => readFileSync(file, 'utf8')
 const SIM = read('app/[locale]/simulateur/simulateur-view.tsx')
 // «ابعثلنا» order F (07/12/2026): the page loads, SendView draws the form
-const FORM = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
+const FORM = read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
 const PORTAL = read('lib/actions/citizen-portal.ts')
 const BOARD = read('lib/actions/board.ts')
 const ANSWERS = read('lib/request-answers.ts')
-const MINE = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
+const MINE = read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')
 const ADMIN = read('app/[locale]/admin/demandes/[id]/page.tsx')
-const PROJECT = read('app/[locale]/citoyen/(espace)/projet/page.tsx')
+const PROJECT = read('app/[locale]/client/(espace)/projet/page.tsx')
 const CATALOGUE = read('app/[locale]/choix/choix-view.tsx')
 const SQL = read('supabase/migrations/20261218090000_envoi_direct.sql')
 
@@ -74,7 +74,7 @@ describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد 
     expect(SIM).toContain("const sendHref = kind === 'construction' ? asClient(houseSend) : kind === 'cloture' ? asClient(clotureSend) : asClient(shopSend)")
     // الزرّ يبان لأيّ حساب (صاحب المشروع جرّب بحساب الفريق وما لقاهش، 23/11/2026): حساب غير حساب حريف
     // يتعدّى على «أنت داخل بهذا الحساب» ويرجع لنفس الشاشة — ولا يبعث باسم حريف (الشاشة نفسها للحريف وحده)
-    expect(SIM).toContain('const asClient = (target: string) => (citizen ? target : otherAccount ? `/${locale}/connexion?next=${encodeURIComponent(target)}` : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`)')
+    expect(SIM).toContain('const asClient = (target: string) => (citizen ? target : otherAccount ? `/${locale}/connexion?next=${encodeURIComponent(target)}` : `/${locale}/client/entrer?next=${encodeURIComponent(target)}`)')
     // الزرّ ديما موجود تحت التقدير وتحت «كيفاش نخلّص؟»، موش بشرط
     expect(SIM).toContain('<Link className="wz-next wz-next--dark" id="sim-send" href={sendHref}>')
     expect(SIM).toContain('<Link className="wz-next wz-next--dark" id="sim-pay-send" href={sendHref}>')
@@ -88,10 +88,10 @@ describe('«ما تخلّينيش ندور في سيركل فيسيو»: بعد 
   it('من الكاتالوج زادة: «ابعث مطلبك» ديما موجودة، للحريف وللزائر', () => {
     expect(CATALOGUE).toContain('<Link id="journey-send" href={sendHref}')
     // الزائر: بداره كما حسبها، أو بلوحته إن اختار قطعاً بلا حساب (23/11/2026)
-    expect(CATALOGUE).toContain('`/${locale}/citoyen/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`')
+    expect(CATALOGUE).toContain('`/${locale}/client/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`')
     expect(CATALOGUE).toContain('{j.choicesOptional}')
     // من عنده حساب لا يضيّع مشروعه في صفحة التسجيل
-    expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain('href={`/${locale}/connexion?next=${encodeURIComponent(next)}`}')
+    expect(read('app/[locale]/client/inscription/page.tsx')).toContain('href={`/${locale}/connexion?next=${encodeURIComponent(next)}`}')
   })
 })
 
@@ -102,8 +102,8 @@ describe('حساب الفريق أو الشريك: يبدّل الحساب وي�
     expect(logout).toContain("const keep = next !== '' && citizenNext(next, locale) === next ? `?next=${encodeURIComponent(next)}` : ''")
     expect(logout).toContain("redirect(`/${locale}/${AFTER_LOGOUT.includes(back) ? back : 'connexion'}${keep}`)")
     // نفس الفحص الذي تمرّ به وجهة الدخول: فضاء الحريف، المحاكي أو الكاتالوج بلغته — لا عنوان خارجي
-    expect(citizenNext('/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120', 'ar')).toBe('/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120')
-    for (const bad of ['https://evil.example/ar/citoyen', '//evil.example', '/ar/admin', '/fr/citoyen', '/ar/citoyen//x']) expect(citizenNext(bad, 'ar'), bad).toBe('/ar/citoyen')
+    expect(citizenNext('/ar/client/demandes/nouvelle?travaux=construction&type=maison&area=120', 'ar')).toBe('/ar/client/demandes/nouvelle?travaux=construction&type=maison&area=120')
+    for (const bad of ['https://evil.example/ar/client', '//evil.example', '/ar/admin', '/fr/client', '/ar/client//x']) expect(citizenNext(bad, 'ar'), bad).toBe('/ar/client')
   })
 
   it('«أنت داخل بهذا الحساب» تقول علاش، وتحمل الوجهة في زرّ الخروج', () => {
@@ -111,7 +111,7 @@ describe('حساب الفريق أو الشريك: يبدّل الحساب وي�
     expect(gate).toContain("{next && !session.citizenId ? t.auth.alreadyClient : t.auth.alreadyBody}")
     expect(gate).toContain('{next && <input type="hidden" name="next" value={next} />}')
     expect(read('app/[locale]/connexion/page.tsx')).toContain("back=\"connexion\" next={typeof next === 'string' ? next : undefined}>")
-    expect(read('app/[locale]/citoyen/inscription/page.tsx')).toContain('back="citoyen/inscription" next={asked || undefined} />')
+    expect(read('app/[locale]/client/inscription/page.tsx')).toContain('back="client/inscription" next={asked || undefined} />')
     for (const dict of [ar, fr]) {
       expect(dict.auth.alreadyClient).toBeTruthy()
       expect(dict.journey.sendOtherAccount).toBeTruthy()
@@ -213,7 +213,7 @@ describe('البعث: ما يوصل للفريق هو ما حسبه الخادم
     expect(send).toContain("const stage = house ? publicStage(board.project.completion_stage) : ''")
     expect(send).not.toMatch(/str\(form, '(stage|housing_type|area_m2|floors)'\)/)
     // الصفحة: زرّ الدار يفتح «ابعثلنا»، ولا يتعطّل بسلّة فارغة
-    expect(PROJECT).toContain('<Link id="board-send" href={`/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`}')
+    expect(PROJECT).toContain('<Link id="board-send" href={`/${locale}/client/demandes/nouvelle?travaux=construction&projet=1`}')
     expect(PROJECT).toContain('{t.journey.emptyBasketOk}')
   })
 })

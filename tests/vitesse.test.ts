@@ -256,7 +256,7 @@ describe('حافظة الواجهة العمومية', () => {
   })
 
   it('الإدارة وفضاءات الشريك والحريف ما تقراش من الحافظة', () => {
-    const spaces = ['app/[locale]/admin', 'app/[locale]/citoyen', 'app/[locale]/fournisseur'].flatMap((d) => walk(d))
+    const spaces = ['app/[locale]/admin', 'app/[locale]/client', 'app/[locale]/fournisseur'].flatMap((d) => walk(d))
     expect(spaces.filter((f) => read(f).includes('@/lib/public-cache'))).toEqual([])
   })
 })

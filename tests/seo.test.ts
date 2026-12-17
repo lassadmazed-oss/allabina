@@ -30,7 +30,7 @@ describe('الرابط الأصلي واللغتين', () => {
   })
 
   it('الفضاءات الخاصّة ما تدخلش للبحث', () => {
-    for (const path of ['/admin', '/admin/montage', '/citoyen', '/fournisseur/demandes', '/connexion', '/projet/abc', '/choix/ART-1/devis']) expect(isPrivatePath(path), path).toBe(true)
+    for (const path of ['/admin', '/admin/montage', '/client', '/fournisseur/demandes', '/connexion', '/projet/abc', '/choix/ART-1/devis']) expect(isPrivatePath(path), path).toBe(true)
     for (const path of ['', '/simulateur', '/choix', '/choix/ART-1', '/realisations/villa']) expect(isPrivatePath(path), path).toBe(false)
     expect(seoFor('ar', '/ar/admin/montage', ar).robots).toEqual({ index: false, follow: false })
     // بلا مسار (فضاء محمي، الـmiddleware ما بعثوش): noindex
@@ -38,7 +38,7 @@ describe('الرابط الأصلي واللغتين', () => {
     // كلّ صفحة تعطي مسارها (pageSeo)، والـlayout ما يقراش الطلب: الصفحات العمومية تتخبّى (04/12/2026)
     expect(read('middleware.ts')).not.toContain("headers.set('x-labina-path'")
     expect(read('app/[locale]/layout.tsx')).not.toMatch(/headers\(\)|x-labina-path/)
-    for (const layout of ['admin', 'citoyen', 'fournisseur', 'connexion']) expect(read(`app/[locale]/${layout}/layout.tsx`), layout).toContain('export const metadata = NOINDEX')
+    for (const layout of ['admin', 'client', 'fournisseur', 'connexion']) expect(read(`app/[locale]/${layout}/layout.tsx`), layout).toContain('export const metadata = NOINDEX')
   })
 
   it('كلّ صفحة عمومية في الخريطة لها وصف باللغتين، ولها صفحة', () => {
@@ -58,7 +58,7 @@ describe('robots، sitemap، والذكاء الاصطناعي', () => {
   it('robots: الواجهة مفتوحة (حتّى لمحرّكات الذكاء الاصطناعي)، الفضاءات والـAPI مسكّرة، والخريطة', () => {
     const robots = read('app/robots.ts')
     for (const bot of ['GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended', 'Bingbot']) expect(robots, bot).toContain(`'${bot}'`)
-    for (const closed of ["'/api/'", "'/ar/admin'", "'/ar/fournisseur'", "'/ar/citoyen'"]) expect(robots, closed).toContain(closed)
+    for (const closed of ["'/api/'", "'/ar/admin'", "'/ar/fournisseur'", "'/ar/client'"]) expect(robots, closed).toContain(closed)
     expect(robots).toContain('sitemap: `${SITE_URL}/sitemap.xml`')
   })
 
@@ -117,7 +117,7 @@ describe('ثبّت التطبيق', () => {
 
   it('ما يبانش في الإدارة وفضاء الشريك والدخول', () => {
     for (const path of ['/ar/admin', '/fr/admin/montage', '/ar/fournisseur', '/ar/connexion', '/ar/application']) expect(quietPath(path), path).toBe(true)
-    for (const path of ['/ar', '/ar/simulateur', '/ar/citoyen']) expect(quietPath(path), path).toBe(false)
+    for (const path of ['/ar', '/ar/simulateur', '/ar/client']) expect(quietPath(path), path).toBe(false)
   })
 
   it('عامل الخدمة: التنقّل للأنترنت أوّلاً، وما يخبّي حتّى صفحة', () => {

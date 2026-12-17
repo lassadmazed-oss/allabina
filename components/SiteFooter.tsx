@@ -72,7 +72,7 @@ export default function SiteFooter({ locale, t, cardOpen = false }: { locale: Lo
       title: L('حسابك', 'Votre compte'),
       links: [
         { href: to('/connexion'), label: L('دخول', t.common.login) },
-        { href: to('/citoyen/entrer'), label: L('أنشئ حسابك', t.auth.citizenSignup) },
+        { href: to('/client/entrer'), label: L('أنشئ حسابك', t.auth.citizenSignup) },
         // صفحة «ثبّت التطبيق» (قطعة ناقصة في أسفل التصميم): من غيرها كانت في الـsitemap برك
         { href: to('/application'), label: t.install.nav },
       ],

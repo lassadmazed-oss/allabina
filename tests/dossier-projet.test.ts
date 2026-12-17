@@ -15,7 +15,7 @@ import { FILE_STAGES, FILE_TABS, NEXT_ACTIONS, TAB_OF, currentVersion, fileStep,
 const read = (file: string) => readFileSync(file, 'utf8')
 const PAGE = read('app/[locale]/admin/projets/[id]/page.tsx')
 const LIST = read('app/[locale]/admin/projets/page.tsx') + read('components/admin/projects/FileCards.tsx')
-const CLIENT = read('app/[locale]/admin/citoyens/[id]/page.tsx')
+const CLIENT = read('app/[locale]/admin/clients/[id]/page.tsx')
 const LAYOUT = (read('app/[locale]/admin/layout.tsx') + read('lib/admin-nav.ts'))
 const HEAD = read('components/ProjectFile.tsx')
 // V4 (agent 3): the file's head, stage strip and card, drawn with the admin kit

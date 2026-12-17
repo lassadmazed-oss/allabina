@@ -76,7 +76,7 @@ describe('Arabic counts of years, designs and the fence', () => {
   })
 
   it('a fence request has no empty «المساحة المطلوبة —» row', () => {
-    expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')).toContain("{(request.work_kind !== 'cloture' || !!request.desired_area_m2) && (")
+    expect(read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')).toContain("{(request.work_kind !== 'cloture' || !!request.desired_area_m2) && (")
   })
 })
 

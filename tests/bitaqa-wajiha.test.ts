@@ -11,7 +11,7 @@ import { CARTE_TEXT } from '@/lib/i18n/carte'
  */
 
 const read = (f: string) => readFileSync(f, 'utf8')
-const MINE = read('app/[locale]/citoyen/(espace)/carte/page.tsx')
+const MINE = read('app/[locale]/client/(espace)/carte/page.tsx')
 const HOME = read('app/[locale]/page.tsx')
 const HOME_CARTE = read('components/ds/home/HomeCarte.tsx')
 const PUBLIC = read('app/[locale]/carte-labina/page.tsx')
@@ -33,7 +33,7 @@ describe('«بطاقتي»: the two buttons open windows in the same space', () 
   it('the request window sends the form here and comes back to «بطاقتي»', () => {
     expect(MINE).toMatch(/<form action=\{requestCardAction\}[^>]*>\s*<input type="hidden" name="locale" value=\{locale\} \/>\s*<input type="hidden" name="from" value="space" \/>/)
     expect(ACTIONS).toMatch(/const fromSpace = str\(form, 'from'\) === 'space'/)
-    expect(ACTIONS).toMatch(/const page = fromSpace \? `\/\$\{locale\}\/citoyen\/carte` : `\/\$\{locale\}\/carte-labina\/demande`/)
+    expect(ACTIONS).toMatch(/const page = fromSpace \? `\/\$\{locale\}\/client\/carte` : `\/\$\{locale\}\/carte-labina\/demande`/)
   })
   it('the window can only be asked when there is no card (or a cancelled one) and no open request', () => {
     expect(MINE).toMatch(/const canAsk = \(!card \|\| state === 'cancelled'\) && !open/)

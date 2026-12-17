@@ -10,8 +10,8 @@ import { fr } from '@/lib/i18n/fr'
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const lib = read('lib/client-site.ts')
-const page = read('app/[locale]/citoyen/(espace)/demandes/[id]/chantier/page.tsx')
-const request = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
+const page = read('app/[locale]/client/(espace)/demandes/[id]/chantier/page.tsx')
+const request = read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')
 const route = read('app/api/files/[kind]/[id]/route.ts')
 
 describe('شنوّة يوصل للحريف', () => {
@@ -77,7 +77,7 @@ describe('الطريق للصفحة والتصاور', () => {
     expect(request).toContain('architect_id, project_id')
     // its project, unless in the bin (lib/client-bin.ts liveProjectId)
     expect(request).toContain('projectId ? clientSiteSummary(projectId) : Promise.resolve(null)')
-    expect(request).toContain('href={`/${locale}/citoyen/demandes/${id}/chantier`}')
+    expect(request).toContain('href={`/${locale}/client/demandes/${id}/chantier`}')
     expect(request).toContain('id="client-site"')
   })
 

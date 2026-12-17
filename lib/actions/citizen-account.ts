@@ -17,14 +17,14 @@ import { humanCheck } from '@/lib/turnstile'
 
 /**
  * «الإعدادات» متاع الحريف (صاحب المشروع، 08/12/2026: «the settings page where he can change password or delete account,
- * can change phone number of course + SMS verification, cleanly»). الصفحة: app/[locale]/citoyen/(espace)/profil.
+ * can change phone number of course + SMS verification, cleanly»). الصفحة: app/[locale]/client/(espace)/profil.
  *
  * القاعدة اللي ما تتكسرش (كيما بقيّة فضاء الحريف): الملفّ والحساب يجيو من الجلسة ديما، موش من الفورمولار. كلّ فعل يرجع
  * للصفحة بكلمة (ok/err) وبالجزء متاعو (#details, #password, #phone, #delete) — لا رقم ولا اسم في العنوان.
  */
 
 type Part = 'details' | 'password' | 'phone' | 'delete'
-const page = (locale: string): string => `/${locale}/citoyen/profil`
+const page = (locale: string): string => `/${locale}/client/profil`
 /** `in`: the row the page opens and says the word in (the #part does not reach the server) */
 const back = (locale: string, part: Part, kind: 'ok' | 'err', code: string): string => withFlash(`${page(locale)}?in=${part}#${part}`, kind, code)
 
@@ -45,7 +45,7 @@ export async function saveMyDetailsAction(form: FormData): Promise<void> {
   const { error } = await sb().from('citizens').update({ full_name: fullName, email: email || null, governorate_code: governorate }).eq('id', session.citizenId)
   if (error) redirect(back(locale, 'details', 'err', 'generic'))
   await sb().from('users').update({ full_name: fullName }).eq('id', session.userId)
-  revalidatePath(`/${locale}/citoyen`, 'layout')
+  revalidatePath(`/${locale}/client`, 'layout')
   redirect(back(locale, 'details', 'ok', 'details_saved'))
 }
 
@@ -169,7 +169,7 @@ export async function confirmPhoneChangeAction(form: FormData): Promise<void> {
   await clearPhoneChange()
   // السجلّ يشهد بالتبديل، بلا الأرقام
   await audit(session, 'citizen.phone_change', 'citizen', session.citizenId, { after: { by: 'sms' } })
-  revalidatePath(`/${locale}/citoyen`, 'layout')
+  revalidatePath(`/${locale}/client`, 'layout')
   redirect(back(locale, 'phone', 'ok', 'phone_changed'))
 }
 
@@ -203,5 +203,5 @@ export async function closeMyAccountAction(form: FormData): Promise<void> {
   store.delete(HINT_COOKIE)
   // «حسابك تسكّر»: الصفحة تبان لهالمتصفّح برك، دقيقتين
   store.set(BYE_COOKIE, '1', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: BYE_SECONDS })
-  redirect(`/${locale}/citoyen/au-revoir`)
+  redirect(`/${locale}/client/au-revoir`)
 }

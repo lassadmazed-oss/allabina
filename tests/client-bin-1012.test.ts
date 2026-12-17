@@ -8,7 +8,7 @@ import { liveProjectId, REQUEST_PROJECT } from '@/lib/client-bin'
  * own test offer, in the bin): its offer page answered «OFT-00003 · بعثنالك عرض» from its direct link before this fix.
  */
 const read = (p: string) => readFileSync(p, 'utf8')
-const A = 'app/[locale]/citoyen/(espace)'
+const A = 'app/[locale]/client/(espace)'
 const OFFERS = read('lib/client-offer-queries.ts')
 const ACTION = read('lib/actions/client-offers.ts')
 const SPACE = read('lib/client-space.ts')

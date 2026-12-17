@@ -211,7 +211,7 @@ export default async function SendOfferPage({
             <div id="offer-no-email" className="mt-3">
               <Banner tone="warn">
                 {o.noEmail}{' '}
-                <Link href={`/${locale}/admin/citoyens/${request.citizen_id}`} className="font-semibold underline underline-offset-4">
+                <Link href={`/${locale}/admin/clients/${request.citizen_id}`} className="font-semibold underline underline-offset-4">
                   {o.openClient}
                 </Link>
               </Banner>

@@ -11,7 +11,7 @@ import { fr } from '@/lib/i18n/fr'
  * printing (and the browser's own print does too), and while the offer waits, one quiet line says the detail can be
  * opened. The answer buttons stay in the first screen at 1366 and 375.
  */
-const PAGE = readFileSync('app/[locale]/citoyen/(espace)/demandes/[id]/offre/[offre]/page.tsx', 'utf8')
+const PAGE = readFileSync('app/[locale]/client/(espace)/demandes/[id]/offre/[offre]/page.tsx', 'utf8')
 const VIEW = readFileSync('components/espaces/client/OfferView.tsx', 'utf8')
 const PRINT = readFileSync('components/PrintButton.tsx', 'utf8')
 const CSS = readFileSync('styles/v4/client-space.css', 'utf8')

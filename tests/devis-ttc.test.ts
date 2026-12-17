@@ -64,7 +64,7 @@ describe('العرض: الحريف يشوف المجموع بالزوز، بحر
     const admin = read('app/[locale]/admin/devis/[id]/offre/page.tsx')
     expect(admin).toContain('formatMoney(totals.ttc, locale)')
     expect(admin).toContain('<AmountWords amount={totals.ttc} locale={locale} />')
-    const client = read('app/[locale]/citoyen/(espace)/demandes/[id]/offre/[offre]/page.tsx')
+    const client = read('app/[locale]/client/(espace)/demandes/[id]/offre/[offre]/page.tsx')
     expect(client).toContain("convertTax(offer.amount_ht, 'HT', 'TTC', loaded.version.vat_rate)")
     // order F (07/12): shown by `OfferView`, on top and in the accept sheet
     const view = read('components/espaces/client/OfferView.tsx')

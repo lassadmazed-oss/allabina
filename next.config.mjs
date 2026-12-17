@@ -128,6 +128,11 @@ const nextConfig = {
         destination: '/:locale/commencer',
         permanent: true,
       },
+      // «citoyen» ← «client» (Saif، 17/12/2026: «احنا شركة خاصّة»): الإيميلات والـSMS والإشعارات القديمة والمفضّلات
+      // تقعد تخدم. مؤقّت (307) باش رجوع للنسخة القديمة ما يتعطّلش بتحويل محفوظ في المتصفّح
+      { source: '/:locale(ar|fr)/citoyen/:path*', destination: '/:locale/client/:path*', permanent: false },
+      { source: '/:locale(ar|fr)/admin/citoyens/:path*', destination: '/:locale/admin/clients/:path*', permanent: false },
+      { source: '/citoyen/:path*', destination: '/ar/client/:path*', permanent: false },
       ...Object.entries(RETIRED_ASSETS).map(([source, destination]) => ({ source, destination, permanent: true })),
       // العروض التجارية: allabina.site/presentations ← صفحة الاختيار، و/presentations/client… ← العرض
       { source: '/presentations', destination: '/presentations/index.html', permanent: false },

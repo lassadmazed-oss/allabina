@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
  * password door unless a new account waits for this code. One screen at 375 (measured: the card ends at 561 px).
  */
 const read = (p: string) => readFileSync(p, 'utf8')
-const PAGE = read('app/[locale]/citoyen/entrer/code/page.tsx')
+const PAGE = read('app/[locale]/client/entrer/code/page.tsx')
 const HELP = read('components/ds/auth/CodeHelp.tsx')
 const CSS = read('styles/v4/auth-code-help.css')
 

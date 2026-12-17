@@ -33,7 +33,7 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const PORTAL = read('lib/actions/citizen-portal.ts')
 const STAFF = read('lib/actions/citizens.ts')
 const FLOW = read('lib/reset-flow.ts')
-const PAGE = read('app/[locale]/citoyen/mot-de-passe/page.tsx')
+const PAGE = read('app/[locale]/client/mot-de-passe/page.tsx')
 const SQL = read('supabase/migrations/20261219090000_recuperation_email.sql')
 const bodyOf = (source: string, name: string): string => {
   const start = source.indexOf(`export async function ${name}(`)
@@ -248,9 +248,9 @@ describe('الفريق يُبلَّغ: إشعار وإيميل، مرّة واح
     expect(STAFF_NOTIFICATION_KINDS).toContain('staff.password_reset')
     expect(SQL).toContain("'staff.password_reset'")
     for (const dict of [ar, fr]) expect((dict.notify.kinds as Record<string, string>)['staff.password_reset']).toBeTruthy()
-    const line = notificationLine({ id: 1, kind: 'staff.password_reset', request_id: null, payload: { name: 'سالم' }, link: '/admin/citoyens/x#account', read_at: null, created_at: '2026-11-23' }, ar, 'ar')
+    const line = notificationLine({ id: 1, kind: 'staff.password_reset', request_id: null, payload: { name: 'سالم' }, link: '/admin/clients/x#account', read_at: null, created_at: '2026-11-23' }, ar, 'ar')
     expect(line.text).toContain('سالم')
-    expect(line.href).toBe('/ar/admin/citoyens/x#account')
+    expect(line.href).toBe('/ar/admin/clients/x#account')
   })
 
   it('مرّة واحدة: الطلب يُعلَّم قبل الإشعار، ورقم بلا ملفّ حريف ولا شركة لا يبلّغ أحداً', () => {
@@ -269,10 +269,10 @@ describe('الفريق يُبلَّغ: إشعار وإيميل، مرّة واح
 
   it('إيميل الفريق: من هو، رقمه، والإيميل اللي كتبو — وما يلزم يعمل', () => {
     const ctx = { t: ar, locale: 'ar' as const, site: 'https://www.allabina.site', governorate: () => null, name: null }
-    const plain = buildNotice({ audience: 'team', kind: 'password_reset', payload: { client: 'سالم', phone: '29000001' }, link: '/admin/citoyens/x#account' }, ctx)
+    const plain = buildNotice({ audience: 'team', kind: 'password_reset', payload: { client: 'سالم', phone: '29000001' }, link: '/admin/clients/x#account' }, ctx)
     expect(plain?.subject).toBe(ar.notify.email.resetSubject)
     expect(plain?.next).toEqual([ar.notify.email.resetNext])
-    expect(plain?.link?.[1]).toBe('https://www.allabina.site/ar/admin/citoyens/x#account')
+    expect(plain?.link?.[1]).toBe('https://www.allabina.site/ar/admin/clients/x#account')
     const typed = buildNotice({ audience: 'team', kind: 'password_reset', payload: { client: 'سالم', phone: '29000001', email: 'a@b.tn' }, link: null }, ctx)
     expect(typed?.next).toEqual([ar.notify.email.resetNextEmail])
     expect(typed?.recap.some(([label]) => label === ar.notify.email.resetEmail)).toBe(true)
@@ -297,7 +297,7 @@ describe('الترحيل والنصوص', () => {
   })
 
   it('فضاء الحريف يذكّر من ما كتبش إيميله', () => {
-    const home = read('app/[locale]/citoyen/(espace)/page.tsx')
+    const home = read('app/[locale]/client/(espace)/page.tsx')
     expect(home).toContain('addEmail={me && !me.email ? emailStep(locale, base) : null}')
     expect(readFileSync('components/espaces/client/ClientHome.tsx', 'utf8')).toContain('<p className="es-quiet-line" id="add-email">')
   })

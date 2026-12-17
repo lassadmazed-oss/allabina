@@ -124,18 +124,18 @@ describe('المعطيات المالية والعائلية محميّة', () =
   it('الجدول لا يُقرأ إلّا خلف الصلاحية', () => {
     const readers = [...walk('app'), ...walk('lib'), ...walk('components')].filter((f) => /\.tsx?$/.test(f) && readFileSync(f, 'utf8').includes("from('financial_profiles')"))
     expect(readers.sort()).toEqual([
-      'app/[locale]/admin/citoyens/[id]/page.tsx',
-      'app/[locale]/citoyen/(espace)/demandes/[id]/complement/page.tsx',
+      'app/[locale]/admin/clients/[id]/page.tsx',
+      'app/[locale]/client/(espace)/demandes/[id]/complement/page.tsx',
       'lib/actions/citizens.ts',
     ])
     // المواطن يقرأ سطره هو في نموذجه التكميلي: بمعرّف ملفّه القادم من الجلسة، لا غير.
     // ويكتبه عبر دالّة القاعدة submit_citizen_details، التي ترفض مطلب غيره.
-    const own = readFileSync('app/[locale]/citoyen/(espace)/demandes/[id]/complement/page.tsx', 'utf8')
+    const own = readFileSync('app/[locale]/client/(espace)/demandes/[id]/complement/page.tsx', 'utf8')
     expect(own).toMatch(/\.eq\('citizen_id', session\.citizenId\)\s*\.maybeSingle\(\)\s*\n\s*\n\s*return/)
     const portal = readFileSync('lib/actions/citizen-portal.ts', 'utf8')
     expect(portal).not.toContain("from('financial_profiles')")
     expect(portal).toMatch(/rpc\('submit_citizen_details', \{\s*p_request: requestId,\s*p_citizen: session\.citizenId,/)
-    const page = readFileSync('app/[locale]/admin/citoyens/[id]/page.tsx', 'utf8')
+    const page = readFileSync('app/[locale]/admin/clients/[id]/page.tsx', 'utf8')
     expect(page).toMatch(/canFinance \? sb\(\)\.from\('financial_profiles'\)/)
     const action = readFileSync('lib/actions/citizens.ts', 'utf8')
     const save = action.slice(action.indexOf('export async function saveFinancialProfileAction'), action.indexOf('export async function createHousingRequestAction'))
@@ -184,7 +184,7 @@ describe('لا معطى لمواطن يصل مزوّداً (§10.3)', () => {
   })
 
   it('صفحات المواطنين كلّها خلف صلاحية المواطنين', () => {
-    const pages = [...walk('app/[locale]/admin/citoyens'), ...walk('app/[locale]/admin/demandes')].filter((f) => f.endsWith('page.tsx'))
+    const pages = [...walk('app/[locale]/admin/clients'), ...walk('app/[locale]/admin/demandes')].filter((f) => f.endsWith('page.tsx'))
     // + شاشتا «احذف» (السلّة، 29/11/2026): وراء citizens.delete
     expect(pages.length).toBe(7)
     for (const f of pages) {

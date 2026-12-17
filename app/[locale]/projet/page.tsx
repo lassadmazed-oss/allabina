@@ -52,14 +52,14 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
   const b = t.basket
   const x = t.v4public.projet
   const session = await getSession()
-  if (session?.citizenId) redirect(`/${locale}/citoyen/projet`)
+  if (session?.citizenId) redirect(`/${locale}/client/projet`)
   // came from a fast house (16/12/2026): his project is that house, not the calculator's — back to it, to send
   const maison = session ? null : await readMaisonEco()
   if (maison) redirect(`/${locale}/maison-eco?${maisonQuery(maison)}&choix=1`)
 
   const sp = await searchParams
   const needAccount = !session && (await getSmsSettings()).gate_estimate
-  if (needAccount && (await readBasket()).length > 0) redirect(clientDoor(locale, `/${locale}/citoyen/projet`, (await codeFlow()) !== null))
+  if (needAccount && (await readBasket()).length > 0) redirect(clientDoor(locale, `/${locale}/client/projet`, (await codeFlow()) !== null))
   const board = await getVisitorBoard()
   const house = board.carried
   const shop = board.house.work_kind === 'amenagement'
@@ -72,10 +72,10 @@ export default async function VisitorProjectPage({ params, searchParams }: { par
   const next =
     house && !shop
       ? board.lines.length > 0
-        ? `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
-        : `/${locale}/citoyen/demandes/nouvelle?${sendQuery(house)}`
-      : `/${locale}/citoyen/projet`
-  const signupHref = `/${locale}/citoyen/entrer?next=${encodeURIComponent(next)}`
+        ? `/${locale}/client/demandes/nouvelle?travaux=construction&projet=1`
+        : `/${locale}/client/demandes/nouvelle?${sendQuery(house)}`
+      : `/${locale}/client/projet`
+  const signupHref = `/${locale}/client/entrer?next=${encodeURIComponent(next)}`
   // نفس كلمات Flash (components/ui.tsx): t.err للغلط، t.msg لـ«تمّ»
   const errText = sp.err ? ((t.err as Record<string, string>)[sp.err] ?? t.err.generic) : null
   const okText = !errText && sp.ok ? (t.msg as Record<string, string>)[sp.ok] : null

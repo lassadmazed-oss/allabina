@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 /**
- * The one centered auth card (owner 08/12/2026) fits one screen (manager 09/12/2026): «Make /citoyen/inscription and
- * /citoyen/mot-de-passe (FR) fit 768/812 by tightening the card (spacing, field gaps, the badge size), NOT by changing
+ * The one centered auth card (owner 08/12/2026) fits one screen (manager 09/12/2026): «Make /client/inscription and
+ * /client/mot-de-passe (FR) fit 768/812 by tightening the card (spacing, field gaps, the badge size), NOT by changing
  * the owner's 08/12 design: same look, less air». Measured on :3300: sign-up FR 810/812 at 375 and 754/768 at 1366,
  * the password page 713 and 673; AR shorter. These numbers are what makes it fit: loosen one and check again.
  */

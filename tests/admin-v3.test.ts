@@ -15,7 +15,7 @@ describe('الأبواب الخمسة', () => {
   it('كلّ صفحة تتبع بابها، واللي موش معروف للمالية والإعدادات', () => {
     expect(adminSegment('/ar/admin')).toBe('')
     expect(adminSegment('/fr/admin/projets/x')).toBe('projets')
-    expect(adminSegment('/ar/citoyen')).toBeNull()
+    expect(adminSegment('/ar/client')).toBeNull()
     expect(doorOf('/ar/admin')).toBe('today')
     expect(doorOf('/ar/admin/notifications')).toBe('today')
     expect(doorOf('/ar/admin/metres/abc')).toBe('files')

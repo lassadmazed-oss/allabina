@@ -114,7 +114,7 @@ export default async function HousingRequestsPage({
               cells: {
                 ref: <span className="font-semibold">{ltr(r.ref)}</span>,
                 citizen: r.citizens ? (
-                  <Link href={`${base}/citoyens/${r.citizens.id}`} className="text-brand underline-offset-4 hover:underline">
+                  <Link href={`${base}/clients/${r.citizens.id}`} className="text-brand underline-offset-4 hover:underline">
                     {r.citizens.full_name}
                   </Link>
                 ) : (

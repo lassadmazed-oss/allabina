@@ -82,7 +82,7 @@ export async function respondClientOfferAction(form: FormData): Promise<void> {
   const session = await requireCitizen(locale)
   const offerId = str(form, 'offer_id')
   const requestId = str(form, 'request_id')
-  const home = `/${locale}/citoyen`
+  const home = `/${locale}/client`
   if (!isUuid(offerId) || !isUuid(requestId)) redirect(withFlash(home, 'err', 'not_found'))
   const page = `${home}/demandes/${requestId}/offre/${offerId}`
 

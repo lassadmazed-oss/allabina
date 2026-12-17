@@ -2,7 +2,7 @@ import type { Locale } from '@/lib/i18n'
 
 /**
  * «الإعدادات» متاع الحريف (agent 3, owner 08/12/2026: «the settings page where he can change password or delete account,
- * can change phone number of course + SMS verification, cleanly»): every text of app/[locale]/citoyen/(espace)/profil,
+ * can change phone number of course + SMS verification, cleanly»): every text of app/[locale]/client/(espace)/profil,
  * Arabic (derja) and French, with the same keys (tests/client-settings.test.ts). Read it with settingsText(locale).
  * `flash`: the words every action of lib/actions/citizen-account.ts comes back with.
  */
@@ -82,7 +82,7 @@ export const v4settingsAr = {
     confirm: 'فهمت: حسابي يتسكّر وما يرجعش.',
     go: 'احذف حسابي',
   },
-  /** /citoyen/au-revoir, right after «احذف حسابي» */
+  /** /client/au-revoir, right after «احذف حسابي» */
   bye: {
     title: 'حسابك تسكّر',
     body: 'اسمك ونمرتك وإيميلك تمحاو من ملفّك، وما عادش حدّ ينجّم يدخل بيه.',

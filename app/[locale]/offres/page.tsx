@@ -70,7 +70,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
     getFinishingLevels(),
   ])
   const offers = (data ?? []) as Offer[]
-  const deposit = (id: string) => `/${locale}/citoyen/demandes/nouvelle?offre=${id}`
+  const deposit = (id: string) => `/${locale}/client/demandes/nouvelle?offre=${id}`
 
   return (
     <>
@@ -109,7 +109,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
                       {t.journey.title}
                       <Ico id="arrow" className="i i-move b6-flip" />
                     </Link>
-                    <Link href={`/${locale}/citoyen/entrer?next=${encodeURIComponent(`/${locale}/citoyen/demandes/nouvelle`)}`} className="btn btn-outline-dark btn-lg">
+                    <Link href={`/${locale}/client/entrer?next=${encodeURIComponent(`/${locale}/client/demandes/nouvelle`)}`} className="btn btn-outline-dark btn-lg">
                       {t.site.heroSecond}
                     </Link>
                   </p>
@@ -173,7 +173,7 @@ export default async function OffersPage({ params }: { params: Promise<{ locale:
                                 <b className="b6-offer-study">{t.offers.priceOnStudy}</b>
                               )}
                             </div>
-                            <OfferInterest depositHref={deposit(o.id)} visitorHref={`/${locale}/citoyen/entrer?next=${encodeURIComponent(deposit(o.id))}`} label={t.offers.interested} />
+                            <OfferInterest depositHref={deposit(o.id)} visitorHref={`/${locale}/client/entrer?next=${encodeURIComponent(deposit(o.id))}`} label={t.offers.interested} />
                           </div>
                         </article>
                       </li>

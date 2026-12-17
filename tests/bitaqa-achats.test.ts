@@ -71,7 +71,7 @@ describe('back to the card after the login', () => {
     for (const bad of ['/fr/carte-labina/v/yGDBcCAaxqKaoFMk', '/ar/carte-labina/v/short', '/ar/carte-labina/v/yGDBcCAaxqKaoFMk?x=1', '/ar/carte-labina/v/yGDBcCAaxqKaoFMk/x', '//evil.example/ar/carte-labina/v/yGDBcCAaxqKaoFMk', '/ar/carte-labina'])
       expect(isCardVerifyPath(bad, 'ar'), bad).toBe(false)
     expect(citizenNext('/ar/carte-labina/v/yGDBcCAaxqKaoFMk', 'ar')).toBe('/ar/carte-labina/v/yGDBcCAaxqKaoFMk')
-    expect(citizenNext('/ar/carte-labina/v/x', 'ar')).toBe('/ar/citoyen')
+    expect(citizenNext('/ar/carte-labina/v/x', 'ar')).toBe('/ar/client')
   })
 
   it('a company account comes back to the card, any other wish still goes to its space', () => {
@@ -154,10 +154,10 @@ describe('the bell', () => {
   const row = (kind: string, payload: NotificationRow['payload'], link: string | null): NotificationRow => ({ id: 1, kind, request_id: null, payload, link, read_at: null, created_at: '2026-12-11T08:00:00Z' })
 
   it('the client: a purchase waits, with the company name, opens «my card»', () => {
-    const n = row('card_use', { name: 'مواد البناء صفاقس', amount: 1250.5, saving: 125.05 }, '/citoyen/carte')
+    const n = row('card_use', { name: 'مواد البناء صفاقس', amount: 1250.5, saving: 125.05 }, '/client/carte')
     expect(notificationLine(n, ar, 'ar').text).toBe('شراء ببطاقة اللَّبنة يستنّى تأكيدك: مواد البناء صفاقس')
     expect(notificationLine(n, fr, 'fr').text).toContain('attend votre confirmation')
-    expect(notificationLine(n, ar, 'ar').href).toBe('/ar/citoyen/carte')
+    expect(notificationLine(n, ar, 'ar').href).toBe('/ar/client/carte')
   })
 
   it('the partner: the answer picks the sentence, the card number after it', () => {
@@ -190,7 +190,7 @@ describe('the screens', () => {
   })
 
   it('«my card»: the purchases waiting on top, the counter and the list under the card', () => {
-    const page = read('app/[locale]/citoyen/(espace)/carte/page.tsx')
+    const page = read('app/[locale]/client/(espace)/carte/page.tsx')
     expect(page).toContain('action={decideCardUseAction}')
     expect(page).toContain('value="confirmed"')
     expect(page).toContain('value="refused"')

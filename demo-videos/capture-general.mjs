@@ -103,11 +103,11 @@ if (key === 'citoyen') {
   await page.goto(`${BASE}/ar/partenaires/frn-0005`)
   await settle()
   await submitAndWait(page.locator('form:has(input[name="architect_id"]) button[type=submit]').first())
-  await page.goto(`${BASE}/ar/citoyen/projet`)
+  await page.goto(`${BASE}/ar/client/projet`)
   await shoot('board', { marks: [['categories', '#board-categories'], ['total', '#board-grand-total, #board-total'], ['architect', '#architecte']] })
-  await page.goto(`${BASE}/ar/citoyen/demandes/nouvelle`)
+  await page.goto(`${BASE}/ar/client/demandes/nouvelle`)
   await shoot('request', { marks: [['kinds', '#nr-kinds']] })
-  await page.goto(`${BASE}/ar/citoyen`)
+  await page.goto(`${BASE}/ar/client`)
   // فضاء الحريف الجديد: «دارك وصلت للمرحلة…» في الأعلى
   await shoot('space', { marks: [['first', '#client-news, main li, main article']] })
 }

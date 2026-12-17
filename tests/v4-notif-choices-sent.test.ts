@@ -41,7 +41,7 @@ describe('staff.choices_sent', () => {
     const call = "await notifyStaffExcept('citizens.requests', 'staff.choices_sent', { ref: req.ref, name: session.fullName, total: board.totals.choices }, `/admin/demandes/${tied}#choix`, session.userId)"
     expect(tied).toContain(call)
     expect(tied.indexOf('if (sentRows?.length !== 1)')).toBeLessThan(tied.indexOf(call))
-    expect(tied.indexOf(call)).toBeLessThan(tied.indexOf("redirect(withFlash(`/${locale}/citoyen/demandes/${tied}`, 'ok', 'choices_sent'))"))
+    expect(tied.indexOf(call)).toBeLessThan(tied.indexOf("redirect(withFlash(`/${locale}/client/demandes/${tied}`, 'ok', 'choices_sent'))"))
     expect(source).toContain("import { notifyStaffExcept } from '@/lib/notify-user'")
   })
 

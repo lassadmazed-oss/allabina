@@ -12,12 +12,12 @@ import { activeNav, matchLength } from '@/lib/nav-match'
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
-const LAYOUT = read('app/[locale]/citoyen/(espace)/layout.tsx')
-const HOME = read('app/[locale]/citoyen/(espace)/page.tsx')
-const DEVIS = read('app/[locale]/citoyen/(espace)/devis/page.tsx')
-const SITE = read('app/[locale]/citoyen/(espace)/chantier/page.tsx')
-const VOICE = read('app/[locale]/citoyen/(espace)/avis/page.tsx')
-const CHOICES = read('app/[locale]/citoyen/(espace)/projet/page.tsx')
+const LAYOUT = read('app/[locale]/client/(espace)/layout.tsx')
+const HOME = read('app/[locale]/client/(espace)/page.tsx')
+const DEVIS = read('app/[locale]/client/(espace)/devis/page.tsx')
+const SITE = read('app/[locale]/client/(espace)/chantier/page.tsx')
+const VOICE = read('app/[locale]/client/(espace)/avis/page.tsx')
+const CHOICES = read('app/[locale]/client/(espace)/projet/page.tsx')
 const PARTS = read('components/client/ClientParts.tsx')
 const LIB = read('lib/client-space.ts')
 const ACTIONS = read('lib/actions/projects.ts')
@@ -42,17 +42,17 @@ describe('الأبواب الثلاثة (order F, 07/12/2026)', () => {
 
   it('الباب المفتوح: الأطول يربح، `exact` للرئيسية، و`*` قطعة وحدة', () => {
     const items = [
-      { href: '/ar/citoyen', exact: true },
-      { href: '/ar/citoyen/devis', also: ['/ar/citoyen/demandes'] },
-      { href: '/ar/citoyen/chantier', also: ['/ar/citoyen/demandes/*/chantier'] },
+      { href: '/ar/client', exact: true },
+      { href: '/ar/client/devis', also: ['/ar/client/demandes'] },
+      { href: '/ar/client/chantier', also: ['/ar/client/demandes/*/chantier'] },
     ]
-    expect(activeNav('/ar/citoyen', items)).toBe('/ar/citoyen')
-    expect(activeNav('/ar/citoyen/devis', items)).toBe('/ar/citoyen/devis')
-    expect(activeNav('/ar/citoyen/demandes/abc', items)).toBe('/ar/citoyen/devis')
-    expect(activeNav('/ar/citoyen/demandes/abc/chantier', items)).toBe('/ar/citoyen/chantier')
-    expect(activeNav('/ar/citoyen/inconnu', items)).toBeNull()
-    expect(matchLength('/ar/citoyen/x', '/ar/citoyen', true)).toBe(-1)
-    expect(matchLength('/ar/citoyen/devis', '/ar/citoyen/devis?x=1')).toBe('/ar/citoyen/devis'.length)
+    expect(activeNav('/ar/client', items)).toBe('/ar/client')
+    expect(activeNav('/ar/client/devis', items)).toBe('/ar/client/devis')
+    expect(activeNav('/ar/client/demandes/abc', items)).toBe('/ar/client/devis')
+    expect(activeNav('/ar/client/demandes/abc/chantier', items)).toBe('/ar/client/chantier')
+    expect(activeNav('/ar/client/inconnu', items)).toBeNull()
+    expect(matchLength('/ar/client/x', '/ar/client', true)).toBe(-1)
+    expect(matchLength('/ar/client/devis', '/ar/client/devis?x=1')).toBe('/ar/client/devis'.length)
   })
 })
 
@@ -167,10 +167,10 @@ describe('الشاشات', () => {
     // governorate and the company door live in the settings page, the phone in its own part there
     expect(CHOICES).not.toContain('AccountCard')
     expect(CHOICES).toContain('<BoardTiles lines={board.lines}')
-    const settings = read('app/[locale]/citoyen/(espace)/profil/page.tsx')
+    const settings = read('app/[locale]/client/(espace)/profil/page.tsx')
     for (const field of ['id="st-name"', 'id="st-email"', 'id="st-gov"', "'phone'", 'id="cst-company"']) expect(settings).toContain(field)
     // owner 08/12/2026 («remove this»): the old address lands on «مشروعي», the card is gone
-    expect(VOICE).toContain("redirect(`/${locale}/citoyen`)")
+    expect(VOICE).toContain("redirect(`/${locale}/client`)")
     expect(existsSync('components/IqtirahiCard.tsx')).toBe(false)
   })
 

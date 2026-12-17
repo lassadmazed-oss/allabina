@@ -21,7 +21,7 @@ import { iconHref } from '@/components/ds/sprite-url'
  * الصفحة مخبّية: الحساب واللي اختارو يجيو في المتصفّح (/api/session و/api/projet/mine).
  */
 
-const REQUEST_FORM = '/citoyen/demandes/nouvelle'
+const REQUEST_FORM = '/client/demandes/nouvelle'
 
 type Picks = { articles: string[]; architect: string | null }
 
@@ -118,7 +118,7 @@ export default function ArchitectPick({ locale, architectId, back, name, latin, 
       ${logo ? `<span class="aq-pick-logo"><img src="${logo}" alt="" width="160" height="160" decoding="async"></span>` : ''}
       <p>${fr ? `Pour ajouter ${title} à votre projet, il vous faut un compte Al Labina. Une minute, et vous revenez ici, là où vous étiez.` : `باش تزيد ${title} لمشروعك، يلزمك حساب في اللّبنة. دقيقة وحدة، وترجع لهنا وين كنت.`}</p>
       <div class="aq-pick-acts">
-        <a class="aq-btn aq-btn--y" href="/${locale}/citoyen/entrer?next=${next}"><span>${L('أنشئ حسابك', 'Créez votre compte')}</span><span class="arrow-swap" aria-hidden="true">${arrow}${arrow}</span></a>
+        <a class="aq-btn aq-btn--y" href="/${locale}/client/entrer?next=${next}"><span>${L('أنشئ حسابك', 'Créez votre compte')}</span><span class="arrow-swap" aria-hidden="true">${arrow}${arrow}</span></a>
         <a class="aq-btn aq-btn--line" href="/${locale}/connexion?next=${next}">${L('عندي حساب، ندخل', 'J’ai un compte, je me connecte')}</a>
       </div>
       <p class="aq-pick-fine">${L('ما تحبّش حساب توّا؟', 'Pas de compte pour l’instant ?')} <a href="#contact" data-ask>${L('ابعثلو طلب استشارة', 'Envoyez-lui une demande de consultation')}</a> ${L('وخلاص.', 'et c’est tout.')}</p>

@@ -83,7 +83,7 @@ describe('batch 1: notifications, follow-up, requests', () => {
 
 describe('batch 2: clients, consultations, quotes', () => {
   it('no lede, the kit head, the lists in their own box', () => {
-    for (const p of ['citoyens', 'consultations', 'devis']) {
+    for (const p of ['clients', 'consultations', 'devis']) {
       const src = page(p)
       expect(src, p).not.toContain('lede=')
       expect(src, p).toContain('<PageHead')
@@ -92,13 +92,13 @@ describe('batch 2: clients, consultations, quotes', () => {
   })
 
   it('clients: the search under the title; «new client» and «new request» open in a sheet', () => {
-    expect(page('citoyens')).toContain('<Search action={base} q={q}')
-    expect(page('citoyens')).toContain('<Sheet id={NEW_SHEET} title={t.citizens.new}')
-    expect(page('citoyens/[id]')).toContain('<Sheet id={REQUEST_SHEET} title={t.citizens.newRequest}')
+    expect(page('clients')).toContain('<Search action={base} q={q}')
+    expect(page('clients')).toContain('<Sheet id={NEW_SHEET} title={t.citizens.new}')
+    expect(page('clients/[id]')).toContain('<Sheet id={REQUEST_SHEET} title={t.citizens.newRequest}')
   })
 
   it('a client: projects and requests first; identity, account, money, estimates, e-mails folded with their counts', () => {
-    const src = page('citoyens/[id]')
+    const src = page('clients/[id]')
     expect(src.indexOf('id="client-projects"')).toBeLessThan(src.indexOf('{t.citizens.identity}</summary>'))
     expect(src).toContain('<details className="ak-fold" open={!!pendingReset}>')
     expect(src).toContain('<div id="finance" className="scroll-mt-4">')
@@ -466,7 +466,7 @@ describe('a saved fold opens again (sweep 09/12/2026: a server action’s redire
 
 describe('KeepFold everywhere a form sits in a fold (manager 09/12/2026: «roll it out»)', () => {
   it('the admin pages with a form inside a fold put it under their message', () => {
-    const pages = ['abonnements', 'achats/[id]', 'chantiers/[id]/histoire', 'chantiers/[id]/khlas', 'choix', 'citoyens/[id]', 'commandes/[id]', 'devis/[id]', 'materiaux/[id]', 'metres/[id]/import', 'missions/[ref]', 'modeles', 'montage/[id]', 'packs', 'prestataires', 'projets/[id]/budget/ahda/[rid]', 'projets/[id]/budget', 'prospection/ouverture', 'publications', 'publicite', 'tarifs', 'chantiers/[id]/reception/[order]', 'modeles/[id]', 'offres/[id]', 'projets/[id]', 'lbina', 'hasiba', 'simulateur']
+    const pages = ['abonnements', 'achats/[id]', 'chantiers/[id]/histoire', 'chantiers/[id]/khlas', 'choix', 'clients/[id]', 'commandes/[id]', 'devis/[id]', 'materiaux/[id]', 'metres/[id]/import', 'missions/[ref]', 'modeles', 'montage/[id]', 'packs', 'prestataires', 'projets/[id]/budget/ahda/[rid]', 'projets/[id]/budget', 'prospection/ouverture', 'publications', 'publicite', 'tarifs', 'chantiers/[id]/reception/[order]', 'modeles/[id]', 'offres/[id]', 'projets/[id]', 'lbina', 'hasiba', 'simulateur']
     for (const p of pages) {
       const src = page(p)
       expect(src, p).toContain("import KeepFold from '@/components/admin/kit/KeepFold'")

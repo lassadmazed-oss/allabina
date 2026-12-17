@@ -68,7 +68,7 @@ export async function emailResetCode(citizen: { id: string; full_name: string },
       [s.resetMailValid, s.resetMailValidFor],
     ],
     next: [s.resetMailNext, `${s.resetMailNotYou} ${ltr(companyPhoneLabel())}`],
-    link: [s.resetMailLink, `${siteUrl()}/${locale}/citoyen/mot-de-passe`],
+    link: [s.resetMailLink, `${siteUrl()}/${locale}/client/mot-de-passe`],
   })
   const outcome = await sendSecretEmail({
     kind: 'notify.client',
@@ -163,7 +163,7 @@ export async function askAgent(request: ResetRequest): Promise<void> {
   if (!claimed) return
   if (request.citizen) {
     const payload = { name: request.citizen.full_name, client: request.citizen.full_name, phone: request.phone, ...(request.email ? { email: request.email } : {}) }
-    const link = `/admin/citoyens/${request.citizen.id}#account`
+    const link = `/admin/clients/${request.citizen.id}#account`
     await sb().rpc('notify_staff', { p_permission: 'citizens.access', p_kind: 'staff.password_reset', p_payload: payload, p_link: link })
     await sb().rpc('queue_email', { p_audience: 'team', p_kind: 'password_reset', p_citizen: null, p_supplier: null, p_payload: payload, p_link: link })
     return

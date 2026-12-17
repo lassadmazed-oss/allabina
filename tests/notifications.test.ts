@@ -98,7 +98,7 @@ describe('النصّ والرابط', () => {
 
   it('الإشعارات القديمة بلا رابط تلقى رابطها', () => {
     const old = notificationLine({ ...base, request_id: 'r1', kind: 'client_offer', payload: { ref: 'DEM-1' }, link: null }, ar, 'ar')
-    expect(old.href).toBe('/ar/citoyen/demandes/r1#offre')
+    expect(old.href).toBe('/ar/client/demandes/r1#offre')
   })
 
   it('كلّ نوع له جملة باللغتين، ولا رقم في الجمل العربية', () => {
@@ -122,9 +122,9 @@ describe('الإيميل: ملخّص كامل قبل أيّ بعث', () => {
   })
 
   it('للحريف: العرض بمبلغه وتاريخه ورابطه', () => {
-    const n = buildNotice({ audience: 'citizen', kind: 'offer_sent', link: '/citoyen/demandes/r/offre/o', payload: { ref: 'DEM-1', offer: 'OFT-1', amount: 1000, valid_until: '2026-12-31' } }, ctx)!
+    const n = buildNotice({ audience: 'citizen', kind: 'offer_sent', link: '/client/demandes/r/offre/o', payload: { ref: 'DEM-1', offer: 'OFT-1', amount: 1000, valid_until: '2026-12-31' } }, ctx)!
     expect(n.recap.map(([l]) => l)).toEqual([ar.notify.email.request, ar.notify.email.offer, ar.notify.email.amountHt, ar.notify.email.validUntil])
-    expect(n.link?.[1]).toBe('https://www.allabina.site/ar/citoyen/demandes/r/offre/o')
+    expect(n.link?.[1]).toBe('https://www.allabina.site/ar/client/demandes/r/offre/o')
   })
 
   it('نوع مجهول لا يُبعث', () => {
@@ -138,7 +138,7 @@ describe('الشاشات', () => {
     // كلّ فضاء جرسو (04/12/2026، «الجرس كلّ فضاء وحدو» — tests/notifs-espace.test.ts)
     for (const [f, space] of [
       ['app/[locale]/admin/layout.tsx', 'admin'],
-      ['app/[locale]/citoyen/(espace)/layout.tsx', 'client'],
+      ['app/[locale]/client/(espace)/layout.tsx', 'client'],
       ['app/[locale]/fournisseur/(portal)/layout.tsx', 'company'],
     ]) {
       expect(read(f), f).toContain(`getBell(session.userId, t, locale, '${space}')`)
@@ -198,9 +198,9 @@ describe('قرارات 21/11/2026 بعد المراجعة', () => {
   it('الملفّ العائلي والمالي في طلب التمويل وحده: مخبّى من مسار المطلب', () => {
     expect(read('lib/citizens.ts')).toContain('export const FAMILY_FINANCE_FILE = false')
     expect(read('app/[locale]/admin/demandes/[id]/page.tsx')).toContain('{FAMILY_FINANCE_FILE && (')
-    expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')).toContain('{FAMILY_FINANCE_FILE && request.details_requested_at')
-    expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/complement/page.tsx')).toContain('if (!FAMILY_FINANCE_FILE || !isUuid(id)) notFound()')
-    expect(read('app/[locale]/admin/citoyens/[id]/page.tsx')).toContain("const canFinance = FAMILY_FINANCE_FILE && has('citizens.finance')")
+    expect(read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')).toContain('{FAMILY_FINANCE_FILE && request.details_requested_at')
+    expect(read('app/[locale]/client/(espace)/demandes/[id]/complement/page.tsx')).toContain('if (!FAMILY_FINANCE_FILE || !isUuid(id)) notFound()')
+    expect(read('app/[locale]/admin/clients/[id]/page.tsx')).toContain("const canFinance = FAMILY_FINANCE_FILE && has('citizens.finance')")
   })
 
   it('قرار 21/11 (تليفون الحريف للبنك والمعماري برك) كان في ترحيل الإشعارات، وتبدّل في 04/12 (tests/devis-direct.test.ts)', () => {

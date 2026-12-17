@@ -91,20 +91,20 @@ describe('أوديت 05/12 العشية — المشكل 8: روابط التس�
     'app/[locale]/projet/page.tsx',
     'app/[locale]/simulateur/simulateur-view.tsx',
   ]
-  it('صفحات الزوّار ما تبعثش لـ /citoyen/inscription (تحويلة 307 لـ /citoyen/entrer)', () => {
+  it('صفحات الزوّار ما تبعثش لـ /client/inscription (تحويلة 307 لـ /client/entrer)', () => {
     for (const f of files) {
       const src = read(f)
-      expect(src, f).not.toContain('citoyen/inscription')
-      expect(src, f).toContain('citoyen/entrer')
+      expect(src, f).not.toContain('client/inscription')
+      expect(src, f).toContain('client/entrer')
     }
   })
   it('الباب يقعد يخدم في الزوز: الكود مسكّر ← «ادخل» يرجّع للتسجيل القديم', () => {
-    const enter = read('app/[locale]/citoyen/entrer/page.tsx')
+    const enter = read('app/[locale]/client/entrer/page.tsx')
     expect(enter).toContain('if (!(await codeFlow())) redirect(clientDoor(locale, next, false))')
     expect(enter).toContain('const next = asked !== \'\' && citizenNext(asked, locale) === asked ? asked : \'\'')
   })
   it('الحساب اللي ما فيهوش ملفّ حريف يقعد يمشي لـ«افتح فضاء الحريف»', () => {
-    expect(read('components/AccountGate.tsx')).toContain('`/${locale}/citoyen/inscription?next=${encodeURIComponent(citizenNext(next, locale))}`')
-    expect(read('lib/auth.ts')).toContain('if (!session.citizenId) redirect(`/${locale}/citoyen/inscription`)')
+    expect(read('components/AccountGate.tsx')).toContain('`/${locale}/client/inscription?next=${encodeURIComponent(citizenNext(next, locale))}`')
+    expect(read('lib/auth.ts')).toContain('if (!session.citizenId) redirect(`/${locale}/client/inscription`)')
   })
 })

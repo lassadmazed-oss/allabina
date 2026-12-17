@@ -73,7 +73,7 @@ export default async function AlreadyInDs({
         </p>
         {client && (
           <div className="ax-acts">
-            <Link id="already-open-client" className="ax-btn" href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(citizenNext(next ?? '', locale))}`}>
+            <Link id="already-open-client" className="ax-btn" href={`/${locale}/client/inscription?next=${encodeURIComponent(citizenNext(next ?? '', locale))}`}>
               <span className="ax-btn-t">{t.auth.openClient}</span>
             </Link>
           </div>

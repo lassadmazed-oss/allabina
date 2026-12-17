@@ -59,7 +59,7 @@ describe('باب واحد: «ابدأ مشروعك»', () => {
     // الباب يبقى معلَّماً في خطوتيه
     expect(read('lib/nav-match.ts')).toContain('...(item.also ?? []).map((p) => [p, false] as const)')
     // فضاء الحريف خمسة أبواب «استوديو التصميم» (07/12/2026): «ابدأ مشروعك» من «مطالبي» (حساب جديد) — موش باب
-    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).not.toMatch(/href: `\/\$\{locale\}\/(simulateur|choix)`/)
+    expect(read('app/[locale]/client/(espace)/layout.tsx')).not.toMatch(/href: `\/\$\{locale\}\/(simulateur|choix)`/)
     expect(read('components/client/RequestsBlock.tsx')).toContain('href={`/${locale}/commencer`}')
   })
 
@@ -114,8 +114,8 @@ describe('شريط الخطوات نفسه في المسار كلّه', () => {
     // الكاتالوج (choix.html، 07/12/2026) بلا شريط: الخطوة مكتوبة في بطاقة المشروع من نفس journeySteps
     expect(CATALOGUE).toContain("{steps.indexOf('choices') + 1}/{steps.length} · {j.steps.choices}")
     // «اختياراتي» بلا الشريط (التشطيبات لكلّ مشروع، 08/12/2026): سطر المشروع في بلاصتو («DEM-00002 · فيلا · المنستير»)
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).not.toContain('JourneySteps')
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('<b id="cx-project-line">{placeLine(r)}</b>')
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).not.toContain('JourneySteps')
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain('<b id="cx-project-line">{placeLine(r)}</b>')
     // المحاكي لم يعد يحمل قاموس خطواته
     expect('steps' in (ar.works as Record<string, unknown>)).toBe(false)
   })

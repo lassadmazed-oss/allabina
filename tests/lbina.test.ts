@@ -333,7 +333,7 @@ describe('الصفحة العمومية والربط', () => {
 
   it('«ابدأ بأوّل لبنة» ← استمارة الطلب بالمساحة والفلوس والملخّص (الإدارة تقراه)', () => {
     expect(ui).toContain("travaux: 'construction', surface: String(plan.area), budget: String(plan.cash), lbina: lbinaToken(plan)")
-    const form = read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
+    const form = read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx') + read('components/espaces/client/SendView.tsx')
     expect(form).toContain('parseLbinaToken(sp.lbina, lbinaConfig.params)')
     // ومن «ديفي على البلان» (07/12/2026) الأجوبة اللي ما عندهاش خانة تجي في نفس الوصف
     expect(form).toContain('note: lbinaNote || planNote,')
@@ -343,14 +343,14 @@ describe('الصفحة العمومية والربط', () => {
 
   it('الزائر يتعدّى على التسجيل ويرجع للاستمارة بأرقامو: حتّى زرّ «ابدأ» ما يمشي للاستمارة طول', () => {
     // الصفحة مخبّية والحساب يتعرف في المتصفّح (CitizenLink)؛ برابط مباشر الزائر يوصل لـ /connexion وأرقامو تضيع
-    expect(ui).toContain("const signupHref = `${to('/citoyen/entrer')}?next=${encodeURIComponent(startHref)}`")
+    expect(ui).toContain("const signupHref = `${to('/client/entrer')}?next=${encodeURIComponent(startHref)}`")
     // زرّ واحد في الكود (startBtn) يتحطّ مرّتين كيما التصميم: في الجواب وفي النداء الأخير
     expect(ui.match(/<CitizenLink [^>]*citizenHref=\{startHref\} visitorHref=\{signupHref\}/g)?.length).toBe(1)
     expect(ui.match(/\{startBtn\(/g)?.length).toBe(2)
     expect(ui).not.toContain('<Link id="lbina-start"')
     expect(ui).not.toMatch(/<Link href=\{startHref\}/)
     // والتسجيل يقبل الوجهة هذي (lib/form.ts)
-    const target = '/ar/citoyen/demandes/nouvelle?travaux=construction&surface=100&budget=24000&lbina=100-1380-24000-900'
+    const target = '/ar/client/demandes/nouvelle?travaux=construction&surface=100&budget=24000&lbina=100-1380-24000-900'
     expect(citizenNext(target, 'ar')).toBe(target)
   })
 

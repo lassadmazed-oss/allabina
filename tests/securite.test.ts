@@ -41,7 +41,7 @@ describe('1. استرجاع كلمة السرّ: الإيميل اللي يتس�
     expect(agent).toContain("'reset_email_changed'")
     expect(agent).toContain("form.get('confirmed') !== 'on'")
     expect(agent).not.toContain("from('citizens').update({ email")
-    const page = read('app/[locale]/admin/citoyens/[id]/page.tsx')
+    const page = read('app/[locale]/admin/clients/[id]/page.tsx')
     expect(page).toContain('<input type="hidden" name="email" value={pendingReset.email} />')
     expect(page).toContain('name="confirmed" required')
   })

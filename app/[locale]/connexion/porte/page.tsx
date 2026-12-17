@@ -21,7 +21,7 @@ export default async function LoginDoorPage({ params }: { params: Promise<{ loca
   const t = getDict(locale)
   return (
     <AuthShell locale={locale} flow="login" after={null}>
-      <LoginViews locale={locale} t={t} withCode cached signupHref={`/${locale}/citoyen/entrer`} />
+      <LoginViews locale={locale} t={t} withCode cached signupHref={`/${locale}/client/entrer`} />
       <AuthRuntime fr={locale === 'fr'} />
     </AuthShell>
   )

@@ -80,7 +80,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
   const fast = personal && !session ? await readMaisonEco() : null
   const fastPicks = fast ? await maisonPicks(fast.house.size) : null
   const fastBack = fast ? `/${locale}/maison-eco?${maisonQuery(fast)}&choix=1` : ''
-  const myProject = fast ? fastBack : `/${locale}/${session?.citizenId ? 'citoyen/projet' : 'projet'}`
+  const myProject = fast ? fastBack : `/${locale}/${session?.citizenId ? 'client/projet' : 'projet'}`
   const category = categories.some((x) => x.code === sp.categorie) ? (sp.categorie as string) : ''
   const zone = governorates.some((g) => g.code === sp.zone) ? (sp.zone as string) : ''
   const q = (sp.q ?? '').trim().slice(0, 60)
@@ -134,12 +134,12 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
   // «ابعث مطلبك» ديما موجودة (23/11/2026: «ما تخلّينيش ندور في سيركل فيسيو»): التشطيبات اختيارية.
   // الحريف بلوحته: «ابعثلنا» من «مشروعي» (المحلّ)، أو شاشة «ابعثلنا» مباشرة (الدار، ولو بلا اختيارات).
   // والزائر: يعمل حسابه ثمّ يصل لشاشة «ابعثلنا» بداره كما حسبها.
-  const sendTarget = project ? `/${locale}/citoyen/demandes/nouvelle?${sendQuery(project)}` : ''
+  const sendTarget = project ? `/${locale}/client/demandes/nouvelle?${sendQuery(project)}` : ''
   // البعث بلوحته: المحلّ من «مشروعي»، والدار من شاشة «ابعثلنا» بلوحتها
-  const boardSend = project?.work_kind === 'amenagement' ? `/${locale}/citoyen/projet` : `/${locale}/citoyen/demandes/nouvelle?travaux=construction&projet=1`
+  const boardSend = project?.work_kind === 'amenagement' ? `/${locale}/client/projet` : `/${locale}/client/demandes/nouvelle?travaux=construction&projet=1`
   // a cart tied to a request is sent from its own page («ابعث اختياراتي»), never as a new request
   const sendHref = forReq
-    ? `/${locale}/citoyen/projet`
+    ? `/${locale}/client/projet`
     : !project
       ? null
       : draft
@@ -148,7 +148,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
           ? sendTarget
           : // الزائر: بلا اختيارات يصل بداره كما حسبها؛ وإن اختار قطعاً (بانيه في متصفّحه) يصل بلوحته —
             // اختياراته تدخلها عند التسجيل (adoptVisitorBasket)، وشاشة «ابعثلنا» من التقدير لا تمرّ باللوحة
-            `/${locale}/citoyen/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`
+            `/${locale}/client/entrer?next=${encodeURIComponent(mine.size > 0 ? boardSend : sendTarget)}`
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
   const steps = project ? journeySteps(project.work_kind) : []
   const loginHere = `/${locale}/connexion?next=${encodeURIComponent(here)}`
@@ -400,7 +400,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                       {draft && (
                         <>
                           {' · '}
-                          <Link className="tap" href={`/${locale}/citoyen/projet`}>{j.reviewSend}</Link>
+                          <Link className="tap" href={`/${locale}/client/projet`}>{j.reviewSend}</Link>
                         </>
                       )}
                     </p>
@@ -475,7 +475,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
               <div className="ch-main">
                 {/* finishes per project (09/12/2026): «لـ DEM-00002 · فيلا», or «اختار المشروع» while the cart is for none */}
                 {(forReq || finishReqs.length > 0) && (
-                  <Link className="ch-for tap" id="catalogue-for" href={`/${locale}/citoyen/projet`}>
+                  <Link className="ch-for tap" id="catalogue-for" href={`/${locale}/client/projet`}>
                     <span className="ch-for-ic">
                       <Ic3d name="house" size={26} />
                     </span>

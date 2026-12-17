@@ -50,7 +50,7 @@ export default async function LoginPage({
   }
 
   const withCode = (await codeFlow()) !== null
-  const signupHref = `/${locale}/citoyen/entrer${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`
+  const signupHref = `/${locale}/client/entrer${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`
 
   return (
     <AuthShell locale={locale} flow="login" after={quick}>

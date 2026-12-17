@@ -12,7 +12,7 @@ const list = (file: string) => {
   return [...sql.slice(i, sql.indexOf('));', i)).matchAll(/'([^']+)'/g)].map((m) => m[1])
 }
 const row = (payload: NotificationRow['payload']): NotificationRow => ({
-  id: 1, kind: 'lead_replied', request_id: null, payload, link: '/citoyen/projet', read_at: null, created_at: '2026-12-07T20:00:00Z',
+  id: 1, kind: 'lead_replied', request_id: null, payload, link: '/client/projet', read_at: null, created_at: '2026-12-07T20:00:00Z',
 })
 
 describe('lead_replied', () => {
@@ -39,6 +39,6 @@ describe('lead_replied', () => {
   })
 
   it('keeps its link to the client project', () => {
-    expect(notificationLine(row({ company: 'X' }), ar, 'ar').href).toContain('/citoyen/projet')
+    expect(notificationLine(row({ company: 'X' }), ar, 'ar').href).toContain('/client/projet')
   })
 })

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
  * is said once: once signed, the offer it came from is one line in the contract's row (`#offre`, so the notifications'
  * links still land on it); «follow your site» is the site's own row; the state and «where · when» share a line.
  */
-const PAGE = readFileSync('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 'utf8')
+const PAGE = readFileSync('app/[locale]/client/(espace)/demandes/[id]/page.tsx', 'utf8')
 const CSS = readFileSync('styles/v4/client-space.css', 'utf8')
 
 describe('the request page on one screen', () => {

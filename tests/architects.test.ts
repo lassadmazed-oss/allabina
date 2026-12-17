@@ -175,7 +175,7 @@ describe('السلّة تُفتح بأوّل اختيار', () => {
     const send = bodyOf('lib/actions/board.ts', 'sendBoardAction')
     expect(send).toContain("if (!board.project.details_confirmed) redirect(withFlash(page, 'err', 'details_required'))")
     expect(send.indexOf('details_required')).toBeLessThan(send.indexOf("rpc('create_housing_request'"))
-    expect(read('app/[locale]/citoyen/(espace)/projet/page.tsx')).toContain('!board.project.details_confirmed')
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain('!board.project.details_confirmed')
   })
 
   it('اختيار المعماري من صفحته يرجع إليها، ولا يقبل إلّا معمارياً ظاهراً', () => {
@@ -184,7 +184,7 @@ describe('السلّة تُفتح بأوّل اختيار', () => {
     expect(choose).toContain("from('partner_directory')")
     expect(choose).toContain("eq('trade', 'architecte')")
     // الرجوع لصفحة من المنصّة وحدها
-    expect(read('lib/actions/board.ts')).toContain('(citoyen/projet|choix|partenaires|architectes|modeles)')
+    expect(read('lib/actions/board.ts')).toContain('(client/projet|choix|partenaires|architectes|modeles)')
   })
 })
 
@@ -215,7 +215,7 @@ describe('الصفحات', () => {
     for (const path of ['/architectes', '/financement']) expect(header).toContain(path)
     // السلّة وعددها (lib/header-account.ts): في الخادم، ولّا في المتصفّح للصفحات المخبّية
     const account = read('lib/header-account.ts')
-    expect(account).toContain("basketHref: session ? '/citoyen/projet' : '/projet',")
+    expect(account).toContain("basketHref: session ? '/client/projet' : '/projet',")
     expect(account).toContain('const basket = session?.citizenId ? await countMyChoices(session.citizenId)')
   })
 })

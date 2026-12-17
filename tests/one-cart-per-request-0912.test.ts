@@ -21,7 +21,7 @@ const DRAFT = read('lib/board-draft.ts')
 const ACTIONS = read('lib/actions/board.ts')
 const PICK = bodyOf(ACTIONS, 'pickProjectAction')
 const SEND = bodyOf(ACTIONS, 'sendBoardAction')
-const PAGE = read('app/[locale]/citoyen/(espace)/projet/page.tsx')
+const PAGE = read('app/[locale]/client/(espace)/projet/page.tsx')
 
 describe('in the database', () => {
   it('one draft per client becomes one per request, and one with no request per client', () => {
@@ -127,7 +127,7 @@ describe('the team, and his request page, read the newest set he sent', () => {
     const newest = ".eq('status', 'sent').order('sent_at', { ascending: false }).limit(1)"
     expect(bodyOf(QUERIES, 'getBoardByRequest')).toContain(newest)
     expect(read('lib/choice-devis-apply.ts')).toContain('const board = await getBoardByRequest(requestId)')
-    expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')).toContain(newest)
+    expect(read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')).toContain(newest)
     expect(read('lib/actions/request-project.ts')).toMatch(/\.eq\('status', 'sent'\)\s*\.order\('sent_at', \{ ascending: false \}\)\s*\.limit\(1\)/)
     const admin = read('lib/esp-admin-queries.ts')
     expect(admin).toContain(".in('request_id', ids).eq('status', 'sent').order('sent_at', { ascending: false })")

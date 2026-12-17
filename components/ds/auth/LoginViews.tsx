@@ -66,7 +66,7 @@ export default function LoginViews({
           locale={locale}
           next={next}
             nextFromUrl={cached}
-          forgotHref={`/${locale}/citoyen/mot-de-passe`}
+          forgotHref={`/${locale}/client/mot-de-passe`}
           icons={{ mail: <Ic3d name="mail" size={24} />, key: <Ic3d name="key" size={24} eager /> }}
           x={{
             by: L('كيفاش تحب تدخل؟', 'Comment voulez-vous entrer ?'),

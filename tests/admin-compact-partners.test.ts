@@ -192,7 +192,7 @@ describe('admin compact B — the partner file and the email page (manager 09/12
     expect(page).not.toContain('PageHeader')
     expect(page).not.toContain('composeLede')
     expect(page).toContain('<PageHead title={m.composeButton} back={{ href: fileHref, label: target.name }} />')
-    expect(page).toContain("const fileHref = audience === 'client' ? `/${locale}/admin/citoyens/${id}` : `/${locale}/admin/fournisseurs/${id}`")
+    expect(page).toContain("const fileHref = audience === 'client' ? `/${locale}/admin/clients/${id}` : `/${locale}/admin/fournisseurs/${id}`")
     expect(page).toContain('<Notice ok={sp.ok} err={sp.err} t={t} />')
     expect(form).toContain('<details\n        id="mail-preview-fold"')
     expect(form).toContain('lg:[&::details-content]:block lg:[&::details-content]:[content-visibility:visible]')

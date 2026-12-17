@@ -40,7 +40,7 @@ export default async function TodayPage({ params }: { params: Promise<{ locale: 
   // the pay is already in the list site by site (A1, those who pay on a site): then no second, all-sites pay line
   const payInList = tasks.some((x) => x.key.startsWith('pay-'))
   // the search opens «الملفّات» (projects; clients for an account without projects)
-  const searchIn = has('projects.read') ? `${base}/projets` : has('citizens.read') ? `${base}/citoyens` : null
+  const searchIn = has('projects.read') ? `${base}/projets` : has('citizens.read') ? `${base}/clients` : null
   const kpis = <Counters board={board} follow={follow} locale={locale} base={base} />
 
   return (

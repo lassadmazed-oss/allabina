@@ -29,6 +29,6 @@ export async function notifyLeadReplied(lead: { citizen_id: string | null }, sup
     client.user_id as string,
     'lead_replied',
     { company: company?.company_name ?? null, ...(reply.price !== null ? { price: reply.price } : {}), ...(reply.delay !== null ? { delay_days: reply.delay } : {}) },
-    '/citoyen/projet',
+    '/client/projet',
   )
 }

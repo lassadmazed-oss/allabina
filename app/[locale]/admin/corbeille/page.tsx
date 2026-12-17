@@ -254,7 +254,7 @@ export default async function TrashPage({
                 {citizens.map((c) => (
                   <li key={c.id} id={`trash-c-${c.ref}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
-                      <Link href={`/${locale}/admin/citoyens/${c.id}`} className="font-bold text-ink hover:underline">
+                      <Link href={`/${locale}/admin/clients/${c.id}`} className="font-bold text-ink hover:underline">
                         {c.full_name}
                       </Link>{' '}
                       <span className="num text-xs text-muted">{ltr(`${c.ref} · ${displayPhone(c.phone)}`)}</span>

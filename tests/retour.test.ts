@@ -28,7 +28,7 @@ function pageFiles(dir: string): string[] {
   })
 }
 
-/** «app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx» ← ['citoyen', 'demandes', '[id]'] */
+/** «app/[locale]/client/(espace)/demandes/[id]/page.tsx» ← ['client', 'demandes', '[id]'] */
 const PAGES = pageFiles('app/[locale]').map((file) => {
   const parts = file
     .replace(/\\/g, '/')
@@ -118,27 +118,27 @@ describe('«الصفحة اللي قبلها» بمنطق تطبيق', () => {
   })
 
   it('قبل الدخول صفحاته تبقى: من الكود يرجع لرقمه، ومن «نسيت كلمة السرّ» لصفحة الدخول', () => {
-    expect(backTarget(['/ar', '/ar/citoyen/entrer', '/ar/citoyen/entrer/code'], 2, false)).toBe(1)
-    expect(backTarget(['/ar', '/ar/connexion', '/ar/citoyen/mot-de-passe'], 2, false)).toBe(1)
+    expect(backTarget(['/ar', '/ar/client/entrer', '/ar/client/entrer/code'], 2, false)).toBe(1)
+    expect(backTarget(['/ar', '/ar/connexion', '/ar/client/mot-de-passe'], 2, false)).toBe(1)
     expect(backTarget(['/ar/packs', '/ar/fournisseur/inscription', '/ar/confidentialite'], 2, false)).toBe(1)
   })
 
   it('اختار، دخل برقمه، رجع للكاتالوج: شاشة واحدة، وما قبلها هو ما قبل الكاتالوج', () => {
-    const urls = ['/ar/commencer', '/ar/choix?categorie=peinture', '/ar/citoyen/entrer?next=%2Far%2Fchoix', '/ar/citoyen/entrer/code', '/ar/choix?categorie=peinture&ok=welcome_choices']
+    const urls = ['/ar/commencer', '/ar/choix?categorie=peinture', '/ar/client/entrer?next=%2Far%2Fchoix', '/ar/client/entrer/code', '/ar/choix?categorie=peinture&ok=welcome_choices']
     expect(backTarget(urls, 4, true)).toBe(0)
   })
 
   it('مطلب بُعث: لا رجوع إلى النموذج؛ ومن خرج من النموذج بلا إرسال يرجع إليه', () => {
-    const sent = ['/ar/citoyen', '/ar/citoyen/demandes/nouvelle?travaux=construction', '/ar/citoyen/demandes/x1?ok=request_deposited']
+    const sent = ['/ar/client', '/ar/client/demandes/nouvelle?travaux=construction', '/ar/client/demandes/x1?ok=request_deposited']
     expect(backTarget(sent, 2, true)).toBe(0)
-    const left = ['/ar/citoyen', '/ar/citoyen/demandes/nouvelle', '/ar/architectes']
+    const left = ['/ar/client', '/ar/client/demandes/nouvelle', '/ar/architectes']
     expect(backTarget(left, 2, true)).toBe(1)
     const failed = ['/ar/admin/projets', '/ar/admin/projets/nouveau', '/ar/admin/projets?err=not_found']
     expect(backTarget(failed, 2, true)).toBeNull()
   })
 
   it('«ممنوع» لا يُرجَع إليها، واللغة لا تصنع شاشة ثانية', () => {
-    expect(backTarget(['/ar/citoyen', '/ar/interdit', '/ar/citoyen/profil'], 2, true)).toBe(0)
+    expect(backTarget(['/ar/client', '/ar/interdit', '/ar/client/profil'], 2, true)).toBe(0)
     expect(backTarget(['/ar/modeles', '/fr/modeles'], 1, false)).toBeNull()
     expect(backTarget(['/ar', '/ar/modeles', '/fr/modeles'], 2, false)).toBe(0)
   })
@@ -186,8 +186,8 @@ describe('الصفحة الأمّ — لمن دخل مباشرة', () => {
   })
 
   it('المجلّدات التي ليست صفحات تُتخطّى، والطلبية والمتري يطلعان لقائمتيهما', () => {
-    expect(parentOf('/ar/citoyen/demandes/x1')).toBe('/ar/citoyen')
-    expect(parentOf('/ar/citoyen/demandes/x1/offre/x2')).toBe('/ar/citoyen/demandes/x1')
+    expect(parentOf('/ar/client/demandes/x1')).toBe('/ar/client')
+    expect(parentOf('/ar/client/demandes/x1/offre/x2')).toBe('/ar/client/demandes/x1')
     expect(parentOf('/ar/admin/chantiers/x1/rapport/2026-11-24')).toBe('/ar/admin/chantiers/x1')
     expect(parentOf('/ar/fournisseur/abonnement/facture/x1')).toBe('/ar/fournisseur/abonnement')
     expect(parentOf('/ar/admin/packs/factures/x1')).toBe('/ar/admin/packs')
@@ -198,10 +198,10 @@ describe('الصفحة الأمّ — لمن دخل مباشرة', () => {
 
   it('صفحات الدخول ورابط المتابعة: الأمّ صفحة يراها الزائر، لا فضاء مغلق', () => {
     expect(parentOf('/ar/connexion')).toBe('/ar')
-    expect(parentOf('/ar/citoyen/entrer')).toBe('/ar')
-    expect(parentOf('/ar/citoyen/entrer/code')).toBe('/ar/citoyen/entrer')
-    expect(parentOf('/ar/citoyen/inscription')).toBe('/ar')
-    expect(parentOf('/ar/citoyen/mot-de-passe')).toBe('/ar/connexion')
+    expect(parentOf('/ar/client/entrer')).toBe('/ar')
+    expect(parentOf('/ar/client/entrer/code')).toBe('/ar/client/entrer')
+    expect(parentOf('/ar/client/inscription')).toBe('/ar')
+    expect(parentOf('/ar/client/mot-de-passe')).toBe('/ar/connexion')
     expect(parentOf('/ar/fournisseur/inscription')).toBe('/ar')
     expect(parentOf('/ar/projet/abc123')).toBe('/ar')
   })
@@ -242,7 +242,7 @@ describe('الفلاش في كلّ صفحة', () => {
     // (components/espaces/client/ClientFrame.tsx), with the same arrow under a page of the hub
     expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toContain('<SpaceFrame')
     expect(read('app/[locale]/fournisseur/(portal)/layout.tsx')).toMatch(/\n\s+lean\r?\n/)
-    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('<ClientFrame')
+    expect(read('app/[locale]/client/(espace)/layout.tsx')).toContain('<ClientFrame')
     expect(read('components/espaces/client/ClientFrame.tsx')).toContain('<FrameBack label={t.common.back} homes={pages.map((p) => p.href)} className="cx-round" />')
     expect(read('components/espaces/SpaceFrame.tsx')).toContain('<BackArrow label={t.common.back} signedIn className="es-round" />')
     expect(read('components/espaces/SpaceFrame.tsx')).toContain('<FrameBack label={t.common.back} homes={doors.map((d) => d.href)} className="es-round" />')

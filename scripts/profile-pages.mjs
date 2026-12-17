@@ -103,7 +103,7 @@ if (mode === 'proxy') {
   const START = {
     anonyme: ['/ar', '/ar/choix', '/ar/partenaires', '/ar/architectes', '/ar/modeles', '/ar/methodes', '/ar/realisations', '/ar/packs', '/ar/simulateur', '/ar/commencer', '/ar/financement', '/ar/professionnels', '/ar/publicite', '/ar/offres', '/ar/contact'],
     direction: ['/ar/admin'],
-    citoyen: ['/ar/citoyen'],
+    citoyen: ['/ar/client'],
     fournisseur: ['/ar/fournisseur'],
   }
   const LIMIT = Number(process.env.LIMIT ?? 400)
@@ -118,7 +118,7 @@ if (mode === 'proxy') {
   const TREE = {
     anonyme: page(leaf),
     direction: page(['admin', { children: leaf }, null, null]),
-    citoyen: page(['citoyen', { children: ['(espace)', { children: leaf }, null, null] }, null, null]),
+    citoyen: page(['client', { children: ['(espace)', { children: leaf }, null, null] }, null, null]),
     fournisseur: page(['fournisseur', { children: ['(portal)', { children: leaf }, null, null] }, null, null]),
   }
   const measure = async (path, headers) => {
@@ -162,7 +162,7 @@ if (mode === 'proxy') {
       // روابط نفس الفضاء
       for (const m of html.matchAll(/href="(\/ar\/[^"#]*)"/g)) {
         const next = m[1].replace(/&amp;/g, '&')
-        if (space ? next.startsWith(space) : !/\/(admin|citoyen|fournisseur)(\/|$)/.test(next)) queue.push(next)
+        if (space ? next.startsWith(space) : !/\/(admin|client|fournisseur)(\/|$)/.test(next)) queue.push(next)
       }
     }
   }

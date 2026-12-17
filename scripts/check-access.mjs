@@ -62,7 +62,7 @@ async function get(url, init) {
  * التحويل: الدخول، «ممنوع»، ولّا «افتح فضاء الحريف» — حساب داخل بلا ملفّ حريف يتبعث يحلّ ملفّو في نفس الحساب
  * (الحساب الواحد، الدفعة الثانية، 26/11/2026). ما يوصل لحتّى شيء من فضاء الحريف: التحويل قبل الصفحة.
  */
-const outcomeOf = (to) => (to.endsWith('/connexion') ? 'login' : to.endsWith('/interdit') ? 'forbidden' : to.endsWith('/citoyen/inscription') ? 'no_client' : `→ ${to}`)
+const outcomeOf = (to) => (to.endsWith('/connexion') ? 'login' : to.endsWith('/interdit') ? 'forbidden' : to.endsWith('/client/inscription') ? 'no_client' : `→ ${to}`)
 
 async function visit(path, cookie) {
   const res = await get(SITE + path, { redirect: 'manual', headers: cookie ? { cookie } : {} })
@@ -106,7 +106,7 @@ const PAGES = [
   ['/ar/admin/lots', { ...ALL_STAFF, fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/devis', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/tarifs', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
-  ['/ar/admin/citoyens', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', anonyme: 'login' }],
+  ['/ar/admin/clients', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/demandes', { ...only('direction', 'admin', 'finance', 'technique', 'commercial'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/achats', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
   ['/ar/admin/depenses', { ...only('direction', 'admin', 'technique', 'achats', 'finance', 'ingenieur'), fournisseur: 'forbidden', anonyme: 'login' }],
@@ -121,12 +121,12 @@ const PAGES = [
   ['/ar/fournisseur', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
   ['/ar/fournisseur/produits', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
   ['/ar/fournisseur/entreprise', { ...only(), fournisseur: 'ok', anonyme: 'login' }],
-  // المرحلة 4: فضاء المواطن له وحده؛ والمواطن لا يدخل الإدارة ولا فضاء المزوّد
-  ['/ar/citoyen', { ...NO_CLIENT, fournisseur: 'no_client', citoyen: 'ok', anonyme: 'login' }],
-  ['/ar/citoyen/profil', { ...NO_CLIENT, fournisseur: 'no_client', citoyen: 'ok', anonyme: 'login' }],
-  ['/ar/citoyen/demandes/nouvelle', { ...NO_CLIENT, fournisseur: 'no_client', citoyen: 'ok', anonyme: 'login' }],
+  // المرحلة 4: فضاء الحريف له وحده؛ والحريف لا يدخل الإدارة ولا فضاء المزوّد
+  ['/ar/client', { ...NO_CLIENT, fournisseur: 'no_client', citoyen: 'ok', anonyme: 'login' }],
+  ['/ar/client/profil', { ...NO_CLIENT, fournisseur: 'no_client', citoyen: 'ok', anonyme: 'login' }],
+  ['/ar/client/demandes/nouvelle', { ...NO_CLIENT, fournisseur: 'no_client', citoyen: 'ok', anonyme: 'login' }],
   ['/ar/admin/simulateur', { ...only('direction', 'admin', 'technique'), fournisseur: 'forbidden', citoyen: 'forbidden', anonyme: 'login' }],
-  ['/ar/admin/citoyens', { citoyen: 'forbidden' }],
+  ['/ar/admin/clients', { citoyen: 'forbidden' }],
   ['/ar/admin/demandes', { citoyen: 'forbidden' }],
   ['/ar/admin/journal', { citoyen: 'forbidden' }],
   ['/ar/fournisseur/produits', { citoyen: 'forbidden' }],
@@ -161,7 +161,7 @@ const PAGES = [
   ['/ar/admin/emails', field('forbidden')],
   ['/ar/admin/sms', field('forbidden')],
   ['/ar/fournisseur', field('forbidden')],
-  ['/ar/citoyen', field('no_client')],
+  ['/ar/client', field('no_client')],
   // قصص النجاح عمومية
   ['/ar/realisations', { ...ALL_STAFF, ...field('ok'), fournisseur: 'ok', citoyen: 'ok', anonyme: 'ok' }],
   // «حسابي»: كلّ موظّف، أدوار الميدان معهم — ولا أحد من الفضاءين الآخرين
@@ -220,7 +220,7 @@ const PAGES = [
 
 const sessions = { anonyme: '' }
 for (const who of [...STAFF, ...FIELD, 'fournisseur', 'fournisseur2']) sessions[who] = await cookiesFor(`${who}@labina.test`)
-// المواطن يدخل برقم هاتفه: العنوان الداخلي = lib/citizens.ts → phoneAlias
+// الحريف يدخل برقم هاتفه: العنوان الداخلي = lib/citizens.ts → phoneAlias
 sessions.citoyen = await cookiesFor('tn29000001@citoyen.labina.invalid')
 sessions.citoyen2 = await cookiesFor('tn29000002@citoyen.labina.invalid')
 
@@ -507,8 +507,8 @@ if (anyOrder) {
   } else console.log('— لا شريك في القاعدة: فحص بطاقته لم يُجرَ')
   const { data: client } = await admin.from('citizens').select('id').limit(1).maybeSingle()
   if (client) {
-    await pageCheck('إيميل للحريف: العون التجاري يفتح الشاشة', `/ar/admin/citoyens/${client.id}/email`, 'commercial', (o) => o === 'ok')
-    await pageCheck('إيميل للحريف: المسؤول التقني (يطّلع فقط) ممنوع', `/ar/admin/citoyens/${client.id}/email`, 'technique', (o) => o === 'forbidden')
+    await pageCheck('إيميل للحريف: العون التجاري يفتح الشاشة', `/ar/admin/clients/${client.id}/email`, 'commercial', (o) => o === 'ok')
+    await pageCheck('إيميل للحريف: المسؤول التقني (يطّلع فقط) ممنوع', `/ar/admin/clients/${client.id}/email`, 'technique', (o) => o === 'forbidden')
   } else console.log('— لا حريف في القاعدة: فحص شاشة الإيميل لم يُجرَ')
   await pageCheck('مادّة جديدة: المسؤول التقني يفتح الشاشة؛ مسؤول الشراءات لا', '/ar/admin/materiaux/nouveau', 'technique', (o) => o === 'ok')
   await pageCheck('مادّة جديدة: مسؤول الشراءات (يطّلع فقط) ممنوع', '/ar/admin/materiaux/nouveau', 'achats', (o) => o === 'forbidden')
@@ -536,17 +536,17 @@ if (projectDoc) {
   await expectStatus('وثيقة مشروع: الزائر بلا جلسة لا يراها', path, 'anonyme', 401)
 } else console.log('— لا وثيقة مشروع في القاعدة: فحصها لم يُجرَ')
 
-// ── المواطنون: المعطيات المالية بصلاحيتها، والقرار بيد صاحبه (§9، §10.3) ──
+// ── الحريفون: المعطيات المالية بصلاحيتها، والقرار بيد صاحبه (§9، §10.3) ──
 const { data: withProfile } = await admin.from('financial_profiles').select('citizen_id').limit(1).maybeSingle()
 if (withProfile) {
-  const path = `/ar/admin/citoyens/${withProfile.citizen_id}`
+  const path = `/ar/admin/clients/${withProfile.citizen_id}`
   // الملفّ العائلي والمالي مخبّى على الكلّ (صاحب المشروع، 21/11/2026: «طلب التمويل بركة»)
   await pageCheck('ملفّ حريف: العون التجاري يفتح مطلباً، والمعطيات المالية مخبّاة', path, 'commercial', (o, h) => o === 'ok' && !h.includes('name="income"') && h.includes('name="housing_type"'))
-  await pageCheck('ملفّ مواطن: المسؤول التقني يراه بلا أيّ معطى مالي', path, 'technique', (o, h) => o === 'ok' && !h.includes('name="income"') && !h.includes('id="finance"') && !h.includes('name="housing_type"'))
+  await pageCheck('ملفّ حريف: المسؤول التقني يراه بلا أيّ معطى مالي', path, 'technique', (o, h) => o === 'ok' && !h.includes('name="income"') && !h.includes('id="finance"') && !h.includes('name="housing_type"'))
   await pageCheck('ملفّ حريف: المسؤول المالي يراه بلا معطى مالي ولا يفتح مطلباً', path, 'finance', (o, h) => o === 'ok' && !h.includes('name="income"') && !h.includes('name="housing_type"'))
-  await pageCheck('ملفّ مواطن: مسؤول الشراءات لا يدخله', path, 'achats', (o) => o === 'forbidden')
-  await pageCheck('ملفّ مواطن: المهندس لا يدخله', path, 'ingenieur', (o) => o === 'forbidden')
-  await pageCheck('ملفّ مواطن: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'forbidden')
+  await pageCheck('ملفّ حريف: مسؤول الشراءات لا يدخله', path, 'achats', (o) => o === 'forbidden')
+  await pageCheck('ملفّ حريف: المهندس لا يدخله', path, 'ingenieur', (o) => o === 'forbidden')
+  await pageCheck('ملفّ حريف: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'forbidden')
 } else console.log('— لا ملفّ مالي في القاعدة: فحصه لم يُجرَ')
 
 const { data: toDecide } = await admin.from('housing_requests').select('id').eq('status', 'pending_decision').limit(1).maybeSingle()
@@ -563,76 +563,76 @@ if (incomeDoc && identityDoc) {
   await expectStatus('إثبات مداخيل: العون التجاري يفتحه', `/api/files/citizen/${incomeDoc.id}`, 'commercial', 200)
   await expectStatus('إثبات مداخيل: المسؤول التقني لا يفتحه', `/api/files/citizen/${incomeDoc.id}`, 'technique', 404)
   await expectStatus('وثيقة هويّة: المسؤول التقني يفتحها', `/api/files/citizen/${identityDoc.id}`, 'technique', 200)
-  await expectStatus('وثيقة مواطن: مسؤول الشراءات لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'achats', 404)
-  await expectStatus('وثيقة مواطن: المزوّد لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'fournisseur', 404)
-  await expectStatus('وثيقة مواطن: الزائر بلا جلسة لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'anonyme', 401)
-} else console.log('— لا وثائق مواطن في القاعدة: فحصها لم يُجرَ')
+  await expectStatus('وثيقة حريف: مسؤول الشراءات لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'achats', 404)
+  await expectStatus('وثيقة حريف: المزوّد لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'fournisseur', 404)
+  await expectStatus('وثيقة حريف: الزائر بلا جلسة لا يفتحها', `/api/files/citizen/${identityDoc.id}`, 'anonyme', 401)
+} else console.log('— لا وثائق حريف في القاعدة: فحصها لم يُجرَ')
 
-// ── المرحلة 4: المواطن يرى ملفّه هو، لا ملفّ غيره (§10.3 · السيناريوهان 14 و15) ──
+// ── المرحلة 4: الحريف يرى ملفّه هو، لا ملفّ غيره (§10.3 · السيناريوهان 14 و15) ──
 const { data: citizenA } = await admin.from('citizens').select('id').eq('phone', '29000001').maybeSingle()
 const { data: ownRequest } = citizenA ? await admin.from('housing_requests').select('id').eq('citizen_id', citizenA.id).limit(1).maybeSingle() : { data: null }
 if (ownRequest) {
-  const path = `/ar/citoyen/demandes/${ownRequest.id}`
-  await pageCheck('مطلب مواطن: صاحبه يتابعه ويرفع وثيقة', path, 'citoyen', (o, h) => o === 'ok' && h.includes('name="file"'))
-  await pageCheck('مطلب مواطن: مواطن آخر لا يراه (غير موجود عنده)', path, 'citoyen2', (o) => o === '404')
-  await pageCheck('مطلب مواطن: الموظّف لا يدخل فضاء المواطن', path, 'commercial', (o) => o === 'no_client')
-  await pageCheck('مطلب مواطن: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'no_client')
-  await pageCheck('مطلب مواطن في الإدارة: المواطن لا يدخله ولو كان مطلبه', `/ar/admin/demandes/${ownRequest.id}`, 'citoyen', (o) => o === 'forbidden')
-  await pageCheck('ملفّ مواطن في الإدارة: المواطن لا يدخله ولو كان ملفّه', `/ar/admin/citoyens/${citizenA.id}`, 'citoyen', (o) => o === 'forbidden')
+  const path = `/ar/client/demandes/${ownRequest.id}`
+  await pageCheck('مطلب حريف: صاحبه يتابعه ويرفع وثيقة', path, 'citoyen', (o, h) => o === 'ok' && h.includes('name="file"'))
+  await pageCheck('مطلب حريف: حريف آخر لا يراه (غير موجود عنده)', path, 'citoyen2', (o) => o === '404')
+  await pageCheck('مطلب حريف: الموظّف لا يدخل فضاء الحريف', path, 'commercial', (o) => o === 'no_client')
+  await pageCheck('مطلب حريف: المزوّد لا يدخله', path, 'fournisseur', (o) => o === 'no_client')
+  await pageCheck('مطلب حريف في الإدارة: الحريف لا يدخله ولو كان مطلبه', `/ar/admin/demandes/${ownRequest.id}`, 'citoyen', (o) => o === 'forbidden')
+  await pageCheck('ملفّ حريف في الإدارة: الحريف لا يدخله ولو كان ملفّه', `/ar/admin/clients/${citizenA.id}`, 'citoyen', (o) => o === 'forbidden')
   // صفحة المتابعة لا تحمل ملاحظات الإدارة ولا اسم من كتبها
   await pageCheck('متابعة المطلب: بلا ملاحظات داخلية ولا أسماء الموظّفين', path, 'citoyen', (o, h) => o === 'ok' && !h.includes('ملاحظة داخلية') && !h.includes('اتّصال بالحريف') && !h.includes('عون تجاري') && !h.includes('مدير ('))
 
   const { data: ownDoc } = await admin.from('application_documents').select('id').eq('request_id', ownRequest.id).limit(1).maybeSingle()
   if (ownDoc) {
     await expectStatus('وثيقة مطلب: صاحب المطلب يفتحها', `/api/files/citizen/${ownDoc.id}`, 'citoyen', 200)
-    await expectStatus('وثيقة مطلب: مواطن آخر لا يفتحها', `/api/files/citizen/${ownDoc.id}`, 'citoyen2', 404)
-  } else console.log('— لا وثيقة على مطلب مواطن التجربة: فحصها لم يُجرَ')
-} else console.log('— لا مطلب لمواطن التجربة: فحوص المرحلة 4 لم تُجرَ (شغّل seed:demo)')
+    await expectStatus('وثيقة مطلب: حريف آخر لا يفتحها', `/api/files/citizen/${ownDoc.id}`, 'citoyen2', 404)
+  } else console.log('— لا وثيقة على مطلب حريف التجربة: فحصها لم يُجرَ')
+} else console.log('— لا مطلب لحريف التجربة: فحوص المرحلة 4 لم تُجرَ (شغّل seed:demo)')
 
-// وثيقة مواطن آخر: تُطلب من القاعدة وثيقةٌ ليست لمواطن التجربة — على قاعدة جديدة لا توجد
+// وثيقة حريف آخر: تُطلب من القاعدة وثيقةٌ ليست لحريف التجربة — على قاعدة جديدة لا توجد
 const { data: othersDoc } = citizenA
   ? await admin.from('application_documents').select('id, housing_requests!inner(citizen_id)').neq('housing_requests.citizen_id', citizenA.id).limit(1).maybeSingle()
   : { data: null }
-if (othersDoc) await expectStatus('وثيقة مواطن آخر: المواطن لا يفتحها', `/api/files/citizen/${othersDoc.id}`, 'citoyen', 404)
-else console.log('— لا وثيقة لمواطن آخر في القاعدة: فحصها لم يُجرَ')
-if (photo) await expectStatus('صورة مادّة من الكاتالوج: المواطن لا يفتحها', `/api/files/photo/${photo.id}`, 'citoyen', 404)
-if (projectDoc) await expectStatus('وثيقة مشروع: المواطن لا يفتحها', `/api/files/project/${projectDoc.id}`, 'citoyen', 404)
+if (othersDoc) await expectStatus('وثيقة حريف آخر: الحريف لا يفتحها', `/api/files/citizen/${othersDoc.id}`, 'citoyen', 404)
+else console.log('— لا وثيقة لحريف آخر في القاعدة: فحصها لم يُجرَ')
+if (photo) await expectStatus('صورة مادّة من الكاتالوج: الحريف لا يفتحها', `/api/files/photo/${photo.id}`, 'citoyen', 404)
+if (projectDoc) await expectStatus('وثيقة مشروع: الحريف لا يفتحها', `/api/files/project/${projectDoc.id}`, 'citoyen', 404)
 
-// المعطيات المالية لمواطن لا تظهر في فضاء مواطن آخر، ولا يحمل فضاؤه معرّف ملفّ غيره
-await pageCheck('معطياتي: المختصر فقط — بلا مداخيل، بلا ملاحظات الإدارة، بلا معرّف ملفّ', '/ar/citoyen/profil', 'citoyen', (o, h) => o === 'ok' && h.includes('name="full_name"') && !h.includes('name="income"') && !h.includes('name="notes"') && !h.includes('name="citizen_id"'))
+// المعطيات المالية لحريف لا تظهر في فضاء حريف آخر، ولا يحمل فضاؤه معرّف ملفّ غيره
+await pageCheck('معطياتي: المختصر فقط — بلا مداخيل، بلا ملاحظات الإدارة، بلا معرّف ملفّ', '/ar/client/profil', 'citoyen', (o, h) => o === 'ok' && h.includes('name="full_name"') && !h.includes('name="income"') && !h.includes('name="notes"') && !h.includes('name="citizen_id"'))
 // المطلب: أوّلاً النوع (شاشة)، ثمّ نموذجه — ولا نموذج من الثلاثة يسأل عن المداخيل أو العائلة (20/11/2026)
-await pageCheck('إيداع المطلب: أوّلاً نوع الأشغال', '/ar/citoyen/demandes/nouvelle', 'citoyen', (o, h) => o === 'ok' && h.includes('id="nr-kinds"') && !h.includes('name="income"'))
+await pageCheck('إيداع المطلب: أوّلاً نوع الأشغال', '/ar/client/demandes/nouvelle', 'citoyen', (o, h) => o === 'ok' && h.includes('id="nr-kinds"') && !h.includes('name="income"'))
 for (const [kind, field] of [
   ['construction', 'name="housing_type"'],
   ['cloture', 'name="linear_meters"'],
   ['amenagement', 'name="space_kind"'],
 ]) {
-  await pageCheck(`إيداع المطلب (${kind}): بلا أيّ سؤال عن المداخيل أو العائلة`, `/ar/citoyen/demandes/nouvelle?travaux=${kind}`, 'citoyen', (o, h) => o === 'ok' && h.includes(field) && !h.includes('name="income"') && !h.includes('name="family_status"'))
+  await pageCheck(`إيداع المطلب (${kind}): بلا أيّ سؤال عن المداخيل أو العائلة`, `/ar/client/demandes/nouvelle?travaux=${kind}`, 'citoyen', (o, h) => o === 'ok' && h.includes(field) && !h.includes('name="income"') && !h.includes('name="family_status"'))
 }
 if (ownRequest) {
   const { data: asked } = await admin.from('housing_requests').select('details_requested_at').eq('id', ownRequest.id).maybeSingle()
-  const complement = `/ar/citoyen/demandes/${ownRequest.id}/complement`
+  const complement = `/ar/client/demandes/${ownRequest.id}/complement`
   if (asked && !asked.details_requested_at) {
     // الملفّ العائلي والمالي مخبّى (21/11/2026): النموذج «غير موجود» للحريف نفسه
     await pageCheck('النموذج التكميلي: مخبّى، حتّى لصاحب المطلب', complement, 'citoyen', (o) => o === '404')
   }
-  await pageCheck('النموذج التكميلي: مواطن آخر لا يراه', complement, 'citoyen2', (o) => o === '404')
+  await pageCheck('النموذج التكميلي: حريف آخر لا يراه', complement, 'citoyen2', (o) => o === '404')
   await pageCheck('النموذج التكميلي: الموظّف لا يدخله', complement, 'commercial', (o) => o === 'no_client')
 }
 // زرّ الحفظ للحريف وحده. «ابعث مطلبك توّا» (23/11/2026) للحريف مباشرة وللزائر عبر التسجيل؛ الموظّف لا يبعث باسم حريف.
 // «اختار التشطيبات قبل» للجميع: الزائر تُحفظ داره في متصفّحه، لا في القاعدة. وسلّم المراحل لا يُعرض: المرحلة المختارة وحدها
 const SAVE = 'id="sim-save"'
 const SEND = 'id="sim-send"'
-const SEND_TARGET = '/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120&floors=1&stage=gros_oeuvre'
+const SEND_TARGET = '/ar/client/demandes/nouvelle?travaux=construction&type=maison&area=120&floors=1&stage=gros_oeuvre'
 const ESTIMATE = '/ar/simulateur?type=maison&area=120&floors=1&stage=gros_oeuvre'
-await pageCheck('المحاكي: الزائر يرى النتيجة، يبعث عبر التسجيل، ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && h.includes('id="sim-next"') && h.includes(SEND) && h.includes('/ar/citoyen/entrer?next=') && !h.includes(SAVE))
-await pageCheck('المحاكي: المواطن يحفظ، ويبعث مطلبه مباشرة', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'citoyen', (o, h) => o === 'ok' && h.includes(SAVE) && h.includes(SEND) && h.includes('href="/ar/citoyen/demandes/nouvelle?travaux=construction&amp;type=maison'))
+await pageCheck('المحاكي: الزائر يرى النتيجة، يبعث عبر التسجيل، ولا يجد زرّ حفظ', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'anonyme', (o, h) => o === 'ok' && h.includes('id="sim-total"') && h.includes('id="sim-next"') && h.includes(SEND) && h.includes('/ar/client/entrer?next=') && !h.includes(SAVE))
+await pageCheck('المحاكي: الحريف يحفظ، ويبعث مطلبه مباشرة', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'citoyen', (o, h) => o === 'ok' && h.includes(SAVE) && h.includes(SEND) && h.includes('href="/ar/client/demandes/nouvelle?travaux=construction&amp;type=maison'))
 // الزرّ يبان للموظّف كذلك (23/11/2026)، لكنّه لا يفتح «ابعثلنا»: يتعدّى على «أنت داخل بهذا الحساب» ليدخل بحساب حريف
-await pageCheck('المحاكي: الموظّف يراه ولا يحفظ؛ زرّ البعث يطلب منه حساب حريف', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes(SAVE) && h.includes(SEND) && h.includes('href="/ar/connexion?next=') && h.includes('id="sim-send-other"') && !h.includes('href="/ar/citoyen/demandes/nouvelle?travaux=construction&amp;type=maison'))
+await pageCheck('المحاكي: الموظّف يراه ولا يحفظ؛ زرّ البعث يطلب منه حساب حريف', '/ar/simulateur?type=maison&area=120&floors=1&stage=fini', 'commercial', (o, h) => o === 'ok' && !h.includes(SAVE) && h.includes(SEND) && h.includes('href="/ar/connexion?next=') && h.includes('id="sim-send-other"') && !h.includes('href="/ar/client/demandes/nouvelle?travaux=construction&amp;type=maison'))
 await pageCheck('«أنت داخل بهذا الحساب»: الوجهة تبقى في زرّ الخروج', `/ar/connexion?next=${encodeURIComponent(SEND_TARGET)}`, 'commercial', (o, h) => o === 'ok' && h.includes('id="already-body"') && h.includes('name="next"'))
 await pageCheck('المحاكي: المرحلة المختارة وحدها — الأخرى رابط، لا سلّم مراحل', ESTIMATE, 'anonyme', (o, h) => o === 'ok' && !h.includes('id="sim-stages"') && h.includes('id="sim-other-stage-') && h.includes('stage=semi_fini'))
 // شاشة «ابعثلنا»: مشروعه ملخَّص فوق، والتقدير يُعاد حسابه؛ نوع الدار ومساحتها لا يُسأل عنهما مرّتين
-const SEND_SCREEN = '/ar/citoyen/demandes/nouvelle?travaux=construction&type=maison&area=120&floors=1&stage=gros_oeuvre'
+const SEND_SCREEN = '/ar/client/demandes/nouvelle?travaux=construction&type=maison&area=120&floors=1&stage=gros_oeuvre'
 await pageCheck('«ابعثلنا» من التقدير: الملخّص فوق، ثمّ «عندك بلان؟ عندك معماري؟»', SEND_SCREEN, 'citoyen', (o, h) => o === 'ok' && h.includes('id="send-recap"') && h.includes('id="send-estimate"') && h.includes('name="from_estimate"') && h.includes('name="has_plan"') && h.includes('name="has_architect"') && !h.includes('name="housing_type"') && !h.includes('name="income"'))
 await pageCheck('«ابعثلنا» من التقدير: الزائر يُحال إلى الدخول', SEND_SCREEN, 'anonyme', (o) => o === 'login')
 await pageCheck('«ابعثلنا» من التقدير: الموظّف لا يدخلها', SEND_SCREEN, 'commercial', (o) => o === 'no_client')
@@ -649,7 +649,7 @@ if (rfq) {
   await pageCheck('طلب سعر: المزوّد المستشار يراه — بلا اسم المشروع ولا مرجعه', path, 'fournisseur', (o, h) => o === 'ok' && !h.includes(project.ref) && !h.includes(project.name))
   await pageCheck('طلب سعر: مزوّد لم يُستشَر لا يراه (غير موجود عنده)', path, 'fournisseur2', (o) => o === '404')
   await pageCheck('طلب سعر: الموظّف لا يدخل فضاء المزوّد', path, 'achats', (o) => o === 'forbidden')
-  await pageCheck('طلب سعر: المواطن لا يدخله', path, 'citoyen', (o) => o === 'forbidden')
+  await pageCheck('طلب سعر: الحريف لا يدخله', path, 'citoyen', (o) => o === 'forbidden')
   await pageCheck('مطلب الشراء في الإدارة: المزوّد لا يدخله ولو استُشير فيه', `/ar/admin/achats/${rfq.request_id}`, 'fournisseur', (o) => o === 'forbidden')
 } else console.log('— لا طلب سعر لمزوّد التجربة: فحصه لم يُجرَ')
 
@@ -668,9 +668,9 @@ await pageCheck('العروض السكنية: المسؤول التقني يرا
 // ── نماذج المساكن: المنشور للجميع، وإدارته بصلاحيتها ──
 const { data: liveModel } = await admin.from('house_models').select('id, slug, house_model_images(id)').eq('status', 'published').limit(1).maybeSingle()
 if (liveModel) {
-  await pageCheck('نموذج مسكن منشور: يراه الزائر بلا حساب، مع التنبيه أنّه توضيحي', `/ar/modeles/${liveModel.slug}`, 'anonyme', (o, h) => o === 'ok' && h.includes('الذكاء الاصطناعي') && h.includes('/citoyen/entrer'))
-  await pageCheck('نموذج مسكن: المواطن يودع به مطلباً', `/ar/modeles/${liveModel.slug}`, 'citoyen', (o, h) => o === 'ok' && h.includes(`/citoyen/demandes/nouvelle?modele=${liveModel.id}`))
-  await pageCheck('إيداع مطلب على نموذج: النموذج مرفق بالمطلب', `/ar/citoyen/demandes/nouvelle?modele=${liveModel.id}`, 'citoyen', (o, h) => o === 'ok' && h.includes('name="model_id"'))
+  await pageCheck('نموذج مسكن منشور: يراه الزائر بلا حساب، مع التنبيه أنّه توضيحي', `/ar/modeles/${liveModel.slug}`, 'anonyme', (o, h) => o === 'ok' && h.includes('الذكاء الاصطناعي') && h.includes('/client/entrer'))
+  await pageCheck('نموذج مسكن: الحريف يودع به مطلباً', `/ar/modeles/${liveModel.slug}`, 'citoyen', (o, h) => o === 'ok' && h.includes(`/client/demandes/nouvelle?modele=${liveModel.id}`))
+  await pageCheck('إيداع مطلب على نموذج: النموذج مرفق بالمطلب', `/ar/client/demandes/nouvelle?modele=${liveModel.id}`, 'citoyen', (o, h) => o === 'ok' && h.includes('name="model_id"'))
   if (liveModel.house_model_images[0]) await expectStatus('صورة نموذج منشور: يراها الزائر بلا جلسة', `/api/files/model/${liveModel.house_model_images[0].id}`, 'anonyme', 200)
   await pageCheck('نماذج المساكن: العون التجاري يعدّل ويرفع صوراً', `/ar/admin/modeles/${liveModel.id}`, 'commercial', (o, h) => o === 'ok' && h.includes('name="title_ar"') && h.includes('type="file"'))
   await pageCheck('نماذج المساكن: المسؤول التقني يراها ولا يرفع ولا ينشر', `/ar/admin/modeles/${liveModel.id}`, 'technique', (o, h) => o === 'ok' && !h.includes('type="file"') && !h.includes('name="to"'))

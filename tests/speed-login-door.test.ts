@@ -32,7 +32,7 @@ describe('السرعة #4: «ادخل» المخبّية للزائر بلا ج�
   it('الزائر على الموقع: النسخة المخبّية، بلا «?…» (نسخة وحدة في الـCDN)', async () => {
     expect(await served('https://allabina.site/ar/connexion')).toBe('/ar/connexion/porte')
     expect(await served('https://allabina.site/fr/connexion')).toBe('/fr/connexion/porte')
-    expect(await served('https://allabina.site/ar/connexion?next=%2Far%2Fcitoyen%2Fprojets')).toBe('/ar/connexion/porte')
+    expect(await served('https://allabina.site/ar/connexion?next=%2Far%2Fclient%2Fprojets')).toBe('/ar/connexion/porte')
     expect(await served('https://allabina.site/ar/connexion?utm_source=fb&fbclid=x')).toBe('/ar/connexion/porte')
     expect(await served('https://www.allabina.site/ar/connexion')).toBe('/ar/connexion/porte')
     // الجهاز من رأس Host كيما أزرار التجربة (lib/dev-login.ts): next start على جهاز يبني العنوان بـlocalhost ديما
@@ -68,7 +68,7 @@ describe('السرعة #4: «ادخل» المخبّية للزائر بلا ج�
     expect(DOOR).toContain("export const dynamic = 'error'")
     expect(DOOR).not.toMatch(/getSession|cookies\(|headers\(|searchParams|codeFlow|devLoginEnabled|connection\(/)
     expect(DOOR).toContain('<AuthShell locale={locale} flow="login" after={null}>')
-    expect(DOOR).toContain('<LoginViews locale={locale} t={t} withCode cached signupHref={`/${locale}/citoyen/entrer`} />')
+    expect(DOOR).toContain('<LoginViews locale={locale} t={t} withCode cached signupHref={`/${locale}/client/entrer`} />')
     // noindex: نفس التخطيط (connexion/layout.tsx)، وrobots يسكّر /ar/connexion وكلّ ما تحتو
     expect(read('app/[locale]/connexion/layout.tsx')).toContain('export const metadata = NOINDEX')
     expect(read('app/robots.ts')).toContain("'/ar/connexion', '/fr/co")
@@ -88,9 +88,9 @@ describe('السرعة #4: «ادخل» المخبّية للزائر بلا ج�
     expect(CLIENT.startsWith("'use client'")).toBe(true)
     expect(CLIENT.match(/useSearchParams\(\)/g)).toHaveLength(2)
     expect(CLIENT.match(/<Suspense/g)).toHaveLength(2)
-    expect(CLIENT).toContain("to === 'code' ? clientDoor(locale, next, true) : `/${locale}/citoyen/entrer${next ? `?next=${encodeURIComponent(next)}` : ''}`")
+    expect(CLIENT).toContain("to === 'code' ? clientDoor(locale, next, true) : `/${locale}/client/entrer${next ? `?next=${encodeURIComponent(next)}` : ''}`")
     // نفس رابط التسجيل اللي تبنيه الصفحة الحيّة
-    expect(PAGE).toContain("const signupHref = `/${locale}/citoyen/entrer${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`")
+    expect(PAGE).toContain("const signupHref = `/${locale}/client/entrer${typeof next === 'string' ? `?next=${encodeURIComponent(next)}` : ''}`")
     expect(CLIENT).toContain("fetch('/api/code-door', { cache: 'no-store' })")
     expect(CLIENT).toContain('if (live && d?.code === false) setOpen(false)')
     expect(API).toContain("Response.json({ code: (await codeFlow()) !== null }, { headers: { 'Cache-Control': 'private, no-store' } })")

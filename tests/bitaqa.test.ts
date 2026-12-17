@@ -201,11 +201,11 @@ describe('the screens', () => {
   it('«I want the card» opens its own screen: a visitor signs in and comes back to it, and only to it', () => {
     expect(read('app/[locale]/carte-labina/page.tsx')).toContain('/carte-labina/demande')
     expect(citizenNext('/ar/carte-labina/demande', 'ar')).toBe('/ar/carte-labina/demande')
-    expect(citizenNext('/ar/carte-labina', 'ar')).toBe('/ar/citoyen')
-    expect(citizenNext('/ar/carte-labina/demande?x=//evil', 'ar')).toBe('/ar/citoyen')
+    expect(citizenNext('/ar/carte-labina', 'ar')).toBe('/ar/client')
+    expect(citizenNext('/ar/carte-labina/demande?x=//evil', 'ar')).toBe('/ar/client')
     const ask = read('app/[locale]/carte-labina/demande/page.tsx')
-    expect(ask).toContain('citoyen/entrer?next=')
-    expect(ask).toContain('citoyen/inscription?next=')
+    expect(ask).toContain('client/entrer?next=')
+    expect(ask).toContain('client/inscription?next=')
     expect(ask).toContain('NOINDEX')
   })
 

@@ -16,8 +16,8 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const PARTNER_LAYOUT = read('app/[locale]/fournisseur/(portal)/layout.tsx')
 const PARTNER_PAGE = read('app/[locale]/fournisseur/(portal)/page.tsx')
 const PARTNER_VIEW = read('components/espaces/partner/PartnerHome.tsx')
-const CLIENT_LAYOUT = read('app/[locale]/citoyen/(espace)/layout.tsx')
-const CLIENT_PAGE = read('app/[locale]/citoyen/(espace)/page.tsx')
+const CLIENT_LAYOUT = read('app/[locale]/client/(espace)/layout.tsx')
+const CLIENT_PAGE = read('app/[locale]/client/(espace)/page.tsx')
 const CLIENT_VIEW = read('components/espaces/client/ClientHome.tsx')
 const count = (s: string, part: string) => s.split(part).length - 1
 
@@ -99,7 +99,7 @@ describe('three doors, nothing deleted', () => {
     // «بطاقتي» (بطاقة اللّبنة، 11/12/2026) قبل الإعدادات
     expect([...CLIENT_LAYOUT.matchAll(/ai: '(\w+)'/g)].map((m) => m[1])).toEqual(['house', 'upload', 'sofa', 'wallet', 'key'])
     expect(CLIENT_LAYOUT).toContain("allHref: `${base}?nouvelles=1`")
-    expect(read('app/[locale]/citoyen/(espace)/chantier/page.tsx')).toContain('<ClientKpis project={project}')
+    expect(read('app/[locale]/client/(espace)/chantier/page.tsx')).toContain('<ClientKpis project={project}')
   })
 
   it('door labels: 3 words or fewer, both languages; Arabic bands 4 words or fewer', () => {

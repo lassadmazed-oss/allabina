@@ -20,8 +20,8 @@ const bodyOf = (source: string, name: string) => {
 const ACTIONS = read('lib/actions/board.ts')
 const PICK = bodyOf(ACTIONS, 'pickProjectAction')
 const SEND = bodyOf(ACTIONS, 'sendBoardAction')
-const PAGE = read('app/[locale]/citoyen/(espace)/projet/page.tsx')
-const REQUEST = read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')
+const PAGE = read('app/[locale]/client/(espace)/projet/page.tsx')
+const REQUEST = read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')
 const BOARD = read('components/client/ChoicesBoard.tsx')
 
 describe('which requests take finishes, and the cart’s house', () => {
@@ -105,14 +105,14 @@ describe('«لأيّا مشروع؟»: the cart of one of HIS requests', () => {
     // two sends at once (manager, 09/12/2026): the one whose update matched no row stops there
     expect(tied).toContain("if (sentRows?.length !== 1) redirect(withFlash(page, 'err', 'project_sent_already'))")
     expect(tied.indexOf('sentRows?.length !== 1')).toBeLessThan(tied.indexOf("audit(session, 'board.send'"))
-    expect(tied).toContain("redirect(withFlash(`/${locale}/citoyen/demandes/${tied}`, 'ok', 'choices_sent'))")
+    expect(tied).toContain("redirect(withFlash(`/${locale}/client/demandes/${tied}`, 'ok', 'choices_sent'))")
     for (const dict of [ar, fr]) expect(dict.msg.choices_sent.length).toBeGreaterThan(10)
   })
 
   it('a tied cart never leaves with another request: not from the estimate, not from «ابعثلنا»', () => {
     expect(read('lib/board-draft.ts')).toContain("if (!draft || draft.work_kind === 'amenagement' || draft.request_id) return null")
     expect(read('components/espaces/client/send.ts')).toContain("board.project.work_kind === 'amenagement' || board.project.request_id) return NONE")
-    expect(read('app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx')).toContain("board.project.work_kind === 'construction' && !board.project.request_id ? board : null")
+    expect(read('app/[locale]/client/(espace)/demandes/nouvelle/page.tsx')).toContain("board.project.work_kind === 'construction' && !board.project.request_id ? board : null")
   })
 
   it('the team’s file shows the set he SENT, not a cart he is still filling — the newest one', () => {
@@ -162,7 +162,7 @@ describe('the entries', () => {
   it('right after sending: one question, «إيه، نختار» and «موش توّا»', () => {
     expect(REQUEST).toContain("const askFinishes = finishable && !finishes && sp.ok === 'request_deposited'")
     expect(REQUEST).toContain('<section id="rq-finishes-ask" className="cx-box cx-rq-fin">')
-    expect(REQUEST).toContain('<Link href={`/${locale}/citoyen/demandes/${id}`} className="es-btn es-btn-line es-btn-sm" id="rq-finishes-no">')
+    expect(REQUEST).toContain('<Link href={`/${locale}/client/demandes/${id}`} className="es-btn es-btn-line es-btn-sm" id="rq-finishes-no">')
     // more than one project: the sheet first; one: straight to its cart
     expect(REQUEST).toContain('{finishReqs.length > 1 ? (')
     // the client's journey (09/12/2026): a shop or a building asks it too — «مشروعك», never «دارك»
@@ -171,7 +171,7 @@ describe('the entries', () => {
 
   it('each card of «مشروعي», and the tab’s line «3 اختيارات · X د.ت» (choices, not pieces: 09/12/2026)', () => {
     expect(read('components/espaces/client/ProjectsHome.tsx')).toContain('{finishesOpen(c) && <FinishesEntry locale={locale} t={t} base={base} card={c} set={p.choices.get(c.id) ?? null} />}')
-    expect(read('app/[locale]/citoyen/(espace)/layout.tsx')).toContain('fill(countForm(locale, cart.pieces, x.fin.choices), { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) })')
+    expect(read('app/[locale]/client/(espace)/layout.tsx')).toContain('fill(countForm(locale, cart.pieces, x.fin.choices), { n: formatNumber(cart.pieces), total: formatMoney(cart.amount, locale) })')
     expect(read('components/espaces/client/ProjectsHome.tsx')).toContain('fill(countForm(locale, set.pieces, fin.choices), {')
     expect(ar.v4espaces.cx.hints.noChoices).toBe('اختار شنوّة تحبّ في دارك')
     expect(Object.keys(fr.v4espaces.cx.fin).sort()).toEqual(Object.keys(ar.v4espaces.cx.fin).sort())
@@ -182,10 +182,10 @@ describe('the entries', () => {
     expect(view).toContain('await Promise.all([citizenId ? getMyBoard(citizenId) : null, citizenId ? getFinishRequests(citizenId) : ([] as FinishRequest[])])')
     expect(view).toContain("const tiedId = board?.project.status === 'draft' ? board.project.request_id : null")
     expect(view).toContain('{(forReq || finishReqs.length > 0) && (')
-    expect(view).toContain('<Link className="ch-for tap" id="catalogue-for" href={`/${locale}/citoyen/projet`}>')
+    expect(view).toContain('<Link className="ch-for tap" id="catalogue-for" href={`/${locale}/client/projet`}>')
     expect(view).toContain('<ProjectLine r={forReq} place={null} t={t} />')
     // a tied cart is never sent from the catalogue as a new request
-    expect(view).toMatch(/const sendHref = forReq\n\s+\? `\/\$\{locale\}\/citoyen\/projet`/)
+    expect(view).toMatch(/const sendHref = forReq\n\s+\? `\/\$\{locale\}\/client\/projet`/)
     expect(ar.v4espaces.cx.fin.choose).toBe('اختار المشروع')
     expect(fr.v4espaces.cx.fin.forShort).toBe('Pour')
     expect(read('styles/ds/choix.css')).toContain(':where(.ds-c-choix) .ch-for {')

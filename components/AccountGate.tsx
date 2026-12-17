@@ -50,7 +50,7 @@ export function AlreadyIn({
           <div className="mt-5 grid gap-2">
             {/* الحساب الواحد (الدفعة الثانية): ما عندوش فضاء حريف وجاء يقصد شاشة حريف؟ يتحلّ في نفس الحساب */}
             {next && !session.citizenId && (
-              <Link id="already-open-client" href={`/${locale}/citoyen/inscription?next=${encodeURIComponent(citizenNext(next, locale))}`} className={btnPrimary}>
+              <Link id="already-open-client" href={`/${locale}/client/inscription?next=${encodeURIComponent(citizenNext(next, locale))}`} className={btnPrimary}>
                 {t.auth.openClient}
               </Link>
             )}

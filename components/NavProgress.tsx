@@ -53,7 +53,7 @@ function internalTarget(target: EventTarget | null): string | null {
 const OPENS_NOTIFICATION = /^\/(ar|fr)\/notifications\/\d/
 
 /** الفضاءات والدخول: ما تتحضّرش وقت الفراغ (تقرا الجلسة، وتترسم في كلّ طلب) */
-const PRIVATE = /^\/(ar|fr)\/(admin|citoyen|fournisseur|connexion|tache|notifications)(\/|$)/
+const PRIVATE = /^\/(ar|fr)\/(admin|client|fournisseur|connexion|tache|notifications)(\/|$)/
 /** وقت الفراغ: قدّاش من صفحة، وقدّاش بين وحدة ووحدة */
 const IDLE_MAX = 18
 const IDLE_GAP_MS = 150

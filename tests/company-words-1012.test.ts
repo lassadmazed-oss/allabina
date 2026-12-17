@@ -13,7 +13,7 @@ describe('«أنشئ حسابك» on the road of «سجّل شركتك»', () =>
   it('knows the company road from the destination', () => {
     expect(forCompany('/ar/fournisseur/inscription', 'ar')).toBe(true)
     expect(forCompany('/fr/fournisseur/inscription?metier=architecte', 'fr')).toBe(true)
-    expect(forCompany('/ar/citoyen', 'ar')).toBe(false)
+    expect(forCompany('/ar/client', 'ar')).toBe(false)
     expect(forCompany('/ar/fournisseur/inscriptionx', 'ar')).toBe(false)
     expect(forCompany('', 'ar')).toBe(false)
   })
@@ -29,14 +29,14 @@ describe('«أنشئ حسابك» on the road of «سجّل شركتك»', () =>
   })
 
   it('every step of the road speaks of the company, and hides «عندك شركة؟» for one who is signing his up', () => {
-    const door = read('app/[locale]/citoyen/entrer/page.tsx')
+    const door = read('app/[locale]/client/entrer/page.tsx')
     expect(door).toContain('const company = forCompany(next, locale)')
     expect(door).toContain('pro={!company}')
     expect(door).toContain('company={company}')
-    expect(read('app/[locale]/citoyen/entrer/code/page.tsx')).toContain("pro={!forCompany(pending.next ?? '', locale)}")
-    const email = read('app/[locale]/citoyen/entrer/email/page.tsx')
+    expect(read('app/[locale]/client/entrer/code/page.tsx')).toContain("pro={!forCompany(pending.next ?? '', locale)}")
+    const email = read('app/[locale]/client/entrer/email/page.tsx')
     for (const k of ['c.emailLede', 'c.emailSavedLede', 'c.emailLaterHint', 'pro={!company}']) expect(email).toContain(k)
-    const pass = read('app/[locale]/citoyen/inscription/page.tsx')
+    const pass = read('app/[locale]/client/inscription/page.tsx')
     for (const k of ['c.passLede', 'c.govTitle', 'c.emailHint', 'pro={!company}']) expect(pass).toContain(k)
     expect(read('components/ds/auth/AuthShell.tsx')).toContain("{L('عندك شركة؟', ")
   })

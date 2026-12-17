@@ -20,9 +20,9 @@ import { describePool, parsePool, type PoolChoice } from '@/lib/pool/estimate'
  * بمراحلها الأربعة (الموقع، القياس، الميزانية، البلان) بنفس الأسئلة لكلّ نوع (DEVIS)، «مشروعك» يتعبّى جنبها، ثمّ «ملخّص مشروعك».
  * نفس الحركة: الخطوة تدخل من جنبها، الولاية لازمة قبل ما نكمّلو، والمعطيات تتحفظ في المتصفّح (lib/ds/wizard-memory.ts: 30 يوم، حتّى كي تتسكّر الصفحة).
  *
- * الباكاند: «ابعثلنا» = نموذج الطلب في فضاء الحريف (/citoyen/demandes/nouvelle) معبّي: الولاية، المدينة، المساحة، الطوابق،
+ * الباكاند: «ابعثلنا» = نموذج الطلب في فضاء الحريف (/client/demandes/nouvelle) معبّي: الولاية، المدينة، المساحة، الطوابق،
  * الميزانية (كي يكتبها بالضبط)، البلان؛ والأجوبة اللي ما عندهاش خانة في الطلب (الشقق، تحت الأرض، الهيكل، التمويل، وقتاش يبدا،
- * الرخصة…) تتكتب في «الوصف» (?note=) — الإدارة تقراها في الدوسي. الزائر يعمل حسابو قبل (/citoyen/entrer). البلان يتحطّ في
+ * الرخصة…) تتكتب في «الوصف» (?note=) — الإدارة تقراها في الدوسي. الزائر يعمل حسابو قبل (/client/entrer). البلان يتحطّ في
  * النموذج (الرفع يحتاج حساب)، و«ابعث مشروعك» بالاسم والتليفون متاع التصميم = الحساب نفسو.
  */
 
@@ -303,8 +303,8 @@ export default function PlanWizard({
   }
   // «مشروعك» و«مشروع آخر»: البداية ديما، موش «كمّل مشروعك» («المسار المسكّر»، lib/ds/journey-resume.ts)
   const startNew = `${path}?${NEW_PROJECT_QUERY}`
-  const target = `/${locale}/citoyen/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`
-  const sendHref = citizen ? target : `/${locale}/citoyen/entrer?next=${encodeURIComponent(target)}`
+  const target = `/${locale}/client/demandes/nouvelle?${new URLSearchParams([['travaux', kind], ...carry(), ['note', note()]]).toString()}`
+  const sendHref = citizen ? target : `/${locale}/client/entrer?next=${encodeURIComponent(target)}`
   const loginHref = `/${locale}/connexion?next=${encodeURIComponent(target)}`
 
   const scrollTop = () => {

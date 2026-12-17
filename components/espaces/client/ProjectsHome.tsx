@@ -163,7 +163,7 @@ export function StepLine({
 export type ProjectsHomeProps = {
   locale: Locale
   t: Dict
-  /** /{locale}/citoyen */
+  /** /{locale}/client */
   base: string
   cards: ProjectCard[]
   /** pieces on the board not sent yet (the empty state offers to send them) */
@@ -435,7 +435,7 @@ function Spaces({ locale, t, dash }: ProjectsHomeProps) {
           ) : null}
         </Link>
       ))}
-      <LangLink href={`/${other}/citoyen`} other={other} className="cxh-chip cxh-lang">
+      <LangLink href={`/${other}/client`} other={other} className="cxh-chip cxh-lang">
         <span lang={other}>{t.common.otherLang}</span>
       </LangLink>
     </nav>

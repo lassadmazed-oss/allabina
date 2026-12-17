@@ -33,11 +33,11 @@ describe('شاشة الدخول والتسجيل', () => {
     expect(read('app/[locale]/connexion/page.tsx')).toContain('<AuthShell locale={locale} flow="login" after={quick}>')
     for (const f of [
       'app/[locale]/connexion/page.tsx',
-      'app/[locale]/citoyen/entrer/page.tsx',
-      'app/[locale]/citoyen/entrer/code/page.tsx',
-      'app/[locale]/citoyen/entrer/email/page.tsx',
-      'app/[locale]/citoyen/inscription/page.tsx',
-      'app/[locale]/citoyen/mot-de-passe/page.tsx',
+      'app/[locale]/client/entrer/page.tsx',
+      'app/[locale]/client/entrer/code/page.tsx',
+      'app/[locale]/client/entrer/email/page.tsx',
+      'app/[locale]/client/inscription/page.tsx',
+      'app/[locale]/client/mot-de-passe/page.tsx',
       'app/[locale]/fournisseur/inscription/page.tsx',
     ]) {
       expect(read(f), f).toContain('<AuthShell')
@@ -68,7 +68,7 @@ describe('«أنشئ حسابك» ثمّ الكود', () => {
     expect(DOOR).toContain('name="first" required minLength={2}')
     expect(DOOR).toContain('name="last" required minLength={2}')
     expect(ACTION).toContain("const fullName = (str(form, 'full_name') || `${str(form, 'first')} ${str(form, 'last')}`.trim()).slice(0, 120)")
-    expect(read('app/[locale]/citoyen/entrer/page.tsx')).toContain('<SignupFormDs locale={locale} next={next} governorates={govs} company={company} />')
+    expect(read('app/[locale]/client/entrer/page.tsx')).toContain('<SignupFormDs locale={locale} next={next} governorates={govs} company={company} />')
   })
 
   it('الخادم يثبّت قبل ما يخرج أيّ كود: كلمة السرّ والموافقة', () => {

@@ -138,7 +138,7 @@ describe('أسفل الصفحات العمومية', () => {
       .map((p) => p.replace('app/[locale]/', '').split('/')[0].replace('page.tsx', ''))
     expect([...new Set(withHeader)].sort()).toEqual([...PUBLIC_SECTIONS].sort())
     for (const path of ['/ar', '/fr', '/ar/contact', '/ar/confidentialite', '/ar/modeles/maison-70', '/fr/projet/abc']) expect(isPublicPath(path), path).toBe(true)
-    for (const path of ['/ar/admin', '/ar/citoyen', '/ar/citoyen/inscription', '/ar/fournisseur', '/ar/fournisseur/inscription', '/ar/connexion', '/ar/interdit', '/api/files/ad/x', '/', '/en']) expect(isPublicPath(path), path).toBe(false)
+    for (const path of ['/ar/admin', '/ar/client', '/ar/client/inscription', '/ar/fournisseur', '/ar/fournisseur/inscription', '/ar/connexion', '/ar/interdit', '/api/files/ad/x', '/', '/en']) expect(isPublicPath(path), path).toBe(false)
   })
 
   it('في التخطيط مرّة واحدة، وفيه الشركة والاتّصال والخصوصية', () => {

@@ -177,7 +177,7 @@ describe('1. a client pays on his project → the client', () => {
     expect(body).toContain('مرحباً علي بن صالح')
     expect(body).toContain('PRJ-0007 · دار علي')
     for (const word of ['المبلغ', 'خلّصت إلى توّا', 'الباقي', 'تحويل بنكي']) expect(body).toContain(word)
-    expect(body).toContain('https://www.allabina.site/ar/citoyen/chantier')
+    expect(body).toContain('https://www.allabina.site/ar/client/chantier')
   })
 
   it('the same payment twice (a double submit, a retry): still one SMS and one e-mail', async () => {
@@ -310,10 +310,10 @@ describe('the SMS texts: short, the amount in DT, the reference, the site', () =
   })
 
   it('what each says', () => {
-    expect(clientPaidSms({ amount: 5000, projectRef: 'PRJ-0007', paid: 15000, rest: 85000 }, 'ar', host)).toBe('اللبنة: وصلنا خلاصك 5 000 د.ت (PRJ-0007). خلّصت 15 000، والباقي 85 000 د.ت. www.allabina.site/ar/citoyen/chantier')
-    expect(clientPaidSms({ amount: 5000, projectRef: 'PRJ-0007', paid: 100000, rest: 0 }, 'fr', host)).toBe('AL LABINA: paiement de 5 000 DT enregistré (PRJ-0007). Tout est réglé. www.allabina.site/fr/citoyen/chantier')
+    expect(clientPaidSms({ amount: 5000, projectRef: 'PRJ-0007', paid: 15000, rest: 85000 }, 'ar', host)).toBe('اللبنة: وصلنا خلاصك 5 000 د.ت (PRJ-0007). خلّصت 15 000، والباقي 85 000 د.ت. www.allabina.site/ar/client/chantier')
+    expect(clientPaidSms({ amount: 5000, projectRef: 'PRJ-0007', paid: 100000, rest: 0 }, 'fr', host)).toBe('AL LABINA: paiement de 5 000 DT enregistré (PRJ-0007). Tout est réglé. www.allabina.site/fr/client/chantier')
     // nothing agreed yet: the amount and the project only
-    expect(clientPaidSms({ amount: 5000, projectRef: 'PRJ-0007', paid: null, rest: null }, 'ar', host)).toBe('اللبنة: وصلنا خلاصك 5 000 د.ت (PRJ-0007). www.allabina.site/ar/citoyen/chantier')
+    expect(clientPaidSms({ amount: 5000, projectRef: 'PRJ-0007', paid: null, rest: null }, 'ar', host)).toBe('اللبنة: وصلنا خلاصك 5 000 د.ت (PRJ-0007). www.allabina.site/ar/client/chantier')
     expect(packPaidSms({ amount: 236.81, invoiceRef: 'FAC-2026-00043', pack: 'Pro', until: null }, 'fr', host)).toBe('AL LABINA: facture FAC-2026-00043 payée, 236,81 DT. Pack Pro. www.allabina.site')
     expect(partnerPaidSms({ amount: 2500, invoiceRef: 'F-123 (BC-2026-0012)' }, 'ar', host)).toBe('اللبنة: دفعنالك 2 500 د.ت، فاتورة F-123 (BC-2026-0012). www.allabina.site')
   })
@@ -326,7 +326,7 @@ describe('the three e-mails, in both languages', () => {
       const client = renderEmail('payment.client', locale, { company: 'Ali', project: 'PRJ-0007 · Villa', amount: 5000, paidOn: '2026-12-10', method: 'virement', paidTotal: 15000, rest: 0 }, site)
       expect(client.subject).toContain('PRJ-0007')
       expect(client.text).toContain(locale === 'fr' ? 'Tout est réglé' : 'خلّصت الكلّ')
-      expect(client.html).toContain(`${site}/${locale}/citoyen/chantier`)
+      expect(client.html).toContain(`${site}/${locale}/client/chantier`)
       const pack = renderEmail('payment.pack', locale, { company: 'Marbrerie', ref: 'FRN-0001', pack: 'Pro', invoiceRef: 'FAC-2026-00043', amount: 236.81, endsOn: '2027-01-20' }, site)
       expect(pack.subject).toContain('FAC-2026-00043')
       expect(pack.html).toContain(`${site}/${locale}/fournisseur/abonnement`)

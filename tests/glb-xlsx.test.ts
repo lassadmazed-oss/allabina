@@ -121,7 +121,7 @@ describe('السلّة القديمة، التحميل، والنماذج', () =
 
   it('الكلمة حذا الوثيقة: PDF، IMG، Excel، 3D', () => {
     expect([fileTypeLabel('application/pdf'), fileTypeLabel('image/jpeg'), fileTypeLabel(XLSX_MIME), fileTypeLabel(GLB_MIME)]).toEqual(['PDF', 'IMG', 'Excel', '3D'])
-    for (const f of ['components/DocumentLink.tsx', 'components/gestion.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx', 'app/[locale]/admin/missions/[ref]/page.tsx', 'app/[locale]/fournisseur/(portal)/missions/[ref]/page.tsx']) {
+    for (const f of ['components/DocumentLink.tsx', 'components/gestion.tsx', 'app/[locale]/admin/demandes/[id]/page.tsx', 'app/[locale]/client/(espace)/demandes/[id]/page.tsx', 'app/[locale]/admin/missions/[ref]/page.tsx', 'app/[locale]/fournisseur/(portal)/missions/[ref]/page.tsx']) {
       expect(read(f), f).toContain('fileTypeLabel(')
       expect(read(f), f).not.toContain("=== 'application/pdf' ? 'PDF' : 'IMG'")
     }
@@ -131,7 +131,7 @@ describe('السلّة القديمة، التحميل، والنماذج', () =
     expect(acceptOf('citizen').split(',')).toEqual(expect.arrayContaining(['application/pdf', XLSX_MIME, '.xlsx', GLB_MIME, '.glb']))
     expect(acceptOf('photo')).not.toContain('.glb')
     expect(read('components/espaces/client/SendView.tsx').split("accept={acceptOf('citizen')}").length - 1).toBe(2)
-    expect(read('app/[locale]/citoyen/(espace)/demandes/[id]/page.tsx')).toContain("accept={acceptOf('citizen')}")
+    expect(read('app/[locale]/client/(espace)/demandes/[id]/page.tsx')).toContain("accept={acceptOf('citizen')}")
     expect(read('app/[locale]/admin/demandes/[id]/page.tsx')).toContain("accept={acceptOf('citizen')}")
     expect(read('components/gestion.tsx')).toContain("accept={acceptOf('project')}")
     expect(read('app/[locale]/fournisseur/(portal)/missions/[ref]/page.tsx')).toContain("accept={acceptOf('project')}")

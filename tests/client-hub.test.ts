@@ -12,7 +12,7 @@ const read = (file: string) => readFileSync(file, 'utf8')
 const FRAME = read('components/espaces/client/ClientFrame.tsx')
 const HUB = read('components/espaces/client/HubPages.tsx')
 const NAV = read('components/espaces/client/ClientNav.tsx')
-const LAYOUT = read('app/[locale]/citoyen/(espace)/layout.tsx')
+const LAYOUT = read('app/[locale]/client/(espace)/layout.tsx')
 const CSS = read('styles/v4/client-space.css')
 
 describe('the profile hub (ClientFrame)', () => {
@@ -49,7 +49,7 @@ describe('the profile hub (ClientFrame)', () => {
   })
 
   it('every old address sits under one page of the hub', () => {
-    const base = '/ar/citoyen'
+    const base = '/ar/client'
     const pages = [
       { href: base, exact: true, also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`] },
       { href: `${base}/projet` },
@@ -58,11 +58,11 @@ describe('the profile hub (ClientFrame)', () => {
     expect(LAYOUT).toContain('also: [`${base}/devis`, `${base}/demandes`, `${base}/chantier`]')
     expect(LAYOUT).toContain("{ href: `${base}/profil`, label: x.pages.settings, hint: x.hints.settings, ai: 'key', menu: true }")
     for (const [path, page] of [
-      ['/ar/citoyen', base],
-      ['/ar/citoyen/devis', base],
-      ['/ar/citoyen/demandes/abc/offre/def', base],
-      ['/ar/citoyen/chantier', base],
-      ['/ar/citoyen/projet', `${base}/projet`],
+      ['/ar/client', base],
+      ['/ar/client/devis', base],
+      ['/ar/client/demandes/abc/offre/def', base],
+      ['/ar/client/chantier', base],
+      ['/ar/client/projet', `${base}/projet`],
     ])
       expect(activeNav(path, pages), path).toBe(page)
   })
@@ -88,7 +88,7 @@ describe('the profile hub (ClientFrame)', () => {
 describe('«مشروعي»: one card per project, all its steps, the popup (owner, 08/12/2026)', () => {
   const HOME = read('components/espaces/client/ProjectsHome.tsx')
   const DATA = read('components/espaces/client/projects.ts')
-  const PAGE = read('app/[locale]/citoyen/(espace)/page.tsx')
+  const PAGE = read('app/[locale]/client/(espace)/page.tsx')
 
   it('every request of this citizen is a card, a just-sent one too (it sits on «المطلب»)', () => {
     expect(PAGE).toContain('getProjectCards(session.citizenId)')
@@ -117,10 +117,10 @@ describe('«وثائقي»: what the team asks me to send, and every file I sent
   const SQL = read('supabase/migrations/20270410100000_v4_document_asks.sql')
   const DATA = read('components/espaces/client/documents.ts')
   const VIEW = read('components/espaces/client/DocumentsView.tsx')
-  const PAGE = read('app/[locale]/citoyen/(espace)/documents/page.tsx')
+  const PAGE = read('app/[locale]/client/(espace)/documents/page.tsx')
   const ACTIONS = read('lib/actions/client-documents.ts')
   const ADMIN = read('app/[locale]/admin/demandes/[id]/page.tsx')
-  const base = '/ar/citoyen'
+  const base = '/ar/client'
 
   it('one table, additive: one ask per paper, its file in application_documents, gone with its request', () => {
     expect(SQL).toContain('create table if not exists document_asks (')
@@ -136,7 +136,7 @@ describe('«وثائقي»: what the team asks me to send, and every file I sent
     expect(LAYOUT).toContain('missingDocuments(session.citizenId).then(totalOf)')
     expect(LAYOUT).toContain("count: { value: missing, hot: true,")
     const pages = [{ href: base, exact: true }, { href: `${base}/documents` }, { href: `${base}/projet` }, { href: `${base}/profil` }]
-    expect(activeNav('/ar/citoyen/documents', pages)).toBe(`${base}/documents`)
+    expect(activeNav('/ar/client/documents', pages)).toBe(`${base}/documents`)
   })
 
   it('everything is read by the session’s own file id', () => {

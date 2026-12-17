@@ -155,10 +155,18 @@ export function requestRefOf(n: Pick<NotificationRow, 'kind' | 'payload'>): { ta
   return null
 }
 
+/**
+ * العناوين القديمة (Saif، 17/12/2026: «احنا شركة خاصّة» — «citoyen» ← «client»): القاعدة تكتب في الإشعارات روابط
+ * «/citoyen/…» (المحفّزات القديمة، والإشعارات اللي تبعثت قبل). الجرس يفتح العنوان الجديد ديراكت، بلا تحويل زايد
+ * (next.config.mjs يحوّل اللي يجي من برّا: الإيميلات، الـSMS، المفضّلات).
+ */
+export const renamedPath = (path: string): string =>
+  path.replace(/^\/citoyen(?=[/?#]|$)/, '/client').replace(/^\/admin\/citoyens(?=[/?#]|$)/, '/admin/clients')
+
 /** رابط بلا لغة ← بلغة القارئ. لا رابط خارجي، ولا رابط لا يبدأ بـ/ */
 export function localizedLink(link: string | null, locale: string): string | null {
   if (!link || !/^\/[a-z]/.test(link) || link.includes('//')) return null
-  return `/${locale}${link}`
+  return `/${locale}${renamedPath(link)}`
 }
 
 export function notificationLine(n: NotificationRow, t: Dict, locale: string): NotificationLine {
@@ -176,14 +184,14 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (str(p.event) === 'renewed' && k.card_renewed) text = k.card_renewed
       const number = str(p.number)
       if (number) text = `${text}: ${ltr(number)}`
-      link ??= '/citoyen/carte'
+      link ??= '/client/carte'
       break
     }
     // القطعة الثالثة: شريك سجّل شراء ← الحريف يأكّد (اسم الشركة بعد الجملة)
     case 'card_use': {
       const who = str(p.name)
       if (who) text = `${text}: ${who}`
-      link ??= '/citoyen/carte'
+      link ??= '/client/carte'
       break
     }
     // الحريف جاوب ← الشريك: الحدث يختار الجملة، ورقم البطاقة بعدها
@@ -198,14 +206,14 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'request_status': {
       const status = str(p.status)
       text = `${k.request_status}: ${status ? ((t.requests.status as Record<string, string>)[status] ?? status) : ''}`
-      link ??= n.request_id ? `/citoyen/demandes/${n.request_id}` : null
+      link ??= n.request_id ? `/client/demandes/${n.request_id}` : null
       break
     }
     case 'details_request':
-      link ??= n.request_id ? `/citoyen/demandes/${n.request_id}#complement` : null
+      link ??= n.request_id ? `/client/demandes/${n.request_id}#complement` : null
       break
     case 'client_offer':
-      link ??= n.request_id ? `/citoyen/demandes/${n.request_id}#offre` : null
+      link ??= n.request_id ? `/client/demandes/${n.request_id}#offre` : null
       break
     case 'staff.offer_answered':
       text = p.status === 'accepted' ? k.offer_accepted : k.offer_declined
@@ -221,7 +229,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
     case 'client_site_report': {
       const day = str(p.date)
       if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) text = `${text} — ${formatDate(day)}`
-      link ??= n.request_id ? `/citoyen/demandes/${n.request_id}/chantier` : null
+      link ??= n.request_id ? `/client/demandes/${n.request_id}/chantier` : null
       break
     }
     // إشعارات الحضيرة (28/11/2026): الحضيرة دايماً، وما يلزم باش يتفهم من غير ما يتحلّ

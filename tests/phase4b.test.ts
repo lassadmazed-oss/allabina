@@ -171,13 +171,13 @@ describe('ملفّ المواطن: «المختصر المفيد» عند الإ
   })
 
   it('إيداع المطلب ومعطياتي: بلا أيّ سؤال عن المداخيل أو العائلة', () => {
-    for (const page of ['app/[locale]/citoyen/(espace)/demandes/nouvelle/page.tsx', 'components/espaces/client/SendView.tsx', 'app/[locale]/citoyen/(espace)/profil/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx']) {
+    for (const page of ['app/[locale]/client/(espace)/demandes/nouvelle/page.tsx', 'components/espaces/client/SendView.tsx', 'app/[locale]/client/(espace)/profil/page.tsx', 'app/[locale]/client/inscription/page.tsx']) {
       expect(read(page), page).not.toMatch(FINANCE_FIELDS)
     }
   })
 
   it('النموذج التكميلي يُفتح لمطلبٍ طُلبت له التكملة فقط', () => {
-    const page = read('app/[locale]/citoyen/(espace)/demandes/[id]/complement/page.tsx')
+    const page = read('app/[locale]/client/(espace)/demandes/[id]/complement/page.tsx')
     expect(page).toMatch(FINANCE_FIELDS)
     expect(page).toMatch(/if \(!request\.details_requested_at \|\| !isOpenRequest\(request\.status as string\)\) redirect\(tracking\)/)
     expect(page).toMatch(/\.eq\('id', id\)\s*\.eq\('citizen_id', session\.citizenId\)/)

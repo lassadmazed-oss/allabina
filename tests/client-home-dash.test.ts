@@ -11,7 +11,7 @@ import { fillText } from '@/lib/format'
  */
 const read = (p: string) => readFileSync(p, 'utf8')
 const HOME = read('components/espaces/client/ProjectsHome.tsx')
-const PAGE = read('app/[locale]/citoyen/(espace)/page.tsx')
+const PAGE = read('app/[locale]/client/(espace)/page.tsx')
 const CSS = read('styles/v4/client-space.css')
 
 describe('the top: greeting and card', () => {
@@ -77,7 +77,7 @@ describe('the models window', () => {
 describe('the spaces and the computer', () => {
   it('the spaces only when he has more than one, the language always', () => {
     expect(PAGE).toContain('spaces: spaces.length > 1 ? spaces : null,')
-    expect(HOME).toContain('<LangLink href={`/${other}/citoyen`} other={other} className="cxh-chip cxh-lang">')
+    expect(HOME).toContain('<LangLink href={`/${other}/client`} other={other} className="cxh-chip cxh-lang">')
   })
 
   it('on a computer: the band in two halves, projects | quick buttons, and the side bar keeps the spaces', () => {

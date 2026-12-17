@@ -63,7 +63,7 @@ export const PUBLIC_PATHS = [
 ] as const
 
 /** الفضاءات الخاصّة والنماذج: ما تدخلش للبحث */
-const PRIVATE = /^\/(admin|citoyen|fournisseur|connexion|interdit|projet)(\/|$)|^\/choix\/[^/]+\/devis\/?$/
+const PRIVATE = /^\/(admin|client|fournisseur|connexion|interdit|projet)(\/|$)|^\/choix\/[^/]+\/devis\/?$/
 
 export const isPrivatePath = (path: string): boolean => PRIVATE.test(path)
 

@@ -33,7 +33,7 @@ const backTo = (form: FormData, locale: string): string => safeBack(str(form, 'b
 /** the visitor's door when «the name and number before choosing» is on (sms_settings.gate_estimate): back to the same page */
 async function gateDoor(back: string, locale: ReturnType<typeof toLocale>): Promise<string | null> {
   if (!(await getSmsSettings()).gate_estimate) return null
-  return clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/citoyen/projet`, (await codeFlow()) !== null)
+  return clientDoor(locale, citizenNext(back, locale) === back ? back : `/${locale}/client/projet`, (await codeFlow()) !== null)
 }
 
 export async function pickArticleAction(form: FormData): Promise<void> {
@@ -94,7 +94,7 @@ export async function togglePickAction(input: { locale: string; articleId: strin
       ? await pickForVisitor(articleId)
       : (await unpickForVisitor(articleId), null)
   if (err) return { ok: false, err: err === 'no_draft' ? 'generic' : err }
-  if (citizenId) revalidatePath(`/${locale}/citoyen/projet`)
+  if (citizenId) revalidatePath(`/${locale}/client/projet`)
   const door = !citizenId && on ? await gateDoor(safeBack(String(input.back ?? ''), locale), locale) : null
   return { ok: true, on, count: await pickCount(citizenId), door }
 }

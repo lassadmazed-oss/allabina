@@ -146,7 +146,7 @@ describe('the screens', () => {
   })
 
   it('«my card»: the price next to the counter, «paid for itself» once reached', () => {
-    const page = read('app/[locale]/citoyen/(espace)/carte/page.tsx')
+    const page = read('app/[locale]/client/(espace)/carte/page.tsx')
     expect(page).toContain('id="bq-cost"')
     expect(page).toContain('cardPaidBack(saved, price)')
     // every amount (formatMoney, and the card price written as a number + DT) has its words

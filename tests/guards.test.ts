@@ -221,7 +221,7 @@ describe('الدخول السريع بحسابات التجربة لا يخرج 
 describe('من هو داخلٌ لا يُرمى إلى فضائه بلا كلمة', () => {
   it('صفحات الدخول والتسجيل تعرض الحساب الحالي والخروج', () => {
     // «سجّل شركتك» ما عادش يطلب الخروج (الحساب الواحد، 26/11/2026): الشركة تتربط بنفس الحساب — tests/compte-unique.test.ts
-    for (const f of ['app/[locale]/connexion/page.tsx', 'app/[locale]/citoyen/inscription/page.tsx']) {
+    for (const f of ['app/[locale]/connexion/page.tsx', 'app/[locale]/client/inscription/page.tsx']) {
       const src = readFileSync(f, 'utf8')
       // الدخول في شكل التصميم (07/12/2026): AlreadyInDs، بنفس الكلام ونفس الخروج
       expect(src, f).toMatch(/<AlreadyIn(Ds)? /)
