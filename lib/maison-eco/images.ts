@@ -6,14 +6,17 @@ const BASE = '/maison-eco'
 
 export type Img = { src: string; srcSet: string; w: number; h: number }
 
-function img(path: string): Img {
+function img(path: string, w = 1344, h = 756): Img {
   return {
     src: `${BASE}/${path}-960.webp`,
     srcSet: `${BASE}/${path}-480.webp 480w, ${BASE}/${path}-960.webp 960w, ${BASE}/${path}.webp 1344w`,
-    w: 1344,
-    h: 756,
+    w,
+    h,
   }
 }
+
+/** A picture of public/maison-eco/<path> (+ -480/-960), 1344 wide; h for a tall one (a plan drawn on one sheet). */
+export const picture = (path: string, h = 756): Img => img(path, 1344, h)
 
 /**
  * The looks (style + storeys) whose new renders are in: ext/<style>-<levels>[-pool].webp. Saif 15/12/2026: «every
@@ -72,6 +75,17 @@ export const STAGES = [
 ] as const
 export type Stage = (typeof STAGES)[number]
 export const STAGED: ReadonlySet<string> = new Set<string>(['medina-1'])
+
+/**
+ * The steps of the houses with floors, a pool or three levels (Saif 17/12/2026, the models by plot size: «من الفونداسيون
+ * حتى للصبة وللفينيسيون لو سيمي فيني»), made from his real site photos like the steps above: the first floor rising in
+ * blocks, the concrete stair, the R+1 shell, the R+1 rendered, the R+2 shell, the pool's concrete shell.
+ * Files: stages/plus/<step>.webp (+ -480/-960). Illustrations, shared by every house that has that step.
+ */
+export const MORE_STAGES = ['r1-etage', 'r1-escalier', 'r1-gros-oeuvre', 'r1-enduit', 'r2-gros-oeuvre', 'piscine-coque'] as const
+export type MoreStage = (typeof MORE_STAGES)[number]
+export type AnyStage = Stage | MoreStage
+export const moreStageOf = (stage: MoreStage): Img => img(`stages/plus/${stage}`)
 
 /** The step pictures of a look, in the STAGES order; null when that look has none yet. */
 export function stagesOf(style: StyleId, levels: 1 | 2 = 1): { stage: Stage; img: Img }[] | null {

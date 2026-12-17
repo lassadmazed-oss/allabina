@@ -42,7 +42,7 @@ describe('the request reaches the team', () => {
 
   it('the action: reads the house again from the catalogue, guards like «احجز استشارة», makes the reference', () => {
     expect(ACTION).toContain("'use server'")
-    expect(ACTION).toContain('const design = designById(str(form, \'d\'))')
+    expect(ACTION).toContain('const design = houseById(str(form, \'d\'))')
     expect(ACTION).toContain('const pay = payOf(design, pool, plan)')
     expect(ACTION).toContain("if (str(form, 'company_url') !== '') return { ok: true, ref: newRef() }")
     expect(ACTION).toContain('if (!(await humanCheck(form))) return')
@@ -58,7 +58,7 @@ describe('the request reaches the team', () => {
 
   it('the page sends for real: the action, the robot field, Turnstile, an error line; no browser-made reference', () => {
     expect(PAGE).toContain('const answer = await sendMaisonEcoAction(form)')
-    expect(PAGE).toContain('setSent({ id: cur.d.id, ref: answer.ref })')
+    expect(PAGE).toContain('setSent({ id: cur.h.id, ref: answer.ref })')
     expect(PAGE).toContain('<input name="company_url" tabIndex={-1}')
     expect(PAGE).toContain('<Turnstile />')
     expect(PAGE).toContain("{failed === 'human' ? t.sendHumanErr : t.sendErr}")
@@ -158,24 +158,21 @@ describe('the page is public and on the home page', () => {
 
 // Saif 15/12/2026: «use them to create the one house and remove all the other houses»
 describe('/maison-eco: one house on the site, built in the step pictures', () => {
-  it('the site shows «باب البحر» only; the catalogue keeps the 84; a removed house cannot be opened or asked for', async () => {
-    const { CATALOG, DESIGNS, SHOWN_IDS } = await import('@/lib/maison-eco/catalog')
+  it('the site shows «باب البحر» and the seven houses of 17/12; the catalogue keeps the 84; an unknown house cannot be opened or asked for', async () => {
+    const { CATALOG, SHOWN_IDS } = await import('@/lib/maison-eco/catalog')
     const ui = await import('@/components/maison-eco/ui/data')
     expect(SHOWN_IDS).toEqual(['100-medina'])
-    expect(DESIGNS.map((d) => d.id)).toEqual(['100-medina'])
     expect(CATALOG.length).toBe(84)
-    expect(ui.designById('100-medina')?.name.ar).toBe('باب البحر')
-    expect(ui.designById('250-pierre')).toBeUndefined()
-    expect(read('lib/actions/maison-eco.ts')).toContain("import { designById, defaultPlan, payOf, planOf, sizeOf } from '@/components/maison-eco/ui/data'")
+    expect(ui.HOUSES.map((h) => h.id)).toEqual(['100-medina', 'bab-souika-80', 'dougga-160', 'utique-270', 'tabarka-220', 'kelibia-260', 'kerkennah-450', 'ksar-el-ouard-900'])
+    expect(ui.houseById('100-medina')?.name.ar).toBe('باب البحر')
+    expect(ui.houseById('250-pierre')).toBeUndefined()
+    expect(read('lib/actions/maison-eco.ts')).toContain("import { defaultPlan, houseById, houseCost, payOf, planOf } from '@/components/maison-eco/ui/data'")
   })
 
-  it('its step pictures are in, and the list has nothing to filter', async () => {
+  it('its step pictures are in, and the page and the home count the houses', async () => {
     const { STAGED, STAGES } = await import('@/lib/maison-eco/images')
     expect(STAGED.has('medina-1')).toBe(true)
     for (const st of STAGES) for (const w of ['', '-960', '-480']) expect(existsSync(`public/maison-eco/stages/medina-1/${st}${w}.webp`), `${st}${w}`).toBe(true)
-    const list = read('components/maison-eco/ui/MaisonEco.tsx')
-    expect(list).toContain('{ALL.length > 1 && (')
-    // the third fact is the house itself (100 m², 3 bedrooms, one level), on the page and on the home
-    for (const f of ['app/[locale]/maison-eco/page.tsx', 'components/ds/home/HomeMaisonEco.tsx']) expect(read(f), f).toContain('{DESIGNS.length === 1 && one ? (')
+    for (const f of ['app/[locale]/maison-eco/page.tsx', 'components/ds/home/HomeMaisonEco.tsx']) expect(read(f), f).toContain('<bdi>{HOUSES.length}</bdi>')
   })
 })

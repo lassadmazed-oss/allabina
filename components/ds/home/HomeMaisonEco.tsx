@@ -1,13 +1,11 @@
 import { Ic3d, pick, v } from '@/components/ds/parts'
 import { iconHref } from '@/components/ds/sprite-url'
-import { designById } from '@/components/maison-eco/ui/data'
+import { HOME_HOUSES, HOUSES, formatDays, houseById, money, shownPrice } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
-import { DESIGNS } from '@/lib/maison-eco/catalog'
 import { CORE_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
 import { PRICE_PER_M2 } from '@/lib/maison-eco/pricing'
-import { SIZES } from '@/lib/maison-eco/types'
 import '@/styles/v4/home-maison-eco.css'
 
 /**
@@ -20,7 +18,10 @@ import '@/styles/v4/home-maison-eco.css'
  * own texts and catalogue (components/maison-eco/ui/texts.ts, lib/maison-eco/images.ts), so the two never disagree.
  * Here the title is an h2 (the home has its own h1) and the pictures load lazily (the section is under the fold).
  * Prefix hme- (home maison éco).
+ * Saif 17/12/2026, the models by plot size: under it, four of the eight houses (from the small house to the palace),
+ * each opening on the page, and «شوف الديار الكلّ».
  */
+
 export default function HomeMaisonEco({ locale }: { locale: Locale }) {
   const t = TEXTS[locale]
   const L = pick(locale)
@@ -29,7 +30,9 @@ export default function HomeMaisonEco({ locale }: { locale: Locale }) {
   // one house on the site, the unfinished house first (Saif 15/12/2026: «the house should show the unfinished first,
   // then at the end the final»): its walls in blocks big, its slab, then the finished façade
   const fanHouse = '100-medina'
-  const one = designById(fanHouse)
+  const one = houseById(fanHouse)?.design
+  const sizes = HOUSES.map((h) => h.size)
+  const four = HOME_HOUSES.map((id) => houseById(id)).filter((h) => !!h)
   const steps = stagesOf('medina', 1)
   const finished = exteriorOf('medina', 1)
   const block = steps?.find((s) => s.stage === 'bloc')?.img ?? finished
@@ -85,25 +88,14 @@ export default function HomeMaisonEco({ locale }: { locale: Locale }) {
               <b>{t.range}</b>
               <span>{t.factDays}</span>
             </li>
-            {DESIGNS.length === 1 && one ? (
-              <li>
-                <b>
-                  <bdi>{one.size}</bdi> <small>{t.m2}</small>
-                </b>
-                <span>
-                  {t.beds(one.bedrooms)} · {t.levels(one.levels as 1 | 2)}
-                </span>
-              </li>
-            ) : (
-              <li>
-                <b>
-                  <bdi>{DESIGNS.length}</bdi>
-                </b>
-                <span>
-                  {t.factDesigns} · {t.factSizes(Math.min(...SIZES), Math.max(...SIZES))}
-                </span>
-              </li>
-            )}
+            <li>
+              <b>
+                <bdi>{HOUSES.length}</bdi>
+              </b>
+              <span>
+                {t.factDesigns} · {t.factSizes(Math.min(...sizes), Math.max(...sizes))}
+              </span>
+            </li>
           </ul>
           {/* the construction system in one line, to its section (Saif 15/12/2026: «value them, keep them present») */}
           <a className="hme-sys" href={`${page}#mx-sys`} data-up style={v({ '--d': '.21s' })}>
@@ -153,6 +145,49 @@ export default function HomeMaisonEco({ locale }: { locale: Locale }) {
               {t.groupFinal}
             </figcaption>
           </figure>
+        </a>
+      </div>
+
+      {/* Saif 17/12/2026: from the small house to the palace, each card opens its house on the page */}
+      <div className="container hme-houses" data-up style={v({ '--d': '.3s' })}>
+        <p className="hme-houses-t">
+          <Ic3d name="house" size={32} />
+          {t.homeHouses}
+        </p>
+        <ul className="hme-grid">
+          {four.map((h) => {
+            const price = shownPrice(h)
+            return (
+              <li key={h.id}>
+                <a className="hme-card" href={`${page}?d=${h.id}`}>
+                  <span className="hme-card-ph">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+                    <img src={h.cover.src} srcSet={h.cover.srcSet} sizes="(max-width: 640px) 46vw, 280px" alt={h.name[locale]} width={h.cover.w} height={h.cover.h} loading="lazy" decoding="async" />
+                    <span className="hme-card-m2">
+                      <bdi>{h.size}</bdi> <small>{t.m2}</small>
+                    </span>
+                  </span>
+                  <span className="hme-card-body">
+                    <span className="hme-card-kind">
+                      {t.types[h.type]} · {formatDays(h.days, locale, true)}
+                    </span>
+                    <b>{h.name[locale]}</b>
+                    <span className="hme-card-price">
+                      <bdi>{money(price)}</bdi> <small>{t.dt}</small>
+                      {h.pool && <em>{t.withPool}</em>}
+                    </span>
+                    <span className="ds-words">{amountWords(price, locale)}</span>
+                  </span>
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+        <a className="hme-btn hme-btn--ink hme-all" href={page}>
+          <span>
+            {t.homeAll} <bdi className="hme-all-n">{HOUSES.length}</bdi>
+          </span>
+          {arrow}
         </a>
       </div>
     </section>

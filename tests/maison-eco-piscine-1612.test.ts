@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
-import { payOf, poolPart, priceOf, designById } from '@/components/maison-eco/ui/data'
+import { houseById, houseCost, payOf, poolPart } from '@/components/maison-eco/ui/data'
 import { planById } from '@/lib/maison-eco/pricing'
 import {
   POOL_SHELL_INCLUDED,
@@ -50,8 +50,8 @@ describe('«المنزل الاقتصادي السريع»: the pool is its conc
   })
 
   it('house + pool structure, 30 % then the rest, no discount (the cash −4 % went 16/12)', () => {
-    const d = designById('100-medina')!
+    const d = houseById('100-medina')!
     const pay = payOf(d, asShell(p), planById('cash'))
-    expect([pay.total, pay.discount]).toEqual([priceOf(d) + 40000, 0])
+    expect([pay.total, pay.discount]).toEqual([houseCost(d) + 40000, 0])
   })
 })

@@ -6,7 +6,7 @@ import { Ic3d, v } from '@/components/ds/parts'
 import { iconHref } from '@/components/ds/sprite-url'
 import { PHASES, includedFor } from '@/components/maison-eco/plan/facts'
 import MaisonEco from '@/components/maison-eco/ui/MaisonEco'
-import { DESIGNS, PRICE_PER_M2, SIZES, designById } from '@/components/maison-eco/ui/data'
+import { HOUSES, PRICE_PER_M2, houseById } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import PublicHeader from '@/components/PublicHeader'
 import { amountWords } from '@/lib/amount-words'
@@ -54,7 +54,9 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
   // one house on the site, the unfinished house first (Saif 15/12/2026: «the house should show the unfinished first,
   // then at the end the final»): its walls in blocks big, its slab, then the finished façade
   const fanHouse = '100-medina'
-  const one = designById(fanHouse)
+  const one = houseById(fanHouse)?.design
+  // Saif 17/12/2026: eight houses, from 80 m² to the 900 m² palace
+  const sizes = HOUSES.map((h) => h.size)
   const steps = stagesOf('medina', 1)
   const finished = exteriorOf('medina', 1)
   const block = steps?.find((s) => s.stage === 'bloc')?.img ?? finished
@@ -105,23 +107,14 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                     <b>{me.range}</b>
                     <span>{me.factDays}</span>
                   </li>
-                  {DESIGNS.length === 1 && one ? (
-                    <li>
-                      <b>
-                        <bdi>{one.size}</bdi> <small>{me.m2}</small>
-                      </b>
-                      <span>
-                        {me.beds(one.bedrooms)} · {me.levels(one.levels as 1 | 2)}
-                      </span>
-                    </li>
-                  ) : (
-                    <li>
-                      <b>{DESIGNS.length}</b>
-                      <span>
-                        {me.factDesigns} · {me.factSizes(Math.min(...SIZES), Math.max(...SIZES))}
-                      </span>
-                    </li>
-                  )}
+                  <li>
+                    <b>
+                      <bdi>{HOUSES.length}</bdi>
+                    </b>
+                    <span>
+                      {me.factDesigns} · {me.factSizes(Math.min(...sizes), Math.max(...sizes))}
+                    </span>
+                  </li>
                 </ul>
                 <div className="md-hero-cta" data-up="" style={v({ '--d': '.24s' })}>
                   <a className="md-btn md-btn--ink" href="#md-list">
@@ -254,7 +247,7 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
           <section className="mx-steps" aria-labelledby="mx-steps-t">
             <div className="container">
               <h2 id="mx-steps-t">{me.stepsTitle}</h2>
-              <p className="mx-incl-lead">{me.stepsLead(me.rangeLong)}</p>
+              <p className="mx-incl-lead">{me.stepsLead}</p>
               <ol>
                 {PHASES.map((p) => (
                   <li key={p.name.fr}>{p.name[locale]}</li>

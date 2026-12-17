@@ -11,21 +11,26 @@ const read = (p: string) => readFileSync(p, 'utf8')
 describe('«المنزل الاقتصادي السريع»: its own path through «اختار شنوّة تحبّ في دارك»', async () => {
   const { decodeMaison, maisonQuery } = await import('@/lib/maison-eco/carry')
 
-  it('the house he came from: design, plan and pool (structure only), read back strictly', () => {
+  it('the house he came from: house, plan and pool (structure only), read back strictly', () => {
     const m = decodeMaison('d=100-medina&plan=cash&pool=4x8-m-h')!
-    expect(m.design.id).toBe('100-medina')
+    expect(m.house.id).toBe('100-medina')
     expect(m.plan.id).toBe('avance-30') // the cash plan is gone (16/12); an old link opens the 30 % plan
     expect(m.pool).toMatchObject({ size: '4x8', finish: 'porcelain', heating: false, overflow: false })
     expect(maisonQuery(m)).toBe('d=100-medina&plan=avance-30&pool=4x8-p')
     expect(decodeMaison('d=nope')).toBeNull()
     expect(decodeMaison('')).toBeNull()
     expect(decodeMaison('d=100-medina')!.pool).toBeNull()
+    // 17/12/2026: a house drawn with a pool keeps it unless the link says pool=0
+    expect(decodeMaison('d=tabarka-220')!.pool).toMatchObject({ l: 8, w: 4 })
+    const removed = decodeMaison('d=tabarka-220&pool=0')!
+    expect(removed.pool).toBeNull()
+    expect(maisonQuery(removed)).toBe('d=tabarka-220&plan=avance-30&pool=0')
   })
 
   it('the popup: a yellow «choose» button that remembers the house, then his picks and «add or change»', () => {
     const ui = read('components/maison-eco/ui/MaisonEco.tsx')
     expect(ui).toContain('return `/${locale}/maison-eco/choisir?${q.toString()}`')
-    expect(ui).toContain('className="md-btn md-btn--y mx-choose-go" href={chooseHref(d)}')
+    expect(ui).toContain('className="md-btn md-btn--y mx-choose-go" href={chooseHref(h)}')
     expect(ui).toContain('maisonPicksAction(openId)')
     expect(ui).toContain("p.get('choix') === '1' ? 'price' : 'top'")
     // the block sits right before the request

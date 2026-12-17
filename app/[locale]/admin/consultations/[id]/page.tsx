@@ -34,6 +34,9 @@ type HouseRow = {
   choices_total?: number
   total?: number
   query?: string
+  /** 17/12/2026, the models by plot size: its plot («20x25») and its annex (Kerkennah's pool house, at 690 per m²) */
+  plot?: string
+  annex?: { ar?: string; fr?: string; m2?: number } | null
 }
 
 const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
@@ -191,6 +194,20 @@ export default async function ConsultationPage({
                   </>
                 ) : null}
               </p>
+              {house.plot && /^\d+x\d+$/.test(house.plot) && (
+                <p>
+                  <span className="text-muted">{locale === 'fr' ? 'Terrain' : 'قياس الأرض'}: </span>
+                  <bdi dir="ltr" className="num">
+                    {house.plot.replace('x', '×')} m
+                  </bdi>
+                </p>
+              )}
+              {house.annex && typeof house.annex.m2 === 'number' && (
+                <p>
+                  <span className="text-muted">{(locale === 'fr' ? house.annex.fr : house.annex.ar) ?? '—'}: </span>
+                  <span className="num">{formatQuantity(house.annex.m2)}</span> {t.projects.squareMeters}
+                </p>
+              )}
               {(house.plan_ar || house.plan_fr) && (
                 <p>
                   <span className="text-muted">{c.housePlan}: </span>

@@ -19,8 +19,9 @@ describe('/maison-eco: «باب البحر» as a modern villa', () => {
 
   it('in the popup: after the façade, before the rooms, captioned «after finishing» (not «ideas»)', () => {
     const ui = read('components/maison-eco/ui/MaisonEco.tsx')
-    expect(ui).toContain("return [...steps, { v: 'ext', img: g[0] }, ...views, { v: 'salon', img: g[1] },")
-    expect(ui).toContain('isOutside(now.v) ? t.afterFinish : t.ideas')
+    // 17/12/2026: the house's steps, then its outside pictures (façade first), then its rooms
+    expect(ui).toContain("...h.outside.map(({ v, img }): Slide => ({ v, img, out: true })),")
+    expect(ui).toContain('now.out ? t.afterFinish : t.ideas')
     for (const l of ['ar', 'fr'] as const) for (const v of EXTRA_VIEWS) expect(TEXTS[l].view[v].length).toBeGreaterThan(2)
   })
 

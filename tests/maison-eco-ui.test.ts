@@ -10,7 +10,7 @@
 // (The repo keeps jsx 'preserve' in vitest, so the screens' sources are checked, not rendered.)
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { payOf, poolPart, priceOf } from '@/components/maison-eco/ui/data'
+import { houseById, houseCost, payOf, poolPart } from '@/components/maison-eco/ui/data'
 import { CATALOG as DESIGNS, designById } from '@/lib/maison-eco/catalog'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { RENDERED, STAGED, STAGES, exteriorOf, stagesOf } from '@/lib/maison-eco/images'
@@ -36,7 +36,7 @@ describe('Maison Éco v4: the /modeles design', () => {
   it('the houses are /modeles cards; a click opens the house in the /modeles popup', () => {
     expect(UI).toContain('className="md-grid"')
     expect(UI).toContain('className="md-card is-new"')
-    expect(UI).toContain('data-d={d.id}')
+    expect(UI).toContain('data-d={h.id}')
     expect(UI).toContain("closest?.('[data-d]')")
     expect(UI).toContain('role="dialog" aria-modal="true" aria-labelledby="mx-pop-title"')
     expect(UI).toContain('className="md-pop-track"')
@@ -45,20 +45,21 @@ describe('Maison Éco v4: the /modeles design', () => {
 
   // Saif 15/12/2026: «the house should show the unfinished first, then at the end of the list the final»
   it('the popup goes from the unfinished house to the finished one; the drawings and the model sit in the panel', () => {
-    expect(UI).toMatch(/return \[\.\.\.steps, \{ v: 'ext'.*v: 'salon'.*v: 'cuisine'.*v: 'chambre'.*v: 'sdb'/)
-    expect(UI).toContain(".filter((s) => s.stage !== 'maquette')")
-    expect(UI).toContain('<Drawings key={d.id} d={d} locale={locale} t={t} />')
+    // 17/12/2026: every house carries its steps, its outside pictures and its rooms (lib/maison-eco/houses.ts)
+    expect(UI).toMatch(/\.\.\.h\.steps\.map[\s\S]*\.\.\.h\.outside\.map[\s\S]*\.\.\.h\.inside\.map/)
+    expect(read('lib/maison-eco/houses.ts')).toContain(".filter((s) => s.stage !== 'maquette')")
+    expect(UI).toContain('<Drawings key={h.id} h={h} locale={locale} t={t} />')
     expect(UI).toContain("const tabs: Drawing[] = model ? ['plan', 'walls', 'cut', 'maquette'] : ['plan', 'walls', 'cut']")
     // the card shows the block walls first
-    expect(UI).toContain("const coverOf = (d: Design): Img => stagesOf(d.style, d.levels)?.find((s) => s.stage === 'bloc')?.img ?? galleryOf(d)[0]")
-    expect(UI).toContain('const ext = coverOf(d)')
+    expect(read('lib/maison-eco/houses.ts')).toContain("cover: steps.find((s) => s.stage === 'bloc')?.img ?? galleryOf(d)[0],")
+    expect(UI).toContain('const ext = h.cover')
     // the bar under the pictures: the name of the picture in words, then the small pictures in two groups
     expect(UI).toContain('{building ? t.groupBuild : t.groupFinal}')
     expect(UI).not.toContain('className="mx-cap"')
-    expect(UI).toContain('go(extIndex(d))')
+    expect(UI).toContain('go(extIndex(h))')
     expect(UI).toContain('<FloorPlan ')
     expect(UI).toContain('<SectionCut ')
-    expect(UI).toContain('<DesignFacts design={d} locale={locale}')
+    expect(UI).toContain('<DesignFacts design={h.design} locale={locale}')
   })
 
   it('the request goes from the popup itself (no step screens left)', () => {
@@ -97,7 +98,7 @@ describe('Maison Éco: pictures (Saif 15/12: «no unfinished house pictures, the
       expect(exteriorOf(style, Number(lv) as 1 | 2, true).src).toContain(`${look}-pool`)
       expect(exteriorOf(style, Number(lv) as 1 | 2).src).not.toContain('pool')
     }
-    expect(UI).toContain('slidesOf(cur.d, !!pool)')
+    expect(UI).toContain('slidesOf(cur.h)')
   })
 
   it('the step pictures (Saif 15/12): in the build order, each one says what it shows, the acrotère says «delivered here»', () => {
@@ -111,11 +112,11 @@ describe('Maison Éco: pictures (Saif 15/12: «no unfinished house pictures, the
       expect(steps?.map((x) => x.stage) ?? null).toEqual(STAGED.has(`${d.style}-${d.levels}`) ? [...STAGES] : null)
     }
     for (const locale of LOCALES) for (const st of STAGES) expect(TEXTS[locale].stageCap[st]).toMatch(/^(صورة توضيحية|Illustration) · /)
-    expect(UI).toContain("{now.stage === 'acrotere' && <em className=\"mx-here\">{t.deliveredHere}</em>}")
+    expect(UI).toContain("{now.stage === cur.h.delivered && <em className=\"mx-here\">{t.deliveredHere}</em>}")
   })
 
   it('the finished pictures say they are an illustration, the rooms that the finishes are not included', () => {
-    expect(UI).toContain("{now.stage ? t.stageCap[now.stage] : isOutside(now.v) ? t.afterFinish : t.ideas}")
+    expect(UI).toContain("{now.stage ? t.stageCap[now.stage] : now.out ? t.afterFinish : t.ideas}")
     expect(TEXTS.ar.afterFinish).toContain('صورة توضيحية')
     expect(TEXTS.ar.ideas).toContain('موش داخلة في السوم')
   })
@@ -181,18 +182,21 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
   it('agent 2’s PoolOption sits in the popup, and the pool rides in the address', () => {
     expect(UI).toMatch(/<PoolOption\s+locale=\{locale\}\s+value=\{pool\}/)
     expect(UI).toContain("u.searchParams.set('pool', poolToParam(open.pool))")
-    expect(UI).toContain("const fromLink = poolFromParam(p.get('pool'))\n      setPool(fromLink ? asShell(fromLink) : null)")
+    expect(UI).toContain("const fromLink = poolFromParam(raw)")
+    // 17/12/2026: a house drawn with a pool opens with it; pool=0 keeps it removed
+    expect(UI).toContain("raw === '0' ? null : fromLink ? asShell(fromLink) : undefined")
+    expect(UI).toContain("else if (open.h.pool) u.searchParams.set('pool', '0')")
   })
 
   it('one pay helper: the popup and the request use payOf(design, pool, plan)', () => {
-    expect(UI).toContain('const pay = payOf(d, pool, plan)')
-    expect(UI).toContain('total: payOf(cur.d, pool, plan).total')
+    expect(UI).toContain('const pay = payOf(h, pool, plan)')
+    expect(UI).toContain('total: payOf(cur.h, pool, plan).total')
     expect(UI).not.toMatch(/scheduleOf\(/)
   })
 
   // prices are agent 2's and provisional (POOL_PRICES): computed here, never pinned
-  const d = designById('100-patio')!
-  const house = priceOf(d)
+  const d = houseById('tabarka-220')!
+  const house = houseCost(d)
   const pool = poolFromParam('4x8-p')!
 
   it('the pool counts for its concrete structure only: 1 250 HT per m² of water (Saif 16/12)', () => {
@@ -218,19 +222,28 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
   })
 })
 
-describe('Maison Éco: delivery is a range, never a flipped one', () => {
-  it('no «in N days» anywhere in the copy, and the range words are 60 to 90', () => {
+// Saif 17/12/2026 (the models by plot size): plain-pied 60 days, one floor 90, two floors / villas / palaces 120 to 180;
+// the page's top says the whole span, a word between the two numbers, never a dash that flips in Arabic.
+describe('Maison Éco: delivery by kind of house, never a flipped range', () => {
+  it('each kind its delivery; the page top says 60 to 180', () => {
+    const days = Object.fromEntries(['bab-souika-80', 'dougga-160', 'utique-270', 'tabarka-220', 'ksar-el-ouard-900'].map((id) => [id, houseById(id)!.days]))
+    expect(days).toEqual({
+      'bab-souika-80': { min: 60, max: 60 },
+      'dougga-160': { min: 90, max: 90 },
+      'utique-270': { min: 120, max: 180 },
+      'tabarka-220': { min: 120, max: 180 },
+      'ksar-el-ouard-900': { min: 120, max: 180 },
+    })
     for (const locale of LOCALES) {
       const t = TEXTS[locale]
-      for (const s of [t.range, t.rangeLong]) expect(s).toMatch(/60.{0,4}90/)
-      expect(JSON.stringify(t)).not.toMatch(/(?:في|en) \d+ (?:يوم|jours)/)
+      for (const s of [t.range, t.rangeLong]) expect(s).toMatch(/60.{0,4}180/)
     }
   })
 
-  it('Arabic never shows a dash range: a word between the numbers everywhere («60 لـ90 يوم»)', () => {
-    expect(TEXTS.ar.range).toBe('60 لـ90 يوم')
+  it('Arabic never shows a dash range: a word between the numbers everywhere («60 لـ180 يوم»)', () => {
+    expect(TEXTS.ar.range).toBe('60 لـ180 يوم')
     expect(JSON.stringify(TEXTS.ar)).not.toMatch(/\d–\d/)
-    expect(UI).toContain('<b>{t.range}</b>')
+    expect(UI).toContain('<b>{formatDays(h.days, locale, true)}</b>')
     expect(UI).not.toMatch(/BUILD_RANGE\.min\}–/)
   })
 })

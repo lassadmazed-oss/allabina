@@ -1,7 +1,7 @@
 'use server'
 
 import { randomBytes } from 'node:crypto'
-import { designById, defaultPlan, payOf, planOf, sizeOf } from '@/components/maison-eco/ui/data'
+import { defaultPlan, houseById, houseCost, payOf, planOf } from '@/components/maison-eco/ui/data'
 import { getSession } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
 import { CONSULT_PER_HOUR } from '@/lib/consultation'
@@ -26,7 +26,7 @@ function newRef(now = new Date()): string {
 /**
  * «ابعث الطلب» of «المنزل الاقتصادي السريع» (Saif 15/12/2026, before the page goes on the landing page): the request
  * becomes a row of «طلبات الاستشارة» (source maison_eco); the database rings the team and e-mails the team address
- * (migration 20270505090000). The house is read again here from the catalogue (design, size, plan, pool), never the
+ * (migration 20270505090000). The house is read again here from the list (house, size, plan, pool), never the
  * browser's amounts. Same guards as «احجز استشارة»: hidden field for robots, a limit per number per hour (answers
  * «sent» with the last reference, nothing written), Turnstile, and the device/day limit. Nothing is sent to the visitor.
  */
@@ -37,8 +37,8 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
   if (name.length < 2) return { ok: false, error: 'name' }
   if (!phone) return { ok: false, error: 'phone' }
 
-  const size = sizeOf(str(form, 'size'))
-  const design = designById(str(form, 'd'))
+  const size = Number(str(form, 'size')) || 0
+  const design = houseById(str(form, 'd'))
   if (!design || (size && design.size !== size)) return { ok: false, error: 'house' }
   const plan = planOf(str(form, 'plan')) ?? defaultPlan()
   // the fast house's pool is its concrete structure only (Saif 16/12): an old link's finish/options are dropped
@@ -68,6 +68,12 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
     design_ar: design.name.ar,
     design_fr: design.name.fr,
     size: design.size,
+    // Saif 17/12/2026, the models by plot size: its kind, its plot, its delivery and its annex (Kerkennah's pool house)
+    type: design.type,
+    plot: `${design.plot.w}x${design.plot.h}`,
+    days: design.days,
+    house_amount: houseCost(design),
+    annex: design.annex ? { ar: design.annex.name.ar, fr: design.annex.name.fr, m2: design.annex.m2 } : null,
     plan: plan.id,
     plan_ar: plan.name.ar,
     plan_fr: plan.name.fr,
@@ -104,7 +110,7 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
  * the popup shows them above the request. Read only from his own browser's basket; an unknown house → nothing.
  */
 export async function maisonPicksAction(designId: string): Promise<MaisonPicks> {
-  const design = designById(String(designId ?? ''))
+  const design = houseById(String(designId ?? ''))
   if (!design) return { lines: [], total: 0 }
   return maisonPicks(design.size)
 }

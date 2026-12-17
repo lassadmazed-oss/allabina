@@ -219,3 +219,26 @@
 :where(.ds-c-mx) .mx-sys-wide .mx-sys-ph img { position: absolute; inset: 0; object-position: center 30%; }
 :where(.ds-c-mx) .mx-sys-wide .mx-here { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; }
 @media (max-width: 1100px) { :where(.ds-c-mx) .mx-sys-wide .mx-sys-ph { flex: none; aspect-ratio: 16 / 9; } }
+
+/* ---------- the models by plot size (Saif 17/12/2026): «قدّاش قياس أرضك؟», the kind, the cards, the plan picture ---------- */
+:where(.ds-c-mx) .md-bar { row-gap: 14px; }
+:where(.ds-c-mx) .mx-filter { order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; flex-basis: 100%; }
+:where(.ds-c-mx) .mx-filter-t { display: flex; align-items: center; gap: 8px; min-width: 190px; margin: 0; font-family: var(--font-head); font-size: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+:where(.ds-c-mx) .mx-filter-t .ic3d { flex: none; width: 28px; height: 28px; }
+:where(.ds-c-mx) .mx-filter .md-chips { flex: 1 1 auto; }
+:where(.ds-c-mx) .md-chip:disabled { opacity: .45; cursor: default; }
+:where(.ds-c-mx) .md-card .md-tag { font-size: 14px; }
+:where(.ds-c-mx) .mx-card-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+:where(.ds-c-mx) .mx-card-pool { padding: 1px 8px; border-radius: 999px; background: #E3F4FB; color: #0B6E92; font-size: 14px; font-style: normal; font-weight: 600; }
+:where(.ds-c-mx) .mx-plan-pic { display: block; max-height: 70vh; overflow: auto; cursor: zoom-in; }
+/* six facts (the plot added): two rows of three, the delivery «120 لـ180 يوم» on one line */
+.ds-c-mx .md-pi-specs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 641px) { :where(.ds-c-mx) .md-pi-specs b { white-space: nowrap; } }
+@media (max-width: 640px) {
+  :where(.ds-c-mx) .mx-filter { gap: 8px; }
+  :where(.ds-c-mx) .mx-filter-t { font-size: 15px; }
+  /* the plot and kind chips wrap on a phone, each as wide as its words (not one chip per row that scrolls) */
+  .ds-c-mx .mx-filter .md-chips { flex-wrap: wrap; overflow: visible; width: 100%; margin-inline: 0; padding: 0; gap: 6px; }
+  .ds-c-mx .mx-filter .md-chip { flex: none; width: auto; height: 40px; padding: 0 6px 0 12px; font-size: 14px; }
+  [dir='rtl'] .ds-c-mx .mx-filter .md-chip { padding: 0 12px 0 6px; }
+}

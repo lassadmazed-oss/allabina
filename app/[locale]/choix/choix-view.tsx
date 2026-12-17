@@ -78,7 +78,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
   // «المنزل الاقتصادي السريع» (Saif 16/12/2026: «ما يرجعوش للحاسبة الأولى إذا كانوا جا من هونية»): the visitor who
   // came from a fast house sees that house on top, his picks priced on its m², and goes back to it to send
   const fast = personal && !session ? await readMaisonEco() : null
-  const fastPicks = fast ? await maisonPicks(fast.design.size) : null
+  const fastPicks = fast ? await maisonPicks(fast.house.size) : null
   const fastBack = fast ? `/${locale}/maison-eco?${maisonQuery(fast)}&choix=1` : ''
   const myProject = fast ? fastBack : `/${locale}/${session?.citizenId ? 'citoyen/projet' : 'projet'}`
   const category = categories.some((x) => x.code === sp.categorie) ? (sp.categorie as string) : ''
@@ -345,8 +345,8 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                       <Ic3d name="house" size={52} />
                     </span>
                     <p className="ch-proj-t">
-                      <b>{L('دارك', 'Votre maison')}:</b> {fast.design.name[locale]} · <bdi dir="ltr">{fast.design.size}</bdi> {t.projects.squareMeters} ·{' '}
-                      {fast.design.levels === 1 ? L('أرضي', 'Plain-pied') : L('بطابق', 'À étage')}
+                      <b>{L('دارك', 'Votre maison')}:</b> {fast.house.name[locale]} · <bdi dir="ltr">{fast.house.size}</bdi> {t.projects.squareMeters} ·{' '}
+                      {fast.house.levels === 1 ? L('أرضي', 'Plain-pied') : fast.house.levels === 2 ? L('بطابق', 'À étage') : L('بطابقين', 'R+2')}
                     </p>
                     {fastPicks && fastPicks.lines.length > 0 ? (
                       <p className="ds-ch-total" id="maison-eco-picks">
@@ -365,7 +365,7 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                       {L('رجّع لداري وابعث الطلب', 'Revenir à ma maison et envoyer')} <Ico id="arrow" className="i" />
                     </Link>
                     <p className="ch-saved">
-                      {L(`كلّ قطعة تختارها تتحسب على ${fast.design.size} م² متاع دارك، بسوم HT.`, `Chaque article choisi est calculé sur les ${fast.design.size} m² de votre maison, prix HT.`)}
+                      {L(`كلّ قطعة تختارها تتحسب على ${fast.house.size} م² متاع دارك، بسوم HT.`, `Chaque article choisi est calculé sur les ${fast.house.size} m² de votre maison, prix HT.`)}
                     </p>
                   </section>
                 ) : project ? (
