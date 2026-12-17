@@ -158,12 +158,19 @@ describe('the page is public and on the home page', () => {
 
 // Saif 15/12/2026: «use them to create the one house and remove all the other houses»
 describe('/maison-eco: one house on the site, built in the step pictures', () => {
-  it('the site shows «باب البحر» and the seven houses of 17/12; the catalogue keeps the 84; an unknown house cannot be opened or asked for', async () => {
+  it('the site shows «باب البحر» then the houses of 17/12 by kind and size; the catalogue keeps the 84; an unknown house cannot be opened or asked for', async () => {
     const { CATALOG, SHOWN_IDS } = await import('@/lib/maison-eco/catalog')
     const ui = await import('@/components/maison-eco/ui/data')
     expect(SHOWN_IDS).toEqual(['100-medina'])
     expect(CATALOG.length).toBe(84)
-    expect(ui.HOUSES.map((h) => h.id)).toEqual(['100-medina', 'bab-souika-80', 'dougga-160', 'utique-270', 'tabarka-220', 'kelibia-260', 'kerkennah-450', 'ksar-el-ouard-900'])
+    expect(ui.HOUSES.map((h) => h.id)).toEqual([
+      '100-medina',
+      'bab-el-khadra-60', 'bab-saadoun-70', 'bab-souika-80', 'bab-menara-120',
+      'sbeitla-140', 'dougga-160', 'bulla-regia-200',
+      'mactaris-240', 'utique-270',
+      'hammamet-150', 'mahdia-180', 'tabarka-220', 'bizerte-230', 'kelibia-260', 'djerba-350', 'kerkennah-450',
+      'ksar-kheireddine-600', 'ksar-el-ouard-900',
+    ])
     expect(ui.houseById('100-medina')?.name.ar).toBe('باب البحر')
     expect(ui.houseById('250-pierre')).toBeUndefined()
     expect(read('lib/actions/maison-eco.ts')).toContain("import { defaultPlan, houseById, houseCost, payOf, planOf } from '@/components/maison-eco/ui/data'")

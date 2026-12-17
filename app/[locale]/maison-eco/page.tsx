@@ -55,7 +55,7 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
   // then at the end the final»): its walls in blocks big, its slab, then the finished façade
   const fanHouse = '100-medina'
   const one = houseById(fanHouse)?.design
-  // Saif 17/12/2026: eight houses, from 80 m² to the 900 m² palace
+  // Saif 17/12/2026: the models by plot size, from 60 m² to the 900 m² palace
   const sizes = HOUSES.map((h) => h.size)
   const steps = stagesOf('medina', 1)
   const finished = exteriorOf('medina', 1)

@@ -14,8 +14,10 @@ describe('/maison-eco: the search box', () => {
     expect(matches(bab, 'باب البحر')).toBe(true)
     expect(matches(bab, 'bab')).toBe(true)
     // every word must be found
-    expect(HOUSES.filter((h) => matches(h, 'قصر')).map((h) => h.id)).toEqual(['ksar-el-ouard-900'])
-    expect(HOUSES.filter((h) => matches(h, 'R+2')).map((h) => h.id)).toEqual(['utique-270'])
+    expect(HOUSES.filter((h) => matches(h, 'قصر')).map((h) => h.id)).toEqual(['ksar-kheireddine-600', 'ksar-el-ouard-900'])
+    expect(HOUSES.filter((h) => matches(h, 'R+2')).map((h) => h.id)).toEqual(['mactaris-240', 'utique-270'])
+    // a number is found whole: 80 is not 180
+    expect(HOUSES.filter((h) => matches(h, '80')).map((h) => h.id)).toEqual(['bab-souika-80'])
     expect(HOUSES.filter((h) => matches(h, '80 م²')).every((h) => h.size === 80)).toBe(true)
     expect(HOUSES.filter((h) => matches(h, 'plain-pied')).every((h) => h.levels === 1)).toBe(true)
     expect(HOUSES.filter((h) => matches(h, 'zzzz')).length).toBe(0)

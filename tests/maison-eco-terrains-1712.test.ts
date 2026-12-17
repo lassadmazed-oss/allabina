@@ -6,13 +6,15 @@ import { MORE_STAGES } from '@/lib/maison-eco/images'
 import { planById } from '@/lib/maison-eco/pricing'
 
 const read = (p: string) => readFileSync(p, 'utf8')
+/** The eight houses of slice 1, in the order he approved them (the page now sorts every house by kind then size). */
+const SLICE_1 = ['100-medina', 'bab-souika-80', 'dougga-160', 'utique-270', 'tabarka-220', 'kelibia-260', 'kerkennah-450', 'ksar-el-ouard-900'].map((id) => houseById(id)!)
 
 // Saif 17/12/2026, the models by plot size: «دونك ديما الريتشوسي والبريمير ايتاج يمشيو ديما بنفس السوم 690 اور تاكس… الاير
 // بليس 2 والفيلات والقصور… من 120 ل 180 يوم… الكل بالبورتري لو لونتروفو»; R+2 «نفس السوم 690 HT»; slice 1 = seven houses,
 // approved with their pictures the same evening, then the page plan («باهي ابدا»).
 describe('the models by plot size, slice 1: the eight houses', () => {
   it('the price table he approved: m² × 690 HT, the pool structure at 1 250 HT per m², the pool house at 690', () => {
-    const table = HOUSES.map((h) => ({ id: h.id, size: h.size, plot: `${h.plot.w}x${h.plot.h}`, house: houseCost(h), pool: poolPart(poolOfHouse(h)) }))
+    const table = SLICE_1.map((h) => ({ id: h.id, size: h.size, plot: `${h.plot.w}x${h.plot.h}`, house: houseCost(h), pool: poolPart(poolOfHouse(h)) }))
     expect(table).toEqual([
       { id: '100-medina', size: 100, plot: '12x20', house: 69000, pool: 0 },
       { id: 'bab-souika-80', size: 80, plot: '10x18', house: 55200, pool: 0 },
@@ -36,17 +38,17 @@ describe('the models by plot size, slice 1: the eight houses', () => {
     expect(payOf(k, null, planById('avance-30')).total).toBe(331200)
   })
 
-  it('delivery by kind: plain-pied 60 days, one floor 90, R+2 / villa / palace 120 to 180', () => {
+  it('delivery by kind: plain-pied 60 days (a plain-pied villa too), one floor 90, R+2 / villa / palace 120 to 180', () => {
     for (const h of HOUSES) {
-      const want = h.type === 'rdc' ? [60, 60] : h.type === 'r1' ? [90, 90] : [120, 180]
+      const want = h.type === 'rdc' || h.levels === 1 ? [60, 60] : h.type === 'r1' ? [90, 90] : [120, 180]
       expect([h.days.min, h.days.max], h.id).toEqual(want)
     }
-    expect(HOUSES.map((h) => h.type)).toEqual(['rdc', 'rdc', 'r1', 'r2', 'villa', 'villa', 'villa', 'palais'])
+    expect(SLICE_1.map((h) => h.type)).toEqual(['rdc', 'rdc', 'r1', 'r2', 'villa', 'villa', 'villa', 'palais'])
   })
 
   it('each house sits in the plot range of its land', () => {
     // 20×30 = 600 m² is in «من 250 لـ600 م²» (a range includes its top)
-    expect(HOUSES.map((h) => plotOf(h))).toEqual(['p250', 'p250', 'p250', 'p250', 'p600', 'p600', 'p1200', 'pmax'])
+    expect(SLICE_1.map((h) => plotOf(h))).toEqual(['p250', 'p250', 'p250', 'p250', 'p600', 'p600', 'p1200', 'pmax'])
     expect(PLOTS.map((p) => p.id)).toEqual(['p250', 'p600', 'p1200', 'pmax'])
   })
 

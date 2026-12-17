@@ -17,8 +17,8 @@ export type MeView = 'ext' | ExtraView | 'ciel' | 'salon' | 'cuisine' | 'chambre
 
 const ar = {
   metaTitle: 'المنزل الاقتصادي السريع — اللّبنة',
-  // Saif 17/12/2026: the models by plot size, eight houses from 80 m² to a 900 m² palace, delivered in 60 to 180 days
-  metaDesc: 'ديار نصف جاهزة بـ690 د.ت HT للمتر، بلا لوجستيك: ثمانية ديار من 80 م² لقصر 900 م²، بالبلوك والبوترال والأونتروفو، تتسلّمها بين 60 و180 يوم حسب الدار.',
+  // Saif 17/12/2026: the models by plot size, houses from 60 m² to a 900 m² palace, delivered in 60 to 180 days
+  metaDesc: 'ديار نصف جاهزة بـ690 د.ت HT للمتر، بلا لوجستيك: ديار من 60 م² لقصر 900 م²، بالبلوك والبوترال والأونتروفو، تتسلّمها بين 60 و180 يوم حسب الدار.',
   brand: 'المنزل الاقتصادي السريع',
   by: 'اللّبنة',
   /** the avatar letter on the cards */
@@ -40,7 +40,7 @@ const ar = {
   heroChip: 'جديد من اللّبنة',
   heroTitleA: 'دارك نصف جاهزة،',
   heroTitleB: 'في وقت قياسي',
-  heroLead: 'من دار 80 م² لقصر 900 م²، نبنيوها بالبلوك: الهيكل كامل، التلبيس برّا وداخل، وتمديدات الضوء والماء محضّرة. والتشطيب؟ تختار شنوّة تحبّ في دارك.',
+  heroLead: 'من دار 60 م² لقصر 900 م²، نبنيوها بالبلوك: الهيكل كامل، التلبيس برّا وداخل، وتمديدات الضوء والماء محضّرة. والتشطيب؟ تختار شنوّة تحبّ في دارك.',
   factPerM2: 'للمتر المربّع',
   factDays: 'باش تتسلّمها',
   factDesigns: 'ديار',
@@ -248,7 +248,7 @@ export type MeTexts = typeof ar
 
 const fr: MeTexts = {
   metaTitle: 'Maison Éco Rapide — AL LABINA',
-  metaDesc: 'Maisons semi-finies à 690 DT HT/m², hors logistique : huit maisons de 80 m² au palais de 900 m², en blocs, poutrelles et entrevous, livrées en 60 à 180 jours selon la maison.',
+  metaDesc: 'Maisons semi-finies à 690 DT HT/m², hors logistique : des maisons de 60 m² au palais de 900 m², en blocs, poutrelles et entrevous, livrées en 60 à 180 jours selon la maison.',
   brand: 'Maison Éco Rapide',
   by: 'AL LABINA',
   mark: 'L',
@@ -268,7 +268,7 @@ const fr: MeTexts = {
   heroChip: 'Nouveau chez AL LABINA',
   heroTitleA: 'Votre maison semi‑finie,',
   heroTitleB: 'en un temps record',
-  heroLead: 'De la maison de 80 m² au palais de 900 m², nous construisons en blocs : gros œuvre complet, enduits dedans et dehors, gaines d’électricité et d’eau en place. Les finitions ? Vous choisissez ce que vous aimez chez vous.',
+  heroLead: 'De la maison de 60 m² au palais de 900 m², nous construisons en blocs : gros œuvre complet, enduits dedans et dehors, gaines d’électricité et d’eau en place. Les finitions ? Vous choisissez ce que vous aimez chez vous.',
   factPerM2: 'le m²',
   factDays: 'pour la livraison',
   factDesigns: 'maisons',

@@ -1,11 +1,12 @@
 // «المنزل الاقتصادي السريع»: the houses on the site (Saif 17/12/2026, the models by plot size: «نعملوا برشا موديلات…
 // على قياسات متاع دي تيران… ونعملوا نفس اللي خدمناه في الاكزامبل متاع ميزون ايكونومي رابيد»). One list for the page,
 // its popup, the home page, the request and the catalogue's «دارك»: «باب البحر» (the example house of 15/12, drawn by
-// code) first, then the seven of slice 1 (pictures made in Gemini, plan as a picture), in the order he approved.
+// code) first, then the houses of slices 1 and 2 (pictures made in Gemini, plan as a picture), by kind then by size.
 //
 // His rules (17/12/2026):
 // - every house 690 DT HT per built m² («ديما… بنفس السوم 690 اور تاكس», R+2 too: «نفس السوم 690 HT»);
-// - delivery: plain-pied 60 days, one floor 90, R+2 / villas / palaces from 120 to 180 days;
+// - delivery: plain-pied 60 days, one floor 90, R+2 / villas / palaces from 120 to 180 days; a plain-pied villa 60 days
+//   like any plain-pied house («الفيلا الأرضي 60 يوم», 17/12 evening);
 // - every slab in poutrelles + entrevous, straight lines only (no curved openings), residential districts only, no immeubles;
 // - a pool is its concrete structure only, 1 250 DT HT per m² of water (16/12); a pool house is built m² at 690.
 import { designById } from './catalog'
@@ -165,6 +166,8 @@ function exampleHouse(): House {
 
 type Spec = Omit<House, 'days' | 'design' | 'plan' | 'cover' | 'steps' | 'delivered' | 'outside' | 'inside' | 'highlights'> & {
   highlights: L[]
+  /** its own delivery when it is not its kind's (a plain-pied villa: 60 days) */
+  days?: Days
   /** the three rooms of int-1..3 */
   rooms: [HouseRoom, HouseRoom, HouseRoom]
   /** the plan picture's height at 1344 wide (one is drawn tall) */
@@ -174,7 +177,7 @@ type Spec = Omit<House, 'days' | 'design' | 'plan' | 'cover' | 'steps' | 'delive
 /** A house of 17/12: its pictures in public/maison-eco/terrains/<id>/ (plan, ext-1..3, int-1..3). */
 function fromSpec(s: Spec): House {
   const pic = (p: string, h?: number) => picture(`terrains/${s.id}/${p}`, h)
-  const days = DAYS[s.type]
+  const days = s.days ?? DAYS[s.type]
   const { rooms, planH, ...rest } = s
   return {
     ...rest,
@@ -339,8 +342,242 @@ const SLICE_1: Spec[] = [
   },
 ]
 
-/** The houses on the site, in this order (the example house first). */
-export const HOUSES: House[] = [exampleHouse(), ...SLICE_1.map(fromSpec)]
+/** Slice 2 of the models by plot size (17/12/2026 evening: «باهي ابدا، الفيلا الأرضي 60 يوم»). */
+const SLICE_2: Spec[] = [
+  {
+    id: 'bab-el-khadra-60',
+    name: { ar: 'باب الخضراء', fr: 'Bab El Khadra' },
+    tagline: { ar: 'أصغر دار: زوز بيوت، صالة مع الكوجينة، وجنينة صغيرة قدّام.', fr: 'La plus petite : deux chambres, séjour avec cuisine, petit jardin devant.' },
+    look: { ar: 'اسكندنافي بسيط', fr: 'Scandinave épuré' },
+    type: 'rdc',
+    size: 60,
+    levels: 1,
+    units: 1,
+    bedrooms: 2,
+    bathrooms: 1,
+    plot: { w: 10, h: 15 },
+    pool: null,
+    annex: null,
+    highlights: [
+      { ar: 'صالة وكوجينة مفتوحين على بعضهم', fr: 'Séjour et cuisine ouverts' },
+      { ar: 'تدخل في أرض صغيرة', fr: 'Tient sur un petit terrain' },
+    ],
+    planH: 2016,
+    rooms: ['salon', 'chambre', 'sdb'],
+  },
+  {
+    id: 'bab-saadoun-70',
+    name: { ar: 'باب سعدون', fr: 'Bab Saadoun' },
+    tagline: { ar: 'دار أرضي بصالة كبيرة تحلّ على الجنينة، وتراس مغطّي بالعود.', fr: 'Plain-pied au grand séjour ouvert sur le jardin, avec une terrasse sous pergola.' },
+    look: { ar: 'عصري بلون الرملة', fr: 'Contemporain couleur sable' },
+    type: 'rdc',
+    size: 70,
+    levels: 1,
+    units: 1,
+    bedrooms: 2,
+    bathrooms: 1,
+    plot: { w: 10, h: 16 },
+    pool: null,
+    annex: null,
+    highlights: [
+      { ar: 'صالة كبيرة للعايلة', fr: 'Grand séjour familial' },
+      { ar: 'تراس مغطّي بالعود على الجنب', fr: 'Terrasse sous pergola en bois' },
+    ],
+    planH: 2150,
+    rooms: ['salon', 'cuisine', 'chambre'],
+  },
+  {
+    id: 'bab-menara-120',
+    name: { ar: 'باب منارة', fr: 'Bab Menara' },
+    tagline: { ar: 'دار أرضي بثلاث بيوت، جناح للوالدين، وكوجينة وحدها.', fr: 'Plain-pied de trois chambres, suite parentale et cuisine fermée.' },
+    look: { ar: 'أبيض ورمادي', fr: 'Blanc et anthracite' },
+    type: 'rdc',
+    size: 120,
+    levels: 1,
+    units: 1,
+    bedrooms: 3,
+    bathrooms: 2,
+    plot: { w: 12, h: 20 },
+    pool: null,
+    annex: null,
+    highlights: [
+      { ar: 'جناح للوالدين ببيت بانو', fr: 'Suite parentale avec salle d’eau' },
+      { ar: 'زوز بيوت بانو', fr: 'Deux salles de bain' },
+    ],
+    planH: 2016,
+    rooms: ['salon', 'chambre', 'cuisine'],
+  },
+  {
+    id: 'sbeitla-140',
+    name: { ar: 'سبيطلة', fr: 'Sbeïtla' },
+    tagline: { ar: 'دار بطابق لاصقة من الجنبين: تدخل في أرض ضيّقة في وسط الحومة.', fr: 'Maison de ville à étage, mitoyenne des deux côtés : faite pour un terrain étroit.' },
+    look: { ar: 'دار مدينة أوروبية', fr: 'Maison de ville européenne' },
+    type: 'r1',
+    size: 140,
+    levels: 2,
+    units: 1,
+    bedrooms: 3,
+    bathrooms: 1,
+    plot: { w: 10, h: 16 },
+    pool: null,
+    annex: null,
+    highlights: [
+      { ar: 'لاصقة من الجنبين، ما تضيّع حتّى متر', fr: 'Mitoyenne des deux côtés, aucun mètre perdu' },
+      { ar: 'ثلاث بيوت في الطابق', fr: 'Trois chambres à l’étage' },
+    ],
+    rooms: ['salon', 'entree', 'chambre'],
+  },
+  {
+    id: 'bulla-regia-200',
+    name: { ar: 'بلاريجيا', fr: 'Bulla Regia' },
+    tagline: { ar: 'دار بطابق، آجر ودهن أبيض، وبيت ضيوف في اللوطة.', fr: 'Maison à étage, brique et enduit blanc, chambre d’amis au rez-de-chaussée.' },
+    look: { ar: 'أمريكي بخطوط أفقية', fr: 'Américain horizontal' },
+    type: 'r1',
+    size: 200,
+    levels: 2,
+    units: 1,
+    bedrooms: 4,
+    bathrooms: 2,
+    plot: { w: 12, h: 22 },
+    pool: null,
+    annex: null,
+    highlights: [
+      { ar: 'جناح للوالدين ببيت بانو', fr: 'Suite parentale avec salle de bain' },
+      { ar: 'بيت ضيوف في اللوطة', fr: 'Chambre d’amis au rez-de-chaussée' },
+    ],
+    rooms: ['salon', 'manger', 'chambre'],
+  },
+  {
+    id: 'mactaris-240',
+    name: { ar: 'مكثر', fr: 'Makthar' },
+    tagline: { ar: 'دار عائلية بثلاث طوابق: شقّة في كلّ طابق، وبلكون داخل في الحيط.', fr: 'Maison familiale sur trois niveaux : un appartement par niveau, balcon en retrait.' },
+    look: { ar: 'معاصر', fr: 'Contemporain' },
+    type: 'r2',
+    size: 240,
+    levels: 3,
+    units: 3,
+    bedrooms: 6,
+    bathrooms: 3,
+    plot: { w: 12, h: 16 },
+    pool: null,
+    annex: null,
+    highlights: [
+      { ar: 'ثلاث شقق، كلّ شقّة 80 م² وفيها زوز بيوت', fr: 'Trois appartements de 80 m², deux chambres chacun' },
+      { ar: 'مدخل ودروج وحدهم', fr: 'Entrée et escalier indépendants' },
+    ],
+    rooms: ['salon', 'cuisine', 'chambre'],
+  },
+  {
+    id: 'hammamet-150',
+    name: { ar: 'الحمّامات', fr: 'Hammamet' },
+    tagline: { ar: 'فيلا أرضي بثلاث بيوت، والجنينة دايرة بيها من كلّ جيهة.', fr: 'Villa de plain-pied, trois chambres, jardin tout autour.' },
+    look: { ar: 'فيلا متوسّطية', fr: 'Villa méditerranéenne' },
+    type: 'villa',
+    size: 150,
+    levels: 1,
+    units: 1,
+    bedrooms: 3,
+    bathrooms: 2,
+    plot: { w: 16, h: 25 },
+    pool: null,
+    annex: null,
+    days: DAYS.rdc,
+    highlights: [
+      { ar: 'كلّ شي في اللوطة، بلا دروج', fr: 'Tout de plain-pied, sans escalier' },
+      { ar: 'تراس مغطّي بالعود على الجنينة', fr: 'Terrasse sous pergola sur le jardin' },
+    ],
+    planH: 1792,
+    rooms: ['salon', 'cuisine', 'chambre'],
+  },
+  {
+    id: 'mahdia-180',
+    name: { ar: 'المهدية', fr: 'Mahdia' },
+    tagline: { ar: 'فيلا أرضي: سقف عريض فوق التراس، والصالة مفتوحة على المسبح.', fr: 'Villa de plain-pied : grand débord de toit sur la terrasse, séjour ouvert sur la piscine.' },
+    look: { ar: 'عصري أرضي', fr: 'Contemporain de plain-pied' },
+    type: 'villa',
+    size: 180,
+    levels: 1,
+    units: 1,
+    bedrooms: 3,
+    bathrooms: 2,
+    plot: { w: 18, h: 25 },
+    pool: { l: 8, w: 4 },
+    annex: null,
+    days: DAYS.rdc,
+    highlights: [
+      { ar: 'كلّ شي في اللوطة، بلا دروج', fr: 'Tout de plain-pied, sans escalier' },
+      { ar: 'جناح للوالدين ببيت بانو', fr: 'Suite parentale avec salle de bain' },
+    ],
+    rooms: ['salon', 'cuisine', 'chambre'],
+  },
+  {
+    id: 'bizerte-230',
+    name: { ar: 'بنزرت', fr: 'Bizerte' },
+    tagline: { ar: 'فيلا بطابق وقاراج لزوز كراهب، ومكتب في اللوطة.', fr: 'Villa à étage avec garage double et bureau au rez-de-chaussée.' },
+    look: { ar: 'أمريكي معاصر', fr: 'Américain contemporain' },
+    type: 'villa',
+    size: 230,
+    levels: 2,
+    units: 1,
+    bedrooms: 4,
+    bathrooms: 2,
+    plot: { w: 18, h: 28 },
+    pool: null,
+    annex: null,
+    highlights: [
+      { ar: 'قاراج لزوز كراهب داخل الدار', fr: 'Garage double intégré' },
+      { ar: 'جناح للوالدين بدريسينغ', fr: 'Suite parentale avec dressing' },
+    ],
+    rooms: ['salon', 'cuisine', 'chambre'],
+  },
+  {
+    id: 'djerba-350',
+    name: { ar: 'جربة', fr: 'Djerba' },
+    tagline: { ar: 'فيلا كبيرة بأحجام مكعّبة، عود وحجر رملي، والمسبح ورا الدار.', fr: 'Grande villa aux volumes cubiques, bois et pierre de sable, piscine à l’arrière.' },
+    look: { ar: 'جزيري بسيط', fr: 'Insulaire épuré' },
+    type: 'villa',
+    size: 350,
+    levels: 2,
+    units: 1,
+    bedrooms: 5,
+    bathrooms: 5,
+    plot: { w: 25, h: 32 },
+    pool: { l: 10, w: 5 },
+    annex: null,
+    highlights: [
+      { ar: 'كلّ بيت نوم ببيت بانو', fr: 'Chaque chambre avec sa salle de bain' },
+      { ar: 'جناح للوالدين بتراس', fr: 'Suite parentale avec terrasse' },
+    ],
+    rooms: ['salon', 'manger', 'chambre'],
+  },
+  {
+    id: 'ksar-kheireddine-600',
+    name: { ar: 'قصر خير الدين', fr: 'Ksar Kheireddine' },
+    tagline: { ar: 'قصر بطابقين: حجر رمادي غامق، أحجام بيضاء طايرة، بلّار طويل ومسبح.', fr: 'Palais sur deux niveaux : pierre gris basalte, volumes blancs en porte-à-faux, grandes baies et piscine.' },
+    look: { ar: 'قصر معاصر', fr: 'Palais contemporain' },
+    type: 'palais',
+    size: 600,
+    levels: 2,
+    units: 1,
+    bedrooms: 5,
+    bathrooms: 5,
+    plot: { w: 30, h: 50 },
+    pool: { l: 12, w: 5 },
+    annex: null,
+    highlights: [
+      { ar: 'بهو بعلوّ طابقين ودروج طايرة', fr: 'Hall en double hauteur, escalier suspendu' },
+      { ar: 'كلّ جناح ببيت بانو', fr: 'Chaque suite avec sa salle de bain' },
+      { ar: 'مكتب وصالة للعايلة', fr: 'Bureau et salon familial' },
+    ],
+    rooms: ['hall', 'salon', 'chambre'],
+  },
+]
+
+/** By kind (plain-pied, one floor, two floors, villa, palace), then from the smallest to the largest. */
+const byKindThenSize = (a: Spec, b: Spec): number => HOUSE_TYPES.indexOf(a.type) - HOUSE_TYPES.indexOf(b.type) || a.size - b.size
+
+/** The houses on the site, in this order (the example house first, then by kind and size). */
+export const HOUSES: House[] = [exampleHouse(), ...[...SLICE_1, ...SLICE_2].sort(byKindThenSize).map(fromSpec)]
 
 const BY_ID = new Map(HOUSES.map((h) => [h.id, h]))
 
