@@ -276,3 +276,62 @@ export function postUrlOk(channel: Channel, url: string): boolean {
   if (channel === 'instagram') return host === 'instagram.com'
   return host === 'tiktok.com' || host.endsWith('.tiktok.com')
 }
+
+// ── إنستغرام: «فشل» والمنشور طالع (18/12/2026) ──
+//
+// سيف: «the instagram dont post». في الحقيقة المنشورات طالعة في allabina11، أما إنستغرام رجّع وقت النشر
+// «Application request limit reached» (4/2207051: حسبو سبام بعد ستّة منشورات في خمس دقايق نهار 02/12)، والموقع
+// سجّل «فشل». توّا: بعد كلّ غلطة نفتّشو في آخر منشورات الحساب بالنصّ؛ والقدم يتصلّحو بزرّ «ثبّت في إنستغرام».
+
+/** مفتاح مقارنة النصّ: إنستغرام يرجّع النصّ كيما هو، أما نقارنو بلا فراغات ولا أسطر، وأوّل 80 حرف برك */
+export function captionKey(text: string | null | undefined): string {
+  return (text ?? '').normalize('NFC').replace(/\s+/g, '').toLowerCase().slice(0, 80)
+}
+
+/**
+ * منشور إنستغرام اللي يطابق نصّنا، تنشر في الوقت المعقول: من `from` (دقيقتين قبل، الساعات ما تتطابقش ديما) لـ`to`.
+ * `taken`: منشورات تعطات لنتيجة أخرى — كلّ منشور يتحسب مرّة برك.
+ */
+export function matchInstagramPost<T extends { id: string; caption?: string; timestamp?: string }>(
+  body: string,
+  media: readonly T[],
+  window: { from: Date; to: Date },
+  taken: ReadonlySet<string> = new Set(),
+): T | null {
+  const key = captionKey(body)
+  if (key.length < 20) return null
+  const from = window.from.getTime() - 2 * 60_000
+  const to = window.to.getTime()
+  const inWindow = media.filter((m) => {
+    const at = m.timestamp ? Date.parse(m.timestamp) : NaN
+    return !taken.has(m.id) && Number.isFinite(at) && at >= from && at <= to
+  })
+  const exact = inWindow.find((m) => captionKey(m.caption) === key)
+  if (exact) return exact
+  // القالب تبدّل شوية من بعد (منشورات قديمة): أوّل 40 حرف (العنوان)، كان منشور واحد برك في الوقت هذاك
+  const near = inWindow.filter((m) => captionKey(m.caption).slice(0, 40) === key.slice(0, 40))
+  return near.length === 1 ? near[0] : null
+}
+
+/** سبب غلطة إنستغرام اللي نعرفوه، باش يتكتب بالعربي (والنصّ متاع Meta يقعد تحتو صغير) */
+export type InstagramErrorKind = 'spam' | 'daily' | 'token' | 'processing'
+export function instagramErrorKind(error: string | null | undefined): InstagramErrorKind | null {
+  const e = error ?? ''
+  if (/^4\/2207051\b/.test(e) || /^4 · /.test(e) || /Application request limit reached/i.test(e)) return 'spam'
+  if (/^9\/2207042\b/.test(e) || /^9 · /.test(e)) return 'daily'
+  if (/^190\b/.test(e) || /access token|session has expired/i.test(e)) return 'token'
+  if (/instagram still processing/i.test(e)) return 'processing'
+  return null
+}
+
+/** نصف ساعة على الأقلّ بين منشور إنستغرام والآخر (باش ما يحسبوش سبام) */
+export const IG_GAP_MINUTES = 30
+export function instagramSlotAt(lastActivity: string | null | undefined): Date | null {
+  if (!lastActivity) return null
+  const at = Date.parse(lastActivity)
+  return Number.isFinite(at) ? new Date(at + IG_GAP_MINUTES * 60_000) : null
+}
+export const instagramSlotFree = (lastActivity: string | null | undefined, now: Date = new Date()): boolean => {
+  const slot = instagramSlotAt(lastActivity)
+  return !slot || slot.getTime() <= now.getTime()
+}

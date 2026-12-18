@@ -8,7 +8,8 @@ import { siteUrl } from '@/lib/emails'
 import { isUuid, str, withFlash } from '@/lib/form'
 import { toLocale, type Locale } from '@/lib/i18n'
 import { revalidatePath } from '@/lib/revalidate'
-import { bodyOk, generateBody, isChannel, isTab, parseSchedule, postUrlOk, statusFromResults, toPage, type Channel, type ResultStatus, type Tab } from '@/lib/social'
+import { recentInstagramMedia } from '@/lib/meta'
+import { bodyOk, generateBody, isChannel, isTab, matchInstagramPost, parseSchedule, postUrlOk, statusFromResults, toPage, type Channel, type ResultStatus, type Tab } from '@/lib/social'
 import { claimPost, publishClaimed } from '@/lib/social-publish'
 import { getSocialPost } from '@/lib/social-queries'
 import { sb } from '@/lib/supabase'
@@ -191,4 +192,49 @@ export async function markSocialDoneAction(form: FormData): Promise<void> {
   await audit(actor, 'social.manual_done', 'social_posts', post.id, { after: { channel, url } })
   touch(locale)
   redirect(withFlash(status === 'published' ? page(locale, 'published', post.id) : page(locale, 'queue', post.id, n), 'ok', 'social_link_saved'))
+}
+
+/**
+ * «ثبّت في إنستغرام» (18/12/2026): النتائج اللي فشلت في إنستغرام والمنشور طالع (إنستغرام رجّع غلطة وقت النشر).
+ * نقراو آخر 100 منشور في الحساب، ونقارنو بالنصّ ووقت المحاولة (نصف ساعة قبل وبعد). اللي لقيناه ← «تنشر» برابطو
+ * ووقت نشرو الحقيقي؛ الباقي يقعد «فشل». كلّ منشور إنستغرام يتحسب مرّة برك.
+ */
+export async function confirmInstagramAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'media.publish')
+  const back = page(locale, 'queue', undefined, pageNo(form))
+  const { data: failed } = await sb().from('social_post_results').select('post_id, updated_at').eq('channel', 'instagram').eq('status', 'failed').order('updated_at').limit(60)
+  const rows = (failed ?? []) as { post_id: string; updated_at: string }[]
+  if (rows.length === 0) redirect(withFlash(back, 'ok', 'ig_confirm_none'))
+  const media = await recentInstagramMedia(100)
+  if (!media.ok) redirect(withFlash(back, 'err', 'ig_confirm_failed'))
+  const { data: linked } = await sb().from('social_post_results').select('external_id').eq('channel', 'instagram').eq('status', 'done').not('external_id', 'is', null)
+  const taken = new Set(((linked ?? []) as { external_id: string }[]).map((r) => r.external_id))
+  const fixed: string[] = []
+  for (const row of rows) {
+    const post = await getSocialPost(row.post_id)
+    if (!post?.source || !['partial', 'published'].includes(post.status)) continue
+    const body = post.bodies.instagram ?? generateBody(post.source, 'instagram', post.ref, siteUrl())
+    const at = Date.parse(row.updated_at)
+    const found = matchInstagramPost(body, media.data, { from: new Date(at - 30 * 60_000), to: new Date(at + 30 * 60_000) }, taken)
+    if (!found?.permalink || found.permalink.length > 500) continue
+    taken.add(found.id)
+    const { error } = await sb()
+      .from('social_post_results')
+      .update({ status: 'done', url: found.permalink, external_id: found.id, error: null, done_by: actor.userId, done_at: found.timestamp && Number.isFinite(Date.parse(found.timestamp)) ? new Date(found.timestamp).toISOString() : row.updated_at })
+      .eq('post_id', post.id)
+      .eq('channel', 'instagram')
+      .eq('status', 'failed')
+    if (error) {
+      console.error('social instagram confirm', post.ref, error.message)
+      continue
+    }
+    const { data: results } = await sb().from('social_post_results').select('channel, status').eq('post_id', post.id)
+    const chosen = ((results ?? []) as { channel: Channel; status: ResultStatus }[]).filter((r) => post.channels.includes(r.channel))
+    await sb().from('social_posts').update({ status: statusFromResults(chosen) }).eq('id', post.id)
+    fixed.push(post.ref)
+  }
+  await audit(actor, 'social.instagram_confirm', 'social_posts', null, { after: { checked: rows.length, fixed } })
+  touch(locale)
+  redirect(withFlash(back, 'ok', fixed.length > 0 ? 'ig_confirmed' : 'ig_confirm_none'))
 }

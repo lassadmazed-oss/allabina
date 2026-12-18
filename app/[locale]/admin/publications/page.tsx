@@ -6,7 +6,7 @@ import SocialTextEditor from '@/components/SocialTextEditor'
 import { Empty, Notice, PageHead, Tabs } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { Card, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls } from '@/components/ui'
-import { approveSocialAction, markSocialDoneAction, refuseSocialAction, reopenSocialAction, retrySocialAction, saveSocialTextAction } from '@/lib/actions/social'
+import { approveSocialAction, confirmInstagramAction, markSocialDoneAction, refuseSocialAction, reopenSocialAction, retrySocialAction, saveSocialTextAction } from '@/lib/actions/social'
 import { requireStaff } from '@/lib/auth'
 import { started } from '@/lib/early-read'
 import { siteUrl } from '@/lib/emails'
@@ -15,7 +15,7 @@ import { formatDate, formatNumber } from '@/lib/format'
 import { getDict, toLocale, type Dict, type Locale } from '@/lib/i18n'
 import { getMetaConnection, metaReady } from '@/lib/meta'
 import { videoDownloadLinks, videoLinks } from '@/lib/site-video'
-import { BODY_MAX, CHANNELS, MAX_PHOTOS, TAB_STATUSES, TABS, generateBody, isTab, pageCount, sourcePath, toPage, toTunisLocal, type Channel, type Tab } from '@/lib/social'
+import { BODY_MAX, CHANNELS, MAX_PHOTOS, TAB_STATUSES, TABS, generateBody, instagramErrorKind, isTab, pageCount, sourcePath, toPage, toTunisLocal, type Channel, type Tab } from '@/lib/social'
 import { countSocialTabs, getSocialPosts, type SocialPost } from '@/lib/social-queries'
 import KeepFold from '@/components/admin/kit/KeepFold'
 
@@ -298,13 +298,30 @@ function PostCard({
                   )}
                   {r?.done_at && <span className="num text-xs text-faint">{formatDate(r.done_at)}</span>}
                 </div>
-                {status === 'failed' && r?.error && (
-                  <p className="mt-1 text-xs text-bad" dir="auto">
-                    {r.error}
-                  </p>
-                )}
+                {status === 'failed' && r?.error && (() => {
+                  // إنستغرام (18/12/2026): السبب بالعربي، ونصّ Meta صغير تحتو؛ و«ثبّت في إنستغرام» قبل «عاود»
+                  const kind = channel === 'instagram' ? instagramErrorKind(r.error) : null
+                  return (
+                    <div className="mt-1 grid gap-1">
+                      {kind && <p className="text-xs leading-6 text-bad">{s.igErrors[kind]}</p>}
+                      <p className={kind ? 'text-[11px] text-faint' : 'text-xs text-bad'} dir="auto">
+                        {r.error}
+                      </p>
+                      {channel === 'instagram' && (
+                        <form action={confirmInstagramAction}>
+                          <input type="hidden" name="locale" value={locale} />
+                          {pageField}
+                          <button type="submit" className={`${btnGhost} ${btnSmall}`}>
+                            {s.igConfirm}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  )
+                })()}
                 {status === 'manual' && r?.manual_reason && <p className="mt-1 text-xs leading-6 text-warn">{s.manual[r.manual_reason]}</p>}
                 {status === 'pending' && r?.external_id && <p className="mt-1 text-xs leading-6 text-muted">{s.igProcessing}</p>}
+                {status === 'pending' && !r?.external_id && r?.error === 'instagram_wait' && <p className="mt-1 text-xs leading-6 text-muted">{s.igQueued}</p>}
                 {(status === 'manual' || status === 'failed') && post.status === 'partial' && (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <CopyText text={bodyOf(channel)} label={s.copy} done={s.copied} className={`${btnGhost} ${btnSmall}`} />

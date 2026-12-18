@@ -1,6 +1,6 @@
 import 'server-only'
 import { siteUrl } from '@/lib/emails'
-import { META_GRAPH, META_VIDEO_GRAPH, oauthDialogUrl, openWith, scrubMeta, sealWith, type MetaPage } from '@/lib/meta-core'
+import { META_GRAPH, META_VIDEO_GRAPH, metaErrorText, oauthDialogUrl, openWith, scrubMeta, sealWith, type InstagramMedia, type MetaPage } from '@/lib/meta-core'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -33,8 +33,8 @@ async function graph<T>(method: 'GET' | 'POST', url: string, params: Record<stri
       method === 'GET'
         ? await fetch(`${url}?${body.toString()}`, { cache: 'no-store', signal: AbortSignal.timeout(20000) })
         : await fetch(url, { method: 'POST', body, cache: 'no-store', signal: AbortSignal.timeout(45000) })
-    const json = (await res.json().catch(() => null)) as (T & { error?: { message?: string; code?: number } }) | null
-    if (!res.ok || !json || json.error) return { ok: false, error: scrubMeta(json?.error?.message ?? `HTTP ${res.status}`) }
+    const json = (await res.json().catch(() => null)) as (T & { error?: { message?: string; code?: number; error_subcode?: number } }) | null
+    if (!res.ok || !json || json.error) return { ok: false, error: scrubMeta(metaErrorText(json?.error, res.status)) }
     return { ok: true, data: json }
   } catch (e) {
     return { ok: false, error: scrubMeta(e instanceof Error ? e.message : 'network') }
@@ -158,6 +158,21 @@ export async function instagramContainerStatus(containerId: string): Promise<Gra
   const page = await pageToken()
   if (!page) return { ok: false, error: 'not connected' }
   return graph<{ status_code?: string }>('GET', `${META_GRAPH}/${containerId}`, { fields: 'status_code', access_token: page.token })
+}
+
+/**
+ * آخر منشورات حساب إنستغرام (18/12/2026): إنستغرام ساعات يرجّع غلطة وقت النشر والمنشور طالع. نقراو آخر المنشورات
+ * باش نلقاوه بنصّو ونسجّلوه «تنشر» برابطو، عوض «فشل» (و«عاود» كانت تنشرو مرّتين).
+ */
+export async function recentInstagramMedia(limit = 25): Promise<GraphResult<InstagramMedia[]>> {
+  const page = await pageToken()
+  if (!page?.igUserId) return { ok: false, error: 'instagram not linked' }
+  const res = await graph<{ data: InstagramMedia[] }>('GET', `${META_GRAPH}/${page.igUserId}/media`, {
+    fields: 'id,caption,permalink,timestamp',
+    limit: String(Math.min(Math.max(limit, 1), 100)),
+    access_token: page.token,
+  })
+  return res.ok ? { ok: true, data: res.data.data ?? [] } : res
 }
 
 /** إنستغرام، المرحلة 2: النشر، ثمّ رابط المنشور */

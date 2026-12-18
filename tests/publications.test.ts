@@ -154,8 +154,9 @@ describe('المنشورات: القاعدة', () => {
 describe('المنشورات: الشاشة والصلاحية', () => {
   it('كلّ عملية لمسؤول النشر والمونتاج (media.publish)', () => {
     const actions = ACTIONS.match(/export async function \w+Action/g) ?? []
-    expect(actions.length).toBe(6)
-    expect(ACTIONS.match(/requireStaff\(locale, 'media\.publish'\)/g)?.length).toBe(6)
+    // 7: «ثبّت في إنستغرام» (18/12/2026)
+    expect(actions.length).toBe(7)
+    expect(ACTIONS.match(/requireStaff\(locale, 'media\.publish'\)/g)?.length).toBe(7)
     expect(PAGE).toContain("await requireStaff(locale, 'media.publish')")
   })
 
@@ -420,7 +421,8 @@ describe('صفحة المنشورات أخفّ (03/12/2026، «صغّر صفحة
   })
 
   it('كلّ استمارة ترجّع لنفس الصفحة', () => {
-    expect(PAGE.match(/\{pageField\}/g)).toHaveLength(5)
+    // 6: «ثبّت في إنستغرام» (18/12/2026)
+    expect(PAGE.match(/\{pageField\}/g)).toHaveLength(6)
     expect(PAGE).toContain("...(pageNo > 1 ? { page: String(pageNo) } : {})")
     expect(ACTIONS).toContain("const pageNo = (form: FormData): number => toPage(str(form, 'page'))")
     expect(ACTIONS).toContain("${n > 1 ? `&page=${n}` : ''}")

@@ -77,3 +77,16 @@ export function containerState(statusCode: string | undefined): 'ready' | 'waiti
 
 /** نصّ غلطة بلا أيّ مفتاح: كلّ سلسلة طويلة تشبه token تتمسح */
 export const scrubMeta = (text: string): string => text.replace(/[A-Za-z0-9_-]{40,}/g, '[…]').slice(0, 300)
+
+/**
+ * نصّ غلطة Meta مع الكود والكود الفرعي (18/12/2026): «Application request limit reached» وحدها ما تقولش السبب؛
+ * 4/2207051 معناها إنستغرام حسب النشر سبام، 9/2207042 الحدّ اليومي. يتحفظ في النتيجة: «4/2207051 · …».
+ */
+export function metaErrorText(error: { message?: string; code?: number; error_subcode?: number } | null | undefined, httpStatus: number): string {
+  const message = error?.message ?? `HTTP ${httpStatus}`
+  if (typeof error?.code !== 'number') return message
+  return `${error.code}${typeof error.error_subcode === 'number' ? `/${error.error_subcode}` : ''} · ${message}`
+}
+
+/** منشور إنستغرام كيما يرجّعو /{ig-user}/media */
+export type InstagramMedia = { id: string; caption?: string; permalink?: string; timestamp?: string }

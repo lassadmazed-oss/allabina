@@ -583,6 +583,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       refuseSocialAction: "requireStaff(locale, 'media.publish')",
       reopenSocialAction: "requireStaff(locale, 'media.publish')",
       retrySocialAction: "requireStaff(locale, 'media.publish')",
+      confirmInstagramAction: "requireStaff(locale, 'media.publish')",
       markSocialDoneAction: "requireStaff(locale, 'media.publish')",
       // «الحاسبة الذكية»، مرصد الأسوام ودليل الشركات (05/12/2026): نفس أبواب المحاكي، الأسوام ومتابعة الشركاء
       saveHasibaAction: "requireStaff(locale, 'rates.simulator')",
