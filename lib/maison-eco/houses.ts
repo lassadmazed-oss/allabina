@@ -118,8 +118,16 @@ const example = (stage: Stage): Img => {
 }
 const FOUNDATIONS: Stage[] = ['fouille', 'semelle', 'soubassement', 'dallage', 'bloc', 'dalle', 'reseaux']
 
+/**
+ * The houses whose build steps were made for them, in public/maison-eco/terrains/<id>/stages/<stage> (+ -480/-960):
+ * the same plot and camera as their ext-1, from the trenches to the structure that becomes the finished house.
+ * Saif 18/12/2026: «الديار الكل تخدم لهم نفس البروسيدير اللي خدمناهم ل100 مترو» (Djerba first as the example, then
+ * the others by batches he sees before they go out). The houses not in here still show the example house's steps.
+ */
+export const OWN_STEPS: ReadonlySet<string> = new Set<string>(['djerba-350'])
+
 /** The steps of a house of 17/12 by its levels and its pool; it is received with its walls rendered inside. */
-function stepsFor(levels: 1 | 2 | 3, pool: boolean): { steps: House['steps']; delivered: AnyStage } {
+function stepsFor(id: string, levels: 1 | 2 | 3, pool: boolean): { steps: House['steps']; delivered: AnyStage } {
   const list: AnyStage[] = [...FOUNDATIONS]
   if (levels === 1) list.push('enduit-ext')
   else if (levels === 2) list.push('r1-etage', 'r1-escalier', 'r1-gros-oeuvre', 'r1-enduit')
@@ -127,7 +135,9 @@ function stepsFor(levels: 1 | 2 | 3, pool: boolean): { steps: House['steps']; de
   if (pool) list.push('piscine-coque')
   list.push('enduit-int')
   if (levels === 1) list.push('acrotere')
-  const steps = list.map((stage) => ({ stage, img: (STAGES as readonly string[]).includes(stage) ? example(stage as Stage) : moreStageOf(stage as MoreStage) }))
+  const shared = (stage: AnyStage): Img => ((STAGES as readonly string[]).includes(stage) ? example(stage as Stage) : moreStageOf(stage as MoreStage))
+  const own = OWN_STEPS.has(id)
+  const steps = list.map((stage) => ({ stage, img: own ? picture(`terrains/${id}/stages/${stage}`) : shared(stage) }))
   return { steps, delivered: levels === 1 ? 'acrotere' : 'enduit-int' }
 }
 
@@ -186,7 +196,7 @@ function fromSpec(s: Spec): House {
     design: null,
     plan: pic('plan', planH),
     cover: pic('ext-1'),
-    ...stepsFor(s.levels, !!s.pool),
+    ...stepsFor(s.id, s.levels, !!s.pool),
     outside: [
       { v: 'ext', img: pic('ext-1') },
       { v: 'jardin', img: pic('ext-2') },
