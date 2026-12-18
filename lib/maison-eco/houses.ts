@@ -124,7 +124,14 @@ const FOUNDATIONS: Stage[] = ['fouille', 'semelle', 'soubassement', 'dallage', '
  * Saif 18/12/2026: «الديار الكل تخدم لهم نفس البروسيدير اللي خدمناهم ل100 مترو» (Djerba first as the example, then
  * the others by batches he sees before they go out). The houses not in here still show the example house's steps.
  */
-export const OWN_STEPS: ReadonlySet<string> = new Set<string>(['djerba-350'])
+export const OWN_STEPS: ReadonlySet<string> = new Set<string>([
+  'djerba-350',
+  // batch A, 18/12: the four houses on the home page
+  'bab-souika-80',
+  'dougga-160',
+  'tabarka-220',
+  'ksar-el-ouard-900',
+])
 
 /** The steps of a house of 17/12 by its levels and its pool; it is received with its walls rendered inside. */
 function stepsFor(id: string, levels: 1 | 2 | 3, pool: boolean): { steps: House['steps']; delivered: AnyStage } {

@@ -29,6 +29,16 @@ describe('maison-eco: each house its own build steps (18/12)', () => {
     }
   })
 
+  it('batch A (the four home-page houses) shows its own steps: 10, 12, 13 and 13', () => {
+    const want: Record<string, number> = { 'bab-souika-80': 10, 'dougga-160': 12, 'tabarka-220': 13, 'ksar-el-ouard-900': 13 }
+    for (const [id, n] of Object.entries(want)) {
+      const h = houseById(id)!
+      expect(OWN_STEPS.has(id), id).toBe(true)
+      expect(h.steps.length, id).toBe(n)
+      for (const s of h.steps) expect(s.img.src, `${id} ${s.stage}`).toBe(`/maison-eco/terrains/${id}/stages/${s.stage}-960.webp`)
+    }
+  })
+
   it('a house with its own steps shows only its own; the others keep the shared ones until theirs are made', () => {
     for (const h of HOUSES) {
       if (h.id === '100-medina') continue
