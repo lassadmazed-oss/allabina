@@ -7,7 +7,7 @@ import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import PublicPhotos from '@/components/PublicPhotos'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
-import { pickMethod } from '@/lib/construction'
+import { calculatorMethods, pickMethod } from '@/lib/construction'
 import { formatMoney, formatPercentDrop, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { inLocale } from '@/lib/french-text'
@@ -57,7 +57,9 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
   const t = getDict(locale)
   if (!MODEL_SLUG.test(slug)) notFound()
   // السرعة (25/11): النموذج والإعدادات والطرق مع بعضهم، وصاحب التصميم والتقدير مع بعضهم — كانت خمس رحلات متتابعة
-  const [model, config, methods, hasiba] = await Promise.all([publicModel(slug), getSimulatorConfig(), publicMethods(), publicHasiba()])
+  const [model, config, allMethods, hasiba] = await Promise.all([publicModel(slug), getSimulatorConfig(), publicMethods(), publicHasiba()])
+  // التقدير بالبناء التقليدي برك، كيما الحاسبة والمحاكي (سيف، 18 ديسمبر) — البلوك في «المنزل الاقتصادي السريع»
+  const methods = calculatorMethods(allMethods)
   if (!model) notFound()
   // «من… إلى…» حسب الجهات (قرار 5 ديسمبر): «من» بأرخص جهة و«إلى» بأغلاها؛ الحاسبة مسكّرة ولّا جهة وحدة ← كيف قبل
   const spread = hasiba.enabled ? regionSpread(hasiba.params) : null

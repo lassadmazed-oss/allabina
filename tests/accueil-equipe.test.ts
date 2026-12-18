@@ -36,7 +36,8 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     const a = ar.accueil
     expect(`${COMPANY.legalName.ar} · ${a.heroKind}`).toBe('اللبنة للبناء والإعمار · مقاولة بناء')
     // الشعار في الواجهة (05/12/2026، سيف: «نحسبوها قبل ما نبنيوها. دونك هي اللي نخليوها في بلاصه تتعاقد مع اللبنه»)
-    expect(`${a.heroTitle} ${a.heroTitleHl}.`).toBe('نحسبوها قبل ما نبنيوها.')
+    // سيف 18/12/2026: «اللّبِنة — حجر الأساس لحياة تدوم.» في الواجهة، والشعار عنوان للحاسبة
+    expect(`${a.heroTitle} ${a.heroTitleHl}.`).toBe('اللّبِنة — حجر الأساس لحياة تدوم.')
     expect(plain(a.heroBody)).toBe(plain('العقد مع اللبنة. نتّفقوا معاك على الأشغال والكلفة، وكي تبدأ الورشة، مسؤول المشروع من فريقنا يتابع التنفيذ ويعلّمك وين وصلنا حتى التسليم.'))
     // صاحب المشروع 08/12/2026: الزرّ الذهبي ولّى «أحسب داري» (مكتوب في الواجهة)، و«احكيلنا على مشروعك» ما عادش
     expect(a).not.toHaveProperty('heroTalk')
@@ -49,14 +50,14 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     const keys = ['heroKind', 'heroTitle', 'heroTitleHl', 'heroBody', 'heroTeam', 'whoTitle', 'teamTitle', 'teamPhotoAlt'] as const
     for (const key of keys) expect(fr.accueil[key].length, key).toBeGreaterThan(3)
     expect(fr.accueil.whoLines).toHaveLength(2)
-    expect(`${fr.accueil.heroTitle} ${fr.accueil.heroTitleHl}.`).toBe('On chiffre avant de construire.')
+    expect(`${fr.accueil.heroTitle} ${fr.accueil.heroTitleHl}.`).toBe('Al-Labina — La première pierre d’une vie.')
   })
 
   // التصميم (06/12/2026): الواجهة بلا الاسم الاجتماعي ولا بطاقة «مع شكون تتعامل؟» — «مع شكون تتعامل؟» قسم وحدو تحت (#team)
   // صاحب المشروع 08/12/2026 («get this back»): الواجهة رجعت كيما الموقع المنشور (6ffcbfb7)، وHomeIntro (أمر F) تنحّى
   it('الواجهة كيما التصميم: السؤال، «نحسبوها قبل ما نبنيوها»، جملة العقد، فعلان، ثمّ صور الورشة والشارات', () => {
     const hero = TOP.slice(TOP.indexOf('export function HomeHero'), TOP.indexOf('RIBBONS'))
-    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>نحسبوها</span>', '<span>نبنيوها</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to(CALC_HREF)}>", "'أحسب داري'", '<a className="btn-glass" href="#team">', "'تعرّف على فريقنا'", '<div className="hero-slides"', '<ul className="hero-badges">', "ar: 'شريك تثق فيه'", "ar: 'احترام الآجال'", "ar: 'الهيكل مضمون 10 سنين'"]
+    const order = ['<p className="hero-chip">', "'تحبّ تبني، تكمّل ولا تجدّد؟'", '<h1 className="hero-title" id="hero-title">', '<span>اللّبِنة —</span>', '<span>لحياة تدوم.</span>', '<p className="hero-lead">', "'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة", "<Link className=\"btn-hero magnetic\" href={to(CALC_HREF)}>", "'أحسب داري'", '<a className="btn-glass" href="#team">', "'تعرّف على فريقنا'", '<div className="hero-slides"', '<ul className="hero-badges">', "ar: 'شريك تثق فيه'", "ar: 'احترام الآجال'", "ar: 'الهيكل مضمون 10 سنين'"]
     const at = order.map((piece) => hero.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)

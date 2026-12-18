@@ -144,7 +144,7 @@ describe('an address without walls: they follow its method, not the stored «fir
 
   it('the simulation reads it (every page that computes goes through runSimulation → hasibaRun)', () => {
     const data = readFileSync('lib/simulator-data.ts', 'utf8')
-    expect(data).toContain('const choices = { ...picked, walls: wallsFor(raw.choices[HASIBA_KEYS.walls], method?.code, picked.walls) }')
+    expect(data).toContain('const choices = { ...picked, walls: wallsFor(raw.normalOnly ? undefined : raw.choices[HASIBA_KEYS.walls], method?.code, picked.walls) }')
     expect(data).toContain('const picked = choicesFromRecord(raw.choices, params)')
   })
 })

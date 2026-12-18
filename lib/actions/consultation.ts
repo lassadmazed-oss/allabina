@@ -18,7 +18,7 @@ const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 async function estimateOf(query: string): Promise<ConsultEstimate | null> {
   if (query === '') return null
   const sp = Object.fromEntries(new URLSearchParams(query))
-  const run = await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method ?? '' })
+  const run = await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method ?? '', normalOnly: true })
   if (!run.ok) return null
   const config = await getSimulatorConfig()
   const q = new URLSearchParams({ kind: 'construction', type: run.type, area: String(run.input.area), floors: String(run.input.floors), stage: run.stage })

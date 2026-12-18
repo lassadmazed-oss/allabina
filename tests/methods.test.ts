@@ -122,7 +122,8 @@ describe('الطريقة تُقرأ من القاعدة، لا من العنوا
 
   it('المحاكي و«مشروعي» يمرّان بهذا الاختيار قبل أيّ حساب', () => {
     const data = read('lib/simulator-data.ts')
-    expect(data).toContain('const method = pickMethod(methods, raw.method)')
+    // المحاكي العمومي بالتقليدي برك (سيف 18/12/2026)، /methodes ولوحة الحريف بالطرق الكلّ
+    expect(data).toContain('const method = pickMethod(raw.normalOnly ? calculatorMethods(methods) : methods, raw.method)')
     expect(data).toContain('methodDiscountRate: method?.discount_rate ?? 0')
     // الطرق تتقرا مع الباقي في رحلة وحدة (السرعة، 25/11/2026)
     expect(read('lib/board-queries.ts')).toContain('const chosen = pickMethod(methods, project.construction_method)')

@@ -579,10 +579,11 @@ export default function SimWizard(props: SimWizardProps) {
         title: x.s.basicMethod,
         icon: 'trowel',
         hint: sim.laborIncluded,
-        done: (methodOpts.length === 0 || has('method')) && has('stage'),
+        // طريقة وحدة (المحاكي بالتقليدي برك، سيف 18/12/2026): ما فمّاش سؤال بجواب واحد
+        done: (methodOpts.length <= 1 || has('method')) && has('stage'),
         body: () => (
           <>
-            {methodOpts.length > 0 && methodQ(has('method') ? bs.method : null, (m) => setB({ method: m }, 'method'))}
+            {methodOpts.length > 1 && methodQ(has('method') ? bs.method : null, (m) => setB({ method: m }, 'method'))}
             {stageQ(has('stage') ? bs.stage : null, (s) => setB({ stage: s as Stage }, 'stage'), x.q.stageBasic)}
           </>
         ),

@@ -13,8 +13,9 @@ import '@/styles/ds-home-calc.css'
 export type HomeCalcMethod = { code: string; name: string; discount: number }
 
 /**
- * «احسب دارك في دقيقة» (Saif 17/12/2026: «فالوريزيو زاد نظهروا الحاسبة نتاعنا… ماهيش واضحة»): تحت الصورة الكبيرة، تحرّك
- * المساحة والطوابق والولاية وطريقة البني، والسوم يتبدّل قدّامك بالأرقام وبالحروف. نفس الحساب متاع المحاكي (computeHasiba +
+ * الحاسبة (Saif 17/12/2026: «فالوريزيو زاد نظهروا الحاسبة نتاعنا… ماهيش واضحة»): تحت الصورة الكبيرة، تحرّك المساحة
+ * والطوابق والولاية، والسوم يتبدّل قدّامك بالأرقام وبالحروف. سيف 18/12/2026: عنوانها «نحسبوها قبل ما نبنيوها» (الشعار
+ * خرج من الواجهة)، وبالبناء التقليدي برك — «كيفاش تتبنى؟» تنحّى، والبلوك يقعد في «المنزل الاقتصادي السريع» تحتها. نفس الحساب متاع المحاكي (computeHasiba +
  * lib/hasiba-stages.ts) بنفس إعدادات الإدارة، و«كمّل بالتفصيل» يحلّ المحاكي على نفس الدار.
  */
 export default function HomeCalc({
@@ -22,8 +23,7 @@ export default function HomeCalc({
   params,
   vat,
   taxMode,
-  methods,
-  defaultMethod,
+  method,
   places,
   stageNames,
 }: {
@@ -31,8 +31,8 @@ export default function HomeCalc({
   params: HasibaParams
   vat: number
   taxMode: 'ht' | 'ttc'
-  methods: HomeCalcMethod[]
-  defaultMethod: string
+  /** البناء التقليدي (calculatorMethods)؛ null كي مسكّر من الإدارة: بلا نسبة */
+  method: HomeCalcMethod | null
   places: { code: string; name: string }[]
   stageNames: Record<Stage, string>
 }) {
@@ -41,21 +41,19 @@ export default function HomeCalc({
   const [area, setArea] = useState(120)
   const [floors, setFloors] = useState(1)
   const [wilaya, setWilaya] = useState('')
-  const [method, setMethod] = useState(defaultMethod)
   const [stage, setStage] = useState<Stage>('fini')
 
   const out = useMemo(() => {
     const picked = choicesFromRecord({}, params)
-    const m = methods.find((x) => x.code === method)
-    const choices = { ...picked, wilaya, walls: wallsFor(undefined, method, picked.walls) }
-    const computed = computeHasiba({ ...choices, area, floors }, params, vat, m?.discount ?? 0)
+    const choices = { ...picked, wilaya, walls: wallsFor(undefined, method?.code, picked.walls) }
+    const computed = computeHasiba({ ...choices, area, floors }, params, vat, method?.discount ?? 0)
     const parts = hasibaParts(taxMode === 'ttc' ? computed.ttc : computed.ht)
     const range = hasibaRange(parts, stage, params.rangePercent, area)
     const q = new URLSearchParams({ kind: 'construction', type: 'maison', area: String(area), floors: String(floors), stage })
-    if (m) q.set('method', m.code)
+    if (method) q.set('method', method.code)
     for (const [k, v] of choicesToQuery(choices)) q.set(k, v)
     return { range, href: `/${locale}/simulateur?${q.toString()}#resultat` }
-  }, [params, methods, method, wilaya, area, floors, stage, vat, taxMode, locale])
+  }, [params, method, wilaya, area, floors, stage, vat, taxMode, locale])
 
   const tax = taxMode === 'ttc' ? 'TTC' : 'HT'
   const dt = fr ? 'DT' : 'د.ت'
@@ -70,7 +68,9 @@ export default function HomeCalc({
         <div className="hc-card">
           <div className="hc-ask">
             <p className="hc-k">{L('الحاسبة', 'Le simulateur')}</p>
-            <h2 id="hc-t">{L('احسب دارك في دقيقة', 'Chiffrez votre maison en une minute')}</h2>
+            <h2 id="hc-t">
+              {L('نحسبوها قبل ما', 'On chiffre avant de')} <span className="hc-hl">{L('نبنيوها', 'construire')}</span>
+            </h2>
             <p className="hc-lead">{L('حرّك المساحة واختار، والسوم يتبدّل قدّامك.', 'Bougez la surface et choisissez : le prix change sous vos yeux.')}</p>
 
             <label className="hc-f" htmlFor="hc-area">
@@ -93,19 +93,6 @@ export default function HomeCalc({
                 ))}
               </div>
             </div>
-
-            {methods.length > 1 && (
-              <div className="hc-f" role="group" aria-label={L('كيفاش تتبنى؟', 'Comment la construire ?')}>
-                <span>{L('كيفاش تتبنى؟', 'Comment la construire ?')}</span>
-                <div className="hc-chips">
-                  {methods.map((m) => (
-                    <button key={m.code} type="button" className={m.code === method ? 'is-on' : undefined} aria-pressed={m.code === method} onClick={() => setMethod(m.code)}>
-                      {m.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
 
             <label className="hc-f" htmlFor="hc-wil">
               <span>{L('الولاية', 'Gouvernorat')}</span>

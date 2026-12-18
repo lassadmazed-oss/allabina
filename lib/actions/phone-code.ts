@@ -201,7 +201,7 @@ async function keepEstimate(citizenId: string, next: string, locale: string): Pr
   const params = new URLSearchParams(next.slice(next.indexOf('?') + 1))
   const house = params.get('kind') === 'construction' || params.get('travaux') === 'construction'
   if (!house || !params.get('area')) return
-  const run = await runSimulation({ type: params.get('type'), stage: params.get('stage'), area: params.get('area'), floors: params.get('floors'), choices: choicesFrom(Object.fromEntries(params)), method: params.get('method') })
+  const run = await runSimulation({ type: params.get('type'), stage: params.get('stage'), area: params.get('area'), floors: params.get('floors'), choices: choicesFrom(Object.fromEntries(params)), method: params.get('method'), normalOnly: true })
   if (run.ok) await storeSimulation(citizenId, run)
 }
 

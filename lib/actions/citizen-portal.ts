@@ -525,7 +525,7 @@ export async function saveSimulationAction(form: FormData): Promise<void> {
   const inputs = new URLSearchParams([['kind', 'construction'], ...[...form.entries()].filter(([k, v]) => typeof v === 'string' && (ESTIMATE_INPUTS.includes(k) || isEstimateKey(k))).map(([k, v]) => [k, String(v)] as [string, string])])
   const simulator = `/${locale}/simulateur?${inputs.toString()}`
 
-  const run = await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form), method: form.get('method') })
+  const run = await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form), method: form.get('method'), normalOnly: true })
   if (!run.ok) redirect(`${withFlash(simulator, 'err', run.reason === 'unpublished' ? 'simulator_closed' : 'simulator_invalid')}#sim-steps`)
 
   const id = await storeSimulation(session.citizenId, run)
@@ -562,7 +562,7 @@ export async function depositRequestAction(form: FormData): Promise<void> {
   const onPlan = isPlanWorkKind(workKind)
   const house = workKind === 'construction'
 
-  const run = fromEstimate ? await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form), method: form.get('method') }) : null
+  const run = fromEstimate ? await runSimulation({ type: form.get('type'), stage: form.get('stage'), area: form.get('area'), floors: form.get('floors'), choices: choicesFrom(form), method: form.get('method'), normalOnly: true }) : null
   if (run && !run.ok) redirect(withFlash(page, 'err', run.reason === 'unpublished' ? 'simulator_closed' : 'simulator_invalid'))
 
   // «السور بالمتر لينيير»، و«الأميناجمون» بلا أشغال كبرى (20/11/2026): نوع السكن «آخر»

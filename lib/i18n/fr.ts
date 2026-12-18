@@ -4467,8 +4467,9 @@ export const fr: Dict = {
     // Premier écran (24/11/2026) : AL LABINA présentée comme l’équipe responsable du projet — ses mots, traduits
     heroQuestion: 'Vous voulez construire, terminer ou rénover ?',
     heroKind: 'Entreprise de bâtiment',
-    heroTitle: 'On chiffre avant de',
-    heroTitleHl: 'construire',
+    // Saif 18/12/2026 : nouveau titre du premier écran ; « On chiffre avant de construire » devient le titre du simulateur
+    heroTitle: 'Al-Labina — La première pierre',
+    heroTitleHl: 'd’une vie',
     heroBody: 'Le contrat est avec AL LABINA. Nous convenons avec vous des travaux et du coût ; dès que le chantier démarre, le responsable de projet de notre équipe suit l’exécution et vous dit où nous en sommes, jusqu’à la livraison.',
     heroTeam: 'Découvrir notre équipe',
     whoTitle: 'Avec qui traitez-vous ?',

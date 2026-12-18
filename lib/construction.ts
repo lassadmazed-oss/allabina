@@ -46,6 +46,13 @@ export function pickMethod<M extends Pick<ConstructionMethod, 'code' | 'is_activ
   return active.find((m) => m.code === code) ?? active.find((m) => m.code === DEFAULT_METHOD) ?? active[0] ?? null
 }
 
+/**
+ * الحاسبة (الصفحة الأولى) والمحاكي بالبناء التقليدي برك (سيف 18/12/2026: «remove the البناء بالبلوك from the simulator
+ * completely … the simulator or the calculator show the normal method»): البلوك يقعد في «المنزل الاقتصادي السريع» باش العرض
+ * يبان، وفي /methodes وملفّ المشروع. تقليدي مسكّر من الإدارة ← حتّى طريقة (بلا نسبة)، موش البلوك في بلاصتو.
+ */
+export const calculatorMethods = <M extends Pick<ConstructionMethod, 'code'>>(methods: readonly M[]): M[] => methods.filter((m) => m.code === DEFAULT_METHOD)
+
 /** النسبة كما تُكتب في اللوحة: بين صفر وستّين (قيد القاعدة) */
 export const DISCOUNT_MAX = 60
 export const discountOk = (rate: number): boolean => Number.isFinite(rate) && rate >= 0 && rate <= DISCOUNT_MAX

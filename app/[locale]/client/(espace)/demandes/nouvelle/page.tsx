@@ -97,7 +97,7 @@ export default async function NewRequestPage({
         await runSimulation({ type: draft.project.housing_type, stage: boardStage, area: draft.project.area_m2, floors: draft.project.floors, choices: choicesFrom(draft.project.estimate_choices ?? {}), method: draft.project.construction_method })
       : null
     : plain && sp.area
-      ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method })
+      ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method, normalOnly: true })
       : null
   const estimate = run?.ok ? run : null
   // «مسبح (اختياري)» (owner 14/12): from the simulator's address or the saved project; runQuery doesn't carry it

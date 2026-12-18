@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { pickMethod, type ConstructionMethod } from '@/lib/construction'
+import { calculatorMethods, pickMethod, type ConstructionMethod } from '@/lib/construction'
 import { DEVIS_VAT_RATE, baremePrice } from '@/lib/bordereau'
 import { convertTax } from '@/lib/calc'
 import { getLots } from '@/lib/estimates'
@@ -158,7 +158,16 @@ export type SimulationRun =
  * الخادم، من إعدادات اليوم: مجموعٌ يرسله المتصفّح لا يُصدَّق.
  */
 export async function runSimulation(
-  raw: { type: unknown; stage: unknown; area: unknown; floors: unknown; choices: Record<string, unknown>; method?: unknown },
+  raw: {
+    type: unknown
+    stage: unknown
+    area: unknown
+    floors: unknown
+    choices: Record<string, unknown>
+    method?: unknown
+    /** المحاكي العمومي (سيف 18/12/2026): بالتقليدي وحيوطو برك — رابط قديم فيه البلوك ولّا حيوطو يتحسب بالتقليدي */
+    normalOnly?: boolean
+  },
   /** معاينة قبل النشر: لمن يدير الإعدادات وحده — الصفحة هي التي تقرّر */
   preview = false
 ): Promise<SimulationRun> {
@@ -166,7 +175,7 @@ export async function runSimulation(
   const type = String(raw.type ?? '')
   if (!(HOUSING_TYPES as readonly string[]).includes(type)) return { ok: false, reason: 'invalid' }
   // طريقة غير معروفة في العنوان ← التقليدي: النتيجة لا تُحسب أبداً بنسبة من خارج القاعدة
-  const method = pickMethod(methods, raw.method)
+  const method = pickMethod(raw.normalOnly ? calculatorMethods(methods) : methods, raw.method)
   if (hasiba.enabled) return hasibaRun(raw, type as HousingType, method, config, hasiba)
 
   const ready = readyStages(config, config.settings.published || preview)
@@ -205,7 +214,7 @@ export async function runSimulation(
  * 08/12/2026) تنقص من الهيكل برك، و«تربح» = نفس الدار بالتقليدي ناقص هذا.
  */
 function hasibaRun(
-  raw: { stage: unknown; area: unknown; floors: unknown; choices: Record<string, unknown> },
+  raw: { stage: unknown; area: unknown; floors: unknown; choices: Record<string, unknown>; normalOnly?: boolean },
   type: HousingType,
   method: ConstructionMethod | null,
   config: SimulatorConfig,
@@ -221,7 +230,7 @@ function hasibaRun(
   const { params } = hasiba
   const picked = choicesFromRecord(raw.choices, params)
   // «كيفاش تتبنى؟» سؤال واحد: رابط ما فيهوش الحيوط ← حيوط طريقته (تقليدي ← آجور، بلوك ← بلوك)، موش المسجّلة
-  const choices = { ...picked, walls: wallsFor(raw.choices[HASIBA_KEYS.walls], method?.code, picked.walls) }
+  const choices = { ...picked, walls: wallsFor(raw.normalOnly ? undefined : raw.choices[HASIBA_KEYS.walls], method?.code, picked.walls) }
   const hInput = { ...choices, area: input.area, floors: input.floors }
   const rate = method?.discount_rate ?? 0
   const computed = computeHasiba(hInput, params, config.settings.vat_rate, rate)

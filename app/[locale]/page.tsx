@@ -16,7 +16,7 @@ import { HOME_FAMILY_ROW, homePartnersLimit, pickHomeFamilies, pickHomeWork } fr
 import { homeStoriesLimit, pickHomeStories } from '@/lib/ds/home-stories'
 import { partnerIn } from '@/lib/french-text'
 import { wilayaChoices } from '@/lib/hasiba'
-import { pickMethod } from '@/lib/construction'
+import { calculatorMethods, pickMethod } from '@/lib/construction'
 import { STAGES } from '@/lib/simulator'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import {
@@ -132,10 +132,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   // Saif 17/12/2026: مخبّية حتّى يكثرو الشركاء (زرّ في /admin/cartes) — القسم ما يتعرضش
   const cardOpen = await publicCardOpen()
   const cardOffers = cardOpen ? cardOfferSummary(await cardPartners(locale)) : null
-  // «احسب دارك في دقيقة» (Saif 17/12/2026): نفس إعدادات المحاكي؛ الحاسبة مسكّرة ولّا المحاكي موش منشور ← القسم ما يتعرضش
+  // الحاسبة (Saif 17/12/2026): نفس إعدادات المحاكي؛ الحاسبة مسكّرة ولّا المحاكي موش منشور ← القسم ما يتعرضش.
+  // سيف 18/12/2026: بالبناء التقليدي برك (calculatorMethods)، البلوك في «المنزل الاقتصادي السريع»
   const [hasiba, simConfig, methods] = await Promise.all([publicHasiba(), publicSimulatorConfig(), publicMethods()])
   const calcOn = hasiba.enabled && simConfig.settings.published
-  const activeMethods = methods.filter((m) => m.is_active)
+  const calcMethod = pickMethod(calculatorMethods(methods), '')
 
   return (
     <>
@@ -155,8 +156,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               params={hasiba.params}
               vat={simConfig.settings.vat_rate}
               taxMode={simConfig.settings.tax_mode === 'ttc' ? 'ttc' : 'ht'}
-              methods={activeMethods.map((m) => ({ code: m.code, name: nameOf(locale, m), discount: Number(m.discount_rate) || 0 }))}
-              defaultMethod={pickMethod(activeMethods, '')?.code ?? ''}
+              method={calcMethod ? { code: calcMethod.code, name: nameOf(locale, calcMethod), discount: Number(calcMethod.discount_rate) || 0 } : null}
               places={wilayaChoices(governorates).map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
               stageNames={Object.fromEntries(STAGES.map((st) => [st, t.sim.stages[st].name])) as Record<(typeof STAGES)[number], string>}
             />

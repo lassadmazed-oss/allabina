@@ -159,7 +159,7 @@ describe('شاشة «ابعثلنا»: مشروعه فوق، ثمّ «عندك �
   it('مشروعه ملخَّص في أعلى الشاشة قبل الأسئلة، والتقدير يُعاد حسابه على الخادم', () => {
     expect(FORM.indexOf('<div id="send-recap"')).toBeGreaterThan(0)
     expect(FORM.indexOf('<div id="send-recap"')).toBeLessThan(FORM.indexOf('<form id="nr-house"'))
-    expect(FORM).toContain('await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method })')
+    expect(FORM).toContain('await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: sp.method, normalOnly: true })')
     expect(FORM).toContain('current="send"')
     // نوع الدار ومساحتها لا يُسأل عنهما مرّتين
     expect(FORM).toContain('{!guided && (')
