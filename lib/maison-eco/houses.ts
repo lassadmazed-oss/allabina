@@ -131,6 +131,12 @@ export const OWN_STEPS: ReadonlySet<string> = new Set<string>([
   'dougga-160',
   'tabarka-220',
   'ksar-el-ouard-900',
+  // batch B, 19/12
+  'bab-el-khadra-60',
+  'kelibia-260',
+  'kerkennah-450',
+  'utique-270',
+  'mactaris-240',
 ])
 
 /** The steps of a house of 17/12 by its levels and its pool; it is received with its walls rendered inside. */
