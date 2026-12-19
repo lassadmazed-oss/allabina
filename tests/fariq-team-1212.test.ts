@@ -219,7 +219,8 @@ describe('database', () => {
 describe('rights', () => {
   it('only staff.manage changes rules or news; each change is audited', () => {
     const fns = ACTIONS.split('export async function ').slice(1)
-    expect(fns).toHaveLength(4)
+    // 19/12/2026: + closeMonthAction / reopenMonthAction («نجم الشهر»)
+    expect(fns).toHaveLength(6)
     for (const fn of fns) {
       expect(fn).toContain("requireStaff(locale, 'staff.manage')")
       expect(fn).toContain('await audit(session,')

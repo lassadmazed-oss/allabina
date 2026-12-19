@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { Card, Chips, Empty, Grid, PageHead, Pill, Stat, Stats, Table } from '@/components/admin/kit'
 import { requireStaff } from '@/lib/auth'
-import { WORK_KINDS, isPeriod, kindOf, periodStart, ranking, summarize, tunisWhen, type Period } from '@/lib/fariq-team'
-import { getActivity, getPointRules, getTeamMembers } from '@/lib/fariq-team-queries'
+import { WORK_KINDS, currentStars, isPeriod, kindOf, periodStart, ranking, summarize, tunisWhen, type Period } from '@/lib/fariq-team'
+import { getActivity, getClosedMonths, getPointRules, getTeamMembers } from '@/lib/fariq-team-queries'
 import { formatNumber, ltr } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -17,6 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * «نشاط الفريق» (Saif، 12/12/2026: «what they worked … what they did in the platform»): بطاقة لكلّ واحد — كم فعل،
  * بأنهي نوع، آخر خدمة، والنقاط (lib/fariq-team.ts)؛ والضغط على بطاقة يوري شنوّة عمل خطوة بخطوة. من سجلّ التدقيق.
  * المدير (staff.read ولّا audit.read) يشوف الفريق الكلّ؛ الباقي يشوف روحو برك.
+ * نجوم الشهر اللي فات (19/12/2026) ياخذو شارة «نجم الشهر» على بطاقتهم.
  */
 export default async function TeamActivityPage({
   params,
@@ -33,7 +34,8 @@ export default async function TeamActivityPage({
   const seesAll = session.permissions.has('staff.read') || session.permissions.has('audit.read')
   const period: Period = isPeriod(sp.p) ? sp.p : 'week'
   const since = periodStart(period)
-  const [members, rules] = await Promise.all([getTeamMembers(), getPointRules()])
+  const [members, rules, closed] = await Promise.all([getTeamMembers(), getPointRules(), getClosedMonths()])
+  const stars = currentStars(closed)
   const visible = seesAll ? members : members.filter((m) => m.id === session.userId)
   const picked = seesAll ? (sp.who && isUuid(sp.who) ? visible.find((m) => m.id === sp.who) : undefined) : visible[0]
   const rows = await getActivity(
@@ -81,7 +83,12 @@ export default async function TeamActivityPage({
                   <Stat value={<span className="num">{formatNumber(me.summary.total)}</span>} label={d.activity.actions} ai="roadmap" />
                   {seesAll && <Stat value={<span className="num">{formatNumber(me.rank)}</span>} label={d.activity.rank} ai="trophy" />}
                 </Stats>
-                <Card title={<bdi>{picked.name}</bdi>} sub={roleText(picked) || undefined}>
+                <Card title={<bdi>{picked.name}</bdi>} sub={roleText(picked) || undefined} tone={stars.has(picked.id) ? 'gold' : undefined}>
+                  {stars.has(picked.id) && (
+                    <p className="mb-2">
+                      <Pill tone="gold">{d.stars.badge}</Pill>
+                    </p>
+                  )}
                   <p className="mb-2 text-xs text-muted">
                     {d.activity.last}: <span className="num">{me.summary.last ? ltr(tunisWhen(me.summary.last)) : '—'}</span>
                   </p>
@@ -162,6 +169,11 @@ export default async function TeamActivityPage({
                     </span>
                     {m.summary.points > 0 && <span className="num ms-auto text-sm font-bold text-brand">#{formatNumber(m.rank)}</span>}
                   </p>
+                  {stars.has(m.id) && (
+                    <p className="mt-1">
+                      <Pill tone="gold">{d.stars.badge}</Pill>
+                    </p>
+                  )}
                   {m.summary.total > 0 ? (
                     <>
                       <ul className="mt-2 flex flex-wrap gap-1.5">

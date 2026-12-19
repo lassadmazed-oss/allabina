@@ -300,6 +300,8 @@ const AR = {
     'staff.news': 'خبر للفريق',
     'staff.news_pin': 'خبر للفريق تثبّت / تنحّى التثبيت',
     'staff.news_remove': 'خبر للفريق تنحّى',
+    'staff.month_close': 'شهر تسكّر (نجم الشهر)',
+    'staff.month_reopen': 'شهر مسكّر تحلّ من جديد',
     // «وثائقي» (owner, 08/12/2026): the papers the team asks the client for (lib/actions/client-documents.ts)
     'request.document_ask': 'ورقة طُلبت من الحريف («وثائقي»)',
     'request.document_accept': 'ورقة الحريف تقبلت',
@@ -623,6 +625,8 @@ const FR: EspAdminDict = {
     'staff.news': 'Nouvelle pour l’équipe',
     'staff.news_pin': 'Nouvelle épinglée / désépinglée',
     'staff.news_remove': 'Nouvelle retirée',
+    'staff.month_close': 'Mois clôturé (étoile du mois)',
+    'staff.month_reopen': 'Mois clôturé rouvert',
     'request.document_ask': 'Pièce demandée au client (« Mes documents »)',
     'request.document_accept': 'Pièce du client acceptée',
     'request.document_refuse': 'Pièce du client refusée (à renvoyer)',

@@ -2247,6 +2247,7 @@ export const fr: Dict = {
       prime_rule: 'Règle de prime',
       team_point_rule: 'Règle de points',
       team_news: 'Nouvelle pour l’équipe',
+      team_month: 'Mois de l’équipe (étoile du mois)',
       prime_settings: 'Réglages des primes',
       prime_line: 'Ligne de prime à la main',
       prime_statement: 'Relevé des primes',

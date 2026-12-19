@@ -1,3 +1,5 @@
+import { fillText, formatNumber } from '@/lib/format'
+
 /**
  * «الفريق»: النشاط، النقاط، والإنجازات (Saif، 12/12/2026: «add another box for the company team … what they worked,
  * updates, the points system … what they did in the platform»؛ اختار «نقاط + البريم»).
@@ -197,4 +199,98 @@ export function parsePoints(raw: unknown): number | null {
   if (!/^-?\d{1,4}$/.test(s)) return null
   const n = Number(s)
   return n >= POINTS_MIN && n <= POINTS_MAX ? n : null
+}
+
+// ── «نجم الشهر» وتسكير الشهر (Saif، 19/12/2026: «ابدا بـ«نجم الشهر» وتسكير الشهر» ثمّ «ابنيها بالنصيحتين»:
+//    المدير يسكّر بيدّو، والجائزة كلام برك ما تدخلش في البريم ولا الخلاص) ──────────────────────────────
+
+/** شهر كيما يتسجّل: «YYYY-MM» */
+export const isMonthKey = (s: unknown): s is string => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s)
+
+/** الشهر متاع وقت، بتوقيت تونس */
+export const monthKeyOf = (now: Date = new Date()): string => tunisDay(now).slice(0, 7)
+
+/** الشهر بعد n شهر (n سالب = قبل) */
+export function shiftMonth(ym: string, n: number): string {
+  const [y, m] = ym.split('-').map(Number)
+  const d = new Date(Date.UTC(y, m - 1 + n, 1))
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+/** بداية الشهر (نهار 1، نصّ الليل في تونس) كوقت UTC (ISO) — نهايتو = بداية اللي بعدو */
+export function monthStart(ym: string): string {
+  const [y, m] = ym.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, 1) - TUNIS_OFFSET_MS).toISOString()
+}
+
+/** شهر وفى: قبل الشهر اللي إحنا فيه (بتوقيت تونس) */
+export const isFinishedMonth = (ym: unknown, now: Date = new Date()): ym is string => isMonthKey(ym) && ym < monthKeyOf(now)
+
+/** الأشهر اللي ينجم المدير يسكّرهم: اللي وفاو في آخر `back` شهر وما تسكّروش، الأحدث قبل */
+export function closableMonths(closed: readonly string[], now: Date = new Date(), back = 6): string[] {
+  const done = new Set(closed)
+  const cur = monthKeyOf(now)
+  const out: string[] = []
+  for (let i = 1; i <= back; i++) {
+    const ym = shiftMonth(cur, -i)
+    if (!done.has(ym)) out.push(ym)
+  }
+  return out
+}
+
+/** سطر من الترتيب المسكّر: الاسم يتسجّل كيما كان، باش يقعد حتّى كان الحساب تبدّل ولّا تنحّى */
+export type BoardRow = { id: string; name: string; points: number; total: number; rank: number }
+
+/** الترتيب كيما يتسجّل نهار التسكير: اللي خدمو في الشهر برك، بنفس المراتب */
+export function freezeBoard(ranked: readonly { id: string; name: string; rank: number; summary: Summary }[]): BoardRow[] {
+  return ranked
+    .filter((m) => m.summary.total > 0)
+    .map((m) => ({ id: m.id, name: m.name, points: m.summary.points, total: m.summary.total, rank: m.rank }))
+}
+
+/** نجم الشهر: الأوّل في الترتيب (كيف يتعادلو في النقاط وفي عدد الأفعال، الزوز نجوم) — كان عندو نقاط */
+export const starsOf = (board: readonly BoardRow[]): BoardRow[] => board.filter((r) => r.rank === 1 && r.points > 0)
+
+/**
+ * النجوم اللي تبان شارتهم توّا: نجوم الشهر اللي فات، كان تسكّر. شهر ما تسكّرش = حتّى شارة (نجم قديم ما يقعدش
+ * يبان شهرين).
+ */
+export function currentStars(closed: readonly { ym: string; stars: readonly string[] }[], now: Date = new Date()): Set<string> {
+  const prev = shiftMonth(monthKeyOf(now), -1)
+  return new Set(closed.find((c) => c.ym === prev)?.stars ?? [])
+}
+
+export const PRIZE_MAX = 200
+
+/** الجائزة من الفورم: كلام في سطر واحد، فارغة = بلا جائزة (null)، أطول من الحدّ = false */
+export function cleanPrize(raw: unknown): string | null | false {
+  const s = String(raw ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!s) return null
+  return s.length <= PRIZE_MAX ? s : false
+}
+
+const MONTHS_AR = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
+/** «نوفمبر 2026» / «novembre 2026» */
+export function monthName(ym: string, locale: 'ar' | 'fr'): string {
+  const [y, m] = ym.split('-').map(Number)
+  return `${(locale === 'fr' ? MONTHS_FR : MONTHS_AR)[m - 1]} ${y}`
+}
+
+/** كلام الخبر متاع النجم (من القاموس: newsOne / newsMany / newsPrize / newsMore). بلا نجم = بلا خبر (null). */
+export function starNewsText(
+  tx: { newsOne: string; newsMany: string; newsPrize: string; newsMore: string },
+  locale: 'ar' | 'fr',
+  ym: string,
+  stars: readonly BoardRow[],
+  prize: string | null
+): string | null {
+  if (stars.length === 0) return null
+  const names = new Intl.ListFormat(locale, { type: 'conjunction' }).format(stars.map((s) => s.name))
+  const pts = stars[0].points
+  const head = fillText(stars.length > 1 ? tx.newsMany : tx.newsOne, { month: monthName(ym, locale), names, pts: formatNumber(pts), n: pts })
+  return [head, prize ? fillText(tx.newsPrize, { prize }) : null, tx.newsMore].filter(Boolean).join('\n\n')
 }

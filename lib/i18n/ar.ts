@@ -2266,6 +2266,7 @@ export const ar = {
       prime_rule: 'قاعدة بريم',
       team_point_rule: 'قاعدة نقاط',
       team_news: 'خبر للفريق',
+      team_month: 'شهر الفريق (نجم الشهر)',
       prime_settings: 'إعدادات البريم',
       prime_line: 'سطر بريم يدوي',
       prime_statement: 'كشف البريم',

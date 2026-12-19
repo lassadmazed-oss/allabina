@@ -1,6 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
-import { WIN_ACTIONS, type ActivityRow, type PointRule } from '@/lib/fariq-team'
+import { WIN_ACTIONS, type ActivityRow, type BoardRow, type PointRule } from '@/lib/fariq-team'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -30,18 +30,38 @@ export const getTeamMembers = cache(async (): Promise<TeamMember[]> => {
 
 export type ActivityEntry = ActivityRow & { id: string; entity: string | null; entity_id: string | null; note: string | null }
 
-/** أفعال الفريق من وقت لتوّا، الأحدث قبل (حدّ 5000 — شهر خدمة بالبرشا) */
-export async function getActivity(since: string, actorIds: readonly string[]): Promise<ActivityEntry[]> {
+const PAGE = 1000 // سقف السطور في كلّ طلب للـ API (max_rows)
+const MAX_PAGES = 20
+
+/**
+ * أفعال الفريق من `since` لـ`until` (ولّا لتوّا)، الأحدث قبل. الـ API يرجّع 1000 سطر على الأكثر في الطلب، فنقراو
+ * صفحة بصفحة (حتّى 20 000 فعل) — الترتيب متاع شهر ولّا ثلاثي لازم يحسب كلّ شيء، خاصّة كي يتسكّر الشهر.
+ */
+export async function getActivity(since: string, actorIds: readonly string[], until?: string): Promise<ActivityEntry[]> {
   if (actorIds.length === 0) return []
-  const { data, error } = await sb()
-    .from('audit_logs')
-    .select('id, actor_id, action, entity, entity_id, note, created_at')
-    .gte('created_at', since)
-    .in('actor_id', actorIds as string[])
-    .order('created_at', { ascending: false })
-    .limit(5000)
-  if (error) throw new Error(error.message)
-  return (data ?? []) as ActivityEntry[]
+  const out: ActivityEntry[] = []
+  const seen = new Set<string>()
+  for (let page = 0; page < MAX_PAGES; page++) {
+    let q = sb()
+      .from('audit_logs')
+      .select('id, actor_id, action, entity, entity_id, note, created_at')
+      .gte('created_at', since)
+      .in('actor_id', actorIds as string[])
+    if (until) q = q.lt('created_at', until)
+    const { data, error } = await q
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(page * PAGE, page * PAGE + PAGE - 1)
+    if (error) throw new Error(error.message)
+    for (const r of (data ?? []) as ActivityEntry[]) {
+      // سطر جديد يتزاد قدّام بين صفحة وصفحة يزحزح البقيّة: ما نحسبوش نفس الفعل مرّتين
+      if (seen.has(r.id)) continue
+      seen.add(r.id)
+      out.push(r)
+    }
+    if ((data ?? []).length < PAGE) break
+  }
+  return out
 }
 
 export const getPointRules = cache(async (): Promise<PointRule[]> => {
@@ -84,3 +104,23 @@ export async function getWins(since: string): Promise<Win[]> {
   if (error) throw new Error(error.message)
   return (data ?? []) as Win[]
 }
+
+export type ClosedMonth = { ym: string; board: BoardRow[]; stars: string[]; prize: string | null; news_id: string | null; closed_at: string }
+
+/** الأشهر المسكّرة (نجم الشهر)، الأحدث قبل — 3 سنين على الأكثر */
+export const getClosedMonths = cache(async (): Promise<ClosedMonth[]> => {
+  const { data, error } = await sb()
+    .from('team_months')
+    .select('ym, board, stars, prize, news_id, closed_at')
+    .order('ym', { ascending: false })
+    .limit(36)
+  if (error) throw new Error(error.message)
+  return (data ?? []).map((m) => ({
+    ym: m.ym as string,
+    board: Array.isArray(m.board) ? (m.board as BoardRow[]) : [],
+    stars: (m.stars as string[] | null) ?? [],
+    prize: (m.prize as string | null) ?? null,
+    news_id: (m.news_id as string | null) ?? null,
+    closed_at: m.closed_at as string,
+  }))
+})

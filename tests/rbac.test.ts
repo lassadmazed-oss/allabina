@@ -695,6 +695,8 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       savePointRuleAction: "requireStaff(locale, 'staff.manage')",
       removePointRuleAction: "requireStaff(locale, 'staff.manage')",
       postTeamNewsAction: "requireStaff(locale, 'staff.manage')",
+      closeMonthAction: "requireStaff(locale, 'staff.manage')",
+      reopenMonthAction: "requireStaff(locale, 'staff.manage')",
       updateTeamNewsAction: "requireStaff(locale, 'staff.manage')",
     }
     const seen: string[] = []
