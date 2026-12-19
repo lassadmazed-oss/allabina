@@ -16,7 +16,9 @@ import { fill } from '@/lib/lbina-text'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { activeReason } from '@/lib/missions'
 import { getInvoices } from '@/lib/partner-queries'
-import { isRunning, isTrade, partnerSpaceOf } from '@/lib/partners'
+import { isRunning, isTrade, isTrialCode, partnerSpaceOf, trialEligible } from '@/lib/partners'
+import { startTrialAction } from '@/lib/actions/partners'
+import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import {
   CONTACT_KINDS,
   CONTACT_OUTCOMES,
@@ -172,6 +174,10 @@ export default async function PartnerFile({
     fileHas,
     { follow: canFollow, approve: canApprove, subscribe: canSubscribe, invoices: has('suppliers.invoices') }
   )
+  // «جرّب 3 شهور ببلاش» (Saif 19/12/2026: «the only thing we need to hit is approve»): a company that asked for the
+  // trial gets one gold button, no sheet: the account opens (pending) and the trial starts today (startTrialAction)
+  const askedTrial =
+    !!account && isTrialCode(account.requested_pack) && (status === 'active' || (status === 'pending' && canApprove)) && trialEligible(account.trade, subs, 1)
   const statusForm = (to: string, label: string, kind: 'gold' | 'line' | 'danger' = 'gold') =>
     id ? (
       <form action={setSupplierStatusAction}>
@@ -196,6 +202,15 @@ export default async function PartnerFile({
       <Btn sheet="invite" kind="gold" ai="mail">
         {w.main.invite}
       </Btn>
+    ) : action === 'approve' && askedTrial && id ? (
+      <form action={startTrialAction} id={`trial-approve-${id}`}>
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="supplier_id" value={id} />
+        <input type="hidden" name="back" value={`${base}/fournisseurs/${id}`} />
+        <Submit kind="gold" pending={v.kit.saving}>
+          {status === 'pending' ? packOfferText(locale).trialActivateStart : packOfferText(locale).trialStart}
+        </Submit>
+      </form>
     ) : action === 'approve' ? (
       <Btn sheet="approve" kind="gold" ai="handshake">
         {w.main.approve}

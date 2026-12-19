@@ -4,7 +4,7 @@ import { metierIcon } from '@/components/ds/partenaires/metiers'
 import { HOME_PARTNERS_MIN, HOME_WORK_MIN } from '@/lib/ds/home-partners'
 import { fileImage, sizedFile } from '@/lib/file-image'
 import type { Dict, Locale } from '@/lib/i18n'
-import { isTrade, partnerSlug } from '@/lib/partners'
+import { TRIAL_PACK, isTrade, partnerSlug } from '@/lib/partners'
 import { FAMILY_ART, FAMILY_ICON, type PartnerFamily } from '@/lib/shuraka'
 import '@/styles/ds/partners-home.css'
 import '@/styles/ds-v4.css'
@@ -234,7 +234,7 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
             </ul>
           </div>
           <div className="pn-banner-go" data-up style={v({ '--d': '.16s' })}>
-            <Link className="pn-banner-btn" href={to('/pro')}>
+            <Link className="pn-banner-btn" href={to(`/fournisseur/inscription?pack=${TRIAL_PACK}`)}>
               <span>{x.bannerCta}</span>
               <span className="pn-banner-btn-ic" aria-hidden="true">
                 <Ico id="arrow" className="i" />

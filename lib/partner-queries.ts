@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { todayIso } from '@/lib/form'
 import { FREE_ARTICLES } from '@/lib/choices'
 import { limitOf, queryLimit, readLimits } from '@/lib/pack-limits'
-import { FREE_PHOTOS, TRIAL_PACK, daysBetween, followupOf, isRunning, isSpecialty, isTrade, packFits, renewalOf, tradeHasBranches, type FollowupKind, type LaunchOffer, type Pack, type Renewal, type Trade } from '@/lib/partners'
+import { ARCHITECT_TRADES, FREE_PHOTOS, daysBetween, isTrialCode, followupOf, isRunning, isSpecialty, isTrade, packFits, renewalOf, tradeHasBranches, type FollowupKind, type LaunchOffer, type Pack, type Renewal, type Trade } from '@/lib/partners'
 import { sb } from '@/lib/supabase'
 
 /**
@@ -643,6 +643,8 @@ export type RenewalState = {
   /** «التجربة 3 شهور» (14/12/2026): جارية — قدّاش باقي وأوّل نهار برّا؛ ولّا وفات وما خذا حتّى باك */
   trial: { daysLeft: number; endsOn: string } | null
   trialEnded: boolean
+  /** an architect's trial ends on the free level, not on a hidden page (19/12/2026) */
+  office: boolean
 }
 
 /** ما يُقال للشريك عن اشتراكه في فضائه (لوحته وصفحة اشتراكه) — القاعدة في `renewalOf` */
@@ -657,8 +659,8 @@ export async function getRenewalState(supplierId: string): Promise<RenewalState>
   const today = todayIso()
   const found = renewalOf(subscriptions, today, settings.renewal_notice_days)
   // a trial is told every day on its own line; its «ends soon» waits the same 15 days as the bell
-  const renewal = found?.kind === 'soon' && found.pack_code === TRIAL_PACK ? null : found
-  const trialSub = subscriptions.find((s) => s.pack_code === TRIAL_PACK && s.status === 'active' && s.starts_on <= today && s.ends_on > today) ?? null
+  const renewal = found?.kind === 'soon' && isTrialCode(found.pack_code) ? null : found
+  const trialSub = subscriptions.find((s) => isTrialCode(s.pack_code) && s.status === 'active' && s.starts_on <= today && s.ends_on > today) ?? null
   const pack = renewal ? packs.find((x) => x.code === renewal.pack_code) : undefined
   return {
     renewal,
@@ -666,7 +668,8 @@ export async function getRenewalState(supplierId: string): Promise<RenewalState>
     canRenew: !!pack && !pack.is_free && packFits(pack, (supplier?.trade as string | undefined) ?? null),
     onFree: !!running?.is_free,
     trial: trialSub ? { daysLeft: daysBetween(today, trialSub.ends_on), endsOn: trialSub.ends_on } : null,
-    trialEnded: !trialSub && renewal?.kind === 'ended' && renewal.pack_code === TRIAL_PACK,
+    trialEnded: !trialSub && renewal?.kind === 'ended' && isTrialCode(renewal.pack_code),
+    office: (ARCHITECT_TRADES as readonly string[]).includes((supplier?.trade as string | undefined) ?? ''),
   }
 }
 

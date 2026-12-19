@@ -176,7 +176,8 @@ describe('البطاقة كيما التصميم (#shuraka)', () => {
     expect(CARD).toContain('<Link className="pn-all pn-all--solid" href={to(\'/partenaires\')} data-up')
     expect(CARD).toContain('<Link className="pn-card pn-card--join" href={to(\'/pro\')}>')
     // صاحب المشروع (08/12، عبر الوكيل 4): «عندك شركة؟» ولّى شريط في الآخر بزرّ ذهبي
-    expect(CARD).toContain('<Link className="pn-banner-btn" href={to(\'/pro\')}>')
+    // Saif 19/12/2026: «جرّب 3 شهور ببلاش» → the sign-up, the trial chosen
+    expect(CARD).toContain('<Link className="pn-banner-btn" href={to(`/fournisseur/inscription?pack=${TRIAL_PACK}`)}>')
   })
 
   it('المميّز: إطار أصفر و«شريك مميّز»؛ بلا شارة «مثال»', () => {

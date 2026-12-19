@@ -7,7 +7,7 @@ import { fileImage, sizedFile } from '@/lib/file-image'
 import { partnerIn } from '@/lib/french-text'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { isExampleName } from '@/lib/opening'
-import { partnerSlug } from '@/lib/partners'
+import { TRIAL_PACK, partnerSlug } from '@/lib/partners'
 import { publicCatalogue, publicDesignCounts, publicDirectory, publicGalleryHeads, publicGovernorates } from '@/lib/public-cache'
 import { FAMILY_ART, FAMILY_ICON, PARTNER_FAMILIES, familyOf, type PartnerFamily } from '@/lib/shuraka'
 import '@/styles/ds/partenaires.css'
@@ -246,7 +246,7 @@ export default async function FamiliesView({ locale }: { locale: Locale }) {
                   </ul>
                 </div>
                 <div className="pn-banner-go">
-                  <Link className="pn-banner-btn" href={to('/pro')}>
+                  <Link className="pn-banner-btn" href={to(`/fournisseur/inscription?pack=${TRIAL_PACK}`)}>
                     <span>{x.bannerCta}</span>
                     <span className="pn-banner-btn-ic" aria-hidden="true">
                       <Ico id="arrow" className="i" />

@@ -22,7 +22,7 @@ import { fill, tpl } from '@/lib/lbina-text'
 import { isPaymentPref, pageStateOf, recommendPack } from '@/lib/partner-page'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, TAGS_MAX, TAG_MAX, TAG_MIN } from '@/lib/partner-profile'
 import { getLaunchOffer, getMyLogo, getPackSettings, getPacks, getPartnerBranches, getPartnerMedia, getRequestedPayments, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
-import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isPeriod, isSupplierCategory, launchLeft, launchOpen, packAudience, packFits, packPeriods, partnerSlug, partnerSpaceOf, photoAllowance, signupKindOf, tradeHasBranches, tradeLocked, branchState, TRIAL_PACK, trialEligible } from '@/lib/partners'
+import { SIGNUP_KINDS, SPECIALTIES, SUPPLIER_CATEGORIES, isPeriod, isSupplierCategory, launchLeft, launchOpen, packAudience, packFits, packPeriods, partnerSlug, partnerSpaceOf, photoAllowance, signupKindOf, tradeHasBranches, tradeLocked, branchState, isTrialCode, trialEligible, trialPackFor } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { getGovernorates } from '@/lib/queries'
 import { sb } from '@/lib/supabase'
@@ -124,8 +124,8 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
   const welcomed = subscriptions.every((s) => s.status === 'cancelled')
   const state = pageStateOf({ visible, requested: !!supplier?.requested_pack })
   // «التجربة 3 شهور ببلاش» (14/12/2026): تعوّض شهور الترحيب — قبل أيّ باك، للمزوّدين برك؛ الفريق ينشر والتجربة تبدا
-  const requestedTrial = supplier?.requested_pack === TRIAL_PACK
-  const trialPack = allPacks.find((x) => x.is_trial) ?? null
+  const requestedTrial = isTrialCode(supplier?.requested_pack)
+  const trialPack = allPacks.find((x) => x.is_trial && x.code === trialPackFor(trade)) ?? null
   const trialOpen = !pack && !requested && !requestedTrial && !!trialPack && trialEligible(trade, subscriptions, packSettings.trial_months)
   const canPublish = !pack && !requested && !requestedTrial && choices.length > 0
 
@@ -692,7 +692,9 @@ export default async function PartnerVitrinePage({ params, searchParams }: { par
             trialOpen && trialPack ? (
               <div id="trial-offer" className="es-note is-ok">
                 <b>{po.trialTitle(packSettings.trial_months)}</b>
-                <span className="es-words">{po.trialLine(packSettings.trial_months, trialPack.max_photos, trialPack.max_articles)}</span>
+                <span className="es-words">
+                  {trialPack.audience === 'architect' ? po.trialLineOffice(packSettings.trial_months, trialPack.max_photos, trialPack.max_projects ?? 0) : po.trialLine(packSettings.trial_months, trialPack.max_photos, trialPack.max_articles)}
+                </span>
                 <button type="submit" form={FORM} formAction={requestTrialAction} id="trial-ask" className="es-btn es-btn-yellow es-btn-block">
                   {po.trialAsk}
                 </button>

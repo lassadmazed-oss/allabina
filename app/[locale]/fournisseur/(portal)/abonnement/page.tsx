@@ -15,7 +15,7 @@ import { ep, withEspMessages } from '@/lib/i18n/esp-partenaire'
 import { fill, monthsText } from '@/lib/lbina-text'
 import { isPaymentPref } from '@/lib/partner-page'
 import { getInvoices, getPackSettings, getPacks, getRenewalState, getRequestedPayments, getSubscriptions, type PackInvoice } from '@/lib/partner-queries'
-import { TRIAL_PACK, isPeriod, packFits, periodPrice } from '@/lib/partners'
+import { isPeriod, isTrialCode, packFits, periodPrice } from '@/lib/partners'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import { todayIso } from '@/lib/form'
 import { withholdingOf } from '@/lib/retenue'
@@ -76,7 +76,7 @@ export default async function PartnerSubscriptionPage({ params, searchParams }: 
   // the subscription running today: a year one says «اشتراك 12 شهر» next to the monthly price (10/12/2026)
   const current = running ? (subscriptions.find((x) => x.status === 'active' && x.pack_code === running.pack_code && x.starts_on <= today && x.ends_on >= today) ?? null) : null
   // «التجربة 3 شهور» (14/12/2026): ببلاش وبلا فاتورة — موش «باك نشط» بسوم 0
-  const onTrial = running?.pack_code === TRIAL_PACK
+  const onTrial = isTrialCode(running?.pack_code)
   const paid = !!running && !running.is_free && !onTrial
   // «ترقية للباك المميّز» برك كي يكون فما باك أغلى يناسب مهنتو؛ اللي عندو الأعلى يقرا «بدّل الباك»
   // a dearer pack already paid for and waiting (09/12/2026) counts: on the top pack, «change» instead of «upgrade»

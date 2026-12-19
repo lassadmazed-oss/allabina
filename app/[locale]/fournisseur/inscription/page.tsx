@@ -12,7 +12,7 @@ import SignupForm from '@/components/SignupForm'
 import { getSession } from '@/lib/auth'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { getLaunchOffer, getPackSettings, getPacks } from '@/lib/partner-queries'
-import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, isSupplierCategory, isTrade, packAudience, packFitsAudience, packPeriods, photoAllowance, signupKindOf } from '@/lib/partners'
+import { SIGNUP_KINDS, SUPPLIER_CATEGORIES, TRIAL_PACK, isSupplierCategory, isTrade, isTrialCode, packAudience, packFitsAudience, packPeriods, photoAllowance, signupKindOf, trialEligible, trialPackFor } from '@/lib/partners'
 import { codeFlow } from '@/lib/phone-codes'
 import { getProspectBranches, getProspectByInvite } from '@/lib/prospect-queries'
 import { SIGNUP_BRANCHES, signupBranchCap } from '@/lib/branch-drafts'
@@ -61,13 +61,15 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
   if (!session && (await codeFlow())) redirect(clientDoor(locale, back, true))
   const loginHref = `/${locale}/connexion?next=${encodeURIComponent(back)}`
 
-  const [governorates, { data: me }, allPacks, offer, settings] = await Promise.all([
+  const [governorates, { data: me }, allPacks, offer, settings, everyPack] = await Promise.all([
     getGovernorates(),
     session ? sb().from('users').select('phone').eq('id', session.userId).maybeSingle() : Promise.resolve({ data: null }),
     // the visitor too: his form names the packs that take branches (10/12/2026)
     getPacks(),
     getLaunchOffer(),
     getPackSettings(),
+    // the trial packs are never on sale (is_active false): read apart
+    getPacks(false),
   ])
   const trades = SIGNUP_KINDS.map((x) => ({ code: x, name: t.partners.trades[x] }))
   const categories = SUPPLIER_CATEGORIES.map((x) => ({ code: x, name: t.partners.trades[x] }))
@@ -87,7 +89,29 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
   }
   // الباك في الخطوة الأخيرة (على طريقة مزاد، 03/12/2026؛ مطوي من 07/12/2026): الاسم والثمن في سطر، وشنوّا يعطي باللغة
   // متاع كلّ نشاط (المعماري يقرا تصاميمه، البنك طلبات التمويل، المزوّد قطعو). الخادم يعاود يثبّت إنّو الباك يصلح لنشاطو.
-  const wizardPacks: WizardPack[] = allPacks
+  // «جرّب 3 شهور ببلاش» (Saif 19/12/2026): the trial card comes first and is chosen, unless a paid pack was picked on
+  // /packs. Each kind reads its own trial (an architect's is essai-archi); a bank has none. The server writes the request.
+  const po = packOfferText(locale)
+  const trialPacks = settings.trial_months > 0 ? everyPack.filter((x) => x.is_trial) : []
+  const trialKinds = SIGNUP_KINDS.flatMap((k) => {
+    const tp = trialEligible(k, [], settings.trial_months) ? trialPacks.find((x) => x.code === trialPackFor(k)) : undefined
+    return tp ? [[k, tp] as const] : []
+  })
+  const trialCard: WizardPack | null =
+    trialKinds.length > 0
+      ? {
+          code: TRIAL_PACK,
+          featured: false,
+          periods: ['month'],
+          name: po.trialCardName(settings.trial_months),
+          price: <span className="cw-pk-tag">{po.trialCardTag}</span>,
+          perks: Object.fromEntries(trialKinds.map(([k, tp]) => [k, <PackBenefits key={k} pack={tp} audience={packAudience(k)} t={t} dense locale={locale} />])),
+          branchCap: 0,
+          branchesIncluded: 0,
+          branchPrice: null,
+        }
+      : null
+  const paidPacks: WizardPack[] = allPacks
     .filter((pack) => !pack.is_free && packPeriods(pack).length > 0)
     .map((pack) => ({
       code: pack.code,
@@ -109,6 +133,7 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
       branchPrice: (pack.branch_monthly_price ?? 0) > 0 ? packMoney(locale)(pack.branch_monthly_price as number) : null,
       branchPriceYear: (pack.branch_monthly_price ?? 0) > 0 ? packMoney(locale)(Math.round((pack.branch_monthly_price as number) * 12 * 1000) / 1000) : null,
     }))
+  const wizardPacks: WizardPack[] = trialCard ? [trialCard, ...paidPacks] : paidPacks
   // no pack at the visitor's sign-up: the main place only, and the packs that take branches
   const branchPackNames = allPacks
     .filter((pack) => !pack.is_free && pack.audience !== 'architect' && signupBranchCap(pack) > 0)
@@ -169,7 +194,8 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
           myName: session.fullName,
           packs: wizardPacks,
           // chosen on /packs (10/12/2026): the wizard opens on them when they fit
-          defaultPack: wizardPacks.some((x) => x.code === sp.pack) ? sp.pack : undefined,
+          // chosen on /packs (10/12/2026), else the trial card (19/12/2026)
+          defaultPack: wizardPacks.some((x) => x.code === sp.pack) ? sp.pack : trialCard ? TRIAL_PACK : undefined,
           defaultPeriod: sp.bill === 'year' ? 'year' : 'month',
           launch: <LaunchOfferCard offer={offer} t={t} id="wiz-launch" />,
           coverAllowed: photoAllowance(null, settings.free_photos) > 0,
@@ -226,6 +252,7 @@ export default async function SupplierSignupPage({ params, searchParams }: { par
           governorates={govs}
           branchWords={branchWords}
           branchLater={branchLater}
+          trial={trialCard && isTrialCode(sp.pack) ? { code: TRIAL_PACK, line: po.trialSignupLine(settings.trial_months) } : null}
         />
         <p className="ax-swap">
           {t.portal.haveAccount}{' '}

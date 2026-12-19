@@ -1,6 +1,7 @@
 import { fillText, formatDate, formatMoney, formatSignedMoney, isolate, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { primeDict } from '@/lib/i18n/prime'
+import { isTrialCode } from '@/lib/partners'
 
 /**
  * الإشعارات داخل المنصّة — نصّها ورابطها (المرحلة الثانية من خطّة 21/11/2026: «بوب اب بتاع
@@ -530,7 +531,7 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       // «بطاقاتي المجّانية» (12/12/2026): شريك عطى بطاقة مجّانية ← الفريق يطبعها
       if (n.kind === 'staff.card_request' && str(p.event) === 'gift' && k.card_gift) text = k.card_gift
       // «التجربة 3 شهور» (14/12/2026): طلب التجربة يتقرا غير طلب باك
-      if (n.kind === 'staff.pack_request' && str(p.pack) === 'essai' && k.trial_request) text = k.trial_request
+      if (n.kind === 'staff.pack_request' && isTrialCode(str(p.pack)) && k.trial_request) text = k.trial_request
       // «المنزل الاقتصادي السريع» (15/12/2026): نفس جرس الاستشارة، يتقرا «طلب دار»
       if (n.kind === 'staff.consultation' && str(p.source) === 'maison_eco' && k.maison_eco_request) text = k.maison_eco_request
       const who = str(p.name) ?? str(p.company)

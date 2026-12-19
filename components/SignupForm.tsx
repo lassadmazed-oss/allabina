@@ -32,6 +32,7 @@ export default function SignupForm({
   loginHref,
   branchWords,
   branchLater = null,
+  trial = null,
 }: {
   locale: string
   labels: {
@@ -68,6 +69,8 @@ export default function SignupForm({
   branchWords: BranchWords
   /** no pack at this sign-up: the main place only, and this line says which packs take branches (10/12/2026) */
   branchLater?: string | null
+  /** «جرّب 3 شهور ببلاش» (19/12/2026): came from the trial button — the sign-up asks for the trial, and this line says so */
+  trial?: { code: string; line: string } | null
 }) {
   const [state, action] = useActionState<SignupState, FormData>(supplierSignupAction, {})
   const v: Partial<NonNullable<SignupState['values']>> | undefined = state.values ?? prefill
@@ -82,6 +85,12 @@ export default function SignupForm({
     <form id="su-form" className="ax-form" data-form="company" action={action}>
       <input type="hidden" name="locale" value={locale} />
       {invitation && <input type="hidden" name="invitation" value={invitation} />}
+      {trial && <input type="hidden" name="pack_code" value={trial.code} />}
+      {trial && (
+        <p id="su-trial" className="ax-alert ax-alert--ok">
+          {trial.line}
+        </p>
+      )}
       {/* خانة لا يراها الناس: من ملأها روبوت (السبام، 24/11/2026) */}
       <div aria-hidden="true" hidden>
         <label>

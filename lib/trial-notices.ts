@@ -1,6 +1,6 @@
 import 'server-only'
 import { notifyUser } from '@/lib/notify-user'
-import { TRIAL_NOTICE_DAYS, TRIAL_PACK, daysBetween, trialLastDay, trialsEnding } from '@/lib/partners'
+import { TRIAL_NOTICE_DAYS, TRIAL_PACKS, daysBetween, trialLastDay, trialsEnding } from '@/lib/partners'
 import { tunisToday } from '@/lib/sites'
 import { sb } from '@/lib/supabase'
 
@@ -11,7 +11,7 @@ import { sb } from '@/lib/supabase'
  */
 export async function runTrialNotices(now: Date = new Date()): Promise<{ partners: number; agents: number }> {
   const today = tunisToday(now)
-  const { data: subs } = await sb().from('partner_subscriptions').select('id, supplier_id, pack_code, status, ends_on').eq('pack_code', TRIAL_PACK).eq('status', 'active').gt('ends_on', today).limit(2000)
+  const { data: subs } = await sb().from('partner_subscriptions').select('id, supplier_id, pack_code, status, ends_on').in('pack_code', TRIAL_PACKS).eq('status', 'active').gt('ends_on', today).limit(2000)
   const due = trialsEnding((subs ?? []) as { id: string; supplier_id: string; pack_code: string; status: string; ends_on: string }[], today, TRIAL_NOTICE_DAYS)
   if (due.length === 0) return { partners: 0, agents: 0 }
 

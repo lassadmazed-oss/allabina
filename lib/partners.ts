@@ -608,20 +608,25 @@ export function welcomeHeir(cancelledFree: number, remaining: readonly WelcomeSu
 // المزوّد يجرّب من نهار الفريق ينشر صفحتو؛ مرّة وحدة؛ بلا فاتورة وبلا تجديد أوتوماتيكي. القاعدة (start_partner_trial)
 // هي اللي تحكم؛ هوني نفس القواعد باش الشاشات ما تعرضش زرّ ما يخدمش.
 
-/** كود باك التجربة (packs.is_trial) */
+/** كود باك التجربة متاع المزوّدين والصنايعية (packs.is_trial) */
 export const TRIAL_PACK = 'essai'
-/** التجربة للمزوّدين برك: موش البنوك وموش المعماريين */
-export const TRIAL_EXCLUDED_TRADES: readonly string[] = ['banque', 'architecte', 'architecteinterieur']
+/** «ابدا، والمعماريين زادة» (Saif 19/12/2026): تجربة المعماريين، نسخة أصغر من Studio (عندهم مستوى مجّاني أكبر من تجربة المزوّد) */
+export const TRIAL_PACK_ARCHITECT = 'essai-archi'
+export const TRIAL_PACKS: readonly string[] = [TRIAL_PACK, TRIAL_PACK_ARCHITECT]
+/** البنوك برك ما عندهمش تجربة (المعماريين عندهم من 19/12/2026) */
+export const TRIAL_EXCLUDED_TRADES: readonly string[] = ['banque']
+/** باك التجربة حسب النشاط: المعماري والمعماري الداخلي ← essai-archi، الباقي ← essai (كيما start_partner_trial) */
+export const trialPackFor = (trade: string | null | undefined): string => ((ARCHITECT_TRADES as readonly string[]).includes(trade ?? '') ? TRIAL_PACK_ARCHITECT : TRIAL_PACK)
 /** قبل ما توفى بقدّاش من يوم نبعثو التنبيه للشركة وللعون */
 export const TRIAL_NOTICE_DAYS = 15
 
-export const isTrialCode = (code: string | null | undefined): boolean => code === TRIAL_PACK
+export const isTrialCode = (code: string | null | undefined): boolean => !!code && TRIAL_PACKS.includes(code)
 
-/** ينجّم ياخذ التجربة: مزوّد، التجربة محلولة، وحتّى اشتراك قبل (الباك الملغى ما يتحسبش، أمّا التجربة ولو ملغاة تتحسب) */
+/** ينجّم ياخذ التجربة: موش بنك، التجربة محلولة، وحتّى اشتراك قبل (الباك الملغى ما يتحسبش، أمّا التجربة ولو ملغاة تتحسب) */
 export function trialEligible(trade: string | null | undefined, subscriptions: readonly { status: string; pack_code?: string }[], trialMonths: number): boolean {
   if (trialMonths < 1) return false
   if (!trade || TRIAL_EXCLUDED_TRADES.includes(trade)) return false
-  return subscriptions.every((s) => s.status === 'cancelled' && s.pack_code !== TRIAL_PACK)
+  return subscriptions.every((s) => s.status === 'cancelled' && !isTrialCode(s.pack_code))
 }
 
 /** آخر نهار صالح للتجربة (ends_on = أوّل نهار برّا) */
@@ -633,5 +638,5 @@ export const trialLastDay = (endsOn: string): string => {
 
 /** التجارب اللي توفى في الـ15 يوم الجايين (مازالت جارية): هاذي اللي يتبعثلها التنبيه، مرّة لكلّ تجربة */
 export function trialsEnding<T extends { pack_code: string; status: string; ends_on: string }>(subscriptions: readonly T[], today: string, days = TRIAL_NOTICE_DAYS): T[] {
-  return subscriptions.filter((s) => s.pack_code === TRIAL_PACK && s.status === 'active' && s.ends_on > today && daysBetween(today, s.ends_on) <= days)
+  return subscriptions.filter((s) => isTrialCode(s.pack_code) && s.status === 'active' && s.ends_on > today && daysBetween(today, s.ends_on) <= days)
 }

@@ -9,7 +9,8 @@ import { EMAIL_MAX, withFlash } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
 import { getPackSettings } from '@/lib/partner-queries'
-import { isPeriod, packFits, packPeriods, photoAllowance, tradeForKind } from '@/lib/partners'
+import { isPeriod, isTrialCode, packFits, packPeriods, photoAllowance, tradeForKind } from '@/lib/partners'
+import { requestSignupTrial } from '@/lib/signup-trial'
 import { linkInvitedSignup } from '@/lib/prospect-invite'
 import { adoptReferral } from '@/lib/esp-partenaire-referral'
 import { fileOf, removeStored, storeUpload, type Stored } from '@/lib/storage'
@@ -151,7 +152,9 @@ export async function linkCompanyAction(_prev: CompanyLinkState, form: FormData)
   const packCode = field('pack_code', 40)
   // the branches written follow the pack chosen (owner via manager 10/12/2026, as «add a branch»): none without one
   let branchCap = 0
-  if (packCode) {
+  // «جرّب 3 شهور ببلاش» (Saif 19/12/2026): the trial card = a trial request, no invoice; the team only approves
+  if (isTrialCode(packCode)) await requestSignupTrial(supplier.id as string, tradeForKind(values.trade, values.category), session)
+  else if (packCode) {
     const trade = tradeForKind(values.trade, values.category)
     const { data: row } = await sb().from('packs').select('code, is_free, trades, sells_monthly, sells_annual, branches_included, branch_monthly_price').eq('code', packCode).eq('is_active', true).maybeSingle()
     if (row && !row.is_free && packFits({ trades: (row.trades as string[] | null) ?? null }, trade)) {

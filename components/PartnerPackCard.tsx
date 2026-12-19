@@ -7,7 +7,7 @@ import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/l
 import { todayIso } from '@/lib/form'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { getBranchCounts, getFollowups, getInvoices, getLaunchOffer, getPackSettings, getPacks, getSubscriptions } from '@/lib/partner-queries'
-import { isPeriod, isRunning, launchLeft, launchOpen, packBranches, packFits, partnerSlug, periodMonths, proposedStarts, replacedOf, tradeHasBranches, TRADES, TRIAL_PACK, trialEligible } from '@/lib/partners'
+import { isPeriod, isRunning, launchLeft, launchOpen, packBranches, packFits, partnerSlug, periodMonths, proposedStarts, replacedOf, tradeHasBranches, TRADES, isTrialCode, trialEligible } from '@/lib/partners'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import TrialStart from '@/components/admin/areas/partners/TrialStart'
 import PackSubscribeForm from '@/components/admin/areas/partners/PackSubscribeForm'
@@ -128,7 +128,7 @@ export default async function PartnerPackCard({
           </div>
 
           {rights.subscribe && trial && (
-            <TrialStart locale={locale} supplierId={supplier.id} pending={supplier.status === 'pending'} months={settings.trial_months} asked={supplier.requested_pack === TRIAL_PACK} back={`/${locale}/admin/fournisseurs/${supplier.id}?open=pack`} />
+            <TrialStart locale={locale} supplierId={supplier.id} pending={supplier.status === 'pending'} months={settings.trial_months} asked={isTrialCode(supplier.requested_pack)} back={`/${locale}/admin/fournisseurs/${supplier.id}?open=pack`} />
           )}
           {rights.subscribe &&
             (supplier.status !== 'active' ? (

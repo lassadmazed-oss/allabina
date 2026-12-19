@@ -246,7 +246,8 @@ describe('«سجّل شركتك» للزائر بالرقم', () => {
   const signup = body('lib/actions/auth.ts', 'supplierSignupAction')
 
   it('كود SMS محلول: الحساب يتفتح بالكود وحدو، قبل أيّ خانة', () => {
-    expect(signup.indexOf('if (await codeFlow()) redirect(clientDoor(locale, companySignupPath(locale, invitation), true))')).toBeGreaterThan(-1)
+    // 19/12/2026: the trial asked goes through the code door and back
+    expect(signup.indexOf('if (await codeFlow()) redirect(clientDoor(locale, companySignupPath(locale, invitation, undefined, trial ? { pack: TRIAL_PACK } : undefined), true))')).toBeGreaterThan(-1)
     expect(signup.indexOf('if (await codeFlow())')).toBeLessThan(signup.indexOf('const values = {'))
     const page = read('app/[locale]/fournisseur/inscription/page.tsx')
     expect(page).toContain('if (!session && (await codeFlow())) redirect(clientDoor(locale, back, true))')

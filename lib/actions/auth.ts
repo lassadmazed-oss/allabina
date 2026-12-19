@@ -14,7 +14,8 @@ import { resetAccountForPhone } from '@/lib/reset-accounts'
 import { citizenNext, EMAIL_MAX, isCardVerifyPath, isEmailAddress, withFlash } from '@/lib/form'
 import { keyHash, takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
-import { tradeForKind } from '@/lib/partners'
+import { TRIAL_PACK, isTrialCode, tradeForKind } from '@/lib/partners'
+import { requestSignupTrial } from '@/lib/signup-trial'
 import { codeFlow } from '@/lib/phone-codes'
 import { linkInvitedSignup } from '@/lib/prospect-invite'
 import { adoptReferral } from '@/lib/esp-partenaire-referral'
@@ -229,7 +230,9 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   // كلّ خانة بحدّها: نصّ بلا حدّ يتسجّل في القاعدة، يرجع في الصفحة، ويمشي في إيميل الفريق (السيكيوريتي، 24/11/2026)
   const field = (key: string, max: number) => String(form.get(key) ?? '').trim().slice(0, max)
   const invitation = field('invitation', 40)
-  if (await codeFlow()) redirect(clientDoor(locale, companySignupPath(locale, invitation), true))
+  // the trial asked on «جرّب 3 شهور ببلاش» (19/12/2026) goes through the code door and back
+  const trial = isTrialCode(field('pack_code', 40))
+  if (await codeFlow()) redirect(clientDoor(locale, companySignupPath(locale, invitation, undefined, trial ? { pack: TRIAL_PACK } : undefined), true))
 
   const values = {
     company: field('company', 120),
@@ -324,6 +327,8 @@ export async function supplierSignupAction(_prev: SignupState, form: FormData): 
   await saveSignupBranches(supplier.id as string, tradeForKind(values.trade, values.category), values.branches.slice(0, signupBranchCap(null)))
   // من رابط الدعوة (الـCRM، 25/11/2026): البطاقة متاع الجهة تتربط بالحساب وحدها
   if (invitation) await linkInvitedSignup(invitation, { id: supplier.id as string, ref: supplier.ref as string })
+  // «جرّب 3 شهور ببلاش» (Saif 19/12/2026): the trial request, the team only approves
+  if (trial) await requestSignupTrial(supplier.id as string, tradeForKind(values.trade, values.category), actor)
   // رابط الإحالة الشخصي (فضاء الشريك P5، 07/12/2026): «جات من عند فلان»
   await adoptReferral(supplier.id as string)
   await emailPartnerSignup(supplier.id as string, { welcome: false })

@@ -97,8 +97,9 @@ export const v4publicAr = {
     // الشريط في آخر القسم (صاحب المشروع، عبر الوكيل 4: «زرّ باين، وشريط يفسّر»): نفس وعد /pro (proSpace.lede)
     bannerText: 'صفحة باسم شركتك، أعمالك وتصاويرك في بلاصة وحدة، والحرفاء اللي يبنيو يلقاوك ويطلبوك عبر اللَّبنة.',
     bannerPoints: ['صفحة باسم شركتك', 'أعمالك وقطعك بالتصاور', 'حرفاء يطلبوك مباشرة'],
-    bannerCta: 'اعرض شركتك',
-    bannerNote: 'في زوز خطوات، والفريق يثبّتها ويحلّها.',
+    // Saif 19/12/2026: «جرّب 3 شهور ببلاش»؛ الزرّ يمشي للتسجيل والتجربة مختارة، والفريق يضغط «وافق» برك
+    bannerCta: 'جرّب 3 شهور ببلاش',
+    bannerNote: 'بلا فاتورة وبلا التزام. في زوز خطوات، والفريق يثبّتها ويحلّها.',
   },
   // صفحة «شركاؤنا» (/partenaires، صاحب المشروع 09/12/2026: «separate the partners… some of the work of our partners»)
   partnersPage: {
@@ -252,8 +253,8 @@ export const v4publicFr: typeof v4publicAr = {
     joinSub: 'Architecte, fournisseur ou artisan : votre entreprise apparaît ici.',
     bannerText: 'Une page au nom de votre entreprise, vos réalisations et vos photos au même endroit : les clients qui construisent vous trouvent et vous sollicitent via AL LABINA.',
     bannerPoints: ['Une page à votre nom', 'Vos réalisations en photos', 'Des clients qui vous sollicitent'],
-    bannerCta: 'Présenter mon entreprise',
-    bannerNote: 'En deux étapes ; l’équipe vérifie et active votre page.',
+    bannerCta: 'Essayez 3 mois gratuits',
+    bannerNote: 'Sans facture ni engagement. En deux étapes ; l’équipe vérifie et active votre page.',
   },
   partnersPage: {
     familiesLabel: 'Familles de partenaires',

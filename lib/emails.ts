@@ -7,7 +7,7 @@ import { todayIso } from '@/lib/form'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { getPackSettings, getPacks, getRunningPack } from '@/lib/partner-queries'
-import { TRIAL_NOTICE_DAYS, TRIAL_PACK, daysBetween, isTrade, packFits, periodPrice, renewalOf, type Period } from '@/lib/partners'
+import { TRIAL_NOTICE_DAYS, daysBetween, isTrialCode, isTrade, packFits, periodPrice, renewalOf, type Period } from '@/lib/partners'
 import type { PaymentPref } from '@/lib/partner-page'
 import { withholdingOf } from '@/lib/retenue'
 import { SITE_URL, siteBase } from '@/lib/seo'
@@ -452,7 +452,7 @@ export async function runDailyEmails(): Promise<DailyRun> {
     // من طلب التجديد يعرف: لا يُذكَّر بما طلبه
     if (renewal.kind === 'soon' && supplier.requested_pack) continue
     // «التجربة 3 شهور» (14/12/2026): الإيميل يستنّى نفس الـ15 يوم متاع الجرس
-    if (renewal.kind === 'soon' && renewal.pack_code === TRIAL_PACK && renewal.daysLeft > TRIAL_NOTICE_DAYS) continue
+    if (renewal.kind === 'soon' && isTrialCode(renewal.pack_code) && renewal.daysLeft > TRIAL_NOTICE_DAYS) continue
     if (renewal.kind === 'ended' && daysBetween(renewal.date, today) > ENDED_WINDOW_DAYS) continue
     const c = await getPartnerContact(supplier.id)
     if (!c) continue

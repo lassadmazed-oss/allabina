@@ -101,7 +101,7 @@ describe('the words', () => {
     }
     const row = (kind: string, payload: Record<string, string | number>) => ({ id: 1, kind, request_id: null, payload, link: '/fournisseur/abonnement', read_at: null, created_at: '2027-02-27T07:00:00Z' })
     expect(notificationLine(row('trial_ending', { sub: 'x', until: '2027-03-13', days: 15 }), ar, 'ar').text).toBe('تجربتك توفى قريب: اختار باك باش صفحتك تقعد تبان — \u206613/03/2027\u2069')
-    expect(notificationLine(row('staff.pack_request', { ref: 'FRN-0001', name: 'Société X', pack: 'essai' }), ar, 'ar').text).toBe('مزوّد طلب التجربة ببلاش: راجع صفحتو وابداها: Société X')
+    expect(notificationLine(row('staff.pack_request', { ref: 'FRN-0001', name: 'Société X', pack: 'essai' }), ar, 'ar').text).toBe('شركة تستنّى موافقتك على التجربة ببلاش: Société X')
     expect(notificationLine(row('prospect_trial_ending', { sub: 'x', name: 'Société X', until: '2027-03-13' }), ar, 'ar').text).toBe('تجربة شركة من شركاتك توفى قريب: Société X — \u206613/03/2027\u2069')
   })
   it('the decks sell the trial, not the welcome months', () => {
@@ -126,7 +126,9 @@ describe('the screens', () => {
     const page = read('lib/actions/partner-page.ts')
     const start = page.indexOf('export async function requestTrialAction')
     const body = page.slice(start, page.indexOf('\nexport async function', start + 10))
-    expect(body).toContain('requested_pack: TRIAL_PACK')
+    // 19/12/2026: the trade's trial (an architect's is essai-archi)
+    expect(body).toContain('const code = trialPackFor(trade)')
+    expect(body).toContain('requested_pack: code')
     expect(body).not.toContain('emailPackRequested')
     expect(read('app/[locale]/fournisseur/(portal)/vitrine/page.tsx')).toContain('formAction={requestTrialAction}')
   })

@@ -17,7 +17,7 @@ import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getPacks, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
 import { notifyPackPaid } from '@/lib/payment-notices'
-import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState, welcomeHeir, TRIAL_PACK, trialEligible, GIFT_MONTHS_MAX } from '@/lib/partners'
+import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState, welcomeHeir, TRIAL_PACKS, trialEligible, trialPackFor, GIFT_MONTHS_MAX } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -1305,13 +1305,14 @@ export async function startTrialAction(form: FormData): Promise<void> {
     sb().from('suppliers').select('id, status, trade').eq('id', supplierId).maybeSingle(),
     getSubscriptions(supplierId),
     getPackSettings(),
-    sb().from('packs').select('code').eq('code', TRIAL_PACK).eq('is_trial', true).maybeSingle(),
+    sb().from('packs').select('code').in('code', TRIAL_PACKS).eq('is_trial', true),
   ])
   if (!supplier) redirect(fail('not_found'))
+  const trialCode = trialPackFor(supplier.trade as string)
   if (supplier.status !== 'pending' && supplier.status !== 'active') redirect(fail('partner_inactive'))
   if (supplier.status === 'pending' && !actor.permissions.has('suppliers.approve')) redirect(fail('partner_inactive'))
   // everything checked before the account opens: no account opened on a trial that cannot start
-  if (!trialPack || settings.trial_months < 1) redirect(fail('trial_off'))
+  if (!(trialPack ?? []).some((x) => x.code === trialCode) || settings.trial_months < 1) redirect(fail('trial_off'))
   if (!trialEligible(supplier.trade as string, [], settings.trial_months)) redirect(fail('trial_trade'))
   if (!trialEligible(supplier.trade as string, subs, settings.trial_months)) redirect(fail('trial_used'))
 
@@ -1328,7 +1329,7 @@ export async function startTrialAction(form: FormData): Promise<void> {
     redirect(fail(/only before any pack|one_trial|duplicate key/.test(message) ? 'trial_used' : /not offered to this trade/.test(message) ? 'trial_trade' : /trial is off|pack missing/.test(message) ? 'trial_off' : /must be active/.test(message) ? 'partner_inactive' : 'generic'))
   }
   await sb().from('suppliers').update({ requested_pack: null, pack_requested_at: null, requested_period: null, requested_payment: null }).eq('id', supplierId)
-  await audit(actor, 'pack.trial', 'supplier', supplierId, { after: { pack: TRIAL_PACK, starts_on: today, months: settings.trial_months, subscription: subId, activated } })
+  await audit(actor, 'pack.trial', 'supplier', supplierId, { after: { pack: trialCode, starts_on: today, months: settings.trial_months, subscription: subId, activated } })
   // the partner's bell («تحلّ اشتراكك: تجربة 3 شهور») rings from the subscriptions trigger, as for any pack
   revalidatePublic(`/${locale}/admin/abonnements`)
   revalidatePublic(`/${locale}/admin/fournisseurs/${supplierId}`)

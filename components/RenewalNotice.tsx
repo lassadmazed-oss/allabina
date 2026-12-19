@@ -15,7 +15,7 @@ import type { RenewalState } from '@/lib/partner-queries'
  * التجديد. الطلب يصل الفريق كأيّ طلب باك: لا دفع من هنا.
  */
 export default function RenewalNotice({ state, locale, t }: { state: RenewalState; locale: Locale; t: Dict }) {
-  const { renewal, requested, canRenew, onFree, trial, trialEnded } = state
+  const { renewal, requested, canRenew, onFree, trial, trialEnded, office } = state
   // «التجربة 3 شهور» (14/12/2026): كلّ نهار «باقيلك N يوم»، وكي توفى «صفحتك متخبّية» — والزرّ يمشي للباكات
   if (trial || trialEnded) {
     const o = packOfferText(locale)
@@ -27,7 +27,7 @@ export default function RenewalNotice({ state, locale, t }: { state: RenewalStat
               <b>{o.trialDaysLeft(trial.daysLeft, formatDate(trialLastDay(trial.endsOn)))}</b> · {o.trialShort}
             </span>
           ) : (
-            <span id="trial-ended">{o.trialEnded}</span>
+            <span id="trial-ended">{office ? o.trialEndedOffice : o.trialEnded}</span>
           )}
         </Banner>
         <div className="mt-2">

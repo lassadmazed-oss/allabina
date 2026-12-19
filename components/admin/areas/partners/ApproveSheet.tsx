@@ -6,7 +6,7 @@ import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { isPaymentPref } from '@/lib/partner-page'
 import { getBranchCounts, getLaunchOffer, getPackSettings, getRequestedPayments, type Subscription } from '@/lib/partner-queries'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
-import { TRIAL_PACK, annualPriceFor, isPeriod, isRunning, launchOpen, packFits, periodMonths, proposedStart, tradeHasBranches, trialEligible, upgradesNow, type Pack } from '@/lib/partners'
+import { annualPriceFor, isTrialCode, isPeriod, isRunning, launchOpen, packFits, periodMonths, proposedStart, tradeHasBranches, trialEligible, upgradesNow, type Pack } from '@/lib/partners'
 import { tunisToday } from '@/lib/sites'
 import type { Account } from './file-data'
 import TrialStart from './TrialStart'
@@ -59,7 +59,7 @@ export default async function ApproveSheet({ locale, t, account, subs, packs }: 
       ) : null}
       {trial && (
         <div className="mb-3">
-          <TrialStart locale={locale} supplierId={account.id} pending={pending} months={settings.trial_months} asked={account.requested_pack === TRIAL_PACK} back={`/${locale}/admin/fournisseurs/${account.id}`} />
+          <TrialStart locale={locale} supplierId={account.id} pending={pending} months={settings.trial_months} asked={isTrialCode(account.requested_pack)} back={`/${locale}/admin/fournisseurs/${account.id}`} />
         </div>
       )}
       {choices.length === 0 ? (
