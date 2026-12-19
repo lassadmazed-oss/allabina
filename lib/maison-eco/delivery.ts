@@ -23,7 +23,7 @@ export const PHASES: { share: number; name: L }[] = [
   { share: 0.32, name: { ar: 'العرص والحيوط', fr: 'Poteaux et murs' } },
   { share: 0.18, name: { ar: 'الصبّة والعزل', fr: 'Plancher et étanchéité' } },
   { share: 0.12, name: { ar: 'التمديدات المسبقة', fr: 'Pré-installations' } },
-  { share: 0.15, name: { ar: 'التلبيس', fr: 'Enduits' } },
+  { share: 0.15, name: { ar: 'الليقة', fr: 'Enduits' } },
   { share: 0.05, name: { ar: 'الاستلام', fr: 'Livraison' } },
 ]
 

@@ -186,7 +186,7 @@ describe('maison-eco pricing', () => {
     })
     const ms = s.rows.slice(2)
     expect(ms.every((r) => r.kind === 'milestone' && !('amount' in r))).toBe(true) // no invented per-phase amounts
-    expect(ms.map((r) => r.label.ar)).toEqual(['المايدة والساس', 'العرص والحيوط', 'الصبّة والعزل', 'التمديدات المسبقة', 'التلبيس', 'الاستلام'])
+    expect(ms.map((r) => r.label.ar)).toEqual(['المايدة والساس', 'العرص والحيوط', 'الصبّة والعزل', 'التمديدات المسبقة', 'الليقة', 'الاستلام'])
     expect(ms[ms.length - 1].label.fr).toBe('Livraison')
   })
 

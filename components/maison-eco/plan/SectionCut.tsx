@@ -36,8 +36,8 @@ const LABELS = {
   boitiers: { ar: 'الكيسونات والتمديدات', fr: 'Boîtiers + gaines' },
   // the size isolated left to right: never «50×20×20» inside the Arabic label (Saif: never a flipped number)
   soubassement: { ar: `الساس: بلوك كرو ${ltr('20×20×50')}`, fr: 'Soubassement 20×20×50' },
-  semelle: { ar: 'المايدة: سمال فيلانت 60 صم', fr: 'Semelle filante 60 cm' },
-  enduit: { ar: 'التلبيس', fr: 'Enduit' },
+  semelle: { ar: 'المايدة: سمال فيلانت', fr: 'Semelle filante' },
+  enduit: { ar: 'الليقة', fr: 'Enduit' },
   title: { ar: 'القطعة الاقتصادية', fr: 'Coupe économique' },
 } as const
 type LabelId = Exclude<keyof typeof LABELS, 'title'>

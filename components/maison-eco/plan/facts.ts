@@ -32,14 +32,14 @@ export const FACT_TITLES: Record<FactGroupId, L> = {
 
 /** The structure system, owner's words (14/12). The roof row depends on the levels: see structureRows(). */
 export const STRUCTURE: [L, L][] = [
-  [{ ar: 'المايدة', fr: 'Fondations' }, { ar: 'سمال فيلانت 60 صم', fr: 'Semelle filante 60 cm' }],
+  [{ ar: 'المايدة', fr: 'Fondations' }, { ar: 'سمال فيلانت', fr: 'Semelle filante' }],
   [{ ar: 'الساس', fr: 'Soubassement' }, { ar: `بلوك كرو ${BLOCK_AR}`, fr: 'Blocs creux 20×20×50' }],
   [{ ar: 'الهيكل', fr: 'Ossature' }, { ar: 'عرص وحيوط', fr: 'Poteaux + murs' }],
   [{ ar: 'الحيوط الحاملة', fr: 'Murs porteurs' }, { ar: '25 صم', fr: '25 cm' }],
   [{ ar: 'الحيوط الداخلية', fr: 'Cloisons' }, { ar: '10 صم', fr: '10 cm' }],
   [{ ar: 'الصبّة', fr: 'Plancher' }, { ar: 'بوترال وأونتروفو', fr: 'Poutrelles + entrevous' }],
   [{ ar: 'علوّ السقف', fr: 'Hauteur sous plafond' }, { ar: '3.00 م', fr: '3,00 m' }],
-  [{ ar: 'التسليم', fr: 'Livraison' }, { ar: 'نصف جاهز: هيكل، تلبيس وتمديدات', fr: 'Semi-fini : gros œuvre, enduits + gaines' }],
+  [{ ar: 'التسليم', fr: 'Livraison' }, { ar: 'نصف جاهز: هيكل، ليقة وتمديدات', fr: 'Semi-fini : gros œuvre, enduits + gaines' }],
 ]
 /** Roof row: étanchée, + acrotère on single-storey houses only (owner: «والأكروتير if it's rez-de-chaussée»). */
 export const ROOF_ROW = (levels: number): [L, L] => [
@@ -52,20 +52,20 @@ export type ScopeItem = L & { plainPiedOnly?: true }
 
 /**
  * «داخل في السوم / Inclus»: the owner's exact technical scope (14/12, corrected: no plans/study, render included), in
- * his order. Item 7 (الليقة) has no confirmed French term yet: the local word is kept in FR on purpose, one string.
+ * his order. Saif 19/12/2026: no footing depth at all («لا نذكروا لا 60 لا 40»), and الليقة IS the render: «نحّي التلبيس،
+ * خلّي الليقة… هي الليقة هي التلبيس» — one line, «Enduits» in French; précadres before the boxes, as he listed them.
  */
 export const INCLUDED: ScopeItem[] = [
-  { ar: 'المايدة: سمال فيلانت 60 صم في الأرض', fr: 'Fondations : semelle filante de 60 cm' },
+  { ar: 'المايدة: سمال فيلانت', fr: 'Fondations : semelle filante' },
   { ar: `الساس بالبلوك كرو ${BLOCK_AR}`, fr: 'Soubassement en blocs creux 20×20×50' },
   { ar: 'العرص والحيوط', fr: 'Poteaux et murs' },
   { ar: 'الصبّة بالبوترال والأونتروفو', fr: 'Plancher en poutrelles et entrevous' },
   { ar: 'الأكروتير', fr: 'Acrotère', plainPiedOnly: true },
   { ar: 'العزل متاع السطح', fr: 'Étanchéité de la toiture' },
-  { ar: 'الليقة', fr: 'La «\u00a0liga\u00a0» (الليقة)' },
-  { ar: 'التلبيس', fr: 'Enduits' },
+  { ar: 'الليقة', fr: 'Enduits' },
   { ar: 'تمديدات الكهرباء والماء (préinstallation)', fr: 'Pré-installation électricité et fluides' },
-  { ar: 'الكيسونات', fr: 'Boîtiers électriques (caissons)' },
   { ar: 'البريكادر متاع الأبواب والشبابك', fr: 'Précadres des portes et fenêtres' },
+  { ar: 'الكيسونات', fr: 'Boîtiers électriques (caissons)' },
 ]
 
 /** Saif 16/12/2026: «السقف بالجبس… ماهوش داخل في السوم»: the ceiling is not rendered, it is done in plaster at the finishing. */
