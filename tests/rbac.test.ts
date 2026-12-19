@@ -364,6 +364,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       savePackAction: "requireStaff(locale, 'suppliers.packs')",
       savePackSettingsAction: "requireStaff(locale, 'suppliers.packs')",
       subscribePartnerAction: "requireStaff(locale, 'suppliers.subscribe')",
+      giftPartnerMonthsAction: "requireStaff(locale, 'suppliers.subscribe')",
       // طلبات الباكات (21/11/2026): القبول والتنحية لمن يسيّر الشركاء
       approvePackRequestAction: "requireStaff(locale, 'suppliers.subscribe')",
       dismissPackRequestAction: "requireStaff(locale, 'suppliers.subscribe')",

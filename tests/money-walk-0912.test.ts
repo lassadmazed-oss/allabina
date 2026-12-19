@@ -105,7 +105,8 @@ describe('F8 · a renewal is proposed after the last pack still to run', () => {
   it('a queued pack counts: the default start is the latest end, not the running pack’s', () => {
     const card = read('components/PartnerPackCard.tsx')
     expect(card).toContain(".filter((s) => s.status === 'active' && s.ends_on > today)")
-    expect(card).toContain('proposedStart(today, coveredUntil, ')
+    // 19/12/2026: one proposed start per pack (the date follows the pack picked)
+    expect(card).toContain('proposedStarts(today, coveredUntil, active, runningPack)')
     expect(card).not.toContain('proposedStart(today, running?.ends_on')
   })
   it('proposedStart: a renewal waits, an upgrade starts today', () => {

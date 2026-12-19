@@ -2,14 +2,15 @@ import AmountWords from '@/components/AmountWords'
 import Link from 'next/link'
 import FieldMessages from '@/components/admin/kit/FieldMessages'
 import { Banner, Card, Empty, Field, Pill, btnDanger, btnGhost, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
-import { addPartnerFollowupAction, cancelSubscriptionAction, setPartnerTradeAction, startSubscriptionNowAction, subscribePartnerAction } from '@/lib/actions/partners'
+import { addPartnerFollowupAction, cancelSubscriptionAction, giftPartnerMonthsAction, setPartnerTradeAction, startSubscriptionNowAction, subscribePartnerAction } from '@/lib/actions/partners'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import { getBranchCounts, getFollowups, getInvoices, getLaunchOffer, getPackSettings, getPacks, getSubscriptions } from '@/lib/partner-queries'
-import { isPeriod, isRunning, launchLeft, launchOpen, packBranches, packFits, partnerSlug, periodMonths, proposedStart, replacedOf, SUBSCRIPTION_MONTHS, tradeHasBranches, TRADES, TRIAL_PACK, trialEligible, upgradesNow } from '@/lib/partners'
+import { isPeriod, isRunning, launchLeft, launchOpen, packBranches, packFits, partnerSlug, periodMonths, proposedStarts, replacedOf, tradeHasBranches, TRADES, TRIAL_PACK, trialEligible } from '@/lib/partners'
 import { packOfferText } from '@/lib/i18n/v4/pack-offer'
 import TrialStart from '@/components/admin/areas/partners/TrialStart'
+import PackSubscribeForm from '@/components/admin/areas/partners/PackSubscribeForm'
 
 /**
  * بطاقة «الباك والاشتراك» في صفحة الشريك عند الإدارة.
@@ -72,7 +73,8 @@ export default async function PartnerPackCard({
   const coveredUntil = subscriptions
     .filter((s) => s.status === 'active' && s.ends_on > today)
     .reduce<string | undefined>((last, s) => (!last || s.ends_on > last ? s.ends_on : last), undefined)
-  const start = proposedStart(today, coveredUntil, !!proposedPack && upgradesNow(proposedPack, runningPack))
+  // 19/12/2026 (Saif, «نكتب له شهر ويعطيني 2029»): the start follows the pack picked, each pack its own
+  const startFor = proposedStarts(today, coveredUntil, active, runningPack)
 
   return (
     <div id="pack" className="mt-5 scroll-mt-4">
@@ -132,67 +134,48 @@ export default async function PartnerPackCard({
             (supplier.status !== 'active' ? (
               <Banner tone="warn">{t.err.partner_inactive}</Banner>
             ) : (
-              <form action={subscribePartnerAction} className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-3">
-                <input type="hidden" name="locale" value={locale} />
-                <input type="hidden" name="supplier_id" value={supplier.id} />
-                <div className="sm:col-span-3">
-                  <Field label={p.pack}>
-                    <select id="sub-pack" name="pack_code" required defaultValue={supplier.requested_pack ?? active[0]?.code} className="ui-input">
-                      {active.map((x) => (
-                        <option key={x.code} value={x.code}>
-                          {`${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${t.subs.perYear}` : ''}${firstPaid && (x.welcome_free_months ?? 0) > 0 ? ` · ${o.welcomeTag(x.welcome_free_months ?? 0)}` : ''}`}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                </div>
-                <div className="sm:col-span-2">
-                  <Field label={p.startsOn}>
-                    <input id="sub-start" name="starts_on" type="date" dir="ltr" required defaultValue={start} className="ui-input" />
-                  </Field>
-                </div>
-                <Field label={p.months}>
-                  <select id="sub-months" name="months" defaultValue={String(isPeriod(supplier.requested_period) ? periodMonths(supplier.requested_period) : 12)} dir="ltr" className="ui-input">
-                    {SUBSCRIPTION_MONTHS.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {running && start < running.ends_on && (
-                  <p id="sub-replaces" className="text-xs font-semibold text-ink-soft sm:col-span-3">
-                    {p.replacesHint.replace('{old}', packName(running.pack_code)).replace('{date}', formatDate(start))}
-                  </p>
-                )}
-                {billed.length > 0 && (
-                  <p id="sub-branches" className="text-xs font-semibold text-ink-soft sm:col-span-3">
-                    {p.branchesLine}:{' '}
-                    {billed.map((b) => (
-                      <span key={b.pack.code} className="block">
-                        <bdi>{nameOf(locale, b.pack)}</bdi>: <span className="num">{formatQuantity(b.count)}</span> · <span className="num">{formatMoney(b.monthly, locale)}</span> {p.perMonth}
-                        <AmountWords amount={b.monthly} locale={locale} />
-                      </span>
-                    ))}
-                  </p>
-                )}
-                {firstTime && launchOpen(offer) && (
-                  <p className="text-xs font-semibold text-gold sm:col-span-3">
-                    {p.launchTitle}: {p.launchRate} <span className="num">{ltr(`${formatQuantity(offer.rate)} %`)}</span> {p.launchMonths} <span className="num">{formatQuantity(offer.months)}</span> · {p.launchLeft}:{' '}
-                    <span className="num">{formatQuantity(launchLeft(offer))}</span>
-                  </p>
-                )}
-                {settings.annual_discount_rate > 0 && (
-                  <p id="annual-hint" className="text-xs text-ink-soft sm:col-span-3">
-                    {p.annualOffer} <span className="num font-bold">{formatPercent(settings.annual_discount_rate)}</span>
-                  </p>
-                )}
-                <div className="sm:col-span-3">
-                  <button type="submit" className={btnPrimary}>
-                    {p.subscribe}
-                  </button>
-                </div>
-              </form>
+              <PackSubscribeForm
+                subscribe={subscribePartnerAction}
+                gift={giftPartnerMonthsAction}
+                locale={locale}
+                supplierId={supplier.id}
+                today={today}
+                packs={active.map((x) => ({
+                  code: x.code,
+                  name: nameOf(locale, x),
+                  label: `${nameOf(locale, x)} — ${formatMoney(x.monthly_price, locale)} / ${p.perMonth}${x.sells_annual && x.annual_price !== null ? ` · ${formatMoney(x.annual_price, locale)} / ${t.subs.perYear}` : ''}${firstPaid && (x.welcome_free_months ?? 0) > 0 ? ` · ${o.welcomeTag(x.welcome_free_months ?? 0)}` : ''}`,
+                }))}
+                defaults={{ pack: proposedPack?.code ?? '', months: isPeriod(supplier.requested_period) ? periodMonths(supplier.requested_period) : 12, startFor }}
+                welcome={firstPaid ? Object.fromEntries(active.map((x) => [x.code, x.welcome_free_months ?? 0])) : {}}
+                subscriptions={subscriptions.map((s) => ({ pack_code: s.pack_code, status: s.status, starts_on: s.starts_on, ends_on: s.ends_on }))}
+                extra={
+                  <>
+                    {billed.length > 0 && (
+                      <p id="sub-branches" className="text-xs font-semibold text-ink-soft sm:col-span-3">
+                        {p.branchesLine}:{' '}
+                        {billed.map((b) => (
+                          <span key={b.pack.code} className="block">
+                            <bdi>{nameOf(locale, b.pack)}</bdi>: <span className="num">{formatQuantity(b.count)}</span> · <span className="num">{formatMoney(b.monthly, locale)}</span> {p.perMonth}
+                            <AmountWords amount={b.monthly} locale={locale} />
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                    {firstTime && launchOpen(offer) && (
+                      <p className="text-xs font-semibold text-gold sm:col-span-3">
+                        {p.launchTitle}: {p.launchRate} <span className="num">{ltr(`${formatQuantity(offer.rate)} %`)}</span> {p.launchMonths} <span className="num">{formatQuantity(offer.months)}</span> · {p.launchLeft}:{' '}
+                        <span className="num">{formatQuantity(launchLeft(offer))}</span>
+                      </p>
+                    )}
+                    {settings.annual_discount_rate > 0 && (
+                      <p id="annual-hint" className="text-xs text-ink-soft sm:col-span-3">
+                        {p.annualOffer} <span className="num font-bold">{formatPercent(settings.annual_discount_rate)}</span>
+                      </p>
+                    )}
+                  </>
+                }
+                w={{ pack: p.pack, startsOn: p.startsOn, months: p.months, subscribe: p.subscribe, replaces: p.replacesHint, periodLine: p.periodLine, waitsFor: p.waitsFor, overlaps: p.overlaps, giftTitle: p.giftTitle, giftMonths: p.giftMonths, giftButton: p.giftButton, giftHint: p.giftHint }}
+              />
             ))}
         </div>
 
@@ -245,6 +228,7 @@ export default async function PartnerPackCard({
                       <td className={`${tdCls} font-semibold`}>
                         {packName(s.pack_code)}
                         {s.launch_offer && <span className="ms-2 text-xs font-semibold text-gold">{p.launchTitle}</span>}
+                        {s.is_gift && <span className="ms-2 text-xs font-semibold text-gold">{p.giftPill}</span>}
                       </td>
                       <td className={`${tdCls} num text-xs`}>
                         {formatDate(s.starts_on)} {locale === 'ar' ? '←' : '→'} {formatDate(s.ends_on)}

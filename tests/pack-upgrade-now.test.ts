@@ -103,9 +103,13 @@ describe('pack upgrade at once: the admin forms', () => {
   it('the partner file: the upgrade start, the replaced line, «Démarrer aujourd’hui»', () => {
     const card = read('components/PartnerPackCard.tsx')
     // 09/12 (money walk): a renewal waits for the last pack still to run, a queued one included
-    expect(card).toContain('const start = proposedStart(today, coveredUntil, !!proposedPack && upgradesNow(proposedPack, runningPack))')
-    expect(card).toContain('defaultValue={start}')
-    expect(card).toContain('id="sub-replaces"')
+    // 19/12/2026 (Saif, «2029»): each pack its own start, and the form follows the pack picked
+    expect(card).toContain('const startFor = proposedStarts(today, coveredUntil, active, runningPack)')
+    expect(card).toContain('<PackSubscribeForm')
+    const form = read('components/admin/areas/partners/PackSubscribeForm.tsx')
+    expect(form).toContain('setStart(startOf(e.target.value))')
+    expect(form).toContain('value={start} onChange={(e) => setStart(e.target.value)}')
+    expect(form).toContain("w.replaces.replace('{old}', nameOf(plan.replaces))")
     expect(card).toContain('action={startSubscriptionNowAction}')
     expect(card).toContain("s.starts_on > today && running?.pack_code !== s.pack_code")
     expect(card).toContain('replacedOf(reason)')

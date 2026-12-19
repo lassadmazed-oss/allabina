@@ -318,15 +318,17 @@ export type Subscription = {
   status: string
   cancel_reason: string | null
   created_at: string
+  /** «3 شهور بلاش» (19/12/2026): months given by the team, with no invoice */
+  is_gift: boolean
 }
 
 export async function getSubscriptions(supplierId: string): Promise<Subscription[]> {
   const { data } = await sb()
     .from('partner_subscriptions')
-    .select('id, pack_code, starts_on, ends_on, months, free_months, monthly_price, launch_offer, discount_rate, discount_months, annual_price, status, cancel_reason, created_at')
+    .select('id, pack_code, starts_on, ends_on, months, free_months, monthly_price, launch_offer, discount_rate, discount_months, annual_price, status, cancel_reason, created_at, is_gift')
     .eq('supplier_id', supplierId)
     .order('starts_on', { ascending: false })
-  return ((data ?? []) as Subscription[]).map((s) => ({ ...s, free_months: num(s.free_months), monthly_price: num(s.monthly_price), discount_rate: num(s.discount_rate), annual_price: s.annual_price === null ? null : num(s.annual_price) }))
+  return ((data ?? []) as Subscription[]).map((s) => ({ ...s, free_months: num(s.free_months), monthly_price: num(s.monthly_price), discount_rate: num(s.discount_rate), annual_price: s.annual_price === null ? null : num(s.annual_price), is_gift: s.is_gift === true }))
 }
 
 export type PackInvoice = {

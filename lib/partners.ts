@@ -475,6 +475,50 @@ export const replacedOf = (reason: string | null | undefined): { pack: string; d
 export const proposedStart = (today: string, coveredUntil: string | null | undefined, upgrade: boolean): string =>
   !upgrade && coveredUntil && coveredUntil > today ? coveredUntil : today
 
+/** the start proposed for each pack of the list (19/12/2026: the date follows the pack picked, not only the first one) */
+export const proposedStarts = (
+  today: string,
+  coveredUntil: string | null | undefined,
+  packs: readonly Pick<Pack, 'code' | 'monthly_price' | 'price_on_request'>[],
+  running: Pick<Pack, 'code' | 'monthly_price' | 'price_on_request' | 'is_free'> | null | undefined
+): Record<string, string> => Object.fromEntries(packs.map((x) => [x.code, proposedStart(today, coveredUntil, upgradesNow(x, running))]))
+
+/**
+ * «نكتب له شهر ويعطيني 2029 … ما فهمتهاش» (Saif 19/12/2026): what a new pack will do, said before the press. Its end;
+ * the running pack it replaces that day (an upgrade, makeRoom); the pack it waits for (a renewal goes after the last
+ * pack still to run); or that its dates fall on another pack, which the database refuses (pack_overlap).
+ */
+export type PeriodPlan = { end: string; replaces: string | null; waitsFor: { code: string; endsOn: string } | null; overlaps: boolean }
+export function periodPlan(
+  today: string,
+  start: string,
+  months: number,
+  code: string,
+  subscriptions: readonly { pack_code: string; status: string; starts_on: string; ends_on: string }[]
+): PeriodPlan {
+  const end = addMonthsIso(start, months)
+  const ahead = subscriptions.filter((s) => s.status === 'active' && s.ends_on > today)
+  const running = ahead.find((s) => isRunning(s, today)) ?? null
+  // makeRoom: another pack starting before the running one ends takes its place (the same pack waits: a renewal)
+  const replaced = running && running.pack_code !== code && start < running.ends_on ? running : null
+  const others = ahead.filter((s) => s !== replaced)
+  const overlaps = others.some((s) => start < s.ends_on && end > s.starts_on)
+  const before = !overlaps && start > today ? others.find((s) => s.ends_on === start) : undefined
+  return { end, replaces: replaced?.pack_code ?? null, waitsFor: before ? { code: before.pack_code, endsOn: before.ends_on } : null, overlaps }
+}
+
+/** «3 شهور بلاش» (Saif 19/12/2026): months of a real pack given with no invoice — 3 proposed, 12 at most (gift_partner_months) */
+export const GIFT_MONTHS_DEFAULT = 3
+export const GIFT_MONTHS_MAX = 12
+
+/** «3 شهور» / «3 mois»: the Arabic count words (1 شهر, 2 شهرين, 3–10 شهور, 11+ شهر) */
+export function monthsLabel(locale: 'ar' | 'fr', n: number): string {
+  if (locale !== 'ar') return `${n} mois`
+  if (n === 1) return 'شهر'
+  if (n === 2) return 'شهرين'
+  return n <= 10 ? `${n} شهور` : `${n} شهر`
+}
+
 /** رقم تونسي بثمانية أرقام ← «29 000 001». هنا لا في ملفّ المواطنين: فضاء الشريك لا يستورد منه شيئاً */
 export const phoneLabel = (phone: string): string => (/^\d{8}$/.test(phone) ? `${phone.slice(0, 2)} ${phone.slice(2, 5)} ${phone.slice(5)}` : phone)
 

@@ -17,7 +17,7 @@ import { partnerFrenchFrom } from '@/lib/french-text'
 import { getDict, toLocale } from '@/lib/i18n'
 import { getPackSettings, getPacks, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
 import { notifyPackPaid } from '@/lib/payment-notices'
-import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState, welcomeHeir, TRIAL_PACK, trialEligible } from '@/lib/partners'
+import { LOAN_YEARS, addMonthsIso, cleanSpecialties, isPackAudienceGroup, isPeriod, isSupplyMode, isTrade, leadKindOf, packCodeOf, packFits, packPeriods, photoAllowance, refFromSlug, renewalOf, tradeForKind, tradeHasBranches, tradeLocked, isRunning, replacedReason, branchState, welcomeHeir, TRIAL_PACK, trialEligible, GIFT_MONTHS_MAX } from '@/lib/partners'
 import { AVAILABILITY, MISSION_TYPES } from '@/lib/prospects'
 import { BRANCHES_MAX, BRANCH_ADDRESS_MAX, BRANCH_LABEL_MAX, HOURS_MAX, TAGLINE_MAX, cleanLine, cleanMapsUrl, cleanTags } from '@/lib/partner-profile'
 import { fileOf, removeStored, storeUpload } from '@/lib/storage'
@@ -399,6 +399,50 @@ export async function subscribePartnerAction(form: FormData): Promise<void> {
   revalidatePublic(`/${locale}/admin/abonnements`)
   revalidatePublic(`/${locale}/partenaires`)
   redirect(withFlash(`/${locale}/admin/factures/${result.invoice}`, 'ok', 'pack_subscribed'))
+}
+
+/**
+ * «اعطيني بوطون خالص نعطيه 3 شهور بلاش … من غير ما نخرج له فاكتور» (Saif 19/12/2026): months of a real pack, given,
+ * with no invoice — nothing reaches the accountant. Same pack, start and upgrade rule as a paid subscription (makeRoom),
+ * any time, as often as the team decides; who gave it stays in the audit (pack.gift). Back to the pack panel, no invoice
+ * page to open.
+ */
+export async function giftPartnerMonthsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.subscribe')
+  const supplierId = str(form, 'supplier_id')
+  if (!isUuid(supplierId)) redirect(withFlash(`/${locale}/admin/fournisseurs`, 'err', 'not_found'))
+  const file = `/${locale}/admin/fournisseurs/${supplierId}`
+  const page = `${file}?open=pack`
+  if (ownCompany(actor, supplierId)) redirect(withFlash(page, 'err', 'own_company'))
+
+  const pack = str(form, 'pack_code')
+  const start = str(form, 'starts_on') || todayIso()
+  const months = whole(form, 'gift_months', 1, GIFT_MONTHS_MAX)
+  if (!pack) redirect(withFlash(page, 'err', 'pack_required'))
+  if (!DATE.test(start)) redirect(withFlash(page, 'err', 'date_bad'))
+  if (months === null) redirect(withFlash(page, 'err', 'quantity_invalid'))
+
+  const room = await makeRoom(supplierId, pack, start, actor.userId)
+  if ('error' in room) redirect(withFlash(page, 'err', room.error))
+  const { data, error } = await sb().rpc('gift_partner_months', { p_supplier: supplierId, p_pack: pack, p_start: start, p_months: months, p_actor: actor.userId })
+  if (error || !data) {
+    await room.undo()
+    const message = error?.message ?? ''
+    redirect(
+      withFlash(
+        page,
+        'err',
+        /overlaps/.test(message) ? 'pack_overlap' : /must be active/.test(message) ? 'partner_inactive' : /not offered to this trade/.test(message) ? 'pack_trade' : /pack not found|free level/.test(message) ? 'pack_required' : 'generic'
+      )
+    )
+  }
+
+  await audit(actor, 'pack.gift', 'supplier', supplierId, { after: { pack, starts_on: start, months, subscription: String(data) } })
+  revalidatePublic(file)
+  revalidatePublic(`/${locale}/admin/abonnements`)
+  revalidatePublic(`/${locale}/partenaires`)
+  redirect(withFlash(page, 'ok', 'pack_gifted'))
 }
 
 /**
