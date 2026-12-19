@@ -753,20 +753,6 @@ export default function ProLive({
                 </div>
               </div>
             </div>
-            <a className="po-craft" href={to('/professionnels')} data-up style={v({ '--d': '.1s' })}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- صورة التصميم */}
-              <img className="po-craft-ph" src="/ds/images/px/chantier-2-480.webp" alt="" width={480} height={640} loading="lazy" decoding="async" />
-              <span className="po-craft-ic">
-                <Ic3d name="hardhat" size={46} />
-              </span>
-              <span className="po-craft-t">
-                <b>{L('تخدم بيديك؟', 'Vous travaillez de vos mains ?')}</b>
-                <small>{L('بنّاء، كهربائي، ناقل… الباكات موش ليك. ابعثلنا شنوّة تتقن.', 'Maçon, électricien, transporteur… les packs ne sont pas pour vous. Dites-nous ce que vous savez faire.')}</small>
-              </span>
-              <span className="po-craft-go">
-                {L('ابعثلنا', 'Écrivez-nous')} <Ico id="arrow" className="i" />
-              </span>
-            </a>
           </div>
         </div>
       </section>

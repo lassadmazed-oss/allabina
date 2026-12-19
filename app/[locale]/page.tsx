@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { HomeCta, HomeOffers } from '@/components/ds/home/HomeBottom'
 import HomeCalc from '@/components/ds/home/HomeCalc'
 import HomeFaq from '@/components/ds/home/HomeFaq'
+import HomeHirafiyin from '@/components/ds/home/HomeHirafiyin'
 import HomeCarte from '@/components/ds/home/HomeCarte'
 import HomeMaisonEco from '@/components/ds/home/HomeMaisonEco'
 import HomeNijah from '@/components/ds/home/HomeNijah'
@@ -176,6 +177,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <HomeProjects locale={locale} />
           {lbina.enabled && <HomeLbinaDs locale={locale} params={lbina.params} />}
           <HomeTeam locale={locale} />
+          {/* «تخدم بيديك؟» (Saif 19/12/2026): its own section after the team, out of /pro and /packs, to /professionnels */}
+          <HomeHirafiyin locale={locale} />
           {/* «مراحل الأشغال» تنحّات من الصفحة الأولى (صاحب المشروع 08/12/2026: «remove this section») */}
           {/* «الأسئلة المتكرّرة» (Saif 17/12/2026): ستّة أسئلة و«كلّ الأسئلة» */}
           <HomeFaq locale={locale} />

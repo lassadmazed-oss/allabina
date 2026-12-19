@@ -15,6 +15,7 @@ import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/auth.css'
 import '@/styles/ds-b6.css'
 import '@/styles/ds-v4.css'
+import '@/styles/v4/hirafiyin-page.css'
 
 /**
  * صفحة عمومية مخبّية (04/12/2026، «سرعة الصفحات العمومية»، المرحلة 2): ما تقراش الجلسة ولا الطلب، فتتحضّر مرّة
@@ -89,6 +90,7 @@ export default async function ProsPage({ params }: { params: Promise<{ locale: s
       <div id="form" className="container">
         <div className="v4-pro-card ds-c-auth">
           <div className="v4-pro-head">
+            <p className="hf-kick">{x.formKick}</p>
             <h2 id="form-t">{x.formTitle}</h2>
             <p>{p.notPack}</p>
           </div>
@@ -286,6 +288,67 @@ export default async function ProsPage({ params }: { params: Promise<{ locale: s
               ))}
             </ol>
           </PhotoHero>
+
+          {/* Saif 19/12/2026: the craftsmen's own page — who we look for, how, why, then the form */}
+          <section className="hf-sec" aria-labelledby="hf-who-t" data-animate>
+            <div className="container">
+              <div className="hf-head">
+                <p className="hf-kick">{x.whoKick}</p>
+                <h2 id="hf-who-t">{x.whoTitle}</h2>
+                <p>{x.whoSub}</p>
+              </div>
+              <ul className="hf-crafts">
+                {CRAFTS.filter((c) => c !== 'autre').map((c) => (
+                  <li key={c}>
+                    <Ic3d name={CRAFT_ICON[c]} size={52} />
+                    <span>{p.crafts[c]}</span>
+                  </li>
+                ))}
+                <li className="hf-crafts-other">
+                  <a href="#form">
+                    <Ic3d name={CRAFT_ICON.autre} size={52} />
+                    <span>{p.craftOther}</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          <section className="hf-sec hf-sec--how" aria-labelledby="hf-how-t" data-animate>
+            <div className="container">
+              <div className="hf-head">
+                <p className="hf-kick">{x.howKick}</p>
+                <h2 id="hf-how-t">{x.howTitle}</h2>
+              </div>
+              <ol className="hf-how">
+                {x.how.map((s, k) => (
+                  <li key={s.t}>
+                    <b aria-hidden="true">{k + 1}</b>
+                    <h3>{s.t}</h3>
+                    <p>{s.p}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          <section className="hf-sec" aria-labelledby="hf-why-t" data-animate>
+            <div className="container">
+              <div className="hf-head">
+                <p className="hf-kick">{x.whyKick}</p>
+                <h2 id="hf-why-t">{x.whyTitle}</h2>
+              </div>
+              <ul className="hf-why">
+                {x.why.map((w) => (
+                  <li key={w.t}>
+                    <Ic3d name={w.ic} size={56} />
+                    <h3>{w.t}</h3>
+                    <p>{w.p}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
 
           {/* «تمّ» (`?envoye=1`، بعد الإرسال) يتقرا في المتصفّح: الفورم يتحضّر مع الصفحة */}
           <Suspense fallback={form}>

@@ -67,6 +67,26 @@ export const v4publicAr = {
     moreSub: 'الخبرة، الولاية، صورة من خدمتك ولّا السي في، الإيميل',
     company: 'عندك شركة تبيع ولّا تخدم؟',
     companyLink: 'افتح فترينتها في اللَّبنة',
+    // صفحة الحرفيّين (Saif 19/12/2026): شكون نلوّجو عليه، كيفاش، علاش، والفورم في الآخر
+    whoKick: 'الحرف',
+    whoTitle: 'شكون نلوّجو عليه؟',
+    whoSub: 'كلّ واحد عندو يد في البناء، من الأساسات للتشطيب، وحتّى النقل والآليات.',
+    howKick: 'كيفاش يمشي',
+    howTitle: 'ثلاث خطوات، وبلا حساب',
+    how: [
+      { t: 'ابعثلنا حرفتك', p: 'اختار حرفتك، اكتب اسمك وتليفونك، وقلّنا شنوّة تتقن وشنوّة خدمت.' },
+      { t: 'الإدارة تدرس طلبك', p: 'فريق اللَّبنة يقرا طلبك ويشوف وين تنجم تخدم معانا.' },
+      { t: 'نكلّموك', p: 'كي تناسب خدمتك مشاريعنا، نكلّموك على الرقم اللي كتبتو.' },
+    ],
+    whyKick: 'علاش اللَّبنة',
+    whyTitle: 'تخدم في حضيرة منظّمة',
+    why: [
+      { ic: 'shield', t: 'ببلاش', p: 'موش باك وموش اشتراك: ما تخلّص حتّى شيء.' },
+      { ic: 'pin', t: 'حضاير في جهتك', p: 'اكتب ولايتك، ونكلّموك على المشاريع اللي قريبة منك.' },
+      { ic: 'headset', t: 'مسؤول ورشة معاك', p: 'في كلّ حضيرة مسؤول يتابع الخدمة في البلاصة.' },
+      { ic: 'calculator', t: 'الخدمة والخلاص واضحين', p: 'شنوّة تعمل، وقدّاش، ووقتاش تخلص: نتّفقو عليهم قبل ما تبدا.' },
+    ],
+    formKick: 'ابعث طلبك',
   },
 
   // «مشروعك» (/projet) ورابط المشاركة (/projet/[token])
@@ -228,6 +248,25 @@ export const v4publicFr: typeof v4publicAr = {
     moreSub: 'Expérience, gouvernorat, photo ou CV, e-mail',
     company: 'Vous avez une entreprise qui vend ou réalise ?',
     companyLink: 'Ouvrez sa vitrine sur Al Labina',
+    whoKick: 'Les métiers',
+    whoTitle: 'Qui recherchons-nous ?',
+    whoSub: 'Tous ceux qui ont un métier dans le bâtiment, des fondations aux finitions, et aussi le transport et les engins.',
+    howKick: 'Comment ça marche',
+    howTitle: 'Trois étapes, sans compte',
+    how: [
+      { t: 'Envoyez votre métier', p: 'Choisissez votre métier, écrivez votre nom et votre téléphone, et dites-nous ce que vous savez faire et ce que vous avez réalisé.' },
+      { t: 'La direction étudie votre demande', p: 'L’équipe Al Labina lit votre demande et voit où vous pouvez travailler avec nous.' },
+      { t: 'On vous appelle', p: 'Si votre travail correspond à nos chantiers, on vous appelle au numéro indiqué.' },
+    ],
+    whyKick: 'Pourquoi Al Labina',
+    whyTitle: 'Travaillez sur un chantier organisé',
+    why: [
+      { ic: 'shield', t: 'Gratuit', p: 'Ni pack ni abonnement : vous ne payez rien.' },
+      { ic: 'pin', t: 'Des chantiers dans votre région', p: 'Indiquez votre gouvernorat : on vous appelle pour les projets proches de chez vous.' },
+      { ic: 'headset', t: 'Un chef de chantier avec vous', p: 'Sur chaque chantier, un responsable suit le travail sur place.' },
+      { ic: 'calculator', t: 'Le travail et la paie, clairs', p: 'Ce que vous faites, combien et quand vous êtes payé : on s’accorde avant de commencer.' },
+    ],
+    formKick: 'Envoyez votre demande',
   },
 
   projet: {

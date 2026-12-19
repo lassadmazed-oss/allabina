@@ -1,0 +1,82 @@
+/* The craftsmen's page (/professionnels), Saif 19/12/2026: between the photo hero and the form, three sections — who
+   we look for (the fifteen crafts with their icons), how it goes (three steps), why Al Labina (four points). Prefix hf-.
+   No text under 14px. */
+
+:where(.ds) .hf-sec { padding: 64px 0 8px; }
+:where(.ds) .hf-sec--how { margin-top: 56px; padding: 60px 0 64px; background: linear-gradient(180deg, #FBF8F2, #F6F1E6); }
+:where(.ds) .hf-sec--how + .hf-sec { padding-top: 60px; }
+:where(.ds) .hf-head { max-width: 640px; margin: 0 auto 28px; text-align: center; }
+:where(.ds) .hf-head h2 { font-size: clamp(28px, 3.4vw, 44px); font-weight: 700; line-height: 1.25; color: var(--ink); }
+:where(.ds) .hf-head p { margin-top: 10px; font-size: 16.5px; line-height: 1.8; color: var(--muted); }
+:where(.ds) .hf-kick, :where(.ds) .v4-pro-head .hf-kick {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 6px 14px; border-radius: 999px;
+  background: #FCEBC2; box-shadow: inset 0 0 0 1px rgba(232, 170, 20, .28); font-family: var(--font-head); font-size: 14px; font-weight: 600; color: var(--ink);
+}
+
+/* ---------- the crafts ---------- */
+:where(.ds) .hf-crafts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+:where(.ds) .hf-crafts li {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 132px; padding: 16px 10px;
+  border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); text-align: center;
+  font-family: var(--font-head); font-size: 16px; font-weight: 600; color: var(--ink);
+  transition: translate .3s var(--ease-out), box-shadow .3s;
+}
+:where(.ds) .hf-crafts li:hover { translate: 0 -3px; box-shadow: inset 0 0 0 1px var(--ink), 0 18px 30px -22px rgba(20, 23, 26, .45); }
+:where(.ds) .hf-crafts .ic3d { width: 52px; height: 52px; }
+:where(.ds) .hf-crafts .hf-crafts-other { padding: 0; background: var(--yellow); }
+:where(.ds) .hf-crafts-other a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: inherit; width: 100%; min-height: inherit;
+  padding: 16px 10px; border-radius: inherit; color: var(--ink); text-decoration: none;
+}
+:where(.ds) .hf-crafts-other a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- the three steps ---------- */
+:where(.ds) .hf-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: none; }
+:where(.ds) .hf-how li { position: relative; padding: 26px 22px 24px; border-radius: 24px; background: #fff; box-shadow: 0 24px 44px -32px rgba(20, 23, 26, .45), inset 0 0 0 1px var(--line); }
+:where(.ds) .hf-how b {
+  display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 14px; border-radius: 50%;
+  background: var(--ink); color: var(--yellow); font-family: var(--font-head); font-size: 22px; font-weight: 700;
+}
+:where(.ds) .hf-how h3 { font-size: 20px; font-weight: 700; color: var(--ink); }
+:where(.ds) .hf-how p { margin-top: 8px; font-size: 15.5px; line-height: 1.75; color: var(--muted); }
+/* the line from one step to the next (wide screens only) */
+:where(.ds) .hf-how li:not(:last-child)::after {
+  content: ""; position: absolute; top: 50px; inset-inline-end: -16px; width: 16px; height: 2px; background: var(--yellow);
+}
+
+/* ---------- why ---------- */
+:where(.ds) .hf-why { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+:where(.ds) .hf-why li { padding: 22px 20px; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+:where(.ds) .hf-why .ic3d { width: 56px; height: 56px; }
+:where(.ds) .hf-why h3 { margin-top: 12px; font-size: 18px; font-weight: 700; color: var(--ink); }
+:where(.ds) .hf-why p { margin-top: 6px; font-size: 15px; line-height: 1.7; color: var(--muted); }
+
+/* ---------- medium screens ---------- */
+@media (max-width: 1000px) {
+  :where(.ds) .hf-crafts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  :where(.ds) .hf-why { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  :where(.ds) .hf-how { grid-template-columns: 1fr; }
+  :where(.ds) .hf-how li:not(:last-child)::after { top: auto; bottom: -16px; inset-inline-end: auto; inset-inline-start: 46px; width: 2px; height: 16px; }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+  :where(.ds) .hf-sec { padding-top: 44px; }
+  :where(.ds) .hf-sec--how { margin-top: 40px; padding: 44px 0 46px; }
+  :where(.ds) .hf-sec--how + .hf-sec { padding-top: 44px; }
+  :where(.ds) .hf-head { margin-bottom: 20px; }
+  :where(.ds) .hf-head p { font-size: 15px; }
+  :where(.ds) .hf-crafts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  :where(.ds) .hf-crafts li { min-height: 104px; padding: 12px 6px; border-radius: 16px; font-size: 14px; gap: 6px; }
+  :where(.ds) .hf-crafts-other a { padding: 12px 6px; }
+  :where(.ds) .hf-crafts .ic3d { width: 40px; height: 40px; }
+  :where(.ds) .hf-why { grid-template-columns: 1fr; gap: 10px; }
+  :where(.ds) .hf-why li { display: grid; grid-template-columns: 48px 1fr; column-gap: 14px; align-items: start; padding: 16px; }
+  :where(.ds) .hf-why .ic3d { grid-row: span 2; width: 48px; height: 48px; }
+  :where(.ds) .hf-why h3 { margin-top: 2px; font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.ds) .hf-crafts li { transition: none; }
+}

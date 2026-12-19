@@ -126,18 +126,6 @@ export default async function PacksView({ locale, audience }: { locale: Locale; 
 
           <section className="pa-more" aria-label={L('أسئلة أخرى', 'Autres questions')} data-animate>
             <div className="container pa-more-g">
-              {/* «في ليزوفر ما فمّاش مهني»: اللي يخدم بيديه ما يشريش باك — يبعث طلبو للإدارة */}
-              <a className="pa-craft" href={`/${locale}/professionnels`} data-up>
-                {/* eslint-disable-next-line @next/next/no-img-element -- صورة التصميم كيما هي */}
-                <img className="pa-craft-ph" src="/ds/images/px/chantier-2-480.webp" alt="" width={480} height={640} loading="lazy" decoding="async" />
-                <span className="pa-craft-t">
-                  <b>{L('تخدم بيديك؟', 'Vous travaillez de vos mains ?')}</b>
-                  <small>{L('بنّاء، كهربائي، ناقل… الباكات للمزوّدين والمعماريين والبنوك، إنتي ما تشريش باك. ابعثلنا شنوّة تتقن.', 'Maçon, électricien, transporteur… Les packs sont pour les fournisseurs, les architectes et les banques : vous n’achetez pas de pack. Dites-nous ce que vous savez faire.')}</small>
-                  <span className="pa-go">
-                    {L('ابعثلنا', 'Écrivez-nous')} <Ico id="arrow" />
-                  </span>
-                </span>
-              </a>
               <a className="pa-mini pa-mini--call" href={companyPhoneHref()} data-up style={{ '--d': '.06s' } as CSSProperties}>
                 <span className="pa-mini-ic">
                   <Ic3d name="phone" size={48} />

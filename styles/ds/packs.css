@@ -189,21 +189,13 @@
 @keyframes ds-paSlam { from { opacity: 0; transform: scale(2.2) rotate(-24deg); } to { opacity: .9; transform: rotate(-12deg); } }
 
 /* =========================================================
-   4 · CRAFTSMEN, QUESTION, BACK TO PRO
+   4 · QUESTION, BACK TO PRO (the craftsmen card moved to the home page, 19/12/2026)
    ========================================================= */
 :where(.ds-c-packs) .pa-more { padding: 56px 0 72px; }
-:where(.ds-c-packs) .pa-more-g { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-:where(.ds-c-packs) .pa-craft { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end; min-height: 220px; padding: 18px; border-radius: 24px; background: var(--ink); color: #fff; text-decoration: none; }
-:where(.ds-c-packs) .pa-craft-ph { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 1s var(--ease-out); }
-:where(.ds-c-packs) .pa-craft::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(20, 23, 26, .05), rgba(20, 23, 26, .88) 75%); }
-:where(.ds-c-packs) .pa-craft:hover .pa-craft-ph { transform: scale(1.05); }
-:where(.ds-c-packs) .pa-craft-t { display: grid; gap: 4px; }
-:where(.ds-c-packs) .pa-craft-t b { font: 700 20px/1.3 var(--font-head); }
-:where(.ds-c-packs) .pa-craft-t small { font-size: 13.5px; line-height: 1.6; color: #E2E5E8; }
-:where(.ds-c-packs) .pa-craft .pa-go { color: var(--yellow); margin-top: 4px; }
-:where(.ds-c-packs) .pa-craft:hover .pa-go .i, :where(.ds-c-packs) .pa-mini:hover .pa-go .i { transform: translateX(-5px); }
+:where(.ds-c-packs) .pa-more-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 :where(.ds-c-packs) .pa-mini { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 220px; padding: 18px; border-radius: 24px; background: #fff; border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: transform .4s var(--ease-out), box-shadow .4s; }
 :where(.ds-c-packs) .pa-mini:hover { transform: translateY(-4px); box-shadow: 0 26px 40px -30px rgba(20, 23, 26, .6); }
+:where(.ds-c-packs) .pa-mini:hover .pa-go .i { transform: translateX(-5px); }
 :where(.ds-c-packs) .pa-mini--call { background: var(--yellow); border-color: var(--yellow); }
 :where(.ds-c-packs) .pa-mini-ic { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #FBF3DA; }
 :where(.ds-c-packs) .pa-mini--call .pa-mini-ic { background: #fff; }
@@ -232,7 +224,6 @@
   :where(.ds-c-packs) .pa-cta { min-height: 46px; padding: 0 12px; font-size: 14px; text-align: center; }
   :where(.ds-c-packs) .pa-how-in { grid-template-columns: 1fr; }
   :where(.ds-c-packs) .pa-more-g { grid-template-columns: 1fr 1fr; }
-  :where(.ds-c-packs) .pa-craft { grid-column: span 2; min-height: 200px; }
   :where(.ds-c-packs) .pa-mini { min-height: 170px; }
 }
 /* phones: the three prices in one row; the picked pack opens under them */
@@ -288,9 +279,6 @@
   :where(.ds-c-packs) .pa-inv { padding: 18px 16px 22px; }
   :where(.ds-c-packs) .pa-more { padding: 40px 0 52px; }
   :where(.ds-c-packs) .pa-more-g { gap: 8px; }
-  :where(.ds-c-packs) .pa-craft { min-height: 180px; padding: 14px; border-radius: 20px; }
-  :where(.ds-c-packs) .pa-craft-t b { font-size: 17px; }
-  :where(.ds-c-packs) .pa-craft-t small { font-size: 12.5px; }
   :where(.ds-c-packs) .pa-mini { min-height: 0; gap: 10px; padding: 14px; border-radius: 20px; }
   :where(.ds-c-packs) .pa-mini-ic { width: 46px; height: 46px; }
   :where(.ds-c-packs) .pa-mini-ic .ic3d { width: 38px; height: 38px; }

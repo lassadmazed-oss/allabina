@@ -173,9 +173,19 @@ describe('«مهني تحبّ تخدم؟»: طلبٌ للإدارة، لا با�
     }
   })
 
-  it('المهني لا يشري باكاً: صفحة الباكات تحيله إلى صفحته', () => {
-    const packs = read('app/[locale]/packs/packs-view.tsx')
-    expect(packs).toContain('href={`/${locale}/professionnels`}')
+  it('المهني لا يشري باكاً: قسمه في الصفحة الأولى يحيله إلى صفحته، وما عادش في /pro ولا في /packs', () => {
+    // Saif 19/12/2026: «تخدم بيديك؟» out of /pro and /packs, its own section on the home page after the team
+    const section = read('components/ds/home/HomeHirafiyin.tsx')
+    expect(section).toContain("const page = `/${locale}/professionnels`")
+    expect(section).toContain('href={`${page}#form`}')
+    const home = read('app/[locale]/page.tsx')
+    expect(home.indexOf('<HomeHirafiyin locale={locale} />')).toBeGreaterThan(home.indexOf('<HomeTeam locale={locale} />'))
+    expect(home.indexOf('<HomeHirafiyin locale={locale} />')).toBeLessThan(home.indexOf('<HomeFaq locale={locale} />'))
+    for (const f of ['app/[locale]/packs/packs-view.tsx', 'components/ds/pro/ProLive.tsx']) {
+      expect(read(f), f).not.toContain('/professionnels')
+      expect(read(f), f).not.toContain('تخدم بيديك')
+    }
+    expect(read('components/SiteFooter.tsx')).toContain("to('/professionnels')")
     expect(ar.pros.notPack).toContain('ليس باكاً')
     expect(ar.pros.lede).toContain('ناقل')
   })

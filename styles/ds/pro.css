@@ -339,7 +339,7 @@
 :where(.ds-c-pro) .po-mq-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #FBF3DA; }
 :where(.ds-c-pro) .po-mq-ic .ic3d { width: 28px; height: 28px; }
 
-:where(.ds-c-pro) .po-end-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+:where(.ds-c-pro) .po-end-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 :where(.ds-c-pro) .po-end-card { position: relative; isolation: isolate; overflow: hidden; min-height: 340px; display: flex; align-items: flex-end; padding: clamp(22px, 3vw, 40px); border-radius: 28px; background: var(--ink); color: #fff; }
 :where(.ds-c-pro) .po-end-ph { position: absolute; inset: 0; z-index: -2; }
 :where(.ds-c-pro) .po-end-ph img { width: 100%; height: 100%; object-fit: cover; }
@@ -353,19 +353,6 @@
 :where(.ds-c-pro) .po-end-tel .po-ask-ic { width: 40px; height: 40px; border: 0; }
 :where(.ds-c-pro) .po-end-tel .po-ask-ic .ic3d { width: 30px; height: 30px; }
 
-:where(.ds-c-pro) .po-craft {
-  position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px;
-  min-height: 340px; padding: 20px; border-radius: 28px; background: var(--yellow); color: var(--ink); text-decoration: none;
-}
-:where(.ds-c-pro) .po-craft-ph { position: absolute; inset: 0 0 auto; z-index: -1; width: 100%; height: 58%; object-fit: cover; mask-image: linear-gradient(#000 55%, transparent); -webkit-mask-image: linear-gradient(#000 55%, transparent); transition: transform 1s var(--ease-out); }
-:where(.ds-c-pro) .po-craft:hover .po-craft-ph { transform: scale(1.05); }
-:where(.ds-c-pro) .po-craft-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #fff; box-shadow: 0 12px 22px -12px rgba(0, 0, 0, .45); }
-:where(.ds-c-pro) .po-craft-ic .ic3d { width: 46px; height: 46px; }
-:where(.ds-c-pro) .po-craft-t b { display: block; font: 700 21px/1.3 var(--font-head); }
-:where(.ds-c-pro) .po-craft-t small { display: block; margin-top: 4px; font-size: 14px; line-height: 1.6; }
-:where(.ds-c-pro) .po-craft-go { display: inline-flex; align-items: center; gap: 6px; font: 600 14.5px/1 var(--font-head); }
-:where(.ds-c-pro) .po-craft-go .i { width: 17px; height: 17px; transition: transform .3s var(--ease); }
-:where(.ds-c-pro) .po-craft:hover .po-craft-go .i { transform: translateX(-5px); }
 
 /* =========================================================
    RESPONSIVE
@@ -388,9 +375,6 @@
   :where(.ds-c-pro) .po-mini { height: 130px; padding: 12px; }
   :where(.ds-c-pro) .po-packs-in { grid-template-columns: 1fr; }
   :where(.ds-c-pro) .po-end-grid { grid-template-columns: 1fr; }
-  :where(.ds-c-pro) .po-craft { min-height: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; padding: 16px; }
-  :where(.ds-c-pro) .po-craft-ph { position: static; grid-row: span 3; width: 110px; height: 110px; border-radius: 18px; mask-image: none; -webkit-mask-image: none; }
-  :where(.ds-c-pro) .po-craft-ic { display: none; }
 }
 @media (max-width: 640px) {
   :where(.ds-c-pro) .container { padding-inline: 16px; }
@@ -468,10 +452,6 @@
   :where(.ds-c-pro) .po-end { padding-bottom: 48px; }
   :where(.ds-c-pro) .po-end-card { min-height: 360px; border-radius: 22px; }
   :where(.ds-c-pro) .po-end-card::before { background: linear-gradient(0deg, rgba(20, 23, 26, .92) 0%, rgba(20, 23, 26, .7) 55%, rgba(20, 23, 26, .25) 100%); }
-  :where(.ds-c-pro) .po-craft { border-radius: 22px; padding: 12px; column-gap: 12px; }
-  :where(.ds-c-pro) .po-craft-ph { width: 92px; height: 92px; border-radius: 14px; }
-  :where(.ds-c-pro) .po-craft-t b { font-size: 17px; }
-  :where(.ds-c-pro) .po-craft-t small { font-size: 12.5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
