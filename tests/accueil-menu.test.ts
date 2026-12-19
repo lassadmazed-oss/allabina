@@ -20,7 +20,7 @@ describe('أوّل شاشة', () => {
   // صاحب المشروع 08/12/2026: السؤال رجع في الواجهة فوق العنوان، كيما الموقع المنشور
   it('السؤال فوق جملة الفريق، والجملة ما تبدّلتش', () => {
     expect(TOP.indexOf('<p className="hero-chip">')).toBeGreaterThan(-1)
-    expect(TOP.indexOf('<p className="hero-chip">')).toBeLessThan(TOP.indexOf('<span>لحياة تدوم.</span>'))
+    expect(TOP.indexOf('<p className="hero-chip">')).toBeLessThan(TOP.indexOf('<span>نبني للحياة.</span>'))
     expect(TOP).toContain(`'${ar.accueil.heroQuestion}'`)
     expect(ar.accueil.heroQuestion).toBe('تحبّ تبني، تكمّل ولا تجدّد؟')
     expect(fr.accueil.heroQuestion).toBeTruthy()

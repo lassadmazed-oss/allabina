@@ -74,17 +74,21 @@ describe('الشعارين في بلايصهم', () => {
     expect(read('styles/ds-home-calc.css')).toContain('.hc-hl {')
   })
 
-  it('الواجهة: «اللّبِنة — حجر الأساس لحياة تدوم.» و«Al-Labina — La première pierre d’une vie.»', () => {
+  // سيف 19/12/2026: الواجهة واسم الموقع ولّاو «اللّبِنة / نبني للحياة.» (Al-Labina / Construire pour la vie.)
+  it('الواجهة: «اللّبِنة / نبني للحياة.» و«Al-Labina / Construire pour la vie.»', () => {
     const top = read('components/ds/home/HomeTop.tsx')
     const hero = top.slice(top.indexOf('<h1 className="hero-title"'), top.indexOf('</h1>'))
-    for (const piece of ['<span>اللّبِنة —</span>', '<span>حجر الأساس</span>', '<span>لحياة تدوم.</span>', '<span>Al-Labina —</span>', '<span>La première pierre</span>', '<span>d’une vie.</span>'])
+    for (const piece of ['<span>اللّبِنة</span>', '<span>نبني للحياة.</span>', '<span>Al-Labina</span>', '<span>Construire pour la vie.</span>'])
       expect(hero, piece).toContain(piece)
     expect(hero).not.toContain('نحسبوها')
-    expect(`${ar.accueil.heroTitle} ${ar.accueil.heroTitleHl}.`).toBe('اللّبِنة — حجر الأساس لحياة تدوم.')
-    expect(`${fr.accueil.heroTitle} ${fr.accueil.heroTitleHl}.`).toBe('Al-Labina — La première pierre d’une vie.')
+    expect(hero).not.toContain('حجر الأساس')
+    expect(`${ar.accueil.heroTitle} ${ar.accueil.heroTitleHl}.`).toBe('اللّبِنة نبني للحياة.')
+    expect(`${fr.accueil.heroTitle} ${fr.accueil.heroTitleHl}.`).toBe('Al-Labina Construire pour la vie.')
   })
 
-  it('اسم الموقع (Google) ما تبدّلش', () => {
-    expect(ar.tagline).toBe('نحسبوها قبل ما نبنيوها')
+  it('اسم الموقع في Google وفوق الصفحة: «نبني للحياة» (سيف 19/12/2026)', () => {
+    expect(ar.tagline).toBe('نبني للحياة')
+    expect(fr.tagline).toBe('Construire pour la vie')
+    expect(read('app/[locale]/layout.tsx')).toContain('title: { default: `${t.brand} — ${t.tagline}`')
   })
 })

@@ -6,7 +6,8 @@ import { v4adminAreasFr } from './v4/adminAreas'
 
 export const fr: Dict = {
   brand: 'AL LABINA',
-  tagline: 'On chiffre avant de construire',
+  // Nom du site dans Google et en haut de la page (Saif 19/12/2026 ; avant : « On chiffre avant de construire »)
+  tagline: 'Construire pour la vie',
 
   common: {
     save: 'Enregistrer',
@@ -4467,9 +4468,9 @@ export const fr: Dict = {
     // Premier écran (24/11/2026) : AL LABINA présentée comme l’équipe responsable du projet — ses mots, traduits
     heroQuestion: 'Vous voulez construire, terminer ou rénover ?',
     heroKind: 'Entreprise de bâtiment',
-    // Saif 18/12/2026 : nouveau titre du premier écran ; « On chiffre avant de construire » devient le titre du simulateur
-    heroTitle: 'Al-Labina — La première pierre',
-    heroTitleHl: 'd’une vie',
+    // Saif 19/12/2026 : « Al-Labina / Construire pour la vie. » ; « On chiffre avant de construire » = titre du simulateur
+    heroTitle: 'Al-Labina',
+    heroTitleHl: 'Construire pour la vie',
     heroBody: 'Le contrat est avec AL LABINA. Nous convenons avec vous des travaux et du coût ; dès que le chantier démarre, le responsable de projet de notre équipe suit l’exécution et vous dit où nous en sommes, jusqu’à la livraison.',
     heroTeam: 'Découvrir notre équipe',
     whoTitle: 'Avec qui traitez-vous ?',

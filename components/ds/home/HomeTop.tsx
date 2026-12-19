@@ -41,8 +41,9 @@ export const HERO_AVIF = set('hero-bloc', [640, 960, 1200], 'avif')
 const CALC_HREF = '/simulateur?kind=construction'
 
 /**
- * سيف 18/12/2026: العنوان الكبير ولّى «اللّبِنة — حجر الأساس لحياة تدوم.» (Al-Labina — La première pierre d’une vie.)،
- * و«نحسبوها قبل ما نبنيوها» مشات عنوان للحاسبة تحتها (HomeCalc). الشريط الأصفر واسم الموقع ما تبدّلوش.
+ * سيف 19/12/2026: العنوان الكبير «اللّبِنة / نبني للحياة.» (Al-Labina / Construire pour la vie.) — هو زادة اسم الموقع
+ * (t.tagline). البارح (18/12) كان «اللّبِنة — حجر الأساس لحياة تدوم.»، و«نحسبوها قبل ما نبنيوها» مشات عنوان للحاسبة
+ * تحتها (HomeCalc). الشريط الأصفر والفوتر ما تبدّلوش.
  * الواجهة كيما في الموقع المنشور (6ffcbfb7): السؤال، العنوان الكبير، جملة العقد، الزرّ الذهبي و«تعرّف على
  * فريقنا»، الصور الخمسة والشارات الثلاثة. صاحب المشروع 08/12/2026 («get this back»): رجّعها كيما كانت، وأمر F
  * (07/12: «احسب داري» و«مشروع آخر» في الواجهة، والباقي في HomeIntro قبل «فريقنا») تنحّى من الصفحة الأولى.
@@ -89,15 +90,12 @@ export function HomeHero({ locale }: { locale: Locale }) {
                 <>
                   <span className="line">
                     <span className="w" style={v({ '--i': '0' })}>
-                      <span>Al-Labina —</span>
-                    </span>{' '}
-                    <span className="w" style={v({ '--i': '1' })}>
-                      <span>La première pierre</span>
+                      <span>Al-Labina</span>
                     </span>
                   </span>{' '}
                   <span className="line">
-                    <span className="w hl" style={v({ '--i': '2' })}>
-                      <span>d’une vie.</span>
+                    <span className="w hl" style={v({ '--i': '1' })}>
+                      <span>Construire pour la vie.</span>
                     </span>
                   </span>
                 </>
@@ -105,15 +103,12 @@ export function HomeHero({ locale }: { locale: Locale }) {
                 <>
                   <span className="line">
                     <span className="w" style={v({ '--i': '0' })}>
-                      <span>اللّبِنة —</span>
-                    </span>{' '}
-                    <span className="w" style={v({ '--i': '1' })}>
-                      <span>حجر الأساس</span>
+                      <span>اللّبِنة</span>
                     </span>
                   </span>{' '}
                   <span className="line">
-                    <span className="w hl" style={v({ '--i': '2' })}>
-                      <span>لحياة تدوم.</span>
+                    <span className="w hl" style={v({ '--i': '1' })}>
+                      <span>نبني للحياة.</span>
                     </span>
                   </span>
                 </>

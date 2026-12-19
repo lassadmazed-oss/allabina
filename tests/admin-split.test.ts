@@ -111,7 +111,8 @@ describe('لغة شركة تبني', () => {
     expect(arSrc).not.toMatch(/مطلب سكن|مطالب السكن|مواطن/)
     expect(read('lib/i18n/fr.ts')).not.toMatch(/[Cc]itoyen|demande de logement/i)
     // الشعار هو اسم الموقع (05/12/2026)
-    expect(ar.tagline).toBe('نحسبوها قبل ما نبنيوها')
+    // سيف 19/12/2026: اسم الموقع «نبني للحياة»
+    expect(ar.tagline).toBe('نبني للحياة')
   })
 
   it('«كيف تشتغل» نفس الخطوات السبع متاع «ابدأ مشروعك»', () => {
