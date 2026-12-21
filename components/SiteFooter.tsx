@@ -173,11 +173,17 @@ export default function SiteFooter({ locale, t, cardOpen = false }: { locale: Lo
                 <p className="f-title">
                   {o.city[locale]}
                   {o.seat && <span className="ft-office-tag">{L('المقرّ الاجتماعي', 'Siège social')}</span>}
+                  {o.soon && <span className="ft-office-tag">{L('قريبا', 'Bientôt')}</span>}
                 </p>
-                <address>{o.address[locale]}</address>
-                <a href={officeMapHref(o)} target="_blank" rel="noopener">
-                  {L('شوف على الخريطة', 'Voir sur la carte')}
-                </a>
+                {/* «قريبا» (21/12/2026): بلا عنوان وبلا خريطة حتى يتحلّ المكتب */}
+                {!o.soon && (
+                  <>
+                    <address>{o.address[locale]}</address>
+                    <a href={officeMapHref(o)} target="_blank" rel="noopener">
+                      {L('شوف على الخريطة', 'Voir sur la carte')}
+                    </a>
+                  </>
+                )}
               </li>
             ))}
           </ul>

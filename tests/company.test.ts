@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { COMPANY, OFFICES, capitalLabel, companyPhoneHref, companyPhoneLabel, officeAddress, officeCities, officeMapHref, sellerOf } from '@/lib/company'
+import { COMPANY, OFFICES, capitalLabel, companyPhoneHref, companyPhoneLabel, officeAddress, officeCities, officeMapHref, sellerOf, soonCities } from '@/lib/company'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { PUBLIC_SECTIONS, isPublicPath } from '@/lib/public-paths'
@@ -48,12 +48,15 @@ describe('هوية الشركة كما في السجلّ', () => {
     expect(strip(capitalLabel('fr'))).toBe('150 000 dinars')
   })
 
-  it('المكاتب الثلاثة كيما بعثهم (08/12/2026): تونس، سوسة، وصفاقس = المقرّ الاجتماعي', () => {
-    expect(OFFICES.map((o) => o.key)).toEqual(['tunis', 'sousse', 'sfax'])
+  it('صفاقس المقرّ الاجتماعي، وتونس وسوسة «قريبا» (21/12/2026)', () => {
+    expect(OFFICES.map((o) => o.key)).toEqual(['sfax', 'tunis', 'sousse'])
     expect(OFFICES.filter((o) => o.seat).map((o) => o.key)).toEqual(['sfax'])
-    expect(officeCities('ar')).toBe('تونس، سوسة وصفاقس')
-    expect(officeCities('fr')).toBe('Tunis, Sousse et Sfax')
-    const [tunis, sousse, sfax] = OFFICES
+    expect(OFFICES.filter((o) => o.soon).map((o) => o.key)).toEqual(['tunis', 'sousse'])
+    expect(officeCities('ar')).toBe('صفاقس · قريبا تونس وسوسة')
+    expect(officeCities('fr')).toBe('Sfax · bientôt Tunis et Sousse')
+    expect(soonCities('ar')).toBe('تونس وسوسة')
+    expect(soonCities('fr')).toBe('Tunis et Sousse')
+    const [sfax, tunis, sousse] = OFFICES
     expect(strip(officeAddress(tunis, 'ar'))).toBe('إقامة دار المغاربية، الطابق 2، البحيرة 1، تونس')
     expect(officeAddress(tunis, 'fr')).toBe('Résidence Dar El Magharibya, 2e étage, Lac 1, Tunis')
     expect(strip(officeAddress(sousse, 'ar'))).toBe('عمارة شيماء، الطابق 5، شارع ياسر عرفات، سهلول، سوسة')
@@ -64,7 +67,7 @@ describe('هوية الشركة كما في السجلّ', () => {
   })
 
   it('المكاتب بالعربي: كلّ رقم معزول، فلا يتقلب «الطابق 2» ولا «البحيرة 1»', () => {
-    expect(OFFICES.map((o) => o.address.ar.match(/⁦[^⁩]*⁩/g)?.map(strip))).toEqual([['2', '1'], ['5'], ['6', 'B02', '3027']])
+    expect(OFFICES.map((o) => o.address.ar.match(/⁦[^⁩]*⁩/g)?.map(strip))).toEqual([['6', 'B02', '3027'], ['2', '1'], ['5']])
     // ولا رقم لاتيني خارج العزل
     for (const o of OFFICES) expect(o.address.ar.replace(/⁦[^⁩]*⁩/g, ''), o.key).not.toMatch(/[0-9A-Za-z]/)
   })
@@ -73,14 +76,18 @@ describe('هوية الشركة كما في السجلّ', () => {
     const footer = read('components/SiteFooter.tsx')
     expect(footer).toContain('{OFFICES.map((o) => (')
     expect(footer).toContain('<address>{o.address[locale]}</address>')
+    // «قريبا»: العنوان والخريطة ورا !o.soon
+    expect(footer).toContain('{!o.soon && (')
+    expect(read('app/[locale]/contact/page.tsx')).toContain('{!o.soon && (')
     const contact = read('app/[locale]/contact/page.tsx')
     expect(contact).toContain('id="bureaux"')
     expect(contact).toContain('href="#bureaux"')
     expect(contact).toContain('<CopyBtn value={plain(officeAddress(o, locale))}')
-    expect(read('app/[locale]/presentation/page.tsx')).toContain('OFFICES.filter((o) => !o.seat)')
-    expect(read('lib/seo.ts')).toContain('location: OFFICES.map(')
+    expect(read('app/[locale]/presentation/page.tsx')).toContain('<dd>{soonCities(locale)}</dd>')
+    expect(read('lib/seo.ts')).toContain('location: OFFICES.filter((o) => !o.soon).map(')
     const llms = read('public/llms.txt')
-    for (const piece of ['Tunis (Résidence Dar El Magharibya', 'Sousse (Immeuble Chaima']) expect(llms, piece).toContain(piece)
+    expect(llms).toContain('Offices in Tunis and Sousse are opening soon.')
+    expect(llms).not.toContain('Dar El Magharibya')
   })
 
   it('لا اسم الوكيل ولا هاتف السجلّ في الموقع: لا حاجة للأوّل، والثاني ليس هاتف الشركة', () => {

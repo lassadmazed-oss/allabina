@@ -160,9 +160,9 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
             <div className="container">
               <div className="ct-head" data-reveal>
                 <h2 id="ct-offices-t">
-                  {L('مكاتبنا', 'Nos bureaux,')} <span>{L('في ثلاث مدن', 'dans trois villes')}</span>
+                  {L('مكاتبنا', 'Nos bureaux,')} <span>{L('في صفاقس، وقريبا في تونس وسوسة', 'à Sfax, et bientôt à Tunis et Sousse')}</span>
                 </h2>
-                <p>{L('عناويننا في تونس وسوسة وصفاقس، والمقرّ الاجتماعي في صفاقس.', 'Nos adresses à Tunis, Sousse et Sfax ; le siège social est à Sfax.')}</p>
+                <p>{L('المقرّ الاجتماعي في صفاقس، ومكاتب تونس وسوسة قريبا.', 'Le siège social est à Sfax ; nos bureaux de Tunis et Sousse ouvrent bientôt.')}</p>
               </div>
               <ul className="ct-ways ct-ways--offices" data-reveal>
                 {OFFICES.map((o) => (
@@ -173,17 +173,20 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
                       </span>
                     </div>
                     <div>
-                      <small>{o.seat ? L('المقرّ الاجتماعي', 'Siège social') : L('مكتب', 'Bureau')}</small>
+                      <small>{o.seat ? L('المقرّ الاجتماعي', 'Siège social') : o.soon ? L('قريبا', 'Bientôt') : L('مكتب', 'Bureau')}</small>
                       <span className="ct-way-v">{o.city[locale]}</span>
-                      <address>{o.address[locale]}</address>
+                      {/* «قريبا» (21/12/2026): العنوان والخريطة ما يبانوش حتى يتحلّ المكتب */}
+                      <address>{o.soon ? L('المكتب يتحلّ قريبا', 'Le bureau ouvre bientôt') : o.address[locale]}</address>
                     </div>
-                    <div className="ct-way-acts">
-                      <a className="ct-go" href={officeMapHref(o)} target="_blank" rel="noopener">
-                        {L('الخريطة', 'La carte')}
-                        <Arrow />
-                      </a>
-                      <CopyBtn value={plain(officeAddress(o, locale))} label={`${copyAddress} — ${o.city[locale]}`} />
-                    </div>
+                    {!o.soon && (
+                      <div className="ct-way-acts">
+                        <a className="ct-go" href={officeMapHref(o)} target="_blank" rel="noopener">
+                          {L('الخريطة', 'La carte')}
+                          <Arrow />
+                        </a>
+                        <CopyBtn value={plain(officeAddress(o, locale))} label={`${copyAddress} — ${o.city[locale]}`} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

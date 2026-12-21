@@ -156,8 +156,8 @@ export function organizationJsonLd(locale: Locale, t: Dict): Record<string, unkn
           addressRegion: 'Sfax',
           addressCountry: 'TN',
         },
-        // المكاتب الثلاثة (08/12/2026): تونس، سوسة، وصفاقس = المقرّ (address فوق)
-        location: OFFICES.map((o) => ({
+        // المكاتب المفتوحة برك (21/12/2026: تونس وسوسة «قريبا» ما يتعطاوش لقوقل)؛ صفاقس = المقرّ (address فوق)
+        location: OFFICES.filter((o) => !o.soon).map((o) => ({
           '@type': 'Place',
           name: `AL LABINA ${o.city.fr}`,
           address: { '@type': 'PostalAddress', streetAddress: o.address.fr, addressLocality: o.city.fr, addressRegion: o.city.fr, addressCountry: 'TN' },
