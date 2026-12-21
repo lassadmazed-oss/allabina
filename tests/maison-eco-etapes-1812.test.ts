@@ -49,6 +49,31 @@ describe('maison-eco: each house its own build steps (18/12)', () => {
     }
   })
 
+  it('batches C and D (the last eight, Saif 21/12 «سجل وانشر») show their own steps, the pool seen from the garden', () => {
+    const want: Record<string, number> = {
+      'bab-saadoun-70': 10,
+      'bab-menara-120': 10,
+      'sbeitla-140': 12,
+      'bulla-regia-200': 12,
+      'hammamet-150': 10,
+      'mahdia-180': 11,
+      'bizerte-230': 12,
+      'ksar-kheireddine-600': 13,
+    }
+    for (const [id, n] of Object.entries(want)) {
+      const h = houseById(id)!
+      expect(OWN_STEPS.has(id), id).toBe(true)
+      expect(h.steps.length, id).toBe(n)
+      for (const s of h.steps) expect(s.img.src, `${id} ${s.stage}`).toBe(`/maison-eco/terrains/${id}/stages/${s.stage}-960.webp`)
+    }
+    expect(houseById('mahdia-180')!.steps.some((s) => s.stage === 'piscine-coque')).toBe(true)
+    expect(houseById('ksar-kheireddine-600')!.steps.some((s) => s.stage === 'piscine-coque')).toBe(true)
+  })
+
+  it('every house now has its own steps (no house left on the shared ones)', () => {
+    for (const h of HOUSES) if (h.id !== '100-medina') expect(OWN_STEPS.has(h.id), h.id).toBe(true)
+  })
+
   it('a house with its own steps shows only its own; the others keep the shared ones until theirs are made', () => {
     for (const h of HOUSES) {
       if (h.id === '100-medina') continue
