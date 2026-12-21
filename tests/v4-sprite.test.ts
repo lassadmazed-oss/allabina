@@ -43,7 +43,8 @@ describe('الملفّ public/ds/sprite.svg', () => {
   it('?v= = أوّل 10 من بصمة الملفّ (كي تتبدّل الشريحة يتبدّل الرابط، والمتصفّح ما يقعدش بالقديمة)', () => {
     const sha = createHash('sha1').update(FILE).digest('hex').slice(0, 10)
     expect(SPRITE_URL).toBe(`/ds/sprite.svg?v=${sha}`)
-    expect(iconHref('arrow')).toBe(`/ds/sprite.svg?v=${sha}#i-arrow`)
+    // السرعة 18 (21/12/2026): كلّ أيقونة من ملفّها (public/ds/i/)، بنفس البصمة — tests/vitesse-18.test.ts
+    expect(iconHref('arrow')).toBe(`/ds/i/arrow.svg?v=${sha}#i-arrow`)
   })
 })
 

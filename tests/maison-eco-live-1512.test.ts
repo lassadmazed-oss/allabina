@@ -159,7 +159,8 @@ describe('the page is public and on the home page', () => {
 // Saif 15/12/2026: «use them to create the one house and remove all the other houses»
 describe('/maison-eco: one house on the site, built in the step pictures', () => {
   it('the site shows «باب البحر» then the houses of 17/12 by kind and size; the catalogue keeps the 84; an unknown house cannot be opened or asked for', async () => {
-    const { CATALOG, SHOWN_IDS } = await import('@/lib/maison-eco/catalog')
+    const { allDesigns, SHOWN_IDS } = await import('@/lib/maison-eco/catalog')
+    const CATALOG = allDesigns()
     const ui = await import('@/components/maison-eco/ui/data')
     expect(SHOWN_IDS).toEqual(['100-medina'])
     expect(CATALOG.length).toBe(84)

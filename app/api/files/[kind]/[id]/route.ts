@@ -140,6 +140,9 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
     if (!isUuid(id)) return notFound()
     const { data: media } = await sb().from('partner_media').select('id, supplier_id, article_id, storage_path, mime').eq('id', id).maybeSingle()
     if (!media) return notFound()
+    // السرعة 18 (21/12/2026، «الحرفاء مازالو يشكيو من البطء»): الملفّ يتجاب من التخزين وقت فحص «ظاهر ولّا لا» — رحلة
+    // أقلّ لكلّ تصويرة باردة. ما يتبعث كان بعد ما الفحص يقبل (speculative()).
+    const stored = speculative(firstRead('partner', media.storage_path, media.mime as FileMime, want))
     const [{ data: listed }, { data: article }] = await Promise.all([
       sb().from('partner_directory').select('supplier_id').eq('supplier_id', media.supplier_id).maybeSingle(),
       media.article_id ? sb().from('partner_articles').select('status').eq('id', media.article_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -152,7 +155,7 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       if (!owner && !staff) return notFound()
     }
     const mime = media.mime as FileMime
-    return imageResponse('partner', media.storage_path, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=604800, immutable' : 'private, no-store', want)
+    return imageResponse('partner', media.storage_path, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=604800, immutable' : 'private, no-store', want, stored)
   }
 
   // صورة إعلان (المساحات الإشهارية): للعموم متى كان الإعلان ظاهراً اليوم — مفعَّل، في مدّته، في
@@ -333,6 +336,15 @@ async function projectDocument(id: string, kind: 'plan' | null): Promise<Respons
   const blob = await readStored('project', doc.storage_path)
   if (!blob) return notFound()
   return fileResponse(blob, mime, name, 'private, max-age=300')
+}
+
+/**
+ * قراية بدات قبل ما الفحص يكمّل: كان الفحص رفض، الجواب 404 والقراية تتنسى — غلطتها ما تطيّحش الخادم
+ * (unhandled rejection). كان قبل، imageResponse يستنّاها كيما العادة.
+ */
+function speculative(read: Promise<Blob | null>): Promise<Blob | null> {
+  read.catch(() => undefined)
+  return read
 }
 
 /** أوّل قراية من التخزين: النسخة الصغيرة كي تتطلب (lib/storage.ts)، وإلّا الأصلية */

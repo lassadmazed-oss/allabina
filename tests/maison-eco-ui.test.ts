@@ -11,12 +11,14 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { houseById, houseCost, payOf, poolPart } from '@/components/maison-eco/ui/data'
-import { CATALOG as DESIGNS, designById } from '@/lib/maison-eco/catalog'
+import { allDesigns, designById } from '@/lib/maison-eco/catalog'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { RENDERED, STAGED, STAGES, exteriorOf, stagesOf } from '@/lib/maison-eco/images'
 import type { StyleId } from '@/lib/maison-eco/types'
 import { planById } from '@/lib/maison-eco/pricing'
 import { poolEstimate, poolFromParam } from '@/lib/pool/estimate'
+
+const DESIGNS = allDesigns()
 
 const read = (f: string) => readFileSync(f, 'utf8')
 const UI = read('components/maison-eco/ui/MaisonEco.tsx')

@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
-import { DESIGNS, STYLE_LABELS } from '@/lib/maison-eco/catalog'
+import { STYLE_LABELS, shownDesigns } from '@/lib/maison-eco/catalog'
 import { EXTRA_VIEWS, exteriorOf, viewsOf } from '@/lib/maison-eco/images'
+
+const DESIGNS = shownDesigns()
 
 const read = (p: string) => readFileSync(p, 'utf8')
 

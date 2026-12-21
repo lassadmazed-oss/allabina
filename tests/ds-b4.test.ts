@@ -140,7 +140,8 @@ describe('«أنشئ حسابك» ثمّ الكود ثمّ الإيميل (inscr
     expect(src).toContain("const next = asked !== '' && citizenNext(asked, locale) === asked ? asked : ''")
     expect(src).toContain('if (session?.citizenId) redirect(next || `/${locale}/client`)')
     expect(src).toContain('if (session) redirect(clientDoor(locale, next, false))')
-    expect(src).toContain('if (!(await codeFlow())) redirect(clientDoor(locale, next, false))')
+    // السرعة 18 (21/12/2026): «الكود مفتوح؟» يتقرا مع الجلسة، والتحويل هو هو
+    expect(src).toContain('if (!flow) redirect(clientDoor(locale, next, false))')
   })
 
   it('الفورمولار: الباب الكامل، خانة الروبوت، الموافقة، كلمة السرّ 8–72، وTurnstile', () => {
@@ -165,11 +166,12 @@ describe('«أنشئ حسابك» ثمّ الكود ثمّ الإيميل (inscr
     expect(src).toContain('const masked = ltr(maskPhone(pending.phone))')
     // shown once, masked; the other is the server lookup for «ابعثلي الكود بالإيميل» (14/12/2026)
     expect(src.match(/pending\.phone/g)).toHaveLength(2)
-    expect(src).toContain('phoneKnown: await phoneKnown(pending.phone)')
+    expect(src).toContain('pending.email ? phoneKnown(pending.phone) : Promise.resolve(false)')
+    expect(src).toContain('phoneKnown: known')
     expect(src).toContain('<form id="code-form" className="ax-form" data-form="code" action={verifyPhoneCodeAction}>')
     expect(src).toContain('<form id="code-resend-form" action={resendPhoneCodeAction}>')
     expect(src.match(/<Turnstile \/>/g)).toHaveLength(1)
-    expect(src).toContain('const devCode = await devCodeFor(pending)')
+    expect(src).toContain('const [devCode, known] = await Promise.all([devCodeFor(pending), ')
     expect(src).toContain("robots: { index: false, follow: false }")
   })
 

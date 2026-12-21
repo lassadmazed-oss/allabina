@@ -37,13 +37,14 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   const s = t.sms
   const L = pick(locale)
 
-  const session = await getSession()
+  // السرعة 18 (21/12/2026): الجلسة والكود المستنّي مع بعضهم، ومن بعد «الكود على الشاشة؟» و«الرقم معروف؟» مع بعضهم
+  // (كانو أربع رحلات وحدة ورا وحدة) — قراية برك، والتحويلات في نفس بلايصها
+  const [session, pending] = await Promise.all([getSession(), typeof sp.c === 'string' && isUuid(sp.c) ? getPendingCode(sp.c) : Promise.resolve(null)])
   if (session?.citizenId) redirect(`/${locale}/client`)
-  const pending = typeof sp.c === 'string' && isUuid(sp.c) ? await getPendingCode(sp.c) : null
   if (!pending || pending.used_at) redirect(clientDoor(locale, '', true))
   const expired = new Date(pending.expires_at).getTime() < Date.now()
   // جهاز التطوير وحده: الكود على الشاشة، ولا رسالة خرجت
-  const devCode = await devCodeFor(pending)
+  const [devCode, known] = await Promise.all([devCodeFor(pending), pending.email ? phoneKnown(pending.phone) : Promise.resolve(false)])
   const masked = ltr(maskPhone(pending.phone))
   const door = clientDoor(locale, pending.next ?? '', true)
   // «ما وصلكش الكود؟» (10/12/2026): the password door, unless a NEW account waits for this code (its password comes after)
@@ -51,7 +52,7 @@ export default async function CodePage({ params, searchParams }: { params: Promi
   const password = signup ? null : `/${locale}/connexion${pending.next ? `?next=${encodeURIComponent(pending.next)}` : ''}`
   // «ابعثلي الكود بالإيميل» (Saif 14/12/2026: «الميساج راهو ما يوصلش»): a NEW number only, on the e-mail typed with it
   const byMail = pending.channel === 'email' && pending.email ? maskEmail(pending.email) : null
-  const mail = pending.email && canMailCode({ email: pending.email, phoneKnown: await phoneKnown(pending.phone) }) ? maskEmail(pending.email) : null
+  const mail = pending.email && canMailCode({ email: pending.email, phoneKnown: known }) ? maskEmail(pending.email) : null
 
   return (
     <AuthShell

@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-calculator" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="stroke-width:var(--is,1.75)"><rect pathLength="1" x="7.5" y="5.5" width="9" height="4" rx="1" style="fill:var(--ia,#F6C324);stroke:none"/><rect pathLength="1" x="4.5" y="2.5" width="15" height="19" rx="2.5"/><rect pathLength="1" x="7.5" y="5.5" width="9" height="4" rx="1"/><path pathLength="1" d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01" stroke-width="2.4"/></g></symbol>
+</svg>

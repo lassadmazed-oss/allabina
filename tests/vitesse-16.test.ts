@@ -91,7 +91,8 @@ describe('تصاور الرئيسية والأيقونات: المتصفّح ي�
 
   it('الهيدر يخرج للمجلّدين، والمجلّدين موجودين وفيهم تصاور', async () => {
     // الشعار النهائي (06/12/2026) مرسوم SVG في الصفحة: مجلّد /brand ما عادش موجود
-    expect(PUBLIC_ASSETS).toEqual(['/accueil/:file*', '/icons/:file*'])
+    // السرعة 18 (21/12/2026): صور التصميم وصور المنزل الاقتصادي زادة
+    expect(PUBLIC_ASSETS).toEqual(['/accueil/:file*', '/icons/:file*', '/ds/:file*', '/maison-eco/:file*'])
     const rules = await nextConfig.headers!()
     for (const source of PUBLIC_ASSETS as string[]) {
       const rule = rules.find((r) => r.source === source)

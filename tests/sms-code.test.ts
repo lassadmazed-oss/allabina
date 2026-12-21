@@ -126,7 +126,8 @@ describe('الكود مفتاح حساب', () => {
     expect(CODES).toContain("sender: 'email', status: 'dev', provider_ref: code")
     // جهاز التطوير: نفس أقفال الدخول السريع
     expect(CODES).toContain("devLoginEnabled((await headers()).get('host'))")
-    expect(CODE_PAGE).toContain('const devCode = await devCodeFor(pending)')
+    // السرعة 18 (21/12/2026): مع «الرقم معروف؟»
+    expect(CODE_PAGE).toContain('const [devCode, known] = await Promise.all([devCodeFor(pending), ')
   })
 
   it('لا اسم ولا رقم في أيّ عنوان: معرّف طلب الكود وحدو، والرقم مخبّي على الشاشة', () => {
@@ -136,7 +137,7 @@ describe('الكود مفتاح حساب', () => {
     expect(CODE_PAGE).toContain('ltr(maskPhone(pending.phone))')
     // shown once, masked; the second is the server lookup for «ابعثلي الكود بالإيميل» (14/12/2026), never shown
     expect(CODE_PAGE.match(/pending\.phone/g)).toHaveLength(2)
-    expect(CODE_PAGE).toContain('phoneKnown: await phoneKnown(pending.phone)')
+    expect(CODE_PAGE).toContain('pending.email ? phoneKnown(pending.phone) : Promise.resolve(false)')
     // خانة وحدة (صاحب المشروع 08/12/2026، كانت ستّة): تاخذ الكود من الرسالة (one-time-code في CodeField)، والخادم يلمّ «code»
     expect(CODE_PAGE).toContain('<CodeField id="code-input" n={CODE_DIGITS} describedBy="otp-err" autoFocus />')
     expect(ACTIONS).toContain(".getAll('code')")
@@ -211,7 +212,7 @@ describe('الأبواب', () => {
     expect(DOOR).toContain("if (session?.citizenId) redirect(next || `/${locale}/client`)")
     // داخل بلا ملفّ حريف: «افتح فضاء الحريف» في نفس الحساب (الحساب الواحد، الدفعة الثانية)
     expect(DOOR).toContain('if (session) redirect(clientDoor(locale, next, false))')
-    expect(DOOR).toContain('if (!(await codeFlow())) redirect(clientDoor(locale, next, false))')
+    expect(DOOR).toContain('if (!flow) redirect(clientDoor(locale, next, false))')
     // وباب التسجيل القديم يحوّل للجديد كي يكون الكود مفتوحاً: كلّ رابط قديم يوصل، بنفس الوجهة
     expect(read('app/[locale]/client/inscription/page.tsx')).toContain("if (await codeFlow()) redirect(clientDoor(locale, asked !== '' && citizenNext(asked, locale) === asked ? asked : '', true))")
     // الشاشتين في LoginViews (السرعة #4، 10/12/2026): الصفحة الحيّة ونسختها المخبّية connexion/porte يستعملوها

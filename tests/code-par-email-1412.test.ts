@@ -92,7 +92,9 @@ describe('signing in with it', () => {
 
 describe('the code screen', () => {
   it('offers the button in «ما وصلكش الكود؟» with the masked e-mail, through the resend form', () => {
-    expect(PAGE).toContain('const mail = pending.email && canMailCode({ email: pending.email, phoneKnown: await phoneKnown(pending.phone) }) ? maskEmail(pending.email) : null')
+    // السرعة 18 (21/12/2026): «الرقم معروف؟» يتقرا مع «الكود على الشاشة؟»، وكي فمّا إيميل برك
+    expect(PAGE).toContain('pending.email ? phoneKnown(pending.phone) : Promise.resolve(false)')
+    expect(PAGE).toContain('const mail = pending.email && canMailCode({ email: pending.email, phoneKnown: known }) ? maskEmail(pending.email) : null')
     expect(HELP).toContain('<button id="code-help-mail" type="submit" form="code-resend-form" formAction={emailPhoneCodeAction}>')
     expect(HELP).toContain("{L('ابعثلي الكود بالإيميل', 'Recevoir le code par e-mail')}")
     expect(HELP).toContain('<bdi className="ax-nocode-to" dir="ltr">')

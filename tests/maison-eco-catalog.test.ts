@@ -1,9 +1,11 @@
 // «المنزل الاقتصادي السريع» — catalogue, plans and payment plans (agent 2, 13/12).
 import { describe, expect, it } from 'vitest'
-import { BUILD_RANGE, CATALOG, designById, designsForSize, formatBuildRange, isSize } from '@/lib/maison-eco/catalog'
+import { BUILD_RANGE, allDesigns, designById, designsForSize, formatBuildRange, isSize } from '@/lib/maison-eco/catalog'
 import { isOutdoor, netArea } from '@/lib/maison-eco/plans'
 import { CURRENCY_HT, DEFAULT_PLAN_ID, PLANS, PRICE_EXCL_TAG, PRICE_PER_M2, PRICE_TAX_NOTE, formatHT, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
 import { SIZES, STYLE_IDS, type Design, type Room } from '@/lib/maison-eco/types'
+
+const CATALOG = allDesigns()
 
 const near = (o: { x: number; y: number; len: number; vertical: boolean }, r: Room, pad = 0.35) => {
   const x2 = o.vertical ? o.x : o.x + o.len

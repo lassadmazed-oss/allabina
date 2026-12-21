@@ -1,5 +1,5 @@
 {
-  "regions": ["fra1"],
+  "regions": ["cdg1"],
   "fluid": true,
   "crons": [
     { "path": "/api/cron/emails", "schedule": "0 7 * * *" },

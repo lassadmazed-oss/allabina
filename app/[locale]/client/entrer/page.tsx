@@ -34,13 +34,14 @@ export default async function EnterPage({ params, searchParams }: { params: Prom
   // وجهة حريف من الموقع وحدها؛ غيرها يُرمى
   const next = asked !== '' && citizenNext(asked, locale) === asked ? asked : ''
 
-  const session = await getSession()
+  // السرعة 18 (21/12/2026): الجلسة، «الكود مفتوح؟» والولايات مع بعضهم (كانو ثلاث رحلات وحدة ورا وحدة) — قراية برك
+  const [session, flow, governorates] = await Promise.all([getSession(), codeFlow(), getGovernorates()])
   if (session?.citizenId) redirect(next || `/${locale}/client`)
   // الحساب الواحد (الدفعة الثانية، 26/11/2026): داخل بلا ملفّ حريف؟ «افتح فضاء الحريف» في نفس الحساب
   if (session) redirect(clientDoor(locale, next, false))
-  if (!(await codeFlow())) redirect(clientDoor(locale, next, false))
+  if (!flow) redirect(clientDoor(locale, next, false))
 
-  const govs = (await getGovernorates()).map((g) => ({ code: g.code, name: nameOf(locale, g) }))
+  const govs = governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))
   // جاء من «سجّل شركتك» (10/12/2026): الكلام على الشركة، موش على البني
   const company = forCompany(next, locale)
   return (

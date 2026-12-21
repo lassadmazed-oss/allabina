@@ -61,7 +61,12 @@ const presentationsCsp = csp
   .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com")
   .replace("font-src 'self' data:", "font-src 'self' data: https://fonts.gstatic.com")
 
-export const PUBLIC_ASSETS = ['/accueil/:file*', '/icons/:file*']
+/**
+ * السرعة 18 (21/12/2026): صور التصميم (/ds: الأيقونات الثلاثية، صورة الرئيسية، الشريحة) وصور المنزل الاقتصادي كانو
+ * «max-age=0, must-revalidate» (ما يتسمّاش في vercel.json): كلّ زيارة يعاود يسأل على كلّ وحدة (304)، أكثر من 30 رحلة
+ * في الرئيسية للّي يرجع. توّا كيما /accueil: نهار، ومن بعد يوري ويثبّت في الخلفية.
+ */
+export const PUBLIC_ASSETS = ['/accueil/:file*', '/icons/:file*', '/ds/:file*', '/maison-eco/:file*']
 export const PUBLIC_ASSET_CACHE = 'public, max-age=86400, stale-while-revalidate=604800'
 
 /**

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="lg-gold" x1="8" y1="44" x2="42" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F7CD5C"/><stop offset=".55" stop-color="#E8B347"/><stop offset="1" stop-color="#C98F2E"/></linearGradient></defs>
+<symbol id="i-logo" viewBox="0 0 48 48">
+<path d="M44.86 17A22 22 0 1 0 44.86 31H36.7A14.5 14.5 0 1 1 36.7 17Z" fill="url(#lg-gold)"/>
+<circle cx="24" cy="24" r="6.3" fill="url(#lg-gold)"/>
+</symbol>
+</svg>

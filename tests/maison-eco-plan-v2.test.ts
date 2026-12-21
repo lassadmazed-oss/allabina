@@ -8,7 +8,9 @@ import { describe, expect, it } from 'vitest'
 import * as facts from '@/components/maison-eco/plan/facts'
 import { FACT_GROUPS, INCLUDED, designFacts, includedFor, phaseDays } from '@/components/maison-eco/plan/facts'
 import { LABEL_SIZES, areaSize, fitLabel } from '@/components/maison-eco/plan/fit'
-import { CATALOG, designById } from '@/lib/maison-eco/catalog'
+import { allDesigns, designById } from '@/lib/maison-eco/catalog'
+
+const CATALOG = allDesigns()
 
 const src = (f: string) => readFileSync(`components/maison-eco/plan/${f}`, 'utf8')
 const one = designById('100-cube')!

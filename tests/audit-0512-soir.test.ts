@@ -100,7 +100,9 @@ describe('أوديت 05/12 العشية — المشكل 8: روابط التس�
   })
   it('الباب يقعد يخدم في الزوز: الكود مسكّر ← «ادخل» يرجّع للتسجيل القديم', () => {
     const enter = read('app/[locale]/client/entrer/page.tsx')
-    expect(enter).toContain('if (!(await codeFlow())) redirect(clientDoor(locale, next, false))')
+    // السرعة 18 (21/12/2026): codeFlow() يتقرا مع الجلسة والولايات، والتحويل هو هو
+    expect(enter).toContain('const [session, flow, governorates] = await Promise.all([getSession(), codeFlow(), getGovernorates()])')
+    expect(enter).toContain('if (!flow) redirect(clientDoor(locale, next, false))')
     expect(enter).toContain('const next = asked !== \'\' && citizenNext(asked, locale) === asked ? asked : \'\'')
   })
   it('الحساب اللي ما فيهوش ملفّ حريف يقعد يمشي لـ«افتح فضاء الحريف»', () => {

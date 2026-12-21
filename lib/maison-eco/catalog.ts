@@ -257,8 +257,23 @@ function makeDesign(size: Size, style: StyleId): Design {
   }
 }
 
+/**
+ * Each design is drawn once, on first use (speed round 18, 21/12/2026: building the 84 plans when the module loaded cost
+ * ~0.4 s of a phone's CPU on every click to /maison-eco, for one house shown). The site asks for its houses by id.
+ */
+const BUILT = new Map<string, Design>()
+function designOf(size: Size, style: StyleId): Design {
+  const id = `${size}-${style}`
+  let d = BUILT.get(id)
+  if (!d) {
+    d = makeDesign(size, style)
+    BUILT.set(id, d)
+  }
+  return d
+}
+
 /** The whole catalogue, 84 designs: sizes in order, styles in STYLE_IDS order. Not all on the site (SHOWN_IDS). */
-export const CATALOG: Design[] = SIZES.flatMap((size) => STYLE_IDS.map((style) => makeDesign(size, style)))
+export const allDesigns = (): Design[] => SIZES.flatMap((size) => STYLE_IDS.map((style) => designOf(size, style)))
 
 /**
  * The houses on the site. Saif 15/12/2026: «use them to create the one house and remove all the other houses»: one
@@ -267,16 +282,23 @@ export const CATALOG: Design[] = SIZES.flatMap((size) => STYLE_IDS.map((style) =
  */
 export const SHOWN_IDS: readonly string[] = ['100-medina']
 
-/** The houses on the site, in the catalogue's order. A removed house's link (?d=) opens nothing; it cannot be asked for. */
-export const DESIGNS: Design[] = CATALOG.filter((d) => SHOWN_IDS.includes(d.id))
-
-const BY_ID = new Map(CATALOG.map((d) => [d.id, d]))
-
 /** The 12 designs of a size in the catalogue, in STYLE_IDS order. */
-export const designsForSize = (size: Size): Design[] => CATALOG.filter((d) => d.size === size)
+export const designsForSize = (size: Size): Design[] => STYLE_IDS.map((style) => designOf(size, style))
 
 /** A design of the catalogue by id ('100-patio'), or null (the site's own lookup: components/maison-eco/ui/data.ts). */
-export const designById = (id: string | null | undefined): Design | null => (id ? BY_ID.get(id) ?? null : null)
+export const designById = (id: string | null | undefined): Design | null => {
+  const m = id ? /^(\d+)-([a-z]+)$/.exec(id) : null
+  if (!m) return null
+  const size = Number(m[1]) as Size
+  const style = m[2] as StyleId
+  return SIZES.includes(size) && STYLE_IDS.includes(style) ? designOf(size, style) : null
+}
+
+/** The houses on the site, in the catalogue's order. A removed house's link (?d=) opens nothing; it cannot be asked for. */
+export const shownDesigns = (): Design[] =>
+  SHOWN_IDS.map((id) => designById(id))
+    .filter((d): d is Design => !!d)
+    .sort((a, b) => SIZES.indexOf(a.size) - SIZES.indexOf(b.size) || STYLE_IDS.indexOf(a.style) - STYLE_IDS.indexOf(b.style))
 
 /** True when n is one of the sizes on offer (for reading ?taille= from the URL). */
 export const isSize = (n: unknown): n is Size => SIZES.includes(Number(n) as Size)
