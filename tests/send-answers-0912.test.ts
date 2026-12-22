@@ -90,7 +90,7 @@ describe('every answer on its own line, each with its own «بدّل»', () => {
     expect(sheet).toContain('{o.set.map(([name, value]) => (')
   })
 
-  it('each card says all the simulator card says: the badge, the walls’ hint, the method, its time, the wall pieces for his area', () => {
+  it('each card says all the simulator card says: the badge, the walls’ hint, the method, its time (no wall-pieces line since 22/12)', () => {
     // the owner (via the manager, 09/12/2026): «put all the details, don't strip the details» — as in step 3 of /simulateur
     const bloc = { ...method('bloc'), discount_rate: 7, summary_ar: 'جدران ببلوك خرساني معياري', time_note_ar: 'ورشة أقصر' } as ConstructionMethod
     const a = sendAnswers({ ...ARGS, methods: [METHODS[0], bloc] })
@@ -100,16 +100,10 @@ describe('every answer on its own line, each with its own «بدّل»', () => {
     // the badge from the method's rate, in the simulator's words (lib/ds/build-way.ts wayBadge); the reference has none
     expect(block.badge).toBe(`${ar.build.cheaper} ${formatPercent(7)} · ${ar.build.faster}`)
     expect(trad.badge).toBeUndefined()
-    // the walls' hint, the method, its time, and the pieces for 160 m²
-    const per = HASIBA_DEFAULTS.quantities.blocs
-    expect(block.details).toEqual([
-      ar.hasiba.wallsOpts.blocs.hint,
-      'جدران ببلوك خرساني معياري',
-      'ورشة أقصر',
-      `قرابة ${formatQuantity(Math.round(160 * per))} كعبة للحيوط (${formatQuantity(per)} في المتر المربّع)`,
-    ])
+    // the walls' hint, the method, its time. Saif 22/12/2026 «remove this line»: no more «قرابة … كعبة للحيوط (… في المتر المربّع)»
+    expect(block.details).toEqual([ar.hasiba.wallsOpts.blocs.hint, 'جدران ببلوك خرساني معياري', 'ورشة أقصر'])
     expect(trad.details[0]).toBe(ar.hasiba.wallsOpts.briques.hint)
-    expect(trad.details).toContain(`قرابة ${formatQuantity(Math.round(160 * HASIBA_DEFAULTS.quantities.briques))} كعبة للحيوط (${formatQuantity(HASIBA_DEFAULTS.quantities.briques)} في المتر المربّع)`)
+    expect([...block.details, ...trad.details].some((d) => d.includes('كعبة للحيوط'))).toBe(false)
     if (HASIBA_DEFAULTS.go.briques > 0) expect(trad.details.at(-1)).toBe(`الآجور يزيد ${formatQuantity(HASIBA_DEFAULTS.go.briques)} د.ت في المتر المربّع على الهيكل`)
     // and in French, the same lines in its words
     const f = sendAnswers({ ...ARGS, t: fr, locale: 'fr', methods: [METHODS[0], { ...bloc, summary_fr: 'Murs en blocs', time_note_fr: 'Chantier plus court' } as ConstructionMethod] })

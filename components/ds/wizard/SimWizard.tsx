@@ -403,12 +403,10 @@ export default function SimWizard(props: SimWizardProps) {
     const floorPrice = (f: (typeof FLOORINGS)[number]) => isolateNumbers(`${params.floor[`${f}Min`]} – ${params.floor[`${f}Max`]} ${h.dtPerM2}`)
     const region = hs.wilaya ? regionOf(params, hs.wilaya) : null
     // «كيفاش تتبنى؟» (owner 09/12/2026: «mix them … don't strip the details»): بطاقة لكلّ طريقة بكلّ تفاصيلها — الاسم والنسبة
-    // من القاعدة، الحيوط وشرحها، وصف الطريقة، قدّاش من كعبة للحيوط في دارو، وزيادة الآجور كي الإدارة تحطّها
+    // من القاعدة، الحيوط وشرحها، وصف الطريقة، وزيادة الآجور كي الإدارة تحطّها (سطر «قرابة … كعبة للحيوط» تنحّى: سيف 22/12/2026)
     const ways: SxOpt[] = methods.map((m) => {
       const w = wallsOf(m.code)
-      const per = w ? params.quantities[w] : 0
       const extra = w === 'briques' ? params.go.briques : 0
-      const count = has('area') ? x.way.count.replace('{n}', formatQuantity(Math.round(qty * per))) : x.way.perM2
       return {
         v: m.code,
         t: m.name,
@@ -422,7 +420,6 @@ export default function SimWizard(props: SimWizardProps) {
             )}
             {m.summary && <span className="sx-way-l">{m.summary}</span>}
             {m.time && <span className="sx-way-l">{m.time}</span>}
-            {per > 0 && <span className="sx-way-l sx-way-n">{count.replace('{m}', formatQuantity(per))}</span>}
             {extra > 0 && <span className="sx-way-l">{x.way.extra.replace('{n}', formatQuantity(extra))}</span>}
           </>
         ),

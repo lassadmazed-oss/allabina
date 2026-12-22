@@ -138,7 +138,6 @@ export function sendAnswers({
     const params = run.hasiba?.params ?? null
     const options = way.map((m) => {
       const w = wallsOf(m.code) ?? c.walls
-      const per = params ? params.quantities[w] : 0
       const extra = params && w === 'briques' ? params.go.briques : 0
       return {
         value: m.code,
@@ -148,7 +147,6 @@ export function sendAnswers({
           h.wallsOpts[w].hint,
           (locale === 'fr' ? m.summary_fr : m.summary_ar) || '',
           (locale === 'fr' ? m.time_note_fr : m.time_note_ar) || '',
-          per > 0 ? x.way.count.replace('{n}', formatQuantity(Math.round(run.input.area * per))).replace('{m}', formatQuantity(per)) : '',
           extra > 0 ? x.way.extra.replace('{n}', formatQuantity(extra)) : '',
         ].filter(Boolean),
         set: [

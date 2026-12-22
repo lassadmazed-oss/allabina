@@ -7552,7 +7552,7 @@ export const fr: Dict = {
     floors: 'Nombre de niveaux',
     walls: 'Maçonnerie des murs',
     wallsOpts: {
-      blocs: { name: 'Agglos béton vibrés', hint: 'Très solides, bonne isolation phonique' },
+      blocs: { name: 'Double mur en agglos béton vibrés (20+15)', hint: 'Double paroi : agglo de 20 à l’extérieur, agglo de 15 à l’intérieur' },
       briques: { name: 'Double cloison en brique rouge (12+8)', hint: 'Construction traditionnelle à double paroi' },
     },
     foundation: 'Type de fondations',

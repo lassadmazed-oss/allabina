@@ -68,7 +68,10 @@ describe('«كيفاش تتبنى؟»: الطريقة وحيوطها سؤال و
     // جملة الوقت من القاعدة («إنجاز أسرع: …»)
     expect(WIZ).toContain('{m.time && <span className="sx-way-l">{m.time}</span>}')
     expect(VIEW).toContain("time: (locale === 'fr' ? x.time_note_fr : x.time_note_ar) || null,")
-    expect(WIZ).toContain("x.way.count.replace('{n}', formatQuantity(Math.round(qty * per)))")
+    // سيف 22/12/2026 («remove this line»): البطاقة ما عادش تورّي «قرابة … كعبة للحيوط (… في المتر المربّع)»، لا هنا ولا في «إجاباتك»
+    expect(WIZ).not.toContain('x.way.count')
+    expect(WIZ).not.toContain('sx-way-n')
+    expect(readFileSync('components/espaces/client/send-answers.ts', 'utf8')).not.toContain('x.way.count')
     expect(WIZ).toContain("const extra = w === 'briques' ? params.go.briques : 0")
     // ما فمّاش حتّى طريقة مفعّلة: سؤال الحيوط وحدو كيف قبل
     expect(WIZ).toMatch(/\) : \(\s+<Choices id="walls" name=\{HASIBA_KEYS\.walls\}/)
