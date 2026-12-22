@@ -245,6 +245,8 @@ export async function requireSupplier(locale: Locale, options: { house?: boolean
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
   if (session.mustChangePassword && session.kind === 'staff') redirect(`/${locale}/admin/compte`)
+  // عضو من الفريق يهبّط منتوجات «اللَّبنة» من وسط الإدارة، موش من فضاء الشركات (22/12/2026)
+  if (session.house && session.kind === 'staff') redirect(`/${locale}/admin/produits`)
   // الحساب الواحد (26/11/2026): شركة مربوطة بالحساب ودور المزوّد — حريف ولّا فريق عندو شركة يدخل فضاءها
   if (!session.supplierId || !session.permissions.has('supplier.self')) redirect(`/${locale}/interdit`)
   if (session.house && !options.house) redirect(`/${locale}/fournisseur/articles`)

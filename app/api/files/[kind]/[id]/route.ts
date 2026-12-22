@@ -13,6 +13,7 @@ import { signedFileUrl } from '@/lib/large-files'
 import { taskSeesPlans, taskSeesSite } from '@/lib/tache'
 import { readStored, readVariant, storeVariant, type VariantExt } from '@/lib/storage'
 import { sb } from '@/lib/supabase'
+import { houseIdOf } from '@/lib/house-team'
 import { partnersOffice } from '@/lib/partner-office'
 import { storyVisible } from '@/lib/prospect-stories'
 import { getStoryPhoto } from '@/lib/prospect-stories-queries'
@@ -152,7 +153,11 @@ async function serve({ params }: { params: Promise<{ kind: string; id: string }>
       const viewer = await getSession()
       const owner = !!viewer?.supplierId && viewer.supplierId === media.supplier_id
       const staff = viewer?.kind === 'staff' && viewer.permissions.has('suppliers.read')
-      if (!owner && !staff) return notFound()
+      // عضو فريق يهبّط منتوجات «اللَّبنة» (22/12/2026): تصاورها، وهي مازالت تستنّى
+      const house = !!viewer && !owner && !staff && (await houseIdOf(viewer)) === media.supplier_id
+      if (!house) {
+        if (!owner && !staff) return notFound()
+      }
     }
     const mime = media.mime as FileMime
     return imageResponse('partner', media.storage_path, mime, `partenaire-${media.id.slice(0, 8)}.${extensionOf(mime)}`, published ? 'public, max-age=604800, immutable' : 'private, no-store', want, stored)

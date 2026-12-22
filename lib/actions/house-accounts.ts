@@ -59,7 +59,7 @@ export async function createHouseAccountAction(form: FormData): Promise<void> {
 
 /**
  * «يهبّط المنتوجات» لعضو من الفريق (سيف، 22/12/2026، على بطاقتي Moemen وImen): نفس حسابو ورقمو وكلمة سرّو، دورو يقعد
- * كيما هو، ويزيد باب «منتوجات اللَّبنة». الغلقان ينحّي الباب برك؛ المنتوجات اللي هبّطها تقعد.
+ * كيما هو، ويزيد في إدارتو «منتوجات اللَّبنة». الغلقان ينحّي الباب برك؛ المنتوجات اللي هبّطها تقعد.
  */
 export async function setTeamProductsAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
@@ -77,20 +77,9 @@ export async function setTeamProductsAction(form: FormData): Promise<void> {
     if (!(await closeTeamProducts(userId))) redirect(withFlash(back, 'err', 'generic'))
   } else {
     if (person.status !== 'active') redirect(withFlash(back, 'err', 'not_found'))
-    // عندو شركتو هو: فضاء الشركة يحلّها هي، موش «اللَّبنة»
-    const [{ data: own }, { data: role }] = await Promise.all([
-      sb().from('suppliers').select('id').eq('user_id', userId).maybeSingle(),
-      sb().from('roles').select('id').eq('code', 'fournisseur').maybeSingle(),
-    ])
-    if (own) redirect(withFlash(back, 'err', 'house_own_company'))
-    if (!role) redirect(withFlash(back, 'err', 'generic'))
+    // يهبّط من وسط الإدارة (/admin/produits)، فاللي عندو شركتو في نفس الحساب ينجّم زادة: شركتو ما تتمسّش
     const { error: memberError } = await sb().from('house_members').upsert({ user_id: userId, created_by: actor.userId }, { onConflict: 'user_id', ignoreDuplicates: true })
     if (memberError) redirect(withFlash(back, 'err', 'generic'))
-    const { error: roleError } = await sb().from('user_roles').upsert({ user_id: userId, role_id: role.id, granted_by: actor.userId }, { onConflict: 'user_id,role_id', ignoreDuplicates: true })
-    if (roleError) {
-      await closeTeamProducts(userId)
-      redirect(withFlash(back, 'err', 'generic'))
-    }
   }
   await audit(actor, on ? 'house_account.team_add' : 'house_account.team_remove', 'user', userId, { after: { full_name: person.full_name } })
   revalidatePath(back)

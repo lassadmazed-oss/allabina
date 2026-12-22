@@ -477,6 +477,11 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // كونتوات المنتوجات متاع الإدارة (22/12/2026): المدير وحدو
       createHouseAccountAction: "requireStaff(locale, 'users.manage')",
       setTeamProductsAction: "requireStaff(locale, 'users.manage')",
+      addTeamProductAction: 'requireHouseTeam(locale)',
+      saveTeamProductAction: 'requireHouseTeam(locale)',
+      archiveTeamProductAction: 'requireHouseTeam(locale)',
+      addTeamProductPhotoAction: 'requireHouseTeam(locale)',
+      removeTeamProductPhotoAction: 'requireHouseTeam(locale)',
       setHousePasswordAction: "requireStaff(locale, 'users.manage')",
       setHouseStatusAction: "requireStaff(locale, 'users.manage')",
       saveArticleAction: 'requireSupplier(locale, { house: true })',
@@ -731,7 +736,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
         const body = src.slice(src.indexOf(`export async function ${name}(`))
         const head = body.slice(0, 600)
         // requireTask / requireRapport (المهام بالكعبة): الجلسة أوّلاً، ثمّ المهمّة ونطاقها (lib/tache-access.ts)
-        expect(/await require(Staff|Supplier|Citizen|Session|Task|Rapport)\(/.test(head), `${f}: ${name} بلا فحص هويّة`).toBe(true)
+        expect(/await require(Staff|Supplier|Citizen|Session|Task|Rapport|HouseTeam)\(/.test(head), `${f}: ${name} بلا فحص هويّة`).toBe(true)
       }
     }
   })

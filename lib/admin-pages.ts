@@ -78,6 +78,8 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/factures', right: 'suppliers.read', keys: 'الفواتير فاتورة فواتير فلوس خلاص دفع fatoura fatura factura flous factures facture paiement' },
   { path: '/packs', right: 'suppliers.read', keys: 'الباكات والأثمان باك باكات أثمان أسعار عروض packs pack prix tarifs offres' },
   { path: '/choix', right: 'suppliers.read', keys: 'كاتالوج الاختيارات اختيارات قطع منتوجات catalogue des choix articles produits' },
+  // منتوجات اللَّبنة (22/12/2026): الصفحة تتثبّت بروحها (requireHouseTeam)، وتبان في البحث كي تبان في القائمة
+  { path: '/produits', keys: 'منتوجات اللبنة منتوج زيد هبط سلعة سوم produits al labina ajouter produit article' },
   { path: '/choix/comptes', right: 'users.manage', under: '/choix', title: { ar: 'كونتوات المنتوجات', fr: 'Comptes produits' }, keys: 'كونت كونتوات حسابات منتوجات الإدارة comptes compte produits catalogue' },
   { path: '/publicite', right: 'suppliers.read', keys: 'الإشهار إشهار بانيير إعلان ichhar publicite pub banniere annonce' },
   { path: '/candidatures', right: 'suppliers.read', keys: 'طلبات المهنيين مهني حرفي صنايعي candidatures candidature professionnels artisans' },

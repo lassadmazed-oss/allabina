@@ -74,6 +74,7 @@ const SEGMENT_DOOR: Record<string, Door> = {
   fournisseurs: 'partners',
   candidatures: 'partners',
   choix: 'partners',
+  produits: 'partners',
   // المالية والباقات (A7): الفلوس، الباكات والفواتير، الإشهار، الفريق والإعدادات
   finances: 'finance',
   depenses: 'finance',

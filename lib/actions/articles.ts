@@ -199,11 +199,13 @@ export async function decideArticleAction(form: FormData): Promise<void> {
   if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
   if (!publish && reason.length < 3) redirect(withFlash(page, 'err', 'reason_required'))
 
-  const { data: article } = await sb().from('partner_articles').select('id, ref, status, supplier_id').eq('id', id).maybeSingle()
+  const { data: article } = await sb().from('partner_articles').select('id, ref, status, supplier_id, entered_by').eq('id', id).maybeSingle()
   if (!article) redirect(withFlash(page, 'err', 'not_found'))
   if (article.status !== 'pending') redirect(withFlash(page, 'err', 'article_decided'))
   // شركتو هو (الحساب الواحد، 26/11/2026): واحد آخر من الفريق يقرّر فيها
   if (ownCompany(actor, article.supplier_id as string | null)) redirect(withFlash(page, 'err', 'own_company'))
+  // هبّطو هو (22/12/2026): واحد آخر يصادق عليه
+  if (article.entered_by === actor.userId) redirect(withFlash(page, 'err', 'own_product'))
 
   const { error } = await sb()
     .from('partner_articles')
@@ -239,6 +241,7 @@ export async function publishArticlesAction(form: FormData): Promise<void> {
       .update({ status: 'published', refuse_reason: null, decided_by: actor.userId, decided_at: new Date().toISOString() })
       .in('id', ids.slice(i, i + DECIDE_STEP))
       .eq('status', 'pending')
+      .or(`entered_by.is.null,entered_by.neq.${actor.userId}`)
     if (actor.supplierId) query = query.neq('supplier_id', actor.supplierId)
     const { data, error } = await query.select('id, ref')
     if (error) failed = true

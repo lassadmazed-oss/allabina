@@ -65,6 +65,8 @@ const SEGMENTS: readonly (readonly [string, DoorKey])[] = [
   ['abonnements', 'partners'],
   ['prestataires', 'partners'],
   ['choix', 'partners'],
+  // منتوجات اللَّبنة، للّي يهبّطهم (22/12/2026)
+  ['produits', 'partners'],
   ['modeles', 'partners'],
   ['publications', 'partners'],
   ['montage', 'partners'],

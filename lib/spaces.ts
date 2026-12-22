@@ -15,7 +15,8 @@ export const isSpaceKey = (v: string | null | undefined): v is SpaceKey => v ===
 export function spacesOf(session: Session): SpaceKey[] {
   const out: SpaceKey[] = []
   if (session.citizenId) out.push('client')
-  if (session.supplierId && session.permissions.has('supplier.self')) out.push('company')
+  // «اللَّبنة» موش شركة متاع عضو الفريق: يهبّط منتوجاتها من الإدارة (22/12/2026)
+  if (session.supplierId && session.permissions.has('supplier.self') && !(session.house && session.kind === 'staff')) out.push('company')
   if (session.kind === 'staff') out.push('admin')
   return out
 }
@@ -38,8 +39,7 @@ export function spaceLinks(
   const links: { key: SpaceKey | 'tache'; href: string; label: string; current: boolean; unread: number }[] = spacesOf(session).map((key) => ({
     key,
     href: spaceHref(key, locale),
-    // عضو فريق يهبّط المنتوجات (22/12/2026): الباب «منتوجات اللَّبنة»، موش شركة متاعو
-    label: key === 'company' && session.house ? (locale === 'fr' ? 'Produits Al Labina' : 'منتوجات اللَّبنة') : labels[key],
+    label: labels[key],
     current: key === current,
     unread: key === current ? 0 : (unread[key] ?? 0),
   }))

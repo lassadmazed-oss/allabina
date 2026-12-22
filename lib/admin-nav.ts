@@ -10,6 +10,7 @@ import { fariqDict } from '@/lib/i18n/fariq'
 import { fariqTeamDict } from '@/lib/i18n/fariq-team'
 import { tunisToday } from '@/lib/sites'
 import { ADMIN_COUNTS, readAdminCounts, type AdminCount } from '@/lib/admin-nav-counts'
+import { houseIdOf } from '@/lib/house-team'
 import { partnersOffice, seesPartnerMoney } from '@/lib/partner-office'
 
 /**
@@ -52,7 +53,10 @@ export const adminCounts = cache(async (session: Session) => {
 
 export async function adminNavItems(session: Session, t: Dict, base: string): Promise<NavItem[]> {
   const has = (p: string) => !session.mustChangePassword && session.permissions.has(p)
+  // بدات قبل العدّادات: ما تزيدش موجة
+  const house = houseIdOf(session)
   const { stages, resets, proposals, estimatesWaiting, reports, requestsWaiting, needsWaiting, transportsWaiting, followup, articles, adRequests, pros, pricesPending, toSort, socialToDo, prospectsDue } = await adminCounts(session)
+  const houseId = await house
 
   const g = t.nav.groups
   const fieldOnly = has('sites.work') && !has('catalog.read')
@@ -125,6 +129,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
     if (office) items.push({ href: `${base}/candidatures`, label: t.nav.proApplications, badge: pros || undefined, icon: 'helmet', group: g.partners })
     items.push({ href: `${base}/prospection`, label: t.nav.prospects, badge: prospectsDue || undefined, icon: 'phone', group: g.partners })
   }
+  // يهبّط منتوجات «اللَّبنة» (22/12/2026): اللي حلّهالو المدير من صفحة الفريق، مهما كان دورو
+  if (houseId) items.push({ href: `${base}/produits`, label: locale(base) === 'fr' ? 'Produits Al Labina' : 'منتوجات اللَّبنة', icon: 'store', group: fieldOnly ? undefined : g.partners })
   // سلّة الشركاء (09/12/2026): لمن عندو suppliers.delete، كان «المحذوفات» موش في القائمة من قبل
   if (has('suppliers.delete') && !items.some((i) => i.href === `${base}/corbeille`)) items.push({ href: `${base}/corbeille`, label: t.nav.trash, icon: 'box', group: g.partners })
 

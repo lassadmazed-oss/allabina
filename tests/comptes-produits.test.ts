@@ -49,11 +49,23 @@ describe('كونتوات المنتوجات', () => {
     const body = actions.slice(actions.indexOf('export async function setTeamProductsAction('))
     expect(body).toContain("requireStaff(locale, 'users.manage')")
     expect(body).toContain('if (userId === actor.userId)')
-    expect(body).toContain("redirect(withFlash(back, 'err', 'house_own_company'))")
+    // يهبّط من الإدارة: لا دور مزوّد، ولا رفض للّي عندو شركتو
+    expect(body.slice(0, body.indexOf('\n}\n'))).not.toContain("'fournisseur'")
+    expect(read('lib/auth.ts')).toContain("if (session.house && session.kind === 'staff') redirect(`/${locale}/admin/produits`)")
     // كلمة سرّ وتوقيف: كونتوات المنتوجات وحدها، موش حساب عضو من الفريق
     expect(actions).toContain("return user?.kind === 'supplier' ? user.status : null")
     const team = read('lib/actions/team.ts')
     expect(team.slice(team.indexOf('export async function closeAdminAction('))).toContain('await closeTeamProducts(userId)')
+  })
+
+  it('منتوجات «اللَّبنة» من الإدارة: معرّف الشركة من الخادم، وكلّ جديد يستنّى المصادقة من واحد آخر', () => {
+    const src = read('lib/actions/team-products.ts')
+    const actions = src.split('export async function ').slice(1)
+    expect(actions).toHaveLength(5)
+    for (const body of actions) expect(body).toContain('await requireHouseTeam(locale)')
+    expect(src).not.toMatch(/str\(form, '(supplier_id|house_id)'\)/)
+    expect(src).toContain("status: 'pending', supplier_id: houseId, entered_by: session.userId")
+    expect(read('lib/actions/articles.ts')).toContain("if (article.entered_by === actor.userId) redirect(withFlash(page, 'err', 'own_product'))")
   })
 
   it('كلمة السرّ الجديدة تخرّج القديم، وما تتكتبش في السجلّ', () => {
