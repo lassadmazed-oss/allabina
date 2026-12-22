@@ -7691,6 +7691,8 @@ export const ar = {
     duration: 'المدّة التقديرية',
     months: 'شهر',
     durationNote: 'مدّة الدار كاملة، تقريبية.',
+    days: 'يوم',
+    durationNoteSemi: 'مدّة الدار نصف جاهزة بالبلوك، تقريبية.',
     split: 'توزيع الميزانية على الركائز',
     notIncluded: 'موش داخل',
     quantities: 'كمّيات الموادّ الأساسية (تقريبية)',

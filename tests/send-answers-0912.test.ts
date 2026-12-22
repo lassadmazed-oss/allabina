@@ -138,7 +138,7 @@ describe('the money: without and with tax, the three parts with their share, the
     const snap = runOf('fini').result.hasiba!
     expect(money.ht).toBeCloseTo(snap.ht.p1 + snap.ht.p2 + snap.ht.p3, 2)
     expect(money.ttc).toBeCloseTo(snap.ttc.p1 + snap.ttc.p2 + snap.ttc.p3, 2)
-    expect(money.months).toEqual(snap.months)
+    expect(money.duration?.months).toEqual(snap.months)
     expect(money.quantities).toHaveLength(6)
   })
 

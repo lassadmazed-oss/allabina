@@ -1,5 +1,6 @@
 import Form from 'next/form'
 import AmountWords from '@/components/AmountWords'
+import { durationOf } from '@/lib/hasiba'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { editNames, type SendAnswer, type SendAnswers as Answers } from '@/components/espaces/client/send-answers'
 import { formatMoney, formatNumber } from '@/lib/format'
@@ -101,13 +102,13 @@ export default function SendAnswers({ data, page, locale, t }: { data: Answers; 
               </li>
             ))}
           </ul>
-          {money.months && (
+          {money.duration && (
             <p id="send-duration" className="cx-ans-h">
               {h.duration}:{' '}
               <bdi dir="ltr" className="num">
-                {money.months.min} – {money.months.max}
+                {durationOf(money.duration, h).min} – {durationOf(money.duration, h).max}
               </bdi>{' '}
-              {h.months}
+              {durationOf(money.duration, h).unit}
             </p>
           )}
           {money.quantities.length > 0 && (

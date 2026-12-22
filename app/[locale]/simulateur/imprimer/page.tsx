@@ -9,7 +9,7 @@ import { btnGhost, btnGold } from '@/components/ui'
 import { getSession } from '@/lib/auth'
 import { COMPANY, companyPhoneLabel } from '@/lib/company'
 import { formatDate, formatMoney, formatPercent, formatQuantity, ltr, isolateNumbers } from '@/lib/format'
-import { regionOf, wilayaPlace } from '@/lib/hasiba'
+import { durationOf, regionOf, wilayaPlace } from '@/lib/hasiba'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { paymentPlan } from '@/lib/payment-plan'
 import { publicGovernorates, publicHasiba } from '@/lib/public-cache'
@@ -215,11 +215,11 @@ export default async function EstimatePrintPage({
               <p className="mt-2 text-xs font-semibold text-muted">{h.duration}</p>
               <p className="font-bold">
                 <span dir="ltr" className="num">
-                  {snap.months.min} – {snap.months.max}
+                  {durationOf(snap, h).min} – {durationOf(snap, h).max}
                 </span>{' '}
-                {h.months}
+                {durationOf(snap, h).unit}
               </p>
-              <p className="text-xs text-muted">{h.durationNote}</p>
+              <p className="text-xs text-muted">{durationOf(snap, h).note}</p>
               {plan.total > 0 && (
                 <>
                   <p className="mt-2 text-xs font-semibold text-muted">

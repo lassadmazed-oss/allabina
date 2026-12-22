@@ -449,14 +449,32 @@ export type HasibaSnapshot = {
   ttc: HasibaAmounts
   ht: HasibaAmounts
   months: { min: number; max: number }
+  /** البلوك نصف جاهز: المدّة بالأيّام في بلاصة الأشهر (سيف 22/12/2026)؛ المحاكيات القديمة ما فيهاش */
+  days?: { min: number; max: number }
   quantities: HasibaQuantities
   pricesTax: 'ttc' | 'ht'
   rangePercent: number
 }
 
-export function snapshotOf(input: HasibaInput, result: HasibaResult, params: HasibaParams): HasibaSnapshot {
+/**
+ * البلوك نصف جاهز: «60 – 90 يوم» (سيف 22/12/2026)، أرضي ولّا بطابق. بطابقين: 120 – 180 يوم، كيما ديار البلوك
+ * (سيف 17/12/2026، lib/maison-eco/houses.ts DAYS). الباقي الكلّ: null = بالأشهر، من إعدادات الحاسبة.
+ */
+export function blocDays(walls: string, stage: string, levels: number): { min: number; max: number } | null {
+  if (walls !== 'blocs' || stage !== 'semi_fini') return null
+  return levels >= 3 ? { min: 120, max: 180 } : { min: 60, max: 90 }
+}
+
+type DurationWords = { months: string; days: string; durationNote: string; durationNoteSemi: string }
+/** المدّة كيما تتكتب في كلّ صفحة: الرقمين، «شهر» ولّا «يوم»، والملاحظة تحتها */
+export function durationOf(d: { months: { min: number; max: number }; days?: { min: number; max: number } | null }, h: DurationWords) {
+  return d.days ? { ...d.days, unit: h.days, note: h.durationNoteSemi } : { ...d.months, unit: h.months, note: h.durationNote }
+}
+
+export function snapshotOf(input: HasibaInput, result: HasibaResult, params: HasibaParams, stage = ''): HasibaSnapshot {
   const { area: _area, floors: _floors, wilaya, ...choices } = input
   const r = result.region
+  const days = blocDays(input.walls, stage, result.levels)
   return {
     version: 1,
     wilaya,
@@ -466,6 +484,7 @@ export function snapshotOf(input: HasibaInput, result: HasibaResult, params: Has
     ttc: result.ttc,
     ht: result.ht,
     months: result.months,
+    ...(days ? { days } : {}),
     quantities: result.quantities,
     pricesTax: params.pricesTax,
     rangePercent: params.rangePercent,

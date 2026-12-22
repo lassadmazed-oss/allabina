@@ -1,7 +1,7 @@
 import AmountWords from '@/components/AmountWords'
 import { hasibaChoiceRows, hasibaQuantityRows } from '@/components/HasibaResult'
 import { formatMoney } from '@/lib/format'
-import type { HasibaSnapshot } from '@/lib/hasiba'
+import { durationOf, type HasibaSnapshot } from '@/lib/hasiba'
 import type { Dict, Locale } from '@/lib/i18n'
 import { STAGE_PARTS, isStage } from '@/lib/simulator'
 
@@ -103,9 +103,9 @@ export default function HasibaRequestBlock({
           <p className="text-xs font-semibold text-muted">{r.months}</p>
           <p className="font-bold">
             <span dir="ltr" className="num">
-              {snapshot.months.min} – {snapshot.months.max}
+              {durationOf(snapshot, h).min} – {durationOf(snapshot, h).max}
             </span>{' '}
-            {h.months}
+            {durationOf(snapshot, h).unit}
           </p>
         </div>
         <div>

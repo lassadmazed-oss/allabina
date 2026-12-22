@@ -269,7 +269,7 @@ function hasibaRun(
     perM2: own.perM2,
     stages: STAGES.map(range),
     optionLines: [],
-    hasiba: snapshotOf(hInput, computed, params),
+    hasiba: snapshotOf(hInput, computed, params, stage),
   }
   return { ok: true, type, stage, input, result: withFacilite(result, raw.choices, config), options: [], method, saving, hasiba: { choices, query: choicesToQuery(choices), result: computed, params } }
 }

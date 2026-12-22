@@ -7596,6 +7596,8 @@ export const fr: Dict = {
     duration: 'Durée estimée',
     months: 'mois',
     durationNote: 'Durée de la maison complète, indicative.',
+    days: 'jours',
+    durationNoteSemi: 'Durée de la maison semi-finie en blocs, indicative.',
     split: 'Répartition du budget par pilier',
     notIncluded: 'Non inclus',
     quantities: 'Quantités de matériaux (indicatives)',

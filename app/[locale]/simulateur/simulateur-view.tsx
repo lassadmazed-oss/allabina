@@ -20,7 +20,7 @@ import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { wayBadge } from '@/lib/ds/build-way'
 import { formatNumber, formatPercent, formatQuantity, parseDecimal } from '@/lib/format'
 import { hasibaWaText } from '@/lib/hasiba-text'
-import { choicesFromRecord, regionOf, wilayaChoices, wilayaPlace } from '@/lib/hasiba'
+import { choicesFromRecord, durationOf, regionOf, wilayaChoices, wilayaPlace } from '@/lib/hasiba'
 import { getDict, nameOf, type Locale } from '@/lib/i18n'
 import { journeySteps } from '@/lib/journey'
 import { otherTax } from '@/lib/other-tax'
@@ -482,9 +482,9 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                   <small>{h.duration}</small>
                   <b>
                     <bdi dir="ltr">
-                      {snap.months.min} – {snap.months.max}
+                      {durationOf(snap, h).min} – {durationOf(snap, h).max}
                     </bdi>{' '}
-                    {h.months}
+                    {durationOf(snap, h).unit}
                   </b>
                 </li>
               )}
@@ -649,9 +649,9 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                 <div className="sheet-box" id="h-result-duration">
                   <h3>
                     <Ico id="clock" />
-                    {h.duration}: <bdi dir="ltr">{snap.months.min} – {snap.months.max}</bdi> {h.months}
+                    {h.duration}: <bdi dir="ltr">{durationOf(snap, h).min} – {durationOf(snap, h).max}</bdi> {durationOf(snap, h).unit}
                   </h3>
-                  <p className="wz-hint">{h.durationNote}</p>
+                  <p className="wz-hint">{durationOf(snap, h).note}</p>
                 </div>
               )}
             </details>

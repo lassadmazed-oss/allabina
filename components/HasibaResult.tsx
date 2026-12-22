@@ -3,7 +3,7 @@ import Icon from '@/components/Icon'
 import { btnGhost, btnPrimary } from '@/components/ui'
 import { companyWhatsappHref } from '@/lib/company'
 import { formatNumber } from '@/lib/format'
-import { regionOf, type HasibaParams, type HasibaSnapshot } from '@/lib/hasiba'
+import { durationOf, regionOf, type HasibaParams, type HasibaSnapshot } from '@/lib/hasiba'
 import type { Dict, Locale } from '@/lib/i18n'
 import { STAGE_PARTS, type Stage } from '@/lib/simulator'
 
@@ -102,11 +102,11 @@ export default function HasibaResultBlock({
           </p>
           <p className="mt-1 text-lg font-extrabold text-brand">
             <span dir="ltr" className="num">
-              {snapshot.months.min} – {snapshot.months.max}
+              {durationOf(snapshot, h).min} – {durationOf(snapshot, h).max}
             </span>{' '}
-            {h.months}
+            {durationOf(snapshot, h).unit}
           </p>
-          <p className="text-xs text-muted">{h.durationNote}</p>
+          <p className="text-xs text-muted">{durationOf(snapshot, h).note}</p>
         </div>
         <details id="h-result-quantities" className="rounded-xl bg-surface-2 px-3.5">
           {/* 44 بكسل للصبع (أوديت 05/12/2026): الحشو على السطر نفسو، موش على الصندوق */}

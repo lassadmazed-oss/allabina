@@ -44,7 +44,7 @@ export type SendMoney = {
   ht: number
   ttc: number
   parts: SendPart[]
-  months: { min: number; max: number } | null
+  duration: { months: { min: number; max: number }; days?: { min: number; max: number } } | null
   quantities: [string, string, string][]
   /** «مسبح (اختياري)» (owner 14/12): already inside low/high/ht/ttc; here the house alone and the pool, on the same basis */
   pool: { house: number; pool: number } | null
@@ -232,7 +232,7 @@ export function sendAnswers({
       ht: Math.round((ht + poolHt.mid) * 1000) / 1000,
       ttc: Math.round((ttc + poolTtc.mid) * 1000) / 1000,
       parts,
-      months: snap?.months ?? null,
+      duration: snap ? { months: snap.months, days: snap.days } : null,
       quantities: snap ? quantities : [],
       pool: pool ? { house: Math.round(total * 1000) / 1000, pool: poolIn.mid } : null,
     },

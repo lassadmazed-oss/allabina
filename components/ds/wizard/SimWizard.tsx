@@ -13,7 +13,7 @@ import { LEVEL_LINK } from '@/lib/ds/house-calc'
 import { simFloors, simHasibaQuery, simLive, type SimHasibaState } from '@/lib/ds/sim-query'
 import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
 import { formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/lib/format'
-import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, WALLS, regionOf, type HasibaParams } from '@/lib/hasiba'
+import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, WALLS, blocDays, durationOf, regionOf, type HasibaParams } from '@/lib/hasiba'
 import type { Dict, Locale } from '@/lib/i18n'
 import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, type HousingType, type Stage } from '@/lib/simulator'
@@ -183,6 +183,8 @@ export default function SimWizard(props: SimWizardProps) {
   const hp = useMemo(() => (hs ? paired(methods.length > 0 && !methods.some((m) => m.code === hs.method) ? { ...hs, method: methods[0].code } : hs) : null), [hs, methods])
   const methodRate = hp ? (methods.find((m) => m.code === hp.method)?.rate ?? 0) : 0
   const r = useMemo(() => (hasiba && hp && got.includes('area') ? simLive(hp, hasiba.params, vatRate, methodRate) : null), [hasiba, hp, got, vatRate, methodRate])
+  // المدّة: البلوك نصف جاهز بالأيّام، نفس اللي تطلع في النتيجة (lib/hasiba.ts blocDays)
+  const dur = r && hp && h ? durationOf({ months: r.months, days: blocDays(hp.walls, hp.stage, r.levels) }, h) : null
   const parts = hs ? (STAGE_PARTS[hs.stage] as readonly string[]) : []
   const pillars = r
     ? ([
@@ -924,9 +926,9 @@ export default function SimWizard(props: SimWizardProps) {
                             {h.duration}:{' '}
                             <b data-e="dur">
                               <bdi dir="ltr">
-                                {r.months.min} – {r.months.max}
+                                {dur?.min} – {dur?.max}
                               </bdi>{' '}
-                              {h.months}
+                              {dur?.unit}
                             </b>
                           </span>
                         </li>
