@@ -276,11 +276,8 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                       <span>
                         <b>{L('النتيجة:', 'Le résultat :')}</b>{' '}
                         {extraRate(method) > 0 ? (
-                          <>
-                            {L('دار نصف جاهزة بين 60 و90 يوم، وسومها أغلى بـ', 'une maison semi-finie en 60 à 90 jours, plus chère de ')}
-                            {formatPercent(extraRate(method))}
-                            {L(' من البناء التقليدي.', ' que la construction traditionnelle.')}
-                          </>
+                          // السرعة برك (سيف 22/12/2026 نحّى «وسومها أغلى بـ5 %»)؛ الفرق في جدول «بلوك ولّا ياجور؟»
+                          L('دار نصف جاهزة بين 60 و90 يوم.', 'une maison semi-finie en 60 à 90 jours.')
                         ) : method.discount_rate > 0 ? (
                           <>
                             {L('دار نصف جاهزة أقلّ بـ', 'une maison semi-finie moins chère de ')}
@@ -298,8 +295,8 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                     </Link>
                   </div>
                 )}
-                {/* «النسبة على النصف جاهز الكلّ»: كان عند الطريقة هاذي نسبة برك (البلوك أغلى بـ5 % من 22/12/2026) */}
-                {method.discount_rate !== 0 && <p className="mx-applies" data-reveal>{b.applies}</p>}
+                {/* «النسبة على النصف جاهز الكلّ»: كان كي النسبة مكتوبة فوقها (طريقة أرخص) */}
+                {method.discount_rate > 0 && <p className="mx-applies" data-reveal>{b.applies}</p>}
               </div>
             </section>
           )}

@@ -195,11 +195,12 @@ describe('«الطريقة» (methode-bloc.html، methode-traditionnel.html)', (
     }
   })
 
-  it('ولا ادّعاء ما تقولوش الأرقام: الكلفة («نفس الكلفة»، «أقلّ بـ» ولّا «أغلى بـ») من القاعدة، وجملة التصميم ما تقولش حاجة على الكلفة', () => {
+  it('ولا ادّعاء ما تقولوش الأرقام: الكلفة («نفس الكلفة» ولّا «أقلّ بـ») من القاعدة، وجملة التصميم ما تقولش حاجة على الكلفة', () => {
     expect(page).toContain("(k === 'traditionnel' ? method.code === DEFAULT_METHOD : faster)")
     expect(page).toContain('{(isSameCost(method) || method.discount_rate !== 0) && faster && (')
     expect(page).toContain('{formatPercent(method.discount_rate)}')
-    expect(page).toContain('{formatPercent(extraRate(method))}')
+    // سيف 22/12/2026: «أغلى بـ5 %» تنحّات من الجملة، تقعد المدّة
+    expect(page).not.toContain('formatPercent(extraRate(method))')
     expect(MX.bloc.lead.join(' ')).not.toMatch(/نفس|كيف التقليدي|même|exactement/)
     expect(page).not.toMatch(/fini['"]/)
   })
