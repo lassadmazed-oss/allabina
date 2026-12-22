@@ -153,10 +153,14 @@ describe('pool in the house calculator (/simulateur)', () => {
     expect(cleanEstimateChoices({ h_pool: '7.5x3.5-p-o', h_wil: '51' })).toEqual({ h_pool: '7.5x3.5-p-o', h_wil: '51' })
   })
 
-  it('asked in «السباكة والزيادات», carried in the link, a line of its own in the result, print and consultation', () => {
+  it('a question of its own (Saif 22/12/2026), optional, carried in the link, a line of its own in the result, print and consultation', () => {
     expect(sim).toContain('<PoolOption locale={locale} value={pool} onChange={setPool} />')
     expect(sim).toContain("if (kind === 'construction' && pool) q.set(POOL_PARAM, poolToParam(pool))")
     expect(sim).toContain('pool }')
+    const own = sim.slice(sim.indexOf("id: 'pool',"), sim.indexOf("id: 'finish',"))
+    expect(own).toContain('<PoolOption locale={locale} value={pool} onChange={setPool} />')
+    expect(own).toContain('free: true,')
+    expect(sim.slice(sim.indexOf("id: 'equip',"), sim.indexOf("id: 'pool',"))).not.toContain('PoolOption')
     expect(view).toContain('if (pool) query.set(POOL_PARAM, poolToParam(pool))')
     expect(view).toContain('id="sim-pool"')
     expect(view).toContain('POOL_TEXT.inTotal[locale]')

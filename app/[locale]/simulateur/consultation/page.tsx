@@ -46,7 +46,7 @@ export default async function ConsultationPage({
     getSession(),
     getSimulatorConfig(),
     publicGovernorates(),
-    asked ? runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: one(sp.method), normalOnly: true }) : Promise.resolve(null),
+    asked ? runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: one(sp.method), wayWalls: true }) : Promise.resolve(null),
   ])
   const ok = run?.ok ? run : null
   const snap = ok?.result.hasiba ?? null

@@ -22,7 +22,7 @@ import { PoolOption } from '@/components/pool/PoolOption'
 import { POOL_PARAM, POOL_TEXT, parsePool, poolAdd, poolToParam, poolTotalTag, type PoolChoice } from '@/lib/pool/estimate'
 
 /**
- * «المعطيات» في المحاكي: 7 خطوات (owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple,
+ * «المعطيات» في المحاكي: 8 خطوات (المسبح وحدو من 22/12/2026) (owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple,
  * 3–5 questions, and the simulator starts at 0, cleanly, on the side»، ومن بعد «Yes, 7 steps»):
  *
  *   1 شنوّة تبني، ووين؟ (النوع، الولاية) · 2 قدّاش الكبر؟ (المساحة، الطوابق) · 3 كيفاش تتبنى؟ (الطريقة
@@ -150,8 +150,8 @@ export default function SimWizard(props: SimWizardProps) {
   const titleRef = useRef<HTMLHeadingElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const modelsRef = useRef<HTMLDivElement>(null)
-  // المفتاح متاع الـ7 خطوات (alb-sim-*): خطوة محفوظة من المحاكي القديم (120 م² وكلّ شيء مختار، 14 سؤال) ما ترجعش
-  const KEY = `alb-sim-${kind}-7`
+  // المفتاح متاع الـ8 خطوات (alb-sim-*، المسبح ولّى خطوة وحدو 22/12/2026، والرقم المحفوظ متاع الخطوة تبدّل): خطوة محفوظة من المحاكي القديم (120 م² وكلّ شيء مختار، 14 سؤال) ما ترجعش
+  const KEY = `alb-sim-${kind}-8`
 
   // ── الذاكرة: الزائر يرجع يلقى أجوبتو (كان العنوان فارغ)
   const restored = useRef(false)
@@ -520,15 +520,21 @@ export default function SimWizard(props: SimWizardProps) {
               values={has('extras') ? EXTRAS.filter((k) => hs[k]) : []}
               onPick={(k, on) => setH({ ...(has('extras') ? {} : { etanch: false, somfy: false, clim: false, solar: false }), [k]: on }, 'extras')}
             />
-            {/* المسبح: تقدير وحدو، موش داخل في ثمن الدار (يبان سطر وحدو في النتيجة) */}
-            <div className="sx-q" data-q="pool">
-              <p className="sx-legend">
-                {L('مسبح', 'Piscine')}
-                <small className="sx-opt-tag">{x.optional}</small>
-              </p>
-              <PoolOption locale={locale} value={pool} onChange={setPool} />
-            </div>
           </>
+        ),
+      },
+      {
+        // المسبح سؤال وحدو (سيف 22/12/2026)، اختياري: يتعدّى بلا جواب. تقدير وحدو، يبان سطر وحدو في النتيجة
+        id: 'pool',
+        title: x.s.pool,
+        icon: 'pool',
+        hint: x.hint.pool,
+        done: true,
+        free: true,
+        body: () => (
+          <div className="sx-q" data-q="pool">
+            <PoolOption locale={locale} value={pool} onChange={setPool} />
+          </div>
         ),
       },
       {

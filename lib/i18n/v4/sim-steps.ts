@@ -1,7 +1,7 @@
 import type { Locale } from '@/lib/i18n'
 
 /**
- * المحاكي في 7 خطوات (agent 3; owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple, 3–5
+ * المحاكي في 8 خطوات (المسبح وحدو من 22/12/2026) (agent 3; owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple, 3–5
  * questions, and the simulator starts at 0, cleanly, on the side», then «Yes, 7 steps»): the words of
  * components/ds/wizard/SimWizard.tsx that the dictionary did not have — each step's title, each question's short label, the
  * short names on the cards (windows, doors: their full names stay in t.hasiba and show under the choice), the estimate before
@@ -17,6 +17,7 @@ export const v4simStepsAr = {
     build: 'الأساسات والخرسانة',
     method: 'كيفاش تتبنى؟',
     equip: 'السباكة والزيادات',
+    pool: 'تحبّ مسبح؟',
     finish: 'التشطيب',
     end: 'النوافذ، الأبواب، ووين يوصل',
     basicMethod: 'الطريقة والمرحلة',
@@ -60,6 +61,7 @@ export const v4simStepsAr = {
   hint: {
     area: 'كلّ الطوابق مع بعضها.',
     standing: 'يختار معاه الأرضيات، النوافذ والأبواب اللي تناسبو، وتنجم تبدّلهم.',
+    pool: 'اختياري. كان ما تحبّش، انزل على «التالي».',
     length: 'الطول الجملي للسور.',
   },
   /** أجزاء التقدير (الشريط الرقيق) */
@@ -92,6 +94,7 @@ export const v4simStepsFr: typeof v4simStepsAr = {
     build: 'Fondations et béton',
     method: 'Comment construire ?',
     equip: 'Plomberie et équipements',
+    pool: 'Une piscine ?',
     finish: 'Les finitions',
     end: 'Fenêtres, portes et étendue',
     basicMethod: 'Méthode et étape',
@@ -131,6 +134,7 @@ export const v4simStepsFr: typeof v4simStepsAr = {
   hint: {
     area: 'Tous les niveaux ensemble.',
     standing: 'Il choisit avec lui les sols, fenêtres et portes qui vont avec ; vous pouvez les changer.',
+    pool: 'Facultatif. Sinon, appuyez sur « Suivant ».',
     length: 'La longueur totale du mur.',
   },
   parts: { p1: 'Structure', p2: 'Équipements', p3: 'Finitions' },

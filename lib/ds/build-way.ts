@@ -10,7 +10,7 @@ import { WALLS, type Walls } from '@/lib/hasiba'
  */
 export const WAY_WALLS: Readonly<Record<string, Walls>> = { traditionnel: 'briques', bloc: 'blocs' }
 
-/** وين تتحسب الدار بالطريقة: الحاسبة بالتقليدي برك (سيف 18/12/2026)، والبلوك في «المنزل الاقتصادي السريع» */
+/** وين تتحسب الدار بالطريقة: البلوك يهزّ لديارو بأسوامها (وفي المحاكي زادة من 22/12/2026)، والتقليدي للمحاكي */
 export const priceDoor = (method: string): string => (method === 'bloc' ? '/maison-eco' : `/simulateur?method=${method}`)
 
 /** حيوط الطريقة؛ طريقة ما عندهاش حيوط معروفة: null (الحيوط تبقى كيما هي) */

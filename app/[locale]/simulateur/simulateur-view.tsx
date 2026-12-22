@@ -13,7 +13,7 @@ import { Flash } from '@/components/ui'
 import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import type { Session } from '@/lib/auth'
 import { companyWhatsappHref } from '@/lib/company'
-import { calculatorMethods, pickMethod } from '@/lib/construction'
+import { pickMethod } from '@/lib/construction'
 import FacilitePay from '@/components/FacilitePay'
 import { FACILITE_PARAM, FACILITE_SLOT, cashTtc, faciliteCash, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice } from '@/lib/facilite'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
@@ -115,8 +115,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
 
   // ── الدار
   const asked = kind === 'construction' && one(sp.area) !== ''
-  const run = asked && stages.length > 0 ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: one(sp.method), normalOnly: true }, preview) : null
-  const method = (run?.ok ? run.method : pickMethod(calculatorMethods(methods), one(sp.method)))?.code ?? ''
+  const run = asked && stages.length > 0 ? await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: one(sp.method), wayWalls: true }, preview) : null
+  const method = (run?.ok ? run.method : pickMethod(methods, one(sp.method)))?.code ?? ''
   const type = (HOUSING_TYPES as readonly string[]).includes(one(sp.type)) ? (one(sp.type) as (typeof HOUSING_TYPES)[number]) : 'maison'
   const asking = one(sp.stage)
   const stage: Stage = isStage(asking) && stages.includes(asking) ? asking : stages[stages.length - 1]
@@ -1154,7 +1154,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   // ── المعطيات: البطاقة والتقدير الحيني (في المتصفّح)
   const fresh = !['type', 'area', 'floors', 'stage', 'method', 'ml', 'espace', 'surface'].some((k) => one(sp[k]) !== '')
   // المحاكي بالبناء التقليدي برك (سيف 18/12/2026): البلوك يقعد في «المنزل الاقتصادي السريع» و/methodes
-  const simMethods: SimMethod[] = calculatorMethods(methods).map((x) => ({
+  const simMethods: SimMethod[] = methods.map((x) => ({
     code: x.code,
     name: nameOf(locale, x),
     summary: (locale === 'fr' ? x.summary_fr : x.summary_ar) ?? '',

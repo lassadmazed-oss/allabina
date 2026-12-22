@@ -8,7 +8,8 @@ const read = (p: string) => readFileSync(p, 'utf8')
 
 /**
  * سيف 18/12/2026: «remove the البناء بالبلوك from the simulator completely» — الحاسبة والمحاكي بالبناء التقليدي برك،
- * والبلوك يقعد في «المنزل الاقتصادي السريع». عنوان الحاسبة «نحسبوها قبل ما نبنيوها»، والواجهة
+ * والبلوك يقعد في «المنزل الاقتصادي السريع». سيف 22/12/2026: «add back the blocs» — البلوك رجع في المحاكي (سؤال «كيفاش
+ * تتبنى؟»)، وحاسبة الصفحة الأولى وصفحة النموذج يقعدو بالتقليدي. عنوان الحاسبة «نحسبوها قبل ما نبنيوها»، والواجهة
  * «اللّبِنة — حجر الأساس لحياة تدوم.».
  */
 const METHODS = [
@@ -16,8 +17,8 @@ const METHODS = [
   { code: 'bloc', is_active: true },
 ]
 
-describe('الحاسبة والمحاكي بالبناء التقليدي برك', () => {
-  it('calculatorMethods ما يخلّي كان التقليدي، ورابط فيه البلوك يرجع للتقليدي', () => {
+describe('الحاسبة بالتقليدي برك، والمحاكي بالطرق الكلّ', () => {
+  it('calculatorMethods (الحاسبة) ما يخلّي كان التقليدي', () => {
     expect(calculatorMethods(METHODS).map((m) => m.code)).toEqual([DEFAULT_METHOD])
     expect(pickMethod(calculatorMethods(METHODS), 'bloc')?.code).toBe('traditionnel')
     // التقليدي مسكّر من الإدارة: حتّى طريقة، موش البلوك في بلاصتو
@@ -32,13 +33,14 @@ describe('الحاسبة والمحاكي بالبناء التقليدي برك
     expect(read('app/[locale]/page.tsx')).toContain('pickMethod(calculatorMethods(methods), ')
   })
 
-  it('المحاكي: البطاقات بالتقليدي برك، وكلّ تقدير جاي من المحاكي يتحسب بالتقليدي وحيوطو', () => {
+  it('المحاكي: بطاقة لكلّ طريقة مفعّلة، وكلّ تقدير جاي منو يتحسب بالطريقة المختارة وحيوطها', () => {
     const view = read('app/[locale]/simulateur/simulateur-view.tsx')
-    expect(view).toContain('calculatorMethods(methods).map((x) => ({')
-    expect(view).toContain('pickMethod(calculatorMethods(methods), one(sp.method))')
+    expect(view).toContain('= methods.map((x) => ({')
+    expect(view).not.toContain('calculatorMethods')
+    expect(view).toContain('pickMethod(methods, one(sp.method))')
     const data = read('lib/simulator-data.ts')
-    expect(data).toContain('pickMethod(raw.normalOnly ? calculatorMethods(methods) : methods, raw.method)')
-    expect(data).toContain('wallsFor(raw.normalOnly ? undefined : raw.choices[HASIBA_KEYS.walls], method?.code, picked.walls)')
+    expect(data).toContain('pickMethod(methods, raw.method)')
+    expect(data).toContain('wallsFor(raw.wayWalls ? undefined : raw.choices[HASIBA_KEYS.walls], method?.code, picked.walls)')
     for (const file of [
       'app/[locale]/simulateur/simulateur-view.tsx',
       'app/[locale]/simulateur/imprimer/page.tsx',
@@ -48,8 +50,8 @@ describe('الحاسبة والمحاكي بالبناء التقليدي برك
       'lib/actions/phone-code.ts',
       'lib/estimate-send.ts',
     ])
-      expect(read(file), file).toContain('normalOnly: true')
-    expect(read('lib/actions/citizen-portal.ts').match(/normalOnly: true/g)).toHaveLength(2)
+      expect(read(file), file).toContain('wayWalls: true')
+    expect(read('lib/actions/citizen-portal.ts').match(/wayWalls: true/g)).toHaveLength(2)
     // المحاكي القديم (الحاسبة مسكّرة): سؤال بجواب واحد ما يتسألش
     expect(read('components/ds/wizard/SimWizard.tsx')).toContain('{methodOpts.length > 1 && methodQ(')
   })
@@ -60,13 +62,19 @@ describe('الحاسبة والمحاكي بالبناء التقليدي برك
 
   it('البلوك يقعد: /methodes، لوحة الحريف وملفّ المشروع ما يمسّهمش القيد', () => {
     expect(read('app/[locale]/methodes/page.tsx')).not.toContain('calculatorMethods')
-    expect(read('app/[locale]/methodes/page.tsx')).not.toContain('normalOnly')
-    expect(read('lib/actions/board.ts')).not.toContain('normalOnly')
+    expect(read('app/[locale]/methodes/page.tsx')).not.toContain('wayWalls')
+    expect(read('lib/actions/board.ts')).not.toContain('wayWalls')
     expect(read('app/[locale]/client/(espace)/projet/page.tsx')).not.toContain('calculatorMethods')
   })
 })
 
 describe('الشعارين في بلايصهم', () => {
+  it('«كمّل بالتفصيل» يحلّ السؤال الأوّل، موش النتيجة (سيف 22/12/2026)', () => {
+    const calc = read('components/ds/home/HomeCalc.tsx')
+    expect(calc).toContain("q.set('edit', '1')")
+    expect(calc).not.toContain('#resultat')
+  })
+
   it('عنوان الحاسبة «نحسبوها قبل ما نبنيوها» والكلمة الأخيرة بالأصفر', () => {
     const calc = read('components/ds/home/HomeCalc.tsx')
     expect(calc).toContain(`{L('نحسبوها قبل ما', 'On chiffre avant de')} <span className="hc-hl">{L('نبنيوها', 'construire')}</span>`)

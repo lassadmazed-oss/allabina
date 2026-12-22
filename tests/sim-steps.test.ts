@@ -46,10 +46,10 @@ describe('المحاكي في 7 خطوات', () => {
     expect(v4simStepsAr.details).toBe('التفاصيل')
   })
 
-  it('7 خطوات بالترتيب، زوز ولّا ثلاثة أسئلة في كلّ وحدة، وحتّى سؤال من الخمسطاش ما طاح', () => {
+  it('8 خطوات بالترتيب (المسبح وحدو من 22/12/2026)، زوز ولّا ثلاثة أسئلة في كلّ وحدة، وحتّى سؤال من الخمسطاش ما طاح', () => {
     let at = 0
     // «كيفاش تتبنى؟» (الطريقة وحيوطها، سؤال واحد من 09/12/2026) قبل «الأساسات والخرسانة»: tests/sim-way.test.ts
-    for (const step of ['project', 'size', 'method', 'build', 'equip', 'finish', 'end']) {
+    for (const step of ['project', 'size', 'method', 'build', 'equip', 'pool', 'finish', 'end']) {
       const i = WIZ.indexOf(`id: '${step}',`, at)
       expect(i, step).toBeGreaterThan(-1)
       at = i
@@ -105,7 +105,7 @@ describe('المحاكي في 7 خطوات', () => {
     expect(VIEW).toContain('initial: lengthOk ? lengthValue : null }')
     expect(VIEW).toContain('{ initial: { espace: space || null, surface: surfaceOk ? surfaceValue : null } }')
     // أجوبة المحاكي القديم (14 سؤال، 120 م² وكلّ شيء مختار) ما ترجعش من المتصفّح كأنّها أجوبتو
-    expect(WIZ).toContain('const KEY = `alb-sim-${kind}-7`')
+    expect(WIZ).toContain('const KEY = `alb-sim-${kind}-8`')
     // «التالي» يستنّى أجوبة الخطوة (الزيادات اختيارية)
     expect(WIZ).toContain('const canNext = !!cur && (cur.done || !!cur.free)')
     expect(WIZ).toContain('aria-disabled={!canNext}')

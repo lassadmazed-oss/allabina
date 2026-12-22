@@ -50,9 +50,8 @@ export function pickMethod<M extends Pick<ConstructionMethod, 'code' | 'is_activ
 }
 
 /**
- * الحاسبة (الصفحة الأولى) والمحاكي بالبناء التقليدي برك (سيف 18/12/2026: «remove the البناء بالبلوك from the simulator
- * completely … the simulator or the calculator show the normal method»): البلوك يقعد في «المنزل الاقتصادي السريع» باش العرض
- * يبان، وفي /methodes وملفّ المشروع. تقليدي مسكّر من الإدارة ← حتّى طريقة (بلا نسبة)، موش البلوك في بلاصتو.
+ * حاسبة الصفحة الأولى وصفحة النموذج بالبناء التقليدي برك (سيف 18/12/2026). المحاكي رجع فيه البلوك (سيف 22/12/2026:
+ * «add back the blocs»)، بالطرق المفعّلة الكلّ. تقليدي مسكّر من الإدارة ← حتّى طريقة (بلا نسبة)، موش البلوك في بلاصتو.
  */
 export const calculatorMethods = <M extends Pick<ConstructionMethod, 'code'>>(methods: readonly M[]): M[] => methods.filter((m) => m.code === DEFAULT_METHOD)
 

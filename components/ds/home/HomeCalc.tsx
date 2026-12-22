@@ -52,7 +52,9 @@ export default function HomeCalc({
     const q = new URLSearchParams({ kind: 'construction', type: 'maison', area: String(area), floors: String(floors), stage })
     if (method) q.set('method', method.code)
     for (const [k, v] of choicesToQuery(choices)) q.set(k, v)
-    return { range, href: `/${locale}/simulateur?${q.toString()}#resultat` }
+    // سيف 22/12/2026: الزرّ يحلّ السؤال الأوّل متاع المحاكي (edit=1) باللي اختارو هوني، موش التقدير في الآخر
+    q.set('edit', '1')
+    return { range, href: `/${locale}/simulateur?${q.toString()}#main` }
   }, [params, method, wilaya, area, floors, stage, vat, taxMode, locale])
 
   const tax = taxMode === 'ttc' ? 'TTC' : 'HT'

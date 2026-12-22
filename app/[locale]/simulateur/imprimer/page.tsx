@@ -42,7 +42,7 @@ export default async function EstimatePrintPage({
   const t = getDict(locale)
   const h = t.hasiba
   const [session, config, hasiba, governorates] = await Promise.all([getSession(), getSimulatorConfig(), publicHasiba(), publicGovernorates()])
-  const run = await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: one(sp.method), normalOnly: true })
+  const run = await runSimulation({ type: sp.type, stage: sp.stage, area: sp.area, floors: sp.floors, choices: choicesFrom(sp), method: one(sp.method), wayWalls: true })
   const snap = run.ok ? (run.result.hasiba ?? null) : null
   // بلا حساب صالح (ولّا الحاسبة مسكّرة): يرجع للمحاكي بنفس المدخلات
   if (!run.ok || !snap) redirect(`/${locale}/simulateur?kind=construction&edit=1`)

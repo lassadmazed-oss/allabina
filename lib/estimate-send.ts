@@ -41,7 +41,7 @@ export function estimateInputs(source: FormData | URLSearchParams): EstimateInpu
 }
 
 export function runEstimate(inputs: EstimateInputs): Promise<SimulationRun> {
-  return runSimulation({ type: inputs.type ?? null, stage: inputs.stage ?? null, area: inputs.area ?? null, floors: inputs.floors ?? null, choices: choicesFrom(inputs), method: inputs.method ?? null, normalOnly: true })
+  return runSimulation({ type: inputs.type ?? null, stage: inputs.stage ?? null, area: inputs.area ?? null, floors: inputs.floors ?? null, choices: choicesFrom(inputs), method: inputs.method ?? null, wayWalls: true })
 }
 
 export async function governorateExists(code: string): Promise<boolean> {
