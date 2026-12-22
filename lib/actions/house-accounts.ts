@@ -5,6 +5,7 @@ import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { PASSWORD_MIN, normalizePhone, phoneAlias } from '@/lib/citizens'
 import { isUuid, str, withFlash, withOpen } from '@/lib/form'
+import { closeTeamProducts } from '@/lib/house-queries'
 import { toLocale } from '@/lib/i18n'
 import { revalidatePath } from '@/lib/revalidate'
 import { sb } from '@/lib/supabase'
@@ -56,11 +57,52 @@ export async function createHouseAccountAction(form: FormData): Promise<void> {
   redirect(withFlash(page, 'ok', 'house_created'))
 }
 
-/** الكونت بمعرّفو، كان هو كونت منتوجات: معرّف حساب آخر ما يعدّيش من هنا */
+/**
+ * «يهبّط المنتوجات» لعضو من الفريق (سيف، 22/12/2026، على بطاقتي Moemen وImen): نفس حسابو ورقمو وكلمة سرّو، دورو يقعد
+ * كيما هو، ويزيد باب «منتوجات اللَّبنة». الغلقان ينحّي الباب برك؛ المنتوجات اللي هبّطها تقعد.
+ */
+export async function setTeamProductsAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'users.manage')
+  const userId = str(form, 'user_id')
+  const on = str(form, 'to') === 'on'
+  const back = str(form, 'from') === 'comptes' ? pageOf(locale) : `/${locale}/admin/utilisateurs#m-${userId}`
+  if (!isUuid(userId)) redirect(withFlash(pageOf(locale), 'err', 'not_found'))
+  // المدير ما يعطيهاش لروحو: هو اللي يصادق على هالمنتوجات
+  if (userId === actor.userId) redirect(withFlash(back, 'err', 'self_change'))
+  const { data: person } = await sb().from('users').select('kind, status, full_name').eq('id', userId).maybeSingle()
+  if (!person || person.kind !== 'staff') redirect(withFlash(back, 'err', 'not_found'))
+
+  if (!on) {
+    if (!(await closeTeamProducts(userId))) redirect(withFlash(back, 'err', 'generic'))
+  } else {
+    if (person.status !== 'active') redirect(withFlash(back, 'err', 'not_found'))
+    // عندو شركتو هو: فضاء الشركة يحلّها هي، موش «اللَّبنة»
+    const [{ data: own }, { data: role }] = await Promise.all([
+      sb().from('suppliers').select('id').eq('user_id', userId).maybeSingle(),
+      sb().from('roles').select('id').eq('code', 'fournisseur').maybeSingle(),
+    ])
+    if (own) redirect(withFlash(back, 'err', 'house_own_company'))
+    if (!role) redirect(withFlash(back, 'err', 'generic'))
+    const { error: memberError } = await sb().from('house_members').upsert({ user_id: userId, created_by: actor.userId }, { onConflict: 'user_id', ignoreDuplicates: true })
+    if (memberError) redirect(withFlash(back, 'err', 'generic'))
+    const { error: roleError } = await sb().from('user_roles').upsert({ user_id: userId, role_id: role.id, granted_by: actor.userId }, { onConflict: 'user_id,role_id', ignoreDuplicates: true })
+    if (roleError) {
+      await closeTeamProducts(userId)
+      redirect(withFlash(back, 'err', 'generic'))
+    }
+  }
+  await audit(actor, on ? 'house_account.team_add' : 'house_account.team_remove', 'user', userId, { after: { full_name: person.full_name } })
+  revalidatePath(back)
+  redirect(withFlash(back, 'ok', on ? 'house_team_on' : 'house_team_off'))
+}
+
+/** الكونت بمعرّفو، كان هو كونت منتوجات وحدو: حساب عضو من الفريق ما تتبدّلش كلمة سرّو وما يتوقّفش من هنا */
 async function memberStatus(userId: string): Promise<string | null> {
   if (!isUuid(userId)) return null
-  const { data } = await sb().from('house_members').select('users!house_members_user_id_fkey(status)').eq('user_id', userId).maybeSingle()
-  return (data as unknown as { users: { status: string } | null } | null)?.users?.status ?? null
+  const { data } = await sb().from('house_members').select('users!house_members_user_id_fkey(status, kind)').eq('user_id', userId).maybeSingle()
+  const user = (data as unknown as { users: { status: string; kind: string } | null } | null)?.users
+  return user?.kind === 'supplier' ? user.status : null
 }
 
 /** كلمة سرّ جديدة: اللي كان داخل بالقديمة يخرج من كلّ تليفون */

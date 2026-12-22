@@ -38,7 +38,8 @@ export function spaceLinks(
   const links: { key: SpaceKey | 'tache'; href: string; label: string; current: boolean; unread: number }[] = spacesOf(session).map((key) => ({
     key,
     href: spaceHref(key, locale),
-    label: labels[key],
+    // عضو فريق يهبّط المنتوجات (22/12/2026): الباب «منتوجات اللَّبنة»، موش شركة متاعو
+    label: key === 'company' && session.house ? (locale === 'fr' ? 'Produits Al Labina' : 'منتوجات اللَّبنة') : labels[key],
     current: key === current,
     unread: key === current ? 0 : (unread[key] ?? 0),
   }))

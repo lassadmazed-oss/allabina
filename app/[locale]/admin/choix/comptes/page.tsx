@@ -1,5 +1,5 @@
 import { Empty, Field, FormActions, FormGrid, Input, Notice, PageHead, Pill, Sheet, SheetButton, Submit, Table } from '@/components/admin/kit'
-import { createHouseAccountAction, setHousePasswordAction, setHouseStatusAction } from '@/lib/actions/house-accounts'
+import { createHouseAccountAction, setHousePasswordAction, setHouseStatusAction, setTeamProductsAction } from '@/lib/actions/house-accounts'
 import { requireStaff } from '@/lib/auth'
 import { PASSWORD_MIN } from '@/lib/citizens'
 import { formatNumber, ltr } from '@/lib/format'
@@ -65,13 +65,30 @@ export default async function HouseAccountsPage({
           key: a.user_id,
           tone: a.status === 'active' ? undefined : ('dim' as const),
           cells: {
-            name: a.full_name,
+            name: a.staff ? (
+              <>
+                {a.full_name} <Pill tone="info">{L('من الفريق', 'Équipe')}</Pill>
+              </>
+            ) : (
+              a.full_name
+            ),
             phone: a.phone ? ltr(a.phone) : '—',
             entered: formatNumber(a.entered),
             pending: formatNumber(a.pending),
             status: <Pill tone={a.status === 'active' ? 'ok' : 'bad'}>{a.status === 'active' ? L('يخدم', 'Actif') : L('موقوف', 'Suspendu')}</Pill>,
           },
-          actions: (
+          actions: a.staff ? (
+            // حساب الفريق متاعو: كلمة السرّ والتوقيف في صفحة الفريق، هنا يتنحّى الباب برك
+            <form action={setTeamProductsAction}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="user_id" value={a.user_id} />
+              <input type="hidden" name="to" value="off" />
+              <input type="hidden" name="from" value="comptes" />
+              <Submit kind="line" size="sm">
+                {L('سكّرهالو', 'Lui fermer')}
+              </Submit>
+            </form>
+          ) : (
             <>
               <SheetButton target={`pw-${a.user_id}`} className="ak-btn ak-btn--line ak-btn--sm">
                 {L('بدّل كلمة السرّ', 'Changer le mot de passe')}
@@ -109,7 +126,7 @@ export default async function HouseAccountsPage({
         </form>
       </Sheet>
 
-      {accounts.map((a) => {
+      {accounts.filter((a) => !a.staff).map((a) => {
         const id = `pw-${a.user_id}`
         const open = sp.open === id
         return (

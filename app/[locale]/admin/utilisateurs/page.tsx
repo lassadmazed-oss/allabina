@@ -1,7 +1,7 @@
 import TeamAccess from '@/components/TeamAccess'
 import TeamOpen, { type FoundAccount } from '@/components/TeamOpen'
 import RoleMatrix from '@/components/RoleMatrix'
-import { Field, Pill, btnGhost, btnPrimary, thCls } from '@/components/ui'
+import { Field, Pill, btnGhost, btnPrimary, btnSmall, thCls } from '@/components/ui'
 import { Btn, Notice, PageHead, Sheet } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import FieldMessages from '@/components/admin/kit/FieldMessages'
@@ -9,6 +9,8 @@ import OneChecked from '@/components/admin/kit/OneChecked'
 import BringIntoView from '@/components/admin/kit/BringIntoView'
 import KeepFold from '@/components/admin/kit/KeepFold'
 import KeepAnswers from '@/components/KeepAnswers'
+import { setTeamProductsAction } from '@/lib/actions/house-accounts'
+import { getHouseMemberIds } from '@/lib/house-queries'
 import { createStaffAction, resetRolePermissionsAction, setRolePermissionsAction } from '@/lib/actions/users'
 import SearchChip from '@/components/admin/SearchChip'
 import { searchIds } from '@/lib/admin-search-queries'
@@ -51,7 +53,7 @@ export default async function UsersPage({
   const t = getDict(locale)
   const session = await requireStaff(locale, 'users.manage')
 
-  const [{ data: roleData }, { data: permData }, { data: userData }, { data: overrideData }] = await Promise.all([
+  const [{ data: roleData }, { data: permData }, { data: userData }, { data: overrideData }, houseIds] = await Promise.all([
     sb().from('roles').select('id, code, name_ar, name_fr, kind, role_permissions(permission_code)').order('sort'),
     sb().from('permissions').select('code, label_ar, label_fr, module').order('module').order('code'),
     sb()
@@ -60,6 +62,7 @@ export default async function UsersPage({
       .eq('kind', 'staff')
       .order('created_at'),
     sb().from('user_permissions').select('user_id, permission_code, granted'),
+    getHouseMemberIds(),
   ])
   // من زِيد له شيء على دوره أو نُزع منه: يُعلَّم في القائمة، وبطاقتو تتحلّ على «على القياس»
   const overrides = (overrideData ?? []) as { user_id: string; permission_code: string; granted: boolean }[]
@@ -91,6 +94,7 @@ export default async function UsersPage({
     partial: { mark: '◐', cls: 'bg-gold-light/50 text-ink', label: mx.partial },
     none: { mark: '—', cls: 'text-faint', label: mx.none },
   }
+  const houseCard = locale === 'fr' ? { title: 'Ajoute des produits', on: 'Oui', off: 'Non', open: 'Lui ouvrir', close: 'Lui fermer' } : { title: 'يهبّط المنتوجات', on: 'إيه', off: 'لا', open: 'حلّهالو', close: 'سكّرهالو' }
   const accessLabels = {
     custom: ta.custom,
     customHint: ta.customHint,
@@ -242,6 +246,19 @@ export default async function UsersPage({
                       detailsHref={`/${locale}/admin/utilisateurs/${u.id}`}
                       labels={accessLabels}
                     />
+                  )}
+                  {/* كونتوات المنتوجات (سيف، 22/12/2026): نفس حسابو، ودورو يقعد */}
+                  {!self && (houseIds.has(u.id) || (!general && u.status === 'active')) && (
+                    <form action={setTeamProductsAction} className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                      <input type="hidden" name="locale" value={locale} />
+                      <input type="hidden" name="user_id" value={u.id} />
+                      <input type="hidden" name="to" value={houseIds.has(u.id) ? 'off' : 'on'} />
+                      <span className="text-sm font-semibold text-ink">{houseCard.title}</span>
+                      <Pill tone={houseIds.has(u.id) ? 'green' : 'gray'}>{houseIds.has(u.id) ? houseCard.on : houseCard.off}</Pill>
+                      <button id={`m-${u.id}-products`} type="submit" className={`${btnGhost} ${btnSmall} ms-auto`}>
+                        {houseIds.has(u.id) ? houseCard.close : houseCard.open}
+                      </button>
+                    </form>
                   )}
                 </div>
               )

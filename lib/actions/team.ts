@@ -10,6 +10,7 @@ import { toLocale } from '@/lib/i18n'
 import { STAFF_ROLES } from '@/lib/rbac'
 import { sb } from '@/lib/supabase'
 import { notifyUser } from '@/lib/notify-user'
+import { closeTeamProducts } from '@/lib/house-queries'
 
 /**
  * الفريق من حساب عادي — صاحب المشروع (24/11/2026): «يعمل كونت نتاعو عادي … وأنا نلوّج على النمرو هذاك، أنا
@@ -100,6 +101,8 @@ export async function closeAdminAction(form: FormData): Promise<void> {
   const { data: staffRoles } = await sb().from('roles').select('id').eq('kind', 'staff')
   const staffIds = ((staffRoles ?? []) as { id: number }[]).map((r) => r.id)
   if (staffIds.length) await sb().from('user_roles').delete().eq('user_id', userId).in('role_id', staffIds)
+  // «يهبّط المنتوجات» كانت بصفتو من الفريق: تتسكّر معاها (22/12/2026)
+  await closeTeamProducts(userId)
   // ما زِيد له وما نُزع منه يُمحى مع أدواره: من أُعيد للفريق لاحقاً يبدأ من دوره الجديد، لا من بطاقة قديمة
   await sb().from('user_permissions').delete().eq('user_id', userId)
 

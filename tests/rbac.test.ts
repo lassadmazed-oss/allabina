@@ -476,6 +476,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // كاتالوج الاختيارات (المرحلة 2)
       // كونتوات المنتوجات متاع الإدارة (22/12/2026): المدير وحدو
       createHouseAccountAction: "requireStaff(locale, 'users.manage')",
+      setTeamProductsAction: "requireStaff(locale, 'users.manage')",
       setHousePasswordAction: "requireStaff(locale, 'users.manage')",
       setHouseStatusAction: "requireStaff(locale, 'users.manage')",
       saveArticleAction: 'requireSupplier(locale, { house: true })',

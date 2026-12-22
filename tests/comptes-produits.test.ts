@@ -34,6 +34,18 @@ describe('كونتوات المنتوجات', () => {
     for (const f of ['lib/need-sourcing-queries.ts', 'lib/site-day-queries.ts', 'lib/tache-queries.ts', 'lib/opening-queries.ts', 'lib/partner-trash.ts', 'lib/emails.ts']) expect(read(f), f).toContain(".eq('is_house', false)")
   })
 
+  it('عضو من الفريق بنفس حسابو: دورو يقعد، وكي يخرج من الفريق الباب يتسكّر', () => {
+    const actions = read('lib/actions/house-accounts.ts')
+    const body = actions.slice(actions.indexOf('export async function setTeamProductsAction('))
+    expect(body).toContain("requireStaff(locale, 'users.manage')")
+    expect(body).toContain('if (userId === actor.userId)')
+    expect(body).toContain("redirect(withFlash(back, 'err', 'house_own_company'))")
+    // كلمة سرّ وتوقيف: كونتوات المنتوجات وحدها، موش حساب عضو من الفريق
+    expect(actions).toContain("return user?.kind === 'supplier' ? user.status : null")
+    const team = read('lib/actions/team.ts')
+    expect(team.slice(team.indexOf('export async function closeAdminAction('))).toContain('await closeTeamProducts(userId)')
+  })
+
   it('كلمة السرّ الجديدة تخرّج القديم، وما تتكتبش في السجلّ', () => {
     const actions = read('lib/actions/house-accounts.ts')
     expect(actions).toContain("rpc('end_house_sessions', { p_user: userId })")
