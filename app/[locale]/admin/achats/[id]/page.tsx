@@ -104,7 +104,7 @@ export default async function PurchaseRequestPage({
           .maybeSingle(),
         sb().from('purchase_request_items').select('id, material_id, label, unit_code, quantity, note, materials(ref, name_ar, name_fr)').eq('request_id', id).order('created_at'),
         sb().from('purchase_request_suppliers').select('supplier_id').eq('request_id', id),
-        sb().from('suppliers').select('id, ref, company_name, user_id').eq('status', 'active').order('company_name'),
+        sb().from('suppliers').select('id, ref, company_name, user_id').eq('status', 'active').eq('is_house', false).order('company_name'),
         getLots(),
         getAllUnits(),
         getGovernorates(),

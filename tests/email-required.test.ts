@@ -104,7 +104,8 @@ describe('the forced sheet', () => {
   it('the client space and the partner space (suppliers, architects, banks) mount it when the person has none; never the team', () => {
     for (const file of ['app/[locale]/client/(espace)/layout.tsx', 'app/[locale]/fournisseur/(portal)/layout.tsx']) {
       const src = read(file)
-      expect(src, file).toContain("session.kind === 'staff' ? Promise.resolve('staff') : personEmail(session.userId),")
+      // كونت منتوجات متاع الإدارة (22/12/2026): كلمة سرّو عند المدير، بلا إيميل
+      expect(src, file).toMatch(/session\.kind === 'staff'( \|\| session\.house)? \? Promise\.resolve\('staff'\) : personEmail\(session\.userId\),/)
       expect(src, file).toContain('{!email && <EmailRequiredSheet locale={locale} />}')
     }
   })

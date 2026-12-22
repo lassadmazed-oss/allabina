@@ -26,7 +26,7 @@ export default async function PartnerLayout({
 }) {
   const locale = toLocale((await params).locale)
   const t = getDict(locale)
-  const session = await requireSupplier(locale)
+  const session = await requireSupplier(locale, { house: true })
   const base = `/${locale}/fournisseur`
   const d = t.v4espaces.partner
 
@@ -36,7 +36,8 @@ export default async function PartnerLayout({
     getBell(session.userId, t, locale, 'company'),
     getUnreadElsewhere(session.userId, 'company', spacesOf(session)),
     // owner 10/12/2026: no e-mail on any of his files (company or client) = «أكمل إيميلك», until he writes one; the team never
-    session.kind === 'staff' ? Promise.resolve('staff') : personEmail(session.userId),
+    // a management product account has no e-mail of its own: the management holds its password (22/12/2026)
+    session.kind === 'staff' || session.house ? Promise.resolve('staff') : personEmail(session.userId),
   ])
   const space = state.kind
   const c = state.counts
@@ -83,6 +84,9 @@ export default async function PartnerLayout({
     },
   ]
 
+  // a management product account (22/12/2026): the items, nothing else (requireSupplier refuses the rest)
+  const shownDoors = session.house ? [{ href: `${base}/articles`, label: h.short.items, short: h.short.items, ai: 'shop' as const }] : doors
+
   // pending, refused (with its reason and a way to send again), suspended: above every page
   const notice = (
     <>
@@ -110,15 +114,15 @@ export default async function PartnerLayout({
       locale={locale}
       t={t}
       space="company"
-      spaceLabel={space === 'bank' ? n.bankSpace : space === 'architect' ? n.architectSpace : n.supplierSpace}
-      home={base}
-      userName={state.name || session.fullName}
+      spaceLabel={session.house ? (locale === 'fr' ? 'Produits Al Labina' : 'منتوجات اللَّبنة') : space === 'bank' ? n.bankSpace : space === 'architect' ? n.architectSpace : n.supplierSpace}
+      home={session.house ? `${base}/articles` : base}
+      userName={session.house ? session.fullName : state.name || session.fullName}
       userRole={session.fullName}
-      doors={doors}
-      bell={{ data: bell, allHref: `${base}?nouvelles=1`, space: 'company' }}
+      doors={shownDoors}
+      bell={session.house ? undefined : { data: bell, allHref: `${base}?nouvelles=1`, space: 'company' }}
       spaces={spaceLinks(session, locale, t.spaces, 'company', elsewhere)}
       notice={notice}
-      extra={[{ href: `${base}/compte`, label: settingsText(locale).title }]}
+      extra={session.house ? [] : [{ href: `${base}/compte`, label: settingsText(locale).title }]}
       lean
     >
       {children}

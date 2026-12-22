@@ -7,6 +7,7 @@ import { decideArticleAction, saveChoiceCategoryAction } from '@/lib/actions/art
 import { requirePartnersOffice } from '@/lib/partner-office-guard'
 import { coversOf, getArticlesToDecide, getChoiceCategories } from '@/lib/choice-queries'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
+import { pick } from '@/components/ds/parts'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { fileImage } from '@/lib/file-image'
 import { sb } from '@/lib/supabase'
@@ -56,7 +57,12 @@ export default async function ChoicesAdminPage({
       <PageHead
         title={c.adminTitle}
         sub={`${c.toDecide}: ${formatQuantity(pending.length)}`}
-        more={<MoreItem href={`/${locale}/choix`} ai="shop" label={c.title} />}
+        more={
+          <>
+            <MoreItem href={`/${locale}/choix`} ai="shop" label={c.title} />
+            {session.permissions.has('users.manage') && <MoreItem href={`/${locale}/admin/choix/comptes`} ai="key" label={pick(locale)('كونتوات المنتوجات', 'Comptes produits')} />}
+          </>
+        }
         moreLabel={v.more}
         closeLabel={v.close}
       />
@@ -90,7 +96,7 @@ export default async function ChoicesAdminPage({
                       <Link href={`/${locale}/admin/fournisseurs/${a.supplier_id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                         {a.suppliers?.company_name ?? '—'}
                       </Link>{' '}
-                      · {formatDate(a.created_at)}
+                      {a.suppliers?.is_house && a.users ? `· ${a.users.full_name} ` : ''}· {formatDate(a.created_at)}
                     </p>
                     {a.description && (
                       <details className="mt-0.5 text-sm">

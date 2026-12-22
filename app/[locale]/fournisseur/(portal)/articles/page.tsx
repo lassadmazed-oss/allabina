@@ -44,7 +44,7 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
   const v = t.v4espaces
   const k = v.catalogue
   const e = ep(locale).items
-  const session = await requireSupplier(locale)
+  const session = await requireSupplier(locale, { house: true })
   const base = `/${locale}/fournisseur/articles`
 
   const [state, articles, categories, pack, catalogs] = await Promise.all([
@@ -66,7 +66,8 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
   const full = c.items >= c.itemsMax
   const category = (code: string) => categories.find((x) => x.code === code)
   const maxCatalogs = catalogAllowance(pack)
-  const quota = fillText(k.quota, { n: formatNumber(c.items), max: isUnlimited(c.itemsMax) ? '∞' : formatNumber(c.itemsMax) })
+  // كونت منتوجات الإدارة (22/12/2026): بلا باقة وبلا حدّ
+  const quota = session.house ? (locale === 'fr' ? `${formatNumber(c.items)} produits, sans limite` : `${formatNumber(c.items)} منتوج، بلا حدّ`) : fillText(k.quota, { n: formatNumber(c.items), max: isUnlimited(c.itemsMax) ? '∞' : formatNumber(c.itemsMax) })
   const href = (s: State) => (s === 'all' ? base : `${base}?etat=${s}`)
 
   return (
@@ -90,9 +91,14 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
         id="items-states"
         tabs={[
           ...STATES.map((s) => ({ href: href(s), label: s === 'draft' ? e.states.draft : k.states[s], count: s === 'all' ? undefined : counts[s] || undefined, hot: s === 'refused' && counts.refused > 0, on: on === s })),
-          { href: `/${locale}/fournisseur/produits`, label: k.refPrices, on: false },
-          // order F: items and page share one door; the page is the last tab
-          { href: `/${locale}/fournisseur/vitrine`, label: t.v4espaces.home.doors.page, on: false },
+          // the management's product accounts (22/12/2026) have the items only
+          ...(session.house
+            ? []
+            : [
+                { href: `/${locale}/fournisseur/produits`, label: k.refPrices, on: false },
+                // order F: items and page share one door; the page is the last tab
+                { href: `/${locale}/fournisseur/vitrine`, label: t.v4espaces.home.doors.page, on: false },
+              ]),
         ]}
       />
 
@@ -135,11 +141,13 @@ export default async function MyItemsPage({ params, searchParams }: { params: Pr
         </div>
       )}
 
-      <div className="mt-3 flex justify-center">
-        <SheetOpen target={COLLECTIONS} className="es-btn es-btn-ghost es-btn-sm">
-          {k.collections}
-        </SheetOpen>
-      </div>
+      {!session.house && (
+        <div className="mt-3 flex justify-center">
+          <SheetOpen target={COLLECTIONS} className="es-btn es-btn-ghost es-btn-sm">
+            {k.collections}
+          </SheetOpen>
+        </div>
+      )}
 
       {/* the one main action: an item in one line (photo, name, kind with its unit, price); it goes to the team, or
           stays a draft (live P3) */}

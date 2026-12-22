@@ -17,7 +17,7 @@ import { articleDescription, pageSeo } from '@/lib/seo'
 import { fileImage } from '@/lib/file-image'
 import { articleIn, articleReadyInFrench, frenchMeta, hasArabic } from '@/lib/french-text'
 import { getSmsSettings } from '@/lib/phone-codes'
-import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import { publicAllChoiceCategories, publicArticle, publicCatalogue, publicGovernorates, publicHouseRef, publicPartnerMeta } from '@/lib/public-cache'
 import '@/styles/ds/catalogue.css'
 
 /**
@@ -78,10 +78,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
   const [raw, categories, sms] = await Promise.all([publicArticle(ref), publicAllChoiceCategories(), getSmsSettings()])
   if (!raw) notFound()
   const article = articleIn(locale, raw)
-  const [rawSiblings, meta, governorates] = await Promise.all([
+  const [rawSiblings, meta, governorates, houseRef] = await Promise.all([
     publicCatalogue(undefined, article.supplier_id),
     publicPartnerMeta([article.supplier_id]),
     publicGovernorates(),
+    publicHouseRef(),
   ])
   const siblings = rawSiblings.map((a) => articleIn(locale, a))
   // الصفحة الفرنسية والنصّ مازال بالعربي: قارئ الشاشة يقراه بالعربي
@@ -96,8 +97,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
   const prev = at > 0 ? siblings[at - 1] : null
   const next = at >= 0 && at < siblings.length - 1 ? siblings[at + 1] : null
   const others = siblings.filter((a) => a.article_id !== article.article_id).slice(0, 4)
-  const company = `/${locale}/partenaires/${partnerSlug(article.partner_ref)}`
   const companyCatalogue = `/${locale}/choix?partenaire=${partnerSlug(article.partner_ref)}`
+  // منتوجات الإدارة (22/12/2026): بلا صفحة شركة
+  const isHouse = article.partner_ref === houseRef
+  const company = isHouse ? companyCatalogue : `/${locale}/partenaires/${partnerSlug(article.partner_ref)}`
   const dt = L('د.ت', 'DT')
   const labels = {
     add: k.add,
@@ -242,9 +245,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ locale
                   </div>
                   <ArticleAddNote locale={locale} articleId={article.article_id} gate={sms.gate_estimate} labels={labels} />
                   <p className="ds-art-links">
-                    <Link className="tap" href={company}>
-                      {k.seeCompany}
-                    </Link>
+                    {!isHouse && (
+                      <Link className="tap" href={company}>
+                        {k.seeCompany}
+                      </Link>
+                    )}
                     <Link className="tap" href={companyCatalogue}>
                       {k.itsCatalogue} <bdi>{formatNumber(siblings.length)}</bdi>
                     </Link>

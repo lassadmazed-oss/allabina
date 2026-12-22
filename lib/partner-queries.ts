@@ -236,7 +236,8 @@ function withPlace<T extends Partial<Pick<PartnerCard, 'lat' | 'lng' | 'perk_lab
 
 /** الدليل العمومي: المميَّز أوّلاً، ثمّ الباك الأعلى، ثمّ الاسم */
 export async function getDirectory(filter: { trade?: string; governorate?: string; specialty?: string } = {}): Promise<PartnerCard[]> {
-  let query = sb().from('partner_directory').select(DIRECTORY)
+  // «اللَّبنة» متاع الإدارة (22/12/2026) موش شريك: منتوجاتها في الكاتالوج برك
+  let query = sb().from('partner_directory').select(DIRECTORY).eq('is_house', false)
   if (filter.trade && isTrade(filter.trade)) query = query.eq('trade', filter.trade)
   if (filter.specialty && isSpecialty(filter.specialty)) query = query.contains('specialties', [filter.specialty])
   if (filter.governorate) query = query.eq('governorate_code', filter.governorate)
@@ -248,7 +249,7 @@ export type PartnerMedia = { id: string; caption: string | null; sort: number }
 
 /** شريكٌ ظاهر للعموم، بمرجعه. غير الظاهر = غير موجود */
 export async function getVisiblePartner(ref: string): Promise<(PartnerCard & { media: PartnerMedia[]; branches: PartnerBranch[] }) | null> {
-  const { data, error } = await sb().from('partner_directory').select(DIRECTORY).eq('ref', ref).maybeSingle()
+  const { data, error } = await sb().from('partner_directory').select(DIRECTORY).eq('ref', ref).eq('is_house', false).maybeSingle()
   // قراءة فشلت ≠ شريك موش موجود (أوديت 05/12/2026 العشية): ترمي، باش الصفحة القديمة تقعد وما يتحفظش 404
   if (error) throw new Error(`partner_directory: ${error.code ?? 'read failed'}`)
   if (!data) return null
@@ -576,7 +577,7 @@ export async function getPackFollowup(noticeDays: number): Promise<FollowupRow[]
 /** القراءة وحدها — تنجم تمشي مع إعدادات الباكات في نفس الرحلة (countPackFollowup) */
 function readFollowup() {
   return Promise.all([
-    sb().from('suppliers').select('id, ref, company_name, trade, phone, status, created_at, requested_pack, pack_requested_at, requested_period').in('status', ['pending', 'active']).order('created_at', { ascending: false }).limit(1000),
+    sb().from('suppliers').select('id, ref, company_name, trade, phone, status, created_at, requested_pack, pack_requested_at, requested_period').in('status', ['pending', 'active']).eq('is_house', false).order('created_at', { ascending: false }).limit(1000),
     sb().from('partner_subscriptions').select('supplier_id, pack_code, status, starts_on, ends_on').limit(5000),
     sb().from('partner_followups').select('supplier_id, note, created_at').order('created_at', { ascending: false }).limit(2000),
   ])

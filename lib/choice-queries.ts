@@ -191,7 +191,9 @@ export type MyArticle = {
   availability?: 'in_stock' | 'on_order' | 'unavailable'
   delivery_note?: string | null
   stage_code?: string | null
-  suppliers?: { ref: string; company_name: string } | null
+  suppliers?: { ref: string; company_name: string; is_house: boolean } | null
+  /** شكون هبّطها (كونتوات الإدارة، 22/12/2026) */
+  users?: { full_name: string } | null
 }
 
 const ARTICLE = 'id, ref, category_code, name, description, price, status, refuse_reason, created_at, supplier_id, family, name_fr, description_fr, catalog_id, supply_mode, availability, delivery_note, stage_code'
@@ -210,7 +212,7 @@ export async function getMyArticle(supplierId: string, id: string): Promise<MyAr
 
 /** ما ينتظر قرار الفريق */
 export async function getArticlesToDecide(): Promise<MyArticle[]> {
-  const { data } = await sb().from('partner_articles').select(`${ARTICLE}, suppliers(ref, company_name)`).eq('status', 'pending').order('created_at').limit(200)
+  const { data } = await sb().from('partner_articles').select(`${ARTICLE}, suppliers(ref, company_name, is_house), users!partner_articles_entered_by_fkey(full_name)`).eq('status', 'pending').order('created_at').limit(200)
   return ((data ?? []) as unknown as MyArticle[]).map((a) => ({ ...a, price: num(a.price) }))
 }
 

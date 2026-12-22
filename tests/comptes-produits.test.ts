@@ -1,0 +1,45 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+/** كونتوات المنتوجات متاع الإدارة (سيف، 22/12/2026): بلا حدّ، بلا باك، والمنتوجات برك */
+const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8').replace(/\r\n/g, '\n')
+const SQL = read('supabase/migrations/20270510090000_comptes_produits.sql')
+
+const walk = (dir: string): string[] =>
+  readdirSync(join(process.cwd(), dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]))
+
+describe('كونتوات المنتوجات', () => {
+  it('الكونت مسكّر على كلّ شيء إلّا المنتوجات: القاعدة في requireSupplier', () => {
+    expect(read('lib/auth.ts')).toContain('if (session.house && !options.house) redirect(`/${locale}/fournisseur/articles`)')
+    const open = [...walk('app'), ...walk('lib')].filter((f) => /\.tsx?$/.test(f) && read(f).includes('requireSupplier(locale, { house: true })')).sort()
+    expect(open).toEqual([
+      'app/[locale]/fournisseur/(portal)/articles/[id]/page.tsx',
+      'app/[locale]/fournisseur/(portal)/articles/nouvelle/page.tsx',
+      'app/[locale]/fournisseur/(portal)/articles/page.tsx',
+      'app/[locale]/fournisseur/(portal)/layout.tsx',
+      'lib/actions/articles.ts',
+      'lib/actions/esp-partenaire.ts',
+    ])
+  })
+
+  it('بلا حدّ وبلا باك: الحدود NULL (= بلا حدّ) لشركة الإدارة، وشركة وحدة برك', () => {
+    for (const col of ['max_photos', 'max_articles', 'max_article_photos']) expect(SQL).toContain(`case when not s.is_house then p.${col} end as ${col}`)
+    expect(SQL).toContain('create unique index if not exists suppliers_one_house on suppliers (is_house) where is_house')
+  })
+
+  it('موش شريك: ما يبانش في الدليل ولا في منشور «شريك جديد» ولا في قوائم الفريق', () => {
+    expect(read('lib/partner-queries.ts').match(/\.eq\('is_house', false\)/g)?.length).toBe(3)
+    expect(SQL).toContain('and not new.is_house')
+    for (const f of ['lib/need-sourcing-queries.ts', 'lib/site-day-queries.ts', 'lib/tache-queries.ts', 'lib/opening-queries.ts', 'lib/partner-trash.ts', 'lib/emails.ts']) expect(read(f), f).toContain(".eq('is_house', false)")
+  })
+
+  it('كلمة السرّ الجديدة تخرّج القديم، وما تتكتبش في السجلّ', () => {
+    const actions = read('lib/actions/house-accounts.ts')
+    expect(actions).toContain("rpc('end_house_sessions', { p_user: userId })")
+    expect(actions).not.toMatch(/audit\([^\n]*password[:,]/)
+    expect(SQL).toContain('exists (select 1 from house_members m where m.user_id = p_user)')
+    // المخطّط v1 في الموقع: حتّى اسم مربوط بـ public
+    expect(SQL).not.toMatch(/public\.\w/)
+  })
+})

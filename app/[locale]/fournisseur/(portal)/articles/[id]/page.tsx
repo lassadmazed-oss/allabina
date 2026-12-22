@@ -48,7 +48,7 @@ export default async function MyArticlePage({
   const n = t.nav
   const v = t.v4espaces
   const k = v.catalogue
-  const session = await requireSupplier(locale)
+  const session = await requireSupplier(locale, { house: true })
   if (!isUuid(id)) notFound()
 
   const [article, categories, media, pack, catalogs] = await Promise.all([

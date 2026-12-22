@@ -193,7 +193,7 @@ async function addItem(form: FormData, status: 'pending' | 'draft', locale: Loca
   if (stored && !stored.ok) redirect(at(withFlash(page, 'err', stored.error)))
 
   const payload = { category_code: category, name: name.slice(0, 120), price, status }
-  const { data, error } = await sb().from('partner_articles').insert({ ...payload, supplier_id: session.supplierId }).select('id, ref').single()
+  const { data, error } = await sb().from('partner_articles').insert({ ...payload, supplier_id: session.supplierId, entered_by: session.userId }).select('id, ref').single()
   if (error || !data) {
     if (stored?.ok) await removeStored('partner', stored.file.path)
     redirect(at(withFlash(page, 'err', 'generic')))
@@ -212,13 +212,13 @@ async function addItem(form: FormData, status: 'pending' | 'draft', locale: Loca
 /** «انشر في الكاتالوج»: تمشي للفريق («قيد المراجعة») وتبان كي يصادقو */
 export async function quickItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await addItem(form, 'pending', locale, await requireSupplier(locale))
+  await addItem(form, 'pending', locale, await requireSupplier(locale, { house: true }))
 }
 
 /** «خلّيها مسودّة»: عندو برك، ما تمشيش للفريق */
 export async function quickDraftItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await addItem(form, 'draft', locale, await requireSupplier(locale))
+  await addItem(form, 'draft', locale, await requireSupplier(locale, { house: true }))
 }
 
 async function moveItem(form: FormData, to: 'publish' | 'draft', locale: Locale, session: Session): Promise<void> {
@@ -244,12 +244,12 @@ async function moveItem(form: FormData, to: 'publish' | 'draft', locale: Locale,
 
 export async function publishItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await moveItem(form, 'publish', locale, await requireSupplier(locale))
+  await moveItem(form, 'publish', locale, await requireSupplier(locale, { house: true }))
 }
 
 export async function draftItemAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  await moveItem(form, 'draft', locale, await requireSupplier(locale))
+  await moveItem(form, 'draft', locale, await requireSupplier(locale, { house: true }))
 }
 
 /**
@@ -258,7 +258,7 @@ export async function draftItemAction(form: FormData): Promise<void> {
  */
 export async function itemPriceAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
+  const session = await requireSupplier(locale, { house: true })
   const page = `${portal(locale)}/articles`
   const id = str(form, 'id')
   if (!isUuid(id)) redirect(withFlash(page, 'err', 'not_found'))
@@ -415,7 +415,7 @@ const STAY: Record<string, (form: FormData) => Promise<void>> = {
  */
 export async function stayEspaceAction(form: FormData): Promise<StayResult> {
   const locale = toLocale(form.get('locale'))
-  await requireSupplier(locale)
+  await requireSupplier(locale, { house: true })
   const t = withEspMessages(getDict(locale), locale)
   const texts = { msg: t.msg as Record<string, string>, err: t.err as Record<string, string> }
   const run = STAY[str(form, 'do')]

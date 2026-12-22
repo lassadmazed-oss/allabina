@@ -1,4 +1,5 @@
 import 'server-only'
+import { getHouseRef } from '@/lib/house-queries'
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import { readLimits } from '@/lib/pack-limits'
@@ -146,6 +147,8 @@ export const publicPartner = cache(async (ref: string) => {
   const row = await keptPartner(ref)
   return row ? readLimits(row) : null
 })
+// «اللَّبنة» متاع الإدارة (22/12/2026): بلا صفحة شركة
+export const publicHouseRef = kept('house-ref', () => getHouseRef())
 export const publicStory = kept('story', (slug: string) => getPublishedStory(slug))
 export const publicStoryMedia = kept('story-media', (projectId: string) => getStoryMedia(projectId))
 export const publicArticle = kept('article', (ref: string) => getCatalogueArticle(ref))

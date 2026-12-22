@@ -29,7 +29,7 @@ const PRICE_MAX = 100_000_000
 
 export async function saveArticleAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
+  const session = await requireSupplier(locale, { house: true })
   const base = `/${locale}/fournisseur/articles`
 
   const id = str(form, 'id')
@@ -95,7 +95,7 @@ export async function saveArticleAction(form: FormData): Promise<void> {
   ])
   if ((count ?? 0) >= articleAllowance(pack, settings.free_articles)) redirect(withFlash(base, 'err', 'article_limit'))
 
-  const { data, error } = await sb().from('partner_articles').insert({ ...payload, supplier_id: session.supplierId }).select('id, ref').single()
+  const { data, error } = await sb().from('partner_articles').insert({ ...payload, supplier_id: session.supplierId, entered_by: session.userId }).select('id, ref').single()
   if (error || !data) redirect(withFlash(base, 'err', 'generic'))
   await audit(session, 'article.create', 'partner_article', data.id, { after: { ref: data.ref, ...payload } })
   revalidatePublic(base)
@@ -105,7 +105,7 @@ export async function saveArticleAction(form: FormData): Promise<void> {
 /** الشريك يسحب قطعته من الكاتالوج، أو يعيد عرضها (فتمرّ على الفريق من جديد) */
 export async function setArticleArchivedAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
+  const session = await requireSupplier(locale, { house: true })
   const base = `/${locale}/fournisseur/articles`
   const id = str(form, 'id')
   const archive = str(form, 'to') === 'archived'
@@ -136,7 +136,7 @@ export async function setArticleArchivedAction(form: FormData): Promise<void> {
 
 export async function uploadArticlePhotoAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
+  const session = await requireSupplier(locale, { house: true })
   const base = `/${locale}/fournisseur/articles`
   const id = str(form, 'article_id')
   if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
@@ -171,7 +171,7 @@ export async function uploadArticlePhotoAction(form: FormData): Promise<void> {
 
 export async function removeArticlePhotoAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
-  const session = await requireSupplier(locale)
+  const session = await requireSupplier(locale, { house: true })
   const base = `/${locale}/fournisseur/articles`
   const id = str(form, 'media_id')
   if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))

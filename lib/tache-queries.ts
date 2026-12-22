@@ -394,7 +394,7 @@ export async function offersFor(need: NeedRow): Promise<{ offers: PriceOffer[]; 
   const today = tunisToday()
   const [materials, { data: supplierData }] = await Promise.all([
     candidateMaterials(need.material_key),
-    sb().from('suppliers').select('id, company_name').eq('status', 'active').not('trade', 'in', '(architecte,architecteinterieur,banque)').order('company_name').limit(300),
+    sb().from('suppliers').select('id, company_name').eq('status', 'active').eq('is_house', false).not('trade', 'in', '(architecte,architecteinterieur,banque)').order('company_name').limit(300),
   ])
   const suppliers = (supplierData ?? []) as SupplierPick[]
   const ids = materials.map((m) => m.id)

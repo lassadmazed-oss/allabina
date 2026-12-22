@@ -23,7 +23,7 @@ import { readCarried } from '@/lib/journey-carry'
 import { maisonQuery, readMaisonEco } from '@/lib/maison-eco/carry'
 import { maisonPicks } from '@/lib/maison-eco/picks'
 import { partnerSlug, refFromSlug } from '@/lib/partners'
-import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicPartnerMeta } from '@/lib/public-cache'
+import { publicCatalogue, publicChoiceCategories, publicGovernorates, publicHouseRef, publicPartnerMeta } from '@/lib/public-cache'
 import { articleIn } from '@/lib/french-text'
 import { CATALOGUE_CARD_SIZES, fileImage } from '@/lib/file-image'
 import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
@@ -67,7 +67,8 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
   const [session, categories, catalogue, governorates, sms] = await Promise.all([personal ? getSession() : undefined, publicChoiceCategories(), publicCatalogue(undefined, undefined), publicGovernorates(), getSmsSettings()])
   // النصوص بالفرنسية (04/12/2026): الاسم والوصف والشركة بالفرنسية كي يكونو — والبحث يلقاهم زادة
   const everything = catalogue.map((a) => articleIn(locale, a))
-  const [meta, mine] = await Promise.all([
+  const [houseRef, meta, mine] = await Promise.all([
+    publicHouseRef(),
     publicPartnerMeta(everything.map((a) => a.supplier_id)),
     // الحريف: لوحته. الزائر: بانيه في متصفّحه (23/11/2026). غيرهما لا يختار. المخبّية: زائر بلا سلّة
     !personal ? Promise.resolve(new Set<string>()) : session?.citizenId ? chosenIds(session.citizenId) : session ? Promise.resolve(new Set<string>()) : readBasket().then((ids) => new Set(ids)),
@@ -517,12 +518,17 @@ export default async function ChoicesView({ locale, sp, personal }: { locale: Lo
                       )}
                     </div>
                     <div className="ch-firm-acts">
-                      <Link className="btn btn-dark ch-firm-ask" href={`/${locale}/partenaires/${partnerSlug(brand.partner_ref)}#contact`}>
-                        {k.quote} <Ico id="arrow" className="i" />
-                      </Link>
-                      <Link className="ch-firm-link tap" href={`/${locale}/partenaires/${partnerSlug(brand.partner_ref)}`}>
-                        {k.seeCompany}
-                      </Link>
+                      {/* منتوجات الإدارة (22/12/2026): بلا صفحة شركة، والديفي من صفحة المنتوج */}
+                      {brand.partner_ref !== houseRef && (
+                        <>
+                          <Link className="btn btn-dark ch-firm-ask" href={`/${locale}/partenaires/${partnerSlug(brand.partner_ref)}#contact`}>
+                            {k.quote} <Ico id="arrow" className="i" />
+                          </Link>
+                          <Link className="ch-firm-link tap" href={`/${locale}/partenaires/${partnerSlug(brand.partner_ref)}`}>
+                            {k.seeCompany}
+                          </Link>
+                        </>
+                      )}
                       <Link className="ch-firm-link tap" href={`${listHref(path, state, { partenaire: '' })}#contenu`} scroll={false}>
                         {c.allBrands}
                       </Link>

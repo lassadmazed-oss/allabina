@@ -91,7 +91,7 @@ describe('الصفحة: معطياتي · كلمة السرّ · بيانات ا
 
 describe('رابط «حسابي» في قائمة الحساب، وبلا loading.tsx في البورتال', () => {
   it('الهيكل يمرّر الرابط لـ compte عبر extra', () => {
-    expect(layout).toContain('extra={[{ href: `${base}/compte`')
+    expect(layout).toContain('extra={session.house ? [] : [{ href: `${base}/compte`')
     expect(layout).toContain("from '@/lib/i18n/v4/settings'")
   })
 })

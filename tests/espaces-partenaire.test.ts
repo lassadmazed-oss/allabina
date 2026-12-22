@@ -244,7 +244,7 @@ describe('P3 القطع: 30 ثانية، انشر ولّا مسودّة، تعد
 
   it('القطعة السريعة: اسم، صنف (= الوحدة)، سوم، وتصويرة اختيارية — الجلسة في راس كلّ أكسيون', () => {
     for (const name of ['quickItemAction', 'quickDraftItemAction', 'publishItemAction', 'draftItemAction', 'itemPriceAction', 'quickModelAction']) {
-      expect(bodyOf(ACTIONS, name), name).toContain('await requireSupplier(locale)')
+      expect(bodyOf(ACTIONS, name), name).toContain(name === 'quickModelAction' ? 'await requireSupplier(locale)' : 'await requireSupplier(locale, { house: true })')
     }
     expect(bodyOf(ACTIONS, 'quickItemAction')).toContain("addItem(form, 'pending',")
     expect(bodyOf(ACTIONS, 'quickDraftItemAction')).toContain("addItem(form, 'draft',")

@@ -29,7 +29,7 @@ describe('أوديت 05/12 العشية — المشكل 1: الحافظة بع�
 
 describe('أوديت 05/12 العشية — المشكل 2: قراءة فشلت ما تولّيش 404', () => {
   const cases: [string, string, string][] = [
-    ['lib/partner-queries.ts', "const { data, error } = await sb().from('partner_directory').select(DIRECTORY).eq('ref', ref).maybeSingle()", 'partner_directory'],
+    ['lib/partner-queries.ts', "const { data, error } = await sb().from('partner_directory').select(DIRECTORY).eq('ref', ref).eq('is_house', false).maybeSingle()", 'partner_directory'],
     ['lib/choice-queries.ts', "const { data, error } = await sb().from('choice_catalogue').select(CATALOGUE).eq('ref', ref).maybeSingle()", 'choice_catalogue'],
     ['lib/model-queries.ts', "const { data, error } = await sb().from('house_models').select(FIELDS).eq('slug', slug).eq('status', 'published').maybeSingle()", 'house_models'],
     ['lib/site-queries.ts', "const { data, error } = await sb().from('success_stories').select(STORY_PUBLIC).eq('slug', slug).eq('status', 'published').maybeSingle()", 'success_stories'],

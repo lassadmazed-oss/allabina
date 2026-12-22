@@ -83,7 +83,7 @@ function rowOf(r: Raw): PartnerRow {
 
 /** الشركاء اللي موش في السلّة، الأجدد في الأوّل */
 export async function getPartnersToPick(): Promise<PartnerRow[]> {
-  const { data } = await sb().from('suppliers').select(COLUMNS).is('deleted_at', null).order('created_at', { ascending: false }).limit(2000)
+  const { data } = await sb().from('suppliers').select(COLUMNS).is('deleted_at', null).eq('is_house', false).order('created_at', { ascending: false }).limit(2000)
   return ((data ?? []) as unknown as Raw[]).map(rowOf)
 }
 
@@ -107,8 +107,8 @@ export async function getFootprints(ids: readonly string[]): Promise<Map<string,
   return out
 }
 
-/** الـids متاع الشركاء اللي في السلّة (لوحة الشركاء تخبّيهم) */
+/** الـids اللي لوحة الشركاء تخبّيهم: اللي في السلّة، و«اللَّبنة» متاع الإدارة (22/12/2026، موش شريك) */
 export async function getTrashedIds(): Promise<Set<string>> {
-  const { data } = await sb().from('suppliers').select('id').not('deleted_at', 'is', null).limit(5000)
+  const { data } = await sb().from('suppliers').select('id').or('deleted_at.not.is.null,is_house.eq.true').limit(5000)
   return new Set(((data ?? []) as { id: string }[]).map((r) => r.id))
 }

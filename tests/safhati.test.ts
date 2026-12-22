@@ -227,7 +227,7 @@ describe('الفعل يقعد في الشاشة', () => {
     expect(table).toMatch(/\n {2}publish: \w+Action,/)
     // الشاشات الجديدة (07/12/2026): كلّ اسم (ولّا data-do) عندو أكسيونو في جدول stayEspaceAction
     const esp = bodyOf(ESP, 'stayEspaceAction')
-    expect(esp.indexOf('await requireSupplier(locale)')).toBeLessThan(esp.indexOf('await run(form)'))
+    expect(esp.indexOf('await requireSupplier(locale, { house: true })')).toBeLessThan(esp.indexOf('await run(form)'))
     expect(esp).toContain("const run = STAY[str(form, 'do')]")
     expect(esp).toContain("if (next === 'leave') throw error")
     const names = [...STEPS.matchAll(/<StayForm (?:id=[^ ]+ )?name="(\w+)"/g), ...STEPS.matchAll(/data-do="(\w+)"/g)].map((m) => m[1])
@@ -239,7 +239,7 @@ describe('الفعل يقعد في الشاشة', () => {
     for (const [, action] of [...table.matchAll(/: (\w+Action),/g), ...espTable.matchAll(/: (\w+Action),/g)]) {
       const source = SOURCES.find((s) => s.includes(`export async function ${action}(`))
       expect(source, action).toBeTruthy()
-      expect(bodyOf(source as string, action), action).toContain('await requireSupplier(locale)')
+      expect(bodyOf(source as string, action), action).toMatch(/await requireSupplier\(locale(, \{ house: true \})?\)/)
     }
   })
 

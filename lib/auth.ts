@@ -32,6 +32,8 @@ export type Session = {
   /** شركته، إن كانت للحساب شركة — مهما كان نوع الحساب (الحساب الواحد، 26/11/2026) */
   supplierId: string | null
   supplierStatus: 'pending' | 'active' | 'suspended' | 'rejected' | null
+  /** كونت منتوجات متاع الإدارة (22/12/2026): شركتو «اللَّبنة»، وما يحلّ كان شاشة المنتوجات */
+  house?: boolean
   /** ملفّه كحريف، إن كان له ملفّ — مهما كان نوع الحساب */
   citizenId: string | null
   /** دخل بكلمة سرّ مؤقّتة (scripts/temp-password.mjs): لا يُفتح له إلّا تبديلها */
@@ -67,7 +69,7 @@ type SessionRows = {
   profile: { id: string; kind: Session['kind']; full_name: string; email: string | null; status: string; display_prefs: unknown } | null
   roleRows: RoleJoin[]
   permissionRows: { permission_code: string }[]
-  supplier: { id: string; status: string } | null
+  supplier: { id: string; status: string; is_house?: boolean } | null
   citizen: { id: string } | null
   taskRows: { task: string; project_id: string | null }[]
 }
@@ -108,15 +110,17 @@ async function readSessionRows(sessionId: string, userId: string): Promise<Sessi
     bundleNoted = true
     console.warn(`[auth] session_bundle unavailable (${error?.code ?? 'no answer'}): the seven reads`)
   }
-  const [{ data: stateRows }, { data: profile }, { data: roleRows }, { data: permissionRows }, { data: supplier }, { data: citizen }, { data: taskRows }] = await Promise.all([
+  const [{ data: stateRows }, { data: profile }, { data: roleRows }, { data: permissionRows }, { data: own }, { data: citizen }, { data: taskRows }, { data: member }] = await Promise.all([
     sb().rpc('session_state', { p_session: sessionId, p_user: userId }),
     sb().from('users').select('id, kind, full_name, email, status, display_prefs').eq('id', userId).maybeSingle(),
     sb().from('user_roles').select('roles(code)').eq('user_id', userId),
     sb().from('user_effective_permissions').select('permission_code').eq('user_id', userId),
-    sb().from('suppliers').select('id, status').eq('user_id', userId).maybeSingle(),
+    sb().from('suppliers').select('id, status, is_house').eq('user_id', userId).maybeSingle(),
     sb().from('citizens').select('id').eq('user_id', userId).maybeSingle(),
     sb().from('user_tasks').select('task, project_id').eq('user_id', userId),
+    sb().from('house_members').select('user_id').eq('user_id', userId).maybeSingle(),
   ])
+  const supplier = own ?? (member ? (await sb().from('suppliers').select('id, status, is_house').eq('is_house', true).maybeSingle()).data : null)
   return {
     state: ((stateRows ?? []) as SessionState[])[0],
     profile: (profile ?? null) as SessionRows['profile'],
@@ -174,6 +178,7 @@ export const getSession = cache(async (): Promise<Session | null> => {
     permissions,
     supplierId,
     supplierStatus,
+    house: company?.is_house === true,
     citizenId,
     // من القاعدة في كلّ طلب (auth.users): تبديل الكلمة يرفع العلامة فوراً
     mustChangePassword: state.temp_password === true,
@@ -231,13 +236,18 @@ export async function requireSession(locale: Locale): Promise<Session> {
   return session
 }
 
-/** مزوّد له شركة. حالة الشركة (معلَّقة/موقوفة) تفحصها كلّ عملية بحسبها. */
-export async function requireSupplier(locale: Locale): Promise<Session & { supplierId: string }> {
+/**
+ * مزوّد له شركة. حالة الشركة (معلَّقة/موقوفة) تفحصها كلّ عملية بحسبها.
+ * كونت منتوجات متاع الإدارة (22/12/2026) يهبّط المنتوجات برك: كلّ شاشة وكلّ عملية أخرى تردّو ليها، إلّا اللي تقول
+ * `{ house: true }` — القاعدة هنا، موش في القائمة اللي تتخبّى.
+ */
+export async function requireSupplier(locale: Locale, options: { house?: boolean } = {}): Promise<Session & { supplierId: string }> {
   const session = await getSession()
   if (!session) redirect(`/${locale}/connexion`)
   if (session.mustChangePassword && session.kind === 'staff') redirect(`/${locale}/admin/compte`)
   // الحساب الواحد (26/11/2026): شركة مربوطة بالحساب ودور المزوّد — حريف ولّا فريق عندو شركة يدخل فضاءها
   if (!session.supplierId || !session.permissions.has('supplier.self')) redirect(`/${locale}/interdit`)
+  if (session.house && !options.house) redirect(`/${locale}/fournisseur/articles`)
   return session as Session & { supplierId: string }
 }
 

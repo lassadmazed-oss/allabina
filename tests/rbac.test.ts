@@ -391,15 +391,15 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       stayPartnerPageAction: 'requireSupplier(locale)',
       // فضاء الشريك كيما «استوديو التصميم» (P1–P5، 07/12/2026): الخطوات، القطع، النموذج، الردّ على الطلب
       savePageStepAction: 'requireSupplier(locale)',
-      quickItemAction: 'requireSupplier(locale)',
-      quickDraftItemAction: 'requireSupplier(locale)',
-      publishItemAction: 'requireSupplier(locale)',
-      draftItemAction: 'requireSupplier(locale)',
-      itemPriceAction: 'requireSupplier(locale)',
+      quickItemAction: 'requireSupplier(locale, { house: true })',
+      quickDraftItemAction: 'requireSupplier(locale, { house: true })',
+      publishItemAction: 'requireSupplier(locale, { house: true })',
+      draftItemAction: 'requireSupplier(locale, { house: true })',
+      itemPriceAction: 'requireSupplier(locale, { house: true })',
       quickModelAction: 'requireSupplier(locale)',
       replyLeadAction: 'requireSupplier(locale)',
       declineLeadAction: 'requireSupplier(locale)',
-      stayEspaceAction: 'requireSupplier(locale)',
+      stayEspaceAction: 'requireSupplier(locale, { house: true })',
       resubmitCompanyAction: 'requireSupplier(locale)',
       markLeadsSeenAction: 'requireSupplier(locale)',
       // «باش ما نضيّعو حدّ» (19/11/2026): مستوى جديد، ومتابعة الشركاء
@@ -474,10 +474,14 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       // «حسابي»: كلّ موظّف يبدّل كلمة سرّه — وهي العملية الوحيدة المفتوحة لمن دخل بكلمة مؤقّتة
       changeStaffPasswordAction: 'requireStaff(locale, undefined, { allowTemporary: true })',
       // كاتالوج الاختيارات (المرحلة 2)
-      saveArticleAction: 'requireSupplier(locale)',
-      setArticleArchivedAction: 'requireSupplier(locale)',
-      uploadArticlePhotoAction: 'requireSupplier(locale)',
-      removeArticlePhotoAction: 'requireSupplier(locale)',
+      // كونتوات المنتوجات متاع الإدارة (22/12/2026): المدير وحدو
+      createHouseAccountAction: "requireStaff(locale, 'users.manage')",
+      setHousePasswordAction: "requireStaff(locale, 'users.manage')",
+      setHouseStatusAction: "requireStaff(locale, 'users.manage')",
+      saveArticleAction: 'requireSupplier(locale, { house: true })',
+      setArticleArchivedAction: 'requireSupplier(locale, { house: true })',
+      uploadArticlePhotoAction: 'requireSupplier(locale, { house: true })',
+      removeArticlePhotoAction: 'requireSupplier(locale, { house: true })',
       decideArticleAction: "requireStaff(locale, 'suppliers.content')",
       saveChoiceCategoryAction: "requireStaff(locale, 'suppliers.choices')",
       // «مشروعي» (المرحلة 3)

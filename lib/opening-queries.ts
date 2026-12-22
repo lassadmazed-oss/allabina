@@ -21,6 +21,7 @@ export async function getOpeningPartners(): Promise<(OpeningPartner & { id: stri
     .from('suppliers')
     .select('id, company_name, trade, status, email_confirmed_at, coordinates_verified_at, presentation, governorate_code, phone, specialties, zones, mission_types, availability')
     .eq('status', 'active')
+    .eq('is_house', false)
     .limit(5000)
   const rows = (data ?? []) as PartnerRow[]
   const ids = rows.map((r) => r.id)

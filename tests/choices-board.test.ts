@@ -57,7 +57,7 @@ describe('كاتالوج الاختيارات: ما يراه الحريف مرّ
   it('الشريك يتصرّف في قطعه هو، وفي حدود باكه', () => {
     for (const name of ['saveArticleAction', 'setArticleArchivedAction', 'uploadArticlePhotoAction', 'removeArticlePhotoAction']) {
       const body = bodyOf(ARTICLES, name)
-      expect(body, name).toContain('await requireSupplier(locale)')
+      expect(body, name).toContain('await requireSupplier(locale, { house: true })')
       expect(body, name).not.toMatch(/str\(form, 'supplier_id'\)/)
     }
     expect(read('lib/choice-queries.ts')).toContain(".eq('id', id).eq('supplier_id', supplierId)")

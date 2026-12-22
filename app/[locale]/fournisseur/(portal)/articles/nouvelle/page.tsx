@@ -27,7 +27,7 @@ export default async function NewDetailedArticlePage({ params }: { params: Promi
   const c = t.choices
   const n = t.nav
   const e = ep(locale).items
-  const session = await requireSupplier(locale)
+  const session = await requireSupplier(locale, { house: true })
   const portal = `/${locale}/fournisseur`
   const [st, categories, catalogs] = await Promise.all([getPartnerState(session.supplierId, portal), getChoiceCategories(false), getSupplierCatalogs(session.supplierId)])
   if (partnerSpaceOf(st.trade) !== 'supplier') redirect(portal)

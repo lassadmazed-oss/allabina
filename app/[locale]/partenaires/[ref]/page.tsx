@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import PublicHeader from '@/components/PublicHeader'
 import ArchitectDs from '@/components/ds/architecte/ArchitectDs'
 import PartnerDs from '@/components/ds/partenaire/PartnerDs'
@@ -6,7 +6,7 @@ import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { taglineOf } from '@/lib/partner-profile'
 import { partnerSlug, refFromSlug } from '@/lib/partners'
 import { pageSeo, partnerDescription } from '@/lib/seo'
-import { publicGovernorates, publicPartner } from '@/lib/public-cache'
+import { publicGovernorates, publicHouseRef, publicPartner } from '@/lib/public-cache'
 import { frenchMeta, partnerIn, partnerReadyInFrench } from '@/lib/french-text'
 
 /**
@@ -55,6 +55,8 @@ export default async function PartnerPage({ params }: { params: Promise<{ locale
   const ref = refFromSlug(slug)
   if (!ref) notFound()
   const raw = await publicPartner(ref)
+  // منتوجات الإدارة (22/12/2026): ما فمّاش صفحة شركة، الروابط تمشي لمنتوجاتها في الكاتالوج
+  if (!raw && ref === (await publicHouseRef())) redirect(`/${locale}/choix?partenaire=${partnerSlug(ref)}`)
   if (!raw) notFound()
   const t = getDict(locale)
   // الرأس الطافي فوق الصفحتين (التصميم: body.hdr-solid)

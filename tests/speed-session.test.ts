@@ -22,7 +22,8 @@ describe('the session in one call', () => {
     expect(READ).toContain('const bundle = (error ? null : data) as SessionBundle | null')
     expect(READ.indexOf('if (bundle) {')).toBeLessThan(READ.indexOf('await Promise.all(['))
     expect(READ).toContain('if (!bundleNoted) {\n    bundleNoted = true')
-    expect(READ.match(/sb\(\)\.(from|rpc)\(/g)).toHaveLength(8)
+    // + كونتوات المنتوجات (22/12/2026): العضويّة، وشركة الإدارة كي تكون
+    expect(READ.match(/sb\(\)\.(from|rpc)\(/g)).toHaveLength(10)
   })
 
   it('every decision stays as it was', () => {

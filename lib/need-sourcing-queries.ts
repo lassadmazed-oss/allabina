@@ -63,6 +63,7 @@ export async function needSourcing(projectId: string, lineList: NeedLine[] | Pro
     .from('suppliers')
     .select('id, company_name, phone, user_id, governorate_code, zones, governorates!suppliers_governorate_code_fkey(name_ar, name_fr)')
     .eq('status', 'active')
+    .eq('is_house', false)
     .is('deleted_at', null)
     .not('trade', 'in', NOT_SELLERS)
     .order('company_name')

@@ -436,7 +436,7 @@ export async function runDailyEmails(): Promise<DailyRun> {
   const settings = await getPackSettings()
   const today = todayIso()
   const [{ data: supplierData }, { data: subData }, packs] = await Promise.all([
-    sb().from('suppliers').select('id, requested_pack').eq('status', 'active').limit(2000),
+    sb().from('suppliers').select('id, requested_pack').eq('status', 'active').eq('is_house', false).limit(2000),
     sb().from('partner_subscriptions').select('supplier_id, pack_code, status, starts_on, ends_on').limit(10000),
     getPacks(false),
   ])

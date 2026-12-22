@@ -191,7 +191,7 @@ export async function getPendingNeeds(): Promise<SiteNeed[]> {
 
 /** المزوّدون المفعَّلون بأسمائهم: «يخرجوا له اسامي لي كونتوار» */
 export async function getNeedSuppliers(): Promise<{ id: string; company_name: string }[]> {
-  const { data } = await sb().from('suppliers').select('id, company_name').eq('status', 'active').order('company_name').limit(300)
+  const { data } = await sb().from('suppliers').select('id, company_name').eq('status', 'active').eq('is_house', false).order('company_name').limit(300)
   return (data ?? []) as { id: string; company_name: string }[]
 }
 
