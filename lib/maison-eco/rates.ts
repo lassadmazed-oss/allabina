@@ -1,4 +1,4 @@
-// «المنزل السريع»: the price per m² (Saif 22/12/2026: «100 مترو بالاوردينير 91,000 تتكلف في السمي فيني، اما بالبلوك 91,000
+// «دار صحيحة»: the price per m² (Saif 22/12/2026: «100 مترو بالاوردينير 91,000 تتكلف في السمي فيني، اما بالبلوك 91,000
 // بليس 5% معناها 95,550»). No fixed number (690 is gone): the ordinary semi-finished price per m² of the calculator, the very
 // one it shows for the same house (admin rates and choices, hasiba_settings), plus the block's difference on all of it
 // (construction_methods, +5 %). Change a rate in the admin and every house follows. Pure: same numbers in the browser and on the server.

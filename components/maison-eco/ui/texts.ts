@@ -7,7 +7,7 @@
 // removed 16/12/2026), or by instalments (22/12/2026, lib/i18n/facilite.ts). The price per m² is never written in a text:
 // it follows the admin's rates (lib/maison-eco/rates.ts); the texts sell the SPEED. Nothing is listed «at your charge».
 // Anything custom is discussed on its own and its price changes (owner 13/12): the custom line says so.
-import { ALL_DAYS, formatDays, type HouseType, type PlotId } from '@/lib/maison-eco/houses'
+import { TOP_DAYS, formatDays, type HouseType, type PlotId } from '@/lib/maison-eco/houses'
 import type { SystemPart } from '@/lib/maison-eco/images'
 import { AS_WORKS_PROGRESS, CURRENCY_HT, PRICE_EXCL_TAG, PRICE_TAX_NOTE } from '@/lib/maison-eco/pricing'
 import type { StyleId } from '@/lib/maison-eco/types'
@@ -17,10 +17,10 @@ export type MeLocale = 'ar' | 'fr'
 export type MeView = 'ext' | ExtraView | 'ciel' | 'salon' | 'cuisine' | 'chambre' | 'sdb' | 'manger' | 'hall' | 'entree' | 'plan' | 'walls' | 'cut' | Stage | MoreStage
 
 const ar = {
-  metaTitle: 'المنزل السريع — اللّبنة',
+  metaTitle: 'دار صحيحة — اللّبنة',
   // Saif 17/12/2026: the models by plot size, houses from 60 m² to a 900 m² palace, delivered in 60 to 180 days
-  metaDesc: 'ديار نصف جاهزة بالبلوك، أسرع برشا: بين 60 و180 يوم حسب الدار، من 60 م² لقصر 900 م². السوم مكتوب على كلّ دار (HT، بلا لوجستيك)، وتنجّم تخلّص بالتقسيط.',
-  brand: 'المنزل السريع',
+  metaDesc: 'ديار نصف جاهزة بالبلوك اللي يهزّ الدار، بين 60 و90 يوم للأرضي واللي بطابق، من 60 م² لقصر 900 م². السوم مكتوب على كلّ دار (HT، بلا لوجستيك)، وتنجّم تخلّص بالتقسيط.',
+  brand: 'دار صحيحة',
   by: 'اللّبنة',
   /** the avatar letter on the cards */
   mark: 'ل',
@@ -30,8 +30,8 @@ const ar = {
   perM2: `${CURRENCY_HT.ar}/م²`,
   exclTag: PRICE_EXCL_TAG.ar,
   taxNote: PRICE_TAX_NOTE.ar,
-  range: formatDays(ALL_DAYS, 'ar', true),
-  rangeLong: formatDays(ALL_DAYS, 'ar'),
+  // Saif 22/12/2026: «ديما ما بين 60 و90 يوم»: plain-pied and one floor; the bigger ones say their own days on their card
+  range: formatDays(TOP_DAYS, 'ar', true),
   m2: 'م²',
   badge: 'نصف جاهز · تمديدات مسبقة',
   badgeShort: 'نصف جاهزة',
@@ -40,13 +40,11 @@ const ar = {
 
   // hero
   heroChip: 'جديد من اللّبنة',
-  heroTitleA: 'دارك نصف جاهزة،',
+  heroTitleA: 'دار صحيحة،',
   heroTitleB: 'في وقت قياسي',
   heroLead: 'من دار 60 م² لقصر 900 م²، نبنيوها بالبلوك: الهيكل كامل، الليقة برّا وداخل، وتمديدات الضوء والماء محضّرة. والتشطيب؟ تختار شنوّة تحبّ في دارك.',
   factPerM2: 'للمتر المربّع، ابتداءً من',
-  factDays: 'باش تتسلّمها',
-  factDesigns: 'ديار',
-  factSizes: (min: number, max: number) => `من ${min} لـ${max} م²`,
+  factDays: 'للأرضي واللي بطابق',
   heroGo: 'شوف الديار',
   heroIncl: 'شنوّة داخل في السوم؟',
   artPool: 'بالمسبح',
@@ -225,6 +223,8 @@ const ar = {
   stepsTitle: 'كيفاش نبنيوها؟',
   // Saif 17/12/2026: plain-pied 60 days, one floor 90, two floors / villas / palaces 120 to 180
   stepsLead: 'ستّة مراحل. الدار الأرضي تتسلّمها في 60 يوم، اللي بطابق في 90 يوم، واللي بطابقين والفيلا والقصر بين 120 و180 يوم.',
+  whyTitle: 'علاش البلوك؟',
+  whyAll: 'بلوك ولّا ياجور؟ شوف المقارنة',
   sysTitle: 'بآش نبنيوها؟',
   sysLead: 'البني متاعها: البلوك الكرو، العرص، البوترال والأونتروفو، والتمديدات تتعدّى في وسط البلوك.',
   sysParts: {
@@ -249,9 +249,9 @@ const ar = {
 export type MeTexts = typeof ar
 
 const fr: MeTexts = {
-  metaTitle: 'Maison Rapide — AL LABINA',
-  metaDesc: 'Maisons semi-finies en blocs, beaucoup plus rapides : 60 à 180 jours, de 60 m² au palais de 900 m². Prix affiché (HT, hors logistique), mensualités possibles.',
-  brand: 'Maison Rapide',
+  metaTitle: 'Maison Solide — AL LABINA',
+  metaDesc: 'Maisons semi-finies en blocs porteurs : 60 à 90 jours pour un plain-pied ou un étage, de 60 m² au palais de 900 m². Prix affiché (HT, hors logistique), mensualités possibles.',
+  brand: 'Maison Solide',
   by: 'AL LABINA',
   mark: 'L',
   dt: CURRENCY_HT.fr,
@@ -260,8 +260,7 @@ const fr: MeTexts = {
   perM2: `${CURRENCY_HT.fr}/m²`,
   exclTag: PRICE_EXCL_TAG.fr,
   taxNote: PRICE_TAX_NOTE.fr,
-  range: formatDays(ALL_DAYS, 'fr', true),
-  rangeLong: formatDays(ALL_DAYS, 'fr'),
+  range: formatDays(TOP_DAYS, 'fr', true),
   m2: 'm²',
   badge: 'Semi-fini · pré-installation',
   badgeShort: 'Semi-finie',
@@ -269,13 +268,11 @@ const fr: MeTexts = {
   introLine: 'Gros œuvre complet, pré-installations prêtes : les finitions, à votre goût.',
 
   heroChip: 'Nouveau chez AL LABINA',
-  heroTitleA: 'Votre maison semi‑finie,',
+  heroTitleA: 'Une maison solide,',
   heroTitleB: 'en un temps record',
   heroLead: 'De la maison de 60 m² au palais de 900 m², nous construisons en blocs : gros œuvre complet, enduits dedans et dehors, gaines d’électricité et d’eau en place. Les finitions ? Vous choisissez ce que vous aimez chez vous.',
   factPerM2: 'le m², à partir de',
-  factDays: 'pour la livraison',
-  factDesigns: 'maisons',
-  factSizes: (min, max) => `de ${min} à ${max} m²`,
+  factDays: 'plain-pied ou un étage',
   heroGo: 'Voir les maisons',
   heroIncl: 'Qu’est-ce qui est inclus ?',
   artPool: 'Avec piscine',
@@ -446,6 +443,8 @@ const fr: MeTexts = {
   finishGo: 'Choisir ce que j’aime chez moi',
   stepsTitle: 'Comment la construisons-nous ?',
   stepsLead: 'Six étapes. Livraison en 60 jours pour un plain-pied, 90 jours avec un étage, 120 à 180 jours pour un R+2, une villa ou un palais.',
+  whyTitle: 'Pourquoi le bloc ?',
+  whyAll: 'Bloc ou brique ? Voir la comparaison',
   sysTitle: 'Avec quoi la construisons-nous ?',
   sysLead: 'Son gros œuvre : blocs creux, poteaux, poutrelles et entrevous, et les gaines passent dans les blocs.',
   sysParts: {

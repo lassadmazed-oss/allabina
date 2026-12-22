@@ -7,6 +7,12 @@ import { formatNumber, ltr } from '@/lib/format'
 const pct = (n: number) => ltr(`${String(n).replace('.', ',')}\u00a0%`)
 
 const ar = {
+  // الواجهة (سيف 22/12/2026: «ابني دارك بالتقسيط تدفع 30 ولا 40%»)
+  heroA: 'ابني دارك',
+  heroB: 'بالتقسيط',
+  heroLead: (downs: number[], min: number, max: number): string =>
+    `تدفع ${downs.map(pct).join(' ولّا ')} في الأوّل، والباقي ${ar.nameLine(min, max)}. دار نصف جاهزة بالبلوك، من 60 م² لقصر 900 م²، والتشطيب تختارو إنت.`,
+  heroExample: (size: number, down: number, years: number): string => `كلّ شهر، مثال: دار ${size} م²، ${pct(down)} في الأوّل، على ${ar.years(years)}`,
   title: 'كيفاش تحبّ تخلّص؟',
   cash: 'الخلاص العادي',
   cashLine: (advance: number) => `تسبقة ${pct(advance)} والباقي حسب تقدّم الأشغال`,
@@ -47,7 +53,7 @@ const ar = {
   team: 'السومين اللي تحسبو نهار اللي بعث المطلب. كلّمو على الملفّ، والعقد والضمانات خارج المنصّة.',
   admin: {
     title: 'الخلاص بالتقسيط',
-    hint: 'يبان في «المنزل السريع» وفي «كيفاش نخلّص؟» متاع الحاسبة، على الأشغال الكبرى والنصف جاهز برك.',
+    hint: 'يبان في «دار صحيحة» وفي «كيفاش نخلّص؟» متاع الحاسبة، على الأشغال الكبرى والنصف جاهز برك.',
     rate: 'الزيادة في العام على الفلوس اللي مازالت (%)',
     downs: 'الدفعة الأولى (%)',
     years: 'على قدّاش من عام',
@@ -61,6 +67,11 @@ const ar = {
 export type FaciliteTexts = typeof ar
 
 const fr: FaciliteTexts = {
+  heroA: 'Construisez votre maison',
+  heroB: 'par mensualités',
+  heroLead: (downs, min, max) =>
+    `Vous payez ${downs.map(pct).join(' ou ')} au départ, et le reste ${fr.nameLine(min, max).replace(/^C/, 'c')}. Une maison semi-finie en blocs, de 60 m² au palais de 900 m² ; les finitions, c’est vous qui les choisissez.`,
+  heroExample: (size, down, years) => `par mois, exemple : maison de ${size} m², ${pct(down)} au départ, sur ${fr.years(years)}`,
   title: 'Comment voulez-vous payer ?',
   cash: 'Paiement normal',
   cashLine: (advance) => `${pct(advance)} d’avance, le reste selon l’avancement`,
@@ -101,7 +112,7 @@ const fr: FaciliteTexts = {
   team: 'Les deux prix calculés le jour de la demande. Appelez pour le dossier ; contrat et garanties hors plateforme.',
   admin: {
     title: 'Paiement par mensualités',
-    hint: 'Affiché dans « Maison Rapide » et dans « Comment payer ? » du calculateur, sur le gros œuvre et le semi-fini seulement.',
+    hint: 'Affiché dans « Maison Solide » et dans « Comment payer ? » du calculateur, sur le gros œuvre et le semi-fini seulement.',
     rate: 'Majoration par an sur ce qui reste dû (%)',
     downs: 'Apport (%)',
     years: 'Nombre d’années',

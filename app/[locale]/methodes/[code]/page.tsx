@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 import PublicHeader from '@/components/PublicHeader'
+import BlockVsBrick from '@/components/ds/BlockVsBrick'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import MxCatalogue, { type MxCatLabels } from '@/components/ds/methodes/MxCatalogue'
 import { MxImg, Rich, Swoosh } from '@/components/ds/methodes/MxParts'
@@ -228,6 +229,9 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
               </div>
             </div>
           </section>
+
+          {/* ============ bloc ou brique (Saif 22/12/2026) ============ */}
+          {method.code === 'bloc' && <BlockVsBrick locale={locale} rate={extraRate(method)} faster={faster} />}
 
           {/* ============ how it works ============ */}
           {(steps.length > 0 || principle) && (

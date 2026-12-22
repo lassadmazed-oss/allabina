@@ -84,10 +84,10 @@ export function faqItems(): FaqItem[] {
     {
       id: 'eco',
       home: true,
-      q: { ar: 'شنوّة «المنزل السريع»؟', fr: 'Qu’est-ce que la « Maison Rapide » ?' },
+      q: { ar: 'شنوّة «دار صحيحة»؟', fr: 'Qu’est-ce que la « Maison Solide » ?' },
       a: {
-        ar: 'دار نصف جاهزة بالبلوك، تتسلّمها بين 60 و90 يوم، وسوم كلّ دار مكتوب عليها: الهيكل، الليقة برّا وداخل، وتمديدات الضوء والماء. السقف بالجبس والتشطيبات موش داخلين في السوم.',
-        fr: 'Une maison semi-finie en blocs, livrée en 60 à 90 jours, au prix affiché sur chaque maison : gros œuvre, enduits dehors et dedans, et gaines d’électricité et d’eau. Le plafond en plâtre et les finitions ne sont pas compris.',
+        ar: 'دار نصف جاهزة بالبلوك، حيوطها تهزّ. الأرضي واللي بطابق تتسلّمهم بين 60 و90 يوم، وسوم كلّ دار مكتوب عليها: الهيكل، الليقة برّا وداخل، وتمديدات الضوء والماء. السقف بالجبس والتشطيبات موش داخلين في السوم.',
+        fr: 'Une maison semi-finie en blocs, aux murs porteurs. Livrée en 60 à 90 jours pour un plain-pied ou un étage, au prix affiché sur chaque maison : gros œuvre, enduits dehors et dedans, et gaines d’électricité et d’eau. Le plafond en plâtre et les finitions ne sont pas compris.',
       },
       link: { href: '/maison-eco', label: { ar: 'شوف الدار', fr: 'Voir la maison' } },
     },
@@ -108,6 +108,16 @@ export function faqItems(): FaqItem[] {
         fr: 'Les deux, au choix. Le bloc va beaucoup plus vite : une maison semi-finie en 60 à 90 jours. L’écart de prix est affiché avant que vous décidiez.',
       },
       link: { href: '/methodes', label: { ar: 'طرق البناء', fr: 'Méthodes de construction' } },
+    },
+    {
+      // سيف 22/12/2026: «بلوك راهو أقوى برشا من الياجور»؛ بلا رقم مقاومة حتّى تجي وثيقة المصنّع
+      id: 'bloc-brique',
+      q: { ar: 'شنوّة الفرق بين البلوك والياجور؟', fr: 'Quelle différence entre le bloc et la brique ?' },
+      a: {
+        ar: 'الياجور يسكّر الحيط، والهيكل وحدو يهزّ الدار. البلوك حيط حامل: يهزّ الصبّة مع العرص، والحيط يطلع أسرع. نبنيو بالزوز، والهيكل مضمون عشر سنين.',
+        fr: 'La brique remplit le mur, et l’ossature porte seule la maison. Le bloc fait un mur porteur : il porte la dalle avec les poteaux, et le mur monte plus vite. Nous construisons avec les deux ; la structure est garantie dix ans.',
+      },
+      link: { href: '/methodes#vs', label: { ar: 'شوف المقارنة', fr: 'Voir la comparaison' } },
     },
     {
       id: 'bureaux',

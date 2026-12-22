@@ -233,7 +233,7 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
 // Saif 17/12/2026 (the models by plot size): plain-pied 60 days, one floor 90, two floors / villas / palaces 120 to 180;
 // the page's top says the whole span, a word between the two numbers, never a dash that flips in Arabic.
 describe('Maison Éco: delivery by kind of house, never a flipped range', () => {
-  it('each kind its delivery; the page top says 60 to 180', () => {
+  it('each kind its delivery; the page top says 60 to 90 (Saif 22/12/2026: «ديما ما بين 60 و90 يوم»)', () => {
     const days = Object.fromEntries(['bab-souika-80', 'dougga-160', 'utique-270', 'tabarka-220', 'ksar-el-ouard-900'].map((id) => [id, houseById(id)!.days]))
     expect(days).toEqual({
       'bab-souika-80': { min: 60, max: 60 },
@@ -244,12 +244,14 @@ describe('Maison Éco: delivery by kind of house, never a flipped range', () => 
     })
     for (const locale of LOCALES) {
       const t = TEXTS[locale]
-      for (const s of [t.range, t.rangeLong]) expect(s).toMatch(/60.{0,4}180/)
+      expect(t.range).toMatch(/60.{0,4}90/)
+      // 60 to 90 is for plain-pied and one floor: the line under it says so, the bigger ones say 120 to 180 on their card
+      expect(t.factDays).toBe(locale === 'fr' ? 'plain-pied ou un étage' : 'للأرضي واللي بطابق')
     }
   })
 
-  it('Arabic never shows a dash range: a word between the numbers everywhere («60 لـ180 يوم»)', () => {
-    expect(TEXTS.ar.range).toBe('60 لـ180 يوم')
+  it('Arabic never shows a dash range: a word between the numbers everywhere («60 لـ90 يوم»)', () => {
+    expect(TEXTS.ar.range).toBe('60 لـ90 يوم')
     expect(JSON.stringify(TEXTS.ar)).not.toMatch(/\d–\d/)
     expect(UI).toContain('<b>{formatDays(h.days, locale, true)}</b>')
     expect(UI).not.toMatch(/BUILD_RANGE\.min\}–/)

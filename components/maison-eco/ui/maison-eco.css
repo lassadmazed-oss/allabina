@@ -244,3 +244,28 @@
   .ds-c-mx .mx-filter .md-chip { flex: none; width: auto; height: 40px; padding: 0 6px 0 12px; font-size: 14px; }
   [dir='rtl'] .ds-c-mx .mx-filter .md-chip { padding: 0 12px 0 6px; }
 }
+
+/* the instalment example in the hero (22/12/2026): yellow, the whole chip opens the house's calculation */
+:where(.ds-c-mx) .md-facts .mx-fac { padding: 0; background: var(--yellow); box-shadow: none; }
+:where(.ds-c-mx) .mx-fac a { display: flex; align-items: baseline; gap: 9px; padding: 10px 16px; border-radius: 16px; color: var(--ink); text-decoration: none; }
+:where(.ds-c-mx) .mx-fac a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+:where(.ds-c-mx) .md-facts b { flex: none; white-space: nowrap; }
+:where(.ds-c-mx) .md-facts .mx-fac b small, :where(.ds-c-mx) .md-facts .mx-fac span { color: var(--ink); }
+
+/* «علاش البلوك؟»: four cards under the hero */
+:where(.ds-c-mx) .mx-why { padding: 48px 0 0; }
+:where(.ds-c-mx) .mx-why h2 { font-size: clamp(22px, 2.4vw, 32px); }
+:where(.ds-c-mx) .mx-why h2 span { display: block; margin-bottom: 4px; color: var(--muted); font-size: 17px; font-weight: 600; }
+:where(.ds-c-mx) .mx-why ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 20px 0 0; padding: 0; list-style: none; }
+:where(.ds-c-mx) .mx-why li { display: grid; align-content: start; gap: 6px; padding: 18px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+:where(.ds-c-mx) .mx-why li img { width: 52px; height: 52px; }
+:where(.ds-c-mx) .mx-why li b { color: var(--ink); font-family: var(--font-head); font-size: 19px; }
+:where(.ds-c-mx) .mx-why li span { color: var(--muted); font-size: 15px; line-height: 1.6; }
+:where(.ds-c-mx) .mx-why-all { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 12px; color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+@media (max-width: 900px) {
+  :where(.ds-c-mx) .mx-why { padding-top: 36px; }
+  :where(.ds-c-mx) .mx-why ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  :where(.ds-c-mx) .mx-why li { padding: 14px 12px; }
+  :where(.ds-c-mx) .mx-why li b { font-size: 17px; }
+  :where(.ds-c-mx) .mx-why li span { font-size: 14px; }
+}

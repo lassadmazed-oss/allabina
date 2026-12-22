@@ -5,11 +5,13 @@ import Garantie from '@/components/ds/Garantie'
 import { Ic3d, v } from '@/components/ds/parts'
 import { iconHref } from '@/components/ds/sprite-url'
 import { PHASES, includedFor } from '@/components/maison-eco/plan/facts'
+import { HERO_HOUSE, ecoHero } from '@/components/maison-eco/hero'
 import MaisonEco from '@/components/maison-eco/ui/MaisonEco'
-import { HOUSES, houseById } from '@/components/maison-eco/ui/data'
+import { houseById, money } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import PublicHeader from '@/components/PublicHeader'
 import { amountWords } from '@/lib/amount-words'
+import { BLOCK_LINE, WHY_BLOCK } from '@/lib/block-vs-brick'
 import { companyPhoneHref } from '@/lib/company'
 import { getDict, isLocale } from '@/lib/i18n'
 import { DELIVERED, SYSTEM_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
@@ -20,7 +22,7 @@ import '@/styles/ds/modeles.css'
 import '@/styles/ds/picker.css'
 
 /**
- * «المنزل الاقتصادي السريع» / «Maison Éco Rapide» v4 (Saif 15/12/2026: «redesign it completely to match our website,
+ * «دار صحيحة» / «Maison Solide» (Saif 22/12/2026; first «المنزل الاقتصادي السريع») v4 (Saif 15/12/2026: «redesign it completely to match our website,
  * like /modeles»). The site's header and footer, the /modeles hero, the houses in cards with a popup each
  * (components/maison-eco/ui/MaisonEco.tsx), then what the price includes, the finishes, the stages, and the custom line.
  * PUBLIC since 15/12/2026: indexed, in the sitemap, linked from the home page (HomeMaisonEco).
@@ -44,6 +46,7 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
   // Saif 22/12/2026: no fixed 690 any more, the price follows the admin's rates; the speed is said first
   const { rates, vat, facilite } = await ecoPricing()
   const from = lowestRate(rates)
+  const hero = ecoHero(locale, { rates, vat, facilite })
   const to = (p: string) => `/${locale}${p}`
   const arrow = (
     <span className="arrow-swap" aria-hidden="true">
@@ -58,10 +61,8 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
   // the hero's three pictures: a house with its pool, its façade, its living room — a click opens the house
   // one house on the site, the unfinished house first (Saif 15/12/2026: «the house should show the unfinished first,
   // then at the end the final»): its walls in blocks big, its slab, then the finished façade
-  const fanHouse = '100-medina'
+  const fanHouse = HERO_HOUSE
   const one = houseById(fanHouse)?.design
-  // Saif 17/12/2026: the models by plot size, from 60 m² to the 900 m² palace
-  const sizes = HOUSES.map((h) => h.size)
   const steps = stagesOf('medina', 1)
   const finished = exteriorOf('medina', 1)
   const block = steps?.find((s) => s.stage === 'bloc')?.img ?? finished
@@ -82,9 +83,9 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   {me.heroChip} · {me.brand}
                 </p>
                 <h1 id="mx-title" data-up="" style={v({ '--d': '.06s' })}>
-                  {me.heroTitleA}{' '}
+                  {hero.a}{' '}
                   <span className="pt-gold">
-                    {me.heroTitleB}
+                    {hero.b}
                     <svg className="pt-swoosh" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
                       <path d="M2 31C70 14 170 7 298 15c-120 1-214 9-290 24Z" />
                     </svg>
@@ -95,7 +96,7 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   </span>
                 </h1>
                 <p className="md-lead" data-up="" style={v({ '--d': '.12s' })}>
-                  {me.heroLead}
+                  {hero.lead}
                 </p>
                 <ul className="md-facts mx-hero-facts" data-up="" style={v({ '--d': '.18s' })}>
                   <li>
@@ -112,14 +113,20 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                       <span className="ds-words">{amountWords(from, locale)}</span>
                     </span>
                   </li>
-                  <li>
-                    <b>
-                      <bdi>{HOUSES.length}</bdi>
-                    </b>
-                    <span>
-                      {me.factDesigns} · {me.factSizes(Math.min(...sizes), Math.max(...sizes))}
-                    </span>
-                  </li>
+                  {hero.example && (
+                    <li className="mx-fac">
+                      {/* Saif 22/12/2026: «ابني دارك بالتقسيط»: the 100 m² house at 40 % over 5 years, opens on its own calculation */}
+                      <a data-d={HERO_HOUSE} data-fac={hero.example.fac} href={to(`/maison-eco?${hero.example.query}`)}>
+                        <b>
+                          <bdi>{money(hero.example.monthly)}</bdi> <small>{me.curTtc}</small>
+                        </b>
+                        <span>
+                          {hero.example.line}
+                          <span className="ds-words">{amountWords(hero.example.monthly, locale)}</span>
+                        </span>
+                      </a>
+                    </li>
+                  )}
                 </ul>
                 <div className="md-hero-cta" data-up="" style={v({ '--d': '.24s' })}>
                   <a className="md-btn md-btn--ink" href="#md-list">
@@ -158,6 +165,28 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                     {me.groupFinal}
                   </figcaption>
                 </figure>
+              </a>
+            </div>
+          </section>
+
+          {/* «علاش البلوك؟» (Saif 22/12/2026: value the block on what it is): lib/block-vs-brick.ts, the full table on /methodes */}
+          <section className="mx-why" id="mx-why" aria-labelledby="mx-why-t">
+            <div className="container">
+              <h2 id="mx-why-t">
+                <span>{me.whyTitle}</span> {BLOCK_LINE.a[locale]} {BLOCK_LINE.b[locale]}
+              </h2>
+              <ul>
+                {WHY_BLOCK.map((w) => (
+                  <li key={w.t.fr}>
+                    <Ic3d name={w.icon} size={52} />
+                    <b>{w.t[locale]}</b>
+                    <span>{w.p[locale]}</span>
+                  </li>
+                ))}
+              </ul>
+              <a className="mx-why-all" href={to('/methodes#vs')}>
+                {me.whyAll}
+                {arrow}
               </a>
             </div>
           </section>

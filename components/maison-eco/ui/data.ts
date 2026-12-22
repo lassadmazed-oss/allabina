@@ -1,10 +1,10 @@
 // The ONE door between the screens and the houses (lib/maison-eco/houses.ts) + the pricing. If a name changes there, fix it here.
-import { ALL_DAYS, DAYS, HOME_HOUSES, HOUSE_TYPES, HOUSES, PLOTS, formatDays, houseById, houseCost, plotArea, plotOf, rateOf, type Days, type House, type HouseType, type PlotId } from '@/lib/maison-eco/houses'
+import { TOP_DAYS, DAYS, HOME_HOUSES, HOUSE_TYPES, HOUSES, PLOTS, formatDays, houseById, houseCost, plotArea, plotOf, rateOf, type Days, type House, type HouseType, type PlotId } from '@/lib/maison-eco/houses'
 import { DEFAULT_PLAN_ID, PLANS, planById, scheduleOf, type MePlan, type Schedule } from '@/lib/maison-eco/pricing'
 import type { EcoRates } from '@/lib/maison-eco/rates'
 import { poolShellCost, type PoolChoice } from '@/lib/pool/estimate'
 
-export { ALL_DAYS, DAYS, HOME_HOUSES, HOUSE_TYPES, HOUSES, PLANS, PLOTS, formatDays, houseById, houseCost, plotArea, plotOf, rateOf, scheduleOf }
+export { TOP_DAYS, DAYS, HOME_HOUSES, HOUSE_TYPES, HOUSES, PLANS, PLOTS, formatDays, houseById, houseCost, plotArea, plotOf, rateOf, scheduleOf }
 /** One plan since 16/12/2026: «30% تسبقة والباقي حسب تقدّم الأشغال» (the cash −4 % is gone). */
 export type PaymentPlan = MePlan
 export type { Days, EcoRates, House, HouseType, PlotId, Schedule }

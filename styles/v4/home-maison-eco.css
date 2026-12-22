@@ -138,3 +138,10 @@
   :where(.ds) .hme-card-price { font-size: 15px; }
   :where(.ds) .hme-all { width: 100%; }
 }
+
+/* the instalment example (22/12/2026): yellow, the whole chip opens the house's calculation */
+:where(.ds) .hme-facts .hme-fac { padding: 0; background: var(--yellow); box-shadow: none; }
+:where(.ds) .hme-fac a { display: flex; align-items: baseline; gap: 9px; padding: 10px 16px; border-radius: 16px; color: var(--ink); text-decoration: none; }
+:where(.ds) .hme-fac a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+:where(.ds) .hme-facts b { flex: none; white-space: nowrap; }
+:where(.ds) .hme-facts .hme-fac b small, :where(.ds) .hme-facts .hme-fac span { color: var(--ink); }

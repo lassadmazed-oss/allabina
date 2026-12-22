@@ -90,7 +90,7 @@ describe('the request reaches the team', () => {
 
   it('the bell says where it came from', () => {
     expect(read('lib/notifications.ts')).toContain("if (n.kind === 'staff.consultation' && str(p.source) === 'maison_eco' && k.maison_eco_request) text = k.maison_eco_request")
-    expect(ar.notify.kinds.maison_eco_request).toBe('طلب دار من «المنزل السريع»')
+    expect(ar.notify.kinds.maison_eco_request).toBe('طلب دار من «دار صحيحة»')
     expect(fr.notify.kinds.maison_eco_request).toBeTruthy()
   })
 
@@ -135,10 +135,10 @@ describe('the page is public and on the home page', () => {
     const section = read('components/ds/home/HomeMaisonEco.tsx')
     const page = read('app/[locale]/maison-eco/page.tsx')
     // the same words and pictures as the page's top, from the same sources
-    for (const s of ['{t.heroChip} · {t.brand}', '{t.heroTitleB}', '{t.heroLead}', '{t.heroGo}', '{t.heroIncl}', '{t.view.dalle}', '{t.artBlock}', '{t.groupFinal}'])
+    for (const s of ['{t.heroChip} · {t.brand}', '{hero.b}', '{hero.lead}', '{t.heroGo}', '{t.heroIncl}', '{t.view.dalle}', '{t.artBlock}', '{t.groupFinal}'])
       expect(section, s).toContain(s)
     // the unfinished house first (Saif 15/12/2026): the block walls big, the slab, then the finished façade
-    for (const s of ["const finished = exteriorOf('medina', 1)", "steps?.find((s) => s.stage === 'bloc')?.img ?? finished", "steps?.find((s) => s.stage === 'dalle')?.img", "const fanHouse = '100-medina'"]) {
+    for (const s of ["const finished = exteriorOf('medina', 1)", "steps?.find((s) => s.stage === 'bloc')?.img ?? finished", "steps?.find((s) => s.stage === 'dalle')?.img", 'const fanHouse = HERO_HOUSE']) {
       expect(section, s).toContain(s)
       expect(page, s).toContain(s)
     }
@@ -179,10 +179,10 @@ describe('/maison-eco: one house on the site, built in the step pictures', () =>
     expect(read('lib/actions/maison-eco.ts')).toContain("import { defaultPlan, houseById, houseCost, payOf, planOf, rateOf } from '@/components/maison-eco/ui/data'")
   })
 
-  it('its step pictures are in, and the page and the home count the houses', async () => {
+  it('its step pictures are in, and the hero gives an instalment example in place of the houses count (Saif 22/12/2026)', async () => {
     const { STAGED, STAGES } = await import('@/lib/maison-eco/images')
     expect(STAGED.has('medina-1')).toBe(true)
     for (const st of STAGES) for (const w of ['', '-960', '-480']) expect(existsSync(`public/maison-eco/stages/medina-1/${st}${w}.webp`), `${st}${w}`).toBe(true)
-    for (const f of ['app/[locale]/maison-eco/page.tsx', 'components/ds/home/HomeMaisonEco.tsx']) expect(read(f), f).toContain('<bdi>{HOUSES.length}</bdi>')
+    for (const f of ['app/[locale]/maison-eco/page.tsx', 'components/ds/home/HomeMaisonEco.tsx']) expect(read(f), f).toContain('<bdi>{money(hero.example.monthly)}</bdi>')
   })
 })

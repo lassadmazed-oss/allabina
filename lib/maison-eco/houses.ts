@@ -29,8 +29,8 @@ export const DAYS: Record<HouseType, Days> = {
   palais: { min: 120, max: 180 },
 }
 
-/** From the quickest to the longest, for the page's top. */
-export const ALL_DAYS: Days = { min: 60, max: 180 }
+/** What the page's top says (Saif 22/12/2026: «ديما ما بين 60 و90 يوم»): plain-pied to one floor; the others on their card. */
+export const TOP_DAYS: Days = { min: DAYS.rdc.min, max: DAYS.r1.max }
 
 /**
  * «60 يوم», «بين 120 و180 يوم» / «60 jours», «120 à 180 jours»; short: «120 لـ180 يوم» / «120–180 j». In Arabic a word

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
+import BlockVsBrick from '@/components/ds/BlockVsBrick'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import { Swoosh, Words } from '@/components/ds/methodes/MxParts'
 import { DEFAULT_METHOD, extraRate, isFaster, isSameCost, type ConstructionMethod } from '@/lib/construction'
@@ -192,6 +193,9 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
               </div>
             )}
           </section>
+
+          {/* ============ bloc ou brique (Saif 22/12/2026) ============ */}
+          {duo && other?.code === 'bloc' && <BlockVsBrick locale={locale} rate={extraRate(other)} faster={isFaster(other)} />}
 
           {/* ============ the difference, in dinars ============ */}
           {example.length > 1 && ref && (

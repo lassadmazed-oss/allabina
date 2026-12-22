@@ -380,11 +380,14 @@ export default function MaisonEco({ locale, rates, vat, facilite }: { locale: Me
       const a = (e.target as Element | null)?.closest?.('[data-d]') as HTMLElement | null
       if (!a?.dataset.d) return
       e.preventDefault()
-      open(a.dataset.d, a)
+      // the hero's instalment example (`data-fac`, Saif 22/12/2026): its own choice, straight to the calculation
+      const example = faciliteFromParam(a.dataset.fac, facilite)
+      if (example) setFac(example)
+      open(a.dataset.d, a, example ? 'price' : 'top')
     }
     main.addEventListener('click', onClick)
     return () => main.removeEventListener('click', onClick)
-  }, [open])
+  }, [open, facilite])
 
   // the address, once: the filters, the open house and its choices (old links: ?step=plan|send → its price)
   useEffect(() => {
