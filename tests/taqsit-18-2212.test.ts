@@ -62,7 +62,7 @@ describe('الطريقتين جنب بعضهم', () => {
     expect(bloc.plans.map((p) => [p.down, p.advance, p.monthly, p.months])).toEqual([[30, 34_109, 4_422, 18], [40, 45_485, 3_790, 18]])
     expect(normal.href).toContain('/simulateur?')
     expect(normal.href).toContain('h_fac=30-18')
-    expect(bloc.href).toBe('/maison-eco?d=100-medina&fac=30-18&step=plan')
+    expect(bloc.href).toBe('/simulateur?kind=construction&offre=bloc')
   })
 
   it('مسكّر من الإدارة ← بلا قسم', () => {
