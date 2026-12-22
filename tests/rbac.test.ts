@@ -484,6 +484,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       uploadArticlePhotoAction: 'requireSupplier(locale, { house: true })',
       removeArticlePhotoAction: 'requireSupplier(locale, { house: true })',
       decideArticleAction: "requireStaff(locale, 'suppliers.content')",
+      publishArticlesAction: "requireStaff(locale, 'suppliers.content')",
       saveChoiceCategoryAction: "requireStaff(locale, 'suppliers.choices')",
       // «مشروعي» (المرحلة 3)
       saveBoardAction: 'requireCitizen(locale)',

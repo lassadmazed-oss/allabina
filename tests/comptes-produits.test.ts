@@ -34,6 +34,16 @@ describe('كونتوات المنتوجات', () => {
     for (const f of ['lib/need-sourcing-queries.ts', 'lib/site-day-queries.ts', 'lib/tache-queries.ts', 'lib/opening-queries.ts', 'lib/partner-trash.ts', 'lib/emails.ts']) expect(read(f), f).toContain(".eq('is_house', false)")
   })
 
+  it('المصادقة على برشا مع بعضهم: اللي يستنّى برك، موش شركتو هو، وسطر في السجلّ لكلّ منتوج', () => {
+    const src = read('lib/actions/articles.ts')
+    const at = src.indexOf('export async function publishArticlesAction(')
+    const body = src.slice(at, src.indexOf('\n}\n', at))
+    expect(body).toContain("requireStaff(locale, 'suppliers.content')")
+    expect(body).toContain(".eq('status', 'pending')")
+    expect(body).toContain("query.neq('supplier_id', actor.supplierId)")
+    expect(body).toContain('await auditMany(')
+  })
+
   it('عضو من الفريق بنفس حسابو: دورو يقعد، وكي يخرج من الفريق الباب يتسكّر', () => {
     const actions = read('lib/actions/house-accounts.ts')
     const body = actions.slice(actions.indexOf('export async function setTeamProductsAction('))

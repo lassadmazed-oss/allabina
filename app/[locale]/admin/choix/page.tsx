@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { Empty, MoreItem, Notice, PageHead } from '@/components/admin/kit'
 import Fit from '@/components/admin/kit/Fit'
 import { btnDanger, btnGold, btnPrimary, btnSmall, inputCls, tdCls } from '@/components/ui'
-import { decideArticleAction, saveChoiceCategoryAction } from '@/lib/actions/articles'
+import ArticlesBulk from '@/components/admin/ArticlesBulk'
+import { decideArticleAction, publishArticlesAction, saveChoiceCategoryAction } from '@/lib/actions/articles'
 import { requirePartnersOffice } from '@/lib/partner-office-guard'
 import { coversOf, getArticlesToDecide, getChoiceCategories } from '@/lib/choice-queries'
 import { formatDate, formatMoney, formatQuantity, ltr } from '@/lib/format'
@@ -69,6 +70,14 @@ export default async function ChoicesAdminPage({
       <Notice ok={sp.ok} err={sp.err} t={t} />
       <KeepFold />
 
+      {canDecide && pending.length > 1 && (
+        <ArticlesBulk
+          action={publishArticlesAction}
+          locale={locale}
+          list={pending.map((a) => a.id).join()}
+          words={{ all: pick(locale)('علّم الكلّ', 'Tout sélectionner'), picked: pick(locale)('{n} مختارين', '{n} sélectionnés'), publish: pick(locale)('صادق على المختارين', 'Valider la sélection') }}
+        />
+      )}
       {pending.length === 0 ? (
         <Empty ai="shop" title={c.nothingToDecide} />
       ) : (
@@ -77,13 +86,16 @@ export default async function ChoicesAdminPage({
             {pending.map((a) => {
               const cat = category(a.category_code)
               return (
-                <li key={a.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-xl border border-line bg-surface p-2.5 [&>:nth-child(3)]:col-span-2 @3xl:grid-cols-[3.5rem_minmax(0,1fr)_auto] @3xl:items-center @3xl:[&>:nth-child(3)]:col-span-1">
-                  <span className="block h-14 w-14 overflow-hidden rounded-lg bg-surface-2">
-                    {covers.get(a.id) && (
-                      // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص صلاحية الموظّف
-                      <img {...fileImage(`/api/files/partner/${covers.get(a.id)}`, 'small')} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    )}
-                  </span>
+                <li key={a.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-xl border border-line bg-surface p-2.5 [&>:nth-child(3)]:col-span-2 @3xl:grid-cols-[auto_minmax(0,1fr)_auto] @3xl:items-center @3xl:[&>:nth-child(3)]:col-span-1">
+                  <label className="flex items-center gap-2.5">
+                    {canDecide && pending.length > 1 && <input type="checkbox" form="articles-bulk" name="ids" value={a.id} aria-label={a.name} className="size-5 shrink-0 accent-brand" />}
+                    <span className="block h-14 w-14 overflow-hidden rounded-lg bg-surface-2">
+                      {covers.get(a.id) && (
+                        // eslint-disable-next-line @next/next/no-img-element -- تُقرأ من /api/files بعد فحص صلاحية الموظّف
+                        <img {...fileImage(`/api/files/partner/${covers.get(a.id)}`, 'small')} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      )}
+                    </span>
+                  </label>
                   <div className="min-w-0">
                     <p className="font-semibold text-ink">
                       {a.name} <span className="num text-xs font-normal text-muted">{ltr(a.ref)}</span>

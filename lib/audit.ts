@@ -30,3 +30,16 @@ export async function audit(
     })
   if (error) console.error('audit', action, entity, entityId, error.message)
 }
+
+/** نفس العملية على برشا حاجات (المصادقة الجماعية، 22/12/2026): سطر لكلّ وحدة، في كتابة وحدة */
+export async function auditMany(
+  actor: Pick<Session, 'userId' | 'fullName'>,
+  action: string,
+  entity: string,
+  rows: readonly { id: string; after?: unknown }[]
+): Promise<void> {
+  const { error } = await sb()
+    .from('audit_logs')
+    .insert(rows.map((row) => ({ actor_id: actor.userId, actor_label: actor.fullName, action, entity, entity_id: row.id, before: null, after: row.after ?? null, note: null })))
+  if (error) console.error('audit', action, entity, rows.length, error.message)
+}

@@ -2,7 +2,7 @@
 
 import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
-import { audit } from '@/lib/audit'
+import { audit, auditMany } from '@/lib/audit'
 import { ownCompany, requireStaff, requireSupplier } from '@/lib/auth'
 import { getMyArticle } from '@/lib/choice-queries'
 import { MAX_ARTICLE_PHOTOS, articleAllowance } from '@/lib/choices'
@@ -216,6 +216,41 @@ export async function decideArticleAction(form: FormData): Promise<void> {
   revalidatePublic(page)
   revalidatePublic(`/${locale}/choix`)
   redirect(withFlash(page, 'ok', publish ? 'article_published' : 'article_refused'))
+}
+
+/** قدّاش يتصادق عليه في ضغطة: القائمة الكلّ (getArticlesToDecide تعطي 200) */
+const DECIDE_MAX = 200
+/** المعرّفات تمشي في عنوان الطلب: خمسين في كلّ مرّة */
+const DECIDE_STEP = 50
+
+/** «صادق على برشا مع بعضهم» (22/12/2026): نفس قاعدة المصادقة وحدة بوحدة — اللي يستنّى برك، وموش شركتو هو */
+export async function publishArticlesAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.content')
+  const page = `/${locale}/admin/choix`
+  const ids = [...new Set(form.getAll('ids').map(String))].filter(isUuid).slice(0, DECIDE_MAX)
+  if (ids.length === 0) redirect(withFlash(page, 'err', 'articles_none'))
+
+  const done: { id: string; ref: string }[] = []
+  let failed = false
+  for (let i = 0; i < ids.length && !failed; i += DECIDE_STEP) {
+    let query = sb()
+      .from('partner_articles')
+      .update({ status: 'published', refuse_reason: null, decided_by: actor.userId, decided_at: new Date().toISOString() })
+      .in('id', ids.slice(i, i + DECIDE_STEP))
+      .eq('status', 'pending')
+    if (actor.supplierId) query = query.neq('supplier_id', actor.supplierId)
+    const { data, error } = await query.select('id, ref')
+    if (error) failed = true
+    else done.push(...((data ?? []) as { id: string; ref: string }[]))
+  }
+
+  if (done.length > 0) {
+    await auditMany(actor, 'article.publish', 'partner_article', done.map((a) => ({ id: a.id, after: { ref: a.ref } })))
+    revalidatePublic(page)
+  }
+  if (done.length === 0) redirect(withFlash(page, 'err', failed ? 'generic' : 'articles_none_waiting'))
+  redirect(withFlash(page, 'ok', done.length === ids.length ? 'articles_published' : 'articles_published_some'))
 }
 
 /** أسماء الأصناف ومعاملات الكمّية: «كلّ شيء في الإدارة» */
