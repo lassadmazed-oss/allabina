@@ -11,7 +11,7 @@ const ar = {
   heroA: 'ابني دارك',
   heroB: 'بالتقسيط',
   heroLead: (downs: number[], min: number, max: number, free: boolean): string =>
-    `${ar.promise(downs, min, max, free)} دار نصف جاهزة بالبلوك، من 60 م² لقصر 900 م²، والتشطيب تختارو إنت.`,
+    `${ar.promise(downs, min, max, free)} دار نصف جاهزة، بالبلوك.`,
   /** الوعد في سطر: «تدفع 30 % ولّا 40 % في الأوّل، والباقي على 18 شهر، بلا زيادة.» */
   promise: (downs: number[], min: number, max: number, free: boolean): string =>
     `تدفع ${downs.map(pct).join(' ولّا ')} في الأوّل، والباقي ${ar.nameLine(min, max)}${free ? '، بلا زيادة' : ''}.`,
@@ -85,7 +85,7 @@ const fr: FaciliteTexts = {
   heroA: 'Construisez votre maison',
   heroB: 'par mensualités',
   heroLead: (downs, min, max, free) =>
-    `${fr.promise(downs, min, max, free)} Une maison semi-finie en blocs, de 60 m² au palais de 900 m² ; les finitions, c’est vous qui les choisissez.`,
+    `${fr.promise(downs, min, max, free)} Une maison semi-finie, en blocs.`,
   promise: (downs, min, max, free) => `Vous payez ${downs.map(pct).join(' ou ')} au départ, et le reste ${fr.nameLine(min, max).replace(/^C/, 'c')}${free ? ', sans majoration' : ''}.`,
   heroExample: (p) =>
     `par mois, exemple : maison de ${p.size} m², ${pct(p.down)} au départ et ${p.months} mensualités. ${p.free ? `Prix ${ltr(p.cash)} DT TTC, au comptant ou par mensualités` : `Prix comptant ${ltr(p.cash)} DT, par mensualités ${ltr(p.total)} DT TTC`}`,

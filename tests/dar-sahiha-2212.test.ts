@@ -43,9 +43,9 @@ describe('الواجهة: «ابني دارك بالتقسيط»', () => {
     // الإشهار فيه السوم وعدد الأقساط (قانون 98-39، الفصل 12)
     expect(ex.line).toContain('18 قسط')
     expect(ex.line).toMatch(/113.705/)
-    // في الصفحة بيدها النافذة تتحلّ بلا تبديل صفحة، على نفس الاختيار
+    // المثال يدّي للمحاكي، على البلوك وبالتقسيط (سيف 22/12/2026)؛ النافذة تقعد للي عندو دار مختارة
     expect(ex.fac).toBe('40-18')
-    expect(read('app/[locale]/maison-eco/page.tsx')).toContain('<a data-d={HERO_HOUSE} data-fac={hero.example.fac}')
+    expect(read('app/[locale]/maison-eco/page.tsx')).toContain('<a href={sim}>')
     expect(read('components/maison-eco/ui/MaisonEco.tsx')).toContain("open(a.dataset.d, a, example ? 'price' : 'top')")
     const q = new URLSearchParams(ex.query)
     expect(q.get('d')).toBe(HERO_HOUSE)

@@ -51,6 +51,6 @@ describe('/maison-eco: the foundations, the pre-installations in the block, the 
     expect(page).toContain('{me.ceilingNote}')
     // the ceiling line sits inside the «what's included» list, after the included lines
     expect(page.indexOf('{me.ceilingNote}')).toBeGreaterThan(page.indexOf('{includedFor(1).map((it) => ('))
-    expect(page.indexOf('{me.ceilingNote}')).toBeLessThan(page.indexOf('<div className="mx-finish">'))
+    expect(page.indexOf('{me.ceilingNote}')).toBeLessThan(page.indexOf('{me.finishLine}'))
   })
 })

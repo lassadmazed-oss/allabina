@@ -28,7 +28,7 @@ describe('/maison-eco: «بآش نبنيوها؟», the construction system', ()
 
   it('the section sits right under the top of the page, before the house; the home links to it', () => {
     const page = read('app/[locale]/maison-eco/page.tsx')
-    const sys = page.indexOf('<section className="mx-sys" id="mx-sys"')
+    const sys = page.indexOf('<section className="mx-bloc" id="mx-sys"')
     expect(sys).toBeGreaterThan(page.indexOf('<section className="md-hero"'))
     expect(sys).toBeLessThan(page.indexOf('<MaisonEco locale={locale} rates={rates}'))
     const home = read('components/ds/home/HomeMaisonEco.tsx')

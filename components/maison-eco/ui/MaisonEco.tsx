@@ -153,7 +153,8 @@ function Money({ n, t, main = false, sign = '' }: { n: number; t: MeTexts; main?
   )
 }
 
-export default function MaisonEco({ locale, rates, vat, facilite }: { locale: MeLocale; rates: EcoRates; vat: number; facilite: FaciliteSettings }) {
+/** `windowOnly`: the list stays out of sight, only the window of the house in the address opens (EcoHouse.tsx) */
+export default function MaisonEco({ locale, rates, vat, facilite, windowOnly = false }: { locale: MeLocale; rates: EcoRates; vat: number; facilite: FaciliteSettings; windowOnly?: boolean }) {
   const t = TEXTS[locale]
   const ft = FACILITE_TEXTS[locale]
   const fr = locale === 'fr'
@@ -827,7 +828,7 @@ export default function MaisonEco({ locale, rates, vat, facilite }: { locale: Me
 
   return (
     <>
-      <section className="md-list" id="md-list" aria-labelledby="md-list-t" ref={listRef}>
+      <section className="md-list" id="md-list" aria-labelledby="md-list-t" ref={listRef} hidden={windowOnly}>
         <div className="container">
           <div className="md-bar">
             <label className="mx-search" role="search">

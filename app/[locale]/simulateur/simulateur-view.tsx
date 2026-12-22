@@ -17,6 +17,7 @@ import { pickMethod } from '@/lib/construction'
 import FacilitePay from '@/components/FacilitePay'
 import { FACILITE_PARAM, FACILITE_SLOT, cashTtc, faciliteCash, faciliteFromParam, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice } from '@/lib/facilite'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
+import { OFFER_PARAM } from '@/lib/ds/offer'
 import { wayBadge } from '@/lib/ds/build-way'
 import { formatNumber, formatPercent, formatQuantity, parseDecimal } from '@/lib/format'
 import { hasibaWaText } from '@/lib/hasiba-text'
@@ -1218,6 +1219,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         cloture={kind === 'cloture' ? { rate: liveGated ? 0 : clotureRate, initial: lengthOk ? lengthValue : null } : null}
         amenagement={kind === 'amenagement' ? { initial: { espace: space || null, surface: surfaceOk ? surfaceValue : null } } : null}
         pool={pool}
+        offer={fresh && one(sp[OFFER_PARAM]) === 'bloc' && stages.includes('semi_fini') && methods.some((m) => m.code === 'bloc') ? { method: 'bloc', walls: 'blocs', stage: 'semi_fini' } : null}
         facilite={{ settings: facilite, advance: config.settings.advance_percent, initial: faciliteFromParam(one(sp[FACILITE_PARAM]), facilite) }}
         text={{
           h,

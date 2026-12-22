@@ -20,7 +20,7 @@ describe('/maison-eco: the plaster ceiling is said NOT in the price', () => {
     const page = read('app/[locale]/maison-eco/page.tsx')
     const note = page.indexOf('{me.ceilingNote}')
     expect(note).toBeGreaterThan(page.indexOf('{includedFor(1).map((it) => ('))
-    expect(note).toBeLessThan(page.indexOf('<div className="mx-finish">'))
+    expect(note).toBeLessThan(page.indexOf('{me.finishLine}'))
     expect(page).toContain("<li className=\"mx-incl-no\">\n                    <svg className=\"i\" aria-hidden=\"true\">\n                      <use href={iconHref('close')} />")
     const css = read('components/maison-eco/ui/maison-eco.css')
     expect(css).toContain(':where(.ds-c-mx) .mx-incl-list .mx-incl-no { grid-column: 1 / -1;')

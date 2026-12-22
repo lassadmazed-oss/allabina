@@ -8,6 +8,7 @@ import { Choices, NumberQ, PickList, Progress, Stepper, type SxOpt } from '@/com
 import { Ic3d, Ico } from '@/components/ds/light'
 import { Dt, Words as BaseWords, fmt } from '@/components/ds/wizard/money'
 import { amountWords } from '@/lib/amount-words'
+import { OFFER_PARAM } from '@/lib/ds/offer'
 import { methodOfWalls, paired, wallsOf } from '@/lib/ds/build-way'
 import { LEVEL_LINK } from '@/lib/ds/house-calc'
 import { simFloors, simHasibaQuery, simLive, type SimHasibaState } from '@/lib/ds/sim-query'
@@ -73,6 +74,8 @@ export type SimWizardProps = {
   amenagement: { initial: Shop } | null
   /** «مسبح (اختياري)» (lib/pool/estimate.ts): من العنوان (h_pool) كي يعدّل، ولّا null */
   pool?: PoolChoice | null
+  /** جاي من «دار صحيحة» (?offre=bloc، سيف 22/12/2026): البلوك والنصف جاهز وبالتقسيط مختارين من قبل، وينجّم يبدّلهم */
+  offer?: Pick<HState, 'method' | 'walls' | 'stage'> | null
   /** «كيفاش تحبّ تخلّص؟» (سيف 22/12/2026): إعداد التقسيط، التسبقة العادية بالمئة، والاختيار من العنوان (h_fac) */
   facilite?: { settings: FaciliteSettings; advance: number; initial: FaciliteChoice | null } | null
   text: {
@@ -101,6 +104,8 @@ const PRESETS: { id: 'eco80' | 'mod120' | 'villa180' | 'lux260'; set: Partial<HS
 ]
 /** النموذج يجاوب على هالأسئلة (الولاية ووين يوصل البناء: يجاوب عليهم هو). الطريقة تجي من حيوط النموذج (09/12/2026) */
 const PRESET_KEYS = ['type', 'area', 'floors', 'walls', 'foundation', 'bpe', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door']
+/** الأسئلة اللي العرض متاع «دار صحيحة» يجاوب عليهم */
+const OFFER_KEYS = ['method', 'walls', 'stage']
 const EXTRAS = ['etanch', 'somfy', 'clim', 'solar'] as const
 const TYPE_IC: Record<HousingType, string> = { maison: 'house', villa: 'extension', duplex: 'site-mini', appartement: 'key', autre: 'blueprint' }
 
@@ -126,19 +131,22 @@ export default function SimWizard(props: SimWizardProps) {
 
   // ── الأجوبة: القيم (للحساب وللعنوان، بالاختيار العادي في البلاصة اللي ما تجاوبتش) واللي جاوب عليهم (`got`)
   const hDefaults = useMemo<HState | null>(() => (hasiba ? { ...hasiba.params.defaults, type: 'maison', wilaya: '', area: 120, floors: 1, method: methods[0]?.code ?? '', stage: stages[stages.length - 1] } : null), [hasiba, methods, stages])
-  const [hs, setHs] = useState<HState | null>(hasiba ? hasiba.initial : null)
+  const offer = (hasiba && props.offer) || null
+  const [hs, setHs] = useState<HState | null>(hasiba ? { ...hasiba.initial, ...offer } : null)
   const [bs, setBs] = useState<BState | null>(basic ? basic.initial : null)
   const [len, setLen] = useState<number | null>(cloture?.initial ?? null)
   const [shop, setShop] = useState<Shop>(amenagement?.initial ?? { espace: null, surface: null })
   const [pool, setPool] = useState<PoolChoice | null>(props.pool ?? null)
   const facSet = kind === 'construction' && hasiba && props.facilite?.settings.enabled ? props.facilite.settings : null
-  const [pay, setPay] = useState<Pay>(props.facilite?.initial ? 'fac' : null)
+  const [pay, setPay] = useState<Pay>(props.facilite?.initial || (offer && facSet) ? 'fac' : null)
   const [fac, setFac] = useState<FaciliteChoice | null>(props.facilite?.initial ?? (facSet ? firstChoice(facSet) : null))
   const allKeys = hasiba ? ['type', 'wilaya', 'area', 'floors', 'walls', 'foundation', 'bpe', 'method', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door', 'stage'] : basic ? ['type', 'area', 'floors', 'method', 'stage', 'opts'] : []
   const [got, setGot] = useState<string[]>(() =>
     kind === 'construction'
       ? fresh
-        ? []
+        ? offer
+          ? OFFER_KEYS
+          : []
         : allKeys.filter((k) => k !== 'wilaya' || !!hasiba?.initial.wilaya)
       : kind === 'cloture'
         ? cloture?.initial != null
@@ -168,18 +176,24 @@ export default function SimWizard(props: SimWizardProps) {
     if (restored.current) return
     restored.current = true
     if (!fresh) return
+    // العرض يتحطّ مرّة وحدة: من بعد، إعادة تحميل الصفحة ترجّع اللي بدّلو هو
+    if (offer) {
+      const u = new URL(window.location.href)
+      u.searchParams.delete(OFFER_PARAM)
+      window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash)
+    }
     const saved = readWizard<Saved>(KEY)
     if (!saved) return
-    if (saved.hs && hasiba) setHs({ ...hasiba.initial, ...saved.hs })
+    if (saved.hs && hasiba) setHs({ ...hasiba.initial, ...saved.hs, ...offer })
     if (saved.bs && basic) setBs({ ...basic.initial, ...saved.bs })
     if (saved.len === null || typeof saved.len === 'number') setLen(saved.len)
     if (saved.shop) setShop(saved.shop)
     if (saved.pool !== undefined) setPool(parsePool(saved.pool))
-    if (saved.pay === 'cash' || saved.pay === 'fac') setPay(saved.pay)
+    if (!(offer && facSet) && (saved.pay === 'cash' || saved.pay === 'fac')) setPay(saved.pay)
     // دفعة ولّا مدّة تنحّات من الإدارة: الاختيار الأوّل يقعد
     if (facSet && saved.fac && facSet.downs.includes(saved.fac.down) && facSet.months.includes(saved.fac.months)) setFac({ down: saved.fac.down, months: saved.fac.months })
-    if (Array.isArray(saved.got)) setGot(saved.got.filter((k) => typeof k === 'string'))
-    if (typeof saved.step === 'number' && saved.step >= 0) setStep(saved.step)
+    if (Array.isArray(saved.got)) setGot([...new Set([...saved.got.filter((k) => typeof k === 'string'), ...(offer ? OFFER_KEYS : [])])])
+    if (!offer && typeof saved.step === 'number' && saved.step >= 0) setStep(saved.step)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- مرّة وحدة، كي تتحلّ
   }, [])
   useEffect(() => {
@@ -822,6 +836,7 @@ export default function SimWizard(props: SimWizardProps) {
           <div className="wz-view" data-view="data">
             <div className="wz-card sx-card" ref={cardRef}>
               {N > 1 && <Progress at={at} total={N} word={x.step} of={x.of} />}
+              {offer && at === 0 && <p className="sx-offer">{facSet ? x.offerFac : x.offer}</p>}
               <form
                 className="wz-form"
                 data-form=""

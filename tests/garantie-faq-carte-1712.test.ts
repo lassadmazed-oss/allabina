@@ -29,7 +29,7 @@ describe('الضمان: عشر سنين على الهيكل، والباقي ع�
 
   it('الصندوق في «كيف تشتغل» (#garantie) وفي صفحة الدار الاقتصادية', () => {
     expect(read('app/[locale]/comment-ca-marche/page.tsx')).toContain('<Garantie locale={locale} id="garantie" />')
-    expect(read('app/[locale]/maison-eco/page.tsx')).toContain('<Garantie locale={locale} id="mx-garantie" compact />')
+    expect(read('app/[locale]/maison-eco/page.tsx')).toContain('<Garantie locale={locale} id="mx-garantie" as="h3" compact />')
   })
 })
 

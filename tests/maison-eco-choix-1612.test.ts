@@ -50,7 +50,9 @@ describe('«المنزل الاقتصادي السريع»: its own path through
     expect(read('app/[locale]/projet/page.tsx')).toContain('if (maison) redirect(`/${locale}/maison-eco?${maisonQuery(maison)}&choix=1`)')
     // came from the calculator → continues in the calculator
     expect(read('lib/actions/board.ts')).toMatch(/startChoicesAction[\s\S]{0,400}await clearMaisonEco\(\)/)
-    expect(read('app/[locale]/maison-eco/page.tsx')).toContain('href={to(`/maison-eco/choisir?d=${SHOWN_IDS[0]}`)}')
+    // the houses are hidden (Saif 22/12/2026): his own window still opens when he comes back with ?choix=1
+    expect(read('components/maison-eco/ui/EcoHouse.tsx')).toContain("p.get('choix') === '1'")
+    expect(read('app/[locale]/maison-eco/page.tsx')).toContain('<EcoHouse locale={locale}')
   })
 
   it('the request carries his picks; staff and the team e-mail see them', () => {

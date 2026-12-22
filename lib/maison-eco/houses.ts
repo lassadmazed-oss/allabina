@@ -618,6 +618,9 @@ export const HOUSES: House[] = [exampleHouse(), ...[...SLICE_1, ...SLICE_2].sort
 const BY_ID = new Map(HOUSES.map((h) => [h.id, h]))
 
 /** The four houses on the home page (17/12/2026): the small house, the house with a floor, a villa, the palace. */
+/** the houses' cards on /maison-eco and on the home page: hidden for now (Saif 22/12/2026), true brings them back */
+export const SHOW_HOUSES: boolean = false
+
 export const HOME_HOUSES = ['bab-souika-80', 'dougga-160', 'tabarka-220', 'ksar-el-ouard-900'] as const
 
 /** A house of the site by id, or undefined (an old or removed id opens nothing). */

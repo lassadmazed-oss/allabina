@@ -5,7 +5,8 @@ import { HOME_HOUSES, HOUSES, formatDays, houseById, money, shownPrice } from '@
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
-import { fanOf } from '@/lib/maison-eco/houses'
+import { SHOW_HOUSES, fanOf } from '@/lib/maison-eco/houses'
+import { OFFER_BLOC } from '@/lib/ds/offer'
 import { CORE_PARTS, systemOf } from '@/lib/maison-eco/images'
 import { ecoPricing } from '@/lib/maison-eco/live-pricing'
 import { lowestRate, rateText } from '@/lib/maison-eco/rates'
@@ -92,8 +93,8 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
             </li>
             {hero.example && (
               <li className="hme-fac">
-                {/* Saif 22/12/2026: «ابني دارك بالتقسيط»: opens the 100 m² house on its own calculation */}
-                <a href={`${page}?${hero.example.query}`}>
+                {/* Saif 22/12/2026: «ابني دارك بالتقسيط»: his own is worked out in the simulator, on the block */}
+                <a href={`/${locale}${OFFER_BLOC}`}>
                   <b>
                     <bdi>{money(hero.example.monthly)}</bdi> <small>{t.curTtc}</small>
                   </b>
@@ -118,7 +119,7 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
           </a>
           <div className="hme-cta" data-up style={v({ '--d': '.24s' })}>
             <a className="hme-btn hme-btn--ink" href={page} id="hme-go">
-              <span>{t.heroGo}</span>
+              <span>{SHOW_HOUSES ? t.heroGo : L('شوف العرض', 'Voir l’offre')}</span>
               {arrow}
             </a>
             <a className="hme-btn hme-btn--line" href={`${page}#mx-incl`}>
@@ -128,7 +129,7 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
           </div>
         </div>
 
-        <a className="hme-art" href={`${page}?d=${fan.id}`} aria-label={L('شوف الدار', 'Voir la maison')} data-up style={v({ '--d': '.1s' })}>
+        <a className="hme-art" href={page} aria-label={L('شوف العرض', 'Voir l’offre')} data-up style={v({ '--d': '.1s' })}>
           <figure className="hme-fan hme-fan--b">
             {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
             <img src={fan.slab.src} srcSet={fan.slab.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={fan.slab.w} height={fan.slab.h} loading="lazy" decoding="async" />
@@ -156,8 +157,8 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
         </a>
       </div>
 
-      {/* Saif 17/12/2026: from the small house to the palace, each card opens its house on the page */}
-      <div className="container hme-houses" data-up style={v({ '--d': '.3s' })}>
+      {/* Saif 17/12/2026: from the small house to the palace, each card opens its house on the page (hidden 22/12/2026) */}
+      {SHOW_HOUSES && <div className="container hme-houses" data-up style={v({ '--d': '.3s' })}>
         <p className="hme-houses-t">
           <Ic3d name="house" size={32} />
           {t.homeHouses}
@@ -197,7 +198,7 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
           </span>
           {arrow}
         </a>
-      </div>
+      </div>}
     </section>
   )
 }

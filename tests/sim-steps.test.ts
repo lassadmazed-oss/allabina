@@ -17,6 +17,7 @@ import { simFloors, simHasibaQuery, simLive, type SimHasibaState } from '@/lib/d
  *     دار 120 م² أرضي صفاقس → 179 294,118 HT / 213 360,000 TTC; every answer filled → 119 571,429 HT / 142 290,000 TTC.
  */
 
+const VIEW_OFFER = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
 const WIZ = readFileSync('components/ds/wizard/SimWizard.tsx', 'utf8')
 const PARTS = readFileSync('components/ds/wizard/SimParts.tsx', 'utf8')
 const VIEW = readFileSync('app/[locale]/simulateur/simulateur-view.tsx', 'utf8')
@@ -91,7 +92,10 @@ describe('المحاكي في 7 خطوات', () => {
   })
 
   it('يبدا من الصفر: حتّى جواب مختار قبل ما يختار، والتقدير 0 حتّى المساحة', () => {
-    expect(WIZ).toMatch(/kind === 'construction'\s*\? fresh\s*\? \[\]/)
+    expect(WIZ).toMatch(/kind === 'construction'\s*\? fresh\s*\? offer\s*\? OFFER_KEYS\s*: \[\]/)
+    // «دار صحيحة» (?offre=bloc، سيف 22/12/2026) تجاوب على البلوك والنصف جاهز برك
+    expect(WIZ).toContain("const OFFER_KEYS = ['method', 'walls', 'stage']")
+    expect(VIEW_OFFER).toContain("{ method: 'bloc', walls: 'blocs', stage: 'semi_fini' }")
     for (const [q, state] of [
       ['type', 'hs.type'],
       ['walls', 'hs.walls'],

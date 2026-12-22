@@ -1,23 +1,31 @@
 import type { Metadata } from 'next'
-import { SHOWN_IDS } from '@/lib/maison-eco/catalog'
 import { notFound } from 'next/navigation'
 import Garantie from '@/components/ds/Garantie'
 import { Ic3d, v } from '@/components/ds/parts'
 import { iconHref } from '@/components/ds/sprite-url'
 import { PHASES, includedFor } from '@/components/maison-eco/plan/facts'
-import { HERO_HOUSE, ecoHero } from '@/components/maison-eco/hero'
+import { ecoHero } from '@/components/maison-eco/hero'
+import BlockVsBrick from '@/components/ds/BlockVsBrick'
+import EcoHouse from '@/components/maison-eco/ui/EcoHouse'
+import EcoPopup from '@/components/maison-eco/ui/EcoPopup'
 import MaisonEco from '@/components/maison-eco/ui/MaisonEco'
+import { PAGE_TEXTS, WHY_ICONS } from '@/components/maison-eco/ui/page-texts'
 import { money } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import PublicHeader from '@/components/PublicHeader'
 import { amountWords } from '@/lib/amount-words'
-import { BLOCK_LINE, WHY_BLOCK } from '@/lib/block-vs-brick'
+import { BLOCK_LINE } from '@/lib/block-vs-brick'
 import { companyPhoneHref } from '@/lib/company'
+import { extraRate, isFaster } from '@/lib/construction'
+import { ltr } from '@/lib/format'
+import { OFFER_BLOC } from '@/lib/ds/offer'
 import { getDict, isLocale } from '@/lib/i18n'
-import { fanOf } from '@/lib/maison-eco/houses'
+import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
+import { SHOW_HOUSES, fanOf } from '@/lib/maison-eco/houses'
 import { DELIVERED, SYSTEM_PARTS, systemOf } from '@/lib/maison-eco/images'
 import { ecoPricing } from '@/lib/maison-eco/live-pricing'
 import { lowestRate, rateText } from '@/lib/maison-eco/rates'
+import { publicMethods } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/modeles.css'
 import '@/styles/ds/picker.css'
@@ -49,6 +57,10 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
   const from = lowestRate(rates)
   const hero = ecoHero(locale, { rates, vat, facilite })
   const to = (p: string) => `/${locale}${p}`
+  const x = PAGE_TEXTS[locale]
+  const ft = FACILITE_TEXTS[locale]
+  // every big button: the simulator, on the block, semi-finished, by instalments
+  const sim = to(OFFER_BLOC)
   const arrow = (
     <span className="arrow-swap" aria-hidden="true">
       <svg className="i">
@@ -62,6 +74,8 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
   // the hero's three pictures: a house with its pool, its façade, its living room — a click opens the house
   // the unfinished house first, then at the end the final (Saif 15/12/2026), with the palace's pictures (22/12/2026)
   const fan = fanOf()
+  const wall = systemOf('bloc')
+  const bloc = (await publicMethods()).find((m) => m.code === 'bloc')
 
   return (
     <>
@@ -110,8 +124,8 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   </li>
                   {hero.example && (
                     <li className="mx-fac">
-                      {/* Saif 22/12/2026: «ابني دارك بالتقسيط»: the 100 m² house at 40 % over 18 months, opens on its own calculation */}
-                      <a data-d={HERO_HOUSE} data-fac={hero.example.fac} href={to(`/maison-eco?${hero.example.query}`)}>
+                      {/* Saif 22/12/2026: «ابني دارك بالتقسيط»: the 100 m² house at 40 % over 18 months; his own is worked out in the simulator */}
+                      <a href={sim}>
                         <b>
                           <bdi>{money(hero.example.monthly)}</bdi> <small>{me.curTtc}</small>
                         </b>
@@ -124,18 +138,33 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   )}
                 </ul>
                 <div className="md-hero-cta" data-up="" style={v({ '--d': '.24s' })}>
-                  <a className="md-btn md-btn--ink" href="#md-list">
-                    <span>{me.heroGo}</span>
+                  <a className="md-btn md-btn--ink" href={sim} id="mx-go">
+                    <span>{x.go}</span>
                     {arrow}
                   </a>
-                  <a className="md-btn md-btn--line" href="#mx-incl">
-                    <Ic3d name="blueprint" size={30} eager />
-                    {me.heroIncl}
-                  </a>
+                  {hero.example && (
+                    <EcoPopup id="mx-pop-pay" className="md-btn md-btn--line" title={x.how} close={me.close} label={<><Ic3d name="coins" size={30} eager />{x.how}</>}>
+                      <ol className="mx-pop-pay">
+                        {x.pay.map((p, i) => (
+                          <li key={p}>
+                            {p}
+                            {i === 0 && <b>{facilite.downs.map((d) => ltr(`${d} %`)).join(' · ')}</b>}
+                            {i === 2 && <b>{ft.nameLine(Math.min(...facilite.months), Math.max(...facilite.months))}</b>}
+                          </li>
+                        ))}
+                      </ol>
+                      <p>{facilite.yearlyRate === 0 ? ft.free : ft.rate(facilite.yearlyRate)}</p>
+                      <p>{ft.scope}</p>
+                      <p>{ft.note}</p>
+                      <a className="md-btn md-btn--y" href={sim}>
+                        {x.go}
+                      </a>
+                    </EcoPopup>
+                  )}
                 </div>
               </div>
 
-              <a className="md-hero-art mx-fan" href={to(`/maison-eco?d=${fan.id}`)} data-d={fan.id} aria-label={me.heroGo} data-up="" style={v({ '--d': '.1s' })}>
+              <a className="md-hero-art mx-fan" href={sim} aria-label={x.go} data-up="" style={v({ '--d': '.1s' })}>
                 <figure className="md-fan md-fan--b">
                   {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
                   <img src={fan.slab.src} srcSet={fan.slab.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={fan.slab.w} height={fan.slab.h} decoding="async" loading="eager" />
@@ -164,78 +193,25 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
             </div>
           </section>
 
-          {/* «علاش البلوك؟» (Saif 22/12/2026: value the block on what it is): lib/block-vs-brick.ts, the full table on /methodes */}
-          <section className="mx-why" id="mx-why" aria-labelledby="mx-why-t">
+          {/* 2. what the price includes: four words, the rest in popups */}
+          <section className="mx-incl" id="mx-incl" aria-labelledby="mx-incl-t">
             <div className="container">
-              <h2 id="mx-why-t">
-                <span>{me.whyTitle}</span> {BLOCK_LINE.a[locale]} {BLOCK_LINE.b[locale]}
-              </h2>
-              <ul>
-                {WHY_BLOCK.map((w) => (
-                  <li key={w.t.fr}>
-                    <Ic3d name={w.icon} size={52} />
-                    <b>{w.t[locale]}</b>
-                    <span>{w.p[locale]}</span>
+              <h2 id="mx-incl-t">{x.inclTitle}</h2>
+              <ul className="mx-four">
+                {x.incl.map((it) => (
+                  <li key={it.t}>
+                    <Ic3d name={it.icon} size={64} />
+                    <b>{it.t}</b>
                   </li>
                 ))}
               </ul>
-              <a className="mx-why-all" href={to('/methodes#vs')}>
-                {me.whyAll}
-                {arrow}
-              </a>
-            </div>
-          </section>
-
-          {/* «بآش نبنيوها؟»: the blocks, the poteaux, the poutrelles and the entrevous, right under the top (Saif 15/12/2026) */}
-          <section className="mx-sys" id="mx-sys" aria-labelledby="mx-sys-t" data-animate="">
-            <div className="container">
-              <h2 id="mx-sys-t" data-up="">
-                {me.sysTitle}
-              </h2>
-              <p className="mx-incl-lead" data-up="" style={v({ '--d': '.06s' })}>
-                {me.sysLead}
+              <p className="mx-short">
+                <span className="is-out">✕ {x.out}</span>
+                <span className="is-in">✓ {x.guarantee}</span>
               </p>
-              <ol className="mx-sys-grid">
-                {SYSTEM_PARTS.map((k, i) => {
-                  const part = me.sysParts[k]
-                  const pic = systemOf(k)
-                  return (
-                    <li key={k} className="mx-sys-card" data-up="" style={v({ '--d': `${0.1 + i * 0.06}s` })}>
-                      <span className="mx-sys-ph">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-                        <img src={pic.src} srcSet={pic.srcSet} sizes="(max-width: 640px) 46vw, (max-width: 1100px) 46vw, 300px" alt={part.name} width={pic.w} height={pic.h} loading="lazy" decoding="async" />
-                        <i className="mx-sys-n">{i + 1}</i>
-                      </span>
-                      <b>
-                        {part.name}
-                        {/* a size reads left to right in Arabic too, never flipped */}
-                        {part.size && <bdi dir="ltr">{part.size}</bdi>}
-                      </b>
-                      <span className="mx-sys-line">{part.line}</span>
-                    </li>
-                  )
-                })}
-                {/* Saif 16/12/2026: «باش يعرف هو المرحلة اللي مش يوصل لها»: walls rendered, the ceiling left for the plaster */}
-                <li className="mx-sys-card mx-sys-wide" data-up="" style={v({ '--d': `${0.1 + SYSTEM_PARTS.length * 0.06}s` })}>
-                  <span className="mx-sys-ph">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-                    <img src={DELIVERED.src} srcSet={DELIVERED.srcSet} sizes="(max-width: 1100px) 92vw, 620px" alt={me.deliveredTitle} width={DELIVERED.w} height={DELIVERED.h} loading="lazy" decoding="async" />
-                    <em className="mx-here">{me.deliveredHere}</em>
-                  </span>
-                  <b>{me.deliveredTitle}</b>
-                  <span className="mx-sys-line">{me.deliveredLine}</span>
-                </li>
-              </ol>
-            </div>
-          </section>
-
-          <MaisonEco locale={locale} rates={rates} vat={vat} facilite={facilite} />
-
-          <section className="mx-incl" id="mx-incl" aria-labelledby="mx-incl-t">
-            <div className="container">
-              <h2 id="mx-incl-t">{me.inclTitle}</h2>
-              <p className="mx-incl-lead">{me.inclLead}</p>
-              <div className="mx-incl-grid">
+              <div className="mx-more">
+                <EcoPopup id="mx-pop-list" className="mx-more-b" title={x.inclTitle} close={me.close} label={x.all}>
+                  <p>{me.inclLead}</p>
                 <ul className="mx-incl-list">
                   {includedFor(1).map((it) => (
                     <li key={it.fr}>
@@ -253,49 +229,101 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                     {me.ceilingNote}
                   </li>
                 </ul>
-                <div className="mx-finish">
-                  <Ic3d name="palette" size={64} />
-                  <b>{me.finishTitle}</b>
-                  <p>{me.finishLine}</p>
-                  {/* the house shown (one for now): the catalogue remembers it and sends him back to it (16/12/2026) */}
-                  <a className="md-btn md-btn--y" href={to(`/maison-eco/choisir?d=${SHOWN_IDS[0]}`)}>
-                    {me.finishGo}
-                  </a>
+                  <p>
+                    <b>{me.finishTitle}</b> {me.finishLine}
+                  </p>
+                </EcoPopup>
+                <EcoPopup id="mx-pop-garantie" className="mx-more-b" title={x.ours} close={me.close} label={x.ours}>
+                  <Garantie locale={locale} id="mx-garantie" as="h3" compact />
+                </EcoPopup>
+                <EcoPopup id="mx-pop-steps" className="mx-more-b" title={x.steps} close={me.close} label={x.steps}>
+                  <p>{me.stepsLead}</p>
+                  <ol className="mx-pop-steps">
+                    {PHASES.map((p) => (
+                      <li key={p.name.fr}>{p.name[locale]}</li>
+                    ))}
+                  </ol>
+                </EcoPopup>
+              </div>
+            </div>
+          </section>
+
+          {/* 3. the block: one picture, three words; how it is built and the comparison in popups */}
+          <section className="mx-bloc" id="mx-sys" aria-labelledby="mx-sys-t">
+            <div className="container mx-bloc-in">
+              <figure>
+                {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+                <img src={wall.src} srcSet={wall.srcSet} sizes="(max-width: 900px) 92vw, 560px" alt={me.sysParts.bloc.name} width={wall.w} height={wall.h} loading="lazy" decoding="async" />
+              </figure>
+              <div>
+                <h2 id="mx-sys-t">
+                  <span>{BLOCK_LINE.a[locale]}</span> {BLOCK_LINE.b[locale]}
+                </h2>
+                <ul className="mx-three">
+                  {x.why.map((w, i) => (
+                    <li key={w}>
+                      <Ic3d name={WHY_ICONS[i]} size={44} />
+                      <b>{w}</b>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mx-more">
+                  <EcoPopup id="mx-pop-sys" className="mx-more-b" title={me.sysTitle} close={me.close} label={x.build}>
+                    <p>{me.sysLead}</p>
+                  <ol className="mx-sys-grid">
+                    {SYSTEM_PARTS.map((k, i) => {
+                      const part = me.sysParts[k]
+                      const pic = systemOf(k)
+                      return (
+                        <li key={k} className="mx-sys-card">
+                          <span className="mx-sys-ph">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+                            <img src={pic.src} srcSet={pic.srcSet} sizes="(max-width: 640px) 46vw, (max-width: 1100px) 46vw, 300px" alt={part.name} width={pic.w} height={pic.h} loading="lazy" decoding="async" />
+                            <i className="mx-sys-n">{i + 1}</i>
+                          </span>
+                          <b>
+                            {part.name}
+                            {/* a size reads left to right in Arabic too, never flipped */}
+                            {part.size && <bdi dir="ltr">{part.size}</bdi>}
+                          </b>
+                          <span className="mx-sys-line">{part.line}</span>
+                        </li>
+                      )
+                    })}
+                    {/* Saif 16/12/2026: «باش يعرف هو المرحلة اللي مش يوصل لها»: walls rendered, the ceiling left for the plaster */}
+                    <li className="mx-sys-card mx-sys-wide">
+                      <span className="mx-sys-ph">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
+                        <img src={DELIVERED.src} srcSet={DELIVERED.srcSet} sizes="(max-width: 1100px) 92vw, 620px" alt={me.deliveredTitle} width={DELIVERED.w} height={DELIVERED.h} loading="lazy" decoding="async" />
+                        <em className="mx-here">{me.deliveredHere}</em>
+                      </span>
+                      <b>{me.deliveredTitle}</b>
+                      <span className="mx-sys-line">{me.deliveredLine}</span>
+                    </li>
+                  </ol>
+                  </EcoPopup>
+                  <EcoPopup id="mx-pop-vs" className="mx-more-b" title={x.vs} close={me.close} label={x.vs}>
+                    <BlockVsBrick locale={locale} rate={bloc ? extraRate(bloc) : 0} faster={!!bloc && isFaster(bloc)} id="mx-vs" />
+                  </EcoPopup>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Saif 17/12/2026: «شنوّة نضمنو؟» — علينا عشر سنين على الهيكل، على الشريك، وموش علينا (lib/garantie.ts) */}
-          <section className="mx-garantie" aria-labelledby="mx-garantie-t">
-            <div className="container" style={{ paddingBlock: 'clamp(28px, 5vw, 56px)' }}>
-              <Garantie locale={locale} id="mx-garantie" compact />
-            </div>
-          </section>
+          {SHOW_HOUSES ? <MaisonEco locale={locale} rates={rates} vat={vat} facilite={facilite} /> : <EcoHouse locale={locale} rates={rates} vat={vat} facilite={facilite} />}
 
-          <section className="mx-steps" aria-labelledby="mx-steps-t">
-            <div className="container">
-              <h2 id="mx-steps-t">{me.stepsTitle}</h2>
-              <p className="mx-incl-lead">{me.stepsLead}</p>
-              <ol>
-                {PHASES.map((p) => (
-                  <li key={p.name.fr}>{p.name[locale]}</li>
-                ))}
-              </ol>
-            </div>
-          </section>
-
+          {/* 4. the action: his own house in the simulator, already on the block */}
           <section className="md-cta" aria-labelledby="mx-cta-t" data-animate="">
             <div className="container">
               <div className="md-cta-box" data-up="">
-                <Ic3d name="key" size={96} className="md-cta-ic ic3d" />
+                <Ic3d name="calculator" size={96} className="md-cta-ic ic3d" />
                 <div>
-                  <h2 id="mx-cta-t">{me.ctaTitle}</h2>
-                  <p>{me.ctaLine}</p>
+                  <h2 id="mx-cta-t">{x.endTitle}</h2>
+                  <p>{x.endLine}</p>
                 </div>
                 <div className="md-cta-acts">
-                  <a className="md-btn md-btn--y" href={to('/commencer')}>
-                    {me.ctaStart}
+                  <a className="md-btn md-btn--y" href={sim}>
+                    {x.go}
                   </a>
                   <a className="md-btn md-btn--glass" href={companyPhoneHref()}>
                     {me.ctaCall}
