@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { FACILITE_DEFAULTS, cashTtc, cleanList, faciliteFromParam, facilitePlan, faciliteSnapshot, faciliteToParam, firstChoice, readFacilite, readFaciliteSnapshot, toHt, strictList } from '@/lib/facilite'
 
 /**
- * «الخلاص بالتقسيط» — سيف 22/12/2026: «اعتبارها سيميلاتور نتاع بنك»: 30/40/50 % من المجموع بالتقسيط، 10 % في العام على
- * الفلوس اللي مازالت، من عام لـ5 سنين، وأوّل قسط شهر بعد العقد.
+ * «الخلاص بالتقسيط» — سيف 22/12/2026. العشيّة: 30 ولّا 40 %، على 18 شهر، وبلا حتى زيادة (tests/taqsit-18-2212.test.ts).
+ * هوني الحسبة متاع البنك («اعتبارها سيميلاتور نتاع بنك»: 10 % في العام على اللي مازال)، تقعد صحيحة كان النسبة تبدّلت.
  */
 
 /** البنك بالعكس: نمشيو شهر بشهر، الزيادة على اللي مازال، وآخر شهر لازم ما يقعد شيء */
@@ -23,12 +23,12 @@ describe('القايمة اللي يكتبها المدير', () => {
 })
 
 describe('facilitePlan', () => {
-  const cases = FACILITE_DEFAULTS.downs.flatMap((down) => FACILITE_DEFAULTS.years.map((years) => ({ down, years })))
+  const cases = [30, 40, 50].flatMap((down) => [12, 18, 24, 36, 48, 60].map((months) => ({ down, months })))
 
-  it.each(cases)('$down % على $years: الدفعة نسبتها من المجموع بالتقسيط، والجدول يوفى على صفر', (choice) => {
+  it.each(cases)('$down % على $months: الدفعة نسبتها من المجموع بالتقسيط، والجدول يوفى على صفر', (choice) => {
     for (const cash of [35_000, 96_535.18, 480_000]) {
       const p = facilitePlan(cash, choice, 10)!
-      expect(p.months).toBe(choice.years * 12)
+      expect(p.months).toBe(choice.months)
       expect(p.total).toBe(p.advance + p.months * p.monthly)
       expect(p.rest).toBe(p.months * p.monthly)
       expect([p.advance, p.monthly, p.total].every(Number.isInteger)).toBe(true)
@@ -40,7 +40,7 @@ describe('facilitePlan', () => {
   })
 
   it('مثال بالأرقام: 100 000 د.ت، 30 %، على 3 سنين', () => {
-    const p = facilitePlan(100_000, { down: 30, years: 3 }, 10)!
+    const p = facilitePlan(100_000, { down: 30, months: 36 }, 10)!
     // k = 0.0322672 ← F = 36k·C / (0.7 + 36k·0.3)
     const k = (10 / 1200) / (1 - (1 + 10 / 1200) ** -36)
     const F = (36 * k * 100_000) / (0.7 + 36 * k * 0.3)
@@ -51,7 +51,7 @@ describe('facilitePlan', () => {
   })
 
   it('كلّ ما زادت الدفعة تنقص الزيادة، وكلّ ما زادت الأعوام ينقص القسط وتزيد الزيادة', () => {
-    const at = (down: number, years: number) => facilitePlan(100_000, { down, years }, 10)!
+    const at = (down: number, years: number) => facilitePlan(100_000, { down, months: years * 12 }, 10)!
     expect(at(50, 3).extra).toBeLessThan(at(40, 3).extra)
     expect(at(40, 3).extra).toBeLessThan(at(30, 3).extra)
     for (const y of [1, 2, 3, 4]) {
@@ -60,11 +60,11 @@ describe('facilitePlan', () => {
     }
   })
 
-  it('نسبة صفر: المجموع هو السوم العادي (بفرق التدوير)، وبلا سوم لا جدول', () => {
-    expect(Math.abs(facilitePlan(60_000, { down: 50, years: 1 }, 0)!.extra)).toBeLessThan(12)
-    expect(facilitePlan(0, { down: 30, years: 1 }, 10)).toBeNull()
-    expect(facilitePlan(Number.NaN, { down: 30, years: 1 }, 10)).toBeNull()
-    expect(facilitePlan(1000, { down: 100, years: 1 }, 10)).toBeNull()
+  it('بلا سوم لا جدول، ولا بدفعة 100 % ولا بنصف شهر', () => {
+    expect(facilitePlan(1000, { down: 30, months: 1.5 }, 10)).toBeNull()
+    expect(facilitePlan(0, { down: 30, months: 12 }, 10)).toBeNull()
+    expect(facilitePlan(Number.NaN, { down: 30, months: 12 }, 10)).toBeNull()
+    expect(facilitePlan(1000, { down: 100, months: 12 }, 10)).toBeNull()
   })
 })
 
@@ -79,22 +79,24 @@ describe('الأداء: القسط على اللي يخلّصو بالحقّ', (
 describe('الرابط والإعداد', () => {
   const s = FACILITE_DEFAULTS
   it('المعروض برك يتقرا', () => {
-    expect(faciliteFromParam(faciliteToParam({ down: 40, years: 3 }), s)).toEqual({ down: 40, years: 3 })
-    for (const bad of ['10-3', '40-9', '40', '', 'x', '40-3-1', undefined, null, ['40-3']]) expect(faciliteFromParam(bad, s)).toBeNull()
-    expect(faciliteFromParam('40-3', { ...s, enabled: false })).toBeNull()
-    expect(firstChoice(s)).toEqual({ down: 30, years: 3 })
+    expect(faciliteFromParam(faciliteToParam({ down: 40, months: 18 }), s)).toEqual({ down: 40, months: 18 })
+    for (const bad of ['10-18', '50-18', '40-9', '40-5', '40', '', 'x', '40-18-1', undefined, null, ['40-18']]) expect(faciliteFromParam(bad, s)).toBeNull()
+    expect(faciliteFromParam('40-18', { ...s, enabled: false })).toBeNull()
+    expect(firstChoice(s)).toEqual({ down: 30, months: 18 })
   })
 
   it('القاعدة: الناقص والخربان ياخذو الأصل، وبلا صفّ مسكّر', () => {
     expect(readFacilite(null).enabled).toBe(false)
-    expect(readFacilite({ facilite_enabled: true, facilite_rate: '8.50', facilite_downs: [50, 30, 30], facilite_years: [2, 1] })).toEqual({ enabled: true, yearlyRate: 8.5, downs: [30, 50], years: [1, 2] })
-    expect(readFacilite({ facilite_enabled: true, facilite_rate: 400, facilite_downs: [], facilite_years: null })).toEqual({ ...s, enabled: true })
+    expect(readFacilite({ facilite_on: true, facilite_rate: '8.50', facilite_downs: [50, 30, 30], facilite_months: [18, 12], facilite_offer_total: 20, facilite_offer_taken: 3 })).toEqual({ enabled: true, yearlyRate: 8.5, downs: [30, 50], months: [12, 18], offer: { total: 20, taken: 3 } })
+    expect(readFacilite({ facilite_on: true, facilite_rate: 400, facilite_downs: [], facilite_months: [60] })).toEqual({ ...s, enabled: true })
     expect(cleanList('30، 40 , 50 % 5', { min: 10, max: 90 })).toEqual([30, 40, 50])
   })
 
   it('المحفوظ مع المطلب يتقرا كيما تحفظ، والخربان لا', () => {
-    const snap = faciliteSnapshot(facilitePlan(96_509, { down: 30, years: 5 }, 10)!, 19)
+    const snap = faciliteSnapshot(facilitePlan(96_509, { down: 30, months: 60 }, 10)!, 19)
     expect(readFaciliteSnapshot(JSON.parse(JSON.stringify(snap)))).toEqual(snap)
+    // مطالب 22/12 قبل العشيّة: فيها الأعوام زادا، وتتقرا كيما تحسبت نهارها
+    expect(readFaciliteSnapshot({ ...snap, years: 5 })).toMatchObject({ months: 60, yearlyRate: 10, total: snap.total })
     expect(readFaciliteSnapshot({ ...snap, monthly: 'x' })).toBeNull()
     expect(readFaciliteSnapshot(null)).toBeNull()
   })

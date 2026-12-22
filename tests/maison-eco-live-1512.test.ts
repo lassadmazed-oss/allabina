@@ -135,7 +135,7 @@ describe('the page is public and on the home page', () => {
     const section = read('components/ds/home/HomeMaisonEco.tsx')
     const page = read('app/[locale]/maison-eco/page.tsx')
     // the same words and pictures as the page's top, from the same sources
-    for (const s of ['{t.heroChip} · {t.brand}', '{hero.b}', '{hero.lead}', '{t.heroGo}', '{t.heroIncl}', '{t.view.dalle}', '{t.artBlock}', '{t.groupFinal}'])
+    for (const s of ['{t.heroChip} · {t.brand}', '{hero.house.b}', '{hero.house.lead}', '{t.heroGo}', '{t.heroIncl}', '{t.view.dalle}', '{t.artBlock}', '{t.groupFinal}'])
       expect(section, s).toContain(s)
     // the unfinished house first (Saif 15/12/2026): the block walls big, the slab, then the finished façade
     // Saif 22/12/2026: «use the house in the image»: the palace's own pictures, one source for both places

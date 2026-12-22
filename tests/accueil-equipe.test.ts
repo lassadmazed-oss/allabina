@@ -69,7 +69,7 @@ describe('أوّل شاشة: اللَّبنة كفريق مسؤول على مش�
     const ctas = hero.slice(hero.indexOf('<div className="hero-ctas">'), hero.indexOf('<div className="hero-slides"'))
     expect(ctas.match(/btn-hero/g)).toHaveLength(1)
     expect(ctas).toContain("{L('أحسب داري', 'Calculer ma maison')}")
-    expect(HOME).toContain('<HomeHero locale={locale} />')
+    expect(HOME).toContain('<HomeHero locale={locale} taqsit={taqsit.length > 0 ? heroTaqsit(locale, pricing.facilite) : null} />')
     // لا موّرد ولا نموذج في أوّل شاشة
     expect(hero).not.toMatch(/AdShowcase|HomePartners|\/partenaires|\/modeles|featured/)
   })
@@ -156,7 +156,7 @@ describe('المورّدون بعد الفريق وأعماله، والقائم
     // صاحب المشروع 08/12/2026: «مشاريعكم»، «من فكرتك… إلى دارك» و«مع شكون تتعامل؟» رجعو تحت منتوجات الشركاء
     // صاحب المشروع 08/12/2026: «من فكرتك… إلى دارك» (HomeJourney) تحت كارطة «لبنة بلبنة» طول
     // Saif 16/12/2026: «المنزل الاقتصادي السريع» ← كارطة «لبنة بلبنة» ← «شركاؤنا»
-    const order = ['<HomeHero ', '<HomeMaisonEco ', '<HomeLbinaPromo ', '<HomeShuraka ', '<HomeJourney ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaDs ', '<HomeTeam ', '<HomeCta ']
+    const order = ['<HomeHero ', '<TaqsitBoard ', '<HomeCalc', '<HomeMaisonEco ', '<HomeLbinaPromo ', '<HomeShuraka ', '<HomeJourney ', '<HomeOffers ', '<HomeProjects ', '<HomeLbinaDs ', '<HomeTeam ', '<HomeCta ']
     const at = order.map((piece) => HOME.indexOf(piece))
     for (const [i, piece] of order.entries()) expect(at[i], piece).toBeGreaterThan(-1)
     expect([...at].sort((x, y) => x - y)).toEqual(at)

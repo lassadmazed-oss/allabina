@@ -4,15 +4,19 @@ import { convertTax } from '@/lib/calc'
  * «الخلاص بالتقسيط» (سيف 22/12/2026: «نحبوا زادا نعملوا البايمون بار فاسيليتي … اعتبارها سيميلاتور نتاع بنك … تحسب الفلوس
  * وقداش قعدوا على قداش من عام، دونك وتخرج لنا قداش»). دالّة صافية، بلا قاعدة وبلا خادم: نفسها في المتصفّح وفي الخادم.
  *
- * القاعدة كيما قالها:
- *   · الدفعة الأولى 30 ولّا 40 ولّا 50 % من المجموع **بالتقسيط** («من المونطون توتال بالفاسيليتي»)، كي يمضي العقد.
- *   · الباقي أقساط شهرية متساوية، من عام لـ5 سنين. أوّل قسط شهر بعد إمضاء العقد، موش بعد ما توفى الأشغال.
- *   · الزيادة 10 % في العام على الفلوس اللي مازالت (كيف البنك: كلّ ما تخلّص، الزيادة تنقص).
- *   · على الأشغال الكبرى والنصف جاهز برك. التشطيبات ديما بالخلاص العادي.
+ * القاعدة كيما تبدّلت نفس النهار، بعد ما شفنا القانون («خلينا ناخذوا احنا المده دونك 18 شهر في الاقصى … تدفع تسبقه 30%
+ * والباقي على 18 شهر، ولا 40%»، ثمّ «مش لازم نزيدوا ل 10% ل 5% ل 3% حتى شيء»):
+ *   · الدفعة الأولى 30 ولّا 40 % من المجموع، والباقي أقساط شهرية متساوية على 18 شهر. أوّل قسط شهر بعد إمضاء العقد.
+ *   · **بلا حتى زيادة**: السوم بالتقسيط هو السوم العادي بالضبط. النسبة تقعد إعداد (صفر)، والحسبة متاع البنك تقعد تخدم كان
+ *     تبدّلت، ولمطالب 22/12 القديمة (من عام لـ5 سنين بـ10 %).
+ *   · 18 شهر هو الأقصى في قرار وزير التجارة 3/2/1999 (الفصل 2) على البيع والخدمات بالتقسيط: الإدارة ما تنجّمش تفوتو.
+ *   · على الأشغال الكبرى والنصف جاهز برك، بالبناء العادي وبالبلوك. التشطيبات ديما بالخلاص العادي.
+ *   · عرض الافتتاح: أوّل 50 دار («اوفر دوفرتير للبنة الاول 50 دار»)، والعدد والمحجوز من الإدارة.
  *
  * الحساب: C السوم العادي، d الدفعة الأولى، r = النسبة/12، n عدد الأشهر، k = r / (1 − (1+r)^−n).
  *   F = المجموع بالتقسيط، والقسط M = (C − d·F)·k ، و F = d·F + n·M   ←   F = n·k·C / (1 − d + n·k·d).
- * الدفعة والقسط بالدينار الصحيح (قسط يتقرا ويتخلّص)، والمجموع هو بالضبط الدفعة + عدد الأقساط × القسط.
+ * الدفعة والقسط بالدينار الصحيح (قسط يتقرا ويتخلّص)، والمجموع هو بالضبط الدفعة + عدد الأقساط × القسط. بلا زيادة: القسط
+ * يتدوّر، والدفعة الأولى تاخذ الفرق (أقلّ من عشرة دنانير)، باش المجموع يطلع السوم العادي بالدينار.
  */
 
 export type FaciliteSettings = {
@@ -21,18 +25,23 @@ export type FaciliteSettings = {
   yearlyRate: number
   /** الدفعة الأولى، بالمئة من المجموع بالتقسيط */
   downs: number[]
-  years: number[]
+  /** على قدّاش من شهر */
+  months: number[]
+  /** عرض الافتتاح: أوّل `total` دار، و`taken` تحجزت */
+  offer: { total: number; taken: number }
 }
 
-export type FaciliteChoice = { down: number; years: number }
+export type FaciliteChoice = { down: number; months: number }
 
-export const FACILITE_DEFAULTS: FaciliteSettings = { enabled: true, yearlyRate: 10, downs: [30, 40, 50], years: [1, 2, 3, 4, 5] }
+export const FACILITE_DEFAULTS: FaciliteSettings = { enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 50, taken: 0 } }
 
-export const FACILITE_LIMITS = { rate: { min: 0, max: 40 }, down: { min: 10, max: 90 }, years: { min: 1, max: 10 }, choices: 6 } as const
+export const FACILITE_LIMITS = { rate: { min: 0, max: 40 }, down: { min: 10, max: 90 }, months: { min: 3, max: 18 }, offer: { min: 0, max: 1000 }, choices: 6 } as const
+
+/** قدّاش مازال من ديار العرض؛ 0 = ما فمّاش عرض (وفا، ولّا التقسيط مسكّر) */
+export const offerLeft = (s: FaciliteSettings): number => (s.enabled ? Math.max(0, s.offer.total - s.offer.taken) : 0)
 
 export type FacilitePlan = {
   down: number
-  years: number
   months: number
   yearlyRate: number
   /** السوم العادي (الخلاص حسب تقدّم الأشغال) */
@@ -73,17 +82,24 @@ export function strictList(raw: string, limit: { min: number; max: number }): nu
 }
 
 /** الإعداد كيما جا من القاعدة: ناقص ولّا خربان ← الرقم الأصلي */
-export function readFacilite(row: { facilite_enabled?: unknown; facilite_rate?: unknown; facilite_downs?: unknown; facilite_years?: unknown } | null | undefined): FaciliteSettings {
+export type FaciliteRow = { facilite_on?: unknown; facilite_rate?: unknown; facilite_downs?: unknown; facilite_months?: unknown; facilite_offer_total?: unknown; facilite_offer_taken?: unknown }
+
+export function readFacilite(row: FaciliteRow | null | undefined): FaciliteSettings {
   const d = FACILITE_DEFAULTS
   if (!row) return { ...d, enabled: false }
   const rate = Number(row.facilite_rate ?? NaN)
   const downs = cleanList(row.facilite_downs, FACILITE_LIMITS.down)
-  const years = cleanList(row.facilite_years, FACILITE_LIMITS.years)
+  const months = cleanList(row.facilite_months, FACILITE_LIMITS.months)
+  const count = (v: unknown, fallback: number): number => {
+    const n = whole(v)
+    return n !== null && n >= FACILITE_LIMITS.offer.min && n <= FACILITE_LIMITS.offer.max ? n : fallback
+  }
   return {
-    enabled: row.facilite_enabled === true,
+    enabled: row.facilite_on === true,
     yearlyRate: Number.isFinite(rate) && rate >= FACILITE_LIMITS.rate.min && rate <= FACILITE_LIMITS.rate.max ? rate : d.yearlyRate,
     downs: downs.length ? downs : d.downs,
-    years: years.length ? years : d.years,
+    months: months.length ? months : d.months,
+    offer: { total: count(row.facilite_offer_total, d.offer.total), taken: count(row.facilite_offer_taken, 0) },
   }
 }
 
@@ -91,29 +107,37 @@ export function readFacilite(row: { facilite_enabled?: unknown; facilite_rate?: 
 export function facilitePlan(cash: number, choice: FaciliteChoice, yearlyRate: number): FacilitePlan | null {
   if (!Number.isFinite(cash) || cash <= 0) return null
   const d = choice.down / 100
-  const months = Math.round(choice.years * 12)
-  if (!(d > 0 && d < 1) || months < 1) return null
+  const { months } = choice
+  if (!(d > 0 && d < 1) || !Number.isInteger(months) || months < 1) return null
   const r = Math.max(0, yearlyRate) / 100 / 12
-  const k = r === 0 ? 1 / months : r / (1 - (1 + r) ** -months)
-  const exact = (months * k * cash) / (1 - d + months * k * d)
-  const advance = Math.round(d * exact)
-  const monthly = Math.round((cash - advance) * k)
+  let advance: number
+  let monthly: number
+  if (r === 0) {
+    // نفس السوم بالضبط: الدفعة الأولى تاخذ فرق التدوير
+    monthly = Math.round((cash * (1 - d)) / months)
+    advance = Math.round(cash) - monthly * months
+  } else {
+    const k = r / (1 - (1 + r) ** -months)
+    const exact = (months * k * cash) / (1 - d + months * k * d)
+    advance = Math.round(d * exact)
+    monthly = Math.round((cash - advance) * k)
+  }
   const rest = monthly * months
   const total = advance + rest
-  return { down: choice.down, years: choice.years, months, yearlyRate, cash, total, advance, monthly, rest, extra: Math.round((total - cash) * 1000) / 1000 }
+  return { down: choice.down, months, yearlyRate, cash, total, advance, monthly, rest, extra: Math.round((total - cash) * 1000) / 1000 }
 }
 
 /** المبلغ اللي يخلّصو بيدو هو بالأداء: القسط يتحسب على السوم بالأداء، موش بلاش */
 export const cashTtc = (amount: number, mode: 'ht' | 'ttc', vat: number): number => (mode === 'ttc' ? amount : convertTax(amount, 'HT', 'TTC', vat))
 export const toHt = (ttc: number, vat: number): number => Math.round(convertTax(Math.round(ttc * 1000) / 1000, 'TTC', 'HT', vat))
 
-// ───────────────────────────────────────── في الرابط: `h_fac=40-3` (الدفعة، والأعوام)
+// ───────────────────────────────────────── في الرابط: `h_fac=40-18` (الدفعة، والأشهر)
 
 /** نفس عايلة `h_…` متاع الحاسبة: يمشي في كلّ رابط ونموذج كيما المسبح (h_pool) */
 export const FACILITE_PARAM = 'h_fac'
 /** مكان الاختيار في رابط جاهز: يتبدّل في المتصفّح بلا ما نعاودو نبنيو الرابط (رابط الزائر متشفّر في `next=`) */
 export const FACILITE_SLOT = 'FACILITE'
-export const faciliteToParam = (c: FaciliteChoice): string => `${c.down}-${c.years}`
+export const faciliteToParam = (c: FaciliteChoice): string => `${c.down}-${c.months}`
 
 /** اختيار من المعروضين برك: رابط مكتوب باليد ولّا قديم ما يعطيش نسبة أخرى */
 export function faciliteFromParam(raw: unknown, settings: FaciliteSettings): FaciliteChoice | null {
@@ -121,11 +145,11 @@ export function faciliteFromParam(raw: unknown, settings: FaciliteSettings): Fac
   const hit = /^(\d{1,2})-(\d{1,2})$/.exec(raw)
   if (!hit) return null
   const down = Number(hit[1])
-  const years = Number(hit[2])
-  return settings.downs.includes(down) && settings.years.includes(years) ? { down, years } : null
+  const months = Number(hit[2])
+  return settings.downs.includes(down) && settings.months.includes(months) ? { down, months } : null
 }
 
-/** شكل الاختيار برك (`40-3`)، بلا إعداد: لليّ يحملو من شاشة لشاشة — اللي يحسب يعاود يثبّتو بـfaciliteFromParam */
+/** شكل الاختيار برك (`40-18`)، بلا إعداد: لليّ يحملو من شاشة لشاشة — اللي يحسب يعاود يثبّتو بـfaciliteFromParam */
 export const isFaciliteParam = (raw: unknown): raw is string => typeof raw === 'string' && /^\d{1,2}-\d{1,2}$/.test(raw)
 
 /** اللي يدخل في التقسيط، بالأداء وبالدينار الصحيح: الأشغال الكبرى والثانوية برك. التشطيبات والزيادات بالخلاص العادي */
@@ -134,10 +158,10 @@ export const faciliteCash = (parts: { gros_oeuvre: number; second_oeuvre: number
 
 /** أصغر قسط معروض: أكبر دفعة على أطول مدّة («من … في الشهر»)؛ null كي التقسيط مسكّر ولّا ما فمّاش سوم */
 export const lowestMonthly = (cash: number, s: FaciliteSettings): number | null =>
-  s.enabled ? (facilitePlan(cash, { down: Math.max(...s.downs), years: Math.max(...s.years) }, s.yearlyRate)?.monthly ?? null) : null
+  s.enabled ? (facilitePlan(cash, { down: Math.max(...s.downs), months: Math.max(...s.months) }, s.yearlyRate)?.monthly ?? null) : null
 
-/** الاختيار اللي يبان أوّل مرّة: أصغر دفعة، والأعوام في الوسط */
-export const firstChoice = (s: FaciliteSettings): FaciliteChoice => ({ down: s.downs[0], years: s.years[Math.floor((s.years.length - 1) / 2)] })
+/** الاختيار اللي يبان أوّل مرّة: أصغر دفعة، على أطول مدّة */
+export const firstChoice = (s: FaciliteSettings): FaciliteChoice => ({ down: s.downs[0], months: Math.max(...s.months) })
 
 // ───────────────────────────────────────── المحفوظ مع التقدير / المطلب
 
@@ -146,11 +170,11 @@ export type FaciliteSnapshot = FacilitePlan & { tax: 'ttc'; vat: number }
 
 export const faciliteSnapshot = (plan: FacilitePlan, vat: number): FaciliteSnapshot => ({ ...plan, tax: 'ttc', vat })
 
-/** يقرا المحفوظ بحذر: معطى قديم ولّا خربان ← لا شيء */
+/** يقرا المحفوظ بحذر: خربان ← لا شيء. مطالب 22/12 بالأعوام فيها الأشهر زادا، فتتقرا كيما تحسبت نهارها */
 export function readFaciliteSnapshot(raw: unknown): FaciliteSnapshot | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
-  const keys = ['down', 'years', 'months', 'yearlyRate', 'cash', 'total', 'advance', 'monthly', 'rest', 'extra', 'vat'] as const
+  const keys = ['down', 'months', 'yearlyRate', 'cash', 'total', 'advance', 'monthly', 'rest', 'extra', 'vat'] as const
   const out = {} as Record<(typeof keys)[number], number>
   for (const key of keys) {
     const n = r[key]

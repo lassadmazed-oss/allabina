@@ -44,6 +44,8 @@ export const PUBLIC_PATHS = [
   '/carte-labina',
   // «المنزل الاقتصادي السريع» (15/12/2026): من بعد ما الطلب ولّا يوصل للفريق
   '/maison-eco',
+  // «ابني دارك بالتقسيط» (سيف 22/12/2026)
+  '/taqsit',
   '/choix',
   '/realisations',
   '/methodes',

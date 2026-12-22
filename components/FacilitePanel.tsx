@@ -2,14 +2,14 @@
 
 import { useId, type ReactNode } from 'react'
 import { amountWords } from '@/lib/amount-words'
-import { facilitePlan, toHt, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
+import { facilitePlan, faciliteToParam, toHt, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
 import { formatNumber } from '@/lib/format'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import '@/styles/facilite.css'
 
 /**
  * «الخلاص بالتقسيط» (سيف 22/12/2026: «اعتبارها سيميلاتور نتاع بنك … يعرف هو قداش مش يدفع الاول وقداش كل شهر»): الدفعة
- * الأولى والأعوام أزرار، وتحتهم قدّاش يدفع كي يمضي وقدّاش كلّ شهر، ثمّ السومين والفرق بينهم. نفس المكوّن في نافذة الدار
+ * الأولى والمدّة أزرار (مدّة وحدة = بلا أزرار، مكتوبة تحت)، وتحتهم قدّاش يدفع كي يمضي وقدّاش كلّ شهر، ثمّ السومين والفرق بينهم. نفس المكوّن في نافذة الدار
  * بالبلوك وفي «كيفاش تخلّص؟» متاع الحاسبة. الحساب من lib/facilite.ts، نفسو في الخادم كي يتبعث المطلب.
  * المبالغ بالأداء (اللي يخرج من جيبو)، وبلا أداء مكتوب صغير بجنب السوم.
  */
@@ -46,9 +46,9 @@ export default function FacilitePanel({
       <bdi dir="ltr">{formatNumber(n)}</bdi> <small>{cur}</small>
     </b>
   )
-  const chips = (name: 'down' | 'years', options: number[], label: (n: number) => string) => (
+  const chips = (name: 'down' | 'months', options: number[], label: (n: number) => string) => (
     <fieldset className="fac-set">
-      <legend>{name === 'down' ? t.downTitle : t.yearsTitle}</legend>
+      <legend>{name === 'down' ? t.downTitle : t.timeTitle}</legend>
       <div className="fac-chips">
         {options.map((n) => (
           <label key={n} className="fac-chip">
@@ -61,10 +61,10 @@ export default function FacilitePanel({
   )
 
   return (
-    <div className={`fac fac--${tone}`} data-fac={`${value.down}-${value.years}`}>
+    <div className={`fac fac--${tone}`} data-fac={faciliteToParam(value)}>
       <div className="fac-side">
         {chips('down', settings.downs, (n) => `\u2066${n}\u00a0%\u2069`)}
-        {chips('years', settings.years, t.years)}
+        {settings.months.length > 1 && chips('months', settings.months, t.time)}
         <div className="fac-main" aria-live="polite">
           <p>
             <span>{t.advance(plan.down)}</span>
@@ -83,7 +83,7 @@ export default function FacilitePanel({
         <ul className="fac-rows">
           <li>
             <span>
-              {t.cashPrice} <small>{t.ttc}</small>
+              {plan.extra === 0 ? t.same : t.cashPrice} <small>{t.ttc}</small>
             </span>
             {amount(plan.cash)}
             {words(plan.cash)}
@@ -91,22 +91,26 @@ export default function FacilitePanel({
               <bdi dir="ltr">{formatNumber(toHt(plan.cash, vat))}</bdi> {cur} {t.ht}
             </small>
           </li>
-          <li>
-            <span>
-              {t.total} <small>{t.ttc}</small>
-            </span>
-            {amount(plan.total)}
-            {words(plan.total)}
-          </li>
-          <li>
-            <span>{t.extra}</span>
-            {amount(plan.extra)}
-            {words(plan.extra)}
-          </li>
+          {plan.extra !== 0 && (
+            <>
+              <li>
+                <span>
+                  {t.total} <small>{t.ttc}</small>
+                </span>
+                {amount(plan.total)}
+                {words(plan.total)}
+              </li>
+              <li>
+                <span>{t.extra}</span>
+                {amount(plan.extra)}
+                {words(plan.extra)}
+              </li>
+            </>
+          )}
           {more}
         </ul>
         <p className="fac-fine">
-          {settings.yearlyRate > 0 && `${t.rate(settings.yearlyRate)} `}
+          {settings.yearlyRate > 0 ? t.rate(settings.yearlyRate) : t.free}{' '}
           {t.scope}
         </p>
         <p className="fac-fine">{t.note}</p>

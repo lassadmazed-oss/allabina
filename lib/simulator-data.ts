@@ -38,7 +38,7 @@ import { sb } from '@/lib/supabase'
 export type SimulatorConfig = {
   /** advance_percent: التسبقة كي يمضي العقد، بالمئة («30% تسبقة، والباقي حسب كلّ مرحلة تكمل» — lib/payment-plan.ts) */
   settings: { published: boolean; tax_mode: 'ht' | 'ttc'; floor_extra_rate: number; margin_rate: number; advance_percent: number; vat_rate: number }
-  /** «الخلاص بالتقسيط» (lib/facilite.ts): النسبة، الدفعات والأعوام اللي يعرضهم الموقع */
+  /** «الخلاص بالتقسيط» (lib/facilite.ts): النسبة، الدفعات، الأشهر والعرض اللي يعرضهم الموقع */
   facilite: FaciliteSettings
   /** ثمن السور بالمتر الطولي — صفر: لا ثمن يُعرض (lib/work-kinds.ts) */
   cloture_ml_rate: number
@@ -88,7 +88,7 @@ async function ratioRates(): Promise<RatioRates> {
 
 export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
   const [{ data: settings }, { data: factors }, { data: options }, ratios, { data: estimate }] = await Promise.all([
-    sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, advance_percent, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2, cloture_ml_rate, facilite_enabled, facilite_rate, facilite_downs, facilite_years').maybeSingle(),
+    sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, advance_percent, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2, cloture_ml_rate, facilite_on, facilite_rate, facilite_downs, facilite_months, facilite_offer_total, facilite_offer_taken').maybeSingle(),
     sb().from('simulator_type_factors').select('housing_type, factor'),
     sb().from('simulator_options').select('id, code, name_ar, name_fr, input, mode, bucket, amount, included, max_count, sort, is_active').order('sort'),
     ratioRates(),

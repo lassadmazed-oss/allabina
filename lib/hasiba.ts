@@ -451,6 +451,8 @@ export type HasibaSnapshot = {
   months: { min: number; max: number }
   /** البلوك نصف جاهز: المدّة بالأيّام في بلاصة الأشهر (سيف 22/12/2026)؛ المحاكيات القديمة ما فيهاش */
   days?: { min: number; max: number }
+  /** العادي نصف جاهز: `months` هي مدّة النصف جاهز (4 لـ6 أشهر، سيف 22/12/2026)، موش الدار كاملة */
+  semi?: boolean
   quantities: HasibaQuantities
   pricesTax: 'ttc' | 'ht'
   rangePercent: number
@@ -465,16 +467,25 @@ export function blocDays(walls: string, stage: string, levels: number): { min: n
   return levels >= 3 ? { min: 120, max: 180 } : { min: 60, max: 90 }
 }
 
+/**
+ * البناء العادي نصف جاهز: «العادية دونك من 4 شهور ل6 شهور» (سيف 22/12/2026)، أرضي ولّا بطابق. الدار الكبيرة برشا (فوق
+ * `longArea`) واللي بطابقين يقعدو بمدّة الإعدادات. null = بلا تبديل.
+ */
+export function ordinaryMonths(walls: string, stage: string, levels: number, area: number, longArea: number): { min: number; max: number } | null {
+  return walls !== 'blocs' && stage === 'semi_fini' && levels <= 2 && area <= longArea ? { min: 4, max: 6 } : null
+}
+
 type DurationWords = { months: string; days: string; durationNote: string; durationNoteSemi: string }
 /** المدّة كيما تتكتب في كلّ صفحة: الرقمين، «شهر» ولّا «يوم»، والملاحظة تحتها */
-export function durationOf(d: { months: { min: number; max: number }; days?: { min: number; max: number } | null }, h: DurationWords) {
-  return d.days ? { ...d.days, unit: h.days, note: h.durationNoteSemi } : { ...d.months, unit: h.months, note: h.durationNote }
+export function durationOf(d: { months: { min: number; max: number }; days?: { min: number; max: number } | null; semi?: boolean }, h: DurationWords) {
+  return d.days ? { ...d.days, unit: h.days, note: h.durationNoteSemi } : { ...d.months, unit: h.months, note: d.semi ? h.durationNoteSemi : h.durationNote }
 }
 
 export function snapshotOf(input: HasibaInput, result: HasibaResult, params: HasibaParams, stage = ''): HasibaSnapshot {
   const { area: _area, floors: _floors, wilaya, ...choices } = input
   const r = result.region
   const days = blocDays(input.walls, stage, result.levels)
+  const semi = ordinaryMonths(input.walls, stage, result.levels, input.area, params.durations.longArea)
   return {
     version: 1,
     wilaya,
@@ -483,8 +494,9 @@ export function snapshotOf(input: HasibaInput, result: HasibaResult, params: Has
     choices,
     ttc: result.ttc,
     ht: result.ht,
-    months: result.months,
+    months: semi ?? result.months,
     ...(days ? { days } : {}),
+    ...(semi ? { semi: true } : {}),
     quantities: result.quantities,
     pricesTax: params.pricesTax,
     rangePercent: params.rangePercent,

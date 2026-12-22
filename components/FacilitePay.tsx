@@ -5,7 +5,7 @@ import FacilitePanel from '@/components/FacilitePanel'
 import { FACILITE_PARAM, FACILITE_SLOT, faciliteToParam, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
 
 /**
- * «كيفاش تخلّص؟» بالتقسيط في الحاسبة: كي يبدّل الدفعة ولّا الأعوام، العنوان ورابط «ابعث مطلبك» يتبدّلو معاه — رجوع
+ * «كيفاش تخلّص؟» بالتقسيط في الحاسبة: كي يبدّل الدفعة ولّا المدّة، العنوان ورابط «ابعث مطلبك» يتبدّلو معاه — رجوع
  * ولّا رابط محفوظ يحلّو على نفس الاختيار، والمطلب يمشي بيه.
  */
 export default function FacilitePay({

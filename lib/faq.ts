@@ -33,7 +33,8 @@ const guaranteeText = (fr: boolean): string =>
     .map((x) => (fr ? x.fr : x.ar))
     .join(fr ? '. ' : '. ')
 
-export function faqItems(): FaqItem[] {
+/** `taqsit`: التقسيط يخدم (الإدارة تنجّم تسكّرو)، فسؤالو يبان */
+export function faqItems({ taqsit = false }: { taqsit?: boolean } = {}): FaqItem[] {
   const phone = companyPhoneLabel()
   return [
     {
@@ -62,6 +63,20 @@ export function faqItems(): FaqItem[] {
         fr: 'Une avance de 30\u00a0% à la signature du contrat, puis le reste au fil de l’avancement des travaux.',
       },
     },
+    ...(taqsit
+      ? [
+          {
+            // سيف 22/12/2026؛ الدفعة والمدّة يتبدّلو من الإدارة، فالأرقام في /taqsit
+            id: 'taqsit',
+            q: { ar: 'نجّم نبني داري بالتقسيط؟', fr: 'Puis-je construire par mensualités ?' },
+            a: {
+              ar: 'إيه، بالبناء العادي ولّا بالبلوك: دفعة أولى بعد العقد، والباقي كلّ شهر. على الدار نصف جاهزة ولّا الأشغال الكبرى وحدها. التشطيبات بالخلاص العادي.',
+              fr: 'Oui, en construction classique ou en blocs : un apport après le contrat, puis une mensualité chaque mois. Pour la maison semi-finie ou le gros œuvre seul ; les finitions se paient au comptant.',
+            },
+            link: { href: '/taqsit', label: { ar: 'شوف كيفاش', fr: 'Voir comment' } },
+          },
+        ]
+      : []),
     {
       id: 'plan',
       home: true,

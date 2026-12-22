@@ -31,5 +31,8 @@ export const rateText = (n: number): string => String(Math.round(n * 1000) / 100
 /** The lowest price per m², for «ابتداءً من». */
 export const lowestRate = (r: EcoRates): number => Math.min(r[1], r[2], r[3])
 
-/** What the screens need: the prices per m², the VAT, and the instalment settings. */
-export type EcoPricing = { rates: EcoRates; vat: number }
+/** The same house built the ordinary way (brick): the calculator's own price, without the block's difference. */
+export const ordinaryRates = (params: HasibaParams, vat: number): EcoRates => ecoRates(params, vat, 0)
+
+/** What the screens need: the prices per m² (block, and ordinary), the VAT, and the instalment settings. */
+export type EcoPricing = { rates: EcoRates; ordinary: EcoRates; vat: number }

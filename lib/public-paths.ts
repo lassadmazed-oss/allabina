@@ -44,6 +44,8 @@ export const PUBLIC_SECTIONS = [
   'questions',
   'realisations',
   'simulateur',
+  // «ابني دارك بالتقسيط» (سيف 22/12/2026)
+  'taqsit',
 ] as const
 
 /**

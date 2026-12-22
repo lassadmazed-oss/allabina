@@ -78,9 +78,9 @@ export default async function EstimatePrintPage({ params, searchParams }: { para
             <select id="print-fac" name="fac" defaultValue={current} className="ui-input w-auto">
               <option value="0">{ft.quoteNone}</option>
               {settings.downs.flatMap((down) =>
-                settings.years.map((years) => (
-                  <option key={`${down}-${years}`} value={faciliteToParam({ down, years })}>
-                    {`\u2066${down}\u00a0%\u2069`} · {ft.years(years)}
+                settings.months.map((months) => (
+                  <option key={`${down}-${months}`} value={faciliteToParam({ down, months })}>
+                    {`\u2066${down}\u00a0%\u2069`} · {ft.time(months)}
                   </option>
                 )),
               )}

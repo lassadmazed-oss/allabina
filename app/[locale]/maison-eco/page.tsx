@@ -110,7 +110,7 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   </li>
                   {hero.example && (
                     <li className="mx-fac">
-                      {/* Saif 22/12/2026: «ابني دارك بالتقسيط»: the 100 m² house at 40 % over 5 years, opens on its own calculation */}
+                      {/* Saif 22/12/2026: «ابني دارك بالتقسيط»: the 100 m² house at 40 % over 18 months, opens on its own calculation */}
                       <a data-d={HERO_HOUSE} data-fac={hero.example.fac} href={to(`/maison-eco?${hero.example.query}`)}>
                         <b>
                           <bdi>{money(hero.example.monthly)}</bdi> <small>{me.curTtc}</small>

@@ -29,7 +29,8 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
   const pricing = await ecoPricing()
   const { rates } = pricing
   const from = lowestRate(rates)
-  // Saif 22/12/2026: «ابني دارك بالتقسيط تدفع 30 ولا 40%», the title while the admin keeps the instalments on
+  // Saif 22/12/2026: «ابني دارك بالتقسيط» is the section above (TaqsitBoard), for both ways of building: here the house
+  // keeps its name and its speed, with the instalment example as its third fact
   const hero = ecoHero(locale, pricing)
   const t = TEXTS[locale]
   const L = pick(locale)
@@ -59,9 +60,9 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
             {t.heroChip} · {t.brand}
           </p>
           <h2 id="hme-title" data-up style={v({ '--d': '.06s' })}>
-            {hero.a}{' '}
+            {hero.house.a}{' '}
             <span className="pt-gold">
-              {hero.b}
+              {hero.house.b}
               <svg className="pt-swoosh" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M2 31C70 14 170 7 298 15c-120 1-214 9-290 24Z" />
               </svg>
@@ -72,7 +73,7 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
             </span>
           </h2>
           <p className="hme-lead" data-up style={v({ '--d': '.12s' })}>
-            {hero.lead}
+            {hero.house.lead}
           </p>
           <ul className="hme-facts" data-up style={v({ '--d': '.18s' })}>
             <li>

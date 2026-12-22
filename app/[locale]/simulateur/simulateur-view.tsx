@@ -188,7 +188,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const facilite = config.facilite
   const facCash = run?.ok ? faciliteCash(run.result, mode, vat) : 0
   const facFrom = lowestMonthly(facCash, facilite)
-  const facChoice = run?.ok && run.result.facilite ? { down: run.result.facilite.down, years: run.result.facilite.years } : null
+  const facChoice = run?.ok && run.result.facilite ? { down: run.result.facilite.down, months: run.result.facilite.months } : null
   const withFac = (value: string | null) => {
     const q = new URLSearchParams(query)
     if (value === null) q.delete(FACILITE_PARAM)
@@ -224,7 +224,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const houseSend = requestHref(`travaux=construction&${new URLSearchParams([...query].filter(([key]) => key !== 'kind')).toString()}`)
   const clotureSend = requestHref(`travaux=cloture&ml=${lengthValue}`)
   const shopSend = requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`)
-  // نفس المطلب، والاختيار يتحطّ في مكانو كي يبدّل الدفعة ولّا الأعوام (components/FacilitePay.tsx)
+  // نفس المطلب، والاختيار يتحطّ في مكانو كي يبدّل الدفعة ولّا المدّة (components/FacilitePay.tsx)
   const facSendHref = asClient(requestHref(`travaux=construction&${new URLSearchParams([...withFac(FACILITE_SLOT)].filter(([key]) => key !== 'kind')).toString()}`))
   const sendHref = kind === 'construction' ? asClient(houseSend) : kind === 'cloture' ? asClient(clotureSend) : asClient(shopSend)
 
@@ -508,7 +508,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                   )}
                   <b className="is-month">
                     {facAmount(run.result.facilite?.monthly ?? facFrom)} TTC {ft.perMonth}
-                    {run.result.facilite && ` · ${ft.years(run.result.facilite.years)}`}
+                    {run.result.facilite && ` · ${ft.time(run.result.facilite.months)}`}
                   </b>
                   <Words v={run.result.facilite?.monthly ?? facFrom} locale={locale} />
                 </span>
@@ -894,7 +894,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
             <Link className="fac-tab" id="sim-pay-fac" href={facHref} aria-current={facChoice ? 'true' : undefined}>
               <b>{ft.name}</b>
               <span>
-                {ft.nameLine(Math.min(...facilite.years), Math.max(...facilite.years))} · {ft.fromShort} {facAmount(facFrom)} {ft.perMonth}
+                {ft.nameLine(Math.min(...facilite.months), Math.max(...facilite.months))} · {ft.fromShort} {facAmount(facFrom)} {ft.perMonth}
               </span>
             </Link>
           </nav>

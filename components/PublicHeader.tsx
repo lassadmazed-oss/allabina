@@ -58,6 +58,8 @@ export default async function PublicHeader({
   const discover: { href: string; label: string; icon: string }[] = [
     // Saif 17/12/2026: «فالوريزيو… الحاسبة» — أوّل حاجة في القائمة
     { href: to('/simulateur?kind=construction'), label: L('أحسب داري', 'Calculer ma maison'), icon: 'calculator' },
+    // سيف 22/12/2026: «أكثر حاجة نركزوا عليها … تبني بالتقسيط»
+    { href: to('/taqsit'), label: L('ابني بالتقسيط', 'Par mensualités'), icon: 'coins' },
     { href: to('/modeles'), label: L('نماذج', t.site.models), icon: 'blueprint' },
     { href: to('/architectes'), label: L('المعماريون', t.nav.architects), icon: 'compass' },
     { href: to('/methodes'), label: L('طرق البناء', t.app.methods), icon: 'toolbox' },
@@ -74,6 +76,7 @@ export default async function PublicHeader({
   // القائمة على الهاتف: الستّة متاع التصميم
   const menu: { href: string; label: string; icon: string }[] = [
     { href: to('/simulateur?kind=construction'), label: L('أحسب داري', 'Calculer ma maison'), icon: 'calculator' },
+    { href: to('/taqsit'), label: L('ابني بالتقسيط', 'Par mensualités'), icon: 'coins' },
     { href: to('/partenaires'), label: L('الشركاء', t.partners.nav), icon: 'handshake' },
     { href: to('/realisations'), label: L('قصص النجاح', t.nav.stories), icon: 'trophy' },
     { href: to('/comment-ca-marche'), label: L('كيف تشتغل', t.site.how), icon: 'roadmap' },

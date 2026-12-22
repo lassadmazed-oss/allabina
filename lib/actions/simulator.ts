@@ -86,7 +86,7 @@ export async function saveConstructionMethodAction(form: FormData): Promise<void
   redirect(`${withFlash(page, 'ok', 'saved')}#methodes`)
 }
 
-/** «الخلاص بالتقسيط» (سيف 22/12/2026): مفتاحو، النسبة في العام، الدفعات الأولى والأعوام — كلّ شيء من الإدارة */
+/** «الخلاص بالتقسيط» (سيف 22/12/2026): مفتاحو، النسبة في العام، الدفعات الأولى، الأشهر وعرض الافتتاح — كلّ شيء من الإدارة */
 export async function saveFaciliteAction(form: FormData): Promise<void> {
   const locale = toLocale(form.get('locale'))
   const actor = await requireStaff(locale, 'rates.simulator')
@@ -94,11 +94,17 @@ export async function saveFaciliteAction(form: FormData): Promise<void> {
   const rate = parseDecimal(str(form, 'facilite_rate') || '0')
   // غلطة وحدة في القايمة («30 abc»، «30 400») تترفض: ما نسجّلوش ناقصة من غير ما نقولو
   const downs = strictList(str(form, 'facilite_downs'), FACILITE_LIMITS.down)
-  const years = strictList(str(form, 'facilite_years'), FACILITE_LIMITS.years)
-  if (rate === null || rate > FACILITE_LIMITS.rate.max || downs.length === 0 || years.length === 0) redirect(`${withFlash(page, 'err', 'facilite_invalid')}#facilite`)
+  const months = strictList(str(form, 'facilite_months'), FACILITE_LIMITS.months)
+  const count = (name: string): number | null => {
+    const raw = str(form, name)
+    return /^\d{1,4}$/.test(raw) && Number(raw) <= FACILITE_LIMITS.offer.max ? Number(raw) : null
+  }
+  const total = count('facilite_offer_total')
+  const taken = count('facilite_offer_taken')
+  if (rate === null || rate > FACILITE_LIMITS.rate.max || downs.length === 0 || months.length === 0 || total === null || taken === null || taken > total) redirect(`${withFlash(page, 'err', 'facilite_invalid')}#facilite`)
 
   const { facilite: before } = await getSimulatorConfig()
-  const after = { facilite_enabled: str(form, 'facilite_enabled') === 'on', facilite_rate: rate, facilite_downs: downs, facilite_years: years }
+  const after = { facilite_on: str(form, 'facilite_on') === 'on', facilite_rate: rate, facilite_downs: downs, facilite_months: months, facilite_offer_total: total, facilite_offer_taken: taken }
   const { error } = await sb()
     .from('simulator_settings')
     .update({ ...after, updated_by: actor.userId, updated_at: new Date().toISOString() })
@@ -107,6 +113,8 @@ export async function saveFaciliteAction(form: FormData): Promise<void> {
   await audit(actor, 'simulator.facilite', 'simulator', null, { before, after })
   revalidatePublic(page)
   for (const l of ['ar', 'fr']) {
+    revalidatePublic(`/${l}`)
+    revalidatePublic(`/${l}/taqsit`)
     revalidatePublic(`/${l}/simulateur`)
     revalidatePublic(`/${l}/maison-eco`)
   }

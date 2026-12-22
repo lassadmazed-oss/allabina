@@ -13,7 +13,7 @@ import { LEVEL_LINK } from '@/lib/ds/house-calc'
 import { simFloors, simHasibaQuery, simLive, type SimHasibaState } from '@/lib/ds/sim-query'
 import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
 import { formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/lib/format'
-import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, WALLS, blocDays, durationOf, regionOf, type HasibaParams } from '@/lib/hasiba'
+import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, WALLS, blocDays, durationOf, ordinaryMonths, regionOf, type HasibaParams } from '@/lib/hasiba'
 import type { Dict, Locale } from '@/lib/i18n'
 import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import FacilitePanel from '@/components/FacilitePanel'
@@ -176,8 +176,8 @@ export default function SimWizard(props: SimWizardProps) {
     if (saved.shop) setShop(saved.shop)
     if (saved.pool !== undefined) setPool(parsePool(saved.pool))
     if (saved.pay === 'cash' || saved.pay === 'fac') setPay(saved.pay)
-    // دفعة ولّا أعوام تنحّاو من الإدارة: الاختيار الأوّل يقعد
-    if (facSet && saved.fac && facSet.downs.includes(saved.fac.down) && facSet.years.includes(saved.fac.years)) setFac({ down: saved.fac.down, years: saved.fac.years })
+    // دفعة ولّا مدّة تنحّات من الإدارة: الاختيار الأوّل يقعد
+    if (facSet && saved.fac && facSet.downs.includes(saved.fac.down) && facSet.months.includes(saved.fac.months)) setFac({ down: saved.fac.down, months: saved.fac.months })
     if (Array.isArray(saved.got)) setGot(saved.got.filter((k) => typeof k === 'string'))
     if (typeof saved.step === 'number' && saved.step >= 0) setStep(saved.step)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- مرّة وحدة، كي تتحلّ
@@ -195,8 +195,9 @@ export default function SimWizard(props: SimWizardProps) {
   const hp = useMemo(() => (hs ? paired(methods.length > 0 && !methods.some((m) => m.code === hs.method) ? { ...hs, method: methods[0].code } : hs) : null), [hs, methods])
   const methodRate = hp ? (methods.find((m) => m.code === hp.method)?.rate ?? 0) : 0
   const r = useMemo(() => (hasiba && hp && got.includes('area') ? simLive(hp, hasiba.params, vatRate, methodRate) : null), [hasiba, hp, got, vatRate, methodRate])
-  // المدّة: البلوك نصف جاهز بالأيّام، نفس اللي تطلع في النتيجة (lib/hasiba.ts blocDays)
-  const dur = r && hp && h ? durationOf({ months: r.months, days: blocDays(hp.walls, hp.stage, r.levels) }, h) : null
+  // المدّة: النصف جاهز بمدّتو (البلوك بالأيّام، والعادي 4 لـ6 أشهر)، نفس اللي تطلع في النتيجة (lib/hasiba.ts)
+  const semi = r && hp && hasiba ? ordinaryMonths(hp.walls, hp.stage, r.levels, Number(hp.area) || 0, hasiba.params.durations.longArea) : null
+  const dur = r && hp && h ? durationOf({ months: semi ?? r.months, days: blocDays(hp.walls, hp.stage, r.levels), semi: !!semi }, h) : null
   const parts = hs ? (STAGE_PARTS[hs.stage] as readonly string[]) : []
   const pillars = r
     ? ([
@@ -616,7 +617,7 @@ export default function SimWizard(props: SimWizardProps) {
               cols={2}
               options={[
                 { v: 'cash', t: ft.cash, s: ft.cashLine(props.facilite?.advance ?? 0) },
-                { v: 'fac', t: ft.name, s: ft.nameLine(Math.min(...facSet.years), Math.max(...facSet.years)) },
+                { v: 'fac', t: ft.name, s: ft.nameLine(Math.min(...facSet.months), Math.max(...facSet.months)) },
               ]}
               value={pay}
               onPick={(p) => setPay(p === 'fac' ? 'fac' : 'cash')}

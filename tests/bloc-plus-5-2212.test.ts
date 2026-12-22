@@ -88,7 +88,7 @@ describe('690 ما عادش موجودة', () => {
 })
 
 describe('التقسيط في الشاشات والمطلب', () => {
-  const settings = readFacilite({ facilite_enabled: true, facilite_rate: 10, facilite_downs: [30, 40, 50], facilite_years: [1, 2, 3, 4, 5] })
+  const settings = readFacilite({ facilite_on: true, facilite_rate: 10, facilite_downs: [30, 40, 50], facilite_months: [6, 12, 18] })
 
   it('الأشغال الكبرى والثانوية برك، بالأداء وبالدينار الصحيح', () => {
     expect(faciliteCash({ gros_oeuvre: 60000, second_oeuvre: 21100 }, 'ht', 19)).toBe(96509)
@@ -97,7 +97,7 @@ describe('التقسيط في الشاشات والمطلب', () => {
   })
 
   it('«من … في الشهر» هو أصغر قسط معروض؛ مسكّر ← ما يبانش', () => {
-    const all = settings.downs.flatMap((down) => settings.years.map((years) => facilitePlan(96509, { down, years }, 10)!.monthly))
+    const all = settings.downs.flatMap((down) => settings.months.map((months) => facilitePlan(96509, { down, months }, 10)!.monthly))
     expect(lowestMonthly(96509, settings)).toBe(Math.min(...all))
     expect(lowestMonthly(96509, { ...settings, enabled: false })).toBeNull()
     expect(lowestMonthly(0, settings)).toBeNull()
@@ -105,9 +105,9 @@ describe('التقسيط في الشاشات والمطلب', () => {
 
   it('الاختيار يمشي في الرابط ويتثبّت في الخادم؛ اختيار موش معروض ما يدخلش', () => {
     expect(FACILITE_PARAM).toBe('h_fac')
-    expect(faciliteFromParam('40-3', settings)).toEqual({ down: 40, years: 3 })
-    for (const bad of ['20-3', '40-9', '40-3x', '', null, ['40-3']]) expect(faciliteFromParam(bad, settings)).toBeNull()
-    expect([isFaciliteParam('40-3'), isFaciliteParam('40-3&x=1'), isFaciliteParam(null)]).toEqual([true, false, false])
+    expect(faciliteFromParam('40-18', settings)).toEqual({ down: 40, months: 18 })
+    for (const bad of ['20-18', '40-9', '40-18x', '', null, ['40-18']]) expect(faciliteFromParam(bad, settings)).toBeNull()
+    expect([isFaciliteParam('40-18'), isFaciliteParam('40-18&x=1'), isFaciliteParam(null)]).toEqual([true, false, false])
     const act = read('lib/actions/maison-eco.ts')
     expect(act).toContain("faciliteFromParam(str(form, 'fac'), facilite)")
     expect(act).toContain('facilite: facPlan ? faciliteSnapshot(facPlan, vat) : null,')
@@ -120,7 +120,8 @@ describe('التقسيط في الشاشات والمطلب', () => {
     expect(f.months(36)).toContain('un mois après la signature')
     expect(a.note).toContain('الأشغال تبدا بعد العقد والدفعة الأولى')
     expect(a.scope).toContain('التشطيبات تتخلّص بالطريقة العادية')
-    expect([1, 2, 3, 5, 10].map(a.years)).toEqual(['عام', 'عامين', '3 سنين', '5 سنين', '10 سنين'])
+    expect([6, 12, 18, 24, 36, 60].map(a.time)).toEqual(['6 أشهر', 'عام', '18 شهر', 'عامين', '3 سنين', '5 سنين'])
+    expect([6, 12, 18, 24].map(f.time)).toEqual(['6 mois', '1 an', '18 mois', '2 ans'])
     // الأرقام معزولة: ما تتقلبش في العربي
     expect(a.advance(40)).toMatch(/\u2066\s?40\u00a0%\u2069/)
     expect(Object.keys(a).sort()).toEqual(Object.keys(f).sort())
@@ -136,7 +137,7 @@ describe('ديفي في زوز أسوام', () => {
       lots: lots.map(([id, part]) => ({ id, stage_part: part })),
       version: { tax_mode: 'HT', vat_rate: 19, indirect_rate: 0, reserve_rate: 0, margin_rate: 0, choice_margin_rate: 0 },
     }) as never
-  const chosen = { down: 40, years: 3, yearlyRate: 10 }
+  const chosen = { down: 40, months: 36, yearlyRate: 10 }
 
   it('الأشغال الكبرى والثانوية متاع الديفي تتقسّط، والتشطيبات والخارج يقعدو بالعادي', () => {
     const q = faciliteQuote(loaded([['a', 'gros_oeuvre', 60000], ['b', 'second_oeuvre', 21100], ['c', 'finitions', 30000], ['d', 'exterieurs', 5000]]), chosen)!

@@ -10,8 +10,8 @@
  * (plot ranges) and the kind (plain-pied, one floor, two floors, villa, palace); a house with a pool opens with it, and
  * the client can remove it.
  *
- * The address: ?terrain= ?type= ?q= (filters), ?d= (the open house), ?plan= ?pool= ?fac= (its choices; fac=40-3: by instalments,
- * 40 % down over 3 years, 22/12/2026; pool=0 = without the
+ * The address: ?terrain= ?type= ?q= (filters), ?d= (the open house), ?plan= ?pool= ?fac= (its choices; fac=40-18: by instalments,
+ * 40 % down over 18 months, 22/12/2026; pool=0 = without the
  * pool of its pictures). Old links keep working (?size=&d=&plan=&pool=&step=…): the admin's «افتح الدار في الصفحة»
  * opens the house on its price.
  */
@@ -660,7 +660,7 @@ export default function MaisonEco({ locale, rates, vat, facilite }: { locale: Me
               </button>
               <button type="button" role="radio" aria-checked={!!fac} className="mx-plan" id="mx-fac" onClick={() => setFac((c) => c ?? firstChoice(facilite))}>
                 <b>{ft.name}</b>
-                <span>{ft.nameLine(Math.min(...facilite.years), Math.max(...facilite.years))}</span>
+                <span>{ft.nameLine(Math.min(...facilite.months), Math.max(...facilite.months))}</span>
                 {monthlyFrom !== null && (
                   <em>
                     {ft.fromShort} <bdi dir="ltr">{money(monthlyFrom)}</bdi> {t.curTtc} {ft.perMonth}

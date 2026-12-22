@@ -333,7 +333,7 @@ export default async function SimulatorSettingsPage({
               </Card>
             </div>
           </details>
-          {/* «الخلاص بالتقسيط» (سيف 22/12/2026، lib/facilite.ts): النسبة، الدفعات والأعوام يتبدّلو من هنا */}
+          {/* «الخلاص بالتقسيط» (سيف 22/12/2026، lib/facilite.ts): النسبة، الدفعات، الأشهر وعرض الـ50 دار يتبدّلو من هنا */}
           <details className="ak-fold" id="facilite">
             <summary>
               {fac.title}
@@ -349,11 +349,17 @@ export default async function SimulatorSettingsPage({
                   <Field label={fac.downs} hint={fac.listHint}>
                     <input id="fac-downs" name="facilite_downs" inputMode="numeric" dir="ltr" required defaultValue={config.facilite.downs.join(' ')} className={`${inputCls} num`} />
                   </Field>
-                  <Field label={fac.years} hint={fac.listHint}>
-                    <input id="fac-years" name="facilite_years" inputMode="numeric" dir="ltr" required defaultValue={config.facilite.years.join(' ')} className={`${inputCls} num`} />
+                  <Field label={fac.months} hint={fac.listHint}>
+                    <input id="fac-months" name="facilite_months" inputMode="numeric" dir="ltr" required defaultValue={config.facilite.months.join(' ')} className={`${inputCls} num`} />
+                  </Field>
+                  <Field label={fac.offerTotal}>
+                    <input id="fac-offer-total" name="facilite_offer_total" inputMode="numeric" dir="ltr" required defaultValue={config.facilite.offer.total} className={`${inputCls} num`} />
+                  </Field>
+                  <Field label={fac.offerTaken} hint={fac.offerHint}>
+                    <input id="fac-offer-taken" name="facilite_offer_taken" inputMode="numeric" dir="ltr" required defaultValue={config.facilite.offer.taken} className={`${inputCls} num`} />
                   </Field>
                   <label className="flex items-center gap-2 text-sm sm:col-span-3">
-                    <input id="fac-on" name="facilite_enabled" type="checkbox" defaultChecked={config.facilite.enabled} className="size-4 accent-brand" />
+                    <input id="fac-on" name="facilite_on" type="checkbox" defaultChecked={config.facilite.enabled} className="size-4 accent-brand" />
                     {fac.shown}
                   </label>
                   <div className="sm:col-span-3">

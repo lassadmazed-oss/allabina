@@ -52,7 +52,11 @@ const CALC_HREF = '/simulateur?kind=construction'
  * صاحب المشروع 08/12/2026 (بعد): الزرّ الذهبي ولّى «أحسب داري» (بكتبتو، بالهمزة) ويحلّ الحاسبة، وسطر أنواع المشاريع اللي
  * كان تحت الزرّين تنحّى — الأنواع الكلّ في /projets، وكرت «مشاريعكم» في الصفحة الأولى يحلّها.
  */
-export function HomeHero({ locale }: { locale: Locale }) {
+/** سيف 22/12/2026: «نبني للحياة تقعد … وتنجم زادة تبني دارك بالتقسيط»: عرض الافتتاح في بلاصة السؤال، والوعد فوق جملة
+ *  العقد، والزوز يهبطو للقسم تحت الصورة. التقسيط مسكّر من الإدارة = الواجهة كيما كانت */
+export type HeroTaqsit = { chip: string; title: string; line: string }
+
+export function HomeHero({ locale, taqsit = null }: { locale: Locale; taqsit?: HeroTaqsit | null }) {
   const L = pick(locale)
   const to = (p: string) => `/${locale}${p}`
   const n = SLIDES.length
@@ -85,7 +89,7 @@ export function HomeHero({ locale }: { locale: Locale }) {
           <div className="hero-copy">
             <p className="hero-chip">
               <span className="chip-dot" aria-hidden="true" />
-              {L('تحبّ تبني، تكمّل ولا تجدّد؟', 'Construire, terminer ou rénover ?')}
+              {taqsit ? taqsit.chip : L('تحبّ تبني، تكمّل ولا تجدّد؟', 'Construire, terminer ou rénover ?')}
             </p>
             <h1 className="hero-title" id="hero-title">
               {locale === 'fr' ? (
@@ -116,11 +120,18 @@ export function HomeHero({ locale }: { locale: Locale }) {
                 </>
               )}
             </h1>
+            {taqsit && (
+              <a className="hero-taqsit" href="#taqsit">
+                <b>{taqsit.title}</b> {taqsit.line}
+              </a>
+            )}
             <p className="hero-lead">
-              {L(
-                'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة، وكي تبدا الورشة مسؤول المشروع من فريقنا يتابع التنفيذ ويعلّمك وين وصلنا حتى التسليم.',
-                'Le contrat avec Al Labina : on se met d’accord avec vous sur les travaux et le coût, et dès que le chantier démarre, un responsable de notre équipe suit l’exécution et vous tient au courant jusqu’à la remise des clés.'
-              )}
+              {taqsit
+                ? L('العقد مع اللّبنة، ومسؤول من فريقنا يتابع الأشغال ويعلّمك حتى التسليم.', 'Le contrat avec Al Labina, et un responsable qui suit les travaux jusqu’à la remise des clés.')
+                : L(
+                    'العقد مع اللّبنة: نتّفقوا معاك على الأشغال والكلفة، وكي تبدا الورشة مسؤول المشروع من فريقنا يتابع التنفيذ ويعلّمك وين وصلنا حتى التسليم.',
+                    'Le contrat avec Al Labina : on se met d’accord avec vous sur les travaux et le coût, et dès que le chantier démarre, un responsable de notre équipe suit l’exécution et vous tient au courant jusqu’à la remise des clés.'
+                  )}
             </p>
             <div className="hero-ctas">
               <Link className="btn-hero magnetic" href={to(CALC_HREF)}>

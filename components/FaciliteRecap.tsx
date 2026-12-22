@@ -25,15 +25,19 @@ export default function FaciliteRecap({
   const rows: [string, number, string?][] = [
     [t.advance(plan.down), plan.advance],
     [`${t.monthly} · ${t.months(plan.months)}`, plan.monthly],
-    [`${quote ? `${t.basis}: ` : ''}${t.cashPrice} · ${t.ttc}`, plan.cash, `${formatMoney(toHt(plan.cash, plan.vat), locale)} ${t.ht}`],
-    [`${t.total} · ${t.ttc}`, plan.total],
-    [t.extra, plan.extra],
+    [`${quote ? `${t.basis}: ` : ''}${plan.extra === 0 ? t.same : t.cashPrice} · ${t.ttc}`, plan.cash, `${formatMoney(toHt(plan.cash, plan.vat), locale)} ${t.ht}`],
+    ...(plan.extra === 0
+      ? []
+      : ([
+          [`${t.total} · ${t.ttc}`, plan.total],
+          [t.extra, plan.extra],
+        ] as [string, number][])),
     ...(rest ? ([[`${t.quoteRest} · ${t.ttc}`, rest]] as [string, number][]) : []),
   ]
   return (
     <div id={id} className="avoid-break mt-2 rounded-xl border border-gold/40 bg-gold-soft px-3 py-2 text-sm">
       <p className="font-semibold text-ink">
-        {quote ? t.quote : t.chosen} · {t.years(plan.years)}
+        {quote ? t.quote : t.chosen} · {t.time(plan.months)}
       </p>
       <ul className="mt-1.5 grid gap-1.5">
         {rows.map(([label, amount, note]) => (
@@ -48,7 +52,7 @@ export default function FaciliteRecap({
         ))}
       </ul>
       <p className="mt-1.5 text-xs leading-5 text-muted">
-        {t.rate(plan.yearlyRate)} {quote ? t.quoteNote : t.team}
+        {plan.yearlyRate > 0 ? t.rate(plan.yearlyRate) : t.free} {quote ? t.quoteNote : t.team}
       </p>
     </div>
   )

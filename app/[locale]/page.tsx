@@ -7,6 +7,7 @@ import HomeCarte from '@/components/ds/home/HomeCarte'
 import HomeMaisonEco from '@/components/ds/home/HomeMaisonEco'
 import HomeNijah from '@/components/ds/home/HomeNijah'
 import HomeShuraka, { type ShurakaCard, type ShurakaFamily, type ShurakaShot } from '@/components/ds/home/HomeShuraka'
+import TaqsitBoard from '@/components/ds/home/TaqsitBoard'
 import { HERO_AVIF, HERO_SIZES, HomeHero, HomeProjects } from '@/components/ds/home/HomeTop'
 import HomeLbinaDs, { HomeLbinaPromo } from '@/components/ds/home/HomeLbinaDs'
 import { HomeJourney, HomeTeam } from '@/components/ds/home/HomeMiddle'
@@ -16,6 +17,8 @@ import { cardPartners } from '@/lib/carte-partners'
 import { HOME_FAMILY_ROW, homePartnersLimit, pickHomeFamilies, pickHomeWork } from '@/lib/ds/home-partners'
 import { homeStoriesLimit, pickHomeStories } from '@/lib/ds/home-stories'
 import { partnerIn } from '@/lib/french-text'
+import { ecoPricing } from '@/lib/maison-eco/live-pricing'
+import { heroTaqsit, taqsitCards } from '@/lib/taqsit'
 import { wilayaChoices } from '@/lib/hasiba'
 import { calculatorMethods, pickMethod } from '@/lib/construction'
 import { STAGES } from '@/lib/simulator'
@@ -138,6 +141,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const [hasiba, simConfig, methods] = await Promise.all([publicHasiba(), publicSimulatorConfig(), publicMethods()])
   const calcOn = hasiba.enabled && simConfig.settings.published
   const calcMethod = pickMethod(calculatorMethods(methods), '')
+  // «ابني دارك بالتقسيط» (سيف 22/12/2026): أهمّ حاجة في المنصّة، بالعادي وبالبلوك. مسكّر من الإدارة = بلا قسم وبلا وعد
+  const pricing = await ecoPricing()
+  const taqsit = taqsitCards(pricing)
 
   return (
     <>
@@ -149,7 +155,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <PublicHeader locale={locale} t={t} overlay />
       <div className="ds">
         <main id="main">
-          <HomeHero locale={locale} />
+          <HomeHero locale={locale} taqsit={taqsit.length > 0 ? heroTaqsit(locale, pricing.facilite) : null} />
+          {/* سيف 22/12/2026: «أكثر حاجة باش نركزوا عليها في البلاتفورم هي تبني بالتقسيط» — أوّل قسم تحت الصورة */}
+          <TaqsitBoard locale={locale} cards={taqsit} facilite={pricing.facilite} />
           {/* Saif 17/12/2026: «فالوريزيو… الحاسبة» — قسم حي تحت الصورة الكبيرة طول */}
           {calcOn && (
             <HomeCalc

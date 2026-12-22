@@ -5,6 +5,7 @@ import { Ic3d, pick } from '@/components/ds/parts'
 import { companyPhoneHref, companyPhoneLabel } from '@/lib/company'
 import { faqItems, faqJsonLd } from '@/lib/faq'
 import { getDict, toLocale } from '@/lib/i18n'
+import { publicSimulatorConfig } from '@/lib/public-cache'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds-faq.css'
 
@@ -25,7 +26,7 @@ export default async function FaqPage({ params }: { params: Promise<{ locale: st
   const t = getDict(locale)
   const L = pick(locale)
   const to = (p: string) => `/${locale}${p}`
-  const items = faqItems()
+  const items = faqItems({ taqsit: (await publicSimulatorConfig()).facilite.enabled })
 
   return (
     <>

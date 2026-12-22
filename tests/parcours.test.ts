@@ -60,7 +60,7 @@ describe('«ابدأ مشروعك» — عمومية، بلا حساب', () => {
     expect(header).toContain("<Link className=\"nav-cta magnetic\" href={to('/commencer/maison')}>")
     expect(header).toContain("<Link className=\"btn btn-primary\" href={to('/commencer/maison')}>\n              {L('ابدأ مشروعك', t.journey.title)}")
     // صاحب المشروع 08/12/2026: أوّل فعل في الواجهة «أحسب داري» ← الحاسبة، مشروع جديد ديما (?nouveau=1)
-    expect(read('app/[locale]/page.tsx')).toContain('<HomeHero locale={locale} />')
+    expect(read('app/[locale]/page.tsx')).toContain('<HomeHero locale={locale} taqsit=')
     expect(read('components/ds/home/HomeTop.tsx')).toContain('<Link className="btn-hero magnetic" href={to(CALC_HREF)}>')
     expect(START).not.toMatch(/requireCitizen|requireStaff|from\('housing_requests'\)/)
   })

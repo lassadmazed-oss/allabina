@@ -14,7 +14,7 @@ export type FaciliteQuote = { plan: FaciliteSnapshot; rest: number }
 
 export function faciliteQuote(
   loaded: Pick<LoadedVersion, 'items' | 'lots' | 'version'>,
-  chosen: { down: number; years: number; yearlyRate: number } | null,
+  chosen: { down: number; months: number; yearlyRate: number } | null,
 ): FaciliteQuote | null {
   if (!chosen) return null
   const totals = versionTotals(loaded.items, loaded.version)

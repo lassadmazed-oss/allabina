@@ -9,7 +9,7 @@ import { HASIBA_DEFAULTS } from '@/lib/hasiba'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
 import { houseById, houseCost } from '@/lib/maison-eco/houses'
-import { ecoRates } from '@/lib/maison-eco/rates'
+import { ecoRates, ordinaryRates } from '@/lib/maison-eco/rates'
 
 /**
  * سيف 22/12/2026: «Maison Solide يكتب الفاسيليتي … ابني دارك بالتقسيط تدفع 30 ولا 40%»، و«بلوك راهو أقوى برشا من الياجور …
@@ -17,7 +17,7 @@ import { ecoRates } from '@/lib/maison-eco/rates'
  */
 const read = (p: string) => readFileSync(p, 'utf8')
 const rates = ecoRates(HASIBA_DEFAULTS, 19, -5)
-const base = { rates, vat: 19, facilite: FACILITE_DEFAULTS }
+const base = { rates, ordinary: ordinaryRates(HASIBA_DEFAULTS, 19), vat: 19, facilite: FACILITE_DEFAULTS }
 
 describe('الاسم: «دار صحيحة» / «Maison Solide»', () => {
   it('الاسم الجديد في النصوص الكلّ، والقديم ما بقاش', () => {
@@ -30,28 +30,32 @@ describe('الواجهة: «ابني دارك بالتقسيط»', () => {
   it('30 % ولّا 40 % من إعدادات الإدارة، بالعربي والفرنسي', () => {
     const a = ecoHero('ar', base)
     expect(`${a.a} ${a.b}`).toBe('ابني دارك بالتقسيط')
-    expect(a.lead).toContain('\u206630\u00a0%\u2069 ولّا \u206640\u00a0%\u2069 في الأوّل، والباقي كلّ شهر، من عام لـ5 سنين')
-    expect(ecoHero('fr', base).lead).toMatch(/30.%. ou .40.%. au départ, et le reste chaque mois, sur 1 à 5 ans/)
-    expect(ecoHero('ar', { ...base, facilite: { ...FACILITE_DEFAULTS, downs: [35], years: [2] } }).lead).toContain('تدفع \u206635\u00a0%\u2069 في الأوّل، والباقي كلّ شهر، على عامين')
+    expect(a.lead).toContain('\u206630\u00a0%\u2069 ولّا \u206640\u00a0%\u2069 في الأوّل، والباقي على 18 شهر، بلا زيادة')
+    expect(ecoHero('fr', base).lead).toMatch(/30.%. ou .40.%. au départ, et le reste sur 18 mois, sans majoration/)
+    expect(ecoHero('ar', { ...base, facilite: { ...FACILITE_DEFAULTS, downs: [35], months: [6, 12], yearlyRate: 10 } }).lead).toContain('تدفع \u206635\u00a0%\u2069 في الأوّل، والباقي كلّ شهر، من 6 أشهر لـعام.')
   })
 
   it('المثال هو بيدو حساب النافذة متاع دار 100 متر، والرابط يفتحها عليه', () => {
     const ex = ecoHero('ar', base).example!
     const cash = Math.round(cashTtc(houseCost(houseById(HERO_HOUSE)!, rates), 'ht', 19))
-    expect(ex.monthly).toBe(facilitePlan(cash, { down: 40, years: 5 }, 10)!.monthly)
-    expect(ex.monthly).toBe(1306)
+    expect(ex.monthly).toBe(facilitePlan(cash, { down: 40, months: 18 }, 0)!.monthly)
+    expect(ex.monthly).toBe(3790)
+    // الإشهار فيه السوم وعدد الأقساط (قانون 98-39، الفصل 12)
+    expect(ex.line).toContain('18 قسط')
+    expect(ex.line).toMatch(/113.705/)
     // في الصفحة بيدها النافذة تتحلّ بلا تبديل صفحة، على نفس الاختيار
-    expect(ex.fac).toBe('40-5')
+    expect(ex.fac).toBe('40-18')
     expect(read('app/[locale]/maison-eco/page.tsx')).toContain('<a data-d={HERO_HOUSE} data-fac={hero.example.fac}')
     expect(read('components/maison-eco/ui/MaisonEco.tsx')).toContain("open(a.dataset.d, a, example ? 'price' : 'top')")
     const q = new URLSearchParams(ex.query)
     expect(q.get('d')).toBe(HERO_HOUSE)
-    expect(faciliteFromParam(q.get('fac'), FACILITE_DEFAULTS)).toEqual({ down: 40, years: 5 })
+    expect(faciliteFromParam(q.get('fac'), FACILITE_DEFAULTS)).toEqual({ down: 40, months: 18 })
   })
 
   it('التقسيط مسكّر من الإدارة ← الاسم والسرعة، وبلا مثال', () => {
     const off = ecoHero('ar', { ...base, facilite: { ...FACILITE_DEFAULTS, enabled: false } })
-    expect(off).toEqual({ a: TEXTS.ar.heroTitleA, b: TEXTS.ar.heroTitleB, lead: TEXTS.ar.heroLead, example: null })
+    const named = { a: TEXTS.ar.heroTitleA, b: TEXTS.ar.heroTitleB, lead: TEXTS.ar.heroLead }
+    expect(off).toEqual({ ...named, house: named, example: null })
     expect(JSON.stringify(off)).not.toContain('التقسيط')
   })
 })
