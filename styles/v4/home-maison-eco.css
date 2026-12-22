@@ -55,8 +55,12 @@
 :where(.ds) .hme-fan--pool figcaption i { background: #2BB3E6; }
 :where(.ds) .hme-fan--a { top: 34px; right: 0; width: 64%; rotate: -3deg; z-index: 2; }
 :where(.ds) .hme-fan--b { top: 0; left: 0; width: 46%; rotate: -8deg; z-index: 1; }
-:where(.ds) .hme-fan--b img { object-fit: contain; background: #F4F1EA; }
 :where(.ds) .hme-fan--c { bottom: 0; left: 8%; width: 48%; rotate: 6deg; z-index: 3; }
+/* the French name starts under the front picture on a phone: the caption keeps to the free side; on a phone the name alone */
+@media (max-width: 600px) {
+  :where(.ds) .hme-fan--a figcaption:dir(ltr) { justify-content: flex-end; }
+  :where(.ds) .hme-fan--a figcaption .fan-how { display: none; }
+}
 @media (prefers-reduced-motion: no-preference) {
   @keyframes hme-bob { 50% { translate: 0 -10px; } }
   :where(.ds) .hme-fan--a { animation: hme-bob 7s ease-in-out infinite; }

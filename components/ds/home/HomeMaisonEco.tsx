@@ -5,7 +5,8 @@ import { HOME_HOUSES, HOUSES, formatDays, houseById, money, shownPrice } from '@
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
-import { CORE_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
+import { fanOf } from '@/lib/maison-eco/houses'
+import { CORE_PARTS, systemOf } from '@/lib/maison-eco/images'
 import { ecoPricing } from '@/lib/maison-eco/live-pricing'
 import { lowestRate, rateText } from '@/lib/maison-eco/rates'
 import '@/styles/v4/home-maison-eco.css'
@@ -34,15 +35,9 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
   const L = pick(locale)
   const page = `/${locale}/maison-eco`
   // the page's three pictures: a house with its pool once rendered, its façade, its living room — a tap opens the house
-  // one house on the site, the unfinished house first (Saif 15/12/2026: «the house should show the unfinished first,
-  // then at the end the final»): its walls in blocks big, its slab, then the finished façade
-  const fanHouse = HERO_HOUSE
-  const one = houseById(fanHouse)?.design
+  // the unfinished house first, then at the end the final (Saif 15/12/2026), with the palace's pictures (22/12/2026)
+  const fan = fanOf()
   const four = HOME_HOUSES.map((id) => houseById(id)).filter((h) => !!h)
-  const steps = stagesOf('medina', 1)
-  const finished = exteriorOf('medina', 1)
-  const block = steps?.find((s) => s.stage === 'bloc')?.img ?? finished
-  const slab = steps?.find((s) => s.stage === 'dalle')?.img ?? interiorOf('salon', one?.mood ?? 'clair')
   const arrow = (
     <span className="arrow-swap" aria-hidden="true">
       <svg className="i">
@@ -132,10 +127,10 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
           </div>
         </div>
 
-        <a className="hme-art" href={`${page}?d=${fanHouse}`} aria-label={L('شوف الدار', 'Voir la maison')} data-up style={v({ '--d': '.1s' })}>
+        <a className="hme-art" href={`${page}?d=${fan.id}`} aria-label={L('شوف الدار', 'Voir la maison')} data-up style={v({ '--d': '.1s' })}>
           <figure className="hme-fan hme-fan--b">
             {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-            <img src={slab.src} srcSet={slab.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={slab.w} height={slab.h} loading="lazy" decoding="async" />
+            <img src={fan.slab.src} srcSet={fan.slab.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={fan.slab.w} height={fan.slab.h} loading="lazy" decoding="async" />
             <figcaption>
               <i></i>
               {t.view.dalle}
@@ -143,15 +138,15 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
           </figure>
           <figure className="hme-fan hme-fan--a">
             {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-            <img src={block.src} srcSet={block.srcSet} sizes="(max-width: 900px) 62vw, 360px" alt="" width={block.w} height={block.h} loading="lazy" decoding="async" />
+            <img src={fan.block.src} srcSet={fan.block.srcSet} sizes="(max-width: 900px) 62vw, 360px" alt="" width={fan.block.w} height={fan.block.h} loading="lazy" decoding="async" />
             <figcaption>
               <i></i>
-              {one?.name[locale]} · {t.artBlock}
+              {fan.name[locale]} <span className="fan-how">· {t.artBlock}</span>
             </figcaption>
           </figure>
           <figure className="hme-fan hme-fan--c">
             {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-            <img src={finished.src} srcSet={finished.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={finished.w} height={finished.h} loading="lazy" decoding="async" />
+            <img src={fan.finished.src} srcSet={fan.finished.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={fan.finished.w} height={fan.finished.h} loading="lazy" decoding="async" />
             <figcaption>
               <i></i>
               {t.groupFinal}

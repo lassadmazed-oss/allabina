@@ -622,3 +622,18 @@ export const HOME_HOUSES = ['bab-souika-80', 'dougga-160', 'tabarka-220', 'ksar-
 
 /** A house of the site by id, or undefined (an old or removed id opens nothing). */
 export const houseById = (id: string | null | undefined): House | undefined => (id ? BY_ID.get(id) : undefined)
+
+/**
+ * The house of the three fanned pictures at the top of the page and of its home section (Saif 22/12/2026: «change these
+ * images, use the house in the image»): the slab, the two-storey structure in blocks, then the finished house and its
+ * pool. The 100 m² example house keeps the price and the instalment beside them.
+ */
+export const FAN_HOUSE = 'ksar-kheireddine-600'
+export function fanOf(): { id: string; name: L; slab: Img; block: Img; finished: Img } {
+  const house = BY_ID.get(FAN_HOUSE)
+  const step = (stage: AnyStage) => house?.steps.find((s) => s.stage === stage)?.img
+  const slab = step('dalle')
+  const block = step('r1-gros-oeuvre')
+  if (!house || !slab || !block) throw new Error(`maison-eco: missing pictures of ${FAN_HOUSE}`)
+  return { id: house.id, name: house.name, slab, block, finished: picture(`terrains/${FAN_HOUSE}/ext-2`) }
+}

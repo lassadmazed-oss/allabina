@@ -7,14 +7,15 @@ import { iconHref } from '@/components/ds/sprite-url'
 import { PHASES, includedFor } from '@/components/maison-eco/plan/facts'
 import { HERO_HOUSE, ecoHero } from '@/components/maison-eco/hero'
 import MaisonEco from '@/components/maison-eco/ui/MaisonEco'
-import { houseById, money } from '@/components/maison-eco/ui/data'
+import { money } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import PublicHeader from '@/components/PublicHeader'
 import { amountWords } from '@/lib/amount-words'
 import { BLOCK_LINE, WHY_BLOCK } from '@/lib/block-vs-brick'
 import { companyPhoneHref } from '@/lib/company'
 import { getDict, isLocale } from '@/lib/i18n'
-import { DELIVERED, SYSTEM_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
+import { fanOf } from '@/lib/maison-eco/houses'
+import { DELIVERED, SYSTEM_PARTS, systemOf } from '@/lib/maison-eco/images'
 import { ecoPricing } from '@/lib/maison-eco/live-pricing'
 import { lowestRate, rateText } from '@/lib/maison-eco/rates'
 import { pageSeo } from '@/lib/seo'
@@ -59,14 +60,8 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
     </span>
   )
   // the hero's three pictures: a house with its pool, its façade, its living room — a click opens the house
-  // one house on the site, the unfinished house first (Saif 15/12/2026: «the house should show the unfinished first,
-  // then at the end the final»): its walls in blocks big, its slab, then the finished façade
-  const fanHouse = HERO_HOUSE
-  const one = houseById(fanHouse)?.design
-  const steps = stagesOf('medina', 1)
-  const finished = exteriorOf('medina', 1)
-  const block = steps?.find((s) => s.stage === 'bloc')?.img ?? finished
-  const slab = steps?.find((s) => s.stage === 'dalle')?.img ?? interiorOf('salon', one?.mood ?? 'clair')
+  // the unfinished house first, then at the end the final (Saif 15/12/2026), with the palace's pictures (22/12/2026)
+  const fan = fanOf()
 
   return (
     <>
@@ -140,10 +135,10 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                 </div>
               </div>
 
-              <a className="md-hero-art" href={to(`/maison-eco?d=${fanHouse}`)} data-d={fanHouse} aria-label={me.heroGo} data-up="" style={v({ '--d': '.1s' })}>
+              <a className="md-hero-art mx-fan" href={to(`/maison-eco?d=${fan.id}`)} data-d={fan.id} aria-label={me.heroGo} data-up="" style={v({ '--d': '.1s' })}>
                 <figure className="md-fan md-fan--b">
                   {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-                  <img src={slab.src} srcSet={slab.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={slab.w} height={slab.h} decoding="async" loading="eager" />
+                  <img src={fan.slab.src} srcSet={fan.slab.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={fan.slab.w} height={fan.slab.h} decoding="async" loading="eager" />
                   <figcaption>
                     <i></i>
                     {me.view.dalle}
@@ -151,15 +146,15 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                 </figure>
                 <figure className="md-fan md-fan--a">
                   {/* eslint-disable-next-line @next/next/no-img-element -- the big picture of the hero (LCP) */}
-                  <img src={block.src} srcSet={block.srcSet} sizes="(max-width: 900px) 62vw, 360px" alt="" width={block.w} height={block.h} fetchPriority="high" decoding="async" loading="eager" />
+                  <img src={fan.block.src} srcSet={fan.block.srcSet} sizes="(max-width: 900px) 62vw, 360px" alt="" width={fan.block.w} height={fan.block.h} fetchPriority="high" decoding="async" loading="eager" />
                   <figcaption>
                     <i></i>
-                    {one?.name[locale]} · {me.artBlock}
+                    {fan.name[locale]} <span className="fan-how">· {me.artBlock}</span>
                   </figcaption>
                 </figure>
                 <figure className="md-fan md-fan--c">
                   {/* eslint-disable-next-line @next/next/no-img-element -- static WebP in three widths */}
-                  <img src={finished.src} srcSet={finished.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={finished.w} height={finished.h} decoding="async" loading="eager" />
+                  <img src={fan.finished.src} srcSet={fan.finished.srcSet} sizes="(max-width: 900px) 40vw, 260px" alt="" width={fan.finished.w} height={fan.finished.h} decoding="async" loading="eager" />
                   <figcaption>
                     <i></i>
                     {me.groupFinal}

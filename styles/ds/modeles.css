@@ -59,6 +59,12 @@
 :where(.ds-c-modeles) .md-fan--b { top: 0; left: 0; width: 46%; rotate: -8deg; z-index: 1; }
 :where(.ds-c-modeles) .md-fan--b img { object-fit: contain; background: #F4F1EA; }
 :where(.ds-c-modeles) .md-fan--c { bottom: 0; left: 8%; width: 48%; rotate: 6deg; z-index: 3; }
+:where(.ds-c-modeles) .mx-fan .md-fan--b img { object-fit: cover; }
+/* the French name starts under the front picture on a phone: the caption keeps to the free side; on a phone the name alone */
+@media (max-width: 600px) {
+  :where(.ds-c-modeles) .mx-fan .md-fan--a figcaption:dir(ltr) { justify-content: flex-end; }
+  :where(.ds-c-modeles) .mx-fan .md-fan--a figcaption .fan-how { display: none; }
+}
 @media (prefers-reduced-motion: no-preference) {
   @keyframes ds-mdBob { 50% { translate: 0 -10px; } }
   :where(.ds-c-modeles) .md-fan--a { animation: ds-mdBob 7s ease-in-out infinite; }

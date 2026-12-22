@@ -138,12 +138,13 @@ describe('the page is public and on the home page', () => {
     for (const s of ['{t.heroChip} · {t.brand}', '{hero.b}', '{hero.lead}', '{t.heroGo}', '{t.heroIncl}', '{t.view.dalle}', '{t.artBlock}', '{t.groupFinal}'])
       expect(section, s).toContain(s)
     // the unfinished house first (Saif 15/12/2026): the block walls big, the slab, then the finished façade
-    for (const s of ["const finished = exteriorOf('medina', 1)", "steps?.find((s) => s.stage === 'bloc')?.img ?? finished", "steps?.find((s) => s.stage === 'dalle')?.img", 'const fanHouse = HERO_HOUSE']) {
+    // Saif 22/12/2026: «use the house in the image»: the palace's own pictures, one source for both places
+    for (const s of ['const fan = fanOf()', 'src={fan.slab.src}', 'src={fan.block.src}', 'src={fan.finished.src}', '{fan.name[locale]}']) {
       expect(section, s).toContain(s)
       expect(page, s).toContain(s)
     }
     expect(section).toContain('<a className="hme-btn hme-btn--line" href={`${page}#mx-incl`}>')
-    expect(section).toContain('<a className="hme-art" href={`${page}?d=${fanHouse}`}')
+    expect(section).toContain('<a className="hme-art" href={`${page}?d=${fan.id}`}')
     // an h2 on the home (the home has its own h1), and no picture of this section competes with the home's hero
     expect(section).toContain('<h2 id="hme-title"')
     expect(section).not.toContain('<h1')
