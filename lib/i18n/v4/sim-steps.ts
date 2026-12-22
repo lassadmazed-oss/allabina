@@ -1,7 +1,7 @@
 import type { Locale } from '@/lib/i18n'
 
 /**
- * المحاكي في 8 خطوات (المسبح وحدو من 22/12/2026) (agent 3; owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple, 3–5
+ * المحاكي في 9 خطوات (المسبح والخلاص وحدهم من 22/12/2026) (agent 3; owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple, 3–5
  * questions, and the simulator starts at 0, cleanly, on the side», then «Yes, 7 steps»): the words of
  * components/ds/wizard/SimWizard.tsx that the dictionary did not have — each step's title, each question's short label, the
  * short names on the cards (windows, doors: their full names stay in t.hasiba and show under the choice), the estimate before

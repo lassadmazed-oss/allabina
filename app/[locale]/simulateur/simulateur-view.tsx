@@ -15,7 +15,7 @@ import type { Session } from '@/lib/auth'
 import { companyWhatsappHref } from '@/lib/company'
 import { pickMethod } from '@/lib/construction'
 import FacilitePay from '@/components/FacilitePay'
-import { FACILITE_PARAM, FACILITE_SLOT, cashTtc, faciliteCash, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice } from '@/lib/facilite'
+import { FACILITE_PARAM, FACILITE_SLOT, cashTtc, faciliteCash, faciliteFromParam, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice } from '@/lib/facilite'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { wayBadge } from '@/lib/ds/build-way'
 import { formatNumber, formatPercent, formatQuantity, parseDecimal } from '@/lib/format'
@@ -495,6 +495,26 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                 </b>
               </li>
             </ul>
+            {/* التقسيط قدّام عينيه، موش مطوي تحت (سيف 22/12/2026): اختيارو، ولّا أصغر قسط */}
+            {facFrom !== null && (
+              <Link className="sx-res-fac" id="sim-fac-line" href={facHref}>
+                <Ic3d name="coins" size={36} className="sx-res-fac-ic" />
+                <span>
+                  {run.result.facilite ? `${ft.name} · ${ft.advance(run.result.facilite.down)}: ` : `${ft.from} `}
+                  {run.result.facilite && (
+                    <>
+                      <b>{facAmount(run.result.facilite.advance)}</b> <Words v={run.result.facilite.advance} locale={locale} />
+                    </>
+                  )}
+                  <b className="is-month">
+                    {facAmount(run.result.facilite?.monthly ?? facFrom)} TTC {ft.perMonth}
+                    {run.result.facilite && ` · ${ft.years(run.result.facilite.years)}`}
+                  </b>
+                  <Words v={run.result.facilite?.monthly ?? facFrom} locale={locale} />
+                </span>
+                <em>{ft.open}</em>
+              </Link>
+            )}
             {pool && (
               <div className="sheet-box" id="sim-pool">
                 <h3>
@@ -1198,6 +1218,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         cloture={kind === 'cloture' ? { rate: liveGated ? 0 : clotureRate, initial: lengthOk ? lengthValue : null } : null}
         amenagement={kind === 'amenagement' ? { initial: { espace: space || null, surface: surfaceOk ? surfaceValue : null } } : null}
         pool={pool}
+        facilite={{ settings: facilite, advance: config.settings.advance_percent, initial: faciliteFromParam(one(sp[FACILITE_PARAM]), facilite) }}
         text={{
           h,
           sim: {

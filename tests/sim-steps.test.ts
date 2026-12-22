@@ -46,10 +46,10 @@ describe('المحاكي في 7 خطوات', () => {
     expect(v4simStepsAr.details).toBe('التفاصيل')
   })
 
-  it('8 خطوات بالترتيب (المسبح وحدو من 22/12/2026)، زوز ولّا ثلاثة أسئلة في كلّ وحدة، وحتّى سؤال من الخمسطاش ما طاح', () => {
+  it('9 خطوات بالترتيب (المسبح والخلاص وحدهم من 22/12/2026)، زوز ولّا ثلاثة أسئلة في كلّ وحدة، وحتّى سؤال من الخمسطاش ما طاح', () => {
     let at = 0
     // «كيفاش تتبنى؟» (الطريقة وحيوطها، سؤال واحد من 09/12/2026) قبل «الأساسات والخرسانة»: tests/sim-way.test.ts
-    for (const step of ['project', 'size', 'method', 'build', 'equip', 'pool', 'finish', 'end']) {
+    for (const step of ['project', 'size', 'method', 'build', 'equip', 'pool', 'finish', 'end', 'pay']) {
       const i = WIZ.indexOf(`id: '${step}',`, at)
       expect(i, step).toBeGreaterThan(-1)
       at = i
@@ -69,6 +69,18 @@ describe('المحاكي في 7 خطوات', () => {
     expect(WIZ).toContain('<Choices id="shop" name="espace"')
     // المحاكي القديم (الحاسبة مسكّرة): نفس أسئلتو
     expect(WIZ).toContain("id: 'options',")
+  })
+
+  it('«كيفاش تحبّ تخلّص؟» سؤال وحدو (سيف 22/12/2026): العادي ولّا بالتقسيط، والاختيار يمشي في الرابط، والقسط يبان في النتيجة', () => {
+    const own = WIZ.slice(WIZ.indexOf("id: 'pay',"), WIZ.indexOf("} else if (kind === 'construction' && basic && bs)"))
+    expect(own).toContain('<FacilitePanel')
+    expect(own).toContain('done: pay !== null,')
+    expect(WIZ).toContain("if (facSet && pay === 'fac' && fac) q.set(FACILITE_PARAM, faciliteToParam(fac))")
+    // مسكّر من الإدارة: لا سؤال ولا سطر
+    expect(WIZ).toContain('props.facilite?.settings.enabled')
+    expect(VIEW).toContain('initial: faciliteFromParam(one(sp[FACILITE_PARAM]), facilite)')
+    const house = VIEW.slice(VIEW.indexOf('const houseSheet = () =>'), VIEW.indexOf('const paySheet = () =>'))
+    expect(house).toContain('id="sim-fac-line" href={facHref}')
   })
 
   it('خطّ رقيق واحد «الخطوة 3 من 7»، والمراحل الكبار متاع الصفحة يتخبّاو وقت الأسئلة', () => {
@@ -153,7 +165,7 @@ describe('المحاكي في 7 خطوات', () => {
     for (const id of ['eco80', 'mod120', 'villa180', 'lux260']) expect(WIZ).toContain(`{ id: '${id}', set:`)
     expect(WIZ).toContain('className="sx-models-btn" id="sim-presets" aria-haspopup="dialog" aria-expanded={models}')
     expect(WIZ).toContain('<div className="sx-models" id="sim-presets-list" role="dialog" aria-modal="true"')
-    expect(WIZ).toContain('setStep(steps.length - 1)')
+    expect(WIZ).toContain("steps.findIndex((st) => st.id === 'end')")
     expect(WIZ).toContain("const PRESET_KEYS = ['type', 'area', 'floors', 'walls', 'foundation', 'bpe', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door']")
   })
 

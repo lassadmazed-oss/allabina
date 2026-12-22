@@ -434,3 +434,18 @@
   /* like the steps page: the speed rule's content-visibility would hold the bar on the section, not the screen */
   .ds-c-wizard .sx-res-page .wz { padding-bottom: 92px; content-visibility: visible; contain-intrinsic-size: none; z-index: auto; }
 }
+
+/* «كيفاش تحبّ تخلّص؟» (22/12/2026): the bank-like panel in one column inside the question's card, and the instalment as a
+   visible line under the result's total */
+.ds-c-wizard .sx .fac--light { grid-template-columns: minmax(0, 1fr); }
+.ds-c-wizard .sx .fac--light .fac-rows { border-top: 1px solid var(--fac-line); }
+.ds-c-wizard .sx .fac--light .fac-rows li:first-child { padding-top: 9px; }
+.ds-c-wizard .sx-res-fac { display: flex; align-items: center; gap: 12px; margin: 8px 0 0; padding: 10px 14px; border: 1.5px solid var(--yellow); border-radius: 16px; background: #FFF8E1; color: var(--ink); font-size: 14px; line-height: 1.6; }
+.ds-c-wizard .sx-res-fac .sx-res-fac-ic { flex: none; width: 36px; height: 36px; }
+.ds-c-wizard .sx-res-fac > span { flex: 1; min-width: 0; }
+.ds-c-wizard .sx-res-fac b { font-family: var(--font-head); font-weight: 700; }
+.ds-c-wizard .sx-res-fac .is-month { display: block; margin-top: 4px; font-size: 18px; }
+.ds-c-wizard .sx-res-fac .ds-words { display: block; }
+.ds-c-wizard .sx-res-fac em { font-style: normal; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+.ds-c-wizard .sx-res-fac:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 480px) { .ds-c-wizard .sx-res-fac { flex-wrap: wrap; } .ds-c-wizard .sx-res-fac > span { flex-basis: 70%; } }

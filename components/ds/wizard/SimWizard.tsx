@@ -16,13 +16,16 @@ import { formatNumber, formatPercent, formatQuantity, isolateNumbers } from '@/l
 import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, WALLS, blocDays, durationOf, regionOf, type HasibaParams } from '@/lib/hasiba'
 import type { Dict, Locale } from '@/lib/i18n'
 import { simStepsText } from '@/lib/i18n/v4/sim-steps'
+import FacilitePanel from '@/components/FacilitePanel'
+import { FACILITE_PARAM, cashTtc, faciliteCash, facilitePlan, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
+import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, type HousingType, type Stage } from '@/lib/simulator'
 import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, type WorkKind } from '@/lib/work-kinds'
 import { PoolOption } from '@/components/pool/PoolOption'
 import { POOL_PARAM, POOL_TEXT, parsePool, poolAdd, poolToParam, poolTotalTag, type PoolChoice } from '@/lib/pool/estimate'
 
 /**
- * «المعطيات» في المحاكي: 8 خطوات (المسبح وحدو من 22/12/2026) (owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple,
+ * «المعطيات» في المحاكي: 9 خطوات (المسبح و«كيفاش تحبّ تخلّص؟» وحدهم من 22/12/2026) (owner 08/12/2026: «a FULL REDESIGN, chopped into many steps, next next next, simple,
  * 3–5 questions, and the simulator starts at 0, cleanly, on the side»، ومن بعد «Yes, 7 steps»):
  *
  *   1 شنوّة تبني، ووين؟ (النوع، الولاية) · 2 قدّاش الكبر؟ (المساحة، الطوابق) · 3 كيفاش تتبنى؟ (الطريقة
@@ -70,6 +73,8 @@ export type SimWizardProps = {
   amenagement: { initial: Shop } | null
   /** «مسبح (اختياري)» (lib/pool/estimate.ts): من العنوان (h_pool) كي يعدّل، ولّا null */
   pool?: PoolChoice | null
+  /** «كيفاش تحبّ تخلّص؟» (سيف 22/12/2026): إعداد التقسيط، التسبقة العادية بالمئة، والاختيار من العنوان (h_fac) */
+  facilite?: { settings: FaciliteSettings; advance: number; initial: FaciliteChoice | null } | null
   text: {
     h: Dict['hasiba']
     sim: Pick<Dict['sim'], 'taxHt' | 'taxTtc' | 'vatRate' | 'floorGround' | 'floorPlus' | 'stages' | 'stage' | 'step4' | 'includedNote' | 'laborIncluded' | 'summaryTitle' | 'calculate' | 'areaBig'>
@@ -105,7 +110,8 @@ const Words = ({ v, locale }: { v: number; locale: Locale }) => <BaseWords v={v}
 /** خطوة: زوز ولّا ثلاثة أسئلة، و«جاوب» كي يجاوب على الأسئلة اللي موش اختيارية. `free`: تتعدّى بلا جواب */
 type Step = { id: string; title: string; icon: string; hint?: ReactNode; done: boolean; free?: boolean; body: () => ReactNode; leave?: () => void }
 
-type Saved = { hs?: HState; bs?: BState; len?: number | null; shop?: Shop; got?: string[]; step?: number; pool?: PoolChoice | null }
+type Pay = 'cash' | 'fac' | null
+type Saved = { hs?: HState; bs?: BState; len?: number | null; shop?: Shop; got?: string[]; step?: number; pool?: PoolChoice | null; pay?: Pay; fac?: FaciliteChoice }
 
 export default function SimWizard(props: SimWizardProps) {
   const { locale, kind, path, startHref, fresh, taxMode, vatRate, hasiba, basic, methods, stages, cloture, amenagement, text } = props
@@ -125,6 +131,9 @@ export default function SimWizard(props: SimWizardProps) {
   const [len, setLen] = useState<number | null>(cloture?.initial ?? null)
   const [shop, setShop] = useState<Shop>(amenagement?.initial ?? { espace: null, surface: null })
   const [pool, setPool] = useState<PoolChoice | null>(props.pool ?? null)
+  const facSet = kind === 'construction' && hasiba && props.facilite?.settings.enabled ? props.facilite.settings : null
+  const [pay, setPay] = useState<Pay>(props.facilite?.initial ? 'fac' : null)
+  const [fac, setFac] = useState<FaciliteChoice | null>(props.facilite?.initial ?? (facSet ? firstChoice(facSet) : null))
   const allKeys = hasiba ? ['type', 'wilaya', 'area', 'floors', 'walls', 'foundation', 'bpe', 'method', 'sanitary', 'extras', 'standing', 'flooring', 'alu', 'door', 'stage'] : basic ? ['type', 'area', 'floors', 'method', 'stage', 'opts'] : []
   const [got, setGot] = useState<string[]>(() =>
     kind === 'construction'
@@ -166,13 +175,16 @@ export default function SimWizard(props: SimWizardProps) {
     if (saved.len === null || typeof saved.len === 'number') setLen(saved.len)
     if (saved.shop) setShop(saved.shop)
     if (saved.pool !== undefined) setPool(parsePool(saved.pool))
+    if (saved.pay === 'cash' || saved.pay === 'fac') setPay(saved.pay)
+    // دفعة ولّا أعوام تنحّاو من الإدارة: الاختيار الأوّل يقعد
+    if (facSet && saved.fac && facSet.downs.includes(saved.fac.down) && facSet.years.includes(saved.fac.years)) setFac({ down: saved.fac.down, years: saved.fac.years })
     if (Array.isArray(saved.got)) setGot(saved.got.filter((k) => typeof k === 'string'))
     if (typeof saved.step === 'number' && saved.step >= 0) setStep(saved.step)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- مرّة وحدة، كي تتحلّ
   }, [])
   useEffect(() => {
-    if (restored.current) writeWizard<Saved>(KEY, { hs: hs ?? undefined, bs: bs ?? undefined, len, shop, got, step, pool })
-  }, [KEY, hs, bs, len, shop, got, step, pool])
+    if (restored.current) writeWizard<Saved>(KEY, { hs: hs ?? undefined, bs: bs ?? undefined, len, shop, got, step, pool, pay, fac: fac ?? undefined })
+  }, [KEY, hs, bs, len, shop, got, step, pool, pay, fac])
 
   // ── الحساب الحيني: 0 حتّى يكتب المساحة
   const floorsOf = simFloors
@@ -206,6 +218,25 @@ export default function SimWizard(props: SimWizardProps) {
   const poolOut = poolAdd(kind === 'construction' && r ? pool : null, other, vatRate)
   const total = houseTotal + poolIn.mid
   const totalOther = houseOther + poolOut.mid
+  // «بالتقسيط» (lib/facilite.ts، نفس حساب الخادم): الأشغال الكبرى والثانوية برك، بالأداء. التشطيبات والمسبح بالخلاص العادي
+  const partOf = (part: string) => (parts.includes(part) ? (pillars.find((p) => p.part === part)?.[main] ?? 0) : 0)
+  const ft = FACILITE_TEXTS[locale]
+  const facCash = facSet && r ? faciliteCash({ gros_oeuvre: partOf('gros_oeuvre'), second_oeuvre: partOf('second_oeuvre') }, main, vatRate) : 0
+  const facPlan = facSet && fac && pay === 'fac' ? facilitePlan(facCash, fac, facSet.yearlyRate) : null
+  const facFrom = facSet ? lowestMonthly(facCash, facSet) : null
+  const facFinishes = Math.round(cashTtc(partOf('finitions'), main, vatRate))
+  const facOthers = Math.round(cashTtc(poolIn.mid, main, vatRate))
+  const facRow = (label: string, n: number) => (
+    <li>
+      <span>
+        {label} <small>{ft.ttc}</small>
+      </span>
+      <b>
+        <bdi dir="ltr">{formatNumber(n)}</bdi> <small>{L('د.ت', 'DT')}</small>
+      </b>
+      <span className="ds-words fac-words">{amountWords(n, locale)}</span>
+    </li>
+  )
   const margin = hasiba ? Math.round((mil(houseTotal) * Math.round(hasiba.params.rangePercent * 100)) / 10000) / 1000 : 0
   const low = houseTotal - margin + poolIn.low
   const high = houseTotal + margin + poolIn.high
@@ -291,6 +322,7 @@ export default function SimWizard(props: SimWizardProps) {
   const query = (): URLSearchParams => {
     const q = answers()
     if (kind === 'construction' && pool) q.set(POOL_PARAM, poolToParam(pool))
+    if (facSet && pay === 'fac' && fac) q.set(FACILITE_PARAM, faciliteToParam(fac))
     return q
   }
   /** يكفي باش يتحسب: المساحة (الدار)، الطول (السور)، النوع والمساحة (المحلّ) */
@@ -303,6 +335,8 @@ export default function SimWizard(props: SimWizardProps) {
     setLen(null)
     setShop({ espace: null, surface: null })
     setPool(null)
+    setPay(null)
+    if (facSet) setFac(firstChoice(facSet))
     setGot([])
     setModels(false)
     setSheet(false)
@@ -392,7 +426,7 @@ export default function SimWizard(props: SimWizardProps) {
       setModels(false)
       // النموذج يعبّي، ويمشي للخطوة الأخيرة (وين يوصل البناء يختارو هو)
       setDir(1)
-      setStep(steps.length - 1)
+      setStep(Math.max(0, steps.findIndex((st) => st.id === 'end')))
     }
     steps.push(
       {
@@ -567,6 +601,47 @@ export default function SimWizard(props: SimWizardProps) {
         ),
       }
     )
+    // «كيفاش تحبّ تخلّص؟» سؤال وحدو في الآخر (سيف 22/12/2026: كان مخبّي بعد النتيجة): القسط يتحسب قدّامو
+    if (facSet && fac)
+      steps.push({
+        id: 'pay',
+        title: ft.title,
+        icon: 'coins',
+        done: pay !== null,
+        body: () => (
+          <>
+            <Choices
+              id="pay"
+              labelledBy={T}
+              cols={2}
+              options={[
+                { v: 'cash', t: ft.cash, s: ft.cashLine(props.facilite?.advance ?? 0) },
+                { v: 'fac', t: ft.name, s: ft.nameLine(Math.min(...facSet.years), Math.max(...facSet.years)) },
+              ]}
+              value={pay}
+              onPick={(p) => setPay(p === 'fac' ? 'fac' : 'cash')}
+            />
+            {pay === 'fac' && facCash > 0 && (
+              <div className="sx-q" data-q="fac">
+                <FacilitePanel
+                  locale={locale}
+                  cash={facCash}
+                  vat={vatRate}
+                  settings={facSet}
+                  value={fac}
+                  onChange={setFac}
+                  more={
+                    <>
+                      {facFinishes > 0 && facRow(ft.finishes, facFinishes)}
+                      {facOthers > 0 && facRow(ft.others, facOthers)}
+                    </>
+                  }
+                />
+              </div>
+            )}
+          </>
+        ),
+      })
   } else if (kind === 'construction' && basic && bs) {
     steps.push(
       { id: 'project', title: x.s.project, icon: 'house', done: has('type'), body: () => <Choices id="type" legend={x.q.type} cols={5} options={typeOpts} value={has('type') ? bs.type : null} onPick={(t) => setB({ type: t as HousingType }, 'type')} /> },
@@ -845,6 +920,16 @@ export default function SimWizard(props: SimWizardProps) {
                       <Dt v={unit} locale={locale} />
                     </b>{' '}
                     {perLabel}
+                  </p>
+                )}
+                {facFrom !== null && (
+                  <p className="sx-unit sx-fac" data-e="fac">
+                    {facPlan ? `${ft.name}: ` : `${ft.from} `}
+                    <b>
+                      <bdi dir="ltr">{formatNumber(facPlan?.monthly ?? facFrom)}</bdi> {L('د.ت', 'DT')} TTC
+                    </b>{' '}
+                    {facPlan ? ft.monthly : ft.perMonth}
+                    <Words v={facPlan?.monthly ?? facFrom} locale={locale} />
                   </p>
                 )}
                 {r && (

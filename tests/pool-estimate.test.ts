@@ -156,7 +156,7 @@ describe('pool in the house calculator (/simulateur)', () => {
   it('a question of its own (Saif 22/12/2026), optional, carried in the link, a line of its own in the result, print and consultation', () => {
     expect(sim).toContain('<PoolOption locale={locale} value={pool} onChange={setPool} />')
     expect(sim).toContain("if (kind === 'construction' && pool) q.set(POOL_PARAM, poolToParam(pool))")
-    expect(sim).toContain('pool }')
+    expect(sim).toContain('step, pool, pay,')
     const own = sim.slice(sim.indexOf("id: 'pool',"), sim.indexOf("id: 'finish',"))
     expect(own).toContain('<PoolOption locale={locale} value={pool} onChange={setPool} />')
     expect(own).toContain('free: true,')
