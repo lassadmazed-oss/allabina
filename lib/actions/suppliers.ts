@@ -1,5 +1,6 @@
 'use server'
 
+import { afterAnswer } from '@/lib/after-answer'
 import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
@@ -148,7 +149,7 @@ export async function setSupplierStatusAction(form: FormData): Promise<void> {
   // الفريق يفعّل بعد ما كلّمو: إيميلو يتأكّد زادة، وإلّا حساب مفعَّل ما يدخلش (تأكيد الإيميل، 24/11/2026)
   if (to === 'active') await confirmPartnerAccount(id, { welcome: false })
   // أوّل تفعيل: ميلٌ يقول له ما الباقي ليظهر. إعادة تفعيل بعد إيقاف لا تُراسَل (مرّة واحدة لكلّ شريك)
-  if (to === 'active' && before.status === 'pending') await emailPartnerActivated(id, actor.userId)
+  if (to === 'active' && before.status === 'pending') afterAnswer('partner-activated', () => emailPartnerActivated(id, actor.userId))
   revalidatePublic(base)
   redirect(withFlash(`${base}/${id}`, 'ok', to === 'active' ? 'supplier_activated' : 'supplier_suspended'))
 }

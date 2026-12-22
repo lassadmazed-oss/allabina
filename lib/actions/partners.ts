@@ -1,6 +1,7 @@
 'use server'
 
 import { after } from 'next/server'
+import { afterAnswer } from '@/lib/after-answer'
 import { revalidatePublic } from '@/lib/revalidate'
 import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
@@ -394,7 +395,7 @@ export async function subscribePartnerAction(form: FormData): Promise<void> {
 
   await audit(actor, 'pack.subscribe', 'supplier', supplierId, { after: { pack, starts_on: start, months, invoice: result.invoice } })
   // ملخّص الاشتراك وفاتورته بالإيميل: الباك، المدّة، المبالغ الثلاثة، و«الخلاص خارج المنصّة»
-  await emailPackSubscribed(result.invoice, actor.userId)
+  afterAnswer('pack-subscribed', () => emailPackSubscribed(result.invoice, actor.userId))
   revalidatePublic(page)
   revalidatePublic(`/${locale}/admin/abonnements`)
   revalidatePublic(`/${locale}/partenaires`)
@@ -490,7 +491,7 @@ export async function approvePackRequestAction(form: FormData): Promise<void> {
   if ('error' in result) redirect(fail(result.error))
 
   await audit(actor, 'pack.approve', 'supplier', supplierId, { after: { pack, starts_on: start, months, invoice: result.invoice, activated } })
-  await emailPackSubscribed(result.invoice, actor.userId)
+  afterAnswer('pack-subscribed', () => emailPackSubscribed(result.invoice, actor.userId))
   revalidatePublic(board)
   revalidatePublic(`/${locale}/admin/fournisseurs/${supplierId}`)
   revalidatePublic(`/${locale}/partenaires`)
@@ -1157,7 +1158,8 @@ export async function requestPackAction(form: FormData): Promise<void> {
 
   await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack, period } })
   // وصلٌ للشريك بملخّص طلبه، وتنبيهٌ للفريق ليتّصل به
-  await emailPackRequested(session.supplierId, pack, period)
+  const supplierId = session.supplierId
+  afterAnswer('pack-requested', () => emailPackRequested(supplierId, pack, period))
   revalidatePublic(page)
   redirect(withFlash(page, 'ok', 'pack_requested'))
 }

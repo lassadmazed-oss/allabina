@@ -126,7 +126,7 @@ describe('طلبات الباكات: «اوكي هذايا» في نقرة', () 
     expect(approve.indexOf("redirect(fail('pack_trade'))")).toBeLessThan(approve.indexOf("update({ status: 'active' })"))
     expect(approve).toContain("const activated = supplier.status === 'pending'")
     expect(approve.indexOf("update({ status: 'active' })")).toBeLessThan(approve.indexOf('await subscribe(supplierId, pack, start, months, actor.userId)'))
-    expect(approve).toContain('await emailPackSubscribed(result.invoice, actor.userId)')
+    expect(approve).toContain("afterAnswer('pack-subscribed', () => emailPackSubscribed(result.invoice, actor.userId))")
     expect(approve).toContain("redirect(withFlash(`/${locale}/admin/factures/${result.invoice}`, 'ok', 'pack_approved'))")
     // الطلب يتنحّى بسبب، والسبب يتكتب في متابعة الشريك
     const dismiss = bodyOf('dismissPackRequestAction')

@@ -287,10 +287,10 @@ describe('البعث: يُكتب قبل أن يُبعث، ولا يكسر عمل
     // التسجيل بالرقم (الحساب الواحد، الدفعة الثانية): تنبيه الفريق برك — الإيميل المكتوب ما ثبتش
     expect(read('lib/actions/auth.ts')).toContain('await emailPartnerSignup(supplier.id as string, { welcome: false })')
     expect(read('lib/emails.ts')).toContain('if (opts.welcome !== false) await sendEmail(')
-    expect(read('lib/actions/suppliers.ts')).toContain("if (to === 'active' && before.status === 'pending') await emailPartnerActivated(id, actor.userId)")
+    expect(read('lib/actions/suppliers.ts')).toContain("if (to === 'active' && before.status === 'pending') afterAnswer('partner-activated', () => emailPartnerActivated(id, actor.userId))")
     const partners = read('lib/actions/partners.ts')
-    expect(partners).toContain('await emailPackRequested(session.supplierId, pack, period)')
-    expect(partners).toContain('await emailPackSubscribed(result.invoice, actor.userId)')
+    expect(partners).toContain("afterAnswer('pack-requested', () => emailPackRequested(supplierId, pack, period))")
+    expect(partners).toContain("afterAnswer('pack-subscribed', () => emailPackSubscribed(result.invoice, actor.userId))")
     // رسالة واحدة لكلّ حدث
     for (const key of ['`partner.welcome:${supplierId}`', '`partner.activated:${supplierId}`', '`pack.subscribed:${invoice.id}`', '`pack.ending:${c.supplierId}:${renewal.date}`', '`pack.ended:${c.supplierId}:${renewal.date}`', '`pack.reminder:${supplierId}:${todayIso()}`']) {
       expect(EMAILS, key).toContain(key)

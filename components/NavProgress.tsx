@@ -245,8 +245,11 @@ export default function NavProgress() {
           .catch(() => undefined)
           .finally(() => {
             inflight = Math.max(0, inflight - 1)
+            // The bar ends now, not 400 ms later (22/12/2026). Measured: with a redirect, React keeps the new page ready but
+            // paints it only at the next state change on the screen, and that was this finish(): every «صادق» and «حفظ»
+            // waited those 400 ms for nothing. finish() changes the state again 300 ms later, for a slow phone.
+            finish()
             window.setTimeout(() => {
-              finish()
               // حوّلت لصفحة أخرى: تتحلّ كي توصل (الأثر متاع الرابط تحت)
               if (inflight === 0) window.setTimeout(unlock, redirect ? REDIRECT_WAIT_MS : 0)
             }, 400)

@@ -29,6 +29,10 @@ describe('«حفظ» مقفول حتّى يجي الجواب كامل', () => {
     expect(NAV).toContain('const LOCK_MAX_MS = 90_000')
   })
 
+  it('الصفحة الجديدة تبان كي يوصل الجواب: finish() موش وراء مؤقّت (22/12/2026، كانت 400 ms ضايعة في كلّ مصادقة)', () => {
+    expect(NAV).toMatch(/inflight = Math\.max\(0, inflight - 1\)\s+(\/\/[^\n]*\s+)*finish\(\)\s+window\.setTimeout\(\(\) => \{/)
+  })
+
   it('عملية من المتصفّح برك (ما تمشيش للخادم) ما تقعدش مقفولة', () => {
     expect(NAV).toContain('const LOCAL_ACTION_MS = 1_500')
     expect(NAV).toMatch(/if \(inflight === 0\) unlock\(\)\s+\}, LOCAL_ACTION_MS\)/)

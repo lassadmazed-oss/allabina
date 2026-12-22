@@ -23,6 +23,7 @@ import { flashOf, isPaymentPref, redirectTargetOf, stayResultOf, type StayResult
 import { TAGLINE_MAX, cleanLine, cleanTags } from '@/lib/partner-profile'
 import { getPackSettings, getRunningPack, getSubscriptions } from '@/lib/partner-queries'
 import { TRIAL_PACKS, isPeriod, isTrade, trialPackFor, packFits, packPeriods, tradeForKind, tradeLocked, trialEligible } from '@/lib/partners'
+import { afterAnswer } from '@/lib/after-answer'
 import { revalidatePublic } from '@/lib/revalidate'
 import { parsePin } from '@/lib/shuraka'
 import { sb } from '@/lib/supabase'
@@ -132,7 +133,8 @@ export async function publishPartnerPageAction(form: FormData): Promise<void> {
 
   await audit(session, 'pack.request', 'supplier', session.supplierId, { after: { pack, period, payment } })
   // وصلٌ للشريك بملخّص طلبه، وتنبيهٌ للفريق ليتّصل به
-  await emailPackRequested(session.supplierId, pack, period, payment)
+  const supplierId = session.supplierId
+  afterAnswer('pack-requested', () => emailPackRequested(supplierId, pack, period, payment))
   revalidatePublic(page)
   redirect(`${withFlash(page, 'ok', 'pack_requested')}#merci`)
 }

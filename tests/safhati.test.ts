@@ -113,7 +113,7 @@ describe('القاعدة والطلب', () => {
     expect(publish).toContain("if (!row || row.is_free) redirect(at(withFlash(page, 'err', 'pack_required')))")
     expect(publish).toContain("redirect(at(withFlash(page, 'err', 'pack_trade')))")
     expect(publish).toContain('const period = isPeriod(wanted) && offered.includes(wanted) ? wanted : offered[0]')
-    expect(publish).toContain('await emailPackRequested(session.supplierId, pack, period, payment)')
+    expect(publish).toContain("afterAnswer('pack-requested', () => emailPackRequested(supplierId, pack, period, payment))")
     // الطلب القديم بلا طريقة خلاص ما يخلّيش طريقة قديمة معلّقة
     expect(bodyOf(PARTNERS, 'requestPackAction')).toContain('requested_payment: null')
     // + startTrialAction (14/12/2026): the trial clears the request it answers
