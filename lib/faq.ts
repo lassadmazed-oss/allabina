@@ -5,7 +5,8 @@ import { GUARANTEE } from '@/lib/garantie'
 /**
  * «الأسئلة المتكرّرة» (Saif 17/12/2026: «نخرجوا احنا زاد حاجة اسمها الأسئلة المتكررة… ونجاوبوا عليهم بور لا كريديبيليتي»).
  * كلّ جواب من حاجة موجودة في الموقع: الضمان (lib/garantie.ts)، الخلاص (30 % والباقي حسب تقدّم الأشغال)، الديفي HT وTTC،
- * البلوك −7 % على الغروزوفر، الدار الاقتصادية (690 HT للمتر، 60 لـ90 يوم)، والمكاتب من lib/company.ts.
+ * البلوك الأسرع (60 لـ90 يوم، سيف 22/12/2026)، الدار الاقتصادية بلا رقم (سومها يتحسب على كلّ دار)، الخلاص بالتقسيط
+ * (lib/facilite.ts)، والمكاتب من lib/company.ts.
  *
  * مازالو يستنّاو جوابو، ما يتكتبوش قبل: «وين تخدمو؟»، «كان نبطّل بعد التسبقة؟»، «رخصة البناء شكون يعملها؟»، «لازم الأرض
  * بالرسم العقاري؟».
@@ -85,8 +86,8 @@ export function faqItems(): FaqItem[] {
       home: true,
       q: { ar: 'شنوّة «المنزل الاقتصادي السريع»؟', fr: 'Qu’est-ce que la « Maison Éco Rapide » ?' },
       a: {
-        ar: 'دار نصف جاهزة بالبلوك بـ690 د.ت HT للمتر المربّع، تتسلّمها بين 60 و90 يوم: الهيكل، الليقة برّا وداخل، وتمديدات الضوء والماء. السقف بالجبس والتشطيبات موش داخلين في السوم.',
-        fr: 'Une maison semi-finie en blocs à 690 DT HT le m², livrée en 60 à 90 jours : gros œuvre, enduits dehors et dedans, et gaines d’électricité et d’eau. Le plafond en plâtre et les finitions ne sont pas compris.',
+        ar: 'دار نصف جاهزة بالبلوك، تتسلّمها بين 60 و90 يوم، وسوم كلّ دار مكتوب عليها: الهيكل، الليقة برّا وداخل، وتمديدات الضوء والماء. السقف بالجبس والتشطيبات موش داخلين في السوم.',
+        fr: 'Une maison semi-finie en blocs, livrée en 60 à 90 jours, au prix affiché sur chaque maison : gros œuvre, enduits dehors et dedans, et gaines d’électricité et d’eau. Le plafond en plâtre et les finitions ne sont pas compris.',
       },
       link: { href: '/maison-eco', label: { ar: 'شوف الدار', fr: 'Voir la maison' } },
     },
@@ -103,8 +104,8 @@ export function faqItems(): FaqItem[] {
       id: 'bloc',
       q: { ar: 'تبنيو بالبلوك ولّا بالآجور؟', fr: 'Vous construisez en blocs ou en briques ?' },
       a: {
-        ar: `الزوز، وإنت تختار. البلوك ينقّص ${ltr('7\u00a0%')} من كلفة الغروزوفر، والفرق يبان في الحاسبة قبل ما تقرّر.`,
-        fr: 'Les deux, au choix. Le bloc réduit de 7\u00a0% le coût du gros œuvre, et la différence s’affiche dans le simulateur avant que vous décidiez.',
+        ar: 'الزوز، وإنت تختار. البلوك أسرع برشا: دار نصف جاهزة بين 60 و90 يوم. والفرق في السوم مكتوب قبل ما تقرّر.',
+        fr: 'Les deux, au choix. Le bloc va beaucoup plus vite : une maison semi-finie en 60 à 90 jours. L’écart de prix est affiché avant que vous décidiez.',
       },
       link: { href: '/methodes', label: { ar: 'طرق البناء', fr: 'Méthodes de construction' } },
     },

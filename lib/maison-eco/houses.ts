@@ -4,14 +4,14 @@
 // code) first, then the houses of slices 1 and 2 (pictures made in Gemini, plan as a picture), by kind then by size.
 //
 // His rules (17/12/2026):
-// - every house 690 DT HT per built m² («ديما… بنفس السوم 690 اور تاكس», R+2 too: «نفس السوم 690 HT»);
+// - the price per built m² comes from the admin's rates since 22/12/2026 (the block +5 %, lib/maison-eco/rates.ts), no fixed 690;
 // - delivery: plain-pied 60 days, one floor 90, R+2 / villas / palaces from 120 to 180 days; a plain-pied villa 60 days
 //   like any plain-pied house («الفيلا الأرضي 60 يوم», 17/12 evening);
 // - every slab in poutrelles + entrevous, straight lines only (no curved openings), residential districts only, no immeubles;
-// - a pool is its concrete structure only, 1 250 DT HT per m² of water (16/12); a pool house is built m² at 690.
+// - a pool is its concrete structure only, 1 250 DT HT per m² of water (16/12); a pool house is priced like the house.
 import { designById } from './catalog'
 import { galleryOf, interiorOf, moreStageOf, picture, stagesOf, viewsOf, ROOMS_SHOWN, STAGES, type AnyStage, type ExtraView, type Img, type MoreStage, type Stage } from './images'
-import { PRICE_PER_M2 } from './pricing'
+import type { EcoRates } from './rates'
 import type { Design, L } from './types'
 
 /** The kinds of house, in the order of the filter: plain-pied, one floor, two floors, villa, palace. */
@@ -69,7 +69,7 @@ export type House = {
   /** its look, in a few words («كاليفورني» / «Californien») */
   look: L
   type: HouseType
-  /** built m², priced at 690 HT */
+  /** built m², priced per m² (lib/maison-eco/rates.ts) */
   size: number
   levels: 1 | 2 | 3
   /** apartments (one per level on the R+2 house); bedrooms and bathrooms are the totals */
@@ -80,7 +80,7 @@ export type House = {
   plot: { w: number; h: number }
   /** the pool in its pictures (metres of water), priced as a concrete structure; the client can remove or change it */
   pool: { l: number; w: number } | null
-  /** a built annex priced at 690 like the house (Kerkennah's pool house) */
+  /** a built annex priced per m² like the house (Kerkennah's pool house) */
   annex: { name: L; m2: number } | null
   days: Days
   highlights: L[]
@@ -107,8 +107,11 @@ export const plotOf = (h: Pick<House, 'plot'>): PlotId => {
   return (PLOTS.find((p) => a > p.min && a <= p.max) ?? PLOTS[PLOTS.length - 1]).id
 }
 
-/** The house's own price: its built m² (+ its annex) × 690 HT, without the pool. */
-export const houseCost = (h: Pick<House, 'size' | 'annex'>): number => (h.size + (h.annex?.m2 ?? 0)) * PRICE_PER_M2
+/** The price per m² of a house: its number of levels decides (lib/maison-eco/rates.ts). */
+export const rateOf = (h: Pick<House, 'levels'>, rates: EcoRates): number => rates[h.levels]
+
+/** The house's own price: its built m² (+ its annex) × its rate, HT, without the pool. */
+export const houseCost = (h: Pick<House, 'size' | 'annex' | 'levels'>, rates: EcoRates): number => (h.size + (h.annex?.m2 ?? 0)) * rateOf(h, rates)
 
 /** The example house's step pictures (his real site photos), shared as illustrations by the houses of 17/12. */
 const example = (stage: Stage): Img => {

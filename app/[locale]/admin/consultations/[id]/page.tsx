@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import AmountWords from '@/components/AmountWords'
+import FaciliteRecap from '@/components/FaciliteRecap'
 import { Card, Pill, btnGhost, btnPrimary } from '@/components/ui'
 import { Notice, PageHead } from '@/components/admin/kit'
 import { setConsultationStatusAction } from '@/lib/actions/consultation'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
 import { CONSULT_STATUSES, CONSULT_TONE, isConsultStage, isConsultStart, isConsultStatus, readEstimate } from '@/lib/consultation'
+import { readFaciliteSnapshot } from '@/lib/facilite'
 import { formatDate, formatMoney, formatQuantity } from '@/lib/format'
 import { wilayaPlace } from '@/lib/hasiba'
 import { describePool, describePoolShell, poolFromParam } from '@/lib/pool/estimate'
@@ -26,6 +28,8 @@ type HouseRow = {
   size?: number
   plan_ar?: string
   plan_fr?: string
+  /** «بالتقسيط» (22/12/2026): both prices, TTC (lib/facilite.ts) */
+  facilite?: unknown
   pool?: string | null
   /** 'shell' since 16/12/2026: the pool's concrete structure only, at a fixed price */
   pool_kind?: 'shell' | null
@@ -34,7 +38,7 @@ type HouseRow = {
   choices_total?: number
   total?: number
   query?: string
-  /** 17/12/2026, the models by plot size: its plot («20x25») and its annex (Kerkennah's pool house, at 690 per m²) */
+  /** 17/12/2026, the models by plot size: its plot («20x25») and its annex (Kerkennah's pool house) */
   plot?: string
   annex?: { ar?: string; fr?: string; m2?: number } | null
 }
@@ -88,6 +92,7 @@ export default async function ConsultationPage({
   const estimate = readEstimate(r.estimate)
   const house = r.source === 'maison_eco' ? r.house : null
   const housePool = house ? poolFromParam(house.pool ?? null) : null
+  const houseFacilite = house ? readFaciliteSnapshot(house.facilite) : null
   const status = isConsultStatus(r.status) ? r.status : 'new'
   const floorLabel = (n: number) => (n === 1 ? t.sim.floorGround : `${t.sim.floorPlus} ${n - 1}`)
   const typeName = estimate && estimate.type in t.requests.types ? t.requests.types[estimate.type as keyof typeof t.requests.types] : null
@@ -265,6 +270,7 @@ export default async function ConsultationPage({
                   </p>
                 </>
               )}
+              {houseFacilite && <FaciliteRecap id="consult-house-facilite" plan={houseFacilite} locale={locale} />}
               {house.query && (
                 <Link href={`/${locale}/maison-eco?${house.query}&step=plan`} className={`${btnGhost} mt-2 w-full sm:w-auto`}>
                   {c.openHouse}

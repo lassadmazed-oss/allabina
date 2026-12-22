@@ -5,15 +5,16 @@ import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
 import { CORE_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
-import { PRICE_PER_M2 } from '@/lib/maison-eco/pricing'
+import { ecoPricing } from '@/lib/maison-eco/live-pricing'
+import { lowestRate } from '@/lib/maison-eco/rates'
 import '@/styles/v4/home-maison-eco.css'
 
 /**
  * «المنزل الاقتصادي السريع» on the home page, right under the hero (Saif 15/12/2026: «publish it, add it to the landing
  * page»; then «I want the landing page section to look like this, not like how it is», with a shot of /maison-eco's
  * own top): the same top as the page. The chip («جديد من اللّبنة · المنزل الاقتصادي السريع»), the title with the gold
- * words and the swoosh, the line, the three white facts (690 DT HT per m² with its words, 60 to 90 days, how many
- * designs in which sizes), «شوف الديار» and «شنوّة داخل في السوم؟», and on the other side three pictures fanned (the
+ * words and the swoosh, the line, the three white facts (60 to 90 days first since 22/12/2026: «نركزوا كان على انه اسرع»,
+ * the lowest price per m² with its words, how many designs in which sizes), «شوف الديار» and «شنوّة داخل في السوم؟», and on the other side three pictures fanned (the
  * façade, the house, the living room) that open the house on the page. Every word and picture comes from the page's
  * own texts and catalogue (components/maison-eco/ui/texts.ts, lib/maison-eco/images.ts), so the two never disagree.
  * Here the title is an h2 (the home has its own h1) and the pictures load lazily (the section is under the fold).
@@ -22,7 +23,9 @@ import '@/styles/v4/home-maison-eco.css'
  * each opening on the page, and «شوف الديار الكلّ».
  */
 
-export default function HomeMaisonEco({ locale }: { locale: Locale }) {
+export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
+  const { rates } = await ecoPricing()
+  const from = lowestRate(rates)
   const t = TEXTS[locale]
   const L = pick(locale)
   const page = `/${locale}/maison-eco`
@@ -74,19 +77,19 @@ export default function HomeMaisonEco({ locale }: { locale: Locale }) {
             {t.heroLead}
           </p>
           <ul className="hme-facts" data-up style={v({ '--d': '.18s' })}>
-            <li id="hme-price">
-              <b>
-                <bdi>{PRICE_PER_M2}</bdi> <small>{t.dt}</small>
-              </b>
-              <span>
-                {t.factPerM2}
-                <span className="ds-words">{amountWords(PRICE_PER_M2, locale)}</span>
-              </span>
-            </li>
             <li>
               {/* a word between the two numbers: «60 لـ90», never a dash that flips in Arabic */}
               <b>{t.range}</b>
               <span>{t.factDays}</span>
+            </li>
+            <li id="hme-price">
+              <b>
+                <bdi>{from}</bdi> <small>{t.dt}</small>
+              </b>
+              <span>
+                {t.factPerM2}
+                <span className="ds-words">{amountWords(from, locale)}</span>
+              </span>
             </li>
             <li>
               <b>
@@ -156,7 +159,7 @@ export default function HomeMaisonEco({ locale }: { locale: Locale }) {
         </p>
         <ul className="hme-grid">
           {four.map((h) => {
-            const price = shownPrice(h)
+            const price = shownPrice(h, rates)
             return (
               <li key={h.id}>
                 <a className="hme-card" href={`${page}?d=${h.id}`}>

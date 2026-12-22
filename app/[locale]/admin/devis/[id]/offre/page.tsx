@@ -1,4 +1,5 @@
 import AmountWords from '@/components/AmountWords'
+import FaciliteRecap from '@/components/FaciliteRecap'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { ClientOfferPill } from '@/components/status'
@@ -11,6 +12,8 @@ import { getOffersByRequest, getOffersByVersion } from '@/lib/client-offer-queri
 import { OFFER_DURATION_MAX, OFFER_TEXT_MAX } from '@/lib/client-offers'
 import { displayPhone } from '@/lib/citizens'
 import { loadVersion } from '@/lib/estimates'
+import { faciliteQuote } from '@/lib/facilite-quote'
+import { chosenFacilite } from '@/lib/facilite-request'
 import { formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -97,6 +100,7 @@ export default async function SendOfferPage({
   // سوم مؤقّت ولّا ناقص (26/11/2026): الإرسال ممنوع — القاعدة ترفضو زادة
   const unconfirmed = unconfirmedCount(items)
   const pricesOk = unconfirmed.provisional + unconfirmed.missing === 0
+  const facilite = faciliteQuote(loaded, await chosenFacilite({ request: request.id }))
 
   return (
     <>
@@ -187,6 +191,9 @@ export default async function SendOfferPage({
               <dd className="num font-semibold">{formatNumber(items.length)}</dd>
             </div>
           </dl>
+
+          {/* اختار التقسيط: الحريف باش يشوف السومين في الديفي (22/12/2026) */}
+          {facilite && <FaciliteRecap id="offer-facilite" plan={facilite.plan} rest={facilite.rest} locale={locale} />}
 
           <p className="mt-3 text-xs leading-5 text-muted">
             {o.whatClientSees}{' '}

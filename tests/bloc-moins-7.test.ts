@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { HASIBA_DEFAULTS, computeHasiba } from '@/lib/hasiba'
-import { METHOD_ORIGINAL } from '@/lib/ds/methods-original'
 
 /**
  * البناء بالبلوك أقلّ بـ7 % — صاحب المشروع (08/12/2026): «أقل بالبلوك أقل ب7%». على الأشغال الكبرى برك (الهيكل في
- * الحاسبة)، كيما قالها على الـ15 %: «الباقي الكلّ كيف كيف».
+ * الحاسبة)، كيما قالها على الـ15 %: «الباقي الكلّ كيف كيف». من 22/12/2026 البلوك أغلى بـ5 % (tests/bloc-plus-5-2212.test.ts):
+ * هنا يقعد الترحيل القديم، والحساب كي النسبة موجبة.
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
@@ -19,7 +19,7 @@ describe('القاعدة: البلوك 7', () => {
     expect(migration).not.toMatch(/duration_gain_rate/)
   })
 
-  it('جملة «بنفس كلفة البناء التقليدي» تتبدّل، وهي بالضبط اللي كتبها الترحيل القديم — والنسخة الأصلية في الكود نفس الجملة الجديدة', () => {
+  it('جملة «بنفس كلفة البناء التقليدي» تتبدّل، وهي بالضبط اللي كتبها الترحيل القديم', () => {
     for (const [old, now] of [
       ['الإنجاز أسرع، بنفس كلفة البناء التقليدي.', 'الإنجاز أسرع، والأشغال الكبرى أقلّ كلفة من البناء التقليدي.'],
       ['L’exécution est plus rapide, pour le même coût que la construction traditionnelle.', 'L’exécution est plus rapide, et le gros œuvre coûte moins cher que la construction traditionnelle.'],
@@ -27,9 +27,6 @@ describe('القاعدة: البلوك 7', () => {
       expect(before, old).toContain(`'${old}')`)
       expect(migration).toContain(`'${old}', '${now}'`)
     }
-    const bloc = METHOD_ORIGINAL.bloc
-    expect(bloc.principle_ar.endsWith('الإنجاز أسرع، والأشغال الكبرى أقلّ كلفة من البناء التقليدي.')).toBe(true)
-    expect(bloc.principle_fr.endsWith('L’exécution est plus rapide, et le gros œuvre coûte moins cher que la construction traditionnelle.')).toBe(true)
   })
 })
 

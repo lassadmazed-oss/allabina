@@ -84,7 +84,10 @@ describe('الأشغال الكبرى بالبلوك أقلّ من التقلي�
   it('بالملّيم، بلا كسور عائمة — ولا نسبة خارج الحدود تقلب الحساب', () => {
     const odd = simulate({ ...house, area: 87.35 }, { ...params, methodDiscountRate: 12.5 })
     expect(Math.abs(odd.total * 1000 - Math.round(odd.total * 1000))).toBeLessThan(1e-6)
-    expect(simulate(house, { ...params, methodDiscountRate: -20 }).total).toBe(168000)
+    // 22/12/2026: سالبة = أغلى من التقليدي (البلوك −5)، وبستّين بالأكثر
+    expect(simulate(house, { ...params, methodDiscountRate: -20 }).gros_oeuvre).toBe(Math.round(simulate(house, params).gros_oeuvre * 1.2))
+    expect(simulate(house, { ...params, methodDiscountRate: -500 }).gros_oeuvre).toBe(Math.round(simulate(house, params).gros_oeuvre * 1.6))
+    expect(simulate(house, { ...params, methodDiscountRate: Number.NaN }).total).toBe(168000)
     // مئة في المئة وما فوقها: الأشغال الكبرى صفر، لا سالبة
     expect(simulate(house, { ...params, methodDiscountRate: 500 }).gros_oeuvre).toBe(0)
   })
@@ -103,7 +106,7 @@ describe('الأشغال الكبرى بالبلوك أقلّ من التقلي�
 
   it('الشفرة تقول ذلك صراحةً: قسمٌ واحد يُنقَص', () => {
     const code = read('lib/simulator.ts')
-    expect(code).toContain('if (methodRate > 0) partBase.gros_oeuvre -= pct(partBase.gros_oeuvre, methodRate)')
+    expect(code).toContain('if (share !== 100) partBase.gros_oeuvre -= pct(partBase.gros_oeuvre, 100 - share)')
     expect(code).not.toMatch(/for \(const part of PARTS\) partBase\[part\] -=/)
   })
 })
@@ -179,13 +182,14 @@ describe('القاعدة: طريقتان، والتقليدي مرجع', () => {
     const body = actions.slice(actions.indexOf('export async function saveConstructionMethodAction('), actions.indexOf('export async function saveSimulatorRatesAction('))
     expect(body).toContain("await requireStaff(locale, 'rates.simulator')")
     expect(body).toContain('const reference = code === DEFAULT_METHOD')
-    expect(body).toContain('const rate = reference ? 0 :')
+    expect(body).toContain('const written = reference ? 0 :')
+    expect(body).toContain("str(form, 'difference_way') === 'more' && written > 0 ? -written : written")
     expect(body).toContain("is_active: reference || str(form, 'is_active') === 'on'")
     expect(body).toContain('discountOk(rate)')
     expect(body).toContain('durationGainOk(gain)')
     expect(discountOk(15)).toBe(true)
-    expect(discountOk(-1)).toBe(false)
-    expect(discountOk(61)).toBe(false)
+    expect(discountOk(-5)).toBe(true)
+    expect([discountOk(61), discountOk(-61)]).toEqual([false, false])
     expect(discountOk(Number.NaN)).toBe(false)
   })
 })

@@ -2,7 +2,8 @@ import Link from 'next/link'
 import PublicHeader from '@/components/PublicHeader'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import { Swoosh, Words } from '@/components/ds/methodes/MxParts'
-import { DEFAULT_METHOD, isFaster, isSameCost, type ConstructionMethod } from '@/lib/construction'
+import { DEFAULT_METHOD, extraRate, isFaster, isSameCost, type ConstructionMethod } from '@/lib/construction'
+import { priceDoor } from '@/lib/ds/build-way'
 import { designOr, nb3 } from '@/lib/ds/copy'
 import { MT_CARD, designed, mxKind, originalOf } from '@/lib/ds/methods-design'
 import { formatPercent } from '@/lib/format'
@@ -49,7 +50,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
   // نفس الدار بكلّ طريقة، بحساب المحاكي — إن كان منشوراً
   const runs = await Promise.all(methods.map((m) => runSimulation({ type: 'maison', stage: 'semi_fini', area: EXAMPLE_AREA, floors: 1, choices: {}, method: m.code })))
   const example = methods.map((m, i) => ({ method: m, run: runs[i] })).filter((x): x is { method: ConstructionMethod; run: Extract<(typeof runs)[number], { ok: true }> } => x.run.ok)
-  const discounted = methods.some((m) => m.discount_rate > 0)
+  const discounted = methods.some((m) => m.discount_rate !== 0)
   const totalOf = (x: (typeof example)[number]) => x.run.result.gros_oeuvre + x.run.result.second_oeuvre
   const ref = example.find((x) => x.method.code === DEFAULT_METHOD) ?? example[0]
   // «نفس السوم»: كي المجموع هو بيدو للمليم في الطرق الكلّ (موش كلام مكتوب)
@@ -58,8 +59,10 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
   const duo = methods.length === 2 && methods.every((m) => designed(m.code))
   const other = methods.find((m) => m.code !== DEFAULT_METHOD)
   const sameFaster = duo && !!other && isSameCost(other) && isFaster(other)
-  // البلوك أقلّ بـ7 % في الأشغال الكبرى وأسرع (08/12/2026، «أقل بالبلوك أقل ب7%»): النسبة من القاعدة
+  // كي تكون طريقة أرخص وأسرع (البلوك من 08 لـ22/12/2026): النسبة من القاعدة
   const cheaperFaster = duo && !!other && other.discount_rate > 0 && isFaster(other)
+  // البلوك أغلى بـ5 % في الأشغال الكبرى وأسرع برشا (سيف 22/12/2026: «اما نركزوا كان على انه اسرع»): السرعة في الأوّل، والفرق في الأرقام
+  const dearerFaster = duo && !!other && extraRate(other) > 0 && isFaster(other)
   const go = (cls: string) => (
     <span className={cls} aria-hidden="true">
       <Ico id="arrow" className="i" />
@@ -115,6 +118,11 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                     {formatPercent(other.discount_rate)}
                     {L('. اختار اللي تمشي مع أرضك ووقتك.', '. Choisissez celle qui va avec votre terrain et votre calendrier.')}
                   </>
+                ) : dearerFaster ? (
+                  L(
+                    'نبنيو بزوز طرق: التقليدية اللي يعرفها الكلّ، والبلوك الأسرع برشا: دار نصف جاهزة بين 60 و90 يوم. اختار اللي تمشي مع أرضك ووقتك.',
+                    'Nous construisons de deux façons : la traditionnelle que tout le monde connaît, et les blocs, beaucoup plus rapides : une maison semi-finie en 60 à 90 jours. Choisissez celle qui va avec votre terrain et votre calendrier.'
+                  )
                 ) : (
                   b.lede
                 )}
@@ -144,6 +152,11 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                           )}
                           {isSameCost(x) && <li className="mt-tag mt-tag--y">{b.sameCost}</li>}
                           {isFaster(x) && <li className="mt-tag mt-tag--y">{x.duration_gain_rate !== null ? `${b.fasterBy} ${formatPercent(x.duration_gain_rate)}` : b.faster}</li>}
+                          {extraRate(x) > 0 && (
+                            <li className="mt-tag">
+                              {b.dearer} {formatPercent(extraRate(x))}
+                            </li>
+                          )}
                         </ul>
                         <h2 className="mt-name">{nameOf(locale, x)}</h2>
                         <p className="mt-desc">{desc}</p>
@@ -158,8 +171,9 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                           </p>
                         )}
                         <div className="mt-acts">
-                          <Link className="mt-go" href={`/${locale}/simulateur?method=${x.code}`}>
-                            {L('احسب بيها', 'Calculer avec')}
+                          {/* الحاسبة بالتقليدي برك (18/12/2026): البلوك يتحسب في «المنزل الاقتصادي السريع» */}
+                          <Link className="mt-go" href={`/${locale}${priceDoor(x.code)}`}>
+                            {x.code === 'bloc' ? L('شوف الديار بأسوامها', 'Voir les maisons et leurs prix') : L('احسب بيها', 'Calculer avec')}
                             <Ico id="arrow" className="i" />
                           </Link>
                           <Link className="mt-more" href={`/${locale}/methodes/${x.code}`}>
@@ -244,6 +258,17 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                               <span>{b.cheaper}</span>
                               <b className="mt-pace mt-pace--fast">{formatPercent(x.method.discount_rate)}</b>
                             </p>
+                          )}
+                          {extraRate(x.method) > 0 && totalOf(x) > totalOf(ref) && (
+                            <>
+                              <p className="mt-tk-t">
+                                <span>{b.difference}</span>
+                                <b className="mt-pace">
+                                  <bdi dir="ltr">+{nb3(totalOf(x) - totalOf(ref))}</bdi>&nbsp;{cur}
+                                </b>
+                              </p>
+                              <Words n={totalOf(x) - totalOf(ref)} locale={locale} />
+                            </>
                           )}
                           {x.run.saving > 0 && (
                             <>

@@ -5,11 +5,12 @@ import { redirect } from 'next/navigation'
 import { Banner, Card, Field, btnDanger, btnGold, btnPrimary, inputCls, tdCls } from '@/components/ui'
 import { Btn, Notice, PageHead } from '@/components/admin/kit'
 import KeepFold from '@/components/admin/kit/KeepFold'
-import { publishSimulatorAction, saveConstructionMethodAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
+import { publishSimulatorAction, saveConstructionMethodAction, saveFaciliteAction, saveSimulatorOptionsAction, saveSimulatorRatesAction } from '@/lib/actions/simulator'
 import { requireStaff } from '@/lib/auth'
 import { started } from '@/lib/early-read'
 import { formatMoney, formatNumber } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
+import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { HOUSING_TYPES, PUBLIC_STAGES, STAGE_PARTS, stageReady, type Stage } from '@/lib/simulator'
 import { DEFAULT_METHOD, DISCOUNT_MAX } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
@@ -36,6 +37,7 @@ export default async function SimulatorSettingsPage({
   const locale = toLocale((await params).locale)
   const sp = await searchParams
   const t = getDict(locale)
+  const fac = FACILITE_TEXTS[locale].admin
   // الأثمان علامة، والنشر للعموم علامة أخرى (25/11/2026): من يحمل واحدة يفتح الشاشة، ويبدّل ما أُعطي له وحده
   // speed (11/12/2026): the simulator's settings and the construction methods need no session: they start together with
   // the session check (a refused session drops them; before, one after the other)
@@ -331,7 +333,39 @@ export default async function SimulatorSettingsPage({
               </Card>
             </div>
           </details>
-          {/* «البناء بالبلوك أقلّ من البناء العادي بـ15%»: الرقم يُكتب هنا، لا في الشفرة. «يبان»: مسكّرة = بطاقة وحدة في المحاكي */}
+          {/* «الخلاص بالتقسيط» (سيف 22/12/2026، lib/facilite.ts): النسبة، الدفعات والأعوام يتبدّلو من هنا */}
+          <details className="ak-fold" id="facilite">
+            <summary>
+              {fac.title}
+              <span className="text-muted"> ({config.facilite.enabled ? fac.on : fac.off})</span>
+            </summary>
+            <div>
+              <Card title={fac.title} hint={fac.hint}>
+                <form action={saveFaciliteAction} className="grid gap-3 sm:grid-cols-3">
+                  <input type="hidden" name="locale" value={locale} />
+                  <Field label={fac.rate}>
+                    <input id="fac-rate" name="facilite_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(config.facilite.yearlyRate)} className={`${inputCls} num`} />
+                  </Field>
+                  <Field label={fac.downs} hint={fac.listHint}>
+                    <input id="fac-downs" name="facilite_downs" inputMode="numeric" dir="ltr" required defaultValue={config.facilite.downs.join(' ')} className={`${inputCls} num`} />
+                  </Field>
+                  <Field label={fac.years} hint={fac.listHint}>
+                    <input id="fac-years" name="facilite_years" inputMode="numeric" dir="ltr" required defaultValue={config.facilite.years.join(' ')} className={`${inputCls} num`} />
+                  </Field>
+                  <label className="flex items-center gap-2 text-sm sm:col-span-3">
+                    <input id="fac-on" name="facilite_enabled" type="checkbox" defaultChecked={config.facilite.enabled} className="size-4 accent-brand" />
+                    {fac.shown}
+                  </label>
+                  <div className="sm:col-span-3">
+                    <button type="submit" className={btnPrimary}>
+                      {t.common.save}
+                    </button>
+                  </div>
+                </form>
+              </Card>
+            </div>
+          </details>
+          {/* «البناء بالبلوك أغلى بـ5 %» (22/12/2026): الرقم يُكتب هنا، لا في الشفرة. «يبان»: مسكّرة = بطاقة وحدة في المحاكي */}
           <details className="ak-fold">
             <summary>
               {t.build.adminTitle}
@@ -357,9 +391,15 @@ export default async function SimulatorSettingsPage({
                       {reference ? (
                         <p className="text-xs leading-6 text-muted">{t.build.reference}</p>
                       ) : (
-                        <div className="grid gap-3 @sm:grid-cols-[12rem_minmax(0,1fr)] @sm:items-end">
+                        <div className="grid gap-3 @sm:grid-cols-2 @sm:items-end">
                           <Field label={t.build.discount}>
-                            <input id={`m-rate-${x.code}`} name="discount_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(x.discount_rate)} aria-describedby={`m-max-${x.code}`} className={`${inputCls} num`} />
+                            <input id={`m-rate-${x.code}`} name="difference_rate" inputMode="decimal" dir="ltr" required defaultValue={decimal(Math.abs(x.discount_rate))} aria-describedby={`m-max-${x.code}`} className={`${inputCls} num`} />
+                          </Field>
+                          <Field label={t.build.direction}>
+                            <select id={`m-way-${x.code}`} name="difference_way" defaultValue={x.discount_rate > 0 ? 'less' : 'more'} className="ui-input">
+                              <option value="more">{t.build.directions.more}</option>
+                              <option value="less">{t.build.directions.less}</option>
+                            </select>
                           </Field>
                           <label className="flex items-center gap-2 pb-2 text-sm">
                             <input id={`m-active-${x.code}`} name="is_active" type="checkbox" defaultChecked={x.is_active} className="size-4 accent-brand" />

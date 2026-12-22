@@ -1,4 +1,6 @@
 import AmountWords from '@/components/AmountWords'
+import FaciliteRecap from '@/components/FaciliteRecap'
+import { readFaciliteSnapshot } from '@/lib/facilite'
 import { formatMoney, formatPercent } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { budgetVerdict, partsOf, paymentPlan } from '@/lib/payment-plan'
@@ -32,8 +34,11 @@ export default function PaymentPlanTable({
   if (plan.total <= 0) return null
   const verdict = budget !== null && budget !== undefined && Number.isFinite(budget) ? budgetVerdict(budget, plan.advance) : null
   const p = t.pay
+  // اختار «بالتقسيط» (22/12/2026): السومين تحت الجدول العادي
+  const facilite = readFaciliteSnapshot((result as { facilite?: unknown } | null)?.facilite)
 
   return (
+    <>
     <details id={id} open={open} className="mt-2 rounded-xl border border-line bg-surface px-3 py-2 text-sm">
       <summary className="cursor-pointer font-semibold text-ink">
         {p.teamTitle} · {p.advanceLabel} <span className="num">{formatPercent(plan.percent)}</span> ={' '}
@@ -78,5 +83,7 @@ export default function PaymentPlanTable({
       )}
       <p className="mt-2 text-xs leading-5 text-muted">{p.teamHint}</p>
     </details>
+    {facilite && <FaciliteRecap id={`${id}-facilite`} plan={facilite} locale={locale} />}
+    </>
   )
 }

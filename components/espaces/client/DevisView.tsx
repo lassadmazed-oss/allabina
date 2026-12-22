@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import AmountWords from '@/components/AmountWords'
+import FaciliteRecap from '@/components/FaciliteRecap'
 import { BandButton, MoreSheet, NextBand, type BandAction } from '@/components/espaces/HomeParts'
 import { Sheet, SheetOpen } from '@/components/espaces/Sheet'
 import { DoorHead } from '@/components/espaces/kit'
 import { ACCEPT_SHEET, OfferSheets, REMARKS_SHEET, type OfferSheetsProps } from '@/components/espaces/client/OfferView'
 import { ClientOfferPill } from '@/components/status'
 import type { Section } from '@/lib/client-space-calc'
+import type { FaciliteQuote } from '@/lib/facilite-quote'
 import { formatDate, formatMoney, ltr } from '@/lib/format'
 import type { Dict, Locale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
@@ -25,6 +27,8 @@ export type DevisQuote = {
   /** the offer page: the full quote as it prints */
   page: string
   sections: readonly Section[]
+  /** «ديفي في زوز أسوام» (22/12/2026): the same quote by instalments, when he asked for them */
+  facilite?: FaciliteQuote | null
 }
 
 export type DevisViewProps = {
@@ -130,6 +134,9 @@ export default function DevisView({ locale, t, quote, empty, contract, more, req
               </div>
             )}
           </section>
+
+          {/* ── the second price: by instalments ── */}
+          {quote.facilite && <FaciliteRecap id="client-offer-facilite" plan={quote.facilite.plan} rest={quote.facilite.rest} locale={locale} />}
 
           {/* ── the big parts: a bar for each one's share ── */}
           {quote.sections.length > 0 && (

@@ -6,13 +6,15 @@ import { Ic3d, v } from '@/components/ds/parts'
 import { iconHref } from '@/components/ds/sprite-url'
 import { PHASES, includedFor } from '@/components/maison-eco/plan/facts'
 import MaisonEco from '@/components/maison-eco/ui/MaisonEco'
-import { HOUSES, PRICE_PER_M2, houseById } from '@/components/maison-eco/ui/data'
+import { HOUSES, houseById } from '@/components/maison-eco/ui/data'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import PublicHeader from '@/components/PublicHeader'
 import { amountWords } from '@/lib/amount-words'
 import { companyPhoneHref } from '@/lib/company'
 import { getDict, isLocale } from '@/lib/i18n'
 import { DELIVERED, SYSTEM_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
+import { ecoPricing } from '@/lib/maison-eco/live-pricing'
+import { lowestRate } from '@/lib/maison-eco/rates'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/modeles.css'
 import '@/styles/ds/picker.css'
@@ -39,6 +41,9 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
   if (!isLocale(locale)) notFound()
   const me = TEXTS[locale]
   const t = getDict(locale)
+  // Saif 22/12/2026: no fixed 690 any more, the price follows the admin's rates; the speed is said first
+  const { rates, vat, facilite } = await ecoPricing()
+  const from = lowestRate(rates)
   const to = (p: string) => `/${locale}${p}`
   const arrow = (
     <span className="arrow-swap" aria-hidden="true">
@@ -94,18 +99,18 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                 </p>
                 <ul className="md-facts mx-hero-facts" data-up="" style={v({ '--d': '.18s' })}>
                   <li>
-                    <b>
-                      <bdi>{PRICE_PER_M2}</bdi> <small>{me.dt}</small>
-                    </b>
-                    <span>
-                      {me.factPerM2}
-                      <span className="ds-words">{amountWords(PRICE_PER_M2, locale)}</span>
-                    </span>
-                  </li>
-                  <li>
                     {/* a word between the two numbers: «60 لـ90», never a dash that flips in Arabic */}
                     <b>{me.range}</b>
                     <span>{me.factDays}</span>
+                  </li>
+                  <li>
+                    <b>
+                      <bdi>{from}</bdi> <small>{me.dt}</small>
+                    </b>
+                    <span>
+                      {me.factPerM2}
+                      <span className="ds-words">{amountWords(from, locale)}</span>
+                    </span>
                   </li>
                   <li>
                     <b>
@@ -200,7 +205,7 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
             </div>
           </section>
 
-          <MaisonEco locale={locale} />
+          <MaisonEco locale={locale} rates={rates} vat={vat} facilite={facilite} />
 
           <section className="mx-incl" id="mx-incl" aria-labelledby="mx-incl-t">
             <div className="container">

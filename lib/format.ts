@@ -65,6 +65,12 @@ export function formatPercentDrop(rate: number): string {
   return ltr(`−${grouped(v, Number.isInteger(v) ? 0 : 2)}${THIN_NBSP}%`)
 }
 
+/** زيادة بالمئة: «+5 %» — نفس العزل */
+export function formatPercentRise(rate: number): string {
+  const v = Number.isFinite(rate) ? Math.abs(rate) : 0
+  return ltr(`+${grouped(v, Number.isInteger(v) ? 0 : 2)}${THIN_NBSP}%`)
+}
+
 export const currencyLabel = (locale: Locale): string => (locale === 'fr' ? 'DT' : 'د.ت')
 
 /** مبلغ بالدينار — ثلاث منازل، والعملة خارج العزل حتّى تتبع اتّجاه الجملة */

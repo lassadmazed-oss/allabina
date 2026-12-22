@@ -15,9 +15,9 @@ import { HOUSING_TYPES } from '@/lib/citizens'
 import { getFinishRequests, type FinishRequest } from '@/lib/client-space'
 import { journeyStates } from '@/components/espaces/client/ProjectsHome'
 import { getProjectCards } from '@/components/espaces/client/projects'
-import { pickMethod } from '@/lib/construction'
+import { extraRate, pickMethod } from '@/lib/construction'
 import { getConstructionMethods } from '@/lib/construction-queries'
-import { formatDate, formatNumber, formatPercentDrop, formatQuantity } from '@/lib/format'
+import { formatDate, formatNumber, formatPercentDrop, formatPercentRise, formatQuantity } from '@/lib/format'
 import { isUuid } from '@/lib/form'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { fill } from '@/lib/lbina-text'
@@ -210,13 +210,13 @@ export default async function MyProjectPage({
                     <input type="radio" name="construction_method" value={m.code} defaultChecked={m.code === methodCode} className="sr-only" />
                     <span className="cx-ch-chip">
                       {nameOf(locale, m)}
-                      {m.discount_rate > 0 && <span className="num">{formatPercentDrop(m.discount_rate)}</span>}
+                      {m.discount_rate !== 0 && <span className="num">{m.discount_rate > 0 ? formatPercentDrop(m.discount_rate) : formatPercentRise(extraRate(m))}</span>}
                     </span>
                   </label>
                 ))}
               </div>
               {/* «النسبة على الأشغال الكبرى وحدها»: كان فمّا نسبة برك (البلوك نفس الكلفة من 05/12/2026) */}
-              {methods.some((m) => m.discount_rate > 0) && <span className="cx-ch-hint">{t.build.applies}</span>}
+              {methods.some((m) => m.discount_rate !== 0) && <span className="cx-ch-hint">{t.build.applies}</span>}
             </fieldset>
           )}
         </>

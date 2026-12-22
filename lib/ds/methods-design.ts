@@ -39,7 +39,7 @@ export const MT_CARD: Record<MxKind, { icon: string; desc: T2; plus: T2; short: 
   bloc: {
     icon: 'bricks',
     desc: ['حيوط ببلوك خرساني معياري، وسقف بعناصر مصنوعة من قبل تتركّب في الورشة.', 'Des murs en blocs béton modulaires, et un plancher fait d’éléments préfabriqués posés sur le chantier.'],
-    plus: ['يربح الوقت: البلوك قياس واحد والسقف يجي جاهز.', 'Gain de temps : un seul format de bloc, et le plancher arrive prêt.'],
+    plus: ['أسرع برشا: دار نصف جاهزة بين 60 و90 يوم. البلوك قياس واحد، والسقف يجي جاهز.', 'Beaucoup plus rapide : une maison semi-finie en 60 à 90 jours. Un seul format de bloc, et le plancher arrive prêt.'],
     short: ['البلوك', 'En blocs'],
     sub: ['حيوط بلوك وسقف جاهز', 'Murs en blocs, plancher préfabriqué'],
   },

@@ -36,10 +36,10 @@ export const METHOD_ORIGINAL: Record<'traditionnel' | 'bloc', MethodOriginal> = 
   bloc: {
     summary_ar: 'جدران ببلوك خرساني معياري، وسقف بعناصر مسبقة الصنع تُركَّب في الموقع.',
     summary_fr: 'Murs en blocs béton modulaires et plancher en éléments préfabriqués posés sur place.',
-    time_note_ar: 'إنجاز أسرع: بلوك معياري للجدران، وسقف بعناصر جاهزة يربح الوقت.',
-    time_note_fr: 'Exécution plus rapide : blocs modulaires pour les murs et plancher en éléments préfabriqués qui font gagner du temps.',
-    principle_ar: 'نظام يعتمد بلوكات خرسانية معيارية مجوّفة، مع بلوكات عادية وأخرى خاصّة بالربط والتقوية. تُملأ بعض التجاويف بخرسانة تُصبّ في الموقع. السقف عناصر مسبقة الصنع تُركَّب ثمّ يُستكمل التسليح والصبّة حسب الدراسة الفنّية. الإنجاز أسرع، والأشغال الكبرى أقلّ كلفة من البناء التقليدي.',
-    principle_fr: 'Un système de blocs béton modulaires creux, avec des blocs courants et des blocs spéciaux de chaînage et de renfort. Certaines alvéoles sont remplies de béton coulé sur place. Le plancher est fait d’éléments préfabriqués posés puis complétés par le ferraillage et la dalle de compression, selon l’étude technique. L’exécution est plus rapide, et le gros œuvre coûte moins cher que la construction traditionnelle.',
+    time_note_ar: 'أسرع برشا: دار نصف جاهزة بين 60 و90 يوم. البلوك قياس واحد، والسقف يجي جاهز.',
+    time_note_fr: 'Beaucoup plus rapide : une maison semi-finie en 60 à 90 jours. Un seul format de bloc, et un plancher qui arrive prêt.',
+    principle_ar: 'نظام يعتمد بلوكات خرسانية معيارية مجوّفة، مع بلوكات عادية وأخرى خاصّة بالربط والتقوية. تُملأ بعض التجاويف بخرسانة تُصبّ في الموقع. السقف عناصر مسبقة الصنع تُركَّب ثمّ يُستكمل التسليح والصبّة حسب الدراسة الفنّية. الإنجاز أسرع برشا من البناء التقليدي.',
+    principle_fr: 'Un système de blocs béton modulaires creux, avec des blocs courants et des blocs spéciaux de chaînage et de renfort. Certaines alvéoles sont remplies de béton coulé sur place. Le plancher est fait d’éléments préfabriqués posés puis complétés par le ferraillage et la dalle de compression, selon l’étude technique. L’exécution est beaucoup plus rapide que la construction traditionnelle.',
     excluded_ar: 'مقاومة الحريق المطلوبة أعلى من ساعة واحدة — يلزم نظام آخر',
     excluded_fr: 'Résistance au feu exigée supérieure à une heure — il faut un autre système',
     history: {

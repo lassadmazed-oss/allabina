@@ -8,6 +8,9 @@
  * الأشغال الثانوية «ما تتبدّلش ياسر»، والتشطيبات لا تُعطى ثمناً قبل أن يختار صاحبها: «يختار
  * باب بـ2500، نعطيه دفي في الباب نتاع 2500» — هي من الكاتالوج والسلّة، لا من طريقة بناء الجدار.
  *
+ * ومن 22/12/2026 البلوك أغلى بـ5 % في الأشغال الكبرى («البلوك ولا اغلى ب5% … اما نركزوا كان على انه اسرع»): النسبة سالبة،
+ * والواجهة تبرز السرعة (60 لـ90 يوم) وتقول الفرق كيما هو.
+ *
  * ثمّ رجع فيها (05/12/2026): «دونك فرد فيهم هو البناء التقليدي، اما هو اسرع … نحي لي الاشغال الكبرى اقل
  * ب 15%، خليه لي فرد تكلفه اما اسرع وبرا». النسبة تولّت صفراً في القاعدة (تبقى إعداداً في اللوحة)، والبلوك
  * يُعرض «نفس الكلفة · أسرع» — بلا رقم لربح الوقت ما دام ما عطاهوش.
@@ -26,7 +29,7 @@ export type ConstructionMethod = {
   summary_fr: string
   principle_ar: string | null
   principle_fr: string | null
-  /** كم تنقص الأشغال الكبرى عن التقليدي، بالمئة */
+  /** كم تنقص الأشغال الكبرى عن التقليدي، بالمئة؛ سالبة = أغلى منّو (البلوك −5 من 22/12/2026) */
   discount_rate: number
   /** «أسرع»: جملة تُعرض للمواطن */
   time_note_ar: string | null
@@ -53,9 +56,18 @@ export function pickMethod<M extends Pick<ConstructionMethod, 'code' | 'is_activ
  */
 export const calculatorMethods = <M extends Pick<ConstructionMethod, 'code'>>(methods: readonly M[]): M[] => methods.filter((m) => m.code === DEFAULT_METHOD)
 
-/** النسبة كما تُكتب في اللوحة: بين صفر وستّين (قيد القاعدة) */
+/** النسبة كما تُكتب في اللوحة: ستّين بالأكثر، أقلّ ولّا أغلى من التقليدي (قيد القاعدة) */
 export const DISCOUNT_MAX = 60
-export const discountOk = (rate: number): boolean => Number.isFinite(rate) && rate >= 0 && rate <= DISCOUNT_MAX
+export const discountOk = (rate: number): boolean => Number.isFinite(rate) && Math.abs(rate) <= DISCOUNT_MAX
+
+/**
+ * قدّاش يتحسب من سوم الأشغال الكبرى بالطريقة، بالمئة: 93 كي النسبة 7، و105 كي −5. نسبة مكسورة ← 100 (التقليدي).
+ * نفس الدالّة في المحرّكين (lib/hasiba.ts، lib/simulator.ts).
+ */
+export const methodShare = (rate: number | null | undefined): number => 100 - Math.min(Math.max(Number.isFinite(rate) ? (rate as number) : 0, -DISCOUNT_MAX), 100)
+
+/** قدّاش الأشغال الكبرى أغلى من التقليدي، بالمئة؛ صفر كي تكون كيفو ولّا أرخص */
+export const extraRate = (m: { discount_rate: number }): number => Math.max(0, -m.discount_rate)
 
 /** ربح الوقت كما يُكتب في اللوحة: فارغ (لم يُحدَّد)، أو بين واحد وتسعين */
 export const DURATION_GAIN_MAX = 90

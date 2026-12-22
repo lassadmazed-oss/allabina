@@ -1,10 +1,9 @@
 // «المنزل الاقتصادي السريع» — price and payment plans (agent 2, 13/12 → 14/12). All amounts are HT (hors taxe).
-// ONE config array (PLANS): one plan since 16/12/2026, a 30 % advance with the rest as the works progress (no cash −4 %).
+// ONE config array (PLANS): one ordinary plan since 16/12/2026, a 30 % advance with the rest as the works progress (no cash
+// −4 %). The instalments of 22/12/2026 are another choice next to it (lib/facilite.ts).
+// The price per m² is no longer written here (690 until 22/12/2026): lib/maison-eco/rates.ts computes it.
 import { PHASES } from './delivery'
-import type { Design, L } from './types'
-
-/** Base price per gross m² (boss, 13/12), hors taxe. */
-export const PRICE_PER_M2 = 690
+import type { L } from './types'
 
 // Owner 14/12: «all this is HT (hors taxe), highlight it everywhere», and LOGISTICS is NOT in the price at all
 // (transport and delivery to the site). Every amount here is before tax and without logistics; screens show «HT»
@@ -32,9 +31,6 @@ export function formatRangeHT(low: number, high: number, locale: 'ar' | 'fr'): s
     ? `من ${groupDT(low)} إلى ${formatHT(high, 'ar')}`
     : `De ${groupDT(low)} à ${formatHT(high, 'fr')}`
 }
-
-/** Price of a design, before any plan: gross m² × 690, in dinars HT. */
-export const priceOf = (design: Pick<Design, 'size'>): number => design.size * PRICE_PER_M2
 
 /**
  * The plans on offer. ONE since 16/12/2026 (Saif: «ما عنديش فاسيليتي… حوايج الرميز دو 4% نحّيها»): the 30 % advance,
@@ -93,7 +89,7 @@ export type PlanLike = { id: string; kind?: PlanKind; upfrontPct: number; discou
 export type Schedule = {
   plan: string
   kind: PlanKind
-  /** Price before the plan (gross m² × 690 or whatever total was given). */
+  /** Price before the plan (the house, or whatever total was given). */
   base: number
   /** Paid at signature. */
   upfront: number
@@ -109,11 +105,11 @@ export type Schedule = {
 const pct = (f: number) => Math.round(f * 100)
 
 /**
- * Payment schedule of a design (or of a total in dinars HT) under a plan, rounded to the dinar.
+ * Payment schedule of a total in dinars HT under a plan, rounded to the dinar.
  * total = upfront + rest exactly.
  */
-export function scheduleOf(designOrTotal: Pick<Design, 'size'> | number, plan: PlanLike): Schedule {
-  const base = Math.round(typeof designOrTotal === 'number' ? designOrTotal : priceOf(designOrTotal))
+export function scheduleOf(amount: number, plan: PlanLike): Schedule {
+  const base = Math.round(amount)
   const total = Math.round(base * (1 - plan.discountPct))
   const discount = base - total
   const kind: PlanKind = plan.kind ?? (plan.upfrontPct >= 1 ? 'cash' : 'progress')
@@ -148,7 +144,3 @@ export function scheduleOf(designOrTotal: Pick<Design, 'size'> | number, plan: P
     ],
   }
 }
-
-/** Shortcut: schedule of a design under a plan id. */
-export const scheduleFor = (design: Pick<Design, 'size'>, planId?: string | null): Schedule =>
-  scheduleOf(design, planById(planId))

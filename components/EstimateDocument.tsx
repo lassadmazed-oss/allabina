@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import { BrandLogo } from '@/components/Brand'
+import FaciliteRecap from '@/components/FaciliteRecap'
 import { TotalsTable } from '@/components/EstimateParts'
 import { convertTax, itemSaleTotals, lineAmount, lineMarginRate, orderedQuantity, saleUnit, supplyAmount, versionTotals, type TaxMode } from '@/lib/calc'
 import type { LoadedVersion } from '@/lib/estimates'
 import { formatDate, formatMoney, formatNumber, formatQuantity, ltr } from '@/lib/format'
+import type { FaciliteQuote } from '@/lib/facilite-quote'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
 import type { Unit } from '@/lib/queries'
 
@@ -34,6 +36,7 @@ export default function EstimateDocument({
   t,
   audience = 'team',
   excludes = {},
+  facilite = null,
 }: {
   loaded: LoadedVersion
   units: Unit[]
@@ -42,6 +45,8 @@ export default function EstimateDocument({
   audience?: 'team' | 'client'
   /** «ما يشملش» لكلّ بند من المكتبة (work_item_id ← النصّ)، تحت سطرو (28/11/2026) */
   excludes?: Readonly<Record<string, string>>
+  /** «ديفي في زوز أسوام» (22/12/2026): السوم بالتقسيط تحت المجاميع، كي الحريف اختارو */
+  facilite?: FaciliteQuote | null
 }) {
   const { version, estimate, project, items, lots } = loaded
   const team = audience === 'team'
@@ -408,6 +413,8 @@ export default function EstimateDocument({
           />
         </div>
       </section>
+
+      {facilite && <FaciliteRecap id="devis-facilite" plan={facilite.plan} rest={facilite.rest} locale={locale} />}
 
       {version.notes && <p className="mt-6 text-sm leading-7">{version.notes}</p>}
       <p className="mt-6 border-t border-line pt-3 text-xs leading-6 text-muted">{t.estimates.documentNote}</p>

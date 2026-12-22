@@ -1,12 +1,13 @@
 // The ONE door between the screens and the houses (lib/maison-eco/houses.ts) + the pricing. If a name changes there, fix it here.
-import { ALL_DAYS, DAYS, HOME_HOUSES, HOUSE_TYPES, HOUSES, PLOTS, formatDays, houseById, houseCost, plotArea, plotOf, type Days, type House, type HouseType, type PlotId } from '@/lib/maison-eco/houses'
-import { DEFAULT_PLAN_ID, PLANS, PRICE_PER_M2, planById, scheduleOf, type MePlan, type Schedule } from '@/lib/maison-eco/pricing'
+import { ALL_DAYS, DAYS, HOME_HOUSES, HOUSE_TYPES, HOUSES, PLOTS, formatDays, houseById, houseCost, plotArea, plotOf, rateOf, type Days, type House, type HouseType, type PlotId } from '@/lib/maison-eco/houses'
+import { DEFAULT_PLAN_ID, PLANS, planById, scheduleOf, type MePlan, type Schedule } from '@/lib/maison-eco/pricing'
+import type { EcoRates } from '@/lib/maison-eco/rates'
 import { poolShellCost, type PoolChoice } from '@/lib/pool/estimate'
 
-export { ALL_DAYS, DAYS, HOME_HOUSES, HOUSE_TYPES, HOUSES, PLANS, PLOTS, PRICE_PER_M2, formatDays, houseById, houseCost, plotArea, plotOf, scheduleOf }
+export { ALL_DAYS, DAYS, HOME_HOUSES, HOUSE_TYPES, HOUSES, PLANS, PLOTS, formatDays, houseById, houseCost, plotArea, plotOf, rateOf, scheduleOf }
 /** One plan since 16/12/2026: «30% تسبقة والباقي حسب تقدّم الأشغال» (the cash −4 % is gone). */
 export type PaymentPlan = MePlan
-export type { Days, House, HouseType, PlotId, Schedule }
+export type { Days, EcoRates, House, HouseType, PlotId, Schedule }
 
 /** The plan of the address: none when absent; an old or unknown id (moitie-12, tiers-36…) → 'avance-30'. */
 export const planOf = (id: string | null | undefined): PaymentPlan | undefined => (id ? planById(id) : undefined)
@@ -30,17 +31,18 @@ export function poolOfHouse(h: Pick<House, 'pool'>): PoolChoice | null {
 }
 
 /**
- * What the client pays for a house (its m² and its annex × 690, + the pool's structure) under the plan: the 30 %
+ * What the client pays for a house (its m² and its annex × its rate, + the pool's structure) under the plan: the 30 %
  * advance and the rest, on the sum. A plan discount (none today; the cash −4 % went 16/12) would be on the house only.
  */
-export function payOf(house: Pick<House, 'size' | 'annex'>, pool: PoolChoice | null, plan: PaymentPlan): Schedule {
-  const own = scheduleOf(houseCost(house), plan)
+export function payOf(house: Pick<House, 'size' | 'annex' | 'levels'>, pool: PoolChoice | null, plan: PaymentPlan, rates: EcoRates): Schedule {
+  const cost = houseCost(house, rates)
+  const own = scheduleOf(cost, plan)
   const pay = scheduleOf(own.total + poolPart(pool), { ...plan, discountPct: 0 })
-  return { ...pay, base: houseCost(house) + poolPart(pool), discount: own.discount }
+  return { ...pay, base: cost + poolPart(pool), discount: own.discount }
 }
 
 /** The price of a house as its pictures show it (with its pool when it has one), for its card. */
-export const shownPrice = (h: House): number => houseCost(h) + poolPart(poolOfHouse(h))
+export const shownPrice = (h: House, rates: EcoRates): number => houseCost(h, rates) + poolPart(poolOfHouse(h))
 
 /** Surface of a room on the plan, m² (one decimal). */
 export const areaOf = (r: { w: number; h: number }): number => Math.round(r.w * r.h * 10) / 10

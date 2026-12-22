@@ -4,13 +4,14 @@
 // - «all this is HT (hors taxe), highlight it everywhere»: no amount is ever shown without «HT»;
 // - logistics is not in the price: the main amount carries «HT · بلا لوجستيك»;
 // - delivery is a range «between 60 and 90 days», never «in 60», and never a dash range that flips in Arabic;
-// - payment: 30 % at signature + the rest as the works progress, or all in cash; NO monthly plans;
+// - payment: 30 % at signature + the rest as the works progress; by instalments too since 22/12/2026 (lib/facilite.ts);
 // - nothing is listed «at your charge»: the package is agent 2's list (plan/facts.ts), never copied;
 // - no text under 14px in what the page adds to the /modeles design.
 // (The repo keeps jsx 'preserve' in vitest, so the screens' sources are checked, not rendered.)
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { houseById, houseCost, payOf, poolPart } from '@/components/maison-eco/ui/data'
+import { ECO_RATES as RATES } from './eco-rates'
 import { allDesigns, designById } from '@/lib/maison-eco/catalog'
 import { TEXTS } from '@/components/maison-eco/ui/texts'
 import { RENDERED, STAGED, STAGES, exteriorOf, stagesOf } from '@/lib/maison-eco/images'
@@ -165,8 +166,13 @@ describe('Maison Éco: every price is HT', () => {
 })
 
 describe('Maison Éco: the owner’s package and payment (14/12)', () => {
-  it('no monthly plan anywhere', () => {
-    for (const src of [UI, PAGE, JSON.stringify(TEXTS)]) expect(src).not.toMatch(/شهري|بالشهر|mensuel|par mois|monthly/i)
+  // «NO monthly plans» (14/12) until Saif asked for the instalments (22/12/2026): the ordinary payment stays the first one
+  it('the ordinary payment is the one shown first; the instalments are a choice, with the shared panel and taxes said', () => {
+    expect(UI).toContain('const [fac, setFac] = useState<FaciliteChoice | null>(null)')
+    expect(UI).toContain('<FacilitePanel locale={locale} cash={cash} vat={vat} settings={facilite} value={fac} onChange={setFac} tone="dark" />')
+    expect(UI).toContain("const cash = Math.round(cashTtc(pay.total, 'ht', vat))")
+    expect(UI).toContain('{fac ? ft.ecoTax : t.taxNote}')
+    expect(UI).toContain('<small className="mx-plan-words">{words(monthlyFrom)}</small>')
   })
 
   it('nothing «at your charge»; the included list is imported from plan/facts.ts, not copied', () => {
@@ -191,14 +197,14 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
   })
 
   it('one pay helper: the popup and the request use payOf(design, pool, plan)', () => {
-    expect(UI).toContain('const pay = payOf(h, pool, plan)')
-    expect(UI).toContain('total: payOf(cur.h, pool, plan).total')
+    expect(UI).toContain('const pay = payOf(h, pool, plan, rates)')
+    expect(UI).toContain('total: payOf(cur.h, pool, plan, rates).total')
     expect(UI).not.toMatch(/scheduleOf\(/)
   })
 
   // prices are agent 2's and provisional (POOL_PRICES): computed here, never pinned
   const d = houseById('tabarka-220')!
-  const house = houseCost(d)
+  const house = houseCost(d, RATES)
   const pool = poolFromParam('4x8-p')!
 
   it('the pool counts for its concrete structure only: 1 250 HT per m² of water (Saif 16/12)', () => {
@@ -208,7 +214,7 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
   })
 
   it('no cash −4 % any more (Saif 16/12/2026): one plan, said not chosen, and an old cash link pays the full price', () => {
-    expect(payOf(d, pool, planById('cash'))).toEqual(payOf(d, pool, planById('avance-30')))
+    expect(payOf(d, pool, planById('cash'), RATES)).toEqual(payOf(d, pool, planById('avance-30'), RATES))
     expect(UI).toContain('<p className="mx-plan-one">{plan.name[locale]}</p>')
     expect(UI).not.toContain('t.cashRow')
     expect(UI).not.toContain('t.saved')
@@ -216,7 +222,7 @@ describe('Maison Éco: optional pool (owner 14/12)', () => {
   })
 
   it('30 %: the advance and the rest are on house + pool, nothing discounted', () => {
-    const adv = payOf(d, pool, planById('avance-30'))
+    const adv = payOf(d, pool, planById('avance-30'), RATES)
     expect(adv.total).toBe(house + poolPart(pool))
     expect(adv.upfront).toBe(Math.round(adv.total * 0.3))
     expect(adv.upfront + adv.rest).toBe(adv.total)

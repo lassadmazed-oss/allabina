@@ -1,5 +1,6 @@
 import DEFAULTS from '@/lib/hasiba-defaults.json'
 import { convertTax } from '@/lib/calc'
+import { methodShare } from '@/lib/construction'
 
 /**
  * «الحاسبة الذكية» (05/12/2026). صاحب المشروع بعث تطبيق Gemini (al_labina.html، نفس الرابط اللي شاركو) وقال: «الحاسبة
@@ -371,8 +372,8 @@ const dinars = (m: number): number => Math.round(m) / 1000
 
 /**
  * ملفّو بالحرف، بالملّيم. `vatRate`: نسبة الأداء متاع الإدارة، باش يطلع الرقم بالأداء وبلاش.
- * `methodDiscount`: نسبة طريقة البناء المختارة (construction_methods.discount_rate، بالمئة) — تنقص من الهيكل (الأشغال
- * الكبرى) برك، كيما قال صاحب المشروع: «الـ15% على الأشغال الكبرى … الباقي الكلّ كيف كيف». البلوك أقلّ بـ7 % من 08/12/2026.
+ * `methodDiscount`: نسبة طريقة البناء المختارة (construction_methods.discount_rate، بالمئة) — تنقص (أو تزيد كي تكون سالبة) من الهيكل (الأشغال
+ * الكبرى) برك، كيما قال صاحب المشروع: «الـ15% على الأشغال الكبرى … الباقي الكلّ كيف كيف». البلوك أغلى بـ5 % من 22/12/2026 (−5).
  */
 export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate: number, methodDiscount = 0): HasibaResult {
   const A = input.area
@@ -388,7 +389,7 @@ export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate:
   if (input.walls === 'briques') goRate += go.briques
   if (input.foundation === 'radier') goRate += go.radier
   if (input.bpe) goRate += go.bpe
-  const keep = 100 - Math.min(Math.max(Number.isFinite(methodDiscount) ? methodDiscount : 0, 0), 100)
+  const keep = methodShare(methodDiscount)
   const p1 = millimes((A * goRate * f * keep) / 100)
 
   // 2. التجهيز: عزل السطح على قدّ السطح (كلّ ما زادت الطوابق، السطح أصغر من المساحة المغطّاة)

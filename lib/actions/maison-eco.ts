@@ -1,13 +1,16 @@
 'use server'
 
 import { randomBytes } from 'node:crypto'
-import { defaultPlan, houseById, houseCost, payOf, planOf } from '@/components/maison-eco/ui/data'
+import { defaultPlan, houseById, houseCost, payOf, planOf, rateOf } from '@/components/maison-eco/ui/data'
 import { getSession } from '@/lib/auth'
 import { normalizePhone } from '@/lib/citizens'
 import { CONSULT_PER_HOUR } from '@/lib/consultation'
+import { cashTtc, faciliteFromParam, facilitePlan, faciliteSnapshot, faciliteToParam } from '@/lib/facilite'
 import { str } from '@/lib/form'
 import { takeFormSlot } from '@/lib/form-limits'
 import { toLocale } from '@/lib/i18n'
+import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
+import { ecoPricing } from '@/lib/maison-eco/live-pricing'
 import { asShell, poolFromParam, poolShellCost, poolToParam } from '@/lib/pool/estimate'
 import { sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
@@ -58,11 +61,17 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
   const slot = await takeFormSlot('maison_eco')
   if (slot !== 'ok') return { ok: false, error: 'busy' }
 
-  const pay = payOf(design, pool, plan)
+  // the prices per m² and the instalment settings as the admin set them now (22/12/2026), never the browser's
+  const { rates, vat, facilite } = await ecoPricing()
+  const pay = payOf(design, pool, plan, rates)
+  const choice = faciliteFromParam(str(form, 'fac'), facilite)
+  const facPlan = choice ? facilitePlan(Math.round(cashTtc(pay.total, 'ht', vat)), choice, facilite.yearlyRate) : null
   // what he chose in the catalogue for this house (16/12/2026), priced on its m²: goes with the request
   const picks = await maisonPicks(design.size)
   const link = new URLSearchParams({ size: String(design.size), d: design.id, plan: plan.id })
   if (pool) link.set('pool', poolToParam(pool))
+  else if (design.pool) link.set('pool', '0')
+  if (facPlan) link.set('fac', faciliteToParam(facPlan))
   const house = {
     design: design.id,
     design_ar: design.name.ar,
@@ -72,11 +81,14 @@ export async function sendMaisonEcoAction(form: FormData): Promise<MaisonEcoAnsw
     type: design.type,
     plot: `${design.plot.w}x${design.plot.h}`,
     days: design.days,
-    house_amount: houseCost(design),
+    price_m2: rateOf(design, rates),
+    house_amount: houseCost(design, rates),
     annex: design.annex ? { ar: design.annex.name.ar, fr: design.annex.name.fr, m2: design.annex.m2 } : null,
-    plan: plan.id,
-    plan_ar: plan.name.ar,
-    plan_fr: plan.name.fr,
+    plan: facPlan ? 'facilite' : plan.id,
+    // the team's page and e-mail read these words: both prices are in `facilite` below
+    plan_ar: facPlan ? FACILITE_TEXTS.ar.summary(facPlan) : plan.name.ar,
+    plan_fr: facPlan ? FACILITE_TEXTS.fr.summary(facPlan) : plan.name.fr,
+    facilite: facPlan ? faciliteSnapshot(facPlan, vat) : null,
     pool: pool ? poolToParam(pool) : null,
     pool_kind: pool ? 'shell' : null,
     pool_amount: pool ? poolShellCost(pool) : null,

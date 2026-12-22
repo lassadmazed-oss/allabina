@@ -49,10 +49,11 @@ describe('«الأسئلة المتكرّرة»', () => {
     for (const wait of ['وين تخدمو', 'نبطّل', 'رخصة البناء', 'الرسم العقاري']) expect(qs).not.toContain(wait)
   })
 
-  it('الأرقام في العربي معزولة (30 %، 7 %، التليفون)، والـ JSON-LD بلا علامات العزل', () => {
+  it('الأرقام في العربي معزولة (30 %، التليفون)، والـ JSON-LD بلا علامات العزل', () => {
     const ar = items.map((i) => i.a.ar).join(' ')
     expect(ar).toContain('⁦30 %⁩')
-    expect(ar).toContain('⁦7 %⁩')
+    // 22/12/2026: البلوك موش أقلّ، والدار الاقتصادية بلا 690 مكتوبة
+    expect(ar).not.toMatch(/690|ينقّص|أرخص/)
     expect(ar).toMatch(/⁦98 120 630⁩/)
     const ld = JSON.stringify(faqJsonLd('ar', items))
     expect(ld).not.toMatch(/[⁦-⁩]/)

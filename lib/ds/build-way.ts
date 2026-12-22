@@ -1,14 +1,17 @@
-import { isFaster, isSameCost, type ConstructionMethod } from '@/lib/construction'
+import { extraRate, isFaster, isSameCost, type ConstructionMethod } from '@/lib/construction'
 import { formatPercent } from '@/lib/format'
 import { WALLS, type Walls } from '@/lib/hasiba'
 
 /**
  * «كيفاش تتبنى؟» سؤال واحد (owner 09/12/2026: «try to mix them and make sure to put all the details, don't strip the
- * details»): طريقة البناء (construction_methods: التقليدي، البلوك −7 % على الأشغال الكبرى) ومادّة الحيوط (الحاسبة الذكية:
+ * details»): طريقة البناء (construction_methods: التقليدي، البلوك أسرع، وأغلى بـ5 % في الأشغال الكبرى من 22/12/2026) ومادّة الحيوط (الحاسبة الذكية:
  * آجور ولّا بلوك) كانو سؤالين يسألو نفس الحاجة. كلّ طريقة بحيوطها، كيما يقول وصفها في القاعدة: التقليدي «بناء بالطوب
  * (الآجرّ)»، والبلوك «جدران ببلوك خرساني معياري». اختيار واحد يعطي الزوز، والحساب والرابط والتقدير يلقاو ديما زوج متّفق.
  */
 export const WAY_WALLS: Readonly<Record<string, Walls>> = { traditionnel: 'briques', bloc: 'blocs' }
+
+/** وين تتحسب الدار بالطريقة: الحاسبة بالتقليدي برك (سيف 18/12/2026)، والبلوك في «المنزل الاقتصادي السريع» */
+export const priceDoor = (method: string): string => (method === 'bloc' ? '/maison-eco' : `/simulateur?method=${method}`)
 
 /** حيوط الطريقة؛ طريقة ما عندهاش حيوط معروفة: null (الحيوط تبقى كيما هي) */
 export const wallsOf = (method: string): Walls | null => WAY_WALLS[method] ?? null
@@ -25,11 +28,12 @@ export const wallsFor = (given: unknown, method: string | null | undefined, stor
 
 /**
  * شارة البطاقة كيما في المحاكي (08/12/2026): «الأشغال الكبرى أقلّ بنسبة 7 % · أسرع»، ولّا «نفس الكلفة · أسرع» كي النسبة
- * صفر — ما نخترعوش ربح وقت؛ التقليدي (المرجع) بلا شارة. الكلمات من t.build.
+ * صفر — ما نخترعوش ربح وقت؛ التقليدي (المرجع) بلا شارة. طريقة أغلى: السرعة قبل، والفرق بعدها كيما هو (سيف 22/12/2026:
+ * «نركزوا كان على انه اسرع»). الكلمات من t.build.
  */
 export const wayBadge = (
   m: Pick<ConstructionMethod, 'code' | 'discount_rate' | 'duration_gain_rate' | 'time_note_ar' | 'time_note_fr'>,
-  words: { cheaper: string; faster: string; sameCost: string }
+  words: { cheaper: string; dearer: string; faster: string; sameCost: string }
 ): string | null =>
   m.discount_rate > 0
     ? `${words.cheaper} ${formatPercent(m.discount_rate)}${isFaster(m) ? ` · ${words.faster}` : ''}`
@@ -37,7 +41,9 @@ export const wayBadge = (
       ? isFaster(m)
         ? `${words.sameCost} · ${words.faster}`
         : words.sameCost
-      : null
+      : extraRate(m) > 0
+        ? `${isFaster(m) ? `${words.faster} · ` : ''}${words.dearer} ${formatPercent(extraRate(m))}`
+        : null
 
 /** الأجوبة بزوج متّفق: الحيوط تتبع الطريقة (حتّى قبل ما يجاوب: الطريقة العادية وحيوطها) */
 export const paired = <S extends { method: string; walls: Walls }>(s: S): S => {

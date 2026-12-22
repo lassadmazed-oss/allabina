@@ -1,0 +1,55 @@
+/* «الخلاص بالتقسيط» (components/FacilitePanel.tsx, 22/12/2026): the down payment and the years as chips, the first payment
+   and the monthly amount side by side, the two prices under them. Two tones: on the dark price box of the fast house, and
+   on the white sheet of the calculator. No text under 14px. */
+.fac {
+  --fac-ink: var(--ink, #14181d); --fac-soft: #5d6670; --fac-line: rgba(20, 24, 29, .14); --fac-tile: #fbf7ea; --fac-on: #14181d; --fac-on-ink: #fff; --fac-num: var(--ink, #14181d);
+  display: grid; gap: 14px; margin-top: 12px; color: var(--fac-ink);
+}
+.fac--dark { --fac-ink: #fff; --fac-soft: var(--muted-dark, #b9c0c8); --fac-line: rgba(255, 255, 255, .18); --fac-tile: rgba(255, 255, 255, .07); --fac-on: var(--yellow, #f6c324); --fac-on-ink: #14181d; --fac-num: var(--yellow, #f6c324); }
+
+.fac-side { display: grid; align-content: start; gap: 14px; min-width: 0; }
+@media (min-width: 900px) {
+  .fac--light { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px 28px; margin-top: 0; }
+  .fac--light .fac-rows { border-top: 0; }
+  .fac--light .fac-rows li:first-child { padding-top: 0; }
+}
+
+.fac-set { min-width: 0; margin: 0; padding: 0; border: 0; }
+.fac-set legend { padding: 0; font-size: 15px; font-weight: 600; }
+.fac-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.fac-chip { position: relative; flex: 1 1 auto; cursor: pointer; }
+.fac-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.fac-chip span { display: grid; place-items: center; min-height: 44px; padding: 6px 12px; border: 1.5px solid var(--fac-line); border-radius: 14px; font-size: 15px; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s, border-color .15s; }
+.fac-chip input:checked + span { border-color: var(--fac-on); background: var(--fac-on); color: var(--fac-on-ink); }
+.fac-chip input:focus-visible + span { outline: 2px solid var(--yellow, #f6c324); outline-offset: 2px; }
+
+.fac-main { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fac-main p { display: grid; align-content: start; gap: 4px; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--fac-tile); }
+.fac-main p > span:first-child { font-size: 14px; line-height: 1.5; color: var(--fac-soft); }
+.fac-main b { font-family: var(--font-head, inherit); font-size: 21px; font-weight: 700; line-height: 1.2; color: var(--fac-num); white-space: nowrap; }
+.fac-main .is-month b { font-size: 26px; }
+.fac b small { font-size: 14px; font-weight: 600; color: var(--fac-soft); }
+.fac .fac-words { display: block; margin: 0; font-size: 14px; line-height: 1.5; color: var(--fac-soft); }
+
+.fac-rows { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--fac-line); }
+.fac-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; padding: 9px 0; border-bottom: 1px solid var(--fac-line); }
+.fac-rows li > span:first-child { font-size: 15px; }
+.fac-rows li > span:first-child small, .fac-ht { font-size: 14px; color: var(--fac-soft); }
+.fac-rows b { font-family: var(--font-head, inherit); font-size: 18px; font-weight: 700; text-align: end; white-space: nowrap; }
+.fac-rows .fac-words, .fac-ht { grid-column: 1 / -1; }
+.fac-fine { margin: 0; font-size: 14px; line-height: 1.7; color: var(--fac-soft); }
+
+.fac-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+
+/* the two ways to pay, as tabs on the calculator's payment page */
+.fac-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0; }
+.fac-tab { display: grid; align-content: center; gap: 2px; min-height: 64px; padding: 10px 16px; border: 1.5px solid var(--line, #e3ddcf); border-radius: 18px; background: #fff; color: var(--ink, #14181d); font-size: 14px; line-height: 1.5; }
+.fac-tab b { font-family: var(--font-head, inherit); font-size: 17px; font-weight: 700; }
+.fac-tab[aria-current] { border-color: var(--ink, #14181d); box-shadow: inset 0 0 0 1px var(--ink, #14181d); background: #fbf7ea; }
+.fac-tab:focus-visible { outline: 2px solid var(--yellow, #f6c324); outline-offset: 2px; }
+
+@media (max-width: 420px) {
+  .fac-main b { font-size: 19px; }
+  .fac-main .is-month b { font-size: 23px; }
+  .fac-chip span { padding-inline: 8px; }
+}

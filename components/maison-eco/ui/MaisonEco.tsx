@@ -10,23 +10,28 @@
  * (plot ranges) and the kind (plain-pied, one floor, two floors, villa, palace); a house with a pool opens with it, and
  * the client can remove it.
  *
- * The address: ?terrain= ?type= ?q= (filters), ?d= (the open house), ?plan= ?pool= (its choices; pool=0 = without the
+ * The address: ?terrain= ?type= ?q= (filters), ?d= (the open house), ?plan= ?pool= ?fac= (its choices; fac=40-3: by instalments,
+ * 40 % down over 3 years, 22/12/2026; pool=0 = without the
  * pool of its pictures). Old links keep working (?size=&d=&plan=&pool=&step=…): the admin's «افتح الدار في الصفحة»
  * opens the house on its price.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import FacilitePanel from '@/components/FacilitePanel'
 import Turnstile from '@/components/Turnstile'
 import { iconHref } from '@/components/ds/sprite-url'
 import { DesignFacts, FloorPlan, PlanLegend, SectionCut } from '@/components/maison-eco/plan'
 import { PoolOption } from '@/components/pool/PoolOption'
 import { maisonPicksAction, sendMaisonEcoAction } from '@/lib/actions/maison-eco'
 import type { MaisonPicks } from '@/lib/maison-eco/picks'
+import { cashTtc, faciliteFromParam, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
 import { formatQuantity } from '@/lib/format'
+import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
+import type { EcoRates } from '@/lib/maison-eco/rates'
 import { amountWords } from '@/lib/amount-words'
 import { stagesOf, type AnyStage, type Img } from '@/lib/maison-eco/images'
 import { asShell, poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
-import { HOUSE_TYPES, HOUSES, PLANS, PLOTS, PRICE_PER_M2, defaultPlan, formatDays, houseById, isHouseType, isPlotId, money, payOf, pctOf, planOf, plotOf, poolOfHouse, poolPart, shownPrice, type House, type HouseType, type PaymentPlan, type PlotId } from './data'
+import { HOUSE_TYPES, HOUSES, PLANS, PLOTS, defaultPlan, formatDays, houseById, isHouseType, isPlotId, money, payOf, pctOf, planOf, plotOf, poolOfHouse, poolPart, rateOf, shownPrice, type House, type HouseType, type PaymentPlan, type PlotId } from './data'
 import { keepRequest, lastContact } from './memory'
 import { matches } from './search'
 import { TEXTS, type MeLocale, type MeTexts, type MeView } from './texts'
@@ -148,8 +153,9 @@ function Money({ n, t, main = false, sign = '' }: { n: number; t: MeTexts; main?
   )
 }
 
-export default function MaisonEco({ locale }: { locale: MeLocale }) {
+export default function MaisonEco({ locale, rates, vat, facilite }: { locale: MeLocale; rates: EcoRates; vat: number; facilite: FaciliteSettings }) {
   const t = TEXTS[locale]
+  const ft = FACILITE_TEXTS[locale]
   const fr = locale === 'fr'
   const words = (n: number) => amountWords(n, locale)
 
@@ -160,15 +166,16 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   const searched = useMemo(() => ALL.filter((h) => matches(h, F.q)), [F.q])
   const shown = useMemo(() => searched.filter((h) => ofType(h, F.type) && ofPlot(h, F.plot)), [searched, F.type, F.plot])
 
-  const writeUrl = useCallback((f: Filter, open: { h: House; plan: PaymentPlan; pool: PoolChoice | null } | null) => {
+  const writeUrl = useCallback((f: Filter, open: { h: House; plan: PaymentPlan; pool: PoolChoice | null; fac: FaciliteChoice | null } | null) => {
     const u = new URL(window.location.href)
-    for (const k of ['size', 'lv', 'style', 'terrain', 'type', 'q', 'd', 'plan', 'pool', 'step', 'ref']) u.searchParams.delete(k)
+    for (const k of ['size', 'lv', 'style', 'terrain', 'type', 'q', 'd', 'plan', 'pool', 'fac', 'step', 'ref']) u.searchParams.delete(k)
     if (f.plot) u.searchParams.set('terrain', f.plot)
     if (f.type) u.searchParams.set('type', f.type)
     if (f.q.trim()) u.searchParams.set('q', f.q.trim())
     if (open) {
       u.searchParams.set('d', open.h.id)
       if (open.plan.id !== defaultPlan().id) u.searchParams.set('plan', open.plan.id)
+      if (open.fac) u.searchParams.set('fac', faciliteToParam(open.fac))
       // a house shown with its pool: «0» keeps it removed when the link is opened again
       if (open.pool) u.searchParams.set('pool', poolToParam(open.pool))
       else if (open.h.pool) u.searchParams.set('pool', '0')
@@ -180,6 +187,8 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   const [cur, setCur] = useState<{ h: House; n: number; at: 'top' | 'price' } | null>(null)
   const [plan, setPlan] = useState<PaymentPlan>(defaultPlan())
   const [pool, setPool] = useState<PoolChoice | null>(null)
+  // «بالتقسيط» (Saif 22/12/2026): null = the ordinary payment, by progress of the works
+  const [fac, setFac] = useState<FaciliteChoice | null>(null)
   const [hidden, setHidden] = useState(true)
   const [isOpen, setIsOpen] = useState(false)
   const [at, setAt] = useState(0)
@@ -199,8 +208,8 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   const priceRef = useRef<HTMLDivElement>(null)
   const fromRef = useRef<Element | null>(null)
   const closeT = useRef(0)
-  const live = useRef({ F, shown, cur, at, hidden, plan, pool })
-  live.current = { F, shown, cur, at, hidden, plan, pool }
+  const live = useRef({ F, shown, cur, at, hidden, plan, pool, fac })
+  live.current = { F, shown, cur, at, hidden, plan, pool, fac }
   const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const update = (patch: Partial<Filter>) => {
@@ -267,8 +276,8 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     if (cur.at === 'price') requestAnimationFrame(() => priceRef.current?.scrollIntoView({ block: 'start' }))
   }, [cur, go])
   useEffect(() => {
-    if (cur && !hidden) writeUrl(live.current.F, { h: cur.h, plan, pool })
-  }, [cur, plan, pool, hidden, writeUrl])
+    if (cur && !hidden) writeUrl(live.current.F, { h: cur.h, plan, pool, fac })
+  }, [cur, plan, pool, fac, hidden, writeUrl])
 
   // the chosen picture stays visible in the row of small pictures
   useEffect(() => {
@@ -389,6 +398,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     const h = houseById(p.get('d'))
     if (h) {
       setPlan(planOf(p.get('plan')) ?? defaultPlan())
+      setFac(faciliteFromParam(p.get('fac'), facilite))
       const raw = p.get('pool')
       const fromLink = poolFromParam(raw)
       const step = p.get('step')
@@ -433,11 +443,12 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
     form.set('size', String(cur.h.size))
     form.set('d', cur.h.id)
     form.set('plan', plan.id)
+    if (fac) form.set('fac', faciliteToParam(fac))
     if (pool) form.set('pool', poolToParam(pool))
     try {
       const answer = await sendMaisonEcoAction(form)
       if (answer.ok) {
-        keepRequest({ ref: answer.ref, at: new Date().toISOString(), size: cur.h.size, design: cur.h.id, plan: plan.id, total: payOf(cur.h, pool, plan).total, pool: pool ? poolToParam(pool) : undefined, name, phone })
+        keepRequest({ ref: answer.ref, at: new Date().toISOString(), size: cur.h.size, design: cur.h.id, plan: plan.id, total: payOf(cur.h, pool, plan, rates).total, pool: pool ? poolToParam(pool) : undefined, name, phone })
         setSent({ id: cur.h.id, ref: answer.ref })
       } else if (answer.error === 'name' || answer.error === 'phone') {
         setErrs({ [answer.error]: true })
@@ -454,7 +465,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   // Saif 17/12/2026: its picture, its name, its m², its floors and rooms, its plot, its price and its delivery
   const card = (h: House, i: number) => {
     const ext = h.cover
-    const price = shownPrice(h)
+    const price = shownPrice(h, rates)
     return (
       <li key={h.id} className="md-card is-new" style={{ '--k': Math.min(i, 12) } as CSSProperties}>
         <a className="md-open" href={`/${locale}/maison-eco?d=${h.id}`} data-d={h.id}>
@@ -499,6 +510,7 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   /** «اختار شنوّة تحبّ في دارك»: remembers this house (plan, pool) and opens the catalogue (maison-eco/choisir). */
   const chooseHref = (h: House) => {
     const q = new URLSearchParams({ d: h.id, plan: plan.id })
+    if (fac) q.set('fac', faciliteToParam(fac))
     if (pool) q.set('pool', poolToParam(pool))
     else if (h.pool) q.set('pool', '0')
     return `/${locale}/maison-eco/choisir?${q.toString()}`
@@ -507,9 +519,13 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
   /* ---------- the popup: the house ---------- */
   const info = (h: House) => {
     const i = shown.indexOf(h)
-    const pay = payOf(h, pool, plan)
-    const house = h.size * PRICE_PER_M2
-    const annex = h.annex ? h.annex.m2 * PRICE_PER_M2 : 0
+    const pay = payOf(h, pool, plan, rates)
+    const rate = rateOf(h, rates)
+    const house = h.size * rate
+    const annex = h.annex ? h.annex.m2 * rate : 0
+    // the instalments are counted on what he really pays, taxes included (the pool is its concrete structure: gros œuvre)
+    const cash = Math.round(cashTtc(pay.total, 'ht', vat))
+    const monthlyFrom = lowestMonthly(cash, facilite)
     const poolAmt = poolPart(pool)
     const done = sent?.id === h.id ? sent : null
     const myPicks = picks?.lines ?? []
@@ -606,14 +622,14 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
             {t.priceTitle}
           </p>
           <div className="mx-row">
-            <span>{t.houseRow(h.size)}</span>
+            <span>{t.houseRow(h.size, rate)}</span>
             <Money n={house} t={t} />
           </div>
           <span className="ds-words ds-words--dark">{words(house)}</span>
           {h.annex && (
             <>
               <div className="mx-row">
-                <span>{t.annexRow(h.annex.name[locale], h.annex.m2)}</span>
+                <span>{t.annexRow(h.annex.name[locale], h.annex.m2, rate)}</span>
                 <Money n={annex} t={t} />
               </div>
               <span className="ds-words ds-words--dark">{words(annex)}</span>
@@ -629,8 +645,26 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
             </>
           )}
 
-          <p className="mx-sub">{t.planTitle}</p>
-          {PLANS.length > 1 ? (
+          <p className="mx-sub">{facilite.enabled ? ft.title : t.planTitle}</p>
+          {facilite.enabled ? (
+            // the two ways to pay (Saif 22/12/2026): by progress of the works, or by instalments like a bank
+            <div className="mx-plans" role="radiogroup" aria-label={ft.title}>
+              <button type="button" role="radio" aria-checked={!fac} className="mx-plan" onClick={() => setFac(null)}>
+                <b>{ft.cash}</b>
+                <span>{plan.name[locale]}</span>
+              </button>
+              <button type="button" role="radio" aria-checked={!!fac} className="mx-plan" id="mx-fac" onClick={() => setFac((c) => c ?? firstChoice(facilite))}>
+                <b>{ft.name}</b>
+                <span>{ft.nameLine(Math.min(...facilite.years), Math.max(...facilite.years))}</span>
+                {monthlyFrom !== null && (
+                  <em>
+                    {ft.fromShort} <bdi dir="ltr">{money(monthlyFrom)}</bdi> {t.curTtc} {ft.perMonth}
+                  </em>
+                )}
+                {monthlyFrom !== null && <small className="mx-plan-words">{words(monthlyFrom)}</small>}
+              </button>
+            </div>
+          ) : PLANS.length > 1 ? (
             <div className="mx-plans" role="radiogroup" aria-label={t.planTitle}>
               {PLANS.map((p) => (
                 <button key={p.id} type="button" role="radio" aria-checked={plan.id === p.id} className="mx-plan" onClick={() => setPlan(p)}>
@@ -643,23 +677,29 @@ export default function MaisonEco({ locale }: { locale: MeLocale }) {
             // one plan since 16/12/2026 (the cash −4 % is gone): said, not chosen
             <p className="mx-plan-one">{plan.name[locale]}</p>
           )}
-          <div className="mx-row">
-            <span>{t.advanceRow(pctOf(plan))}</span>
-            <Money n={pay.upfront} t={t} />
-          </div>
-          <span className="ds-words ds-words--dark">{words(pay.upfront)}</span>
-          <div className="mx-row">
-            <span>{t.restRow(100 - pctOf(plan))}</span>
-            <Money n={pay.rest} t={t} />
-          </div>
-          <span className="ds-words ds-words--dark">{words(pay.rest)}</span>
-          <div className="mx-row mx-total">
-            <span>{t.payTotal}</span>
-            <Money n={pay.total} t={t} main />
-          </div>
-          <span className="ds-words ds-words--dark">{words(pay.total)}</span>
+          {fac ? (
+            <FacilitePanel locale={locale} cash={cash} vat={vat} settings={facilite} value={fac} onChange={setFac} tone="dark" />
+          ) : (
+            <>
+              <div className="mx-row">
+                <span>{t.advanceRow(pctOf(plan))}</span>
+                <Money n={pay.upfront} t={t} />
+              </div>
+              <span className="ds-words ds-words--dark">{words(pay.upfront)}</span>
+              <div className="mx-row">
+                <span>{t.restRow(100 - pctOf(plan))}</span>
+                <Money n={pay.rest} t={t} />
+              </div>
+              <span className="ds-words ds-words--dark">{words(pay.rest)}</span>
+              <div className="mx-row mx-total">
+                <span>{t.payTotal}</span>
+                <Money n={pay.total} t={t} main />
+              </div>
+              <span className="ds-words ds-words--dark">{words(pay.total)}</span>
+            </>
+          )}
           <p className="md-pi-fine">
-            <bdi dir="ltr">{PRICE_PER_M2}</bdi> {t.perM2} · {t.taxNote}
+            <bdi dir="ltr">{rate}</bdi> {t.perM2} · {fac ? ft.ecoTax : t.taxNote}
           </p>
         </div>
 

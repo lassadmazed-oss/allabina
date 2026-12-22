@@ -14,6 +14,9 @@ import { saveSimulationAction } from '@/lib/actions/citizen-portal'
 import type { Session } from '@/lib/auth'
 import { companyWhatsappHref } from '@/lib/company'
 import { calculatorMethods, pickMethod } from '@/lib/construction'
+import FacilitePay from '@/components/FacilitePay'
+import { FACILITE_PARAM, FACILITE_SLOT, cashTtc, faciliteCash, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice } from '@/lib/facilite'
+import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { wayBadge } from '@/lib/ds/build-way'
 import { formatNumber, formatPercent, formatQuantity, parseDecimal } from '@/lib/format'
 import { hasibaWaText } from '@/lib/hasiba-text'
@@ -72,6 +75,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const w = t.works
   const j = t.journey
   const h = t.hasiba
+  const ft = FACILITE_TEXTS[locale]
   const [session, cachedConfig, methods, stageLots, hasiba, governorates, smsSettings, hasBanks] = await Promise.all([
     known,
     publicSimulatorConfig(),
@@ -179,6 +183,26 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   // المسبح يتخلّص مع الزيادات
   const plan = run?.ok ? paymentPlan({ gros_oeuvre: run.result.gros_oeuvre, second_oeuvre: run.result.second_oeuvre, finitions: run.result.finitions, extras: run.result.extras + poolIn.mid }, config.settings.advance_percent) : null
   const payHref = `${path}?${query.toString()}&pay=1#resultat`
+  // «الخلاص بالتقسيط» (سيف 22/12/2026، lib/facilite.ts): على الأشغال الكبرى والثانوية برك. الاختيار (h_fac) يمشي في الروابط
+  // كيما المسبح، والشاشة هذي تحلّ على الطريقة اللي اختارها
+  const facilite = config.facilite
+  const facCash = run?.ok ? faciliteCash(run.result, mode, vat) : 0
+  const facFrom = lowestMonthly(facCash, facilite)
+  const facChoice = run?.ok && run.result.facilite ? { down: run.result.facilite.down, years: run.result.facilite.years } : null
+  const withFac = (value: string | null) => {
+    const q = new URLSearchParams(query)
+    if (value === null) q.delete(FACILITE_PARAM)
+    else q.set(FACILITE_PARAM, value)
+    return q
+  }
+  // الأقساط بالدينار الصحيح: بلا ملّيمات
+  const facAmount = (n: number) => (
+    <>
+      <bdi dir="ltr">{formatNumber(n)}</bdi> <small>{L('د.ت', 'DT')}</small>
+    </>
+  )
+  const cashHref = `${path}?${withFac(null).toString()}&pay=1#resultat`
+  const facHref = `${path}?${withFac(faciliteToParam(facChoice ?? firstChoice(facilite))).toString()}&pay=1#resultat`
   const budgetRaw = one(sp.budget)
   const budgetParsed = budgetRaw ? parseDecimal(budgetRaw) : null
   const budget = budgetParsed !== null && budgetParsed >= 0 && budgetParsed <= BUDGET_MAX ? budgetParsed : null
@@ -200,6 +224,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const houseSend = requestHref(`travaux=construction&${new URLSearchParams([...query].filter(([key]) => key !== 'kind')).toString()}`)
   const clotureSend = requestHref(`travaux=cloture&ml=${lengthValue}`)
   const shopSend = requestHref(`travaux=amenagement&espace=${space}&surface=${surfaceValue}`)
+  // نفس المطلب، والاختيار يتحطّ في مكانو كي يبدّل الدفعة ولّا الأعوام (components/FacilitePay.tsx)
+  const facSendHref = asClient(requestHref(`travaux=construction&${new URLSearchParams([...withFac(FACILITE_SLOT)].filter(([key]) => key !== 'kind')).toString()}`))
   const sendHref = kind === 'construction' ? asClient(houseSend) : kind === 'cloture' ? asClient(clotureSend) : asClient(shopSend)
 
   // «التشطيبات»: داره (ولّا محلّو) تمشي معاه للكاتالوج — الحريف في لوحتو، والزائر في متصفّحو حتّى يعمل حسابو
@@ -687,6 +713,14 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
                 <Link className="fin-link" id="sim-pay-link" href={payHref}>
                   {t.pay.summaryMore} <Ico id="arrow" className="i" />
                 </Link>
+                {facFrom !== null && (
+                  <Link className="fin-link" id="sim-fac-link" href={facHref}>
+                    <span>
+                      {ft.from} {facAmount(facFrom)} {ft.perMonth}
+                    </span>{' '}
+                    <Ico id="arrow" className="i" />
+                  </Link>
+                )}
               </div>
               </details>
             )}
@@ -773,6 +807,52 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
     )
   }
 
+  // ── «بالتقسيط» (22/12/2026): الدفعة والأعوام والقسط، وبجنبهم اللي يقعد بالخلاص العادي (التشطيبات، المسبح والزيادات)
+  const facSheet = (first: FaciliteChoice) => {
+    if (!run?.ok) return null
+    const finishes = Math.round(cashTtc(run.result.finitions, mode, vat))
+    const others = Math.round(cashTtc(run.result.extras + poolIn.mid, mode, vat))
+    const facRow = (id: string, label: string, n: number) => (
+      <li id={id}>
+        <span>
+          {label} <small>{ft.ttc}</small>
+        </span>
+        <b>{facAmount(n)}</b>
+        <Words v={n} locale={locale} className="fac-words" />
+      </li>
+    )
+    return (
+      <section className="sheet-box" id="sim-fac">
+        <FacilitePay
+          key={faciliteToParam(first)}
+          locale={locale}
+          cash={facCash}
+          vat={vat}
+          settings={facilite}
+          first={first}
+          more={
+            <>
+              {finishes > 0 && facRow('sim-fac-finishes', ft.finishes, finishes)}
+              {others > 0 && facRow('sim-fac-others', ft.others, others)}
+            </>
+          }
+          sendHref={facSendHref}
+          sendLabel={
+            <>
+              {ft.send}
+              <ArrowSwap />
+            </>
+          }
+        >
+          <Link className="wz-back" href={resultHref}>
+            <Ico id="arrow" className="i" />
+            {j.steps.estimate}
+          </Link>
+        </FacilitePay>
+      </section>
+    )
+  }
+
   // ── «كيفاش نخلّص؟» (?pay=1)
   const paySheet = () => {
     if (!run?.ok || !plan) return null
@@ -785,6 +865,22 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
           [L('الطوابق', 'Niveaux'), floorLabel(run.input.floors)],
           [L('المرحلة', 'Étape'), t.sim.stages[run.stage].name],
         ])}
+        {facFrom !== null && (
+          <nav className="fac-tabs" id="sim-pay-ways" aria-label={ft.title}>
+            <Link className="fac-tab" href={cashHref} aria-current={facChoice ? undefined : 'true'}>
+              <b>{ft.cash}</b>
+              <span>{ft.cashLine(plan.percent)}</span>
+            </Link>
+            <Link className="fac-tab" id="sim-pay-fac" href={facHref} aria-current={facChoice ? 'true' : undefined}>
+              <b>{ft.name}</b>
+              <span>
+                {ft.nameLine(Math.min(...facilite.years), Math.max(...facilite.years))} · {ft.fromShort} {facAmount(facFrom)} {ft.perMonth}
+              </span>
+            </Link>
+          </nav>
+        )}
+        {facChoice ? facSheet(facChoice) : (
+        <>
         <div className="sheet-layout" id="sim-pay">
           <div>
             <section className="lot" id="sim-pay-plan" aria-label={t.pay.title}>
@@ -910,6 +1006,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               <ArrowSwap />
             </Link>
           </>
+        )}
+        </>
         )}
         {accountNote}
       </article>

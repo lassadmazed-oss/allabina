@@ -9,6 +9,8 @@ import { getOfferForCitizen } from '@/lib/client-offer-queries'
 import { canRespond, offerExpired } from '@/lib/client-offers'
 import { convertTax } from '@/lib/calc'
 import { loadVersion } from '@/lib/estimates'
+import { faciliteQuote } from '@/lib/facilite-quote'
+import { chosenFacilite } from '@/lib/facilite-request'
 import { countForm, formatMoney, formatNumber, ltr } from '@/lib/format'
 import { isUuid, todayIso } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -47,7 +49,7 @@ export default async function MyOfferPage({
 
   const offer = await getOfferForCitizen(offre, id, session.citizenId)
   if (!offer) notFound()
-  const [loaded, units] = await Promise.all([loadVersion(offer.version_id), getAllUnits()])
+  const [loaded, units, chosen] = await Promise.all([loadVersion(offer.version_id), getAllUnits(), chosenFacilite({ request: id })])
   if (!loaded) notFound()
 
   const today = todayIso()
@@ -109,7 +111,7 @@ export default async function MyOfferPage({
               <AmountWords amount={offer.amount_ht} locale={locale} />
             </span>
           </summary>
-          <EstimateDocument loaded={loaded} units={units} locale={locale} t={t} audience="client" excludes={await getItemExcludes(loaded.items.map((i) => i.work_item_id), locale)} />
+          <EstimateDocument loaded={loaded} units={units} locale={locale} t={t} audience="client" facilite={faciliteQuote(loaded, chosen)} excludes={await getItemExcludes(loaded.items.map((i) => i.work_item_id), locale)} />
         </details>
         <PrintButton label={t.v4espaces.offer.print} opens="offer-detail" className="es-btn es-btn-line es-btn-sm cx-od-print no-print" />
       </section>

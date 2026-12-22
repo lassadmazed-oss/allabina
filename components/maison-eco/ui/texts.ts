@@ -3,8 +3,9 @@
 // The house is delivered SEMI-FINISHED (owner 14/12: «نصف جاهز»): structure + plaster + pre-installations, the client
 // finishes. Never write «ready / finished / keys / tiles, paint, kitchen included». The finished pictures say so.
 // Every amount is HT and without logistics (owner 14/12). Delivery is a RANGE (60 to 90 days), never a dash range in
-// Arabic (lib/maison-eco/delivery.ts). Payment: 30 % at signature + the rest as the works progress, nothing else (the
-// cash −4 % was removed 16/12/2026). NO monthly plans. Nothing is listed «at your charge».
+// Arabic (lib/maison-eco/delivery.ts). Payment: 30 % at signature + the rest as the works progress (the cash −4 % was
+// removed 16/12/2026), or by instalments (22/12/2026, lib/i18n/facilite.ts). The price per m² is never written in a text:
+// it follows the admin's rates (lib/maison-eco/rates.ts); the texts sell the SPEED. Nothing is listed «at your charge».
 // Anything custom is discussed on its own and its price changes (owner 13/12): the custom line says so.
 import { ALL_DAYS, formatDays, type HouseType, type PlotId } from '@/lib/maison-eco/houses'
 import type { SystemPart } from '@/lib/maison-eco/images'
@@ -18,13 +19,14 @@ export type MeView = 'ext' | ExtraView | 'ciel' | 'salon' | 'cuisine' | 'chambre
 const ar = {
   metaTitle: 'المنزل الاقتصادي السريع — اللّبنة',
   // Saif 17/12/2026: the models by plot size, houses from 60 m² to a 900 m² palace, delivered in 60 to 180 days
-  metaDesc: 'ديار نصف جاهزة بـ690 د.ت HT للمتر، بلا لوجستيك: ديار من 60 م² لقصر 900 م²، بالبلوك والبوترال والأونتروفو، تتسلّمها بين 60 و180 يوم حسب الدار.',
+  metaDesc: 'ديار نصف جاهزة بالبلوك، أسرع برشا: بين 60 و180 يوم حسب الدار، من 60 م² لقصر 900 م². السوم مكتوب على كلّ دار (HT، بلا لوجستيك)، وتنجّم تخلّص بالتقسيط.',
   brand: 'المنزل الاقتصادي السريع',
   by: 'اللّبنة',
   /** the avatar letter on the cards */
   mark: 'ل',
   dt: CURRENCY_HT.ar,
   cur: 'د.ت',
+  curTtc: 'د.ت TTC',
   perM2: `${CURRENCY_HT.ar}/م²`,
   exclTag: PRICE_EXCL_TAG.ar,
   taxNote: PRICE_TAX_NOTE.ar,
@@ -41,7 +43,7 @@ const ar = {
   heroTitleA: 'دارك نصف جاهزة،',
   heroTitleB: 'في وقت قياسي',
   heroLead: 'من دار 60 م² لقصر 900 م²، نبنيوها بالبلوك: الهيكل كامل، الليقة برّا وداخل، وتمديدات الضوء والماء محضّرة. والتشطيب؟ تختار شنوّة تحبّ في دارك.',
-  factPerM2: 'للمتر المربّع',
+  factPerM2: 'للمتر المربّع، ابتداءً من',
   factDays: 'باش تتسلّمها',
   factDesigns: 'ديار',
   factSizes: (min: number, max: number) => `من ${min} لـ${max} م²`,
@@ -79,7 +81,7 @@ const ar = {
   specPlot: 'قياس الأرض',
   specUnits: 'شقق × بيوت نوم',
   withPool: 'بالمسبح',
-  annexRow: (name: string, m2: number) => `${name}: ${m2} م² × 690`,
+  annexRow: (name: string, m2: number, rate: number) => `${name}: ${m2} م² × ${rate}`,
   homeHouses: 'من دار صغيرة لقصر',
   homeAll: 'شوف الديار الكلّ',
   styles: {
@@ -180,7 +182,7 @@ const ar = {
   poolTitle: 'تحبّ مسبح؟',
   poolLine: 'نبنيولك هيكلو بالبيتون مع الدار. التكسية والمعدّات والديكور حسبة وحدها.',
   priceTitle: 'قدّاش تتكلّف؟',
-  houseRow: (size: number) => `الدار: ${size} م² × 690`,
+  houseRow: (size: number, rate: number) => `الدار: ${size} م² × ${rate}`,
   poolRow: 'هيكل المسبح بالبيتون',
   planTitle: 'كيفاش تخلّص؟',
   // the percent isolated left-to-right, or Arabic shows «%30» (audit 17/12/2026)
@@ -248,12 +250,13 @@ export type MeTexts = typeof ar
 
 const fr: MeTexts = {
   metaTitle: 'Maison Éco Rapide — AL LABINA',
-  metaDesc: 'Maisons semi-finies à 690 DT HT/m², hors logistique : des maisons de 60 m² au palais de 900 m², en blocs, poutrelles et entrevous, livrées en 60 à 180 jours selon la maison.',
+  metaDesc: 'Maisons semi-finies en blocs, beaucoup plus rapides : 60 à 180 jours, de 60 m² au palais de 900 m². Prix affiché (HT, hors logistique), mensualités possibles.',
   brand: 'Maison Éco Rapide',
   by: 'AL LABINA',
   mark: 'L',
   dt: CURRENCY_HT.fr,
   cur: 'DT',
+  curTtc: 'DT TTC',
   perM2: `${CURRENCY_HT.fr}/m²`,
   exclTag: PRICE_EXCL_TAG.fr,
   taxNote: PRICE_TAX_NOTE.fr,
@@ -269,7 +272,7 @@ const fr: MeTexts = {
   heroTitleA: 'Votre maison semi‑finie,',
   heroTitleB: 'en un temps record',
   heroLead: 'De la maison de 60 m² au palais de 900 m², nous construisons en blocs : gros œuvre complet, enduits dedans et dehors, gaines d’électricité et d’eau en place. Les finitions ? Vous choisissez ce que vous aimez chez vous.',
-  factPerM2: 'le m²',
+  factPerM2: 'le m², à partir de',
   factDays: 'pour la livraison',
   factDesigns: 'maisons',
   factSizes: (min, max) => `de ${min} à ${max} m²`,
@@ -305,7 +308,7 @@ const fr: MeTexts = {
   specPlot: 'le terrain',
   specUnits: 'apparts × chambres',
   withPool: 'avec piscine',
-  annexRow: (name, m2) => `${name} : ${m2} m² × 690`,
+  annexRow: (name, m2, rate) => `${name} : ${m2} m² × ${rate}`,
   homeHouses: 'De la petite maison au palais',
   homeAll: 'Voir toutes les maisons',
   styles: {
@@ -403,7 +406,7 @@ const fr: MeTexts = {
   poolTitle: 'Une piscine ?',
   poolLine: 'Nous construisons son gros œuvre en béton avec la maison. Revêtement, équipements et décoration : un calcul à part.',
   priceTitle: 'Combien coûte-t-elle ?',
-  houseRow: (size) => `La maison : ${size} m² × 690`,
+  houseRow: (size, rate) => `La maison : ${size} m² × ${rate}`,
   poolRow: 'Piscine : gros œuvre en béton',
   planTitle: 'Comment payer ?',
   advanceRow: (pct) => `Avance de ${pct} % à la signature`,

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { audit } from '@/lib/audit'
 import { requireStaff } from '@/lib/auth'
 import { DEFAULT_METHOD, discountOk, durationGainOk } from '@/lib/construction'
+import { FACILITE_LIMITS, strictList } from '@/lib/facilite'
 import { parseDecimal } from '@/lib/format'
 import { str, withFlash } from '@/lib/form'
 import { toLocale } from '@/lib/i18n'
@@ -30,7 +31,7 @@ const number = (form: FormData, key: string, max: number): number | null => {
 }
 
 /**
- * طريقة بناء: اسمها، ما يراه المواطن، وكم تنقص عن التقليدي. التقليدي هو المرجع: نسبته صفر
+ * طريقة بناء: اسمها، ما يراه المواطن، والفرق على التقليدي (أغلى ولّا أرخص، 22/12/2026). التقليدي هو المرجع: نسبته صفر
  * دائماً ولا يُعطَّل — بلا مرجع لا معنى لـ«أقلّ بـ15 %».
  */
 export async function saveConstructionMethodAction(form: FormData): Promise<void> {
@@ -44,7 +45,9 @@ export async function saveConstructionMethodAction(form: FormData): Promise<void
   const summaryAr = str(form, 'summary_ar')
   const summaryFr = str(form, 'summary_fr')
   const reference = code === DEFAULT_METHOD
-  const rate = reference ? 0 : parseDecimal(str(form, 'discount_rate') || '0')
+  // الرقم يتكتب موجب، و«أغلى / أرخص» وحدو: المحفوظ (discount_rate) سالب كي تكون أغلى
+  const written = reference ? 0 : parseDecimal(str(form, 'difference_rate') || '0')
+  const rate = written === null ? null : str(form, 'difference_way') === 'more' && written > 0 ? -written : written
   if (nameAr.length < 2 || nameFr.length < 2 || summaryAr.length < 2 || summaryFr.length < 2) redirect(`${withFlash(page, 'err', 'name_required')}#methodes`)
   if (rate === null || !discountOk(rate)) redirect(`${withFlash(page, 'err', 'discount_invalid')}#methodes`)
   // ربح الوقت: فارغ إلى أن يتحدّد الرقم — لا رقم مخترَع يُعرض للمواطن
@@ -78,8 +81,36 @@ export async function saveConstructionMethodAction(form: FormData): Promise<void
   for (const l of ['ar', 'fr']) {
     revalidatePublic(`/${l}/simulateur`)
     revalidatePublic(`/${l}/methodes`)
+    revalidatePublic(`/${l}/maison-eco`)
   }
   redirect(`${withFlash(page, 'ok', 'saved')}#methodes`)
+}
+
+/** «الخلاص بالتقسيط» (سيف 22/12/2026): مفتاحو، النسبة في العام، الدفعات الأولى والأعوام — كلّ شيء من الإدارة */
+export async function saveFaciliteAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'rates.simulator')
+  const page = `/${locale}/admin/simulateur`
+  const rate = parseDecimal(str(form, 'facilite_rate') || '0')
+  // غلطة وحدة في القايمة («30 abc»، «30 400») تترفض: ما نسجّلوش ناقصة من غير ما نقولو
+  const downs = strictList(str(form, 'facilite_downs'), FACILITE_LIMITS.down)
+  const years = strictList(str(form, 'facilite_years'), FACILITE_LIMITS.years)
+  if (rate === null || rate > FACILITE_LIMITS.rate.max || downs.length === 0 || years.length === 0) redirect(`${withFlash(page, 'err', 'facilite_invalid')}#facilite`)
+
+  const { facilite: before } = await getSimulatorConfig()
+  const after = { facilite_enabled: str(form, 'facilite_enabled') === 'on', facilite_rate: rate, facilite_downs: downs, facilite_years: years }
+  const { error } = await sb()
+    .from('simulator_settings')
+    .update({ ...after, updated_by: actor.userId, updated_at: new Date().toISOString() })
+    .eq('id', true)
+  if (error) redirect(`${withFlash(page, 'err', 'generic')}#facilite`)
+  await audit(actor, 'simulator.facilite', 'simulator', null, { before, after })
+  revalidatePublic(page)
+  for (const l of ['ar', 'fr']) {
+    revalidatePublic(`/${l}/simulateur`)
+    revalidatePublic(`/${l}/maison-eco`)
+  }
+  redirect(`${withFlash(page, 'ok', 'saved')}#facilite`)
 }
 
 export async function saveSimulatorRatesAction(form: FormData): Promise<void> {

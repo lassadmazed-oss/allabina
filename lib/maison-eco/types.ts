@@ -1,6 +1,6 @@
 // «المنزل الاقتصادي السريع» / «Maison Éco Rapide» — shared contract (manager, 13/12).
 // Owner + boss brief: the client picks a size, then one of 10–15 ready designs for that size,
-// then a payment plan (e.g. half at the start, the rest in instalments). Price base 690 DT/m².
+// then a payment plan (e.g. half at the start, the rest in instalments). The price per m² comes from the admin's rates (rates.ts).
 // Link-only section (noindex, not in sitemap, not linked from the site). Mock: no DB writes yet.
 //
 // Ownership: agent 2 owns lib/maison-eco/{catalog,plans,pricing}.ts + components/maison-eco/plan/*.

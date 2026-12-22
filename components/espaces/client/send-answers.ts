@@ -4,6 +4,7 @@ import { wallsOf, wayBadge } from '@/lib/ds/build-way'
 import { formatQuantity } from '@/lib/format'
 import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, TOGGLES, WALLS, wilayaChoices, wilayaPlace } from '@/lib/hasiba'
 import { nameOf, type Dict, type Locale } from '@/lib/i18n'
+import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, PUBLIC_STAGES, STAGES, STAGE_PARTS, type Part } from '@/lib/simulator'
 import type { SimulationRun } from '@/lib/simulator-data'
@@ -213,6 +214,8 @@ export function sendAnswers({
   const sum = (amountsOf: { p1: number; p2: number; p3: number }) => included.reduce((acc, part) => acc + amountsOf[PART_IDS[part]], 0)
   const ht = snap ? sum(snap.ht) : tax.mode === 'ht' ? total : convertTax(total, 'TTC', 'HT', tax.vat)
   const ttc = snap ? sum(snap.ttc) : tax.mode === 'ttc' ? total : convertTax(total, 'HT', 'TTC', tax.vat)
+  // «بالتقسيط» (22/12/2026): the way he pays, said before he sends (both prices are saved with the estimate)
+  if (run.result.facilite) lines.push({ id: 'facilite', label: FACILITE_TEXTS[locale].title, value: FACILITE_TEXTS[locale].summary(run.result.facilite), edit: null })
   // the pool: its own answer line, its middle in the totals, its min/max in the range (the parts' shares stay the house's)
   if (pool) lines.push({ id: 'pool', label: POOL_TEXT.title[locale], value: describePool(pool, locale), edit: null })
   const poolIn = poolAdd(pool, tax.mode, tax.vat)

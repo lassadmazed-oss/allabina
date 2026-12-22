@@ -2,6 +2,7 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { defaultPlan, houseById, planOf, poolOfHouse, type House } from '@/components/maison-eco/ui/data'
 import { MAISON_COOKIE_NAME } from '@/lib/account-hint'
+import { isFaciliteParam } from '@/lib/facilite'
 import { asShell, poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
 import type { PaymentPlan } from '@/components/maison-eco/ui/data'
 
@@ -15,7 +16,8 @@ import type { PaymentPlan } from '@/components/maison-eco/ui/data'
 export const MAISON_COOKIE = MAISON_COOKIE_NAME
 const THIRTY_DAYS = 60 * 60 * 24 * 30
 
-export type CarriedMaison = { house: House; plan: PaymentPlan; pool: PoolChoice | null }
+/** fac: his instalment choice as in the link («40-3», 22/12/2026), checked again by the page and the action */
+export type CarriedMaison = { house: House; plan: PaymentPlan; pool: PoolChoice | null; fac?: string }
 
 /** The value, read back strictly: an unknown house → nothing. */
 export function decodeMaison(raw: string | null | undefined): CarriedMaison | null {
@@ -25,7 +27,8 @@ export function decodeMaison(raw: string | null | undefined): CarriedMaison | nu
   if (!house) return null
   const rawPool = p.get('pool')
   const pool = rawPool === '0' ? null : poolFromParam(rawPool)
-  return { house, plan: planOf(p.get('plan')) ?? defaultPlan(), pool: pool ? asShell(pool) : rawPool === '0' ? null : poolOfHouse(house) }
+  const fac = p.get('fac')
+  return { house, plan: planOf(p.get('plan')) ?? defaultPlan(), pool: pool ? asShell(pool) : rawPool === '0' ? null : poolOfHouse(house), ...(isFaciliteParam(fac) ? { fac } : {}) }
 }
 
 /** The link that reopens the house's popup with the same plan and pool: `d=…&plan=…(&pool=…)`. */
@@ -33,6 +36,7 @@ export function maisonQuery(m: CarriedMaison): string {
   const q = new URLSearchParams({ d: m.house.id, plan: m.plan.id })
   if (m.pool) q.set('pool', poolToParam(m.pool))
   else if (m.house.pool) q.set('pool', '0')
+  if (m.fac) q.set('fac', m.fac)
   return q.toString()
 }
 

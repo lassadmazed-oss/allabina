@@ -303,6 +303,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       saveWorkItemPricesAction: "requireStaff(locale, 'rates.workitems')",
       saveWorkItemAction: "requireStaff(locale, 'rates.workitems')",
       saveSimulatorRatesAction: "requireStaff(locale, 'rates.simulator')",
+      saveFaciliteAction: "requireStaff(locale, 'rates.simulator')",
       saveConstructionMethodAction: "requireStaff(locale, 'rates.simulator')",
       saveSimulatorOptionsAction: "requireStaff(locale, 'rates.simulator')",
       publishSimulatorAction: "requireStaff(locale, 'rates.publish')",

@@ -14,6 +14,8 @@
  * وكلّ رقم فيها من إعدادات المحاكي — لا معامل مخفيّ. والحساب بالملّيم.
  */
 
+import { methodShare } from '@/lib/construction'
+import type { FaciliteSnapshot } from '@/lib/facilite'
 import type { HasibaSnapshot } from '@/lib/hasiba'
 
 export const HOUSING_TYPES =['maison', 'villa', 'duplex', 'appartement', 'autre'] as const
@@ -78,7 +80,7 @@ export type SimParams = {
   marginRate: number
   options: readonly SimOption[]
   /**
-   * طريقة البناء: كم تنقص **الأشغال الكبرى** عن التقليدي، بالمئة (صفر للتقليدي). الأشغال
+   * طريقة البناء: كم تنقص **الأشغال الكبرى** عن التقليدي، بالمئة (صفر للتقليدي، سالبة = أغلى: البلوك −5). الأشغال
    * الثانوية والتشطيبات لا تتبدّل بالطريقة — كلام صاحب المشروع: «الـ15% على لي غروزوفر …
    * الباقي الكلّ كيف كيف».
    */
@@ -114,6 +116,8 @@ export type SimResult = {
   optionLines: SimOptionLine[]
   /** «الحاسبة الذكية» (05/12/2026): كي تكون هي اللي حسبت — اختياراتها، جهتها، مدّتها وكمّياتها (lib/hasiba.ts) */
   hasiba?: HasibaSnapshot
+  /** «الخلاص بالتقسيط» (22/12/2026): كي يختارو — السومين، الدفعة الأولى والقسط كيما تحسبو نهارها (lib/facilite.ts) */
+  facilite?: FaciliteSnapshot
 }
 
 const m = (n: number): number => Math.round((Number.isFinite(n) ? n : 0) * 1000)
@@ -156,8 +160,8 @@ export function simulate(input: SimInput, params: SimParams): SimResult {
     finitions: base(params.rates.finitions_m2) + fixed('finitions'),
   }
   // طريقة البناء: «لي غروزوفر بالنسبة للبلوك أقلّ من البناء العادي» بالنسبة المعلَنة — عليها وحدها
-  const methodRate = Math.min(Math.max(params.methodDiscountRate ?? 0, 0), 100)
-  if (methodRate > 0) partBase.gros_oeuvre -= pct(partBase.gros_oeuvre, methodRate)
+  const share = methodShare(params.methodDiscountRate)
+  if (share !== 100) partBase.gros_oeuvre -= pct(partBase.gros_oeuvre, 100 - share)
 
   // ثمن كلّ خيار مختار، مرّة واحدة: يدخل المرحلة إن دخلها قسمه
   const chosen: SimOptionLine[] = []

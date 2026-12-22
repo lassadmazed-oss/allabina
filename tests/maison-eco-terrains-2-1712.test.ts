@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { HOUSES, houseById, houseCost, payOf, plotOf, poolOfHouse, poolPart, shownPrice } from '@/components/maison-eco/ui/data'
+import { ECO_RATES as RATES } from './eco-rates'
 import { formatDays } from '@/lib/maison-eco/houses'
 import { planById } from '@/lib/maison-eco/pricing'
 
 // Saif 17/12/2026 evening, slice 2 of the models by plot size: «باهي ابدا، الفيلا الأرضي 60 يوم», then «كمل وسجل وانشر».
-// Eleven houses, every one 690 HT per built m², the pool structure 1 250 HT per m² of water.
+// Eleven houses, every one 690 HT per built m² until 22/12/2026, then the price of its levels; the pool structure 1 250 HT per m² of water.
 const SLICE_2 = [
   'bab-el-khadra-60',
   'bab-saadoun-70',
@@ -20,28 +21,28 @@ const SLICE_2 = [
 ]
 
 describe('the models by plot size, slice 2: eleven houses', () => {
-  it('the price table he approved', () => {
+  it('the price table', () => {
     const table = SLICE_2.map((id) => {
       const h = houseById(id)!
-      return { id, type: h.type, plot: `${h.plot.w}x${h.plot.h}`, house: houseCost(h), pool: poolPart(poolOfHouse(h)) }
+      return { id, type: h.type, plot: `${h.plot.w}x${h.plot.h}`, house: houseCost(h, RATES), pool: poolPart(poolOfHouse(h)) }
     })
     expect(table).toEqual([
-      { id: 'bab-el-khadra-60', type: 'rdc', plot: '10x15', house: 41400, pool: 0 },
-      { id: 'bab-saadoun-70', type: 'rdc', plot: '10x16', house: 48300, pool: 0 },
-      { id: 'bab-menara-120', type: 'rdc', plot: '12x20', house: 82800, pool: 0 },
-      { id: 'sbeitla-140', type: 'r1', plot: '10x16', house: 96600, pool: 0 },
-      { id: 'bulla-regia-200', type: 'r1', plot: '12x22', house: 138000, pool: 0 },
-      { id: 'mactaris-240', type: 'r2', plot: '12x16', house: 165600, pool: 0 },
-      { id: 'hammamet-150', type: 'villa', plot: '16x25', house: 103500, pool: 0 },
-      { id: 'mahdia-180', type: 'villa', plot: '18x25', house: 124200, pool: 40000 },
-      { id: 'bizerte-230', type: 'villa', plot: '18x28', house: 158700, pool: 0 },
-      { id: 'djerba-350', type: 'villa', plot: '25x32', house: 241500, pool: 62500 },
-      { id: 'ksar-kheireddine-600', type: 'palais', plot: '30x50', house: 414000, pool: 75000 },
+      { id: 'bab-el-khadra-60', type: 'rdc', plot: '10x15', house: 48660, pool: 0 },
+      { id: 'bab-saadoun-70', type: 'rdc', plot: '10x16', house: 56770, pool: 0 },
+      { id: 'bab-menara-120', type: 'rdc', plot: '12x20', house: 97320, pool: 0 },
+      { id: 'sbeitla-140', type: 'r1', plot: '10x16', house: 116200, pool: 0 },
+      { id: 'bulla-regia-200', type: 'r1', plot: '12x22', house: 166000, pool: 0 },
+      { id: 'mactaris-240', type: 'r2', plot: '12x16', house: 204240, pool: 0 },
+      { id: 'hammamet-150', type: 'villa', plot: '16x25', house: 121650, pool: 0 },
+      { id: 'mahdia-180', type: 'villa', plot: '18x25', house: 145980, pool: 40000 },
+      { id: 'bizerte-230', type: 'villa', plot: '18x28', house: 190900, pool: 0 },
+      { id: 'djerba-350', type: 'villa', plot: '25x32', house: 290500, pool: 62500 },
+      { id: 'ksar-kheireddine-600', type: 'palais', plot: '30x50', house: 498000, pool: 75000 },
     ])
-    expect(shownPrice(houseById('ksar-kheireddine-600')!)).toBe(489000)
+    expect(shownPrice(houseById('ksar-kheireddine-600')!, RATES)).toBe(573000)
     const m = houseById('mahdia-180')!
-    expect(payOf(m, null, planById('avance-30')).total).toBe(124200)
-    expect(payOf(m, poolOfHouse(m), planById('avance-30')).total).toBe(164200)
+    expect(payOf(m, null, planById('avance-30'), RATES).total).toBe(145980)
+    expect(payOf(m, poolOfHouse(m), planById('avance-30'), RATES).total).toBe(185980)
   })
 
   it('a plain-pied villa is delivered in 60 days like any plain-pied house; the villas with a floor in 120 to 180', () => {

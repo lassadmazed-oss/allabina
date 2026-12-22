@@ -9,6 +9,8 @@ import { getOffersForClient } from '@/lib/client-offer-queries'
 import { canRespond } from '@/lib/client-offers'
 import { monthsOf, offerSections } from '@/lib/client-space-calc'
 import { loadVersion } from '@/lib/estimates'
+import { faciliteQuote } from '@/lib/facilite-quote'
+import { chosenFacilite } from '@/lib/facilite-request'
 import { ltr } from '@/lib/format'
 import { todayIso } from '@/lib/form'
 import { getDict, toLocale } from '@/lib/i18n'
@@ -41,7 +43,7 @@ export default async function ClientDevisPage({ params, searchParams }: { params
   const cards = await getProjectCards(session.citizenId)
   const request = cards.find((c) => c.id === sp.demande) ?? cards.find((c) => c.projectId) ?? cards[0] ?? null
   const offer = request ? ((await getOffersForClient(request.id))[0] ?? null) : null
-  const loaded = offer ? await loadVersion(offer.version_id) : null
+  const [loaded, chosen] = offer ? await Promise.all([loadVersion(offer.version_id), chosenFacilite({ request: offer.request_id })]) : [null, null]
 
   const quote: DevisViewProps['quote'] =
     offer && loaded
@@ -67,6 +69,7 @@ export default async function ClientDevisPage({ params, searchParams }: { params
             answerable: canRespond(offer, loaded.version.status, todayIso()),
             page: `${base}/demandes/${offer.request_id}/offre/${offer.id}`,
             sections: offerSections(rows, SCOPE_PARTS, ttc),
+            facilite: faciliteQuote(loaded, chosen),
           }
         })()
       : null

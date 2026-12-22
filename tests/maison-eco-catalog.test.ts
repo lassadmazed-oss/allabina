@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILD_RANGE, allDesigns, designById, designsForSize, formatBuildRange, isSize } from '@/lib/maison-eco/catalog'
 import { isOutdoor, netArea } from '@/lib/maison-eco/plans'
-import { CURRENCY_HT, DEFAULT_PLAN_ID, PLANS, PRICE_EXCL_TAG, PRICE_PER_M2, PRICE_TAX_NOTE, formatHT, planById, priceOf, scheduleOf } from '@/lib/maison-eco/pricing'
+import { CURRENCY_HT, DEFAULT_PLAN_ID, PLANS, PRICE_EXCL_TAG, PRICE_TAX_NOTE, formatHT, planById, scheduleOf } from '@/lib/maison-eco/pricing'
 import { SIZES, STYLE_IDS, type Design, type Room } from '@/lib/maison-eco/types'
 
 const CATALOG = allDesigns()
@@ -139,11 +139,6 @@ describe('maison-eco catalogue', () => {
 })
 
 describe('maison-eco pricing', () => {
-  it('price = gross m² × 690', () => {
-    expect(PRICE_PER_M2).toBe(690)
-    expect(priceOf({ size: 100 })).toBe(69000)
-  })
-
   it('one plan only (Saif 16/12/2026, the cash −4 % removed): 30 % advance + the rest as the works progress', () => {
     expect(PLANS.map((p) => [p.id, p.kind])).toEqual([['avance-30', 'progress']])
     expect(DEFAULT_PLAN_ID).toBe('avance-30')
@@ -161,20 +156,19 @@ describe('maison-eco pricing', () => {
   it('every design, every plan: upfront + rest = total, whole dinars, nothing monthly', () => {
     for (const d of CATALOG) {
       for (const plan of PLANS) {
-        const s = scheduleOf(d, plan)
+        const s = scheduleOf(d.size * 811, plan)
         expect(s.upfront + s.rest).toBe(s.total)
         expect([s.upfront, s.rest, s.total].every(Number.isInteger)).toBe(true)
         expect(Object.keys(s).sort()).toEqual(['base', 'discount', 'kind', 'plan', 'rest', 'rows', 'total', 'upfront'])
         const paid = s.rows.reduce((a, r) => a + ('amount' in r ? r.amount : 0), 0)
         expect(paid).toBe(s.total)
-        expect(scheduleOf(priceOf(d), plan)).toEqual(s) // a total in dinars works the same
       }
     }
   })
 
   it('30 % advance: signature 30 %, «الباقي 70%» as the works progress, the phases by name, ending at «الاستلام»', () => {
-    const base = priceOf({ size: 100 })
-    const s = scheduleOf({ size: 100 }, planById('avance-30'))
+    const base = 81100
+    const s = scheduleOf(base, planById('avance-30'))
     expect(s.kind).toBe('progress')
     expect(s.total).toBe(base)
     expect(s.upfront).toBe(Math.round(base * 0.3))
@@ -193,7 +187,7 @@ describe('maison-eco pricing', () => {
   })
 
   it('an old «cash» link pays like everyone: 30 % then the rest, no discount', () => {
-    const base = priceOf({ size: 100 })
+    const base = 81100
     const s = scheduleOf(base, planById('cash'))
     expect([s.kind, s.total, s.discount, s.upfront]).toEqual(['progress', base, 0, Math.round(base * 0.3)])
     expect(PLANS.some((p) => p.discountPct > 0 || p.badge)).toBe(false)

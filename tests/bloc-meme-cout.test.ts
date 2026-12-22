@@ -47,18 +47,18 @@ describe('العرض: «نفس الكلفة · أسرع»', () => {
     expect(isHighlighted(method('bloc', 10))).toBe(true)
   })
 
-  it('النصوص الثابتة ما تقولش «نفس الكلفة» (البلوك أقلّ بـ7 % من 08/12/2026)، والرقم ما يتكتبش فيها: يجي من القاعدة', () => {
+  it('النصوص الثابتة ما تقولش «نفس الكلفة» ولا «أقلّ كلفة» (البلوك أغلى بـ5 % من 22/12/2026)، تحكي على السرعة، ونسبة السوم تجي من القاعدة', () => {
     expect(ar.build.sameCost).toBe('نفس الكلفة')
     expect(fr.build.sameCost).toBe('Même coût')
     for (const text of [ar.build.lede, ar.build.homeLede, ar.seo.pages['/methodes']]) {
-      expect(text).not.toMatch(/نفس الكلفة|\d/)
-      expect(text).toMatch(/أقلّ كلفة/)
+      expect(text).not.toMatch(/نفس الكلفة|أقلّ كلفة|أرخص|%/)
+      expect(text).toMatch(/أسرع برشا.*بين 60 و90 يوم/)
     }
     for (const text of [fr.build.lede, fr.build.homeLede, fr.seo.pages['/methodes']]) {
-      expect(text).not.toMatch(/même coût|\d/i)
-      expect(text).toMatch(/moins cher/i)
+      expect(text).not.toMatch(/même coût|moins cher|%/i)
+      expect(text).toMatch(/beaucoup plus (rapide|vite).*60 à 90 jours/i)
     }
-    expect(read('public/llms.txt')).toContain('(block is faster and its structural work costs less)')
+    expect(read('public/llms.txt')).toContain('(block is much faster: a semi-finished house in 60 to 90 days)')
   })
 
   it('الصفحات: «نفس الكلفة» في كلّ بطاقة، المرجع بالرمز موش بالنسبة، وجملة النسبة كي فمّا نسبة برك', () => {
@@ -75,7 +75,7 @@ describe('العرض: «نفس الكلفة · أسرع»', () => {
     expect(methods).toContain('{x.code === DEFAULT_METHOD && <p')
     expect(methods).not.toContain('x.discount_rate === 0')
     expect(methods).toContain('{discounted && <p')
-    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain('{methods.some((m) => m.discount_rate > 0) && <span')
-    expect(read('app/[locale]/methodes/[code]/page.tsx')).toContain('{method.discount_rate > 0 && <p')
+    expect(read('app/[locale]/client/(espace)/projet/page.tsx')).toContain('{methods.some((m) => m.discount_rate !== 0) && <span')
+    expect(read('app/[locale]/methodes/[code]/page.tsx')).toContain('{method.discount_rate !== 0 && <p')
   })
 })

@@ -177,7 +177,7 @@ export default function SimWizard(props: SimWizardProps) {
   // ── الحساب الحيني: 0 حتّى يكتب المساحة
   const floorsOf = simFloors
   // نفس الحساب ونفس الرابط اللي يعاود منو الخادم: lib/ds/sim-query.ts (tests/sim-steps.test.ts)
-  // نفس حساب الخادم (runSimulation): نسبة الطريقة المختارة تنقص من الهيكل برك (البلوك أقلّ بـ7 %، 08/12/2026)
+  // نفس حساب الخادم (runSimulation): نسبة الطريقة المختارة على الهيكل برك (البلوك أغلى بـ5 % من 22/12/2026)
   // الطريقة وحيوطها زوج واحد (lib/ds/build-way.ts، owner 09/12/2026): الحساب والرابط بحيوط الطريقة، حتّى قبل ما يجاوب
   // طريقة محفوظة في المتصفّح وتسكّرت من بعد من الإدارة: أوّل المفعّلة (التقليدي)، كيما الخادم (pickMethod)
   const hp = useMemo(() => (hs ? paired(methods.length > 0 && !methods.some((m) => m.code === hs.method) ? { ...hs, method: methods[0].code } : hs) : null), [hs, methods])

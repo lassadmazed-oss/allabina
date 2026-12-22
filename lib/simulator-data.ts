@@ -8,6 +8,7 @@ import { HASIBA_KEYS, choicesFromRecord, choicesToQuery, computeHasiba, snapshot
 import { wallsFor } from '@/lib/ds/build-way'
 import { hasibaParts, hasibaRange } from '@/lib/hasiba-stages'
 import type { HasibaConfig } from '@/lib/hasiba-data'
+import { FACILITE_PARAM, faciliteCash, faciliteFromParam, facilitePlan, faciliteSnapshot, faciliteToParam, readFacilite, type FaciliteSettings } from '@/lib/facilite'
 import { publicHasiba, publicMethods, publicSimulatorConfig } from '@/lib/public-cache'
 import { getBordereauLibrary } from '@/lib/metre-queries'
 import {
@@ -37,6 +38,8 @@ import { sb } from '@/lib/supabase'
 export type SimulatorConfig = {
   /** advance_percent: التسبقة كي يمضي العقد، بالمئة («30% تسبقة، والباقي حسب كلّ مرحلة تكمل» — lib/payment-plan.ts) */
   settings: { published: boolean; tax_mode: 'ht' | 'ttc'; floor_extra_rate: number; margin_rate: number; advance_percent: number; vat_rate: number }
+  /** «الخلاص بالتقسيط» (lib/facilite.ts): النسبة، الدفعات والأعوام اللي يعرضهم الموقع */
+  facilite: FaciliteSettings
   /** ثمن السور بالمتر الطولي — صفر: لا ثمن يُعرض (lib/work-kinds.ts) */
   cloture_ml_rate: number
   /** سعر المتر المربّع لكلّ قسم — شاملٌ الموادّ واليد العاملة — اللي يحسب بيه المحاكي (من النسب، وإلّا المكتوب) */
@@ -85,7 +88,7 @@ async function ratioRates(): Promise<RatioRates> {
 
 export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
   const [{ data: settings }, { data: factors }, { data: options }, ratios, { data: estimate }] = await Promise.all([
-    sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, advance_percent, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2, cloture_ml_rate').maybeSingle(),
+    sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, advance_percent, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2, cloture_ml_rate, facilite_enabled, facilite_rate, facilite_downs, facilite_years').maybeSingle(),
     sb().from('simulator_type_factors').select('housing_type, factor'),
     sb().from('simulator_options').select('id, code, name_ar, name_fr, input, mode, bucket, amount, included, max_count, sort, is_active').order('sort'),
     ratioRates(),
@@ -119,6 +122,7 @@ export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
       advance_percent: Number(settings?.advance_percent ?? 30),
       vat_rate: vat,
     },
+    facilite: readFacilite(settings),
     cloture_ml_rate: Number(settings?.cloture_ml_rate ?? 0),
     rates,
     typedRates,
@@ -157,6 +161,15 @@ export type SimulationRun =
  * يحسب محاكاة من مدخلات خام (نموذج أو عنوان). الحساب دائماً هنا، على
  * الخادم، من إعدادات اليوم: مجموعٌ يرسله المتصفّح لا يُصدَّق.
  */
+/** «بالتقسيط» (22/12/2026): كي الاختيار (`h_fac`) من المعروضين، السومين يتحسبو هنا ويتحفظو مع التقدير */
+function withFacilite(result: SimResult, choices: Record<string, unknown>, config: SimulatorConfig): SimResult {
+  const choice = faciliteFromParam(choices[FACILITE_PARAM], config.facilite)
+  if (!choice) return result
+  const { tax_mode, vat_rate } = config.settings
+  const plan = facilitePlan(faciliteCash(result, tax_mode, vat_rate), choice, config.facilite.yearlyRate)
+  return plan ? { ...result, facilite: faciliteSnapshot(plan, vat_rate) } : result
+}
+
 export async function runSimulation(
   raw: {
     type: unknown
@@ -202,7 +215,7 @@ export async function runSimulation(
   const result = simulate(input, params)
   // «قدّاش نربح بالبلوك»: نفس المشروع بالتقليدي، ناقص هذا
   const saving = (params.methodDiscountRate ?? 0) > 0 ? Math.round((simulate(input, { ...params, methodDiscountRate: 0 }).total - result.total) * 1000) / 1000 : 0
-  return { ok: true, type: type as HousingType, stage, input, result, options, method, saving, hasiba: null }
+  return { ok: true, type: type as HousingType, stage, input, result: withFacilite(result, raw.choices, config), options, method, saving, hasiba: null }
 }
 
 /**
@@ -257,12 +270,17 @@ function hasibaRun(
     optionLines: [],
     hasiba: snapshotOf(hInput, computed, params),
   }
-  return { ok: true, type, stage, input, result, options: [], method, saving, hasiba: { choices, query: choicesToQuery(choices), result: computed, params } }
+  return { ok: true, type, stage, input, result: withFacilite(result, raw.choices, config), options: [], method, saving, hasiba: { choices, query: choicesToQuery(choices), result: computed, params } }
 }
 
 /** الخانات اللي تمشي مع المحاكاة في كلّ رابط ونموذج: `opt_<رمز>` للخيارات، و`h_…` للحاسبة الذكية */
 export function runQuery(run: Extract<SimulationRun, { ok: true }>): [string, string][] {
-  return [...Object.entries(run.input.choices).map(([code, value]): [string, string] => [`opt_${code}`, String(value)]), ...(run.hasiba?.query ?? [])]
+  const fac = run.result.facilite
+  return [
+    ...Object.entries(run.input.choices).map(([code, value]): [string, string] => [`opt_${code}`, String(value)]),
+    ...(run.hasiba?.query ?? []),
+    ...(fac ? ([[FACILITE_PARAM, faciliteToParam(fac)]] as [string, string][]) : []),
+  ]
 }
 
 /**
@@ -280,7 +298,7 @@ export async function storeSimulation(citizenId: string, run: Extract<Simulation
       completion_stage: run.stage,
       construction_method: run.method?.code ?? 'traditionnel',
       // الحاسبة الذكية: اختياراتها (`h_…`) مع الخيارات، باش «عدّل» يرجّعها كيما كانت
-      options: { ...run.input.choices, ...Object.fromEntries(run.hasiba?.query ?? []) },
+      options: { ...run.input.choices, ...Object.fromEntries(runQuery(run).filter(([key]) => key.startsWith('h_'))) },
       result: run.result,
       total: run.result.total,
     })

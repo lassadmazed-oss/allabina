@@ -5,7 +5,8 @@ import PublicHeader from '@/components/PublicHeader'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import MxCatalogue, { type MxCatLabels } from '@/components/ds/methodes/MxCatalogue'
 import { MxImg, Rich, Swoosh } from '@/components/ds/methodes/MxParts'
-import { DEFAULT_METHOD, dimensionsCm, isFaster, isSameCost, type ConstructionMethod, type MethodOffering } from '@/lib/construction'
+import { DEFAULT_METHOD, dimensionsCm, extraRate, isFaster, isSameCost, type ConstructionMethod, type MethodOffering } from '@/lib/construction'
+import { priceDoor } from '@/lib/ds/build-way'
 import { designOr } from '@/lib/ds/copy'
 import { MX, MX_SCOPE, designed, dmy, mxKind, originalOf, splitName, splitRef } from '@/lib/ds/methods-design'
 import { fileImage } from '@/lib/file-image'
@@ -181,6 +182,11 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                   )}
                   {(isSameCost(method) || (method.code === DEFAULT_METHOD && noDiscount)) && <li className="mx-tag">{b.sameCost}</li>}
                   {faster && <li className="mx-tag">{fasterLabel}</li>}
+                  {extraRate(method) > 0 && (
+                    <li className="mx-tag mx-tag--soft">
+                      {b.dearer} {formatPercent(extraRate(method))}
+                    </li>
+                  )}
                   {known && c.soft && method.code === DEFAULT_METHOD && <li className="mx-tag mx-tag--soft">{L(...c.soft)}</li>}
                 </ul>
                 <h1 id="mx-title" data-up style={v({ '--d': '.08s' })}>
@@ -194,8 +200,8 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                   {lead}
                 </p>
                 <div className="mx-acts" data-up style={v({ '--d': '.2s' })}>
-                  <Link className="mx-btn mx-btn--y" href={`/${locale}/simulateur?method=${method.code}`}>
-                    <span>{known ? L(...c.cta.go) : b.simulate}</span>
+                  <Link className="mx-btn mx-btn--y" href={`/${locale}${priceDoor(method.code)}`}>
+                    <span>{method.code === 'bloc' ? L('شوف الديار بأسوامها', 'Voir les maisons et leurs prix') : known ? L(...c.cta.go) : b.simulate}</span>
                     {go('mx-btn-ar')}
                   </Link>
                   {methods.length > 1 && (
@@ -264,13 +270,19 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                     {principle}
                   </p>
                 )}
-                {(isSameCost(method) || method.discount_rate > 0) && faster && (
+                {(isSameCost(method) || method.discount_rate !== 0) && faster && (
                   <div className="mx-sum" data-reveal>
                     <p>
-                      <Ic3d name="coins" size={44} />
+                      <Ic3d name={extraRate(method) > 0 ? 'stopwatch' : 'coins'} size={44} />
                       <span>
                         <b>{L('النتيجة:', 'Le résultat :')}</b>{' '}
-                        {method.discount_rate > 0 ? (
+                        {extraRate(method) > 0 ? (
+                          <>
+                            {L('دار نصف جاهزة بين 60 و90 يوم، والأشغال الكبرى أغلى بـ', 'une maison semi-finie en 60 à 90 jours, pour un gros œuvre plus cher de ')}
+                            {formatPercent(extraRate(method))}
+                            {L(' من البناء التقليدي.', ' que la construction traditionnelle.')}
+                          </>
+                        ) : method.discount_rate > 0 ? (
                           <>
                             {L('الأشغال الكبرى أقلّ بـ', 'un gros œuvre moins cher de ')}
                             {formatPercent(method.discount_rate)}
@@ -287,8 +299,8 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                     </Link>
                   </div>
                 )}
-                {/* «النسبة على الأشغال الكبرى وحدها»: كان عند الطريقة هاذي نسبة برك (البلوك أقلّ بـ7 % من 08/12/2026) */}
-                {method.discount_rate > 0 && <p className="mx-applies" data-reveal>{b.applies}</p>}
+                {/* «النسبة على الأشغال الكبرى وحدها»: كان عند الطريقة هاذي نسبة برك (البلوك أغلى بـ5 % من 22/12/2026) */}
+                {method.discount_rate !== 0 && <p className="mx-applies" data-reveal>{b.applies}</p>}
               </div>
             </section>
           )}
@@ -530,7 +542,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                   <p>{known ? L(...c.cta.p) : L('حطّ المساحة والطوابق في السيمولاتور، واختار الطريقة في خطوة الهيكل.', 'Indiquez la surface et les étages dans le simulateur, et choisissez la méthode à l’étape de la structure.')}</p>
                 </div>
                 <div className="mx-cta-acts">
-                  <Link className="mx-btn mx-btn--y magnetic" href={`/${locale}/simulateur?method=${method.code}`}>
+                  <Link className="mx-btn mx-btn--y magnetic" href={`/${locale}${priceDoor(method.code)}`}>
                     <span>{known ? L(...c.cta.go) : b.simulate}</span>
                     {go('mx-btn-ar')}
                   </Link>

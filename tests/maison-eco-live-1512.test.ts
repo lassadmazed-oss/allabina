@@ -43,7 +43,7 @@ describe('the request reaches the team', () => {
   it('the action: reads the house again from the catalogue, guards like «احجز استشارة», makes the reference', () => {
     expect(ACTION).toContain("'use server'")
     expect(ACTION).toContain('const design = houseById(str(form, \'d\'))')
-    expect(ACTION).toContain('const pay = payOf(design, pool, plan)')
+    expect(ACTION).toContain('const pay = payOf(design, pool, plan, rates)')
     expect(ACTION).toContain("if (str(form, 'company_url') !== '') return { ok: true, ref: newRef() }")
     expect(ACTION).toContain('if (!(await humanCheck(form))) return')
     expect(ACTION).toContain("await takeFormSlot('maison_eco')")
@@ -111,8 +111,9 @@ describe('the page is public and on the home page', () => {
     expect(page).not.toContain('NOINDEX')
     expect(page).toContain("pageSeo(locale, '/maison-eco', getDict(locale))")
     expect(PUBLIC_PATHS as readonly string[]).toContain('/maison-eco')
-    expect(ar.seo.pages['/maison-eco' as keyof typeof ar.seo.pages]).toContain('690')
-    expect(fr.seo.pages['/maison-eco' as keyof typeof fr.seo.pages]).toContain('690')
+    // no fixed price in a text (Saif 22/12/2026: «نحيه 690 دينار»): the speed
+    expect(ar.seo.pages['/maison-eco' as keyof typeof ar.seo.pages]).toContain('بين 60 و90 يوم')
+    expect(fr.seo.pages['/maison-eco' as keyof typeof fr.seo.pages]).toContain('60 à 90 jours')
   })
 
   it('the home section sits right under the hero and opens the page', () => {
@@ -122,10 +123,11 @@ describe('the page is public and on the home page', () => {
     const section = read('components/ds/home/HomeMaisonEco.tsx')
     expect(section).toContain('const page = `/${locale}/maison-eco`')
     expect(section).toContain('<a className="hme-btn hme-btn--ink" href={page} id="hme-go">')
-    // the price per m² HT with its words, from the page's own constants; the range in words, never a dash
-    expect(section).toContain('<bdi>{PRICE_PER_M2}</bdi> <small>{t.dt}</small>')
-    expect(section).toContain('{amountWords(PRICE_PER_M2, locale)}')
+    // the price per m² HT with its words, from the admin's rates; the speed first, the range in words, never a dash
+    expect(section).toContain('<bdi>{from}</bdi> <small>{t.dt}</small>')
+    expect(section).toContain('{amountWords(from, locale)}')
     expect(section).toContain('<b>{t.range}</b>')
+    expect(section.indexOf('<b>{t.range}</b>')).toBeLessThan(section.indexOf('id="hme-price"'))
   })
 
   // Saif 15/12/2026: «I want the landing page section to look like this, not like how it is» (/maison-eco's own top)
@@ -174,7 +176,7 @@ describe('/maison-eco: one house on the site, built in the step pictures', () =>
     ])
     expect(ui.houseById('100-medina')?.name.ar).toBe('باب البحر')
     expect(ui.houseById('250-pierre')).toBeUndefined()
-    expect(read('lib/actions/maison-eco.ts')).toContain("import { defaultPlan, houseById, houseCost, payOf, planOf } from '@/components/maison-eco/ui/data'")
+    expect(read('lib/actions/maison-eco.ts')).toContain("import { defaultPlan, houseById, houseCost, payOf, planOf, rateOf } from '@/components/maison-eco/ui/data'")
   })
 
   it('its step pictures are in, and the page and the home count the houses', async () => {

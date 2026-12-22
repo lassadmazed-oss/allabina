@@ -7,8 +7,8 @@ import PartnerLogo from '@/components/PartnerLogo'
 import PublicHeader from '@/components/PublicHeader'
 import PublicPhotos from '@/components/PublicPhotos'
 import { btnGhost, btnGold, btnPrimary } from '@/components/ui'
-import { calculatorMethods, pickMethod } from '@/lib/construction'
-import { formatMoney, formatPercentDrop, formatQuantity } from '@/lib/format'
+import { calculatorMethods, extraRate, pickMethod } from '@/lib/construction'
+import { formatMoney, formatPercentDrop, formatPercentRise, formatQuantity } from '@/lib/format'
 import { getDict, nameOf, toLocale } from '@/lib/i18n'
 import { inLocale } from '@/lib/french-text'
 import { MODEL_SLUG } from '@/lib/models'
@@ -227,7 +227,7 @@ export default async function ModelPage({ params }: { params: Promise<{ locale: 
                     {methods.map((x) => (
                       <MethodChip key={x.code} code={x.code}>
                         {nameOf(locale, x)}
-                        {x.discount_rate > 0 && <span className="num ms-1">{formatPercentDrop(x.discount_rate)}</span>}
+                        {x.discount_rate !== 0 && <span className="num ms-1">{x.discount_rate > 0 ? formatPercentDrop(x.discount_rate) : formatPercentRise(extraRate(x))}</span>}
                       </MethodChip>
                     ))}
                   </p>
