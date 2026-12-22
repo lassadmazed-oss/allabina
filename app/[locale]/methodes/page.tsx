@@ -153,11 +153,6 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
                           )}
                           {isSameCost(x) && <li className="mt-tag mt-tag--y">{b.sameCost}</li>}
                           {isFaster(x) && <li className="mt-tag mt-tag--y">{x.duration_gain_rate !== null ? `${b.fasterBy} ${formatPercent(x.duration_gain_rate)}` : b.faster}</li>}
-                          {extraRate(x) > 0 && (
-                            <li className="mt-tag">
-                              {b.dearer} {formatPercent(extraRate(x))}
-                            </li>
-                          )}
                         </ul>
                         <h2 className="mt-name">{nameOf(locale, x)}</h2>
                         <p className="mt-desc">{desc}</p>

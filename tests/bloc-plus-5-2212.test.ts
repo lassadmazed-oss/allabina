@@ -47,8 +47,9 @@ describe('البلوك +5 % على النصف جاهز', () => {
     expect(o.principle_fr.endsWith('L’exécution est beaucoup plus rapide que la construction traditionnelle.')).toBe(true)
   })
 
-  it('السرعة قبل السوم، والفرق مكتوب', () => {
-    expect(wayBadge(bloc as never, ar.build)).toMatch(/أسرع.*أغلى بـ/)
+  it('الشارة: «أسرع» برك، بلا «أغلى بـ5 %» (سيف 22/12/2026 نحّاها)', () => {
+    expect([wayBadge(bloc as never, ar.build), wayBadge(bloc as never, fr.build)]).toEqual([ar.build.faster, fr.build.faster])
+    for (const page of ['app/[locale]/methodes/page.tsx', 'app/[locale]/methodes/[code]/page.tsx']) expect(read(page), page).not.toContain('b.dearer')
     expect(MT_CARD.bloc.plus.join(' ')).toMatch(/بين 60 و90 يوم/)
     expect(priceDoor('bloc')).toBe('/maison-eco')
     const text = JSON.stringify([ar.build, fr.build, ar.seo.pages['/methodes'], fr.seo.pages['/methodes']].map((x) => (typeof x === 'string' ? x : { ...x, cheaper: '', adminHint: '', direction: '', directions: '' })))

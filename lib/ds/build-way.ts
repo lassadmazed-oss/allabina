@@ -1,4 +1,4 @@
-import { extraRate, isFaster, isSameCost, type ConstructionMethod } from '@/lib/construction'
+import { isFaster, isSameCost, type ConstructionMethod } from '@/lib/construction'
 import { formatPercent } from '@/lib/format'
 import { WALLS, type Walls } from '@/lib/hasiba'
 
@@ -28,12 +28,12 @@ export const wallsFor = (given: unknown, method: string | null | undefined, stor
 
 /**
  * شارة البطاقة كيما في المحاكي (08/12/2026): «الأشغال الكبرى أقلّ بنسبة 7 % · أسرع»، ولّا «نفس الكلفة · أسرع» كي النسبة
- * صفر — ما نخترعوش ربح وقت؛ التقليدي (المرجع) بلا شارة. طريقة أغلى: السرعة قبل، والفرق بعدها كيما هو (سيف 22/12/2026:
- * «نركزوا كان على انه اسرع»). الكلمات من t.build.
+ * صفر — ما نخترعوش ربح وقت؛ التقليدي (المرجع) بلا شارة. طريقة أغلى: «أسرع» برك، والفرق يبان في الأرقام
+ * (سيف 22/12/2026: «نركزوا كان على انه اسرع»، ثمّ نحّى شارة «أغلى بـ5 %»). الكلمات من t.build.
  */
 export const wayBadge = (
   m: Pick<ConstructionMethod, 'code' | 'discount_rate' | 'duration_gain_rate' | 'time_note_ar' | 'time_note_fr'>,
-  words: { cheaper: string; dearer: string; faster: string; sameCost: string }
+  words: { cheaper: string; faster: string; sameCost: string }
 ): string | null =>
   m.discount_rate > 0
     ? `${words.cheaper} ${formatPercent(m.discount_rate)}${isFaster(m) ? ` · ${words.faster}` : ''}`
@@ -41,8 +41,8 @@ export const wayBadge = (
       ? isFaster(m)
         ? `${words.sameCost} · ${words.faster}`
         : words.sameCost
-      : extraRate(m) > 0
-        ? `${isFaster(m) ? `${words.faster} · ` : ''}${words.dearer} ${formatPercent(extraRate(m))}`
+      : m.discount_rate < 0 && isFaster(m)
+        ? words.faster
         : null
 
 /** الأجوبة بزوج متّفق: الحيوط تتبع الطريقة (حتّى قبل ما يجاوب: الطريقة العادية وحيوطها) */

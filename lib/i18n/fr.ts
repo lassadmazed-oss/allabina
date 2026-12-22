@@ -5566,7 +5566,6 @@ export const fr: Dict = {
     title: 'Deux méthodes de construction',
     lede: 'Nous construisons de deux façons : la méthode traditionnelle, et le bloc — beaucoup plus rapide, 60 à 90 jours pour une maison semi-finie. Choisissez celle qui convient à votre terrain et à vos délais.',
     cheaper: 'Semi-fini moins cher de',
-    dearer: 'Semi-fini plus cher de',
     difference: 'Écart avec le traditionnel',
     reference: 'La méthode de référence : les prix sont calculés sur elle.',
     saving: 'Économie par rapport au traditionnel',

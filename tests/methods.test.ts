@@ -272,8 +272,8 @@ describe('العرض', () => {
       }
       expect(dict.journal.actions['simulator.method']).toBeTruthy()
     }
-    expect([ar.build.cheaper, ar.build.dearer, ar.build.applies].every((x) => x.includes('النصف جاهز'))).toBe(true)
-    expect([fr.build.cheaper, fr.build.dearer].every((x) => x.startsWith('Semi-fini'))).toBe(true)
+    expect([ar.build.cheaper, ar.build.applies].every((x) => x.includes('النصف جاهز'))).toBe(true)
+    expect(fr.build.cheaper.startsWith('Semi-fini')).toBe(true)
     expect(fr.build.applies).toContain('tout le semi-fini')
     expect(ar.build.applies).toContain('التشطيبات كيف كيف')
   })

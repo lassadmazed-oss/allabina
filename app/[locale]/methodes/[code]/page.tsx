@@ -183,11 +183,6 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                   )}
                   {(isSameCost(method) || (method.code === DEFAULT_METHOD && noDiscount)) && <li className="mx-tag">{b.sameCost}</li>}
                   {faster && <li className="mx-tag">{fasterLabel}</li>}
-                  {extraRate(method) > 0 && (
-                    <li className="mx-tag mx-tag--soft">
-                      {b.dearer} {formatPercent(extraRate(method))}
-                    </li>
-                  )}
                   {known && c.soft && method.code === DEFAULT_METHOD && <li className="mx-tag mx-tag--soft">{L(...c.soft)}</li>}
                 </ul>
                 <h1 id="mx-title" data-up style={v({ '--d': '.08s' })}>
