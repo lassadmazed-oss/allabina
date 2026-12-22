@@ -84,7 +84,7 @@ export function faqItems(): FaqItem[] {
     {
       id: 'eco',
       home: true,
-      q: { ar: 'شنوّة «المنزل الاقتصادي السريع»؟', fr: 'Qu’est-ce que la « Maison Éco Rapide » ?' },
+      q: { ar: 'شنوّة «المنزل السريع»؟', fr: 'Qu’est-ce que la « Maison Rapide » ?' },
       a: {
         ar: 'دار نصف جاهزة بالبلوك، تتسلّمها بين 60 و90 يوم، وسوم كلّ دار مكتوب عليها: الهيكل، الليقة برّا وداخل، وتمديدات الضوء والماء. السقف بالجبس والتشطيبات موش داخلين في السوم.',
         fr: 'Une maison semi-finie en blocs, livrée en 60 à 90 jours, au prix affiché sur chaque maison : gros œuvre, enduits dehors et dedans, et gaines d’électricité et d’eau. Le plafond en plâtre et les finitions ne sont pas compris.',

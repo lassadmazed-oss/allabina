@@ -14,7 +14,7 @@ import { companyPhoneHref } from '@/lib/company'
 import { getDict, isLocale } from '@/lib/i18n'
 import { DELIVERED, SYSTEM_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
 import { ecoPricing } from '@/lib/maison-eco/live-pricing'
-import { lowestRate } from '@/lib/maison-eco/rates'
+import { lowestRate, rateText } from '@/lib/maison-eco/rates'
 import { pageSeo } from '@/lib/seo'
 import '@/styles/ds/modeles.css'
 import '@/styles/ds/picker.css'
@@ -105,7 +105,7 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   </li>
                   <li>
                     <b>
-                      <bdi>{from}</bdi> <small>{me.dt}</small>
+                      <bdi>{rateText(from)}</bdi> <small>{me.dt}</small>
                     </b>
                     <span>
                       {me.factPerM2}

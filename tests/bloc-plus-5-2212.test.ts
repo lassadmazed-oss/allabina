@@ -10,26 +10,29 @@ import { HASIBA_DEFAULTS, computeHasiba } from '@/lib/hasiba'
 import { ar } from '@/lib/i18n/ar'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { fr } from '@/lib/i18n/fr'
-import { ecoRates } from '@/lib/maison-eco/rates'
+import { ecoRates, rateText } from '@/lib/maison-eco/rates'
 
 /**
  * سيف 22/12/2026: «البلوك ما عادش 690 دينار، البلوك ولا اغلى ب5% بالطريقه العاديه … في الاشغال الكبرى. نحيه 690 دينار، نحيه
- * اي حاجه تتعارض … اما نركزوا كان على انه اسرع». والتقسيط على الأشغال الكبرى والنصف جاهز برك.
+ * اي حاجه تتعارض … اما نركزوا كان على انه اسرع». وفي نفس اليوم صلّح القاعدة: «100 مترو بالاوردينير 91,000 تتكلف في السمي
+ * فيني، اما بالبلوك 91,000 بليس 5% معناها 95,550»: الـ5 % على النصف جاهز الكلّ. والتقسيط على الأشغال الكبرى والنصف جاهز برك.
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
 const migration = read('supabase/migrations/20270511090000_facilite_bloc_plus_5.sql')
 const bloc = { code: 'bloc', discount_rate: -5, duration_gain_rate: null, time_note_ar: 'أسرع', time_note_fr: null }
 
-describe('البلوك +5 % على الأشغال الكبرى', () => {
+describe('البلوك +5 % على النصف جاهز', () => {
   const house = { ...HASIBA_DEFAULTS.defaults, area: 120, floors: 1, wilaya: '' }
   const plain = computeHasiba(house, HASIBA_DEFAULTS, 19)
   const block = computeHasiba(house, HASIBA_DEFAULTS, 19, -5)
 
-  it('الهيكل زايد 5 % بالضبط، والباقي كيف كيف', () => {
+  it('الهيكل والتجهيز زايدين 5 % بالضبط، والتشطيبات كيف كيف', () => {
     expect(block.ht.p1).toBeCloseTo(plain.ht.p1 * 1.05, 2)
     expect(block.ttc.p1).toBeCloseTo(plain.ttc.p1 * 1.05, 2)
-    expect([block.ht.p2, block.ht.p3]).toEqual([plain.ht.p2, plain.ht.p3])
+    expect(block.ht.p2).toBeCloseTo(plain.ht.p2 * 1.05, 2)
+    expect(block.ttc.p2).toBeCloseTo(plain.ttc.p2 * 1.05, 2)
+    expect(block.ht.p3).toBe(plain.ht.p3)
     expect([methodShare(7), methodShare(-5), methodShare(0), methodShare(Number.NaN), methodShare(undefined), methodShare(-900), methodShare(900)]).toEqual([93, 105, 100, 100, 100, 160, 0])
     expect([extraRate(bloc), extraRate({ discount_rate: 7 }), extraRate({ discount_rate: 0 })]).toEqual([5, 0, 0])
   })
@@ -54,13 +57,25 @@ describe('البلوك +5 % على الأشغال الكبرى', () => {
 })
 
 describe('690 ما عادش موجودة', () => {
-  it('سوم المتر من أرقام الإدارة: العادي بالنصف جاهز، و+5 % على الهيكل', () => {
+  it('مثال سيف: دار 100 متر عادية نصف جاهزة 91 000، وبالبلوك 95 550', () => {
+    const house = { ...HASIBA_DEFAULTS.defaults, area: 100, floors: 1, wilaya: '' }
+    const semi = (rate: number) => { const { ht } = computeHasiba(house, HASIBA_DEFAULTS, 19, rate); return ht.p1 + ht.p2 }
+    expect(100 * ecoRates(HASIBA_DEFAULTS, 19, 0)[1]).toBe(91000)
+    expect(100 * ecoRates(HASIBA_DEFAULTS, 19, -5)[1]).toBe(95550)
+    // الحاسبة وصفحة الدار: نفس السوم (صفحة الدار بسوم متر صحيح: الفرق أقلّ من نصف دينار للمتر)
+    expect(semi(0)).toBeCloseTo(91008.403, 2)
+    expect(semi(-5)).toBeCloseTo(91008.403 * 1.05, 1)
+    expect(Math.abs(semi(-5) - 95550)).toBeLessThan(50)
+    expect([rateText(955.5), rateText(973.35), rateText(910)]).toEqual(['955,5', '973,35', '910'])
+  })
+
+  it('سوم المتر من أرقام الإدارة: العادي بالنصف جاهز، و+5 % عليه الكلّ', () => {
     const at = (rate: number) => ecoRates(HASIBA_DEFAULTS, 19, rate)
-    expect(at(-5)).toEqual({ 1: 811, 2: 830, 3: 851 })
-    expect(at(0)).toEqual({ 1: 782, 2: 800, 3: 820 })
+    expect(at(-5)).toEqual({ 1: 955.5, 2: 973.35, 3: 995.4 })
+    expect(at(0)).toEqual({ 1: 910, 2: 927, 3: 948 })
     // تبدّل الأساس في الإدارة ← الديار الكلّ تتبدّل
     const dearer = { ...HASIBA_DEFAULTS, go: { ...HASIBA_DEFAULTS.go, base: HASIBA_DEFAULTS.go.base + 100 } }
-    expect(ecoRates(dearer, 19, -5)[1]).toBe(Math.round((965.35 + 105) / 1.19))
+    expect(ecoRates(dearer, 19, -5)[1]).toBe(Math.round((1083 + 100) / 1.19) * 1.05)
   })
 
   it('ما فمّا حتّى نصّ ولا شاشة فيها 690', () => {

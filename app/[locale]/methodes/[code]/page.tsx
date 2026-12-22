@@ -278,13 +278,13 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                         <b>{L('النتيجة:', 'Le résultat :')}</b>{' '}
                         {extraRate(method) > 0 ? (
                           <>
-                            {L('دار نصف جاهزة بين 60 و90 يوم، والأشغال الكبرى أغلى بـ', 'une maison semi-finie en 60 à 90 jours, pour un gros œuvre plus cher de ')}
+                            {L('دار نصف جاهزة بين 60 و90 يوم، وسومها أغلى بـ', 'une maison semi-finie en 60 à 90 jours, plus chère de ')}
                             {formatPercent(extraRate(method))}
                             {L(' من البناء التقليدي.', ' que la construction traditionnelle.')}
                           </>
                         ) : method.discount_rate > 0 ? (
                           <>
-                            {L('الأشغال الكبرى أقلّ بـ', 'un gros œuvre moins cher de ')}
+                            {L('دار نصف جاهزة أقلّ بـ', 'une maison semi-finie moins chère de ')}
                             {formatPercent(method.discount_rate)}
                             {L(' من البناء التقليدي، والإنجاز أسرع.', ' que la construction traditionnelle, et un chantier plus rapide.')}
                           </>
@@ -299,7 +299,7 @@ export default async function MethodPage({ params }: { params: Promise<{ locale:
                     </Link>
                   </div>
                 )}
-                {/* «النسبة على الأشغال الكبرى وحدها»: كان عند الطريقة هاذي نسبة برك (البلوك أغلى بـ5 % من 22/12/2026) */}
+                {/* «النسبة على النصف جاهز الكلّ»: كان عند الطريقة هاذي نسبة برك (البلوك أغلى بـ5 % من 22/12/2026) */}
                 {method.discount_rate !== 0 && <p className="mx-applies" data-reveal>{b.applies}</p>}
               </div>
             </section>

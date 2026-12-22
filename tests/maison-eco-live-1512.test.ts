@@ -90,7 +90,7 @@ describe('the request reaches the team', () => {
 
   it('the bell says where it came from', () => {
     expect(read('lib/notifications.ts')).toContain("if (n.kind === 'staff.consultation' && str(p.source) === 'maison_eco' && k.maison_eco_request) text = k.maison_eco_request")
-    expect(ar.notify.kinds.maison_eco_request).toBe('طلب دار من «المنزل الاقتصادي السريع»')
+    expect(ar.notify.kinds.maison_eco_request).toBe('طلب دار من «المنزل السريع»')
     expect(fr.notify.kinds.maison_eco_request).toBeTruthy()
   })
 
@@ -124,7 +124,7 @@ describe('the page is public and on the home page', () => {
     expect(section).toContain('const page = `/${locale}/maison-eco`')
     expect(section).toContain('<a className="hme-btn hme-btn--ink" href={page} id="hme-go">')
     // the price per m² HT with its words, from the admin's rates; the speed first, the range in words, never a dash
-    expect(section).toContain('<bdi>{from}</bdi> <small>{t.dt}</small>')
+    expect(section).toContain('<bdi>{rateText(from)}</bdi> <small>{t.dt}</small>')
     expect(section).toContain('{amountWords(from, locale)}')
     expect(section).toContain('<b>{t.range}</b>')
     expect(section.indexOf('<b>{t.range}</b>')).toBeLessThan(section.indexOf('id="hme-price"'))

@@ -223,8 +223,8 @@ export async function runSimulation(
  * في نفس شكل النتيجة (SimResult) — باش المطلب، «كيفاش نخلّص؟»، الإدارة والدوسي يقراوها كيف قبل:
  *   الهيكل ← الأشغال الكبرى · التجهيز والشبكات ← الأشغال الثانوية · التشطيب حسب المستوى ← التشطيبات.
  * المراحل تتراكم (الهيكل، + التجهيز، + التشطيب)، والمدى ناقص/زايد نسبة الإدارة. الأرقام بأساس المحاكي (بالأداء ولّا
- * بلاش) والآخر يبان تحتها. خيارات المحاكي القديم ما يدخلوش: الرقم هو رقم ملفّو. نسبة الطريقة (البلوك أقلّ بـ7 % من
- * 08/12/2026) تنقص من الهيكل برك، و«تربح» = نفس الدار بالتقليدي ناقص هذا.
+ * بلاش) والآخر يبان تحتها. خيارات المحاكي القديم ما يدخلوش: الرقم هو رقم ملفّو. نسبة الطريقة (البلوك أغلى بـ5 % من
+ * 22/12/2026) تنقص من الهيكل والتجهيز (22/12/2026)، و«تربح» = نفس الدار بالتقليدي ناقص هذا.
  */
 function hasibaRun(
   raw: { stage: unknown; area: unknown; floors: unknown; choices: Record<string, unknown>; normalOnly?: boolean },
@@ -248,9 +248,10 @@ function hasibaRun(
   const rate = method?.discount_rate ?? 0
   const computed = computeHasiba(hInput, params, config.settings.vat_rate, rate)
   const amounts = config.settings.tax_mode === 'ttc' ? computed.ttc : computed.ht
-  // «قدّاش نربح بالبلوك»: الهيكل بلا نسبة ناقص الهيكل بالنسبة (المراحل الكلّ فيها الهيكل)
+  // «قدّاش نربح بالبلوك»: نفس المرحلة بلا نسبة ناقص نفسها بالنسبة (الهيكل، ومعاه التجهيز كي يكون فيها)
   const plain = rate > 0 ? computeHasiba(hInput, params, config.settings.vat_rate, 0) : null
-  const saving = plain ? Math.round(((config.settings.tax_mode === 'ttc' ? plain.ttc : plain.ht).p1 - amounts.p1) * 1000) / 1000 : 0
+  const base = plain ? (config.settings.tax_mode === 'ttc' ? plain.ttc : plain.ht) : null
+  const saving = base ? Math.round((base.p1 - amounts.p1 + (stage === 'gros_oeuvre' ? 0 : base.p2 - amounts.p2)) * 1000) / 1000 : 0
   // نفس الحساب متاع «احسب دارك» في الصفحة الأولى (lib/hasiba-stages.ts)
   const parts = hasibaParts(amounts)
   const range = (x: Stage) => hasibaRange(parts, x, params.rangePercent, input.area)

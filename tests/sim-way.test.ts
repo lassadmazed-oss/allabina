@@ -33,7 +33,7 @@ describe('«كيفاش تتبنى؟»: الطريقة وحيوطها سؤال و
     expect(methodOfWalls('blocs', ['traditionnel'])).toBeNull()
   })
 
-  it('الثمن: التقليدي بالآجور نفس الثمن العادي (زيادة الآجور 0)، والبلوك ينقص 7 % من الأشغال الكبرى برك؛ الكعبات تتبدّل', () => {
+  it('الثمن: التقليدي بالآجور نفس الثمن العادي (زيادة الآجور 0)، والنسبة (هنا −7 %) على النصف جاهز برك؛ الكعبات تتبدّل', () => {
     // دار 120 م² أرضي صفاقس، كلّ شيء عادي: نفس 213 360 TTC اللي كان قبل (tests/sim-steps.test.ts)
     expect(HASIBA_DEFAULTS.go.briques).toBe(0)
     const before = simLive(base({}), HASIBA_DEFAULTS, 19)
@@ -42,7 +42,7 @@ describe('«كيفاش تتبنى؟»: الطريقة وحيوطها سؤال و
     expect(trad.ttc).toEqual(before.ttc)
     const bloc = simLive(paired(base({ method: 'bloc' })), HASIBA_DEFAULTS, 19, 7)
     expect(bloc.ttc.p1).toBeCloseTo(trad.ttc.p1 * 0.93, 2)
-    expect(bloc.ttc.p2).toBe(trad.ttc.p2)
+    expect(bloc.ttc.p2).toBeCloseTo(trad.ttc.p2 * 0.93, 2)
     expect(bloc.ttc.p3).toBe(trad.ttc.p3)
     // الكعبات: 68 آجورة / 44 بلوكة في المتر المربّع
     expect(trad.quantities.wallUnits).toBe(120 * HASIBA_DEFAULTS.quantities.briques)
@@ -97,7 +97,7 @@ describe('«كيفاش تتبنى؟»: الطريقة وحيوطها سؤال و
     expect([fixed.method, fixed.walls]).toEqual(['traditionnel', 'briques'])
   })
 
-  it('النماذج: حيوطها تعطي طريقتها — الثلاثة بالبلوك تنقص 7 % من الأشغال الكبرى، lux260 كيما هو', () => {
+  it('النماذج: حيوطها تعطي طريقتها — الثلاثة بالبلوك تتبدّل بالنسبة على النصف جاهز، lux260 كيما هو', () => {
     // النماذج من المعالج نفسو، كيما مكتوبة فيه
     const presets = [...WIZ.matchAll(/\{ id: '(\w+)', set: (\{[^}]*\}) \}/g)].map(([, id, set]) => [id, JSON.parse(set.replace(/(\w+):/g, '"$1":').replace(/'/g, '"'))] as const)
     expect(presets.map(([id]) => id)).toEqual(['eco80', 'mod120', 'villa180', 'lux260'])
@@ -109,9 +109,9 @@ describe('«كيفاش تتبنى؟»: الطريقة وحيوطها سؤال و
       return [id, way, simLive(s, HASIBA_DEFAULTS, 19).ttc.total, simLive(paired({ ...s, method: way }), HASIBA_DEFAULTS, 19, rate[way]).ttc.total]
     })
     expect(totals).toEqual([
-      ['eco80', 'bloc', 108880, 105032.8],
-      ['mod120', 'bloc', 213360, 207589.2],
-      ['villa180', 'bloc', 335369.6, 326272.4],
+      ['eco80', 'bloc', 108880, 103666.4],
+      ['mod120', 'bloc', 213360, 204262.8],
+      ['villa180', 'bloc', 335369.6, 321259.728],
       ['lux260', 'traditionnel', 623967.2, 623967.2],
     ])
   })

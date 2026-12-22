@@ -5,7 +5,7 @@ import { HASIBA_DEFAULTS, computeHasiba } from '@/lib/hasiba'
 /**
  * البناء بالبلوك أقلّ بـ7 % — صاحب المشروع (08/12/2026): «أقل بالبلوك أقل ب7%». على الأشغال الكبرى برك (الهيكل في
  * الحاسبة)، كيما قالها على الـ15 %: «الباقي الكلّ كيف كيف». من 22/12/2026 البلوك أغلى بـ5 % (tests/bloc-plus-5-2212.test.ts):
- * هنا يقعد الترحيل القديم، والحساب كي النسبة موجبة.
+ * هنا يقعد الترحيل القديم، والحساب كي النسبة موجبة. ومن نفس اليوم النسبة على النصف جاهز الكلّ، الهيكل والتجهيز.
  */
 
 const read = (file: string) => readFileSync(file, 'utf8')
@@ -30,15 +30,17 @@ describe('القاعدة: البلوك 7', () => {
   })
 })
 
-describe('الحاسبة: النسبة على الهيكل برك', () => {
+describe('الحاسبة: النسبة على النصف جاهز', () => {
   const house = { ...HASIBA_DEFAULTS.defaults, area: 120, floors: 1, wilaya: '61' }
   const plain = computeHasiba(house, HASIBA_DEFAULTS, 19)
   const bloc = computeHasiba(house, HASIBA_DEFAULTS, 19, 7)
 
-  it('الهيكل ناقص 7 % بالضبط، والتجهيز والتشطيب كيف كيف', () => {
+  it('الهيكل والتجهيز ناقصين 7 % بالضبط، والتشطيب كيف كيف', () => {
     expect(bloc.ht.p1).toBeCloseTo(plain.ht.p1 * 0.93, 2)
     expect(bloc.ttc.p1).toBeCloseTo(plain.ttc.p1 * 0.93, 2)
-    expect([bloc.ht.p2, bloc.ht.p3, bloc.ttc.p2, bloc.ttc.p3]).toEqual([plain.ht.p2, plain.ht.p3, plain.ttc.p2, plain.ttc.p3])
+    expect(bloc.ht.p2).toBeCloseTo(plain.ht.p2 * 0.93, 2)
+    expect(bloc.ttc.p2).toBeCloseTo(plain.ttc.p2 * 0.93, 2)
+    expect([bloc.ht.p3, bloc.ttc.p3]).toEqual([plain.ht.p3, plain.ttc.p3])
     expect(bloc.quantities).toEqual(plain.quantities)
     expect(bloc.months).toEqual(plain.months)
   })

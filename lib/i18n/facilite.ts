@@ -47,7 +47,7 @@ const ar = {
   team: 'السومين اللي تحسبو نهار اللي بعث المطلب. كلّمو على الملفّ، والعقد والضمانات خارج المنصّة.',
   admin: {
     title: 'الخلاص بالتقسيط',
-    hint: 'يبان في «المنزل الاقتصادي السريع» وفي «كيفاش نخلّص؟» متاع الحاسبة، على الأشغال الكبرى والنصف جاهز برك.',
+    hint: 'يبان في «المنزل السريع» وفي «كيفاش نخلّص؟» متاع الحاسبة، على الأشغال الكبرى والنصف جاهز برك.',
     rate: 'الزيادة في العام على الفلوس اللي مازالت (%)',
     downs: 'الدفعة الأولى (%)',
     years: 'على قدّاش من عام',
@@ -101,7 +101,7 @@ const fr: FaciliteTexts = {
   team: 'Les deux prix calculés le jour de la demande. Appelez pour le dossier ; contrat et garanties hors plateforme.',
   admin: {
     title: 'Paiement par mensualités',
-    hint: 'Affiché dans « Maison Éco Rapide » et dans « Comment payer ? » du calculateur, sur le gros œuvre et le semi-fini seulement.',
+    hint: 'Affiché dans « Maison Rapide » et dans « Comment payer ? » du calculateur, sur le gros œuvre et le semi-fini seulement.',
     rate: 'Majoration par an sur ce qui reste dû (%)',
     downs: 'Apport (%)',
     years: 'Nombre d’années',

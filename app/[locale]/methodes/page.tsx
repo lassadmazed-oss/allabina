@@ -61,7 +61,7 @@ export default async function MethodsPage({ params }: { params: Promise<{ locale
   const sameFaster = duo && !!other && isSameCost(other) && isFaster(other)
   // كي تكون طريقة أرخص وأسرع (البلوك من 08 لـ22/12/2026): النسبة من القاعدة
   const cheaperFaster = duo && !!other && other.discount_rate > 0 && isFaster(other)
-  // البلوك أغلى بـ5 % في الأشغال الكبرى وأسرع برشا (سيف 22/12/2026: «اما نركزوا كان على انه اسرع»): السرعة في الأوّل، والفرق في الأرقام
+  // البلوك أغلى بـ5 % في النصف جاهز وأسرع برشا (سيف 22/12/2026: «اما نركزوا كان على انه اسرع»): السرعة في الأوّل، والفرق في الأرقام
   const dearerFaster = duo && !!other && extraRate(other) > 0 && isFaster(other)
   const go = (cls: string) => (
     <span className={cls} aria-hidden="true">

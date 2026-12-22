@@ -80,9 +80,9 @@ export type SimParams = {
   marginRate: number
   options: readonly SimOption[]
   /**
-   * طريقة البناء: كم تنقص **الأشغال الكبرى** عن التقليدي، بالمئة (صفر للتقليدي، سالبة = أغلى: البلوك −5). الأشغال
-   * الثانوية والتشطيبات لا تتبدّل بالطريقة — كلام صاحب المشروع: «الـ15% على لي غروزوفر …
-   * الباقي الكلّ كيف كيف».
+   * طريقة البناء: كم ينقص **النصف جاهز** (الأشغال الكبرى والثانوية) عن التقليدي، بالمئة (صفر للتقليدي، سالبة = أغلى:
+   * البلوك −5). التشطيبات لا تتبدّل بالطريقة. سيف 22/12/2026: «100 مترو بالاوردينير 91,000 في السمي فيني، بالبلوك
+   * 91,000 بليس 5% معناها 95,550» (قبلها كانت على الأشغال الكبرى وحدها).
    */
   methodDiscountRate?: number
 }
@@ -159,9 +159,9 @@ export function simulate(input: SimInput, params: SimParams): SimResult {
     second_oeuvre: base(params.rates.second_oeuvre_m2) + fixed('second_oeuvre'),
     finitions: base(params.rates.finitions_m2) + fixed('finitions'),
   }
-  // طريقة البناء: «لي غروزوفر بالنسبة للبلوك أقلّ من البناء العادي» بالنسبة المعلَنة — عليها وحدها
+  // طريقة البناء: النسبة المعلَنة على النصف جاهز الكلّ، الأشغال الكبرى والثانوية (سيف 22/12/2026)
   const share = methodShare(params.methodDiscountRate)
-  if (share !== 100) partBase.gros_oeuvre -= pct(partBase.gros_oeuvre, 100 - share)
+  if (share !== 100) for (const part of ['gros_oeuvre', 'second_oeuvre'] as const) partBase[part] -= pct(partBase[part], 100 - share)
 
   // ثمن كلّ خيار مختار، مرّة واحدة: يدخل المرحلة إن دخلها قسمه
   const chosen: SimOptionLine[] = []

@@ -6,7 +6,7 @@ import { amountWords } from '@/lib/amount-words'
 import type { Locale } from '@/lib/i18n'
 import { CORE_PARTS, exteriorOf, interiorOf, stagesOf, systemOf } from '@/lib/maison-eco/images'
 import { ecoPricing } from '@/lib/maison-eco/live-pricing'
-import { lowestRate } from '@/lib/maison-eco/rates'
+import { lowestRate, rateText } from '@/lib/maison-eco/rates'
 import '@/styles/v4/home-maison-eco.css'
 
 /**
@@ -84,7 +84,7 @@ export default async function HomeMaisonEco({ locale }: { locale: Locale }) {
             </li>
             <li id="hme-price">
               <b>
-                <bdi>{from}</bdi> <small>{t.dt}</small>
+                <bdi>{rateText(from)}</bdi> <small>{t.dt}</small>
               </b>
               <span>
                 {t.factPerM2}

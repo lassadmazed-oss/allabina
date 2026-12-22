@@ -17,10 +17,10 @@ export type MeLocale = 'ar' | 'fr'
 export type MeView = 'ext' | ExtraView | 'ciel' | 'salon' | 'cuisine' | 'chambre' | 'sdb' | 'manger' | 'hall' | 'entree' | 'plan' | 'walls' | 'cut' | Stage | MoreStage
 
 const ar = {
-  metaTitle: 'المنزل الاقتصادي السريع — اللّبنة',
+  metaTitle: 'المنزل السريع — اللّبنة',
   // Saif 17/12/2026: the models by plot size, houses from 60 m² to a 900 m² palace, delivered in 60 to 180 days
   metaDesc: 'ديار نصف جاهزة بالبلوك، أسرع برشا: بين 60 و180 يوم حسب الدار، من 60 م² لقصر 900 م². السوم مكتوب على كلّ دار (HT، بلا لوجستيك)، وتنجّم تخلّص بالتقسيط.',
-  brand: 'المنزل الاقتصادي السريع',
+  brand: 'المنزل السريع',
   by: 'اللّبنة',
   /** the avatar letter on the cards */
   mark: 'ل',
@@ -81,7 +81,7 @@ const ar = {
   specPlot: 'قياس الأرض',
   specUnits: 'شقق × بيوت نوم',
   withPool: 'بالمسبح',
-  annexRow: (name: string, m2: number, rate: number) => `${name}: ${m2} م² × ${rate}`,
+  annexRow: (name: string, m2: number, rate: string) => `${name}: ${m2} م² × ${rate}`,
   homeHouses: 'من دار صغيرة لقصر',
   homeAll: 'شوف الديار الكلّ',
   styles: {
@@ -182,7 +182,7 @@ const ar = {
   poolTitle: 'تحبّ مسبح؟',
   poolLine: 'نبنيولك هيكلو بالبيتون مع الدار. التكسية والمعدّات والديكور حسبة وحدها.',
   priceTitle: 'قدّاش تتكلّف؟',
-  houseRow: (size: number, rate: number) => `الدار: ${size} م² × ${rate}`,
+  houseRow: (size: number, rate: string) => `الدار: ${size} م² × ${rate}`,
   poolRow: 'هيكل المسبح بالبيتون',
   planTitle: 'كيفاش تخلّص؟',
   // the percent isolated left-to-right, or Arabic shows «%30» (audit 17/12/2026)
@@ -249,9 +249,9 @@ const ar = {
 export type MeTexts = typeof ar
 
 const fr: MeTexts = {
-  metaTitle: 'Maison Éco Rapide — AL LABINA',
+  metaTitle: 'Maison Rapide — AL LABINA',
   metaDesc: 'Maisons semi-finies en blocs, beaucoup plus rapides : 60 à 180 jours, de 60 m² au palais de 900 m². Prix affiché (HT, hors logistique), mensualités possibles.',
-  brand: 'Maison Éco Rapide',
+  brand: 'Maison Rapide',
   by: 'AL LABINA',
   mark: 'L',
   dt: CURRENCY_HT.fr,

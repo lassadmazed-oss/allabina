@@ -27,22 +27,22 @@ describe('the models by plot size, slice 2: eleven houses', () => {
       return { id, type: h.type, plot: `${h.plot.w}x${h.plot.h}`, house: houseCost(h, RATES), pool: poolPart(poolOfHouse(h)) }
     })
     expect(table).toEqual([
-      { id: 'bab-el-khadra-60', type: 'rdc', plot: '10x15', house: 48660, pool: 0 },
-      { id: 'bab-saadoun-70', type: 'rdc', plot: '10x16', house: 56770, pool: 0 },
-      { id: 'bab-menara-120', type: 'rdc', plot: '12x20', house: 97320, pool: 0 },
-      { id: 'sbeitla-140', type: 'r1', plot: '10x16', house: 116200, pool: 0 },
-      { id: 'bulla-regia-200', type: 'r1', plot: '12x22', house: 166000, pool: 0 },
-      { id: 'mactaris-240', type: 'r2', plot: '12x16', house: 204240, pool: 0 },
-      { id: 'hammamet-150', type: 'villa', plot: '16x25', house: 121650, pool: 0 },
-      { id: 'mahdia-180', type: 'villa', plot: '18x25', house: 145980, pool: 40000 },
-      { id: 'bizerte-230', type: 'villa', plot: '18x28', house: 190900, pool: 0 },
-      { id: 'djerba-350', type: 'villa', plot: '25x32', house: 290500, pool: 62500 },
-      { id: 'ksar-kheireddine-600', type: 'palais', plot: '30x50', house: 498000, pool: 75000 },
+      { id: 'bab-el-khadra-60', type: 'rdc', plot: '10x15', house: 57330, pool: 0 },
+      { id: 'bab-saadoun-70', type: 'rdc', plot: '10x16', house: 66885, pool: 0 },
+      { id: 'bab-menara-120', type: 'rdc', plot: '12x20', house: 114660, pool: 0 },
+      { id: 'sbeitla-140', type: 'r1', plot: '10x16', house: 136269, pool: 0 },
+      { id: 'bulla-regia-200', type: 'r1', plot: '12x22', house: 194670, pool: 0 },
+      { id: 'mactaris-240', type: 'r2', plot: '12x16', house: 238896, pool: 0 },
+      { id: 'hammamet-150', type: 'villa', plot: '16x25', house: 143325, pool: 0 },
+      { id: 'mahdia-180', type: 'villa', plot: '18x25', house: 171990, pool: 40000 },
+      { id: 'bizerte-230', type: 'villa', plot: '18x28', house: 223871, pool: 0 },
+      { id: 'djerba-350', type: 'villa', plot: '25x32', house: 340673, pool: 62500 },
+      { id: 'ksar-kheireddine-600', type: 'palais', plot: '30x50', house: 584010, pool: 75000 },
     ])
-    expect(shownPrice(houseById('ksar-kheireddine-600')!, RATES)).toBe(573000)
+    expect(shownPrice(houseById('ksar-kheireddine-600')!, RATES)).toBe(584010 + 75000)
     const m = houseById('mahdia-180')!
-    expect(payOf(m, null, planById('avance-30'), RATES).total).toBe(145980)
-    expect(payOf(m, poolOfHouse(m), planById('avance-30'), RATES).total).toBe(185980)
+    expect(payOf(m, null, planById('avance-30'), RATES).total).toBe(171990)
+    expect(payOf(m, poolOfHouse(m), planById('avance-30'), RATES).total).toBe(171990 + 40000)
   })
 
   it('a plain-pied villa is delivered in 60 days like any plain-pied house; the villas with a floor in 120 to 180', () => {

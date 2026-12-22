@@ -111,7 +111,7 @@ export const plotOf = (h: Pick<House, 'plot'>): PlotId => {
 export const rateOf = (h: Pick<House, 'levels'>, rates: EcoRates): number => rates[h.levels]
 
 /** The house's own price: its built m² (+ its annex) × its rate, HT, without the pool. */
-export const houseCost = (h: Pick<House, 'size' | 'annex' | 'levels'>, rates: EcoRates): number => (h.size + (h.annex?.m2 ?? 0)) * rateOf(h, rates)
+export const houseCost = (h: Pick<House, 'size' | 'annex' | 'levels'>, rates: EcoRates): number => Math.round((h.size + (h.annex?.m2 ?? 0)) * rateOf(h, rates))
 
 /** The example house's step pictures (his real site photos), shared as illustrations by the houses of 17/12. */
 const example = (stage: Stage): Img => {

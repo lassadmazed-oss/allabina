@@ -14,31 +14,31 @@ const SLICE_1 = ['100-medina', 'bab-souika-80', 'dougga-160', 'utique-270', 'tab
 // بليس 2 والفيلات والقصور… من 120 ل 180 يوم… الكل بالبورتري لو لونتروفو»; R+2 «نفس السوم 690 HT»; slice 1 = seven houses,
 // approved with their pictures the same evening, then the page plan («باهي ابدا»).
 describe('the models by plot size, slice 1: the eight houses', () => {
-  // 22/12/2026, «البلوك ما عادش 690 دينار، البلوك ولا اغلى ب5%»: the calculator's semi-finished price by levels, the block +5 %
+  // 22/12/2026, «البلوك ما عادش 690 دينار، البلوك ولا اغلى ب5%»: the calculator's ordinary semi-finished price by levels (910 · 927 · 948), the block +5 % on all of it
   it('the price table: m² × the price of its levels, the pool structure at 1 250 HT per m², the pool house like the house', () => {
-    expect(RATES).toEqual({ 1: 811, 2: 830, 3: 851 })
+    expect(RATES).toEqual({ 1: 955.5, 2: 973.35, 3: 995.4 })
     const table = SLICE_1.map((h) => ({ id: h.id, size: h.size, plot: `${h.plot.w}x${h.plot.h}`, house: houseCost(h, RATES), pool: poolPart(poolOfHouse(h)) }))
     expect(table).toEqual([
-      { id: '100-medina', size: 100, plot: '12x20', house: 81100, pool: 0 },
-      { id: 'bab-souika-80', size: 80, plot: '10x18', house: 64880, pool: 0 },
-      { id: 'dougga-160', size: 160, plot: '12x20', house: 132800, pool: 0 },
-      { id: 'utique-270', size: 270, plot: '12x18', house: 229770, pool: 0 },
-      { id: 'tabarka-220', size: 220, plot: '20x25', house: 182600, pool: 40000 },
-      { id: 'kelibia-260', size: 260, plot: '20x30', house: 215800, pool: 45000 },
-      { id: 'kerkennah-450', size: 450, plot: '25x40', house: 373500 + 24900, pool: 75000 },
-      { id: 'ksar-el-ouard-900', size: 900, plot: '40x50', house: 747000, pool: 112500 },
+      { id: '100-medina', size: 100, plot: '12x20', house: 95550, pool: 0 },
+      { id: 'bab-souika-80', size: 80, plot: '10x18', house: 76440, pool: 0 },
+      { id: 'dougga-160', size: 160, plot: '12x20', house: 155736, pool: 0 },
+      { id: 'utique-270', size: 270, plot: '12x18', house: 268758, pool: 0 },
+      { id: 'tabarka-220', size: 220, plot: '20x25', house: 214137, pool: 40000 },
+      { id: 'kelibia-260', size: 260, plot: '20x30', house: 253071, pool: 45000 },
+      { id: 'kerkennah-450', size: 450, plot: '25x40', house: 467208, pool: 75000 },
+      { id: 'ksar-el-ouard-900', size: 900, plot: '40x50', house: 876015, pool: 112500 },
     ])
     expect(houseById('kerkennah-450')!.annex?.m2).toBe(30)
-    expect(shownPrice(houseById('ksar-el-ouard-900')!, RATES)).toBe(859500)
+    expect(shownPrice(houseById('ksar-el-ouard-900')!, RATES)).toBe(876015 + 112500)
   })
 
   it('30 % then the rest, on house + annex + pool; the pool can be removed', () => {
     const k = houseById('kerkennah-450')!
     const withPool = payOf(k, poolOfHouse(k), planById('avance-30'), RATES)
-    expect(withPool.total).toBe(373500 + 24900 + 75000)
+    expect(withPool.total).toBe(467208 + 75000)
     expect(withPool.upfront).toBe(Math.round(withPool.total * 0.3))
     expect(withPool.upfront + withPool.rest).toBe(withPool.total)
-    expect(payOf(k, null, planById('avance-30'), RATES).total).toBe(398400)
+    expect(payOf(k, null, planById('avance-30'), RATES).total).toBe(467208)
   })
 
   it('delivery by kind: plain-pied 60 days (a plain-pied villa too), one floor 90, R+2 / villa / palace 120 to 180', () => {

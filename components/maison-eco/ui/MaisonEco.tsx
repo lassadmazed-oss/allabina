@@ -27,11 +27,11 @@ import type { MaisonPicks } from '@/lib/maison-eco/picks'
 import { cashTtc, faciliteFromParam, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
 import { formatQuantity } from '@/lib/format'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
-import type { EcoRates } from '@/lib/maison-eco/rates'
+import { rateText, type EcoRates } from '@/lib/maison-eco/rates'
 import { amountWords } from '@/lib/amount-words'
 import { stagesOf, type AnyStage, type Img } from '@/lib/maison-eco/images'
 import { asShell, poolFromParam, poolToParam, type PoolChoice } from '@/lib/pool/estimate'
-import { HOUSE_TYPES, HOUSES, PLANS, PLOTS, defaultPlan, formatDays, houseById, isHouseType, isPlotId, money, payOf, pctOf, planOf, plotOf, poolOfHouse, poolPart, rateOf, shownPrice, type House, type HouseType, type PaymentPlan, type PlotId } from './data'
+import { HOUSE_TYPES, HOUSES, PLANS, PLOTS, defaultPlan, formatDays, houseById, houseCost, isHouseType, isPlotId, money, payOf, pctOf, planOf, plotOf, poolOfHouse, poolPart, rateOf, shownPrice, type House, type HouseType, type PaymentPlan, type PlotId } from './data'
 import { keepRequest, lastContact } from './memory'
 import { matches } from './search'
 import { TEXTS, type MeLocale, type MeTexts, type MeView } from './texts'
@@ -521,8 +521,10 @@ export default function MaisonEco({ locale, rates, vat, facilite }: { locale: Me
     const i = shown.indexOf(h)
     const pay = payOf(h, pool, plan, rates)
     const rate = rateOf(h, rates)
-    const house = h.size * rate
-    const annex = h.annex ? h.annex.m2 * rate : 0
+    // whole dinars, and the two lines always add up to the house's cost
+    const cost = houseCost(h, rates)
+    const house = h.annex ? Math.round(h.size * rate) : cost
+    const annex = cost - house
     // the instalments are counted on what he really pays, taxes included (the pool is its concrete structure: gros œuvre)
     const cash = Math.round(cashTtc(pay.total, 'ht', vat))
     const monthlyFrom = lowestMonthly(cash, facilite)
@@ -622,14 +624,14 @@ export default function MaisonEco({ locale, rates, vat, facilite }: { locale: Me
             {t.priceTitle}
           </p>
           <div className="mx-row">
-            <span>{t.houseRow(h.size, rate)}</span>
+            <span>{t.houseRow(h.size, rateText(rate))}</span>
             <Money n={house} t={t} />
           </div>
           <span className="ds-words ds-words--dark">{words(house)}</span>
           {h.annex && (
             <>
               <div className="mx-row">
-                <span>{t.annexRow(h.annex.name[locale], h.annex.m2, rate)}</span>
+                <span>{t.annexRow(h.annex.name[locale], h.annex.m2, rateText(rate))}</span>
                 <Money n={annex} t={t} />
               </div>
               <span className="ds-words ds-words--dark">{words(annex)}</span>
@@ -699,7 +701,7 @@ export default function MaisonEco({ locale, rates, vat, facilite }: { locale: Me
             </>
           )}
           <p className="md-pi-fine">
-            <bdi dir="ltr">{rate}</bdi> {t.perM2} · {fac ? ft.ecoTax : t.taxNote}
+            <bdi dir="ltr">{rateText(rate)}</bdi> {t.perM2} · {fac ? ft.ecoTax : t.taxNote}
           </p>
         </div>
 

@@ -38,7 +38,7 @@ const LABELS = {
   soubassement: { ar: `الساس: بلوك كرو ${ltr('20×20×50')}`, fr: 'Soubassement 20×20×50' },
   semelle: { ar: 'المايدة: سمال فيلانت', fr: 'Semelle filante' },
   enduit: { ar: 'الليقة', fr: 'Enduit' },
-  title: { ar: 'القطعة الاقتصادية', fr: 'Coupe économique' },
+  title: { ar: 'مقطع الدار', fr: 'Coupe de la maison' },
 } as const
 type LabelId = Exclude<keyof typeof LABELS, 'title'>
 

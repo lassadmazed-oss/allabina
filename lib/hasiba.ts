@@ -372,8 +372,9 @@ const dinars = (m: number): number => Math.round(m) / 1000
 
 /**
  * ملفّو بالحرف، بالملّيم. `vatRate`: نسبة الأداء متاع الإدارة، باش يطلع الرقم بالأداء وبلاش.
- * `methodDiscount`: نسبة طريقة البناء المختارة (construction_methods.discount_rate، بالمئة) — تنقص (أو تزيد كي تكون سالبة) من الهيكل (الأشغال
- * الكبرى) برك، كيما قال صاحب المشروع: «الـ15% على الأشغال الكبرى … الباقي الكلّ كيف كيف». البلوك أغلى بـ5 % من 22/12/2026 (−5).
+ * `methodDiscount`: نسبة طريقة البناء المختارة (construction_methods.discount_rate، بالمئة) — تنقص (أو تزيد كي تكون سالبة) من النصف
+ * جاهز الكلّ: الهيكل والتجهيز (سيف 22/12/2026: «100 مترو بالاوردينير 91,000 في السمي فيني، بالبلوك 91,000 بليس 5% معناها 95,550»).
+ * التشطيبات كيف كيف في الطريقتين. البلوك: −5.
  */
 export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate: number, methodDiscount = 0): HasibaResult {
   const A = input.area
@@ -397,7 +398,7 @@ export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate:
   if (input.etanch) techRate += tech.etanch * (levels === 1 ? tech.roofRdc : levels === 2 ? tech.roofR1 : tech.roofR2)
   if (input.somfy) techRate += tech.somfy
   if (input.clim) techRate += tech.clim
-  const p2 = millimes(A * techRate * f) + (input.solar ? millimes(tech.solarFixed) : 0)
+  const p2 = Math.round(((millimes(A * techRate * f) + (input.solar ? millimes(tech.solarFixed) : 0)) * keep) / 100)
 
   // 3. التشطيب حسب المستوى
   let finRate = fin[input.standing]

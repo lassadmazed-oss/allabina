@@ -12,7 +12,9 @@ import { simulate, type SimOption, type SimParams } from '@/lib/simulator'
  * والبناء بالبلوك»، ثمّ بعد أن رأى النسخة الأولى: «الـ15% على الأشغال الكبرى، لي غروزوفر …
  * الباقي الكلّ كيف كيف».
  *
- * ما يُحرس: أنّ النسبة تُطبَّق على الأشغال الكبرى وحدها وبالملّيم، أنّها تأتي من القاعدة لا من
+ * ومن 22/12/2026 النسبة على النصف جاهز الكلّ: «100 مترو بالاوردينير 91,000 في السمي فيني، بالبلوك 91,000 بليس 5%».
+ *
+ * ما يُحرس: أنّ النسبة تُطبَّق على الأشغال الكبرى والثانوية وحدهما وبالملّيم، أنّها تأتي من القاعدة لا من
  * العنوان ولا من الشفرة، أنّ التقليدي يبقى المرجع، وأنّ المعطيات الفنّية المنقولة من الموقع
  * القديم لا يُعرض منها إلّا ما اكتملت وثائقه.
  */
@@ -41,24 +43,24 @@ const method = (code: string, discount_rate: number, is_active = true): Construc
   is_active,
 })
 
-describe('الأشغال الكبرى بالبلوك أقلّ من التقليدي بالنسبة المعلَنة', () => {
-  it('دار بـ120 م²: الأشغال الكبرى 78 000 بالتقليدي، 66 300 بالبلوك — والباقي كيف كيف', () => {
+describe('النصف جاهز بالبلوك يتبدّل على التقليدي بالنسبة المعلَنة', () => {
+  it('دار بـ120 م²: الأشغال الكبرى والثانوية تتبدّل بالنسبة، والتشطيبات كيف كيف', () => {
     const traditional = simulate(house, params)
     const bloc = simulate(house, { ...params, methodDiscountRate: 15 })
     expect([traditional.gros_oeuvre, traditional.second_oeuvre, traditional.finitions]).toEqual([78000, 40800, 49200])
-    expect([bloc.gros_oeuvre, bloc.second_oeuvre, bloc.finitions]).toEqual([66300, 40800, 49200])
-    // المجموع ينقص بما نقصته الأشغال الكبرى، لا أكثر
+    expect([bloc.gros_oeuvre, bloc.second_oeuvre, bloc.finitions]).toEqual([66300, 34680, 49200])
+    // المجموع ينقص بما نقصه النصف جاهز، لا أكثر
     expect(traditional.total).toBe(168000)
-    expect(bloc.total).toBe(156300)
-    expect(traditional.total - bloc.total).toBe(11700)
-    expect([bloc.low, bloc.high]).toEqual([140670, 171930])
+    expect(bloc.total).toBe(150180)
+    expect(traditional.total - bloc.total).toBe(17820)
+    expect([bloc.low, bloc.high]).toEqual([135162, 165198])
   })
 
-  it('في المراحل الثلاث معاً: نفس الفرق في كلّ مرحلة', () => {
+  it('في المراحل الثلاث معاً: الهيكل وحده، ثمّ معه الثانوية، والتشطيبات ما تزيد حتّى فرق', () => {
     const traditional = simulate(house, params)
     const bloc = simulate(house, { ...params, methodDiscountRate: 15 })
-    expect(bloc.stages.map((s) => s.total)).toEqual([66300, 107100, 156300])
-    expect(traditional.stages.map((s, i) => s.total - bloc.stages[i].total)).toEqual([11700, 11700, 11700])
+    expect(bloc.stages.map((s) => s.total)).toEqual([66300, 100980, 150180])
+    expect(traditional.stages.map((s, i) => s.total - bloc.stages[i].total)).toEqual([11700, 17820, 17820])
   })
 
   it('صفر أو بلا نسبة = التقليدي نفسه، ملّيماً بملّيم', () => {
@@ -77,7 +79,7 @@ describe('الأشغال الكبرى بالبلوك أقلّ من التقلي�
     const option: SimOption = { code: 'garage', name_ar: 'مرآب', name_fr: 'Garage', input: 'toggle', mode: 'fixed', bucket: 'extras', amount: 10000, included: 0, max_count: 1 }
     const withOption = { ...house, choices: { garage: 1 } }
     const bloc = simulate(withOption, { ...params, options: [option], methodDiscountRate: 15 })
-    expect(bloc.total).toBe(166300)
+    expect(bloc.total).toBe(160180)
     expect(bloc.extras).toBe(10000)
   })
 
@@ -92,21 +94,21 @@ describe('الأشغال الكبرى بالبلوك أقلّ من التقلي�
     expect(simulate(house, { ...params, methodDiscountRate: 500 }).gros_oeuvre).toBe(0)
   })
 
-  it('وفي «مشروعي»: الأشغال الكبرى من الأساس تنقص؛ الثانوية واختيارات الحريف لا', () => {
+  it('وفي «مشروعي»: النصف جاهز من الأساس يتبدّل؛ اختيارات الحريف لا', () => {
     const sim = { rates: params.rates, typeFactor: 1, floorExtraRate: 0 }
     const lines = [{ amount: 11820, available: true }]
     const traditional = boardTotals({ housing_type: 'maison', area_m2: 120, floors: 1 }, lines, sim)
     const bloc = boardTotals({ housing_type: 'maison', area_m2: 120, floors: 1 }, lines, { ...sim, methodDiscountRate: 15 })
     expect(traditional.base).toBe(118800)
-    expect([bloc.gros_oeuvre, bloc.second_oeuvre]).toEqual([66300, 40800])
-    expect(bloc.base).toBe(107100)
+    expect([bloc.gros_oeuvre, bloc.second_oeuvre]).toEqual([66300, 34680])
+    expect(bloc.base).toBe(100980)
     expect(bloc.choices).toBe(11820)
-    expect(bloc.total).toBe(118920)
+    expect(bloc.total).toBe(112800)
   })
 
-  it('الشفرة تقول ذلك صراحةً: قسمٌ واحد يُنقَص', () => {
+  it('الشفرة تقول ذلك صراحةً: قسمان بالاسم، والتشطيبات برّا', () => {
     const code = read('lib/simulator.ts')
-    expect(code).toContain('if (share !== 100) partBase.gros_oeuvre -= pct(partBase.gros_oeuvre, 100 - share)')
+    expect(code).toContain("if (share !== 100) for (const part of ['gros_oeuvre', 'second_oeuvre'] as const) partBase[part] -= pct(partBase[part], 100 - share)")
     expect(code).not.toMatch(/for \(const part of PARTS\) partBase\[part\] -=/)
   })
 })
@@ -270,9 +272,10 @@ describe('العرض', () => {
       }
       expect(dict.journal.actions['simulator.method']).toBeTruthy()
     }
-    expect(ar.build.cheaper).toContain('الأشغال الكبرى')
-    expect(fr.build.cheaper).toContain('Gros œuvre')
-    expect(ar.build.applies).toContain('وحدها')
+    expect([ar.build.cheaper, ar.build.dearer, ar.build.applies].every((x) => x.includes('النصف جاهز'))).toBe(true)
+    expect([fr.build.cheaper, fr.build.dearer].every((x) => x.startsWith('Semi-fini'))).toBe(true)
+    expect(fr.build.applies).toContain('tout le semi-fini')
+    expect(ar.build.applies).toContain('التشطيبات كيف كيف')
   })
 
   it('المحاكي يعرض الطريقة خطوةً، وما تربحه في النتيجة؛ والمقارنة تقول «كيف كيف» و«حسب اختياراتك»', () => {

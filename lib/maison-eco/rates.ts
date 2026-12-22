@@ -1,32 +1,32 @@
-// «المنزل الاقتصادي السريع»: the price per m² (Saif 22/12/2026: «البلوك ما عادش 690 دينار، البلوك ولا اغلى ب5% بالطريقه
-// العاديه … نحيه 690 دينار»). No fixed number any more: the ordinary semi-finished price of the calculator (admin rates,
-// hasiba_settings) with the block's difference on the gros œuvre (construction_methods, +5 %). Change a rate in the admin
-// and every house follows. Pure: the same numbers in the browser and on the server.
+// «المنزل السريع»: the price per m² (Saif 22/12/2026: «100 مترو بالاوردينير 91,000 تتكلف في السمي فيني، اما بالبلوك 91,000
+// بليس 5% معناها 95,550»). No fixed number (690 is gone): the ordinary semi-finished price per m² of the calculator, the very
+// one it shows for the same house (admin rates and choices, hasiba_settings), plus the block's difference on all of it
+// (construction_methods, +5 %). Change a rate in the admin and every house follows. Pure: same numbers in the browser and on the server.
+import { methodShare } from '@/lib/construction'
 import { computeHasiba, type HasibaParams } from '@/lib/hasiba'
 
 /** DT HT per built m², by number of levels (ground floor, one floor, two floors and more). */
 export type EcoRates = Readonly<Record<1 | 2 | 3, number>>
 
-/** The block's rate when the methods cannot be read: 5 % dearer on the gros œuvre (a negative discount). */
+/** The block's rate when the methods cannot be read: 5 % dearer on the semi-finished house (a negative discount). */
 export const BLOC_RATE = -5
 
 /**
- * The same house the page describes (plan/facts.ts INCLUDED): blocks, strip footings, ready-mix concrete, standard
- * pre-installations and the roof's waterproofing; no shutters, no air conditioning, no solar, no finishes. Priced in the
- * default region, whole dinars per m².
+ * The calculator's default choices and region, so that 100 m² costs here what the calculator says for an ordinary house,
+ * plus the block. The ordinary price is in whole dinars per m² (910), then the block's 5 % to the millime (955,500).
+ * No solar: a fixed amount per house, not a price per m².
  */
 export function ecoRates(params: HasibaParams, vat: number, blocRate: number = BLOC_RATE): EcoRates {
   const at = (floors: 1 | 2 | 3): number => {
-    const { ht } = computeHasiba(
-      { ...params.defaults, walls: 'blocs', foundation: 'semelles', sanitary: 'std', bpe: true, etanch: true, somfy: false, clim: false, solar: false, area: 1000, floors, wilaya: '' },
-      params,
-      vat,
-      blocRate
-    )
-    return Math.round((ht.p1 + ht.p2) / 1000)
+    const { ht } = computeHasiba({ ...params.defaults, walls: 'blocs', solar: false, area: 1000, floors, wilaya: '' }, params, vat)
+    const ordinary = Math.round((ht.p1 + ht.p2) / 1000)
+    return Math.round(ordinary * methodShare(blocRate) * 10) / 1000
   }
   return { 1: at(1), 2: at(2), 3: at(3) }
 }
+
+/** «955,5»: the price per m² as it is written, the decimals only when there are some. */
+export const rateText = (n: number): string => String(Math.round(n * 1000) / 1000).replace('.', ',')
 
 /** The lowest price per m², for «ابتداءً من». */
 export const lowestRate = (r: EcoRates): number => Math.min(r[1], r[2], r[3])
