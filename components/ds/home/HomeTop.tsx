@@ -19,20 +19,22 @@ const ARROW_SWAP = (
 
 /**
  * صور الواجهة: data-pos = شنوّة يقعد ظاهر من التصويرة.
- * Saif 17/12/2026: تصاور الفريق (AI، نفس الوجوه معاودة) تنحّاو حتّى تجي تصاور الفريق الحقيقي. في الأثناء تصاور حضيرة
- * بلا وجوه، من الدار الاقتصادية اللي صادق عليها (البلوك، الصبّة، الشبكات، الليقة، والدار جاهزة)، والكتيبة تقول شنوّة في
- * التصويرة، موش «هذا فريقنا». تصاور الفريق team-* تقعد في public/ds/images كي يحبّ يرجّعها.
+ * Saif 22/12/2026: تصاور الحيوط من قريب تنحّاو. في بلاصتهم مراحل دار وحدة («بنزرت»، من صفحة الموديلات)، الكلّ من نفس
+ * الكاميرا: الدار جاهزة هي الأولى، وبعدها الساس، الصبّة، الهيكل والليقة، وترجع جاهزة. كيف تتحطّ التصويرة بالبلوك فوق
+ * اللي قبلها، الدار تطلع في بلاصتها. التصاور AI، فالكتيبة تقول المرحلة برك، موش «ورشة متاعنا».
+ * الأصل: me-renders/terrains/bizerte-230 (2688 بكسل).
  */
-const SLIDES: { name: string; widths: number[]; pos: string; ar: string; fr: string }[] = [
-  { name: 'hero-bloc', widths: [640, 960, 1200], pos: '50% 50%', ar: 'حيوط بالبلوك \u206620×50\u2069', fr: 'Des murs en blocs 20×50' },
-  { name: 'hero-dalle', widths: [640, 960, 1200], pos: '50% 50%', ar: 'الصبّة: بوتريل وأنتروفو', fr: 'Le plancher : poutrelles et entrevous' },
-  { name: 'hero-reseaux', widths: [640, 960, 1200], pos: '50% 50%', ar: 'الماء والضوء في الحيوط', fr: 'L’eau et l’électricité dans les murs' },
-  { name: 'hero-enduit', widths: [640, 960, 1200], pos: '50% 55%', ar: 'الليقة من برّا', fr: 'L’enduit extérieur' },
-  { name: 'hero-villa', widths: [640, 960, 1200], pos: '50% 60%', ar: 'ودارك جاهزة', fr: 'Et votre maison est prête' },
+const HERO_WIDTHS = [640, 960, 1200, 1920]
+const SLIDES: { name: string; pos: string; ar: string; fr: string }[] = [
+  { name: 'hero-dar-jahza', pos: '50% 50%', ar: 'دارك جاهزة', fr: 'Maison prête' },
+  { name: 'hero-dar-sas', pos: '50% 50%', ar: 'نبداو بالساس', fr: 'Les fondations' },
+  { name: 'hero-dar-sabba', pos: '50% 50%', ar: 'الحيوط والصبّة', fr: 'Murs et dalle' },
+  { name: 'hero-dar-haykel', pos: '50% 50%', ar: 'الهيكل كامل', fr: 'Le gros œuvre' },
+  { name: 'hero-dar-liqa', pos: '50% 50%', ar: 'الليقة من برّا', fr: 'L’enduit' },
 ]
 const set = (name: string, widths: number[], ext: 'avif' | 'webp') => widths.map((w) => `/ds/images/${name}-${w}.${ext} ${w}w`).join(', ')
-export const HERO_SIZES = '(max-width: 640px) 160vw, 100vw'
-export const HERO_AVIF = set('hero-bloc', [640, 960, 1200], 'avif')
+export const HERO_SIZES = '(max-width: 640px) 100vw, 100vw'
+export const HERO_AVIF = set('hero-dar-jahza', HERO_WIDTHS, 'avif')
 
 /**
  * الزرّ الذهبي «أحسب داري» = المحاكي الكامل (كلّ الأسئلة والتقدير الحيني على الجنب)، موش الحاسبة الصغيرة
@@ -66,7 +68,7 @@ export function HomeHero({ locale }: { locale: Locale }) {
             <picture>
               <source type="image/avif" srcSet={HERO_AVIF} sizes={HERO_SIZES} />
               {/* eslint-disable-next-line @next/next/no-img-element -- صور التصميم بنسخها، كيما هي */}
-              <img className="hero-img" src="/ds/images/hero-bloc-1200.webp" srcSet={set('hero-bloc', [640, 960, 1200], 'webp')} sizes={HERO_SIZES} width={2000} height={1125} alt="" fetchPriority="high" loading="eager" decoding="async" />
+              <img className="hero-img" src="/ds/images/hero-dar-jahza-1200.webp" srcSet={set('hero-dar-jahza', HERO_WIDTHS, 'webp')} sizes={HERO_SIZES} width={2000} height={1125} alt="" fetchPriority="high" loading="eager" decoding="async" />
             </picture>
             <canvas className="hero-bricks" />
           </div>
@@ -131,7 +133,7 @@ export function HomeHero({ locale }: { locale: Locale }) {
               </a>
             </div>
 
-            <div className="hero-slides" role="group" aria-label={L('صور من الورشة', 'Photos du chantier')}>
+            <div className="hero-slides" role="group" aria-label={L('مراحل بناء دار', 'Les étapes d’une maison')}>
               <p className="hs-count" aria-hidden="true">
                 <b className="hs-now">01</b>
                 <span>/ {String(n).padStart(2, '0')}</span>
@@ -142,8 +144,8 @@ export function HomeHero({ locale }: { locale: Locale }) {
                     key={s.name}
                     className={`hs-bar${i === 0 ? ' is-on' : ''}`}
                     type="button"
-                    data-avif={set(s.name, s.widths, 'avif')}
-                    data-webp={set(s.name, s.widths, 'webp')}
+                    data-avif={set(s.name, HERO_WIDTHS, 'avif')}
+                    data-webp={set(s.name, HERO_WIDTHS, 'webp')}
                     data-pos={s.pos}
                     data-cap={L(s.ar, s.fr)}
                     aria-label={L(`الصورة ${i + 1} من ${n}: ${s.ar}`, `Photo ${i + 1} sur ${n} : ${s.fr}`)}

@@ -241,7 +241,8 @@ export function runDesign() {
       const urlFor = (bar) => {
         const list = setFor(bar).split(',').map((c) => c.trim().split(/\s+/))
           .map(([u, w]) => ({ u, w: parseInt(w, 10) })).sort((a, b) => a.w - b.w);
-        const need = Math.max(canvas.clientWidth, canvas.clientHeight * 1.6) * Math.min(window.devicePixelRatio || 1, 2);
+        // a phone shows only the middle of the photo: 1200 is enough, the 1920 file is for wide screens
+        const need = canvas.clientWidth <= 640 ? Math.min(1200, canvas.clientHeight * 1.8 * (window.devicePixelRatio || 1)) : Math.max(canvas.clientWidth, canvas.clientHeight * 1.6) * Math.min(window.devicePixelRatio || 1, 2);
         return (list.find((c) => c.w >= need) || list[list.length - 1]).u;
       };
       const cache = new Map();
