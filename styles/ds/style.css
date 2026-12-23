@@ -2382,6 +2382,8 @@ html.sheet-on { overflow: hidden; }
 html.is-embed { scrollbar-gutter: auto; }
 .is-embed :where(.ds) .site-header, .is-embed :where(.ds) .site-footer, .is-embed :where(.ds) .to-top, .is-embed :where(.ds) .skip-link { display: none !important; }
 .is-embed :where(.ds) { --header-h: 0px; padding-top: 0; }
+/* the install prompt belongs to the page under the popup, not to the page inside it (owner 23/12/2026, phone) */
+html.is-embed #install-banner, html.is-embed #install-sheet { display: none !important; }
 .is-embed :where(.ds) main>:first-child { padding-top: 34px; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1154,11 +1154,11 @@ export function installSheet() {
       el.hidden = true;
       el.innerHTML = `
         <div class="sheet-scrim" data-sheet-x></div>
-        <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <section class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="alb-sheet-title">
           <header class="sheet-bar">
             <span class="sheet-grab" aria-hidden="true"></span>
             <button class="sheet-btn sheet-back" type="button" aria-label="${W.back}" data-sheet-back hidden><svg class="i" aria-hidden="true"><use href="${iconHref('arrow')}"/></svg></button>
-            <div class="sheet-ttl"><small data-sheet-kicker></small><b id="sheet-title" data-sheet-title></b></div>
+            <div class="sheet-ttl"><small data-sheet-kicker></small><b id="alb-sheet-title" data-sheet-title></b></div>
             <a class="sheet-full" href="#" target="_blank" rel="noopener" data-sheet-full hidden><span>${W.full}</span><svg class="i" aria-hidden="true"><use href="${iconHref('external')}"/></svg></a>
             <button class="sheet-btn sheet-x" type="button" aria-label="${W.close}" data-sheet-x><svg class="i" aria-hidden="true"><use href="${iconHref('close')}"/></svg></button>
           </header>

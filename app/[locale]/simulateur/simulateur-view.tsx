@@ -811,7 +811,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
           <h3 className="sx-next-h" id="sx-next-h">
             {L('تحبّ تشوف زادة؟', 'Envie d’en voir plus ?')}
           </h3>
-          <ul className="sx-tiles">
+          {/* owner 23/12/2026: «they should guide them to the pages they lead to» — these tiles go to the page itself, never the popup */}
+          <ul className="sx-tiles" data-no-peek="">
             {snap && (
               <>
                 {tile('etapes', `/${locale}/etapes`, 'roadmap', L('مراحل البناء', 'Les étapes'), L('من البلان للمفتاح', 'Du plan aux clés'))}

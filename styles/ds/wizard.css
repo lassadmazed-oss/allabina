@@ -415,6 +415,12 @@
    DETAILED ESTIMATE SHEET (view "التقدير")
    ========================================================= */
 :where(body:has(.ds-c-wizard) .ds) .sheet { padding: 34px 36px 30px; }
+/* «تحبّ تشوف زادة؟» on the phone (owner 23/12/2026: «the page shows under the main page… cropped»): the card shares the class
+   «sheet» with the popup (styles/ds/style.css: fixed, z-index 200). It took the popup's layer and, coming later in the page,
+   painted over it — with its «ابعث مطلبك» bar. The card stays a card. */
+:where(body:has(.ds-c-wizard) .ds) .wz-card.sheet { position: relative; inset: auto; z-index: auto; }
+/* a stage tile lands on #resultat: its title and «المرحلة» row stay below the fixed header, so the new stage is seen */
+:where(.ds-c-wizard) #resultat { scroll-margin-top: calc(var(--header-h) + 14px); }
 :where(body:has(.ds-c-wizard) .ds) .sheet-head { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; padding-bottom: 22px; border-bottom: 2px solid var(--ink); }
 :where(body:has(.ds-c-wizard) .ds) .sheet-brand { display: flex; align-items: center; gap: 14px; }
 :where(body:has(.ds-c-wizard) .ds) .sheet-brand svg { width: 52px; height: 52px; }
