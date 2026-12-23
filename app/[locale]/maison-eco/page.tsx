@@ -16,7 +16,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { amountWords } from '@/lib/amount-words'
 import { BLOCK_LINE } from '@/lib/block-vs-brick'
 import { companyPhoneHref } from '@/lib/company'
-import { extraRate, isFaster } from '@/lib/construction'
+import { isFaster } from '@/lib/construction'
 import { ltr } from '@/lib/format'
 import { OFFER_BLOC } from '@/lib/ds/offer'
 import { getDict, isLocale } from '@/lib/i18n'
@@ -303,7 +303,8 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                   </ol>
                   </EcoPopup>
                   <EcoPopup id="mx-pop-vs" className="mx-more-b" title={x.vs} close={me.close} label={x.vs}>
-                    <BlockVsBrick locale={locale} rate={bloc ? extraRate(bloc) : 0} faster={!!bloc && isFaster(bloc)} id="mx-vs" />
+                    {/* rate 0: no «5 % more» row here (Saif 22/12/2026); the table on /methodes keeps it */}
+                    <BlockVsBrick locale={locale} rate={0} faster={!!bloc && isFaster(bloc)} id="mx-vs" />
                   </EcoPopup>
                 </div>
               </div>

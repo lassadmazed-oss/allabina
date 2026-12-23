@@ -160,3 +160,10 @@ describe('ديفي في زوز أسوام', () => {
     }
   })
 })
+
+describe('نافذة «بلوك ولّا ياجور؟» في «دار صحيحة» (سيف 22/12/2026)', () => {
+  it('بلا سطر «أغلى بـ5 %»؛ الجدول في /methodes يقعد كيما هو', () => {
+    expect(readFileSync('app/[locale]/maison-eco/page.tsx', 'utf8')).toContain('<BlockVsBrick locale={locale} rate={0} ')
+    expect(readFileSync('app/[locale]/methodes/page.tsx', 'utf8')).toContain('rate={extraRate(other)}')
+  })
+})
