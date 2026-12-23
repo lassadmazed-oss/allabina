@@ -351,7 +351,7 @@ describe('دليل الشركات: شركات جربة تحت «جزيرة جر�
 })
 
 describe('السمال الفيلانت (سيف 23/12/2026: «زيد السمال الفيلانت»)', () => {
-  const total = (foundation: HasibaInput['foundation'], params = P) => computeHasiba(house({ foundation }), params, VAT)
+  const total = (foundation: HasibaInput['foundation'], params = P) => computeHasiba(house({ foundation, walls: 'briques' }), params, VAT)
 
   it('اختيار ثالث بين المنعزلة والفرش، باسمو في اللغتين وعلى البطاقة القصيرة', () => {
     expect([...FOUNDATIONS]).toEqual(['semelles', 'filante', 'radier'])
@@ -361,7 +361,7 @@ describe('السمال الفيلانت (سيف 23/12/2026: «زيد السما�
   })
 
   it('أسوامو هو (100 م²، بلا أداء): فيلانت 159 747 وفرش 166 050 كي المنعزلة 149 747 — الزيادة على الهيكل برك', () => {
-    const ht = (foundation: HasibaInput['foundation']) => computeHasiba(house({ foundation, area: 100 }), P, VAT).ht.total
+    const ht = (foundation: HasibaInput['foundation']) => computeHasiba(house({ foundation, area: 100, walls: 'briques' }), P, VAT).ht.total
     expect(ht('filante') - ht('semelles')).toBeCloseTo(10_000, 1)
     expect(Math.trunc(149_747.899 + ht('filante') - ht('semelles'))).toBe(159_747)
     expect(Math.trunc(149_747.899 + ht('radier') - ht('semelles'))).toBe(166_050)
@@ -369,6 +369,13 @@ describe('السمال الفيلانت (سيف 23/12/2026: «زيد السما�
     expect(dearer.ttc.p1 - total('semelles').ttc.p1).toBe(10 * 120)
     expect(dearer.ttc.p2).toBe(total('semelles').ttc.p2)
     expect(total('semelles', { ...P, go: { ...P.go, filante: 10 } }).ttc).toEqual(total('semelles').ttc)
+  })
+
+  it('بالبلوك بلا زيادة: داخلة في سومو (سيف 23/12/2026)؛ الفرش يقعد بزيادتو', () => {
+    const bloc = (foundation: HasibaInput['foundation'], params = P) => computeHasiba(house({ foundation, area: 100, walls: 'blocs' }), params, VAT, -5)
+    expect(bloc('filante').ttc).toEqual(bloc('semelles').ttc)
+    expect(bloc('filante', { ...P, go: { ...P.go, filante: 500 } }).ht).toEqual(bloc('semelles').ht)
+    expect(bloc('radier').ht.p1).toBeGreaterThan(bloc('filante').ht.p1)
   })
 
   it('الحديد والخرسانة بنسبها هي من الإدارة', () => {

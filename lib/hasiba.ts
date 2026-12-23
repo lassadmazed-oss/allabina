@@ -391,8 +391,9 @@ export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate:
   if (levels === 2) goRate += go.r1
   if (levels === 3) goRate += go.r2
   if (input.walls === 'briques') goRate += go.briques
-  // زيادة على المنعزلة (سيف 23/12/2026، دار 100 م² بلا أداء: فيلانت +10 000، فرش +16 302)
-  if (input.foundation === 'filante') goRate += go.filante
+  // زيادة على المنعزلة (سيف 23/12/2026، دار 100 م² بلا أداء: فيلانت +10 000، فرش +16 302). البلوك بلا زيادة على الفيلانت:
+  // هي أساس نظامو وداخلة في سومو («دار صحيحة» 955,5 د.ت/م²) — سيف 23/12/2026
+  if (input.foundation === 'filante' && input.walls !== 'blocs') goRate += go.filante
   if (input.foundation === 'radier') goRate += go.radier
   if (input.bpe) goRate += go.bpe
   const keep = methodShare(methodDiscount)

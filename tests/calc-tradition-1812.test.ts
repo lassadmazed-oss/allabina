@@ -75,6 +75,10 @@ describe('الشعارين في بلايصهم', () => {
     expect(calc).not.toContain('#resultat')
   })
 
+  it('تبدا بالأشغال الكبرى، موش مع التشطيب (سيف 23/12/2026)', () => {
+    expect(read('components/ds/home/HomeCalc.tsx')).toContain("useState<Stage>('gros_oeuvre')")
+  })
+
   it('عنوان الحاسبة «نحسبوها قبل ما نبنيوها» والكلمة الأخيرة بالأصفر', () => {
     const calc = read('components/ds/home/HomeCalc.tsx')
     expect(calc).toContain(`{L('نحسبوها قبل ما', 'On chiffre avant de')} <span className="hc-hl">{L('نبنيوها', 'construire')}</span>`)

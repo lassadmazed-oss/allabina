@@ -8020,7 +8020,7 @@ export const fr: Dict = {
       r1: 'Supplément R+1',
       r2: 'Supplément R+2 et plus',
       briques: 'Supplément brique sur agglos',
-      filante: 'Supplément semelles filantes',
+      filante: 'Supplément semelles filantes (brique seulement)',
       radier: 'Supplément radier',
       bpe: 'Supplément béton prêt à l’emploi',
       std: 'Plomberie : pack pratique',

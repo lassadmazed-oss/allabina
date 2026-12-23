@@ -130,7 +130,11 @@ describe('المحاكي في 7 خطوات', () => {
 
   it('نفس الأجوبة ← نفس الرابط ← نفس الرقم في الجنب وفي «التقدير المفصّل» (دار 120 م² أرضي صفاقس)', () => {
     // اللي ما تجاوبش يتحسب بالاختيار العادي متاع الإدارة
-    expect(WIZ).toContain("{ ...hasiba.params.defaults, type: 'maison', wilaya: '', area: 120, floors: 1, method: methods[0]?.code ?? '', stage: stages[stages.length - 1] }")
+    expect(WIZ).toContain("{ ...hasiba.params.defaults, type: 'maison', wilaya: '', area: 120, floors: 1, method: methods[0]?.code ?? '', stage: stages[0] }")
+    // سيف 23/12/2026: يبدا بالأشغال الكبرى كيما حاسبة الصفحة الأولى، والمرحلة مكتوبة جنب الرقم
+    expect(VIEW).toContain('? asking : run?.ok ? run.stage : stages[0]')
+    expect(WIZ).toContain('...(chose ? null : { stage: hasiba.initial.stage }), ...offer })')
+    expect(WIZ).toContain('{h.total} · {hs && r ? `${sim.stages[hs.stage].name} · `')
     expect(WIZ).toContain("if (kind === 'construction' && hp) return simHasibaQuery(hp)")
     const A = base({ wilaya: '61' })
     const q = simHasibaQuery(A)

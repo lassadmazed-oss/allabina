@@ -120,7 +120,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
   const method = (run?.ok ? run.method : pickMethod(methods, one(sp.method)))?.code ?? ''
   const type = (HOUSING_TYPES as readonly string[]).includes(one(sp.type)) ? (one(sp.type) as (typeof HOUSING_TYPES)[number]) : 'maison'
   const asking = one(sp.stage)
-  const stage: Stage = isStage(asking) && stages.includes(asking) ? asking : stages[stages.length - 1]
+  // بلا مرحلة: المحاكي يبدا بالأشغال الكبرى (سيف 23/12/2026)؛ تقدير قديم بلا مرحلة يتعدّل بمرحلتو هو
+  const stage: Stage = isStage(asking) && stages.includes(asking) ? asking : run?.ok ? run.stage : stages[0]
   const area = Number(one(sp.area)) || 120
   const floors = run?.ok ? run.input.floors : Number(one(sp.floors)) || 1
 

@@ -129,8 +129,9 @@ export default function SimWizard(props: SimWizardProps) {
     reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   }, [])
 
+  // المرحلة تبدا بالأشغال الكبرى (سيف 23/12/2026)، والباقي يختارو هو في آخر الأسئلة
   // ── الأجوبة: القيم (للحساب وللعنوان، بالاختيار العادي في البلاصة اللي ما تجاوبتش) واللي جاوب عليهم (`got`)
-  const hDefaults = useMemo<HState | null>(() => (hasiba ? { ...hasiba.params.defaults, type: 'maison', wilaya: '', area: 120, floors: 1, method: methods[0]?.code ?? '', stage: stages[stages.length - 1] } : null), [hasiba, methods, stages])
+  const hDefaults = useMemo<HState | null>(() => (hasiba ? { ...hasiba.params.defaults, type: 'maison', wilaya: '', area: 120, floors: 1, method: methods[0]?.code ?? '', stage: stages[0] } : null), [hasiba, methods, stages])
   const offer = (hasiba && props.offer) || null
   const [hs, setHs] = useState<HState | null>(hasiba ? { ...hasiba.initial, ...offer } : null)
   const [bs, setBs] = useState<BState | null>(basic ? basic.initial : null)
@@ -184,8 +185,10 @@ export default function SimWizard(props: SimWizardProps) {
     }
     const saved = readWizard<Saved>(KEY)
     if (!saved) return
-    if (saved.hs && hasiba) setHs({ ...hasiba.initial, ...saved.hs, ...offer })
-    if (saved.bs && basic) setBs({ ...basic.initial, ...saved.bs })
+    // مرحلة محفوظة وما اختارهاش هو (كانت «مع التشطيب» وحدها): الأشغال الكبرى
+    const chose = Array.isArray(saved.got) && saved.got.includes('stage')
+    if (saved.hs && hasiba) setHs({ ...hasiba.initial, ...saved.hs, ...(chose ? null : { stage: hasiba.initial.stage }), ...offer })
+    if (saved.bs && basic) setBs({ ...basic.initial, ...saved.bs, ...(chose ? null : { stage: basic.initial.stage }) })
     if (saved.len === null || typeof saved.len === 'number') setLen(saved.len)
     if (saved.shop) setShop(saved.shop)
     if (saved.pool !== undefined) setPool(parsePool(saved.pool))
@@ -905,7 +908,8 @@ export default function SimWizard(props: SimWizardProps) {
             {live ? (
               <div className="sx-sum">
                 <p className="est-label">
-                  {h.total} · {taxLabel}
+                  {h.total} · {hs && r ? `${sim.stages[hs.stage].name} · ` : ''}
+                  {taxLabel}
                 </p>
                 <p className={`est-total${pop ? ' is-pop' : ''}`} key={pop}>
                   <bdi className="num" dir="ltr" data-e="total">
@@ -1028,6 +1032,8 @@ export default function SimWizard(props: SimWizardProps) {
                               </bdi>{' '}
                               {dur?.unit}
                             </b>
+                            {/* مدّة الإعدادات للدار كاملة، موش للأشغال الكبرى وحدها */}
+                            {hs?.stage === 'gros_oeuvre' && <> ({dur?.note.replace(/\.$/, '')})</>}
                           </span>
                         </li>
                       </>
@@ -1099,7 +1105,7 @@ export default function SimWizard(props: SimWizardProps) {
       {!final && (
         <button type="button" className="sx-bar" data-bar="" aria-controls="est" aria-expanded={sheet} onClick={() => setSheet(true)}>
           <span className="sx-bar-t">
-            <small>{live ? `${h.live} · ${taxLabel}` : sim.summaryTitle}</small>
+            <small>{live ? `${h.live} · ${hs && r ? `${sim.stages[hs.stage].name} · ` : ''}${taxLabel}` : sim.summaryTitle}</small>
             {live ? (
               <b className={`sx-bar-n${pop ? ' is-pop' : ''}`} key={pop}>
                 <bdi dir="ltr" data-e="mini">

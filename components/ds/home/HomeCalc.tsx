@@ -41,7 +41,8 @@ export default function HomeCalc({
   const [area, setArea] = useState(120)
   const [floors, setFloors] = useState(1)
   const [wilaya, setWilaya] = useState('')
-  const [stage, setStage] = useState<Stage>('fini')
+  // تبدا بالأشغال الكبرى (سيف 23/12/2026)؛ «نصف جاهز» و«مع التشطيب» يختارهم هو
+  const [stage, setStage] = useState<Stage>('gros_oeuvre')
 
   const out = useMemo(() => {
     const picked = choicesFromRecord({}, params)
