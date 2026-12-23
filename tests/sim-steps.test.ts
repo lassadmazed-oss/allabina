@@ -149,8 +149,9 @@ describe('المحاكي في 7 خطوات', () => {
     const live = simLive(B, HASIBA_DEFAULTS, 19)
     expect(server(q)).toEqual(live)
     // المرحلة «الهيكل» برك: الجزء الأوّل
-    expect(live.ht.p1).toBe(119571.429)
-    expect(live.ttc.p1).toBe(142290)
+    // (665 طابق + 35 دوبلكس + 194 فرش) × 180 × 1,02 ÷ 1,19
+    expect(live.ht.p1).toBe(137931.429)
+    expect(live.ttc.p1).toBe(164138.4)
     const D = base({ type: 'duplex', floors: 1, wilaya: '11' })
     expect(simFloors(D)).toBe(2)
     expect(simHasibaQuery(D).get('floors')).toBe('2')

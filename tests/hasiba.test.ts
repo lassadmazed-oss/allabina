@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { hasibaWaText } from '@/lib/hasiba-text'
 import { isolateNumbers } from '@/lib/format'
-import { HASIBA_DEFAULTS, choicesFromRecord, choicesToQuery, computeHasiba, directoryRegions, governorateOfWilaya, normalizeParams, regionOf, snapshotOf, wilayaChoices, wilayaPlace, type HasibaInput } from '@/lib/hasiba'
+import { FOUNDATIONS, HASIBA_DEFAULTS, choicesFromRecord, choicesToQuery, computeHasiba, directoryRegions, governorateOfWilaya, normalizeParams, regionOf, snapshotOf, wilayaChoices, wilayaPlace, type HasibaInput } from '@/lib/hasiba'
 import { cleanEstimateChoices } from '@/lib/journey'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
+import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import { PUBLIC_PATHS } from '@/lib/seo'
 import { PUBLIC_SECTIONS } from '@/lib/public-paths'
 
@@ -55,7 +56,7 @@ describe('الحساب: أرقام ملفّو', () => {
     expect(computeHasiba(house({ standing: 'haut' }), P, VAT).months).toEqual({ min: 12, max: 16 })
     expect(computeHasiba(house({ area: 300 }), P, VAT).months).toEqual({ min: 12, max: 16 })
     const radier = computeHasiba(house({ foundation: 'radier' }), P, VAT)
-    expect(radier.ttc.p1 - 82_440).toBe(75 * 120)
+    expect(radier.ttc.p1 - 82_440).toBe(194 * 120)
   })
 
   it('الكمّيات تقريبية بنسب من الإدارة', () => {
@@ -346,5 +347,54 @@ describe('دليل الشركات: شركات جربة تحت «جزيرة جر�
     // التصميم الجديد (07/12/2026): الجهة في نفس قائمة الولاية (r:<الجهة>)، والبطاقة تحمل جهاتها (data-reg)
     expect(read('app/[locale]/annuaire/page.tsx')).toContain('data-reg={c.regions.join(\' \')}')
     expect(read('components/ds/annuaire/AnnuaireFilter.tsx')).toContain("(c.dataset.reg ?? '').split(' ').includes(S.w.slice(2))")
+  })
+})
+
+describe('السمال الفيلانت (سيف 23/12/2026: «زيد السمال الفيلانت»)', () => {
+  const total = (foundation: HasibaInput['foundation'], params = P) => computeHasiba(house({ foundation }), params, VAT)
+
+  it('اختيار ثالث بين المنعزلة والفرش، باسمو في اللغتين وعلى البطاقة القصيرة', () => {
+    expect([...FOUNDATIONS]).toEqual(['semelles', 'filante', 'radier'])
+    expect(ar.hasiba.foundationOpts.filante.name).toBe('أساسات شريطية (Semelle filante)')
+    expect(fr.hasiba.foundationOpts.filante.name).toBe('Semelles filantes')
+    for (const locale of ['ar', 'fr'] as const) for (const f of FOUNDATIONS) expect(simStepsText(locale).short.foundation[f]).toBeTruthy()
+  })
+
+  it('أسوامو هو (100 م²، بلا أداء): فيلانت 159 747 وفرش 166 050 كي المنعزلة 149 747 — الزيادة على الهيكل برك', () => {
+    const ht = (foundation: HasibaInput['foundation']) => computeHasiba(house({ foundation, area: 100 }), P, VAT).ht.total
+    expect(ht('filante') - ht('semelles')).toBeCloseTo(10_000, 1)
+    expect(Math.trunc(149_747.899 + ht('filante') - ht('semelles'))).toBe(159_747)
+    expect(Math.trunc(149_747.899 + ht('radier') - ht('semelles'))).toBe(166_050)
+    const dearer = total('filante', { ...P, go: { ...P.go, filante: 10 } })
+    expect(dearer.ttc.p1 - total('semelles').ttc.p1).toBe(10 * 120)
+    expect(dearer.ttc.p2).toBe(total('semelles').ttc.p2)
+    expect(total('semelles', { ...P, go: { ...P.go, filante: 10 } }).ttc).toEqual(total('semelles').ttc)
+  })
+
+  it('الحديد والخرسانة بنسبها هي من الإدارة', () => {
+    const own = { ...P, quantities: { ...P.quantities, steelFilante: 50, concreteFilante: 0.6 } }
+    expect(total('filante', own).quantities).toMatchObject({ steelTons: 6, concreteM3: 72 })
+    expect(total('radier', own).quantities).toEqual(total('radier').quantities)
+  })
+
+  it('إعداد محفوظ من قبل (بلا الخانات الجديدة) يخدم: ياخذ قيمة الملفّ وما يمسّش أسوام الإدارة', () => {
+    const { filante: _f, ...go } = { ...P.go, base: 700 }
+    const { steelFilante: _s, concreteFilante: _c, ...quantities } = P.quantities
+    const saved = normalizeParams({ ...P, go, quantities })
+    expect(saved.go).toEqual({ ...P.go, base: 700 })
+    expect(saved.quantities).toEqual(P.quantities)
+  })
+
+  it('نسخة قديمة في الحافظة ما تحسبش الهيكل بصفر: الأرقام تتكمّل بعد القراءة منها', () => {
+    const { filante: _f, ...go } = P.go
+    const stale = { ...P, go } as unknown as typeof P
+    expect(total('filante', normalizeParams(stale)).ttc.p1).toBe(82_440 + 119 * 120)
+    expect(read('lib/public-cache.ts')).toContain('params: normalizeParams(config.params)')
+  })
+
+  it('الاختيار يتقرا من العنوان ويرجع ليه، ويتحفظ مع المطلب', () => {
+    const c = choicesFromRecord({ h_set: '1', h_fnd: 'filante' }, P)
+    expect(c.foundation).toBe('filante')
+    expect(choicesToQuery(c)).toContainEqual(['h_fnd', 'filante'])
   })
 })

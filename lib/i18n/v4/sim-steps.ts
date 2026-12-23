@@ -47,6 +47,7 @@ export const v4simStepsAr = {
   },
   /** أسامي قصيرة على البطاقات؛ الاسم الكامل يبان تحت الاختيار */
   short: {
+    foundation: { semelles: 'منعزلة (Isolées)', filante: 'شريطية (Filante)', radier: 'فرش كامل (Radier)' },
     alu: { alu40: 'سيري 40', alu67: 'سيري 67 · PVC', prestige: 'Prestige' },
     door: { std: 'مصفّح عادي', massif: 'رفيع وخشب', tunisien: 'تونسي تقليدي' },
   },
@@ -124,6 +125,7 @@ export const v4simStepsFr: typeof v4simStepsAr = {
     surface: 'Surface',
   },
   short: {
+    foundation: { semelles: 'Semelles isolées', filante: 'Semelles filantes', radier: 'Radier général' },
     alu: { alu40: 'Série 40', alu67: 'Série 67 · PVC', prestige: 'Prestige' },
     door: { std: 'Blindée simple', massif: 'Haut de gamme', tunisien: 'Tunisienne' },
   },

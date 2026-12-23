@@ -530,7 +530,7 @@ export default function SimWizard(props: SimWizardProps) {
         done: has('foundation') && has('bpe'),
         body: () => (
           <>
-            <Choices id="found" name={HASIBA_KEYS.foundation} legend={h.foundation} cols={2} dense options={FOUNDATIONS.map((f) => ({ v: f, t: h.foundationOpts[f].name, s: h.foundationOpts[f].hint }))} value={has('foundation') ? hs.foundation : null} onPick={(f) => setH({ foundation: f as HState['foundation'] }, 'foundation')} />
+            <Choices id="found" name={HASIBA_KEYS.foundation} legend={h.foundation} cols={3} dense options={FOUNDATIONS.map((f) => ({ v: f, t: x.short.foundation[f], full: `${h.foundationOpts[f].name} · ${h.foundationOpts[f].hint}` }))} value={has('foundation') ? hs.foundation : null} onPick={(f) => setH({ foundation: f as HState['foundation'] }, 'foundation')} />
             <Choices
               id="bpe"
               name={HASIBA_KEYS.bpe}

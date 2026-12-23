@@ -19,7 +19,8 @@ import { methodShare } from '@/lib/construction'
  */
 
 export const WALLS = ['blocs', 'briques'] as const
-export const FOUNDATIONS = ['semelles', 'radier'] as const
+/** من الأخفّ للأثقل. `filante` (سيف 23/12/2026): السمال الفيلانت، تمشي تحت الحيوط — أساس نظام البلوك متاعنا */
+export const FOUNDATIONS = ['semelles', 'filante', 'radier'] as const
 export const SANITARY = ['std', 'pro'] as const
 export const STANDINGS = ['eco', 'moyen', 'haut'] as const
 export const FLOORINGS = ['gres60', 'gres120', 'marbre'] as const
@@ -71,7 +72,7 @@ export type HasibaParams = {
   pricesYear: number
   /** الجهة كي الولاية ما تتعرفش */
   defaultRegion: string
-  go: { base: number; r1: number; r2: number; briques: number; radier: number; bpe: number }
+  go: { base: number; r1: number; r2: number; briques: number; filante: number; radier: number; bpe: number }
   tech: { std: number; pro: number; etanch: number; roofRdc: number; roofR1: number; roofR2: number; somfy: number; clim: number; solarFixed: number }
   fin: { eco: number; moyen: number; haut: number; gres120: number; marbre: number; alu67: number; prestige: number; doorMassif: number; doorTunisien: number }
   /** سوم المتر تحت كلّ أرضية في الحاسبة (ملفّو: 35–55، 65–95، 80–115 د.ت/م²) — للعرض برك، ما يدخلش في الحساب */
@@ -84,9 +85,11 @@ export type HasibaParams = {
     cementBpe: number
     cementSite: number
     steelSemelles: number
+    steelFilante: number
     steelRadier: number
     steelR2Factor: number
     concreteSemelles: number
+    concreteFilante: number
     concreteRadier: number
     blocs: number
     briques: number
@@ -388,6 +391,8 @@ export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate:
   if (levels === 2) goRate += go.r1
   if (levels === 3) goRate += go.r2
   if (input.walls === 'briques') goRate += go.briques
+  // زيادة على المنعزلة (سيف 23/12/2026، دار 100 م² بلا أداء: فيلانت +10 000، فرش +16 302)
+  if (input.foundation === 'filante') goRate += go.filante
   if (input.foundation === 'radier') goRate += go.radier
   if (input.bpe) goRate += go.bpe
   const keep = methodShare(methodDiscount)
@@ -424,10 +429,12 @@ export function computeHasiba(input: HasibaInput, params: HasibaParams, vatRate:
 
   // الكمّيات التقريبية
   const q = params.quantities
+  const steelRate = { semelles: q.steelSemelles, filante: q.steelFilante, radier: q.steelRadier }[input.foundation]
+  const concreteRate = { semelles: q.concreteSemelles, filante: q.concreteFilante, radier: q.concreteRadier }[input.foundation]
   const quantities: HasibaQuantities = {
     cementBags: Math.round(A * (input.bpe ? q.cementBpe : q.cementSite)),
-    steelTons: Math.round((A * (input.foundation === 'radier' ? q.steelRadier : q.steelSemelles) * (levels === 3 ? q.steelR2Factor : 1)) / 100) / 10,
-    concreteM3: Math.round(A * (input.foundation === 'radier' ? q.concreteRadier : q.concreteSemelles)),
+    steelTons: Math.round((A * steelRate * (levels === 3 ? q.steelR2Factor : 1)) / 100) / 10,
+    concreteM3: Math.round(A * concreteRate),
     wallUnits: Math.round(A * (input.walls === 'blocs' ? q.blocs : q.briques)),
     tilesM2: Math.round(A * q.tiles),
     cales: Math.round(A * q.cales),

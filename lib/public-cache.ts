@@ -13,6 +13,7 @@ import { getBanners, getBranchZones, getDirectory, getGalleryHeads, getLaunchOff
 import { getLots } from '@/lib/estimates'
 import { getGovernorates } from '@/lib/queries'
 import { getSimulatorConfig } from '@/lib/simulator-data'
+import { normalizeParams } from '@/lib/hasiba'
 import { HASIBA_FALLBACK, loadDirectory, loadHasiba, loadPriceWatch } from '@/lib/hasiba-data'
 import { LBINA_FALLBACK, loadLbina } from '@/lib/lbina-data'
 import { loadCardOffers, loadCardOpen } from '@/lib/carte-queries'
@@ -66,7 +67,15 @@ const keptOr = <R>(key: string, load: () => Promise<R>, fallback: () => R) => {
   })
 }
 
-export const publicHasiba = keptOr('hasiba', () => loadHasiba(), () => HASIBA_FALLBACK)
+const keptHasiba = keptOr('hasiba', () => loadHasiba(), () => HASIBA_FALLBACK)
+/**
+ * الأرقام تتكمّل بعد الحافظة زادة (23/12/2026): نسخة محفوظة من قبل خانة جديدة (السمال الفيلانت) كانت توصل بلا رقمها،
+ * والهيكل يتحسب 0 د.ت بالسكات. الناقص ياخذ قيمة الملفّ.
+ */
+export const publicHasiba = cache(async () => {
+  const config = await keptHasiba()
+  return { ...config, params: normalizeParams(config.params) }
+})
 export const publicPriceWatch = keptOr('price-watch', () => loadPriceWatch(false), () => [])
 export const publicDirectoryEntries = keptOr('annuaire', () => loadDirectory(), () => [])
 // برنامج «لبنة بلبنة» (05/12/2026): العشرين مرحلة وأرقامها — /brique-par-brique
