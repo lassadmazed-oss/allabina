@@ -19,8 +19,8 @@ const read = (p: string) => readFileSync(p, 'utf8')
 const pricing = { rates: ecoRates(HASIBA_DEFAULTS, 19, -5), ordinary: ordinaryRates(HASIBA_DEFAULTS, 19), vat: 19, facilite: FACILITE_DEFAULTS }
 
 describe('بلا زيادة: السوم بالتقسيط هو السوم العادي بالدينار', () => {
-  it('الإعداد: 30 و40 %، 18 شهر، صفر زيادة، 50 دار', () => {
-    expect(FACILITE_DEFAULTS).toEqual({ enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 50, taken: 0 } })
+  it('الإعداد: 30 و40 %، 18 شهر، صفر زيادة، 10 ديار (سيف 23/12/2026، كانت 50)', () => {
+    expect(FACILITE_DEFAULTS).toEqual({ enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 10, taken: 0 } })
   })
 
   it('المجموع = السوم بالضبط، والدفعة الأولى قريبة من نسبتها بأقلّ من عشرة دنانير', () => {
@@ -44,11 +44,13 @@ describe('بلا زيادة: السوم بالتقسيط هو السوم الع�
 
 describe('عرض الافتتاح', () => {
   it('ينقص مع المحجوز، ويتنحّى كي يوفى ولّا كي التقسيط مسكّر', () => {
-    expect(offerLeft(FACILITE_DEFAULTS)).toBe(50)
+    expect(offerLeft(FACILITE_DEFAULTS)).toBe(10)
     expect(offerLeft({ ...FACILITE_DEFAULTS, offer: { total: 50, taken: 12 } })).toBe(38)
     expect(offerLeft({ ...FACILITE_DEFAULTS, offer: { total: 50, taken: 50 } })).toBe(0)
     expect(offerLeft({ ...FACILITE_DEFAULTS, enabled: false })).toBe(0)
-    expect(heroTaqsit('ar', FACILITE_DEFAULTS).chip).toBe('عرض الافتتاح: أوّل 50 دار')
+    expect(heroTaqsit('ar', FACILITE_DEFAULTS).chip).toBe('عرض الافتتاح: أوّل 10 ديار')
+    expect(heroTaqsit('fr', FACILITE_DEFAULTS).chip).toBe('Offre d’ouverture : les 10 premières maisons')
+    expect([1, 2, 5, 11, 50].map(TAQSIT_TEXTS.ar.offer)).toEqual(['أوّل دار', 'أوّل زوز ديار', 'أوّل 5 ديار', 'أوّل 11 دار', 'أوّل 50 دار'].map((x) => `عرض الافتتاح: ${x}`))
     expect(heroTaqsit('ar', { ...FACILITE_DEFAULTS, offer: { total: 50, taken: 50 } }).chip).toBe('الخلاص بالتقسيط')
     expect([1, 2, 5, 38].map(TAQSIT_TEXTS.ar.left)).toEqual(['مازالت دار وحدة', 'مازالو زوز ديار', 'مازالو 5 ديار', 'مازالت 38 دار'])
   })

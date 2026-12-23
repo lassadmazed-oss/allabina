@@ -333,7 +333,7 @@ export default async function SimulatorSettingsPage({
               </Card>
             </div>
           </details>
-          {/* «الخلاص بالتقسيط» (سيف 22/12/2026، lib/facilite.ts): النسبة، الدفعات، الأشهر وعرض الـ50 دار يتبدّلو من هنا */}
+          {/* «الخلاص بالتقسيط» (سيف 22/12/2026، lib/facilite.ts): النسبة، الدفعات، الأشهر وعرض الافتتاح يتبدّلو من هنا */}
           <details className="ak-fold" id="facilite">
             <summary>
               {fac.title}

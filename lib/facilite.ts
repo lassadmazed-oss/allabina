@@ -11,7 +11,7 @@ import { convertTax } from '@/lib/calc'
  *     تبدّلت، ولمطالب 22/12 القديمة (من عام لـ5 سنين بـ10 %).
  *   · 18 شهر هو الأقصى في قرار وزير التجارة 3/2/1999 (الفصل 2) على البيع والخدمات بالتقسيط: الإدارة ما تنجّمش تفوتو.
  *   · على الأشغال الكبرى والنصف جاهز برك، بالبناء العادي وبالبلوك. التشطيبات ديما بالخلاص العادي.
- *   · عرض الافتتاح: أوّل 50 دار («اوفر دوفرتير للبنة الاول 50 دار»)، والعدد والمحجوز من الإدارة.
+ *   · عرض الافتتاح: أوّل 10 ديار (سيف 23/12/2026، كانت 50)، والعدد والمحجوز من الإدارة.
  *
  * الحساب: C السوم العادي، d الدفعة الأولى، r = النسبة/12، n عدد الأشهر، k = r / (1 − (1+r)^−n).
  *   F = المجموع بالتقسيط، والقسط M = (C − d·F)·k ، و F = d·F + n·M   ←   F = n·k·C / (1 − d + n·k·d).
@@ -33,7 +33,7 @@ export type FaciliteSettings = {
 
 export type FaciliteChoice = { down: number; months: number }
 
-export const FACILITE_DEFAULTS: FaciliteSettings = { enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 50, taken: 0 } }
+export const FACILITE_DEFAULTS: FaciliteSettings = { enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 10, taken: 0 } }
 
 export const FACILITE_LIMITS = { rate: { min: 0, max: 40 }, down: { min: 10, max: 90 }, months: { min: 3, max: 18 }, offer: { min: 0, max: 1000 }, choices: 6 } as const
 

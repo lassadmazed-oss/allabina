@@ -7,8 +7,8 @@ import type { TaqsitWay } from '@/lib/taqsit'
 type Way = { name: string; time: string; line: string; go: string }
 
 const ar = {
-  /** عرض الافتتاح: «اوفر دوفرتير للبنة الاول 50 دار» */
-  offer: (total: number): string => `عرض الافتتاح: أوّل ${total} دار`,
+  /** عرض الافتتاح: أوّل 10 ديار (سيف 23/12/2026، كانت 50). من 3 لـ10 «ديار»، ومن 11 «دار» */
+  offer: (total: number): string => `عرض الافتتاح: ${total === 1 ? 'أوّل دار' : total === 2 ? 'أوّل زوز ديار' : total <= 10 ? `أوّل ${total} ديار` : `أوّل ${total} دار`}`,
   left: (n: number): string => (n === 1 ? 'مازالت دار وحدة' : n === 2 ? 'مازالو زوز ديار' : n <= 10 ? `مازالو ${n} ديار` : `مازالت ${n} دار`),
   chip: 'الخلاص بالتقسيط',
   both: 'بالبناء العادي ولّا بالبلوك، إنت تختار.',
@@ -52,7 +52,7 @@ const ar = {
 }
 
 const fr: typeof ar = {
-  offer: (total) => `Offre d’ouverture : les ${total} premières maisons`,
+  offer: (total) => `Offre d’ouverture : ${total === 1 ? 'la première maison' : `les ${total} premières maisons`}`,
   left: (n) => (n === 1 ? 'Il reste une maison' : `Il reste ${n} maisons`),
   chip: 'Paiement par mensualités',
   both: 'En construction classique ou en blocs, à vous de choisir.',
