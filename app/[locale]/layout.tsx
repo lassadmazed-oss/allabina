@@ -10,6 +10,7 @@ import PublicOnly from '@/components/PublicOnly'
 import SiteFooter from '@/components/SiteFooter'
 import { publicCardOpen } from '@/lib/public-cache'
 import UploadLimit from '@/components/UploadLimit'
+import VisitRecorder from '@/components/VisitRecorder'
 import { dirOf, getDict, isLocale } from '@/lib/i18n'
 import { ACCOUNT_HINT_SCRIPT } from '@/lib/account-hint'
 import { IN_APP_SCRIPT } from '@/lib/in-app'
@@ -114,6 +115,8 @@ export default async function RootLayout({
         <FreshOnResume build={process.env.VERCEL_DEPLOYMENT_ID ?? ''} />
         {/* «ثبّت التطبيق» (25/11/2026): عامل الخدمة، والجاي من الإشهار تتحلّلو الورقة وحدها على التليفون */}
         <InstallApp texts={getDict(locale).install} />
+        {/* «الإحصائيات» (23/12/2026): الزيارة تتسجّل بعد ما تبان الصفحة، بلا كعكة (lib/visit-client.ts) */}
+        <VisitRecorder />
         {/* أسفل الصفحات العمومية: الشركة، الاتّصال، الخصوصية. الفضاءات والدخول بلا أسفل */}
         <PublicOnly>
           <SiteFooter locale={locale} t={getDict(locale)} cardOpen={cardOpen} />

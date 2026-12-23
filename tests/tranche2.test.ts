@@ -103,7 +103,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
   // /api/code-door («ادخل» المخبّية، السرعة #4، 10/12/2026): «ادخل بكود SMS» مفتوح ولّا لا — نعم/لا برك، نفس الفحص اللي
   // كانت الصفحة تعملو لكلّ زائر، ما يقرا شيء من الطلب — حارسو في tests/speed-login-door.test.ts
   const isCodeDoor = (f: string) => f.replace(/\\/g, '/') === 'app/api/code-door/route.ts'
-  const routes = all.filter((f) => !isCron(f) && !isVersion(f) && !isOwnAccount(f) && !isOwnPicks(f) && !isBots404(f) && !isCodeDoor(f))
+  // /api/visite («الإحصائيات»، 23/12/2026): الزائر بلا حساب يبعث صفحتو، ما يرجّع حتّى شيء (204 ديما) وما يقرا شيء —
+  // حارسو في tests/ihsaiyat-2312.test.ts
+  const isVisit = (f: string) => f.replace(/\\/g, '/') === 'app/api/visite/route.ts'
+  const routes = all.filter((f) => !isCron(f) && !isVersion(f) && !isOwnAccount(f) && !isOwnPicks(f) && !isBots404(f) && !isCodeDoor(f) && !isVisit(f))
   const crons = all.filter(isCron)
 
   it('كلّ مسار API يفحص الجلسة قبل أيّ قراءة', () => {
@@ -127,7 +130,7 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
     // وتقرير الجمعة للمدير العامّ (25/11/2026)
     // والخادم يقعد سخون (السرعة، 03/12/2026)
     // ومقاس الصور القديمة (السرعة U1، 10/12/2026)
-    expect(crons.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/api/cron/emails/route.ts', 'app/api/cron/photo-sizes/route.ts', 'app/api/cron/warm/route.ts', 'app/api/cron/weekly-report/route.ts'])
+    expect(crons.map((f) => f.replace(/\\/g, '/')).sort()).toEqual(['app/api/cron/emails/route.ts', 'app/api/cron/photo-sizes/route.ts', 'app/api/cron/visites/route.ts', 'app/api/cron/warm/route.ts', 'app/api/cron/weekly-report/route.ts'])
     for (const f of crons) {
       const src = readFileSync(f, 'utf8')
       // GET وحده
@@ -135,7 +138,7 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       // السرّ إن كُتب يُفحص قبل أيّ عمل
       const guard = src.indexOf("request.headers.get('authorization')")
       expect(guard, f).toBeGreaterThan(-1)
-      expect(guard, f).toBeLessThan(src.search(/await (runDailyEmails|sendWeeklyReport|warmUp|sizeOldPhotos)\(\)/))
+      expect(guard, f).toBeLessThan(src.search(/await (runDailyEmails|sendWeeklyReport|warmUp|sizeOldPhotos|rollVisits)\(\)/))
       // لا شيء آخر يُقرأ من الطلب: لا جسم، لا عنوان، لا كعكات
       expect(src, f).not.toMatch(/request\.(json|text|formData|url|nextUrl|cookies)|searchParams|cookies\(/)
       // والقاعدة لا تُمسّ هنا: التذكير اليومي، ثمّ ما بقي في طابور إيميلات الإشعار — رسالة لكلّ حدث
@@ -150,6 +153,10 @@ describe('الملفّات لا تُقرأ إلّا بجلسة', () => {
       if (f.includes('photo-sizes')) {
         expect(src, f).toContain('const counts = await sizeOldPhotos()')
         expect(src, f).toContain("return Response.json(counts ?? { waiting: true }, { headers: { 'Cache-Control': 'no-store' } })")
+        continue
+      }
+      if (f.includes('visites')) {
+        expect(src, f).toContain('const done = await rollVisits()')
         continue
       }
       if (f.includes('weekly-report')) {

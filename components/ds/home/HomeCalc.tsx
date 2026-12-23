@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { wallsFor } from '@/lib/ds/build-way'
 import { amountWords } from '@/lib/amount-words'
 import { formatNumber, ltr } from '@/lib/format'
@@ -8,6 +8,7 @@ import { choicesFromRecord, choicesToQuery, computeHasiba, type HasibaParams } f
 import { hasibaParts, hasibaRange } from '@/lib/hasiba-stages'
 import type { Locale } from '@/lib/i18n'
 import { STAGES, type Stage } from '@/lib/simulator'
+import { noteVisit } from '@/lib/visit-client'
 import '@/styles/ds-home-calc.css'
 
 export type HomeCalcMethod = { code: string; name: string; discount: number }
@@ -43,6 +44,11 @@ export default function HomeCalc({
   const [wilaya, setWilaya] = useState('')
   // تبدا بالأشغال الكبرى (سيف 23/12/2026)؛ «نصف جاهز» و«مع التشطيب» يختارهم هو
   const [stage, setStage] = useState<Stage>('gros_oeuvre')
+  // «الإحصائيات» (23/12/2026): شكون استعمل الحاسبة، موش شكون شافها برك
+  const used = area !== 120 || floors !== 1 || wilaya !== '' || stage !== 'gros_oeuvre'
+  useEffect(() => {
+    if (used) noteVisit('calc_home')
+  }, [used])
 
   const out = useMemo(() => {
     const picked = choicesFromRecord({}, params)

@@ -321,11 +321,11 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
                     <dd>
                       {fr ? (
                         <span>
-                          Site chez <bdi>Vercel</bdi>, base de données et fichiers chez <bdi>Supabase</bdi> (Francfort, Allemagne), e-mail chez <bdi>Hostinger</bdi>.
+                          Site chez <bdi>Vercel</bdi>, base de données et fichiers chez <bdi>Supabase</bdi> (Paris, France), e-mail chez <bdi>Hostinger</bdi>.
                         </span>
                       ) : (
                         <span>
-                          الموقع عند <bdi>Vercel</bdi>، القاعدة والملفّات عند <bdi>Supabase</bdi> (فرانكفورت، ألمانيا)، والبريد عند <bdi>Hostinger</bdi>.
+                          الموقع عند <bdi>Vercel</bdi>، القاعدة والملفّات عند <bdi>Supabase</bdi> (باريس، فرنسا)، والبريد عند <bdi>Hostinger</bdi>.
                         </span>
                       )}
                     </dd>

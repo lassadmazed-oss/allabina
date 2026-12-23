@@ -187,7 +187,7 @@ describe('المحاكي في 7 خطوات', () => {
     expect(WIZ).toContain('<ul className="sx-parts" data-e="parts">')
     expect(WIZ).toContain('aria-expanded={more} aria-controls="sx-more"')
     expect(WIZ).toContain('.filter(([, n]) => Number.isFinite(n) && n > 0)')
-    expect(WIZ).toContain('<button className="est-cta" type="button" data-go="estimate" disabled={!ready} onClick={submit}>')
+    expect(WIZ).toContain('<button className="est-cta" type="button" data-go="estimate" disabled={!ready} onClick={finish}>')
     expect(CSS).toMatch(/@media \(min-width: 1024px\) \{[\s\S]*?\.ds-c-wizard \.sx \.est \{ position: sticky;/)
     // الشريط والورقة position: fixed: القسم ما يحبسهمش (content-visibility تحبس، وz-index يخلّي الفوتر فوقهم)
     expect(CSS).toContain('.ds-c-wizard .sx-page .wz { content-visibility: visible; contain-intrinsic-size: none; }')

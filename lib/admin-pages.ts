@@ -104,6 +104,9 @@ export const PAGE_INDEX: readonly PageEntry[] = [
   { path: '/utilisateurs', right: 'users.manage', keys: 'الحسابات والأدوار حساب دور صلاحيات الفريق comptes roles utilisateurs equipe droits' },
   { path: '/emails', right: 'users.manage', keys: 'الإيميلات إيميل بريد مايل e-mails email courriel mail' },
   { path: '/sms', right: 'users.manage', keys: 'الرسائل القصيرة رسالة ميساج مساجات sms texto messages' },
+  { path: '/statistiques', right: 'stats.read', keys: 'الإحصائيات احصائيات زوار الموقع زائر شكون دخل منين جاو صفحات أرقام statistiques statistique visiteurs visites analytics audience trafic' },
+  { path: '/statistiques/parcours', right: 'stats.read', under: '/statistiques', title: A('الطريق للمطلب', 'Parcours vers la demande'), keys: 'الطريق للمطلب وين يوقفو المحاكي مطلب parcours entonnoir conversion simulateur abandon' },
+  { path: '/statistiques/gens', right: 'stats.read', under: '/statistiques', title: A('الناس الكلّ', 'Toutes les personnes'), keys: 'الناس الكل أسامي أرقام هواتف تليفونات مستعملين شنوة شاف شنوة عمل آخر دخول utilisateurs personnes noms telephones activite derniere connexion' },
   { path: '/journal', right: 'audit.read', keys: 'سجل التدقيق سجل شكون عمل شنوة تبدل journal des actions audit historique' },
   { path: '/compte', keys: 'حسابي كلمة السر مودباس اسمي تليفوني mot de passe mon compte profil modpass' },
   // the other PC's «فريق اللّبنة» phase 1 and the partners' bin (10/12/2026, merged by the manager)

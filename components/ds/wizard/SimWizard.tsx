@@ -22,6 +22,7 @@ import FullCashNote from '@/components/FullCashNote'
 import { FACILITE_PARAM, cashTtc, faciliteCash, facilitePlan, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, type HousingType, type Stage } from '@/lib/simulator'
+import { noteVisit } from '@/lib/visit-client'
 import { AMENAGEMENT_AREA, CLOTURE_LENGTH, SPACE_KINDS, clotureCost, type WorkKind } from '@/lib/work-kinds'
 import { PoolOption } from '@/components/pool/PoolOption'
 import { POOL_PARAM, POOL_TEXT, parsePool, poolAdd, poolToParam, poolTotalTag, type PoolChoice } from '@/lib/pool/estimate'
@@ -347,6 +348,11 @@ export default function SimWizard(props: SimWizardProps) {
   /** يكفي باش يتحسب: المساحة (الدار)، الطول (السور)، النوع والمساحة (المحلّ) */
   const ready = kind === 'construction' ? has('area') : kind === 'cloture' ? len !== null : !!shop.espace && shop.surface !== null
   const submit = () => router.push(`${path}?${query().toString()}#resultat`)
+  /** «شوف التقدير»: كمّل الحساب («الإحصائيات»)، ويمشي للنتيجة */
+  const finish = () => {
+    noteVisit('sim_done')
+    submit()
+  }
   const reset = () => {
     forgetWizard(KEY)
     if (hDefaults) setHs(hDefaults)
@@ -753,6 +759,12 @@ export default function SimWizard(props: SimWizardProps) {
   /** الخطوة الأخيرة: في التليفون التقدير يبان كامل تحتها (النتيجة)، والشريط العايم يتخبّى */
   const final = last
 
+  // «الإحصائيات» (23/12/2026): أنهي سؤال وصلّو، باش نعرفو وين يوقفو الناس
+  const curId = cur?.id
+  useEffect(() => {
+    if (curId) noteVisit('sim_step', `${at + 1}:${curId}`)
+  }, [at, curId])
+
   // ── التنقّل
   const toTop = () => {
     const card = cardRef.current
@@ -789,7 +801,7 @@ export default function SimWizard(props: SimWizardProps) {
     }
     cur.leave?.()
     if (last) {
-      submit()
+      finish()
       return
     }
     setDir(1)
@@ -1086,7 +1098,7 @@ export default function SimWizard(props: SimWizardProps) {
             )}
           </div>
           <div className="sx-est-foot">
-            <button className="est-cta" type="button" data-go="estimate" disabled={!ready} onClick={submit}>
+            <button className="est-cta" type="button" data-go="estimate" disabled={!ready} onClick={finish}>
               {kind === 'construction' && hasiba ? h.see : kind === 'amenagement' ? L('كمّل', 'Continuer') : sim.calculate}
               <ArrowSwap />
             </button>

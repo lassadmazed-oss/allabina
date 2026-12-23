@@ -113,6 +113,8 @@ export const PERMISSIONS = [
   'staff.manage',
   'users.manage',
   'audit.read',
+  // «الإحصائيات» (23/12/2026): زوّار الموقع، والناس الكلّ بأرقامهم وشنوّة شافو — المدير العامّ برك، ويعطيها هو لمن يحبّ
+  'stats.read',
   'supplier.self',
 ] as const
 
@@ -238,6 +240,7 @@ export const ROLE_MATRIX: Record<RoleCode, readonly Permission[]> = {
     'staff.manage',
     'users.manage',
     'audit.read',
+    'stats.read',
   ],
   admin: [
     'catalog.read',

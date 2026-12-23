@@ -8,6 +8,7 @@ import { espAdmin } from '@/lib/i18n/esp-admin'
 import { expenseAnalytics } from '@/lib/i18n/v4/expense-analytics'
 import { fariqDict } from '@/lib/i18n/fariq'
 import { fariqTeamDict } from '@/lib/i18n/fariq-team'
+import { statsTexts } from '@/lib/i18n/v4/statistiques'
 import { tunisToday } from '@/lib/sites'
 import { ADMIN_COUNTS, readAdminCounts, type AdminCount } from '@/lib/admin-nav-counts'
 import { houseIdOf } from '@/lib/house-team'
@@ -167,6 +168,8 @@ export async function adminNavItems(session: Session, t: Dict, base: string): Pr
   }
   if (has('users.manage')) items.push({ href: `${base}/emails`, label: t.nav.emails, icon: 'mail', group: settings })
   if (has('users.manage')) items.push({ href: `${base}/sms`, label: t.nav.sms, icon: 'phone', group: settings })
+  // «الإحصائيات» (سيف، 23/12/2026): زوّار الموقع، والناس الكلّ
+  if (has('stats.read')) items.push({ href: `${base}/statistiques`, label: statsTexts(locale(base)).nav, icon: 'layers', group: settings })
   if (has('audit.read')) items.push({ href: `${base}/journal`, label: t.nav.journal, icon: 'file', group: settings })
   items.push({ href: `${base}/compte`, label: t.nav.account, icon: 'user', group: settings })
   // V4 (07/12/2026): every setting in one place, from the account sheet

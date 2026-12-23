@@ -93,6 +93,7 @@ const SEGMENTS: readonly (readonly [string, DoorKey])[] = [
   ['publicite', 'money'],
   // the account sheet
   ['outils', 'more'],
+  ['statistiques', 'more'],
   ['utilisateurs', 'more'],
   ['emails', 'more'],
   ['sms', 'more'],

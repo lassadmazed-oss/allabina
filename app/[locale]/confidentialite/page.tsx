@@ -7,6 +7,7 @@ import { Ic3d, pick } from '@/components/ds/parts'
 import { COMPANY } from '@/lib/company'
 import { getDict, toLocale } from '@/lib/i18n'
 import { pageSeo } from '@/lib/seo'
+import { KEEP_DAYS } from '@/lib/stats'
 import '@/styles/ds/legal.css'
 import '@/styles/ds-b4.css'
 
@@ -17,7 +18,7 @@ import '@/styles/ds-b4.css'
 export const revalidate = 300
 
 /** يتبدّل كلّما تبدّل نصّ السياسة. لا يُصدَّر: ملفّ الصفحة لا يصدّر إلّا ما يعرفه Next */
-const PRIVACY_UPDATED = '2026-12-07'
+const PRIVACY_UPDATED = '2026-12-23'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -31,6 +32,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * legal.*، والتصميم كتبو منّو): ما تطلبه النماذج، من يرى ماذا (الصلاحيات، طلبات الشركاء)، المزوّدون التقنيون الثلاثة،
  * والكعكات الخمسة (lib/account-hint.ts، lib/visitor-basket.ts، lib/journey-carry.ts، lib/citizen-devices.ts، الجلسة).
  * إن تبدّل شيء من هذا في الشفرة، يتبدّل النصّ وتاريخه.
+ * 23/12/2026: الزيارات تتسجّل («الإحصائيات»، lib/visits.ts وlib/visit-client.ts) بلا كعكة: شنوّة يتسجّل، شكون يشوفو، 90 يوم
+ * (KEEP_DAYS)، وكيفاش يوقّفها الزائر (Global Privacy Control). والقاعدة ولّات في باريس.
  */
 export default async function PrivacyPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = toLocale((await params).locale)
@@ -73,7 +76,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
     {
       id: 'collecte',
       title: L('ما نجمعه', 'Ce que nous collectons'),
-      tldr: L('كان اللي يلزمنا باش ندرسو مطلبك ونخدمو حسابك.', 'Seulement ce qu’il faut pour étudier votre demande et faire fonctionner votre compte.'),
+      tldr: L('كان اللي يلزمنا باش ندرسو مطلبك، نخدمو حسابك ونحسّنو الموقع.', 'Seulement ce qu’il faut pour étudier votre demande, faire fonctionner votre compte et améliorer le site.'),
       body: fr ? (
         <ul>
           <li>
@@ -93,6 +96,11 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
           <li>
             <b>Si vous envoyez une candidature de professionnel ou une demande d’espace publicitaire :</b> ce que vous avez écrit dans le formulaire et le fichier joint.
           </li>
+          <li id="visites">
+            <b>Quand vous visitez le site :</b> les pages ouvertes et le temps passé sur chacune, la date et l’heure, le site d’où vous venez, le type d’appareil et de navigateur, et votre région
+            approximative. Si vous êtes connecté, ces visites sont liées à votre compte. Sinon, nous ne savons pas qui vous êtes : vous êtes un numéro qui change chaque jour, et votre adresse IP
+            n’est pas enregistrée.
+          </li>
         </ul>
       ) : (
         <ul>
@@ -111,19 +119,24 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
           <li>
             <b>إن أرسلت طلب عمل كمهني أو طلب مساحة إشهارية:</b> ما كتبته في النموذج والملفّ الذي أرفقته.
           </li>
+          <li id="visites">
+            <b>عندما تزور الموقع:</b> الصفحات التي تفتحها والوقت الذي تقضيه في كلّ واحدة، التاريخ والساعة، الموقع الذي جئت منه، نوع جهازك ومتصفّحك، وجهتك التقريبية. إن كنت داخلاً بحسابك، ترتبط
+            هذه الزيارات بحسابك. وإن كنت بلا حساب، لا نعرف من أنت: أنت رقم يتبدّل كلّ يوم، ولا نحفظ عنوان IP متاعك.
+          </li>
         </ul>
       ),
     },
     {
       id: 'pourquoi',
       title: L('لماذا نجمعها', 'Pourquoi nous les collectons'),
-      tldr: L('باش ندرسو مطلبك ونخدمو حسابك. لا بيع ولا إشهار.', 'Pour étudier votre demande et faire fonctionner votre compte. Ni vente, ni publicité.'),
+      tldr: L('باش ندرسو مطلبك، نخدمو حسابك ونحسّنو الموقع. لا بيع ولا إشهار.', 'Pour étudier votre demande, faire fonctionner votre compte et améliorer le site. Ni vente, ni publicité.'),
       body: (
         <>
           <ul>
             <li>{L('دراسة مطلبك والاتّصال بك، وإعداد التقديرات والديفيات؛', 'étudier votre demande, vous contacter, préparer estimations et devis ;')}</li>
             <li>{L('تشغيل حسابك وحمايته؛', 'faire fonctionner et protéger votre compte ;')}</li>
-            <li>{L('تسيير الشراكات: الباكات، الفواتير والمراسلات المتعلّقة بها.', 'gérer les partenariats : packs, factures et messages correspondants.')}</li>
+            <li>{L('تسيير الشراكات: الباكات، الفواتير والمراسلات المتعلّقة بها؛', 'gérer les partenariats : packs, factures et messages correspondants ;')}</li>
+            <li>{L('معرفة ما يُستعمل في الموقع وأين يتوقّف الناس، لنصلحه ونساعدك.', 'savoir ce qui est utilisé sur le site et où les visiteurs s’arrêtent, pour l’améliorer et vous aider.')}</li>
           </ul>
           {noAds(L('لا نبيع معطياتك، ولا نستعملها في الإشهار.', 'Nous ne vendons pas vos données et ne les utilisons pas pour de la publicité.'))}
         </>
@@ -136,7 +149,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
       body: fr ? (
         <ul>
           <li>
-            <b>L’équipe Al Labina,</b> chacun selon son rôle : votre dossier financier n’est vu que par ceux qui en ont besoin pour l’étudier.
+            <b>L’équipe Al Labina,</b> chacun selon son rôle : votre dossier financier n’est vu que par ceux qui en ont besoin pour l’étudier, et vos visites du site par la direction seulement.
           </li>
           <li>
             <b>Le partenaire que vous contactez</b> (architecte, banque, fournisseur) : il reçoit ce que vous avez écrit dans cette demande, rien d’autre.
@@ -145,14 +158,14 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
             <b>Ce qu’un partenaire publie sur sa page</b> (nom de société, photos, catalogue) est public par nature.
           </li>
           <li>
-            <b>Les prestataires techniques de la plateforme :</b> hébergement chez Vercel, base de données et fichiers chez Supabase (Allemagne), e-mail chez Hostinger. Ils traitent les données
+            <b>Les prestataires techniques de la plateforme :</b> hébergement chez Vercel, base de données et fichiers chez Supabase (Paris, France), e-mail chez Hostinger. Ils traitent les données
             pour notre compte uniquement.
           </li>
         </ul>
       ) : (
         <ul>
           <li>
-            <b>فريق اللّبنة،</b> كلٌّ حسب دوره: ملفّك المالي لا يطّلع عليه إلّا من يحتاجه لدراسته.
+            <b>فريق اللّبنة،</b> كلٌّ حسب دوره: ملفّك المالي لا يطّلع عليه إلّا من يحتاجه لدراسته، وزياراتك للموقع لا تطّلع عليها إلّا الإدارة العامّة.
           </li>
           <li>
             <b>الشريك الذي تراسله</b> (معماري، بنك، مزوّد): يستلم ما كتبته في ذلك الطلب فقط، لا غير.
@@ -161,7 +174,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
             <b>ما ينشره الشريك في صفحته</b> (اسم شركته، صوره، كاتالوجه) عموميّ بطبيعته.
           </li>
           <li>
-            <b>المزوّدون التقنيون للمنصّة:</b> الاستضافة عند Vercel، القاعدة والملفّات عند Supabase (ألمانيا)، والبريد عند Hostinger. يعالجون المعطيات لحسابنا فقط.
+            <b>المزوّدون التقنيون للمنصّة:</b> الاستضافة عند Vercel، القاعدة والملفّات عند Supabase (باريس، فرنسا)، والبريد عند Hostinger. يعالجون المعطيات لحسابنا فقط.
           </li>
         </ul>
       ),
@@ -211,15 +224,30 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
               ),
             )}
           </ul>
-          {noAds(L('لا كعكات إشهار، ولا كعكات تتبّع.', 'Aucun cookie publicitaire, aucun cookie de suivi.'))}
+          {noAds(L('لا كعكات إشهار، ولا كعكات تتبّع: الزيارات تُحسب بلا كعكة.', 'Aucun cookie publicitaire, aucun cookie de suivi : les visites sont comptées sans cookie.'))}
         </>
       ),
     },
     {
       id: 'duree',
       title: L('إلى متى نحتفظ بها', 'Combien de temps nous les gardons'),
-      tldr: L('ما دام حسابك ولا ملفّك حيّ، والفواتير قدّ ما يفرض القانون.', 'Tant que votre compte ou votre dossier est actif, et les factures le temps imposé par la loi.'),
-      body: <p>{L('نحتفظ بمعطياتك ما دام حسابك مفتوحاً، أو ما دام ملفّك قيد الدراسة أو الإنجاز. أمّا الفواتير، فنحتفظ بها المدّة التي يفرضها القانون.', t.legal.keep)}</p>,
+      tldr: L('ما دام حسابك ولا ملفّك حيّ، الفواتير قدّ ما يفرض القانون، وتفاصيل الزيارات ثلاثة شهور.', 'Tant que votre compte ou votre dossier est actif, les factures le temps imposé par la loi, et le détail des visites trois mois.'),
+      body: (
+        <>
+          <p>{L('نحتفظ بمعطياتك ما دام حسابك مفتوحاً، أو ما دام ملفّك قيد الدراسة أو الإنجاز. أمّا الفواتير، فنحتفظ بها المدّة التي يفرضها القانون.', t.legal.keep)}</p>
+          <p>
+            {fr ? (
+              <>
+                Le détail des visites du site est effacé au bout de <bdi>{KEEP_DAYS}</bdi> jours. Il ne reste ensuite que des totaux, sans aucun nom.
+              </>
+            ) : (
+              <>
+                تفاصيل زيارات الموقع تُمحى بعد <bdi>{KEEP_DAYS}</bdi> يوماً. ولا يبقى بعدها إلّا مجموع الأعداد، بلا أيّ اسم.
+              </>
+            )}
+          </p>
+        </>
+      ),
     },
     {
       id: 'protection',
@@ -256,6 +284,12 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
             <li>{L('الاعتراض على معالجتها؛', 'vous opposer à leur traitement ;')}</li>
             <li>{L('طلب حذف حسابك.', 'demander la suppression de votre compte.')}</li>
           </ul>
+          <p>
+            {L(
+              'إن فعّلت في متصفّحك «Global Privacy Control»، لا نسجّل زياراتك.',
+              'Si vous activez « Global Privacy Control » dans votre navigateur, vos visites ne sont pas enregistrées.',
+            )}
+          </p>
           <p>{L('اكتب لنا من البريد الإلكتروني أو رقم الهاتف المسجّل في حسابك:', 'Écrivez-nous depuis l’e-mail ou le numéro de téléphone de votre compte :')}</p>
           <div className="lg-mail">
             <Ic3d name="mail" size={64} />

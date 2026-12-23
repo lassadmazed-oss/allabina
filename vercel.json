@@ -5,6 +5,7 @@
     { "path": "/api/cron/emails", "schedule": "0 7 * * *" },
     { "path": "/api/cron/weekly-report", "schedule": "0 16 * * 5" },
     { "path": "/api/cron/warm", "schedule": "*/5 * * * *" },
-    { "path": "/api/cron/photo-sizes", "schedule": "30 3 * * *" }
+    { "path": "/api/cron/photo-sizes", "schedule": "30 3 * * *" },
+    { "path": "/api/cron/visites", "schedule": "10 1 * * *" }
   ]
 }

@@ -91,6 +91,8 @@ const SEGMENT_DOOR: Record<string, Door> = {
   equipe: 'team',
   utilisateurs: 'team',
   journal: 'team',
+  // «الإحصائيات» (23/12/2026): الزوّار والناس الكلّ
+  statistiques: 'team',
 }
 
 /**

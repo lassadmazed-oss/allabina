@@ -22,7 +22,7 @@ export const RIGHTS_GROUPS = [
   },
   // ملفّات الفريق (10/12/2026): الموارد البشرية والإدارة
   { key: 'team', codes: ['staff.read', 'staff.manage'] },
-  { key: 'access', codes: ['audit.read', 'users.manage'] },
+  { key: 'access', codes: ['audit.read', 'stats.read', 'users.manage'] },
 ] as const satisfies readonly { key: string; codes: readonly Permission[] }[]
 
 export type RightsGroupKey = (typeof RIGHTS_GROUPS)[number]['key']
@@ -45,6 +45,7 @@ export const TEAM_SECTIONS = [
   { key: 'catalogue', codes: RIGHTS_GROUPS[6].codes },
   { key: 'staff', codes: RIGHTS_GROUPS[8].codes },
   { key: 'journal', codes: ['audit.read'] },
+  { key: 'stats', codes: ['stats.read'] },
 ] as const satisfies readonly { key: string; codes: readonly Permission[] }[]
 
 export type TeamSectionKey = (typeof TEAM_SECTIONS)[number]['key']
