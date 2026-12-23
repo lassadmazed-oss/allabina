@@ -11,6 +11,8 @@ import { convertTax } from '@/lib/calc'
  *     تبدّلت، ولمطالب 22/12 القديمة (من عام لـ5 سنين بـ10 %).
  *   · 18 شهر هو الأقصى في قرار وزير التجارة 3/2/1999 (الفصل 2) على البيع والخدمات بالتقسيط: الإدارة ما تنجّمش تفوتو.
  *   · على الأشغال الكبرى والنصف جاهز برك، بالبناء العادي وبالبلوك. التشطيبات ديما بالخلاص العادي.
+ *   · **كاش**: اللي يخلّص الكلّ مرّة وحدة عندو تنقيص 5 % على نفس الأشغال (سيف 23/12/2026: «add remise 5% for full payment
+ *     كاش»)، والنسبة من الإدارة. السوم العادي (تسبقة والباقي حسب الأشغال) والتقسيط ما يتبدّلوش.
  *   · عرض الافتتاح: أوّل 10 ديار (سيف 23/12/2026، كانت 50)، والعدد والمحجوز من الإدارة.
  *
  * الحساب: C السوم العادي، d الدفعة الأولى، r = النسبة/12، n عدد الأشهر، k = r / (1 − (1+r)^−n).
@@ -29,13 +31,15 @@ export type FaciliteSettings = {
   months: number[]
   /** عرض الافتتاح: أوّل `total` دار، و`taken` تحجزت */
   offer: { total: number; taken: number }
+  /** تنقيص الكاش، بالمئة: للّي يخلّص الكلّ مرّة وحدة. 0 = بلا تنقيص */
+  cashOff: number
 }
 
 export type FaciliteChoice = { down: number; months: number }
 
-export const FACILITE_DEFAULTS: FaciliteSettings = { enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 10, taken: 0 } }
+export const FACILITE_DEFAULTS: FaciliteSettings = { enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 10, taken: 0 }, cashOff: 5 }
 
-export const FACILITE_LIMITS = { rate: { min: 0, max: 40 }, down: { min: 10, max: 90 }, months: { min: 3, max: 18 }, offer: { min: 0, max: 1000 }, choices: 6 } as const
+export const FACILITE_LIMITS = { rate: { min: 0, max: 40 }, down: { min: 10, max: 90 }, months: { min: 3, max: 18 }, offer: { min: 0, max: 1000 }, cashOff: { min: 0, max: 30 }, choices: 6 } as const
 
 /** قدّاش مازال من ديار العرض؛ 0 = ما فمّاش عرض (وفا، ولّا التقسيط مسكّر) */
 export const offerLeft = (s: FaciliteSettings): number => (s.enabled ? Math.max(0, s.offer.total - s.offer.taken) : 0)
@@ -82,7 +86,7 @@ export function strictList(raw: string, limit: { min: number; max: number }): nu
 }
 
 /** الإعداد كيما جا من القاعدة: ناقص ولّا خربان ← الرقم الأصلي */
-export type FaciliteRow = { facilite_on?: unknown; facilite_rate?: unknown; facilite_downs?: unknown; facilite_months?: unknown; facilite_offer_total?: unknown; facilite_offer_taken?: unknown }
+export type FaciliteRow = { facilite_on?: unknown; facilite_rate?: unknown; facilite_downs?: unknown; facilite_months?: unknown; facilite_offer_total?: unknown; facilite_offer_taken?: unknown; facilite_cash_off?: unknown }
 
 export function readFacilite(row: FaciliteRow | null | undefined): FaciliteSettings {
   const d = FACILITE_DEFAULTS
@@ -90,9 +94,9 @@ export function readFacilite(row: FaciliteRow | null | undefined): FaciliteSetti
   const rate = Number(row.facilite_rate ?? NaN)
   const downs = cleanList(row.facilite_downs, FACILITE_LIMITS.down)
   const months = cleanList(row.facilite_months, FACILITE_LIMITS.months)
-  const count = (v: unknown, fallback: number): number => {
+  const count = (v: unknown, fallback: number, limit: { min: number; max: number } = FACILITE_LIMITS.offer): number => {
     const n = whole(v)
-    return n !== null && n >= FACILITE_LIMITS.offer.min && n <= FACILITE_LIMITS.offer.max ? n : fallback
+    return n !== null && n >= limit.min && n <= limit.max ? n : fallback
   }
   return {
     enabled: row.facilite_on === true,
@@ -100,6 +104,7 @@ export function readFacilite(row: FaciliteRow | null | undefined): FaciliteSetti
     downs: downs.length ? downs : d.downs,
     months: months.length ? months : d.months,
     offer: { total: count(row.facilite_offer_total, d.offer.total), taken: count(row.facilite_offer_taken, 0) },
+    cashOff: count(row.facilite_cash_off, d.cashOff, FACILITE_LIMITS.cashOff),
   }
 }
 
@@ -159,6 +164,10 @@ export const faciliteCash = (parts: { gros_oeuvre: number; second_oeuvre: number
 /** أصغر قسط معروض: أكبر دفعة على أطول مدّة («من … في الشهر»)؛ null كي التقسيط مسكّر ولّا ما فمّاش سوم */
 export const lowestMonthly = (cash: number, s: FaciliteSettings): number | null =>
   s.enabled ? (facilitePlan(cash, { down: Math.max(...s.downs), months: Math.max(...s.months) }, s.yearlyRate)?.monthly ?? null) : null
+
+/** السوم كي يخلّص الكلّ كاش مرّة وحدة، بالدينار الصحيح؛ null كي ما فمّاش تنقيص (صفر، ولّا العرض مسكّر) */
+export const fullCash = (price: number, s: FaciliteSettings): number | null =>
+  s.enabled && s.cashOff > 0 && price > 0 ? Math.round((price * (100 - s.cashOff)) / 100) : null
 
 /** الاختيار اللي يبان أوّل مرّة: أصغر دفعة، على أطول مدّة */
 export const firstChoice = (s: FaciliteSettings): FaciliteChoice => ({ down: s.downs[0], months: Math.max(...s.months) })

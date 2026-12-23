@@ -20,7 +20,7 @@ const pricing = { rates: ecoRates(HASIBA_DEFAULTS, 19, -5), ordinary: ordinaryRa
 
 describe('بلا زيادة: السوم بالتقسيط هو السوم العادي بالدينار', () => {
   it('الإعداد: 30 و40 %، 18 شهر، صفر زيادة، 10 ديار (سيف 23/12/2026، كانت 50)', () => {
-    expect(FACILITE_DEFAULTS).toEqual({ enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 10, taken: 0 } })
+    expect(FACILITE_DEFAULTS).toEqual({ enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 10, taken: 0 }, cashOff: 5 })
   })
 
   it('المجموع = السوم بالضبط، والدفعة الأولى قريبة من نسبتها بأقلّ من عشرة دنانير', () => {
@@ -94,7 +94,7 @@ describe('الكلام', () => {
     expect(home.indexOf('<HomeHero')).toBeLessThan(home.indexOf('<TaqsitBoard'))
     expect(home.indexOf('<TaqsitBoard')).toBeLessThan(home.indexOf('<HomeCalc'))
     expect(TAQSIT_TEXTS.ar.then(18)).toContain('18 قسط')
-    expect(TAQSIT_TEXTS.ar.same).toContain('نفس السوم الحاضر')
+    expect(TAQSIT_TEXTS.ar.same(0)).toContain('نفس السوم الحاضر')
     expect(TAQSIT_TEXTS.ar.asks.list.map((x) => x.a).join(' ')).toContain('الهيكل مضمون 10 سنين')
   })
 

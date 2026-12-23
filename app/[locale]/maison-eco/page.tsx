@@ -154,6 +154,7 @@ export default async function MaisonEcoPage({ params }: { params: Promise<{ loca
                         ))}
                       </ol>
                       <p>{facilite.yearlyRate === 0 ? ft.free : ft.rate(facilite.yearlyRate)}</p>
+                      {facilite.cashOff > 0 && <p>{ft.fullCash(facilite.cashOff)}.</p>}
                       <p>{ft.scope}</p>
                       <p>{ft.note}</p>
                       <a className="md-btn md-btn--y" href={sim}>

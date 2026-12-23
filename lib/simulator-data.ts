@@ -88,7 +88,7 @@ async function ratioRates(): Promise<RatioRates> {
 
 export const getSimulatorConfig = cache(async (): Promise<SimulatorConfig> => {
   const [{ data: settings }, { data: factors }, { data: options }, ratios, { data: estimate }] = await Promise.all([
-    sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, advance_percent, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2, cloture_ml_rate, facilite_on, facilite_rate, facilite_downs, facilite_months, facilite_offer_total, facilite_offer_taken').maybeSingle(),
+    sb().from('simulator_settings').select('published, tax_mode, floor_extra_rate, margin_rate, advance_percent, gros_oeuvre_m2, second_oeuvre_m2, finitions_m2, cloture_ml_rate, facilite_on, facilite_rate, facilite_downs, facilite_months, facilite_offer_total, facilite_offer_taken, facilite_cash_off').maybeSingle(),
     sb().from('simulator_type_factors').select('housing_type, factor'),
     sb().from('simulator_options').select('id, code, name_ar, name_fr, input, mode, bucket, amount, included, max_count, sort, is_active').order('sort'),
     ratioRates(),

@@ -10,7 +10,7 @@ import '@/styles/taqsit.css'
 
 /**
  * «ابني دارك بالتقسيط» (سيف 22/12/2026): أوّل قسم تحت الصورة الكبيرة، ورأس صفحة /taqsit. كارطتين، العادي والبلوك، بنفس
- * المثال: السوم الحاضر، وبكلّ دفعة أولى القسط على 18 شهر. كلّ مبلغ بحروفو. السوم، الدفعة، عدد الأقساط والزيادة الكلّ
+ * المثال: السوم، وبكلّ دفعة أولى القسط على 18 شهر، وتحتهم سوم اللي يخلّص الكلّ كاش (−5 %، 23/12/2026). كلّ مبلغ بحروفو. السوم، الدفعة، عدد الأقساط والزيادة الكلّ
  * مكتوبين مع الإشهار (قانون 98-39، الفصل 12). الأيقونات للطريقتين: ياجورة وبلوك. Prefix tq-.
  */
 export default function TaqsitBoard({ locale, cards, facilite, page = false }: { locale: Locale; cards: TaqsitCard[]; facilite: FaciliteSettings; page?: boolean }) {
@@ -95,6 +95,13 @@ export default function TaqsitBoard({ locale, cards, facilite, page = false }: {
                     </li>
                   ))}
                 </ul>
+                {c.full !== null && (
+                  <p className="tq-kash">
+                    <Ic3d name="coins" size={34} eager={page} />
+                    <span>{t.kash(facilite.cashOff)}</span>
+                    {amount(c.full, false, ' TTC')}
+                  </p>
+                )}
                 <a className="tq-go" href={`/${locale}${c.href}`}>
                   {w.go}
                 </a>
@@ -104,7 +111,7 @@ export default function TaqsitBoard({ locale, cards, facilite, page = false }: {
         </div>
 
         <p className="tq-fine">
-          <b>{free ? t.same : ft.rate(facilite.yearlyRate)}</b> {t.fine}{' '}
+          <b>{free ? t.same(facilite.cashOff) : ft.rate(facilite.yearlyRate)}</b> {t.fine}{' '}
           {!page && (
             <a href={`/${locale}/taqsit`}>{t.more}</a>
           )}

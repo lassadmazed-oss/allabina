@@ -1,5 +1,5 @@
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
-import { cashTtc, facilitePlan, faciliteToParam, type FaciliteSettings } from '@/lib/facilite'
+import { cashTtc, facilitePlan, faciliteToParam, fullCash, type FaciliteSettings } from '@/lib/facilite'
 import { houseById, houseCost } from '@/lib/maison-eco/houses'
 import type { EcoRates } from '@/lib/maison-eco/rates'
 import { money } from './ui/data'
@@ -26,11 +26,12 @@ export function ecoHero(locale: MeLocale, { rates, vat, facilite }: { rates: Eco
   const choice = { down: facilite.downs[1] ?? facilite.downs[0], months: Math.max(...facilite.months) }
   const plan = facilitePlan(Math.round(cashTtc(houseCost(house, rates), 'ht', vat)), choice, facilite.yearlyRate)
   if (!plan) return plain
+  const full = fullCash(plan.cash, facilite)
   return {
     a: ft.heroA,
     b: ft.heroB,
     house: named,
     lead: ft.heroLead(facilite.downs.slice(0, 2), Math.min(...facilite.months), Math.max(...facilite.months), plan.extra === 0),
-    example: { monthly: plan.monthly, line: ft.heroExample({ size: house.size, ...choice, cash: money(plan.cash), total: money(plan.total), free: plan.extra === 0 }), fac: faciliteToParam(choice), query: `d=${HERO_HOUSE}&fac=${faciliteToParam(choice)}&step=plan` },
+    example: { monthly: plan.monthly, line: ft.heroExample({ size: house.size, ...choice, cash: money(plan.cash), total: money(plan.total), free: plan.extra === 0, full: full === null ? null : money(full), off: facilite.cashOff }), fac: faciliteToParam(choice), query: `d=${HERO_HOUSE}&fac=${faciliteToParam(choice)}&step=plan` },
   }
 }

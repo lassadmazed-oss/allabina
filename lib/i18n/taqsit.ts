@@ -1,9 +1,12 @@
+import { ltr } from '@/lib/format'
 import type { TaqsitWay } from '@/lib/taqsit'
 
 /**
  * كلام «ابني دارك بالتقسيط» (سيف 22/12/2026)، في الصفحة الأولى وفي /taqsit. «نبنيو بالتقسيط»، موش «نبيعو».
  * العادي من 4 لـ6 أشهر، والبلوك بين 60 و90 يوم وحيوطو تهزّ. الياجور ما يتقالش عليه حاجة خايبة: نبنيو بالزوز.
  */
+const pct = (n: number) => ltr(`${n}\u00a0%`)
+
 type Way = { name: string; time: string; line: string; go: string }
 
 const ar = {
@@ -25,7 +28,9 @@ const ar = {
   perMonth: 'كلّ شهر',
   total: 'المجموع بالتقسيط',
   cur: 'د.ت',
-  same: 'بلا زيادة: السوم بالتقسيط هو نفس السوم الحاضر.',
+  /** `off` = تنقيص اللي يخلّص الكلّ كاش (سيف 23/12/2026)؛ بيه، «نفس السوم الحاضر» ما عادش صحيحة */
+  same: (off: number): string => (off > 0 ? `بلا زيادة: مجموع الأقساط هو السوم المكتوب. والكاش مرّة وحدة، تنقيص ${pct(off)}.` : 'بلا زيادة: السوم بالتقسيط هو نفس السوم الحاضر.'),
+  kash: (off: number): string => `الكلّ كاش، تنقيص ${pct(off)}`,
   fine: 'الأرقام بالأداء (TTC)، وتتبدّل حسب دارك. نصف جاهزة: الهيكل، الليقة، وتمديدات الضوء والماء. التشطيبات بالخلاص العادي. أوّل قسط شهر بعد العقد.',
   more: 'كيفاش تمشي؟',
   steps: {
@@ -40,7 +45,8 @@ const ar = {
   },
   asks: {
     title: 'اللي يسألو عليه الناس',
-    free: { q: 'فمّا زيادة على السوم؟', a: 'لا. السوم بالتقسيط هو نفس السوم الحاضر، والمبلغ مكتوب في العقد.' },
+    free: { q: 'فمّا زيادة على السوم؟', a: 'لا. الدفعة الأولى والأقساط مع بعضهم هوما السوم المكتوب في العقد، بلا زيادة.' },
+    kash: (off: number) => ({ q: 'وكان نخلّص الكلّ كاش؟', a: `عندك تنقيص ${pct(off)} على سوم الدار نصف جاهزة ولّا الأشغال الكبرى، كي تخلّص الكلّ مرّة وحدة. السومين مكتوبين الفوق. التشطيبات بالسوم العادي.` }),
     rate: { q: 'فمّا زيادة على السوم؟', a: 'إيه، والزيادة مكتوبة قدّامك قبل ما تختار: السوم الحاضر، والمجموع بالتقسيط.' },
     list: [
       { q: 'شنوّة يدخل في التقسيط؟', a: 'الدار نصف جاهزة، ولّا الأشغال الكبرى وحدها. التشطيبات تختارهم إنت من بعد، وتخلّصهم بالخلاص العادي.' },
@@ -69,8 +75,9 @@ const fr: typeof ar = {
   perMonth: 'par mois',
   total: 'Total par mensualités',
   cur: 'DT',
-  same: 'Sans majoration : le même prix qu’au comptant.',
-  fine: 'Montants TTC, variables selon votre maison. Semi-finie : gros œuvre, enduits, gaines d’électricité et d’eau. Les finitions se paient au comptant. Première mensualité un mois après le contrat.',
+  same: (off) => (off > 0 ? `Sans majoration : l’apport et les mensualités font le prix affiché. En payant tout au comptant, remise de ${pct(off)}.` : 'Sans majoration : le même prix qu’au comptant.'),
+  kash: (off) => `Tout au comptant, remise de ${pct(off)}`,
+  fine: 'Montants TTC, variables selon votre maison. Semi-finie : gros œuvre, enduits, gaines d’électricité et d’eau. Les finitions se paient normalement. Première mensualité un mois après le contrat.',
   more: 'Comment ça se passe ?',
   steps: {
     title: 'Comment ça se passe ?',
@@ -84,10 +91,11 @@ const fr: typeof ar = {
   },
   asks: {
     title: 'Ce que l’on nous demande',
-    free: { q: 'Y a-t-il une majoration ?', a: 'Non. Le prix par mensualités est le même qu’au comptant, et il est écrit dans le contrat.' },
+    free: { q: 'Y a-t-il une majoration ?', a: 'Non. L’apport et les mensualités, additionnés, font exactement le prix écrit dans le contrat.' },
+    kash: (off) => ({ q: 'Et si je paie tout au comptant ?', a: `Vous avez une remise de ${pct(off)} sur le prix de la maison semi-finie ou du gros œuvre, en payant tout en une fois. Les deux prix sont affichés plus haut. Les finitions restent au prix normal.` }),
     rate: { q: 'Y a-t-il une majoration ?', a: 'Oui, et elle s’affiche avant votre choix : le prix comptant, et le total par mensualités.' },
     list: [
-      { q: 'Que couvrent les mensualités ?', a: 'La maison semi-finie, ou le gros œuvre seul. Les finitions, vous les choisissez ensuite et les payez au comptant.' },
+      { q: 'Que couvrent les mensualités ?', a: 'La maison semi-finie, ou le gros œuvre seul. Les finitions, vous les choisissez ensuite et les payez normalement.' },
       { q: 'Classique ou blocs ?', a: 'Les deux par mensualités, aux mêmes conditions, avec un gros œuvre garanti 10 ans dans les deux cas. Le bloc va plus vite : 60 à 90 jours, contre 4 à 6 mois.' },
       { q: 'À qui verser les mensualités ?', a: 'À Al Labina, aux dates du contrat. Vous ne payez rien avant de l’avoir signé.' },
     ],

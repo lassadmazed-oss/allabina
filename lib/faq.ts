@@ -71,7 +71,7 @@ export function faqItems({ taqsit = false }: { taqsit?: boolean } = {}): FaqItem
             q: { ar: 'نجّم نبني داري بالتقسيط؟', fr: 'Puis-je construire par mensualités ?' },
             a: {
               ar: 'إيه، بالبناء العادي ولّا بالبلوك: دفعة أولى بعد العقد، والباقي كلّ شهر. على الدار نصف جاهزة ولّا الأشغال الكبرى وحدها. التشطيبات بالخلاص العادي.',
-              fr: 'Oui, en construction classique ou en blocs : un apport après le contrat, puis une mensualité chaque mois. Pour la maison semi-finie ou le gros œuvre seul ; les finitions se paient au comptant.',
+              fr: 'Oui, en construction classique ou en blocs : un apport après le contrat, puis une mensualité chaque mois. Pour la maison semi-finie ou le gros œuvre seul ; les finitions se paient normalement.',
             },
             link: { href: '/taqsit', label: { ar: 'شوف كيفاش', fr: 'Voir comment' } },
           },

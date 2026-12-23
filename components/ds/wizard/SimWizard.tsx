@@ -18,6 +18,7 @@ import { ALUS, DOORS, FLOORINGS, FOUNDATIONS, HASIBA_KEYS, SANITARY, STANDINGS, 
 import type { Dict, Locale } from '@/lib/i18n'
 import { simStepsText } from '@/lib/i18n/v4/sim-steps'
 import FacilitePanel from '@/components/FacilitePanel'
+import FullCashNote from '@/components/FullCashNote'
 import { FACILITE_PARAM, cashTtc, faciliteCash, facilitePlan, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { AREA_MAX, AREA_MIN, FLOORS_MAX, HOUSING_TYPES, STAGE_PARTS, type HousingType, type Stage } from '@/lib/simulator'
@@ -636,6 +637,7 @@ export default function SimWizard(props: SimWizardProps) {
               value={pay}
               onPick={(p) => setPay(p === 'fac' ? 'fac' : 'cash')}
             />
+            {pay === 'cash' && <FullCashNote locale={locale} price={facCash} settings={facSet} id="sx-full-cash" />}
             {pay === 'fac' && facCash > 0 && (
               <div className="sx-q" data-q="fac">
                 <FacilitePanel

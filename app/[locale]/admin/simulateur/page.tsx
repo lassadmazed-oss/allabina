@@ -358,6 +358,9 @@ export default async function SimulatorSettingsPage({
                   <Field label={fac.offerTaken} hint={fac.offerHint}>
                     <input id="fac-offer-taken" name="facilite_offer_taken" inputMode="numeric" dir="ltr" required defaultValue={config.facilite.offer.taken} className={`${inputCls} num`} />
                   </Field>
+                  <Field label={fac.cashOff} hint={fac.cashOffHint}>
+                    <input id="fac-cash-off" name="facilite_cash_off" inputMode="numeric" dir="ltr" required defaultValue={config.facilite.cashOff} className={`${inputCls} num`} />
+                  </Field>
                   <label className="flex items-center gap-2 text-sm sm:col-span-3">
                     <input id="fac-on" name="facilite_on" type="checkbox" defaultChecked={config.facilite.enabled} className="size-4 accent-brand" />
                     {fac.shown}

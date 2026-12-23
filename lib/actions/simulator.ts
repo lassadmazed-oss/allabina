@@ -95,16 +95,17 @@ export async function saveFaciliteAction(form: FormData): Promise<void> {
   // غلطة وحدة في القايمة («30 abc»، «30 400») تترفض: ما نسجّلوش ناقصة من غير ما نقولو
   const downs = strictList(str(form, 'facilite_downs'), FACILITE_LIMITS.down)
   const months = strictList(str(form, 'facilite_months'), FACILITE_LIMITS.months)
-  const count = (name: string): number | null => {
+  const count = (name: string, max: number = FACILITE_LIMITS.offer.max): number | null => {
     const raw = str(form, name)
-    return /^\d{1,4}$/.test(raw) && Number(raw) <= FACILITE_LIMITS.offer.max ? Number(raw) : null
+    return /^\d{1,4}$/.test(raw) && Number(raw) <= max ? Number(raw) : null
   }
   const total = count('facilite_offer_total')
   const taken = count('facilite_offer_taken')
-  if (rate === null || rate > FACILITE_LIMITS.rate.max || downs.length === 0 || months.length === 0 || total === null || taken === null || taken > total) redirect(`${withFlash(page, 'err', 'facilite_invalid')}#facilite`)
+  const cashOff = count('facilite_cash_off', FACILITE_LIMITS.cashOff.max)
+  if (rate === null || rate > FACILITE_LIMITS.rate.max || downs.length === 0 || months.length === 0 || total === null || taken === null || taken > total || cashOff === null) redirect(`${withFlash(page, 'err', 'facilite_invalid')}#facilite`)
 
   const { facilite: before } = await getSimulatorConfig()
-  const after = { facilite_on: str(form, 'facilite_on') === 'on', facilite_rate: rate, facilite_downs: downs, facilite_months: months, facilite_offer_total: total, facilite_offer_taken: taken }
+  const after = { facilite_on: str(form, 'facilite_on') === 'on', facilite_rate: rate, facilite_downs: downs, facilite_months: months, facilite_offer_total: total, facilite_offer_taken: taken, facilite_cash_off: cashOff }
   const { error } = await sb()
     .from('simulator_settings')
     .update({ ...after, updated_by: actor.userId, updated_at: new Date().toISOString() })

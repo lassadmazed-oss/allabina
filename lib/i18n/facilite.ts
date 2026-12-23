@@ -16,8 +16,9 @@ const ar = {
   promise: (downs: number[], min: number, max: number, free: boolean): string =>
     `تدفع ${downs.map(pct).join(' ولّا ')} في الأوّل، والباقي ${ar.nameLine(min, max)}${free ? '، بلا زيادة' : ''}.`,
   // الإشهار فيه السوم الحاضر، سوم التقسيط، الزيادة وعدد الأقساط (قانون 98-39، الفصل 12)
-  heroExample: (p: { size: number; down: number; months: number; cash: string; total: string; free: boolean }): string =>
-    `كلّ شهر، مثال: دار ${p.size} م²، ${pct(p.down)} في الأوّل و${p.months} قسط. ${p.free ? `السوم ${ltr(p.cash)} د.ت TTC، حاضر ولّا بالتقسيط` : `السوم الحاضر ${ltr(p.cash)} د.ت، وبالتقسيط ${ltr(p.total)} د.ت TTC`}`,
+  // `full`: السوم كي يخلّص الكلّ كاش (−5 %، سيف 23/12/2026)؛ null = بلا تنقيص، فالسوم واحد
+  heroExample: (p: { size: number; down: number; months: number; cash: string; total: string; free: boolean; full: string | null; off: number }): string =>
+    `كلّ شهر، مثال: دار ${p.size} م²، ${pct(p.down)} في الأوّل و${p.months} قسط. ${p.full ? `السوم بالتقسيط ${ltr(p.total)} د.ت TTC، والكلّ كاش ${ltr(p.full)} د.ت (تنقيص ${pct(p.off)})` : p.free ? `السوم ${ltr(p.cash)} د.ت TTC، حاضر ولّا بالتقسيط` : `السوم الحاضر ${ltr(p.cash)} د.ت، وبالتقسيط ${ltr(p.total)} د.ت TTC`}`,
   title: 'كيفاش تحبّ تخلّص؟',
   cash: 'الخلاص العادي',
   cashLine: (advance: number) => `تسبقة ${pct(advance)} والباقي حسب تقدّم الأشغال`,
@@ -36,8 +37,13 @@ const ar = {
   months: (n: number) => `${n} قسط. أوّل قسط شهر بعد إمضاء العقد.`,
   cashPrice: 'السوم العادي',
   total: 'المجموع بالتقسيط',
-  /** بلا زيادة: السومين واحد */
-  same: 'السوم، حاضر ولّا بالتقسيط',
+  /** بلا زيادة: العادي (تسبقة والباقي حسب الأشغال) والتقسيط سوم واحد؛ الكاش أقلّ */
+  same: 'السوم العادي وبالتقسيط',
+  /** يخلّص الكلّ مرّة وحدة (سيف 23/12/2026) */
+  fullCash: (off: number): string => `الكلّ كاش مرّة وحدة، تنقيص ${pct(off)}`,
+  /** بجنب مبلغ الكاش: السوم بالأداء، باش ما يتقارنش بسوم HT مكتوب فوقو */
+  insteadOf: (price: string): string => `في عوض ${price} د.ت`,
+  fullCashScope: 'التنقيص على الأشغال الكبرى والنصف جاهز. التشطيبات بالسوم العادي.',
   free: 'بلا زيادة: نفس السوم العادي.',
   extra: 'الفرق على السوم العادي',
   ttc: 'بالأداء (TTC)',
@@ -72,6 +78,8 @@ const ar = {
     offerTotal: 'عرض الافتتاح: قدّاش من دار (0 = بلا عرض)',
     offerTaken: 'قدّاش من دار تحجزت',
     offerHint: 'كي يوفاو الديار، العرض يتنحّى وحدو من الموقع.',
+    cashOff: 'تنقيص اللي يخلّص الكلّ كاش (%)',
+    cashOffHint: 'من 0 لـ30. 0 = بلا تنقيص، وما يبانش.',
     listHint: 'أرقام بيناتهم فراغ.',
     shown: 'يبان للحريف',
     on: 'يبان',
@@ -88,7 +96,7 @@ const fr: FaciliteTexts = {
     `${fr.promise(downs, min, max, free)} Une maison semi-finie, en blocs.`,
   promise: (downs, min, max, free) => `Vous payez ${downs.map(pct).join(' ou ')} au départ, et le reste ${fr.nameLine(min, max).replace(/^C/, 'c')}${free ? ', sans majoration' : ''}.`,
   heroExample: (p) =>
-    `par mois, exemple : maison de ${p.size} m², ${pct(p.down)} au départ et ${p.months} mensualités. ${p.free ? `Prix ${ltr(p.cash)} DT TTC, au comptant ou par mensualités` : `Prix comptant ${ltr(p.cash)} DT, par mensualités ${ltr(p.total)} DT TTC`}`,
+    `par mois, exemple : maison de ${p.size} m², ${pct(p.down)} au départ et ${p.months} mensualités. ${p.full ? `Prix par mensualités ${ltr(p.total)} DT TTC, ou ${ltr(p.full)} DT en payant tout au comptant (remise de ${pct(p.off)})` : p.free ? `Prix ${ltr(p.cash)} DT TTC, au comptant ou par mensualités` : `Prix comptant ${ltr(p.cash)} DT, par mensualités ${ltr(p.total)} DT TTC`}`,
   title: 'Comment voulez-vous payer ?',
   cash: 'Paiement normal',
   cashLine: (advance) => `${pct(advance)} d’avance, le reste selon l’avancement`,
@@ -102,8 +110,11 @@ const fr: FaciliteTexts = {
   months: (n) => `${n} mensualités. La première, un mois après la signature du contrat.`,
   cashPrice: 'Prix normal',
   total: 'Total par mensualités',
-  same: 'Prix, au comptant ou par mensualités',
-  free: 'Sans majoration : le même prix qu’au comptant.',
+  same: 'Prix normal et par mensualités',
+  fullCash: (off) => `Tout au comptant, remise de ${pct(off)}`,
+  insteadOf: (price) => `au lieu de ${price} DT`,
+  fullCashScope: 'La remise porte sur le gros œuvre et le semi-fini. Les finitions restent au prix normal.',
+  free: 'Sans majoration : le même prix qu’en paiement normal.',
   extra: 'Écart avec le prix normal',
   ttc: 'TTC',
   ht: 'HT',
@@ -137,6 +148,8 @@ const fr: FaciliteTexts = {
     offerTotal: 'Offre d’ouverture : nombre de maisons (0 = pas d’offre)',
     offerTaken: 'Maisons déjà réservées',
     offerHint: 'Quand toutes les maisons sont prises, l’offre disparaît du site.',
+    cashOff: 'Remise pour paiement comptant intégral (%)',
+    cashOffHint: 'De 0 à 30. 0 = pas de remise, rien ne s’affiche.',
     listHint: 'Des nombres séparés par un espace.',
     shown: 'Affiché au client',
     on: 'affiché',

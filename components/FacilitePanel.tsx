@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode } from 'react'
 import { amountWords } from '@/lib/amount-words'
-import { facilitePlan, faciliteToParam, toHt, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
+import { facilitePlan, faciliteToParam, fullCash, toHt, type FaciliteChoice, type FaciliteSettings } from '@/lib/facilite'
 import { formatNumber } from '@/lib/format'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import '@/styles/facilite.css'
@@ -38,6 +38,7 @@ export default function FacilitePanel({
   const t = FACILITE_TEXTS[locale]
   const plan = facilitePlan(cash, value, settings.yearlyRate)
   if (!plan) return null
+  const full = fullCash(plan.cash, settings)
 
   const cur = locale === 'fr' ? 'DT' : 'د.ت'
   const words = (n: number) => <span className="ds-words fac-words">{amountWords(n, locale)}</span>
@@ -106,6 +107,15 @@ export default function FacilitePanel({
                 {words(plan.extra)}
               </li>
             </>
+          )}
+          {full !== null && (
+            <li className="fac-kash">
+              <span>
+                {t.fullCash(settings.cashOff)} <small>{t.ttc}</small>
+              </span>
+              {amount(full)}
+              {words(full)}
+            </li>
           )}
           {more}
         </ul>

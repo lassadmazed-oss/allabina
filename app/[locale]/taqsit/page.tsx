@@ -30,7 +30,8 @@ export default async function TaqsitPage({ params }: { params: Promise<{ locale:
   const pricing = await ecoPricing()
   const cards = taqsitCards(pricing)
   if (cards.length === 0) redirect(`/${locale}/financement`)
-  const asks = [pricing.facilite.yearlyRate > 0 ? x.asks.rate : x.asks.free, ...x.asks.list]
+  const { yearlyRate, cashOff } = pricing.facilite
+  const asks = [yearlyRate > 0 ? x.asks.rate : x.asks.free, ...(cashOff > 0 ? [x.asks.kash(cashOff)] : []), ...x.asks.list]
 
   return (
     <>

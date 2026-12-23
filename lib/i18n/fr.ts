@@ -3154,7 +3154,7 @@ export const fr: Dict = {
     password_wrong: 'Mot de passe actuel incorrect.',
     password_short_staff: 'Mot de passe : 12 caractères au minimum. Une petite phrase de trois ou quatre mots suffit.',
     discount_invalid: 'Écart invalide : un nombre entre 0 et 60.',
-    facilite_invalid: 'Mensualités : taux entre 0 et 40, apports entre 10 et 90, durée entre 3 et 18 mois, et pas plus de maisons réservées que l’offre n’en compte.',
+    facilite_invalid: 'Mensualités : taux entre 0 et 40, apports entre 10 et 90, durée entre 3 et 18 mois, pas plus de maisons réservées que l’offre n’en compte, et remise au comptant entre 0 et 30.',
     duration_invalid: 'Gain de temps invalide : vide, ou un nombre entre 1 et 90.',
     password_same: 'Le nouveau mot de passe est identique à l’actuel : choisissez-en un autre.',
     house_phone_known: 'Ce numéro a déjà un compte sur le site. S’il est de l’équipe, ouvrez-lui l’accès dans la page Équipe, sinon utilisez un autre numéro.',

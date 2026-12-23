@@ -1,4 +1,4 @@
-import { cashTtc, facilitePlan, faciliteToParam, firstChoice, offerLeft, type FacilitePlan, type FaciliteSettings } from '@/lib/facilite'
+import { cashTtc, facilitePlan, faciliteToParam, firstChoice, fullCash, offerLeft, type FacilitePlan, type FaciliteSettings } from '@/lib/facilite'
 import { OFFER_BLOC } from '@/lib/ds/offer'
 import { HASIBA_KEYS } from '@/lib/hasiba'
 import type { Locale } from '@/lib/i18n'
@@ -31,8 +31,10 @@ const EXAMPLE = '100-medina'
 export type TaqsitCard = {
   way: TaqsitWay
   size: number
-  /** السوم الحاضر، TTC بالدينار */
+  /** السوم العادي، وهو مجموع الأقساط، TTC بالدينار */
   cash: number
+  /** كي يخلّص الكلّ كاش: السوم ناقص التنقيص؛ null = بلا تنقيص */
+  full: number | null
   plans: FacilitePlan[]
   /** الحساب متاع داركم: المحاكي للزوز؛ البلوك بعرض «دار صحيحة» (lib/ds/offer.ts)، من السؤال 1 */
   href: string
@@ -50,7 +52,7 @@ export function taqsitCards({ rates, ordinary, vat, facilite }: EcoPricing & { f
       .map((down) => facilitePlan(cash, { down, months: first.months }, facilite.yearlyRate))
       .filter((p): p is FacilitePlan => !!p)
     const sim = new URLSearchParams({ kind: 'construction', type: 'maison', area: String(house.size), floors: '1', stage: 'semi_fini', method: 'traditionnel', [HASIBA_KEYS.walls]: 'briques', h_fac: fac, edit: '1' })
-    return { way, size: house.size, cash, plans, href: way === 'bloc' ? OFFER_BLOC : `/simulateur?${sim.toString()}#main` }
+    return { way, size: house.size, cash, full: fullCash(cash, facilite), plans, href: way === 'bloc' ? OFFER_BLOC : `/simulateur?${sim.toString()}#main` }
   }
   return [card('traditionnel'), card('bloc')].filter((c) => c.plans.length > 0)
 }

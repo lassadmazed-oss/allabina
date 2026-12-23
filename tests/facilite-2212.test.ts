@@ -87,7 +87,7 @@ describe('الرابط والإعداد', () => {
 
   it('القاعدة: الناقص والخربان ياخذو الأصل، وبلا صفّ مسكّر', () => {
     expect(readFacilite(null).enabled).toBe(false)
-    expect(readFacilite({ facilite_on: true, facilite_rate: '8.50', facilite_downs: [50, 30, 30], facilite_months: [18, 12], facilite_offer_total: 20, facilite_offer_taken: 3 })).toEqual({ enabled: true, yearlyRate: 8.5, downs: [30, 50], months: [12, 18], offer: { total: 20, taken: 3 } })
+    expect(readFacilite({ facilite_on: true, facilite_rate: '8.50', facilite_downs: [50, 30, 30], facilite_months: [18, 12], facilite_offer_total: 20, facilite_offer_taken: 3 })).toEqual({ enabled: true, yearlyRate: 8.5, downs: [30, 50], months: [12, 18], offer: { total: 20, taken: 3 }, cashOff: 5 })
     expect(readFacilite({ facilite_on: true, facilite_rate: 400, facilite_downs: [], facilite_months: [60] })).toEqual({ ...s, enabled: true })
     expect(cleanList('30، 40 , 50 % 5', { min: 10, max: 90 })).toEqual([30, 40, 50])
   })

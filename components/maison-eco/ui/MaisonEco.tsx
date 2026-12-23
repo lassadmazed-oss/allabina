@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import FacilitePanel from '@/components/FacilitePanel'
+import FullCashNote from '@/components/FullCashNote'
 import Turnstile from '@/components/Turnstile'
 import { iconHref } from '@/components/ds/sprite-url'
 import { DesignFacts, FloorPlan, PlanLegend, SectionCut } from '@/components/maison-eco/plan'
@@ -702,6 +703,7 @@ export default function MaisonEco({ locale, rates, vat, facilite, windowOnly = f
                 <Money n={pay.total} t={t} main />
               </div>
               <span className="ds-words ds-words--dark">{words(pay.total)}</span>
+              <FullCashNote locale={locale} price={cash} settings={facilite} tone="dark" />
             </>
           )}
           <p className="md-pi-fine">

@@ -15,6 +15,7 @@ import type { Session } from '@/lib/auth'
 import { companyWhatsappHref } from '@/lib/company'
 import { pickMethod } from '@/lib/construction'
 import FacilitePay from '@/components/FacilitePay'
+import FullCashNote from '@/components/FullCashNote'
 import { FACILITE_PARAM, FACILITE_SLOT, cashTtc, faciliteCash, faciliteFromParam, faciliteToParam, firstChoice, lowestMonthly, type FaciliteChoice } from '@/lib/facilite'
 import { FACILITE_TEXTS } from '@/lib/i18n/facilite'
 import { OFFER_PARAM } from '@/lib/ds/offer'
@@ -903,6 +904,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         )}
         {facChoice ? facSheet(facChoice) : (
         <>
+        <FullCashNote locale={locale} price={facCash} settings={facilite} id="sim-full-cash" />
         <div className="sheet-layout" id="sim-pay">
           <div>
             <section className="lot" id="sim-pay-plan" aria-label={t.pay.title}>
