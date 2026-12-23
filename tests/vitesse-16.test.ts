@@ -21,6 +21,7 @@ function loadWorker(net: { fetch: (r: unknown) => Promise<Response> }) {
   const offline = new Response('offline')
   const self = {
     addEventListener: (type: string, fn: Handler) => (handlers[type] = fn),
+    location: { origin: 'https://www.allabina.site' },
     skipWaiting: vi.fn(),
     registration: { navigationPreload: { enable } },
     clients: { claim: vi.fn(() => Promise.resolve()) },
@@ -37,7 +38,7 @@ function loadWorker(net: { fetch: (r: unknown) => Promise<Response> }) {
 }
 
 /** يبعث «fetch» ويرجّع الجواب اللي عطاه عامل الخدمة (ولّا undefined كي ما يتدخّلش) */
-async function navigate(handlers: Record<string, Handler>, request: { mode: string; method: string }, preloadResponse: Promise<unknown>) {
+async function navigate(handlers: Record<string, Handler>, request: { mode: string; method: string } & Record<string, unknown>, preloadResponse: Promise<unknown>) {
   let answer: Promise<Response> | undefined
   handlers.fetch({ request, preloadResponse, respondWith: (p: Promise<Response>) => (answer = p) })
   return answer ? await answer : undefined
@@ -75,9 +76,11 @@ describe('عامل الخدمة: navigation preload', () => {
     expect(await navigate(w.handlers, { mode: 'navigate', method: 'GET' }, Promise.resolve(undefined))).toBe(w.offline)
   })
 
-  it('ما يتدخّلش في غير التنقّل (الصور، الـRSC، POST): المتصفّح يخدم وحدو', async () => {
+  // 23/12/2026: التصاور وملفّات التطبيق ولّاو يتحفظو (tests/sw-tsawer.test.ts)؛ الصفحات والـRSC وPOST لا
+  it('ما يتدخّلش في الـRSC ولا POST: المتصفّح يخدم وحدو', async () => {
     const w = loadWorker({ fetch: () => Promise.resolve(new Response('x')) })
-    expect(await navigate(w.handlers, { mode: 'cors', method: 'GET' }, Promise.resolve(undefined))).toBeUndefined()
+    const rsc = { mode: 'cors', method: 'GET', cache: 'default', headers: new Headers({ RSC: '1' }), url: 'https://www.allabina.site/ar/modeles?_rsc=1x2y' }
+    expect(await navigate(w.handlers, rsc, Promise.resolve(undefined))).toBeUndefined()
     expect(await navigate(w.handlers, { mode: 'navigate', method: 'POST' }, Promise.resolve(undefined))).toBeUndefined()
     expect(w.fetchSpy).not.toHaveBeenCalled()
   })

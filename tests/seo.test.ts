@@ -122,11 +122,14 @@ describe('ثبّت التطبيق', () => {
 
   it('عامل الخدمة: التنقّل للأنترنت أوّلاً، وما يخبّي حتّى صفحة', () => {
     const sw = read('public/sw.js')
-    expect(sw).toContain("if (request.mode !== 'navigate' || request.method !== 'GET') return")
+    expect(sw).toContain("if (request.mode === 'navigate') {")
+    expect(sw).toContain("if (request.method !== 'GET') return")
     // السرعة 16: الطلب اللي بعثو المتصفّح وعامل الخدمة يفيق (navigation preload)، ولّا طلب جديد، والصفحة الصغيرة كي يطيح
     expect(sw).toContain('return (await event.preloadResponse) || (await fetch(request))')
     expect(sw).toContain('return (await caches.match(OFFLINE)) || Response.error()')
-    expect(sw).not.toMatch(/cache\.(put|addAll)\(/)
+    // 23/12/2026: يحفظ التصاور العمومية وملفّات التطبيق برك (tests/sw-tsawer.test.ts) — حفظة وحدة، في save()، ولا صفحة
+    expect(sw.match(/cache\.(put|addAll)\(/g)).toHaveLength(1)
+    expect(sw).not.toMatch(/\/(ar|fr)\b/)
     expect(read('components/InstallApp.tsx')).toContain("navigator.serviceWorker.register('/sw.js')")
   })
 
