@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  */
 const un = (name: string, w: number) => `/ds/images/px/${name}-${w <= 240 ? 240 : 480}.webp`
 /** كي ما فماش منتجات شركاء بتصاورها: تصاور التصميم */
-const SHOP_FALLBACK = ['/ds/images/px/tiles-trad-480.webp', '/ds/images/px/breaker-panel-480.webp', '/ds/images/px/concrete-pour-240.webp', '/ds/images/px/phase-finish-240.webp']
+const SHOP_FALLBACK = ['/ds/images/px/tiles-cour-480.webp', '/ds/images/px/breaker-panel-480.webp', '/ds/images/px/concrete-pour-240.webp', '/ds/images/px/phase-finish-240.webp']
 
 /**
  * «من نحن» = presentation.html متاع التصميم (07/12/2026، «استعمل كلّ تصميم عملتو كيما هو»): الواجهة بالتصاور والأرقام
@@ -65,7 +65,7 @@ export default async function PresentationPage({ params }: { params: Promise<{ l
     ['phase-equip', 320, L('الماء والقنوات', 'Plomberie')],
     ['chantier-4', 480, L('الجليز', 'Carrelage')],
     ['phase-finish', 360, L('الدهن', 'Peinture')],
-    ['tiles-trad', 320, L('التشطيب', 'Finitions')],
+    ['tiles-cour', 320, L('التشطيب', 'Finitions')],
     ['proj-house', 320, L('المفتاح', 'Les clés')],
   ] as const
 

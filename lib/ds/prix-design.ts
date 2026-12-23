@@ -34,8 +34,8 @@ export const PX_PHOTOS = {
   phaseEquip: px('phase-equip', [240, 480, 1600], 480, 480, 320),
   phaseFinish: px('phase-finish', [240, 480, 900], 480, 480, 360),
   phaseStructure: px('phase-structure', [240, 480, 900], 480, 480, 320),
-  tilesTrad: px('tiles-trad', [240, 480, 1200], 480, 480, 320),
-  tilesTradTab: px('tiles-trad', [240, 480], 480, 480, 320),
+  tilesCour: px('tiles-cour', [240, 480, 1200], 480, 480, 320),
+  tilesCourTab: px('tiles-cour', [240, 480], 480, 480, 320),
   projExtension: px('proj-extension', [240, 480, 1600], 480, 480, 399),
   maison: px('maison', [240, 900, 1800], 900, 900, 386),
   immeuble: px('immeuble', [640, 900], 640, 640, 400, '/ds/images'),
@@ -64,7 +64,7 @@ export const PX_ROWS: Record<string, PxRow> = {
   'جليز بورسلان محلي ومستورد وفايونس': { photo: 'chantier4', short_ar: 'جليز بورسلان', short_fr: 'Grès cérame' },
   'رخام تالة التونسي وطاولات الكوارتز': { photo: 'tileInterior', short_ar: 'رخام وكوارتز', short_fr: 'Marbre et quartz' }, // * صورة شريك
   'نوافذ ألمنيوم TPR و PVC بالبلار المزدوج': { photo: 'immeuble', short_ar: 'شبابيك ألمنيوم', short_fr: 'Fenêtres alu' }, // * صورة شريك
-  'الأبواب الداخلية، المصفحة والتونسية': { photo: 'tilesTrad', short_ar: 'الأبواب', short_fr: 'Portes' }, // * صورة شريك
+  'الأبواب الداخلية، المصفحة والتونسية': { photo: 'tilesCour', short_ar: 'الأبواب', short_fr: 'Portes' }, // * صورة شريك
   'أسقف جبس BA13 (Knauf) والدهن الكامل': { photo: 'phaseFinish', short_ar: 'جبس ودهن', short_fr: 'Plâtre et peinture' },
   'يومية معلّم بنّاي / كوفرجي وخدام حضيرة': { photo: 'chantier1', pos: 'center 30%', short_ar: 'يومية البنّاي', short_fr: 'Journée de maçon' },
   'يد عاملة هيكل أسود بالمتر المربع المسقف': { photo: 'phaseStructure', short_ar: 'يد عاملة هيكل', short_fr: 'Main-d’œuvre gros œuvre' },
@@ -75,7 +75,7 @@ export const PX_ROWS: Record<string, PxRow> = {
 export const PX_GROUPS: Record<PriceWatchCat, { photo: PxPhotoKey; tab: PxPhotoKey; ar: string; fr: string }> = {
   gros: { photo: 'chantierHeroWide', tab: 'chantierHeroTab', ar: 'الإسمنت، الحديد، الخرسانة والبلوك: العظم متاع الدار.', fr: 'Ciment, acier, béton et agglos : l’ossature de la maison.' },
   tech: { photo: 'phaseEquip', tab: 'breakerPanelTab', ar: 'الماء، الضوء، العزل والتكييف: الدار اللي تعيش.', fr: 'Eau, électricité, étanchéité et climatisation : la maison qui vit.' },
-  fin: { photo: 'tilesTrad', tab: 'tilesTradTab', ar: 'الجليز، الرخام، النوافذ، الأبواب والدهن: الوجه اللي يتشاف.', fr: 'Carrelage, marbre, fenêtres, portes et peinture : ce qui se voit.' },
+  fin: { photo: 'tilesCour', tab: 'tilesCourTab', ar: 'الجليز، الرخام، النوافذ، الأبواب والدهن: الوجه اللي يتشاف.', fr: 'Carrelage, marbre, fenêtres, portes et peinture : ce qui se voit.' },
   mo: { photo: 'projExtension', tab: 'chantier2Tab', ar: 'يوميات الحضيرة، الهيكل بالمتر والدراسات قبل ما تبدأ.', fr: 'Journées de chantier, gros œuvre au m² et études avant de commencer.' },
 }
 
@@ -84,7 +84,7 @@ export const PX_WALL: { photo: PxPhotoKey; pos?: string; eager: boolean }[] = [
   { photo: 'chantier3', pos: 'center 60%', eager: true },
   { photo: 'projRenovation', eager: true },
   { photo: 'calcHaykal', eager: true },
-  { photo: 'tilesTrad', eager: false },
+  { photo: 'tilesCour', eager: false },
   { photo: 'phaseFinish', eager: false },
   { photo: 'projExtension', eager: false },
 ]

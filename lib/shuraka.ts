@@ -48,7 +48,7 @@ export const FAMILY_ICON: Record<PartnerFamily, string> = { architectes: 'bluepr
 
 export const FAMILY_ART: Record<PartnerFamily, string> = {
   architectes: '/ds/images/px/proj-house-480.webp',
-  materiaux: '/ds/images/px/tiles-trad-480.webp',
+  materiaux: '/ds/images/px/tiles-cour-480.webp',
   ateliers: '/ds/images/px/chantier-1-480.webp',
   financement: '/ds/images/px/immeuble-480.webp',
 }

@@ -107,9 +107,9 @@ export default async function ProDs({ locale }: { locale: Locale }) {
 
   /* ---------- the phone's sample pictures (packs-data.js pics), from the database ---------- */
   const fallback: Record<ProTrade, ProPic[]> = {
-    fournisseur: [local('px/tiles-trad-480.webp', L('جليز تقليدي', 'Carrelage traditionnel')), local('px/breaker-panel-480.webp', L('تابلو كهرباء', 'Tableau électrique')), local('px/concrete-pour-480.webp', L('بيطون جاهز', 'Béton prêt à l’emploi')), local('px/phase-finish-480.webp', L('تشطيب', 'Finitions'))],
+    fournisseur: [local('px/tiles-cour-480.webp', L('جليز تقليدي', 'Carrelage traditionnel')), local('px/breaker-panel-480.webp', L('تابلو كهرباء', 'Tableau électrique')), local('px/concrete-pour-480.webp', L('بيطون جاهز', 'Béton prêt à l’emploi')), local('px/phase-finish-480.webp', L('تشطيب', 'Finitions'))],
     architecte: [local('px/proj-house-480.webp', L('دار بطابق', 'Maison à étage')), local('px/proj-extension-480.webp', L('توسعة', 'Extension')), local('px/immeuble-480.webp', L('عمارة', 'Immeuble')), local('px/maison-900.webp', L('فيلا', 'Villa'))],
-    architecteinterieur: [local('px/phase-finish-480.webp', L('صالون', 'Salon')), local('px/tiles-trad-480.webp', L('بيت استحمام', 'Salle de bain')), local('px/apropos-480.webp', L('استقبال مكتب', 'Accueil de bureau')), local('proj-shop-480.webp', L('محلّ', 'Boutique'))],
+    architecteinterieur: [local('px/phase-finish-480.webp', L('صالون', 'Salon')), local('px/tiles-cour-480.webp', L('صحن دار', 'Patio')), local('px/apropos-480.webp', L('استقبال مكتب', 'Accueil de bureau')), local('proj-shop-480.webp', L('محلّ', 'Boutique'))],
     banque: [],
   }
   const withCover = catalogue.filter((a) => a.cover).slice(0, 6)
@@ -260,7 +260,7 @@ export default async function ProDs({ locale }: { locale: Locale }) {
   type Card = { for: ProTrade; href?: string; pic: React.ReactNode; ic: string; b: string; small: string; big?: boolean }
   const P = pics
   const cards: Card[] = [
-    { for: 'fournisseur', big: true, href: to('/choix'), pic: img(P.fournisseur[P.fournisseur.length - 1], 'px/tiles-trad-1200.webp', true), ic: 'toolbox', b: L('كتالوج الاختيارات', 'Le catalogue des choix'), small: L('قطعك بتصاورها وأسوامها، والحريف يختار منها اللي يدخل لدارو.', 'Vos articles avec photos et prix ; le client choisit ce qui entre dans sa maison.') },
+    { for: 'fournisseur', big: true, href: to('/choix'), pic: img(P.fournisseur[P.fournisseur.length - 1], 'px/tiles-cour-1200.webp', true), ic: 'toolbox', b: L('كتالوج الاختيارات', 'Le catalogue des choix'), small: L('قطعك بتصاورها وأسوامها، والحريف يختار منها اللي يدخل لدارو.', 'Vos articles avec photos et prix ; le client choisit ce qui entre dans sa maison.') },
     { for: 'fournisseur', href: to('/annuaire'), pic: img(undefined, 'proj-shop-480.webp'), ic: 'addressbook', b: L('دليل الشركات', 'L’annuaire des entreprises'), small: L('شعارك وغلافك مع شركات صنفك.', 'Votre logo et votre couverture avec les entreprises de votre activité.') },
     { for: 'fournisseur', href: to('/commencer'), pic: img(undefined, 'px/apropos-480.webp'), ic: 'calculator', b: L('«مشروعي» والديفي', '« Mon projet » et le devis'), small: L('القطعة اللي يختارها تدخل للديفي متاعو.', 'L’article choisi entre dans son devis.') },
     { for: 'fournisseur', pic: img(undefined, 'px/chantier-4-480.webp'), ic: 'mail', b: L('طلبات الحرفاء', 'Les demandes des clients'), small: L('توصل لفضاءك، مع شنوّة يحبّ.', 'Elles arrivent dans votre espace, avec ce qu’il veut.') },
@@ -271,7 +271,7 @@ export default async function ProDs({ locale }: { locale: Locale }) {
     { for: 'architecte', pic: img(undefined, 'px/apropos-480.webp'), ic: 'mail', b: L('طلبات الاستشارة', 'Les demandes de consultation'), small: L('توصل لفضاءك مباشرة.', 'Elles arrivent directement dans votre espace.') },
     { for: 'architecte', href: to(''), pic: img(undefined, 'px/immeuble-480.webp'), ic: 'megaphone', b: L('الصفحة الأولى', 'La page d’accueil'), small: L('تصاورك تدور في واجهة الشركاء.', 'Vos photos défilent dans la vitrine des partenaires.') },
     { for: 'architecteinterieur', big: true, href: to('/architectes?type=interieur'), pic: img(P.architecteinterieur[0], 'px/phase-finish-900.webp', true), ic: 'addressbook', b: L('«اختار معماريك»', '« Choisissez votre architecte »'), small: L('بلاصتك مع المعماريين الداخليين، قدّام اللي يحضّر لتهيئة دارو ولا محلّو.', 'Votre place parmi les architectes d’intérieur, devant celui qui aménage sa maison ou son local.') },
-    { for: 'architecteinterieur', pic: img(P.architecteinterieur[1], 'px/tiles-trad-480.webp'), ic: 'palette', b: L('تصاور مشاريعك', 'Les photos de vos projets'), small: L('صالونات، كوجينات، محلّات…', 'Salons, cuisines, boutiques…') },
+    { for: 'architecteinterieur', pic: img(P.architecteinterieur[1], 'px/tiles-cour-480.webp'), ic: 'palette', b: L('تصاور مشاريعك', 'Les photos de vos projets'), small: L('صالونات، كوجينات، محلّات…', 'Salons, cuisines, boutiques…') },
     { for: 'architecteinterieur', pic: img(P.architecteinterieur[2], 'px/apropos-480.webp'), ic: 'mail', b: L('طلبات الاستشارة', 'Les demandes de consultation'), small: L('توصل لفضاءك مباشرة.', 'Elles arrivent directement dans votre espace.') },
     { for: 'architecteinterieur', pic: img(P.architecteinterieur[3], 'proj-shop-480.webp'), ic: 'phone', b: L('رقمك ظاهر', 'Votre numéro visible'), small: L('الحريف يكلّمك من صفحتك.', 'Le client vous appelle depuis votre page.') },
     { for: 'architecteinterieur', href: to(''), pic: img(undefined, 'px/immeuble-480.webp'), ic: 'megaphone', b: L('الصفحة الأولى', 'La page d’accueil'), small: L('تصاورك تدور في واجهة الشركاء.', 'Vos photos défilent dans la vitrine des partenaires.') },

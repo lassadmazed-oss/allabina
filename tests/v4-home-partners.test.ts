@@ -118,7 +118,7 @@ describe('العائلات (صاحب المشروع 10/12/2026: «separate the p
     expect(read('lib/ds/home-partners.ts')).not.toMatch(/partnerInitials|pickWallPartners|wallRows/)
     expect(CSS).not.toMatch(/pn-wall|pn-chip/)
     const shuraka = read('lib/shuraka.ts')
-    for (const art of ['proj-house-480', 'tiles-trad-480', 'chantier-1-480', 'immeuble-480']) {
+    for (const art of ['proj-house-480', 'tiles-cour-480', 'chantier-1-480', 'immeuble-480']) {
       expect(shuraka).toContain(`/ds/images/px/${art}.webp'`)
       expect(existsSync(`public/ds/images/px/${art}.webp`), art).toBe(true)
     }

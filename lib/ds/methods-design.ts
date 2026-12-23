@@ -238,7 +238,7 @@ export const MX: Record<MxKind, MxCopy> = {
       lede: ['من حيوط الحجر والجير، للهيكل والآجر اللي يبني بيه الناس اليوم.', 'Des murs de pierre et de chaux à l’ossature et la brique d’aujourd’hui.'],
       events: {
         الأصل: {
-          photo: { photo: 'tilesTrad', alt: ['مدخل دار قديمة بجليز تقليدي', 'Entrée d’une maison ancienne aux carreaux traditionnels'] },
+          photo: { photo: 'tilesCour', alt: ['صحن دار تقليدية بجليز ملوّن', 'Cour d’une maison traditionnelle aux carreaux peints'] },
           title: ['حجر وجير', 'Pierre et chaux'],
           body: 'حيوط حاملة بالحجر المحلّي وملاط الجير، والسقف خشب وقصب ولّا أقباء. مازالت واقفة في المدن العتيقة وفي دار جربة: حجر بحري وجير، بلا إسمنت وبلا حديد.',
         },
