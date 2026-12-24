@@ -6,6 +6,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { hasibaQuantityRows } from '@/components/HasibaResult'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import SimWizard, { type SimMethod } from '@/components/ds/wizard/SimWizard'
+import { SIM_SEED_IGNORE, wizardSeedOf } from '@/lib/ds/wizard-memory'
 import { ArrowSwap } from '@/components/ds/wizard/fields'
 import { Dt, Words } from '@/components/ds/wizard/money'
 import { WzHero, type WzStep } from '@/components/ds/wizard/WzHero'
@@ -1199,6 +1200,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
         path={path}
         startHref={startNew}
         fresh={fresh}
+        seed={wizardSeedOf(sp, SIM_SEED_IGNORE)}
         taxMode={mode}
         vatRate={vat}
         hasiba={

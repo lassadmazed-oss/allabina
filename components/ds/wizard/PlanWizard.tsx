@@ -11,7 +11,7 @@ import type { Locale } from '@/lib/i18n'
 import type { PlanWorkKind } from '@/lib/work-kinds'
 import { NEW_PROJECT_QUERY } from '@/lib/ds/journey-resume'
 import { planWantedStart } from '@/lib/ds/plan-start'
-import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'
+import { forgetWizard, PLAN_SEED_IGNORE, readWizard, wizardSeed, writeWizard } from '@/lib/ds/wizard-memory'
 import { PoolOption } from '@/components/pool/PoolOption'
 import { describePool, parsePool, type PoolChoice } from '@/lib/pool/estimate'
 
@@ -159,6 +159,7 @@ export default function PlanWizard({
   governorates,
   initial,
   fresh,
+  seed,
   recap,
   phone,
 }: {
@@ -172,6 +173,8 @@ export default function PlanWizard({
   initial: PlanInitial
   /** العنوان بلا معطيات: نرجعو للي تحفظ في المتصفّح */
   fresh: boolean
+  /** بصمة أجوبة العنوان، تتحسب في الخادم (lib/ds/wizard-memory.ts wizardSeedOf، بلا PLAN_SEED_IGNORE): نفس البصمة = الأجوبة المحفوظة ترجع */
+  seed: string
   /** ?etape=recap بولاية */
   recap: boolean
   phone: { href: string; label: string }
@@ -212,13 +215,21 @@ export default function PlanWizard({
   const user = useHeaderAccount()?.user
   const citizen = !!user?.citizen
 
+  // بصمة العنوان (lib/ds/wizard-memory.ts wizardSeed): العنوان فيه أجوبة ونفس العنوان اللي كان فيه (اللغة الأخرى ولّا
+  // إعادة التحميل، سيف 22/12/2026) = الأجوبة المحفوظة ترجع؛ عنوان بأجوبة أخرى = أجوبتو هي اللي تبدا.
+  // «الملخّص» يبدّل العنوان (writeUrl)، والبصمة المحفوظة تتبعو (here). الرجوع للذاكرة مرّة وحدة (restored): React في
+  // التطوير يعاود الـ effects، والكتابة الأولى (القيم الأولى) ما لازمهاش تمسح اللي باش يرجع
+  const here = useRef(seed)
+  const restored = useRef(false)
   useEffect(() => {
     reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!fresh) return
+    if (restored.current) return
+    restored.current = true
     try {
       // تقعد كي تتسكّر الصفحة (lib/ds/wizard-memory.ts)
-      const saved = readWizard<{ s?: Partial<S>; step?: number; done?: number[] }>(KEY)
+      const saved = readWizard<{ s?: Partial<S>; step?: number; done?: number[]; seed?: string }>(KEY)
       if (!saved) return
+      if (!fresh && saved.seed !== seed) return
       if (saved.s && typeof saved.s === 'object') {
         const base = start(initial)
         setS({ ...base, ...saved.s, m: { ...base.m, ...(saved.s.m ?? {}) }, pool: parsePool(saved.s.pool) })
@@ -232,8 +243,8 @@ export default function PlanWizard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
-    writeWizard(KEY, { s, step, done })
-  }, [KEY, s, step, done])
+    if (restored.current) writeWizard(KEY, { s, step, done, seed: here.current })
+  }, [KEY, s, step, done, view])
 
   const set = (patch: Partial<S>) => {
     setS((p) => ({ ...p, ...patch }))
@@ -300,6 +311,7 @@ export default function PlanWizard({
       q.set('etape', 'recap')
     }
     window.history.replaceState(window.history.state, '', `${path}?${q.toString()}`)
+    here.current = wizardSeed(q.toString(), PLAN_SEED_IGNORE)
   }
   // «مشروعك» و«مشروع آخر»: البداية ديما، موش «كمّل مشروعك» («المسار المسكّر»، lib/ds/journey-resume.ts)
   const startNew = `${path}?${NEW_PROJECT_QUERY}`

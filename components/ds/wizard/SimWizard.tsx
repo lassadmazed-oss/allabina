@@ -63,6 +63,8 @@ export type SimWizardProps = {
   startHref: string
   /** العنوان ما فيهوش أجوبة (زائر جديد): يبدا من الصفر، ولّا يلقى اللي تحفظ في المتصفّح */
   fresh: boolean
+  /** بصمة أجوبة العنوان، تتحسب في الخادم (lib/ds/wizard-memory.ts wizardSeedOf، بلا SIM_SEED_IGNORE): نفس البصمة = الأجوبة المحفوظة ترجع */
+  seed: string
   taxMode: 'ht' | 'ttc'
   vatRate: number
   /** الحاسبة الذكية (مفتوحة من الإدارة) */
@@ -118,10 +120,10 @@ const Words = ({ v, locale }: { v: number; locale: Locale }) => <BaseWords v={v}
 type Step = { id: string; title: string; icon: string; hint?: ReactNode; done: boolean; free?: boolean; body: () => ReactNode; leave?: () => void }
 
 type Pay = 'cash' | 'fac' | null
-type Saved = { hs?: HState; bs?: BState; len?: number | null; shop?: Shop; got?: string[]; step?: number; pool?: PoolChoice | null; pay?: Pay; fac?: FaciliteChoice }
+type Saved = { hs?: HState; bs?: BState; len?: number | null; shop?: Shop; got?: string[]; step?: number; pool?: PoolChoice | null; pay?: Pay; fac?: FaciliteChoice; seed?: string }
 
 export default function SimWizard(props: SimWizardProps) {
-  const { locale, kind, path, startHref, fresh, taxMode, vatRate, hasiba, basic, methods, stages, cloture, amenagement, text } = props
+  const { locale, kind, path, startHref, fresh, seed, taxMode, vatRate, hasiba, basic, methods, stages, cloture, amenagement, text } = props
   const { h, sim, wizard } = text
   const x = simStepsText(locale)
   const L = (ar: string, fr: string) => (locale === 'fr' ? fr : ar)
@@ -173,13 +175,14 @@ export default function SimWizard(props: SimWizardProps) {
   // المفتاح متاع الـ8 خطوات (alb-sim-*، المسبح ولّى خطوة وحدو 22/12/2026، والرقم المحفوظ متاع الخطوة تبدّل): خطوة محفوظة من المحاكي القديم (120 م² وكلّ شيء مختار، 14 سؤال) ما ترجعش
   const KEY = `alb-sim-${kind}-8`
 
-  // ── الذاكرة: الزائر يرجع يلقى أجوبتو (كان العنوان فارغ)
+  // ── الذاكرة: الزائر يرجع يلقى أجوبتو. العنوان فارغ: ديما. العنوان فيه أجوبة (الحاسبة في الصفحة الأولى، نموذج، «بدّل»):
+  // كان هو نفس العنوان اللي كان فيه (اللغة الأخرى ولّا إعادة التحميل، سيف 22/12/2026: «i changed the language i lost all
+  // my progress»)، وإلّا أجوبة الرابط هي اللي تبدا (lib/ds/wizard-memory.ts wizardSeed)
   const restored = useRef(false)
   useEffect(() => {
     if (restored.current) return
     restored.current = true
-    if (!fresh) return
-    // العرض يتحطّ مرّة وحدة: من بعد، إعادة تحميل الصفحة ترجّع اللي بدّلو هو
+    // العرض يتحطّ مرّة وحدة: من بعد، إعادة تحميل الصفحة ترجّع اللي بدّلو هو (العرض يجي كان مع عنوان فارغ)
     if (offer) {
       const u = new URL(window.location.href)
       u.searchParams.delete(OFFER_PARAM)
@@ -187,6 +190,7 @@ export default function SimWizard(props: SimWizardProps) {
     }
     const saved = readWizard<Saved>(KEY)
     if (!saved) return
+    if (!fresh && saved.seed !== seed) return
     // مرحلة محفوظة وما اختارهاش هو (كانت «مع التشطيب» وحدها): الأشغال الكبرى
     const chose = Array.isArray(saved.got) && saved.got.includes('stage')
     if (saved.hs && hasiba) setHs({ ...hasiba.initial, ...saved.hs, ...(chose ? null : { stage: hasiba.initial.stage }), ...offer })
@@ -202,8 +206,8 @@ export default function SimWizard(props: SimWizardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- مرّة وحدة، كي تتحلّ
   }, [])
   useEffect(() => {
-    if (restored.current) writeWizard<Saved>(KEY, { hs: hs ?? undefined, bs: bs ?? undefined, len, shop, got, step, pool, pay, fac: fac ?? undefined })
-  }, [KEY, hs, bs, len, shop, got, step, pool, pay, fac])
+    if (restored.current) writeWizard<Saved>(KEY, { hs: hs ?? undefined, bs: bs ?? undefined, len, shop, got, step, pool, pay, fac: fac ?? undefined, seed })
+  }, [KEY, seed, hs, bs, len, shop, got, step, pool, pay, fac])
 
   // ── الحساب الحيني: 0 حتّى يكتب المساحة
   const floorsOf = simFloors

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import PlanWizard, { type PlanInitial } from '@/components/ds/wizard/PlanWizard'
+import { PLAN_SEED_IGNORE, wizardSeedOf } from '@/lib/ds/wizard-memory'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import PublicHeader from '@/components/PublicHeader'
 import type { Session } from '@/lib/auth'
@@ -66,6 +67,7 @@ export default async function StartView({ locale, sp, session }: { locale: Local
               governorates={governorates.map((g) => ({ code: g.code, name: nameOf(locale, g) }))}
               initial={initial}
               fresh={fresh}
+              seed={wizardSeedOf(sp, PLAN_SEED_IGNORE)}
               recap={one(sp.etape) === 'recap' && gov !== ''}
               phone={{ href: companyPhoneHref(), label: companyPhoneLabel() }}
             />

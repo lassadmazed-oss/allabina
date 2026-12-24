@@ -138,7 +138,7 @@ describe('«المسار المسكّر» (أمر صاحب المشروع، 07/1
     for (const f of ['components/ds/wizard/SimWizard.tsx', 'components/ds/wizard/PlanWizard.tsx']) {
       const src = read(f)
       expect(src, f).not.toContain('sessionStorage')
-      expect(src, f).toContain("import { forgetWizard, readWizard, writeWizard } from '@/lib/ds/wizard-memory'")
+      expect(src, f).toMatch(/import \{ forgetWizard,[^}]*\breadWizard,[^}]*\bwriteWizard \} from '@\/lib\/ds\/wizard-memory'/)
     }
   })
 })
