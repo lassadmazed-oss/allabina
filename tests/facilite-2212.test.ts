@@ -79,9 +79,12 @@ describe('الأداء: القسط على اللي يخلّصو بالحقّ', (
 describe('الرابط والإعداد', () => {
   const s = FACILITE_DEFAULTS
   it('المعروض برك يتقرا', () => {
-    expect(faciliteFromParam(faciliteToParam({ down: 40, months: 18 }), s)).toEqual({ down: 40, months: 18 })
-    for (const bad of ['10-18', '50-18', '40-9', '40-5', '40', '', 'x', '40-18-1', undefined, null, ['40-18']]) expect(faciliteFromParam(bad, s)).toBeNull()
-    expect(faciliteFromParam('40-18', { ...s, enabled: false })).toBeNull()
+    expect(faciliteFromParam(faciliteToParam({ down: 30, months: 18 }), s)).toEqual({ down: 30, months: 18 })
+    // 40 % ما عادش معروضة (سيف 24/12/2026): رابط قديم بـ40-18 يرجع للاختيار الأوّل
+    for (const bad of ['40-18', '10-18', '50-18', '30-9', '30-5', '30', '', 'x', '30-18-1', undefined, null, ['30-18']]) expect(faciliteFromParam(bad, s)).toBeNull()
+    expect(faciliteFromParam('30-18', { ...s, enabled: false })).toBeNull()
+    // كي الإدارة تزيد 40، تولّي تتقرا
+    expect(faciliteFromParam('40-18', { ...s, downs: [30, 40] })).toEqual({ down: 40, months: 18 })
     expect(firstChoice(s)).toEqual({ down: 30, months: 18 })
   })
 

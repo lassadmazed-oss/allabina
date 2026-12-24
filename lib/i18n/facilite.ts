@@ -12,7 +12,7 @@ const ar = {
   heroB: 'بالتقسيط',
   heroLead: (downs: number[], min: number, max: number, free: boolean): string =>
     `${ar.promise(downs, min, max, free)} دار نصف جاهزة، بالبلوك.`,
-  /** الوعد في سطر: «تدفع 30 % ولّا 40 % في الأوّل، والباقي على 18 شهر، بلا زيادة.» */
+  /** الوعد في سطر: «تدفع 30 % في الأوّل، والباقي على 18 شهر، بلا زيادة.» (دفعة وحدة من 24/12/2026؛ كي تكون أكثر: «30 % ولّا 40 %») */
   promise: (downs: number[], min: number, max: number, free: boolean): string =>
     `تدفع ${downs.map(pct).join(' ولّا ')} في الأوّل، والباقي ${ar.nameLine(min, max)}${free ? '، بلا زيادة' : ''}.`,
   // الإشهار فيه السوم الحاضر، سوم التقسيط، الزيادة وعدد الأقساط (قانون 98-39، الفصل 12)

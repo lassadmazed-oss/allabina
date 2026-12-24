@@ -19,8 +19,8 @@ const read = (p: string) => readFileSync(p, 'utf8')
 const pricing = { rates: ecoRates(HASIBA_DEFAULTS, 19, -5), ordinary: ordinaryRates(HASIBA_DEFAULTS, 19), vat: 19, facilite: FACILITE_DEFAULTS }
 
 describe('بلا زيادة: السوم بالتقسيط هو السوم العادي بالدينار', () => {
-  it('الإعداد: 30 و40 %، 18 شهر، صفر زيادة، 10 ديار (سيف 23/12/2026، كانت 50)', () => {
-    expect(FACILITE_DEFAULTS).toEqual({ enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 10, taken: 0 }, cashOff: 5 })
+  it('الإعداد: 30 % برك (سيف 24/12/2026، كانت 30 و40)، 18 شهر، صفر زيادة، 10 ديار (سيف 23/12/2026، كانت 50)', () => {
+    expect(FACILITE_DEFAULTS).toEqual({ enabled: true, yearlyRate: 0, downs: [30], months: [18], offer: { total: 10, taken: 0 }, cashOff: 5 })
   })
 
   it('المجموع = السوم بالضبط، والدفعة الأولى قريبة من نسبتها بأقلّ من عشرة دنانير', () => {
@@ -60,8 +60,12 @@ describe('الطريقتين جنب بعضهم', () => {
   it('100 م²: العادي 91 000 HT، البلوك 95 550 HT، والأقساط على السوم بالأداء', () => {
     const [normal, bloc] = taqsitCards(pricing)
     expect([normal.way, normal.cash, bloc.way, bloc.cash]).toEqual(['traditionnel', 108_290, 'bloc', 113_705])
-    expect(normal.plans.map((p) => [p.down, p.advance, p.monthly, p.months])).toEqual([[30, 32_492, 4_211, 18], [40, 43_310, 3_610, 18]])
-    expect(bloc.plans.map((p) => [p.down, p.advance, p.monthly, p.months])).toEqual([[30, 34_109, 4_422, 18], [40, 45_485, 3_790, 18]])
+    // 30 % برك (سيف 24/12/2026)
+    expect(normal.plans.map((p) => [p.down, p.advance, p.monthly, p.months])).toEqual([[30, 32_492, 4_211, 18]])
+    expect(bloc.plans.map((p) => [p.down, p.advance, p.monthly, p.months])).toEqual([[30, 34_109, 4_422, 18]])
+    // كي الإدارة تزيد 40، تتزاد سطر في كلّ كارطة
+    const [, both] = taqsitCards({ ...pricing, facilite: { ...FACILITE_DEFAULTS, downs: [30, 40] } })
+    expect(both.plans.map((p) => [p.down, p.advance, p.monthly])).toEqual([[30, 34_109, 4_422], [40, 45_485, 3_790]])
     expect(normal.href).toContain('/simulateur?')
     expect(normal.href).toContain('h_fac=30-18')
     expect(bloc.href).toBe('/simulateur?kind=construction&offre=bloc')

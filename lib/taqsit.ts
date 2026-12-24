@@ -12,7 +12,7 @@ import type { EcoPricing } from '@/lib/maison-eco/rates'
  * بالتقسيط … في الطريقة الأوردينير ولا في البلوك»). نفس المثال في الصفحة الأولى وفي /taqsit: دار 100 م² نصف جاهزة،
  * بالطريقتين، وبكلّ دفعة أولى تعرضها الإدارة. الأرقام من نفس المحرّك (lib/facilite.ts) ونفس أسوام الحاسبة.
  */
-/** الوعد في الواجهة: «ابني دارك بالتقسيط: تدفع 30 % ولّا 40 % في الأوّل، والباقي على 18 شهر، بلا زيادة.» */
+/** الوعد في الواجهة: «ابني دارك بالتقسيط: تدفع 30 % في الأوّل، والباقي على 18 شهر، بلا زيادة.» */
 export function heroTaqsit(locale: Locale, facilite: FaciliteSettings): { chip: string; title: string; line: string } {
   const t = TAQSIT_TEXTS[locale]
   const { months } = firstChoice(facilite)

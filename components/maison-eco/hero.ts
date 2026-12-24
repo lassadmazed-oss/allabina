@@ -11,7 +11,7 @@ export const HERO_HOUSE = '100-medina'
 /**
  * The top of the fast house, on its page and on the home page (Saif 22/12/2026: «ابني دارك بالتقسيط تدفع 30 ولا 40%»):
  * the instalments are the title, with the admin's own first two down payments, over 18 months and with nothing added. The
- * example is worked out on the 100 m² house at the second one (40 %) over the longest time: the same sum as its popup,
+ * example is worked out on the 100 m² house at the second one when there is one (from 24/12/2026 only 30 %) over the longest time: the same sum as its popup,
  * and it names the price, cash and by instalments (law 98-39, art. 12). Instalments off in the admin → the
  * name and the speed again.
  */

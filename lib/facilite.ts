@@ -37,7 +37,8 @@ export type FaciliteSettings = {
 
 export type FaciliteChoice = { down: number; months: number }
 
-export const FACILITE_DEFAULTS: FaciliteSettings = { enabled: true, yearlyRate: 0, downs: [30, 40], months: [18], offer: { total: 10, taken: 0 }, cashOff: 5 }
+// تسبقة 30 % برك (سيف 24/12/2026: «only the offre of 30 percent only no 40»)؛ الإدارة تنجّم تزيد دفعات أخرى
+export const FACILITE_DEFAULTS: FaciliteSettings = { enabled: true, yearlyRate: 0, downs: [30], months: [18], offer: { total: 10, taken: 0 }, cashOff: 5 }
 
 export const FACILITE_LIMITS = { rate: { min: 0, max: 40 }, down: { min: 10, max: 90 }, months: { min: 3, max: 18 }, offer: { min: 0, max: 1000 }, cashOff: { min: 0, max: 30 }, choices: 6 } as const
 

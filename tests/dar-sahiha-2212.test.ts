@@ -27,29 +27,32 @@ describe('الاسم: «دار صحيحة» / «Maison Solide»', () => {
 })
 
 describe('الواجهة: «ابني دارك بالتقسيط»', () => {
-  it('30 % ولّا 40 % من إعدادات الإدارة، بالعربي والفرنسي', () => {
+  it('30 % برك من إعدادات الإدارة (سيف 24/12/2026، كانت 30 ولّا 40)، بالعربي والفرنسي', () => {
     const a = ecoHero('ar', base)
     expect(`${a.a} ${a.b}`).toBe('ابني دارك بالتقسيط')
-    expect(a.lead).toContain('\u206630\u00a0%\u2069 ولّا \u206640\u00a0%\u2069 في الأوّل، والباقي على 18 شهر، بلا زيادة')
-    expect(ecoHero('fr', base).lead).toMatch(/30.%. ou .40.%. au départ, et le reste sur 18 mois, sans majoration/)
+    expect(a.lead).toContain('تدفع \u206630\u00a0%\u2069 في الأوّل، والباقي على 18 شهر، بلا زيادة')
+    expect(a.lead).not.toContain('40')
+    expect(ecoHero('fr', base).lead).toMatch(/payez .30.%. au départ, et le reste sur 18 mois, sans majoration/)
+    // كي الإدارة تزيد دفعة أخرى، الجملة تقولهم الزوز
+    expect(ecoHero('ar', { ...base, facilite: { ...FACILITE_DEFAULTS, downs: [30, 40] } }).lead).toContain('\u206630\u00a0%\u2069 ولّا \u206640\u00a0%\u2069 في الأوّل')
     expect(ecoHero('ar', { ...base, facilite: { ...FACILITE_DEFAULTS, downs: [35], months: [6, 12], yearlyRate: 10 } }).lead).toContain('تدفع \u206635\u00a0%\u2069 في الأوّل، والباقي كلّ شهر، من 6 أشهر لـعام.')
   })
 
   it('المثال هو بيدو حساب النافذة متاع دار 100 متر، والرابط يفتحها عليه', () => {
     const ex = ecoHero('ar', base).example!
     const cash = Math.round(cashTtc(houseCost(houseById(HERO_HOUSE)!, rates), 'ht', 19))
-    expect(ex.monthly).toBe(facilitePlan(cash, { down: 40, months: 18 }, 0)!.monthly)
-    expect(ex.monthly).toBe(3790)
+    expect(ex.monthly).toBe(facilitePlan(cash, { down: 30, months: 18 }, 0)!.monthly)
+    expect(ex.monthly).toBe(4422)
     // الإشهار فيه السوم وعدد الأقساط (قانون 98-39، الفصل 12)
     expect(ex.line).toContain('18 قسط')
     expect(ex.line).toMatch(/113.705/)
     // المثال يدّي للمحاكي، على البلوك وبالتقسيط (سيف 22/12/2026)؛ النافذة تقعد للي عندو دار مختارة
-    expect(ex.fac).toBe('40-18')
+    expect(ex.fac).toBe('30-18')
     expect(read('app/[locale]/maison-eco/page.tsx')).toContain('<a href={sim}>')
     expect(read('components/maison-eco/ui/MaisonEco.tsx')).toContain("open(a.dataset.d, a, example ? 'price' : 'top')")
     const q = new URLSearchParams(ex.query)
     expect(q.get('d')).toBe(HERO_HOUSE)
-    expect(faciliteFromParam(q.get('fac'), FACILITE_DEFAULTS)).toEqual({ down: 40, months: 18 })
+    expect(faciliteFromParam(q.get('fac'), FACILITE_DEFAULTS)).toEqual({ down: 30, months: 18 })
   })
 
   it('التقسيط مسكّر من الإدارة ← الاسم والسرعة، وبلا مثال', () => {

@@ -35,6 +35,9 @@
 :where(.ds) .tq-plans p { display: grid; gap: 0; margin: 0; font-size: 15px; line-height: 1.5; }
 :where(.ds) .tq-plans p > span:first-child { font-size: 14px; color: var(--tq-soft); }
 :where(.ds) .tq-plans .tq-down { display: block; font: 700 17px/1.4 var(--font-head); }
+/* one down payment only (30 %, Saif 24/12/2026): the tile takes the row, the first payment and the monthly side by side */
+:where(.ds) .tq-plans li:only-child { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+:where(.ds) .tq-plans li:only-child > :not(p:nth-child(2), p:nth-child(3)) { grid-column: 1 / -1; }
 /* the whole price in cash, 5 % less (Saif 23/12/2026) */
 :where(.ds) .tq-kash { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 10px; margin: 0; padding: 10px 14px; border-radius: 18px; box-shadow: inset 0 0 0 1.5px var(--yellow); font: 700 16px/1.4 var(--font-head); }
 :where(.ds) .tq-kash img { width: 34px; height: 34px; }

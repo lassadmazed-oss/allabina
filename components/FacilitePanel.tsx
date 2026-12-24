@@ -64,7 +64,8 @@ export default function FacilitePanel({
   return (
     <div className={`fac fac--${tone}`} data-fac={faciliteToParam(value)}>
       <div className="fac-side">
-        {chips('down', settings.downs, (n) => `\u2066${n}\u00a0%\u2069`)}
+        {/* دفعة وحدة (30 % برك، سيف 24/12/2026): بلا زرّ وحيد، الدفعة مكتوبة تحت */}
+        {settings.downs.length > 1 && chips('down', settings.downs, (n) => `\u2066${n}\u00a0%\u2069`)}
         {settings.months.length > 1 && chips('months', settings.months, t.time)}
         <div className="fac-main" aria-live="polite">
           <p>
