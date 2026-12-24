@@ -65,8 +65,9 @@ describe('«شركاؤنا» بالعائلات (صاحب المشروع 09/12)'
 
   it('كلّ شريك مرّة وحدة: في قسم عائلتو برك، المميّز في الأوّل بـ«شريك مميّز»؛ 8 و«شوف الـN الكلّ» رابط للدليل (موش يرسم الباقي في الـHTML — #6)', () => {
     expect(VIEW).toContain('list: cards.filter((c) => c.family === f).sort(byRank)')
-    expect(VIEW).toContain('const rank = (c: Card): number => (c.featured ? 0 : 2) + (c.example ? 1 : 0)')
-    expect(VIEW).toContain('{c.featured && <span className="pn-flag">{featured}</span>}')
+    // «شريك اللَّبنة» (24/12/2026) قبل المميّز: tests/sharik-labina.test.ts
+    expect(VIEW).toContain('const rank = (c: Card): number => (c.top ? 0 : 4) + (c.featured ? 0 : 2) + (c.example ? 1 : 0)')
+    expect(VIEW).toContain('{c.featured && !c.top && <span className="pn-flag">{featured}</span>}')
     expect(VIEW).toContain('export const FAMILY_FIRST = 8')
     // الباقي رابط للدليل الكامل، موش <details> يرسم كلّ البطاقات في الـHTML (وزن الصفحة)
     expect(VIEW).not.toContain('<details className="pf-more">')

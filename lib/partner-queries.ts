@@ -175,6 +175,11 @@ export type PartnerCard = {
   perk_text: string | null
   perk_label_fr: string | null
   perk_text_fr: string | null
+  /**
+   * «شريك اللَّبنة» (24/12/2026): الفريق ثبّتو في الفوق — الأوّل في كلّ قائمة شركاء، وبطاقتو بشريطة «✓ شريك اللَّبنة».
+   * null = موش مثبّت. يتبدّل كان من ملفّ الشريك في الإدارة (pinSupplierAction)، موش كيف «موثّق».
+   */
+  pinned_at?: string | null
   /** خدمات المعماري وطريقة التوريد للمزوّد + حدود الباك الموسّعة */
   mission_types?: string[]
   availability?: string | null
@@ -190,7 +195,7 @@ export type PartnerCard = {
 /** فرعٌ من فروع الشريك: مقرّ ثانٍ، معرض، مخزن… */
 export type PartnerBranch = { id: string; label: string; address: string | null; governorate_code: string | null; phone: string | null; opening_hours: string | null; maps_url: string | null; sort: number }
 
-const DIRECTORY_BASE = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id, tagline, tags, opening_hours, maps_url, company_name_fr, tagline_fr, presentation_fr, lat, lng, perk_label, perk_text, perk_label_fr, perk_text_fr'
+const DIRECTORY_BASE = 'supplier_id, ref, company_name, trade, presentation, governorate_code, address, website, phone, pack_code, featured, max_photos, max_articles, pack_sort, ends_on, is_free, specialties, experience_years, order_number, logo_media_id, tagline, tags, opening_hours, maps_url, company_name_fr, tagline_fr, presentation_fr, lat, lng, perk_label, perk_text, perk_label_fr, perk_text_fr, pinned_at'
 const DIRECTORY = `${DIRECTORY_BASE}, mission_types, availability, supply_mode, max_catalogs, max_article_photos, max_ref_projects, max_collections, max_projects, max_project_photos`
 
 async function withCovers(rows: Omit<PartnerCard, 'cover'>[]): Promise<PartnerCard[]> {
@@ -234,14 +239,19 @@ function withPlace<T extends Partial<Pick<PartnerCard, 'lat' | 'lng' | 'perk_lab
   }
 }
 
-/** الدليل العمومي: المميَّز أوّلاً، ثمّ الباك الأعلى، ثمّ الاسم */
+/** الدليل العمومي: «شريك اللَّبنة» أوّلاً (بالدور اللي تثبّتو بيه)، ثمّ المميَّز، ثمّ الباك الأعلى، ثمّ الاسم */
 export async function getDirectory(filter: { trade?: string; governorate?: string; specialty?: string } = {}): Promise<PartnerCard[]> {
   // «اللَّبنة» متاع الإدارة (22/12/2026) موش شريك: منتوجاتها في الكاتالوج برك
   let query = sb().from('partner_directory').select(DIRECTORY).eq('is_house', false)
   if (filter.trade && isTrade(filter.trade)) query = query.eq('trade', filter.trade)
   if (filter.specialty && isSpecialty(filter.specialty)) query = query.contains('specialties', [filter.specialty])
   if (filter.governorate) query = query.eq('governorate_code', filter.governorate)
-  const { data } = await query.order('featured', { ascending: false }).order('pack_sort', { ascending: false }).order('company_name').limit(300)
+  const { data } = await query
+    .order('pinned_at', { ascending: true, nullsFirst: false })
+    .order('featured', { ascending: false })
+    .order('pack_sort', { ascending: false })
+    .order('company_name')
+    .limit(300)
   return withCovers((data ?? []) as unknown as Omit<PartnerCard, 'cover'>[])
 }
 

@@ -8,7 +8,7 @@ import { familyOf, PARTNER_FAMILIES, type PartnerFamily } from '@/lib/shuraka'
  *   · قسم لكلّ عائلة، واحد تحت الآخر (lib/shuraka.ts familyOf: المعماريين، موادّ وتشطيب، صنايعية وورشات، تمويل)، الفارغة
  *     ما تبانش (10/12 بعد ما شاف الأزرار: «HERE TRY TO SEPARATE SECTIONS»).
  *   · كلّ عائلة: صفّ وحيد، 4 بطاقات على الأكثر (في التليفون يتسكرول بالجنب)، الشركاء الحقيقيين برك (شركات «مثال» ما تبانش هنا)، وكلّ شريك مرّة.
- *     الترتيب: المميّز، ثمّ اللي يخلّص (الباك الأعلى قبل)، ثمّ اللي عندو تصويرة، ثمّ الأجدد (المرجع frn-0032… بالتوالي).
+ *     الترتيب: «شريك اللَّبنة» (المثبّت، 24/12/2026)، ثمّ المميّز، ثمّ اللي يخلّص (الباك الأعلى قبل)، ثمّ اللي عندو تصويرة، ثمّ الأجدد (المرجع frn-0032… بالتوالي).
  *     بلا تصويرة ← تصويرة عائلتو (FAMILY_ART)، موش حرف.
  *   · الرقم في عنوان العائلة = الشركاء الحقيقيين في العائلة (اللي يبانو هنا)؛ و«شوف الكلّ (N)» = قسمها في /partenaires (حتّى
  *     «مثال» فيه)، باش الرقم يطابق الصفحة اللي يمشي ليها.
@@ -22,7 +22,17 @@ export const HOME_FAMILY_ROW = 4
 /** 1 ولّا 2 في عائلة ← بطاقة «عندك شركة؟» معاهم (الصفّ ما يقعدش فارغ) */
 export const HOME_PARTNERS_MIN = 3
 
-export type HomePartnerRow = { supplier_id: string; ref: string; company_name: string; trade: Trade; featured: boolean; is_free: boolean | null; pack_sort?: number | null }
+export type HomePartnerRow = {
+  supplier_id: string
+  ref: string
+  company_name: string
+  trade: Trade
+  featured: boolean
+  is_free: boolean | null
+  pack_sort?: number | null
+  /** «شريك اللَّبنة» (24/12/2026): الفريق ثبّتو — قبل الكلّ، بالدور اللي تثبّتو بيه */
+  pinned_at?: string | null
+}
 
 const refNumber = (ref: string): number => Number(/(\d+)\s*$/.exec(ref)?.[1] ?? 0)
 
@@ -32,8 +42,11 @@ export const homePartnersLimit = (adminCount: number): number => Math.max(0, Mat
 /** يخلّص: باك موش مجّاني (is_free === false؛ null = ما نعرفوش، يتحسب مجّاني) */
 const paying = (r: HomePartnerRow): boolean => r.is_free === false
 
-/** المميّز، ثمّ اللي يخلّص (الباك الأعلى قبل)، ثمّ اللي عندو تصويرة، ثمّ الأجدد */
+/** «شريك اللَّبنة» بالدور متاعو (Saif 24/12/2026: «in the top always … even in the landing page»)، ثمّ المميّز، ثمّ اللي يخلّص (الباك الأعلى قبل)، ثمّ اللي عندو تصويرة، ثمّ الأجدد */
+const pinTime = (r: HomePartnerRow): number => (r.pinned_at ? Date.parse(r.pinned_at) || 0 : Number.POSITIVE_INFINITY)
 const byRank = (a: HomePartnerRow & { photo: string | null }, b: HomePartnerRow & { photo: string | null }): number =>
+  Number(!!b.pinned_at) - Number(!!a.pinned_at) ||
+  (a.pinned_at && b.pinned_at ? pinTime(a) - pinTime(b) : 0) ||
   Number(b.featured) - Number(a.featured) ||
   Number(paying(b)) - Number(paying(a)) ||
   (b.pack_sort ?? 0) - (a.pack_sort ?? 0) ||

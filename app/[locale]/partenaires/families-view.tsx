@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import PartnersBack from '@/components/ds/partenaires/PartnersBack'
+import TopRibbon from '@/components/ds/partenaires/TopRibbon'
 import { metierIcon } from '@/components/ds/partenaires/metiers'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import PublicHeader from '@/components/PublicHeader'
@@ -38,6 +39,8 @@ type Card = {
   photo: string | null
   logo: string | null
   featured: boolean
+  /** «شريك اللَّبنة» (24/12/2026): ثبّتو الفريق — الأوّل في عائلتو، وبطاقتو بشريطة */
+  top: boolean
   example: boolean
   family: PartnerFamily
 }
@@ -100,6 +103,7 @@ export default async function FamiliesView({ locale }: { locale: Locale }) {
       photo,
       logo: row.logo_media_id ? `/api/files/partner/${row.logo_media_id}` : null,
       featured: row.featured,
+      top: !!row.pinned_at,
       example,
       family: familyOf(row.trade),
     }
@@ -111,8 +115,8 @@ export default async function FamiliesView({ locale }: { locale: Locale }) {
     return card
   })
 
-  // المميّز في الأوّل، ثمّ الحقيقي قبل «مثال»، ثمّ ترتيب الدليل
-  const rank = (c: Card): number => (c.featured ? 0 : 2) + (c.example ? 1 : 0)
+  // «شريك اللَّبنة» في الأوّل (24/12/2026)، ثمّ المميّز، ثمّ الحقيقي قبل «مثال»، ثمّ ترتيب الدليل (المثبّتين بدورهم)
+  const rank = (c: Card): number => (c.top ? 0 : 4) + (c.featured ? 0 : 2) + (c.example ? 1 : 0)
   const order = new Map(cards.map((c, i) => [c.id, i]))
   const byRank = (a: Card, b: Card) => rank(a) - rank(b) || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)
   const families = PARTNER_FAMILIES.map((f) => ({ f, list: cards.filter((c) => c.family === f).sort(byRank) })).filter((g) => g.list.length > 0)
@@ -210,7 +214,7 @@ export default async function FamiliesView({ locale }: { locale: Locale }) {
                 </div>
                 <ul className="pn-grid">
                   {list.slice(0, FAMILY_FIRST).map((c) => (
-                    <FamilyCard key={c.id} card={c} href={to(`/partenaires/${c.slug}`)} featured={x.featured} exampleLabel={w.example} />
+                    <FamilyCard key={c.id} card={c} href={to(`/partenaires/${c.slug}`)} featured={x.featured} top={x.top} exampleLabel={w.example} />
                   ))}
                 </ul>
                 {list.length > FAMILY_FIRST && (
@@ -271,10 +275,10 @@ export default async function FamiliesView({ locale }: { locale: Locale }) {
  * عائلتو، وبلا شعار ← أيقونة صنعتو (المنسّق 10/12/2026: «the financing card shows an empty grey photo… any partner without
  * a photo should get its family's picture, not a blank»).
  */
-function FamilyCard({ card: c, href, featured, exampleLabel }: { card: Card; href: string; featured: string; exampleLabel: string }) {
+function FamilyCard({ card: c, href, featured, top, exampleLabel }: { card: Card; href: string; featured: string; top: string; exampleLabel: string }) {
   return (
     <li>
-      <Link className={`pn-card${c.featured ? ' pn-card--star' : ''}`} href={href}>
+      <Link className={`pn-card${c.top ? ' pn-card--top' : c.featured ? ' pn-card--star' : ''}`} href={href}>
         <span className={`pn-ph${c.photo ? '' : ' pn-ph--art'}`}>
           {c.photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- تتقرا من /api/files بعد فحص الظهور
@@ -284,8 +288,9 @@ function FamilyCard({ card: c, href, featured, exampleLabel }: { card: Card; hre
             // eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة من public/ds
             <img src={FAMILY_ART[c.family]} width={480} height={320} alt="" loading="lazy" decoding="async" />
           )}
-          {c.featured && <span className="pn-flag">{featured}</span>}
+          {c.featured && !c.top && <span className="pn-flag">{featured}</span>}
           {c.example && <span className="pf-ex">{exampleLabel}</span>}
+          {c.top && <TopRibbon label={top} />}
         </span>
         <span className={`pn-logo${c.logo ? '' : ' pn-logo--trade'}`}>
           {c.logo ? (

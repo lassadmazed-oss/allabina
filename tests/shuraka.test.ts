@@ -187,7 +187,7 @@ describe('الترحيل', () => {
   })
 
   it('الشفرة تقرا الخانات الجديدة من النظرة', () => {
-    expect(read('lib/partner-queries.ts')).toContain("presentation_fr, lat, lng, perk_label, perk_text, perk_label_fr, perk_text_fr'")
+    expect(read('lib/partner-queries.ts')).toContain("presentation_fr, lat, lng, perk_label, perk_text, perk_label_fr, perk_text_fr, pinned_at'")
   })
 })
 

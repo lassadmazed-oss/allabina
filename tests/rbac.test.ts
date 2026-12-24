@@ -178,6 +178,7 @@ describe('كلّ صلاحية تُفحص في الشفرة موجودة في ا�
       setSupplierStatusAction: "requireStaff(locale, 'suppliers.approve')",
       rejectSupplierAction: "requireStaff(locale, 'suppliers.approve')",
       verifySupplierAction: "requireStaff(locale, 'suppliers.approve')",
+      pinSupplierAction: "requireStaff(locale, 'suppliers.approve')",
       // استرجاع الدخول لشريك يدخل بالإيميل (تكملة #5، 11/12/2026): فريق الشركاء، بعد تثبّتٍ بالتليفون
       issuePartnerCodeAction: "requireStaff(locale, 'suppliers.approve')",
       setSupplierCategoriesAction: "requireStaff(locale, 'suppliers.file')",

@@ -481,6 +481,7 @@
 :where(.ds) .pn-card { transition: transform .45s var(--ease-out), box-shadow .45s var(--ease-out), border-color .35s; }
 :where(.ds) .pn-card:hover { transform: translateY(-7px); box-shadow: 0 26px 44px -26px rgba(20, 23, 26, .5); }
 :where(.ds) .pn-card--star:hover { box-shadow: inset 0 0 0 1px var(--yellow), 0 26px 44px -26px rgba(20, 23, 26, .5); }
+:where(.ds) .pn-card--top:hover { box-shadow: inset 0 0 0 2px var(--yellow), 0 26px 44px -26px rgba(20, 23, 26, .5); }
 :where(.ds) .pn-logo { transition: transform .45s var(--ease-out); }
 :where(.ds) .pn-card:hover .pn-logo { transform: translateY(-4px) rotate(-3deg); }
 /* الشريط في الآخر: شنوّة تاخذ الشركة، والزرّ الذهبي */

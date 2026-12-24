@@ -138,6 +138,9 @@ export const v4adminAreasAr = {
       suspendHint: 'ما عادش يبان.',
       verify: 'ثبّت المعطيات',
       verifyHint: 'المعطيات صحيحة ومتأكّدين منها.',
+      pin: 'ثبّتو في الفوق («شريك اللَّبنة»)',
+      unpin: 'نحّيه من الفوق',
+      pinned: 'شريك اللَّبنة',
     },
     sheets: {
       call: 'مكالمة ولّا زيارة',
@@ -282,6 +285,9 @@ export const v4adminAreasFr: typeof v4adminAreasAr = {
       suspendHint: 'Il n’apparaît plus.',
       verify: 'Vérifier les coordonnées',
       verifyHint: 'Les coordonnées sont justes et confirmées.',
+      pin: 'Épingler en tête (« Partenaire Al Labina »)',
+      unpin: 'Retirer de la tête',
+      pinned: 'Partenaire Al Labina',
     },
     sheets: {
       call: 'Appel ou visite',

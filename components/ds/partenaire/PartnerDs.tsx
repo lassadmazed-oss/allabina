@@ -316,7 +316,13 @@ export default async function PartnerDs({ locale, slug }: { locale: Locale; slug
                       <span>{zone}</span>
                     </span>
                   )}
-                  {partner.featured && (
+                  {partner.pinned_at && (
+                    <span className="pv-top">
+                      <Ico id="check" className="i" />
+                      {L('شريك اللَّبنة', 'Partenaire Al Labina')}
+                    </span>
+                  )}
+                  {partner.featured && !partner.pinned_at && (
                     <span className="pv-star">
                       <Ico id="star" className="i" />
                       {L('مميَّز', 'À la une')}

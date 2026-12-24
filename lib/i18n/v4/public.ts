@@ -112,6 +112,8 @@ export const v4publicAr = {
     // no number: «(18)» counted the «مثال» examples next to the real count above it (audit 17/12/2026)
     familyAll: 'شوف الكلّ',
     featured: 'شريك مميّز',
+    /** «شريك اللَّبنة» (24/12/2026): الشركة اللي الفريق ثبّتها في الفوق — شريطة على بطاقتها */
+    top: 'شريك اللَّبنة',
     join: 'عندك شركة؟ اعرضها معانا',
     joinSub: 'معماري، مزوّد ولّا صنايعي: شركتك تبان هوني.',
     // الشريط في آخر القسم (صاحب المشروع، عبر الوكيل 4: «زرّ باين، وشريط يفسّر»): نفس وعد /pro (proSpace.lede)
@@ -288,6 +290,7 @@ export const v4publicFr: typeof v4publicAr = {
     all: 'Tous les partenaires',
     familyAll: 'Tout voir',
     featured: 'Partenaire vedette',
+    top: 'Partenaire Al Labina',
     join: 'Vous avez une entreprise ? Présentez-la avec nous',
     joinSub: 'Architecte, fournisseur ou artisan : votre entreprise apparaît ici.',
     bannerText: 'Une page au nom de votre entreprise, vos réalisations et vos photos au même endroit : les clients qui construisent vous trouvent et vous sollicitent via AL LABINA.',

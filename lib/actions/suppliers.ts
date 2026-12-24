@@ -209,6 +209,32 @@ export async function verifySupplierAction(form: FormData): Promise<void> {
 }
 
 /**
+ * «شريك اللَّبنة» (Saif 24/12/2026: «make sure they are in the top always and valorise them … even in the landing page»):
+ * يثبّت الشريك في الفوق (pin=1) ولّا ينحّيه (pin=0). المثبّت يبان الأوّل في /partenaires، في القائمة بالفرز، في «شركاؤنا»
+ * متاع الصفحة الأولى وفي «شركاء آخرين»، وبطاقتو بشريطة «✓ شريك اللَّبنة» (20270518090000_sharik_labina.sql).
+ * بيدّ الفريق برك: الشريك ما يبدّلوش من فضاءو، وما يتنحّاش وحدو كيف «موثّق».
+ */
+export async function pinSupplierAction(form: FormData): Promise<void> {
+  const locale = toLocale(form.get('locale'))
+  const actor = await requireStaff(locale, 'suppliers.approve')
+  const base = `/${locale}/admin/fournisseurs`
+  const id = str(form, 'id')
+  if (!isUuid(id)) redirect(withFlash(base, 'err', 'not_found'))
+  if (ownCompany(actor, id)) redirect(withFlash(`${base}/${id}`, 'err', 'own_company'))
+
+  const pin = str(form, 'pin') === '1'
+  const { error } = await sb()
+    .from('suppliers')
+    .update(pin ? { pinned_at: new Date().toISOString(), pinned_by: actor.userId } : { pinned_at: null, pinned_by: null })
+    .eq('id', id)
+  if (error) redirect(withFlash(`${base}/${id}`, 'err', 'generic'))
+
+  await audit(actor, pin ? 'supplier.pin' : 'supplier.unpin', 'supplier', id)
+  revalidatePublic(base)
+  redirect(withFlash(`${base}/${id}`, 'ok', pin ? 'supplier_pinned' : 'supplier_unpinned'))
+}
+
+/**
  * استرجاع الدخول لشريك يدخل بالإيميل (المدير، 11/12/2026: «agent calls me», تكملة استرجاع كلمة السرّ #5): العون
  * يفتح ملفّ الشريك، يتثبّت من هويّته **بمكالمة على رقمه المسجّل** (نفس مبدأ emailResetCodeAction للحريف)، ثمّ يبعث
  * رمزاً على إيميل **مكتوب على حسابه** (الدخول أو ملفّ الشركة) بضغطة. القيود:

@@ -5,7 +5,7 @@ import { SheetMailResult } from '@/components/MailHistory'
 import { Btn, Card, Choice, Ic3d, btn, Facts, Field, FormActions, FormGrid, Grid, Input, MoreItem, Notice, PageHead, Pill, Select, Sheet, Steps, Submit, Textarea, type Tone } from '@/components/admin/kit'
 import { addProspectContactAction, inviteProspectAction, setProspectStageAction } from '@/lib/actions/prospects'
 import { restorePartnersAction } from '@/lib/actions/corbeille'
-import { rejectSupplierAction, setSupplierStatusAction, verifySupplierAction } from '@/lib/actions/suppliers'
+import { pinSupplierAction, rejectSupplierAction, setSupplierStatusAction, verifySupplierAction } from '@/lib/actions/suppliers'
 import type { Session } from '@/lib/auth'
 import AmountWords from '@/components/AmountWords'
 import { siteUrl } from '@/lib/emails'
@@ -284,6 +284,17 @@ export default async function PartnerFile({
                 </Submit>
               </form>
             ) : null}
+            {/* «شريك اللَّبنة» (24/12/2026): ثبّتو في الفوق ولّا نحّيه */}
+            {status === 'active' ? (
+              <form action={pinSupplierAction}>
+                <input type="hidden" name="locale" value={locale} />
+                <input type="hidden" name="id" value={id} />
+                <input type="hidden" name="pin" value={account?.pinned_at ? '0' : '1'} />
+                <Submit kind="line" size="sm" pending={v.kit.saving}>
+                  {account?.pinned_at ? w.more.unpin : w.more.pin}
+                </Submit>
+              </form>
+            ) : null}
             {status === 'active' ? statusForm('suspended', w.more.suspend, 'danger') : null}
             {canApprove && status === 'pending' && (
               <form id="reject" action={rejectSupplierAction} className="aa-file-reject">
@@ -363,6 +374,7 @@ export default async function PartnerFile({
         <span className="aa-tags">
           {status ? <Pill tone={ACCOUNT_TONE[status] ?? 'dim'}>{(t.suppliers.status as Record<string, string>)[status] ?? status}</Pill> : <Pill tone="dim">{w.noAccount}</Pill>}
           {stage ? <Pill tone={TONE[STAGE_TONE[stage]] ?? 'dim'}>{p.statuses[stage]}</Pill> : null}
+          {account?.pinned_at ? <Pill tone="info">{w.more.pinned}</Pill> : null}
           {account ? <Pill tone={account.coordinates_verified_at ? 'info' : 'dim'}>{account.coordinates_verified_at ? t.suppliers.verified : t.suppliers.notVerified}</Pill> : null}
           {account?.user_id && !account.email_confirmed_at && (
             <Pill tone="warn">

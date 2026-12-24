@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Ic3d, Ico, v } from '@/components/ds/parts'
 import { metierIcon } from '@/components/ds/partenaires/metiers'
+import TopRibbon from '@/components/ds/partenaires/TopRibbon'
 import { HOME_PARTNERS_MIN, HOME_WORK_MIN } from '@/lib/ds/home-partners'
 import { fileImage, sizedFile } from '@/lib/file-image'
 import type { Dict, Locale } from '@/lib/i18n'
@@ -20,6 +21,8 @@ export type ShurakaCard = {
   photo: string | null
   logo: string | null
   featured: boolean
+  /** «شريك اللَّبنة» (24/12/2026): ثبّتو الفريق — الأوّل في عائلتو، وبطاقتو بشريطة */
+  top?: boolean
 }
 
 /** عائلة في «شركاؤنا»: بطاقاتها (8 على الأكثر)، عدد الحقيقيين فيها (الزرّ)، وعددها الكلّ في /partenaires («شوف الكلّ») */
@@ -134,7 +137,7 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
                 const word = latinWord(c.name)
                 return (
                   <li key={c.id} data-up style={v({ '--d': `${0.06 + Math.min(i, 7) * 0.06}s` })}>
-                    <Link className={`pn-card${c.featured ? ' pn-card--star' : ''}`} href={to(`/partenaires/${partnerSlug(c.ref)}`)}>
+                    <Link className={`pn-card${c.top ? ' pn-card--top' : c.featured ? ' pn-card--star' : ''}`} href={to(`/partenaires/${partnerSlug(c.ref)}`)}>
                       <span className={`pn-ph${c.photo ? '' : ' pn-ph--art'}`}>
                         {c.photo ? (
                           // eslint-disable-next-line @next/next/no-img-element -- تتقرا من /api/files بعد فحص الظهور
@@ -144,7 +147,8 @@ export default function HomeShuraka({ locale, t, families, work }: { locale: Loc
                           // eslint-disable-next-line @next/next/no-img-element -- صورة ثابتة من public/ds
                           <img src={FAMILY_ART[f.key]} width={480} height={320} alt="" loading="lazy" decoding="async" />
                         )}
-                        {c.featured && <span className="pn-flag">{x.featured}</span>}
+                        {c.featured && !c.top && <span className="pn-flag">{x.featured}</span>}
+                        {c.top && <TopRibbon label={x.top} />}
                       </span>
                       <span className={`pn-logo${c.logo ? '' : ' pn-logo--trade'}`}>
                         {c.logo ? (

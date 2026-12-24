@@ -119,7 +119,7 @@ describe('الأصناف: ترتيب التصميم وأيقوناتو', () => {
 describe('fits: نفس match() متاع partenaires.js', () => {
   const row = (over: Partial<DirRow>): DirRow => ({
     id: '1', slug: 'frn-0001', name: 'X', word: null, example: false, trade: 'revetement', group: 'fournisseurs', zones: ['11'], hq: '11', city: 'تونس',
-    cover: null, logo: null, line: '', count: 0, kind: '', featured: false, verified: false, perk: null, hay: 'رخام جليز', pin: null, ...over,
+    cover: null, logo: null, line: '', count: 0, kind: '', featured: false, top: false, verified: false, perk: null, hay: 'رخام جليز', pin: null, ...over,
   })
   const none: DirState = { groupe: '', metier: '', zone: '', q: '', avantage: false, vedette: false }
 

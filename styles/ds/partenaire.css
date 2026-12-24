@@ -60,6 +60,8 @@
 :where(.ds-c-partenaire) .pv-ic .ic3d { width: 100%; height: 100%; }
 :where(.ds-c-partenaire) .pv-star { height: 28px; padding-inline: 9px 12px; border-radius: 999px; background: var(--yellow); font-family: var(--font-head); font-weight: 500; font-size: 13px; color: var(--ink); }
 :where(.ds-c-partenaire) .pv-star .i { width: 13px; height: 13px; }
+:where(.ds-c-partenaire) .pv-top { height: 28px; padding-inline: 9px 12px; border-radius: 999px; background: var(--ink); font-family: var(--font-head); font-weight: 600; font-size: 13px; color: var(--yellow); }
+:where(.ds-c-partenaire) .pv-top .i { width: 13px; height: 13px; }
 :where(.ds-c-partenaire) .pv-tagline { margin-top: 10px; font-size: 16.5px; color: var(--muted); }
 :where(.ds-c-partenaire) .pv-acts { display: flex; flex-direction: column; gap: 10px; }
 :where(.ds-c-partenaire) .pv-ask { justify-content: space-between; height: 56px; font-size: 16px; }

@@ -23,6 +23,8 @@ export type DirRow = {
   count: number
   kind: 'items' | 'designs' | ''
   featured: boolean
+  /** «شريك اللَّبنة» (24/12/2026): ثبّتو الفريق — الأوّل في القائمة (ترتيب getDirectory)، وبطاقتو بشريطة */
+  top: boolean
   verified: boolean
   perk: string | null
   /** كلمات البحث، مطبّعة (normalizeSearch) وبلا تكرار */

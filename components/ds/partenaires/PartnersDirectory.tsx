@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import PartnersMap from '@/components/PartnersMap'
 import { Ic3d, Ico, v } from '@/components/ds/light'
 import { fits, type DirRow, type DirState } from '@/components/ds/partenaires/filter'
+import TopRibbon from '@/components/ds/partenaires/TopRibbon'
 import { listHref, normalizeSearch } from '@/lib/catalogue'
 import { arCount } from '@/lib/format'
 import type { MapPin, MapRegion } from '@/lib/shuraka'
@@ -43,6 +44,7 @@ export type DirWords = {
   remove: string
   clearAll: string
   featured: string
+  top: string
   verified: string
   inCatalogue: string
   piece: string
@@ -281,7 +283,7 @@ export default function PartnersDirectory({
     const where = F.zone && p.hq !== F.zone ? `${w.branchIn} ${zoneName(F.zone)}` : p.city
     const href = `${path}/${p.slug}`
     return (
-      <a className={`pc${p.word ? ' pc--real' : ''}`} href={href} aria-label={p.word ? p.name : undefined}>
+      <a className={`pc${p.word ? ' pc--real' : ''}${p.top ? ' pc--top' : ''}`} href={href} aria-label={p.word ? p.name : undefined}>
         <span className="pc-cover">
           {p.cover ? (
             // eslint-disable-next-line @next/next/no-img-element -- الصورة تتقرا من /api/files بعد فحص الظهور
@@ -301,7 +303,8 @@ export default function PartnersDirectory({
             </span>
           )}
           <span className="pc-cat">{m?.n ?? p.trade}</span>
-          {p.featured && (
+          {p.top && <TopRibbon label={w.top} className="pc-top" />}
+          {p.featured && !p.top && (
             <span className="pc-star" title={w.featured}>
               <Ico id="star" className="i" />
               <span>{w.featured}</span>

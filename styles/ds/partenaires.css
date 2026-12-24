@@ -146,6 +146,14 @@
 :where(.ds-c-partenaires) .pc-star { left: 10px; justify-content: center; width: 28px; padding: 0; background: var(--yellow); color: var(--ink); }
 :where(.ds-c-partenaires) .pc-star>span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* read out, not shown */
 :where(.ds-c-partenaires) .pc-star .i { width: 12px; height: 12px; }
+/* «شريك اللَّبنة» (24/12/2026): شريطة فوق الغلاف، والصنف ينزل تحتها */
+:where(.ds-c-partenaires) .pc--top { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow), 0 26px 44px -30px rgba(20, 23, 26, .55); }
+:where(.ds-c-partenaires) .pc-top {
+  position: absolute; z-index: 2; top: 0; inset-inline: 0; display: flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; padding: 0 10px; background: var(--ink); color: var(--yellow); font-family: var(--font-head); font-weight: 700; font-size: 12.5px; white-space: nowrap;
+}
+:where(.ds-c-partenaires) .pc-top .i { width: 13px; height: 13px; flex: none; }
+:where(.ds-c-partenaires) .pc--top .pc-cat { top: 38px; }
 /* the logo sits on the cover's edge */
 :where(.ds-c-partenaires) .pc-head { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: -29px; padding: 0 13px; }
 :where(.ds-c-partenaires) .pc-logo {
@@ -272,6 +280,9 @@
   :where(.ds-c-partenaires) .pc:hover { transform: none; }
   :where(.ds-c-partenaires) .pc-cover { aspect-ratio: 4 / 3; margin: 4px 4px 0; border-radius: 16px; }
   :where(.ds-c-partenaires) .pc-cat { top: 7px; right: 7px; max-width: calc(100% - 44px); height: 22px; padding: 0 8px; font-size: 10.5px; }
+  :where(.ds-c-partenaires) .pc-top { height: 22px; gap: 4px; padding: 0 6px; font-size: 10.5px; }
+  :where(.ds-c-partenaires) .pc-top .i { width: 11px; height: 11px; }
+  :where(.ds-c-partenaires) .pc--top .pc-cat { top: 29px; }
   :where(.ds-c-partenaires) .pc-star { top: 7px; left: 7px; justify-content: center; width: 24px; height: 24px; padding: 0; }
   :where(.ds-c-partenaires) .pc-head { margin-top: -24px; padding: 0 9px; gap: 6px; }
   :where(.ds-c-partenaires) .pc-logo { width: 48px; height: 48px; padding: 5px; border-radius: 14px; box-shadow: 0 0 0 3px #fff, 0 10px 18px -10px rgba(20, 23, 26, .45); }

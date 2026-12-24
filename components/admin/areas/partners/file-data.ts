@@ -24,6 +24,8 @@ export type Account = Record<string, unknown> & {
   user_id: string | null
   email_confirmed_at: string | null
   coordinates_verified_at: string | null
+  /** «شريك اللَّبنة» (24/12/2026): مثبّت في الفوق */
+  pinned_at?: string | null
   requested_pack: string | null
   requested_period: string | null
   rejection_reason: string | null

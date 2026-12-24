@@ -181,8 +181,9 @@ describe('البطاقة كيما التصميم (#shuraka)', () => {
   })
 
   it('المميّز: إطار أصفر و«شريك مميّز»؛ بلا شارة «مثال»', () => {
-    expect(CARD).toContain("className={`pn-card${c.featured ? ' pn-card--star' : ''}`}")
-    expect(CARD).toContain('{c.featured && <span className="pn-flag">{x.featured}</span>}')
+    // «شريك اللَّبنة» (24/12/2026) يغلب: إطارو وشريطتو بلاصة «مميّز» (tests/sharik-labina.test.ts)
+    expect(CARD).toContain("className={`pn-card${c.top ? ' pn-card--top' : c.featured ? ' pn-card--star' : ''}`}")
+    expect(CARD).toContain('{c.featured && !c.top && <span className="pn-flag">{x.featured}</span>}')
     expect(CSS).toContain(':where(.ds) .pn-card--star')
     expect(CARD).not.toContain('pn-ex')
     expect(CSS).not.toMatch(/\.pn-ex\s*[{,]/)

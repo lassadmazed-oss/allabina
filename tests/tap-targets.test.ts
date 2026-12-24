@@ -42,7 +42,7 @@ describe('مساحة اللمس `tap`', () => {
   it('«شوف» واسم الشريك في بطاقة الدليل، واسم القطعة في بطاقة الاختيارات', () => {
     // «شركاء اللّبنة» = partenaires.html (07/12/2026): البطاقة كاملة رابط — البطاقة كاملة هي مساحة اللمس
     const partners = read('components/ds/partenaires/PartnersDirectory.tsx')
-    expect(partners).toContain("<a className={`pc${p.word ? ' pc--real' : ''}`} href={href}")
+    expect(partners).toContain("<a className={`pc${p.word ? ' pc--real' : ''}${p.top ? ' pc--top' : ''}`} href={href}")
     // الفلاتر في الدليل (الأزرار المختارة، طريقة العرض، «أصناف أخرى»): 44 px في الشاشات باللمس
     expect(read('styles/ds-b2/partenaires.css')).toMatch(/@media \(pointer: coarse\) \{\s*:where\(\.ds-c-partenaires\) \.pp-chip, :where\(\.ds-c-partenaires\) \.ds-pp-layout label \{ min-height: 44px; \}/)
     // الكاتالوج (choix.html، 07/12/2026): اسم القطعة و«شوف القطعة» ياخذو `tap` بلا ما يتبدّل شكل التصميم

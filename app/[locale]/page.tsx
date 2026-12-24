@@ -123,6 +123,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       photo: x.photo,
       logo: x.logo_media_id ? `/api/files/partner/${x.logo_media_id}` : null,
       featured: x.featured,
+      top: !!x.pinned_at,
     }
   }
   const families: ShurakaFamily[] = picked.map((f) => ({ key: f.family, count: f.count, total: f.total, cards: f.cards.map(card) }))
