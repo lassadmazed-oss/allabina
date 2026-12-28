@@ -10,8 +10,8 @@ import { fillText, formatDate, formatNumber, formatPercent } from '@/lib/format'
 import { toLocale } from '@/lib/i18n'
 import { statsTexts } from '@/lib/i18n/v4/statistiques'
 import { tunisToday } from '@/lib/sites'
-import { barsOf, bizCount, change, comparable, rowOf, rowsOf, statsPeriod, totals } from '@/lib/stats'
-import { governorateNames, itemNames, loadNow, loadStats } from '@/lib/stats-data'
+import { barsOf, bizCount, change, comparable, cutLastDay, rowOf, rowsOf, sameHourBefore, statsPeriod, totals } from '@/lib/stats'
+import { governorateNames, itemNames, loadDayUntil, loadNow, loadStats } from '@/lib/stats-data'
 import { duration, hourOf, pageName, placeName, shortDay, sourceName } from '@/lib/stats-labels'
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
@@ -24,12 +24,22 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  */
 export default async function StatisticsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ p?: string; from?: string; to?: string }> }) {
   const locale = toLocale((await params).locale)
-  const period = statsPeriod(await searchParams, tunisToday())
+  const today = tunisToday()
+  const period = statsPeriod(await searchParams, today)
   await requireStaff(locale, 'stats.read')
   const x = statsTexts(locale)
   const here = `/${locale}/admin/statistiques`
 
-  const [now, before, live, places] = await Promise.all([loadStats(period.from, period.to), loadStats(period.prevFrom, period.prevTo), loadNow(), governorateNames(locale)])
+  // اليوم مازال ما كملش: آخر نهار في الفترة اللي قبلها يتقصّ في نفس الساعة
+  const until = sameHourBefore(period, today, Date.now())
+  const [now, beforeAll, lastDay, live, places] = await Promise.all([
+    loadStats(period.from, period.to),
+    loadStats(period.prevFrom, period.prevTo),
+    until ? loadDayUntil(until) : null,
+    loadNow(),
+    governorateNames(locale),
+  ])
+  const before = cutLastDay(beforeAll, lastDay)
   const sum = totals(now)
   const old = totals(before)
   const compare = comparable(now.since, period.prevFrom)
@@ -45,14 +55,15 @@ export default async function StatisticsPage({ params, searchParams }: { params:
   }
   const accounts = bizCount(now, 'account')
   const requests = bizCount(now, 'request')
-  const kpis: { key: string; label: string; value: string; hint?: string; delta: string | null }[] = [
+  const calls = bizCount(now, 'call_me')
+  const kpis: { key: string; label: string; value: string; hint?: string; also?: string; delta: string | null }[] = [
     { key: 'visitors', label: x.kpi.visitors, value: formatNumber(sum.visitors), hint: x.kpi.visitorsHint, delta: delta(sum.visitors, old.visitors, compare) },
     { key: 'visits', label: x.kpi.visits, value: formatNumber(sum.visits), delta: delta(sum.visits, old.visits, compare) },
     { key: 'views', label: x.kpi.views, value: formatNumber(sum.views), delta: delta(sum.views, old.views, compare) },
     { key: 'time', label: x.kpi.time, value: duration(visitSeconds(sum), locale), hint: x.kpi.timeHint, delta: delta(visitSeconds(sum), visitSeconds(old), compare) },
     // هاذم من جداولهم: موجودين من قبل ما يبدا التسجيل
     { key: 'accounts', label: x.kpi.accounts, value: formatNumber(accounts), delta: delta(accounts, bizCount(before, 'account'), true) },
-    { key: 'requests', label: x.kpi.requests, value: formatNumber(requests), delta: delta(requests, bizCount(before, 'request'), true) },
+    { key: 'requests', label: x.kpi.requests, value: formatNumber(requests), also: calls > 0 ? fillText(x.kpi.callMe, { n: formatNumber(calls) }) : undefined, delta: delta(requests, bizCount(before, 'request'), true) },
   ]
 
   const { size, bars } = barsOf(now.days, period.from, period.to)
@@ -90,7 +101,7 @@ export default async function StatisticsPage({ params, searchParams }: { params:
   return (
     <>
       <KeepFresh />
-      <StatsHead locale={locale} tab="visits" period={period} since={now.since} excel={periodHref(`${here}/export`, period)} />
+      <StatsHead locale={locale} tab="visits" period={period} since={now.since} until={lastDay?.known ? until : null} excel={periodHref(`${here}/export`, period)} />
 
       <dl id="stats-kpis" className="st-kpis">
         {kpis.map((k) => (
@@ -98,6 +109,7 @@ export default async function StatisticsPage({ params, searchParams }: { params:
             <dt>{k.label}</dt>
             <dd className="num">{k.value}</dd>
             {k.delta && <dd className="st-delta num">{k.delta}</dd>}
+            {k.also && <dd className="st-also">{k.also}</dd>}
           </div>
         ))}
       </dl>

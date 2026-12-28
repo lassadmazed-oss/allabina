@@ -177,8 +177,7 @@ describe('الشعار القديم ما عادش في حتّى بلاصة', () 
     expect(read('public/sw.js')).toContain("const CACHE = 'labina-offline-v4'")
   })
 
-  it('«ثبّت التطبيق» وصفحة التطبيق يورّيو الأيقونة الجديدة', () => {
-    expect(read('components/InstallApp.tsx').match(/src="\/icons\/labina-192\.png"/g)?.length).toBe(2)
+  it('صفحة التطبيق تورّي الأيقونة الجديدة (شريط «ثبّت» تنحّى 28/12/2026)', () => {
     expect(read('app/[locale]/application/page.tsx')).toContain('src="/icons/labina-192.png"')
   })
 })

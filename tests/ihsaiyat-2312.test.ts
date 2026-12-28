@@ -82,6 +82,8 @@ describe('منين جا، وباش', () => {
     expect(sourceOf({ ref: 'l.facebook.com', own })).toBe('facebook')
     expect(sourceOf({ ref: 'www.google.com', own })).toBe('google')
     expect(sourceOf({ ref: 'www.google.tn', own })).toBe('google')
+    // تطبيق Google في الأندرويد (28/12/2026)
+    expect(sourceOf({ ref: 'com.google.android.googlequicksearchbox', own })).toBe('google')
     expect(sourceOf({ ref: 'gemini.google.com', own })).toBe('ai')
     expect(sourceOf({ ref: 'mail.google.com', own })).toBe('email')
     expect(sourceOf({ ref: own, own })).toBe('direct')
@@ -269,7 +271,7 @@ describe('الفترات والحساب', () => {
   it('المجموع، المقارنة، الطريق والأسئلة بترتيبها', () => {
     expect(totals(a)).toEqual({ visitors: 40, visits: 45, views: 120, seconds: 1800 })
     expect(bizCount(a, 'account')).toBe(4)
-    expect(funnelOf(a).map((s) => [s.key, s.n])).toEqual([['visitors', 40], ['simulator', 20], ['finished', 5], ['account', 4], ['request', 2]])
+    expect(funnelOf(a).map((s) => [s.key, s.n])).toEqual([['visitors', 40], ['simulator', 20], ['finished', 5], ['call_me', 0], ['account', 4], ['request', 2]])
     expect(funnelOf(NO_STATS).every((s) => s.share === null)).toBe(true)
     expect(simSteps(a).map((s) => [s.at, s.reached, s.stopped])).toEqual([[1, 20, 8], [2, 12, 6], [10, 6, 0]])
     expect(change(15, 10)).toBe(50)

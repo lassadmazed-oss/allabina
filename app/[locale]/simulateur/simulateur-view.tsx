@@ -6,6 +6,7 @@ import PublicHeader from '@/components/PublicHeader'
 import { hasibaQuantityRows } from '@/components/HasibaResult'
 import { Ic3d, Ico, pick, v } from '@/components/ds/parts'
 import SimWizard, { type SimMethod } from '@/components/ds/wizard/SimWizard'
+import CallMe from '@/components/ds/wizard/CallMe'
 import { SIM_SEED_IGNORE, wizardSeedOf } from '@/lib/ds/wizard-memory'
 import { ArrowSwap } from '@/components/ds/wizard/fields'
 import { Dt, Words } from '@/components/ds/wizard/money'
@@ -466,6 +467,8 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               )}
               <Words v={total} locale={locale} />
             </div>
+            {/* «كلّموني» (سيف 28/12/2026): اسم ورقم برك، مباشرة تحت السوم: يبان بلا ما ينزل، فوق الشريط العايم */}
+            <CallMe locale={locale} query={query.toString()} waText={waText} />
             <ul className="sx-res-row" id="sim-quick">
               <li>
                 <small>
@@ -824,6 +827,16 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
               const other = STAGE_TILES[x as keyof typeof STAGE_TILES]
               return other ? tile(x, stageHref(x), other.icon, L(other.title[0], other.title[1]), L(other.hint[0], other.hint[1]), `sim-other-stage-${x}`) : null
             })}
+            {/* في بلاصة الشريط العايم اللي كان يغطّي الزرّ (28/12/2026). التليفون برك، وموش داخل التطبيق (sim-steps.css) */}
+            <li className="sx-tile-app">
+              <Link className="sx-tile" id="sim-app" href={`/${locale}/application`}>
+                <Ic3d name="phone" size={36} className="sx-tile-ic" />
+                <span className="sx-tile-t">
+                  <b>{L('التطبيق', 'L’application')}</b>
+                  <small>{L('على تليفونك', 'Sur votre téléphone')}</small>
+                </span>
+              </Link>
+            </li>
             {tile('kind', startNew, 'toolbox', w.otherKind, L('سور ولّا تهيئة', 'Clôture ou aménagement'), 'sim-other-kind')}
           </ul>
           {!citizen && session ? <p className="est-note">{t.sim.staffNote}</p> : null}
@@ -1056,6 +1069,7 @@ export default async function SimulatorView({ locale, sp, known }: { locale: Loc
           {clotureTotal !== null ? (
             <>
               {totals(clotureTotal, { id: 'sim-cloture-total', otherId: 'sim-cloture-other' })}
+              <CallMe locale={locale} query={`kind=cloture&ml=${lengthValue ?? ''}`} />
               <div className="sheet-box" id="sim-cloture-rate">
                 <h3>
                   <Ico id="prices" />

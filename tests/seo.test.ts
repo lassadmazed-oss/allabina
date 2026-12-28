@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ar } from '@/lib/i18n/ar'
 import { fr } from '@/lib/i18n/fr'
-import { browserOf, deviceOf, fromAd, quietPath } from '@/lib/install-prompt'
+import { browserOf, deviceOf } from '@/lib/install-prompt'
 import { PUBLIC_PATHS, SITE_URL, isPrivatePath, languagesOf, organizationJsonLd, seoFor, splitPath } from '@/lib/seo'
 
 /**
@@ -110,16 +110,6 @@ describe('ثبّت التطبيق', () => {
     expect(browserOf(INSTA_IOS)).toBe('in-app')
   })
 
-  it('الجاي من الإشهار: Google، Meta، TikTok، Microsoft، ولّا utm مدفوع', () => {
-    for (const search of ['?gclid=x', '?fbclid=x', '?ttclid=x', '?msclkid=x', '?utm_source=facebook&utm_medium=paid_social', '?utm_medium=cpc']) expect(fromAd(search), search).toBe(true)
-    for (const search of ['', '?utm_source=newsletter&utm_medium=email', '?ref=home']) expect(fromAd(search), search).toBe(false)
-  })
-
-  it('ما يبانش في الإدارة وفضاء الشريك والدخول', () => {
-    for (const path of ['/ar/admin', '/fr/admin/montage', '/ar/fournisseur', '/ar/connexion', '/ar/application']) expect(quietPath(path), path).toBe(true)
-    for (const path of ['/ar', '/ar/simulateur', '/ar/client']) expect(quietPath(path), path).toBe(false)
-  })
-
   it('عامل الخدمة: التنقّل للأنترنت أوّلاً، وما يخبّي حتّى صفحة', () => {
     const sw = read('public/sw.js')
     expect(sw).toContain("if (request.mode === 'navigate') {")
@@ -133,10 +123,8 @@ describe('ثبّت التطبيق', () => {
     expect(read('components/InstallApp.tsx')).toContain("navigator.serviceWorker.register('/sw.js')")
   })
 
-  it('ما يتحفظ حتّى شيء على الجهاز (سياسة الخصوصية): ذاكرة الزيارة برك', () => {
-    const install = read('components/InstallApp.tsx')
-    expect(install).not.toMatch(/localStorage|document\.cookie/)
-    expect(install).toContain('sessionStorage')
+  it('ما يتحفظ حتّى شيء على الجهاز (سياسة الخصوصية)', () => {
+    expect(read('components/InstallApp.tsx')).not.toMatch(/localStorage|sessionStorage|document\.cookie/)
   })
 
   it('آيفون: الخطوات الجديدة (⋯ ← مشاركة ← الشاشة الرئيسية)، وداخل فيسبوك: حلّ المتصفّح', () => {

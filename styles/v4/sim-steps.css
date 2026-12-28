@@ -452,3 +452,45 @@
 
 /* from «دار صحيحة» (?offre=bloc): one line on the first question, what is already chosen */
 .ds-c-wizard .sx-offer { margin: 10px 0 0; padding: 9px 14px; border-radius: 14px; background: #FFF6DA; color: var(--ink); font-size: 14.5px; font-weight: 600; line-height: 1.6; }
+
+/* «كلّموني» under the price (Saif 28/12/2026, components/ds/wizard/CallMe.tsx): a white card, the same inside the dark
+   estimate of the last question and on the result page. Closed: one line and two buttons; open: name and number, in place */
+.cm { display: grid; gap: 4px; margin-top: 10px; padding: 12px 14px; border: 2px solid var(--yellow); border-radius: 18px; background: #fff; color: var(--ink); }
+.ds-c-wizard .cm h3 { margin: 0; font-family: var(--font-head); font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.ds-c-wizard .cm .cm-lead { margin: 0; font-size: 14px; line-height: 1.5; color: #4B5157; }
+.cm-acts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 6px; }
+.cm-go, .cm-wa {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 2px solid transparent; border-radius: 999px;
+  font-family: var(--font-head); font-size: 16px; font-weight: 700; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.cm-go { background: var(--yellow); color: var(--ink); }
+.cm-go:disabled { opacity: .6; cursor: progress; }
+.cm-wa { border-color: var(--ink); background: #fff; color: var(--ink); }
+.cm-go:focus-visible, .cm-wa:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.cm .i { flex: none; width: 18px; height: 18px; }
+/* the French words on a small phone */
+@media (max-width: 420px) { .cm-acts .cm-go, .cm-acts .cm-wa { gap: 6px; padding: 0 11px; font-size: 15px; } }
+/* the fixed bar of the result page must not cover the button */
+.cm-form { scroll-margin-block: 90px 96px; }
+@media (min-width: 1024px) { .cm-form { scroll-margin-block: 12px; } }
+.cm-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 10px; margin-top: 6px; }
+.cm-form label { display: grid; gap: 3px; min-width: 0; font-size: 14px; font-weight: 600; }
+/* 16px: below that the iPhone zooms the page when the field opens */
+.ds-c-wizard .cm-form input:not([type="hidden"]) { width: 100%; min-width: 0; height: 46px; padding: 0 12px; border: 1.5px solid #C9C3B4; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; font-weight: 500; }
+.ds-c-wizard .cm-form input[dir="ltr"] { text-align: end; }
+.ds-c-wizard .cm-form input:focus-visible { outline: 3px solid var(--yellow); outline-offset: 0; border-color: var(--ink); }
+.ds-c-wizard .cm-form input[aria-invalid] { border-color: #B42318; }
+.cm-form .cm-go, .cm-form .cm-err, .cm-form .cm-note { grid-column: 1 / -1; }
+.ds-c-wizard .cm .cm-err { margin: 0; font-size: 14px; font-weight: 600; color: #B42318; }
+.cm .cm-err:empty { display: none; }
+.ds-c-wizard .cm .cm-note { margin: 0; font-size: 14px; line-height: 1.45; text-align: center; color: #4B5157; }
+.cm--done { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+.cm--done > .i { width: 38px; height: 38px; padding: 9px; border-radius: 999px; background: var(--yellow); }
+.ds-c-wizard .cm--done p { display: grid; gap: 1px; margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.cm--done b { font-family: var(--font-head); font-size: 16px; }
+
+/* the app's tile (28/12/2026, instead of the floating «ثبّت» strip): phones and tablets in a browser only */
+.sx-tile-app { display: none; }
+@media (max-width: 1023.98px) and (hover: none) { .sx-tile-app { display: block; } }
+@media (display-mode: standalone) { .sx-tile-app { display: none; } }
+html.in-app .sx-tile-app { display: none; }

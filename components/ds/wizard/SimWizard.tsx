@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import CallMe from '@/components/ds/wizard/CallMe'
 import { ArrowSwap } from '@/components/ds/wizard/fields'
 import { Choices, NumberQ, PickList, Progress, Stepper, type SxOpt } from '@/components/ds/wizard/SimParts'
 import { Ic3d, Ico } from '@/components/ds/light'
@@ -993,6 +994,8 @@ export default function SimWizard(props: SimWizardProps) {
                 {kind !== 'construction' && <p className="sx-words">{kind === 'cloture' ? text.clotureNoRate : text.amenagementNote}</p>}
               </div>
             )}
+            {/* «كلّموني» (سيف 28/12/2026): في آخر سؤال السوم يبان كامل، وغادي كانو يخرجو */}
+            {final && hasNumber && <CallMe locale={locale} query={query().toString()} />}
             {hasNumber && (
               <div className={`sx-more${more ? ' is-open' : ''}`}>
                 <button type="button" className="sx-more-btn" aria-expanded={more} aria-controls="sx-more" onClick={() => setMore((o) => !o)}>

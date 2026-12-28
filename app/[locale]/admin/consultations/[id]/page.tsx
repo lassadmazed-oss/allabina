@@ -7,7 +7,7 @@ import { Notice, PageHead } from '@/components/admin/kit'
 import { setConsultationStatusAction } from '@/lib/actions/consultation'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
-import { CONSULT_STATUSES, CONSULT_TONE, isConsultStage, isConsultStart, isConsultStatus, readEstimate } from '@/lib/consultation'
+import { CONSULT_STATUSES, CONSULT_TONE, consultSource, isConsultStage, isConsultStart, isConsultStatus, readEstimate, readFence } from '@/lib/consultation'
 import { readFaciliteSnapshot } from '@/lib/facilite'
 import { formatDate, formatMoney, formatQuantity } from '@/lib/format'
 import { wilayaPlace } from '@/lib/hasiba'
@@ -90,6 +90,7 @@ export default async function ConsultationPage({
     handler: { full_name: string } | null
   }
   const estimate = readEstimate(r.estimate)
+  const fence = readFence(r.estimate)
   const house = r.source === 'maison_eco' ? r.house : null
   const housePool = house ? poolFromParam(house.pool ?? null) : null
   const houseFacilite = house ? readFaciliteSnapshot(house.facilite) : null
@@ -126,7 +127,7 @@ export default async function ConsultationPage({
             </div>
             <div className="flex flex-wrap justify-between gap-3">
               <dt className="text-muted">{c.source}</dt>
-              <dd className="font-semibold">{r.source === 'maison_eco' ? <Pill tone="gold">{c.sources.maison_eco}</Pill> : c.sources.simulator}</dd>
+              <dd className="font-semibold">{r.source === 'simulator' ? c.sources.simulator : <Pill tone={r.source === 'call_me' ? 'green' : 'gold'}>{c.sources[consultSource(r.source)]}</Pill>}</dd>
             </div>
             {r.ref && (
               <div className="flex flex-wrap justify-between gap-3">
@@ -136,7 +137,8 @@ export default async function ConsultationPage({
                 </dd>
               </div>
             )}
-            {!house && (
+            {/* «كلّموني»: اسم ورقم برك، بلا الأسئلة الزوز */}
+            {r.source === 'simulator' && (
               <>
                 <div className="flex flex-wrap justify-between gap-3">
                   <dt className="text-muted">{c.stage}</dt>
@@ -300,6 +302,10 @@ export default async function ConsultationPage({
                   </Link>
                 )}
               </div>
+            ) : fence ? (
+              <p id="consult-fence" className="text-sm font-semibold">
+                {t.works.kinds.cloture} · <span className="num">{formatQuantity(fence.ml)}</span> {t.works.mlUnit}
+              </p>
             ) : (
               <p className="text-sm text-muted">{c.noEstimate}</p>
             )}

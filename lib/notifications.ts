@@ -534,6 +534,8 @@ export function notificationLine(n: NotificationRow, t: Dict, locale: string): N
       if (n.kind === 'staff.pack_request' && isTrialCode(str(p.pack)) && k.trial_request) text = k.trial_request
       // «المنزل الاقتصادي السريع» (15/12/2026): نفس جرس الاستشارة، يتقرا «طلب دار»
       if (n.kind === 'staff.consultation' && str(p.source) === 'maison_eco' && k.maison_eco_request) text = k.maison_eco_request
+      // «كلّموني» تحت السوم (28/12/2026)
+      if (n.kind === 'staff.consultation' && str(p.source) === 'call_me' && k.call_me_request) text = k.call_me_request
       const who = str(p.name) ?? str(p.company)
       if (who) text = `${text}: ${who}`
       if (n.kind !== 'staff.partner_signup' && n.kind !== 'staff.pack_request' && n.kind !== 'staff.citizen_new') ref = null

@@ -114,7 +114,7 @@ export default async function RootLayout({
         {/* السرعة 6 (03/12/2026): التطبيق اللي يقعد محلول يرجع للنسخة الجديدة كي ترجعلو بعد غياب */}
         <FreshOnResume build={process.env.VERCEL_DEPLOYMENT_ID ?? ''} />
         {/* «ثبّت التطبيق» (25/11/2026): عامل الخدمة، والجاي من الإشهار تتحلّلو الورقة وحدها على التليفون */}
-        <InstallApp texts={getDict(locale).install} />
+        <InstallApp />
         {/* «الإحصائيات» (23/12/2026): الزيارة تتسجّل بعد ما تبان الصفحة، بلا كعكة (lib/visit-client.ts) */}
         <VisitRecorder />
         {/* أسفل الصفحات العمومية: الشركة، الاتّصال، الخصوصية. الفضاءات والدخول بلا أسفل */}

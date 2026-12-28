@@ -11,6 +11,7 @@ import { toLocale } from '@/lib/i18n'
 import { choicesFrom, getSimulatorConfig, runQuery, runSimulation } from '@/lib/simulator-data'
 import { sb } from '@/lib/supabase'
 import { humanCheck } from '@/lib/turnstile'
+import { CLOTURE_LENGTH } from '@/lib/work-kinds'
 
 const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 
@@ -84,6 +85,50 @@ export async function bookConsultationAction(form: FormData): Promise<void> {
     })
   if (error) redirect(fail('generic'))
   redirect(done)
+}
+
+export type CallMeAnswer = { ok: true } | { ok: false; error: 'name' | 'phone' | 'human' | 'busy' | 'generic' }
+
+/**
+ * «كلّموني» تحت السوم (سيف 28/12/2026): اسم ورقم برك، بلا حساب وبلا كود. يولّي سطر في «طلبات الاستشارة»
+ * (source call_me) ومعاه التقدير كيما يتحسب في الخادم؛ القاعدة تبلّغ الفريق بالجرس وبالإيميل (الترحيل 20270519090000).
+ * نفس حماية «احجز استشارة». ما يتبعث للزائر حتّى SMS ولا إيميل. الجواب يرجع في مكانو: الصفحة ما تتبدّلش.
+ */
+export async function askCallAction(form: FormData): Promise<CallMeAnswer> {
+  const locale = toLocale(form.get('locale'))
+  const name = str(form, 'full_name')
+  const phone = normalizePhone(str(form, 'phone'))
+  if (name.length < 2) return { ok: false, error: 'name' }
+  if (!phone) return { ok: false, error: 'phone' }
+  // روبو عمّر الخانة الخفيّة: «وصل»، وما يتسجّل شيء
+  if (str(form, 'company_url') !== '') return { ok: true }
+
+  const since = new Date(Date.now() - 3600_000).toISOString()
+  const { count } = await sb().from('consultation_requests').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
+  if ((count ?? 0) >= CONSULT_PER_HOUR) return { ok: true }
+  if (!(await humanCheck(form))) return { ok: false, error: 'human' }
+  if ((await takeFormSlot('call_me')) !== 'ok') return { ok: false, error: 'busy' }
+
+  const raw = str(form, 'q').slice(0, 2000)
+  const asked = new URLSearchParams(raw)
+  const ml = Number(asked.get('ml'))
+  const fence = asked.get('kind') === 'cloture' && ml >= CLOTURE_LENGTH.min && ml <= CLOTURE_LENGTH.max ? { kind: 'cloture', ml } : null
+  const session = await getSession()
+  const { error } = await sb()
+    .from('consultation_requests')
+    .insert({
+      full_name: name.slice(0, 120),
+      phone,
+      source: 'call_me',
+      estimate: fence ?? (await estimateOf(consultQuery(raw))),
+      citizen_id: session?.citizenId ?? null,
+      locale,
+    })
+  if (error) {
+    console.error(`[call_me] ${error.code}`)
+    return { ok: false, error: 'generic' }
+  }
+  return { ok: true }
 }
 
 /** «كلّمناه» · «سكّر الطلب» · «رجّعو جديد» — للّي يتبعو المطالب. حتّى طلب ما يتمحى */

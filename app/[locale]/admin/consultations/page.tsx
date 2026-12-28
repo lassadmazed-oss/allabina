@@ -4,7 +4,7 @@ import { Chips, Empty, Notice, PageHead, Table, withParam, type Col } from '@/co
 import Fit from '@/components/admin/kit/Fit'
 import { requireStaff } from '@/lib/auth'
 import { displayPhone } from '@/lib/citizens'
-import { CONSULT_STATUSES, CONSULT_TONE, isConsultStage, isConsultStart, isConsultStatus } from '@/lib/consultation'
+import { CONSULT_STATUSES, CONSULT_TONE, consultSource, isConsultStage, isConsultStart, isConsultStatus } from '@/lib/consultation'
 import { formatDate } from '@/lib/format'
 import { getDict, toLocale } from '@/lib/i18n'
 import { sb } from '@/lib/supabase'
@@ -93,7 +93,7 @@ export default async function ConsultationsPage({
                     </span>
                   ),
                   // «المنزل الاقتصادي السريع» (15/12/2026): الدار في بلاصة «وين وصل»
-                  source: r.source === 'maison_eco' ? <Pill tone="gold">{c.sources.maison_eco}</Pill> : c.sources.simulator,
+                  source: r.source === 'simulator' ? c.sources.simulator : <Pill tone={r.source === 'call_me' ? 'green' : 'gold'}>{c.sources[consultSource(r.source)]}</Pill>,
                   stage:
                     r.source === 'maison_eco' && r.house
                       ? `${(locale === 'fr' ? r.house.design_fr : r.house.design_ar) ?? '—'}${r.house.size ? ` · ${r.house.size} ${t.projects.squareMeters}` : ''}`

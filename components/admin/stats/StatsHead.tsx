@@ -3,6 +3,7 @@ import { formatDate, fillText } from '@/lib/format'
 import type { Locale } from '@/lib/i18n'
 import { statsTexts } from '@/lib/i18n/v4/statistiques'
 import { comparable, PERIODS, type StatsPeriod } from '@/lib/stats'
+import { hourOf } from '@/lib/stats-labels'
 import '@/styles/v4/statistiques.css'
 
 /** رابط يحمل الفترة (7 أيّام هي العادية: بلا «?») */
@@ -22,6 +23,7 @@ export default function StatsHead({
   tab,
   period,
   since,
+  until,
   excel,
   children,
 }: {
@@ -30,6 +32,8 @@ export default function StatsHead({
   period?: StatsPeriod
   /** أوّل نهار تسجّل */
   since?: string | null
+  /** الفترة تكمل اليوم: المقارنة وقفت في نفس الساعة هذي */
+  until?: Date | null
   excel: string
   children?: React.ReactNode
 }) {
@@ -45,7 +49,13 @@ export default function StatsHead({
       : since === undefined
         ? undefined
         : comparable(since, period.prevFrom)
-          ? fillText(x.before, { from: formatDate(period.prevFrom), to: formatDate(period.prevTo) })
+          ? tab !== 'visits' // المقارنة في «الزوّار» برك
+            ? undefined
+            : fillText(until ? (period.key === 'today' ? x.beforeToday : x.beforeHour) : x.before, {
+                from: formatDate(period.prevFrom),
+                to: formatDate(period.prevTo),
+                h: until ? hourOf(until.toISOString()) : '',
+              })
           : fillText(x.since, { d: formatDate(since) })
   return (
     <PageHead

@@ -42,7 +42,7 @@ export function statsPeriod(sp: { p?: string; from?: string; to?: string }, toda
 export type Sums = { visitors: number; visits: number; views: number; seconds: number }
 export type StatRow = Sums & { dim: string; key: string }
 export type StatDay = Sums & { day: string }
-export type BizKind = 'account' | 'request' | 'consultation' | 'lead' | 'card'
+export type BizKind = 'account' | 'request' | 'consultation' | 'call_me' | 'lead' | 'card'
 export type StatsAnswer = { since: string | null; days: StatDay[]; rows: StatRow[]; biz: { day: string; what: BizKind; n: number }[] }
 export const NO_STATS: StatsAnswer = { since: null, days: [], rows: [], biz: [] }
 
@@ -62,6 +62,31 @@ export function change(now: number, before: number): number | null {
 
 /** المقارنة صحيحة كان الفترة اللي قبلها كلّها بعد ما بدا التسجيل */
 export const comparable = (since: string | null, prevFrom: string): boolean => since !== null && since <= prevFrom
+
+/**
+ * نهار مازال ما كملش (سيف 28/12/2026: «صلّح المقارنة»): 62 زائر حتّى نصف النهار كانو يتقارنو بـ94 متاع البارح كامل ويطلع
+ * «▼ 34 %»، والحقيقة في نفس الساعة كانو 33. كي الفترة تكمل اليوم، آخر نهار في الفترة اللي قبلها يتقصّ في نفس الساعة.
+ */
+export const sameHourBefore = (period: Pick<StatsPeriod, 'to' | 'days'>, today: string, now: number): Date | null =>
+  period.to === today ? new Date(now - period.days * 86_400_000) : null
+
+/** نهار حتّى ساعة معيّنة (site_day_until)؛ known: false كي تفاصيلو تمسحت */
+export type DayUntil = Sums & { day: string; known: boolean; account: number; request: number }
+
+/** الفترة اللي قبلها، وآخر نهارها حتّى نفس الساعة. تفاصيلو تمسحت: تقعد كيما هي */
+export function cutLastDay(a: StatsAnswer, until: DayUntil | null): StatsAnswer {
+  if (!until || !until.known) return a
+  const { day, visitors, visits, views, seconds } = until
+  return {
+    ...a,
+    days: [...a.days.filter((d) => d.day !== day), { day, visitors, visits, views, seconds }],
+    biz: [
+      ...a.biz.filter((b) => b.day !== day || (b.what !== 'account' && b.what !== 'request')),
+      { day, what: 'account', n: until.account },
+      { day, what: 'request', n: until.request },
+    ],
+  }
+}
 
 export type Bar = { from: string; to: string; visitors: number; views: number }
 
@@ -85,7 +110,7 @@ export function barsOf(days: readonly StatDay[], from: string, to: string): { si
   return { size, bars }
 }
 
-export type FunnelStep = { key: 'visitors' | 'simulator' | 'finished' | 'account' | 'request'; n: number; share: number | null }
+export type FunnelStep = { key: 'visitors' | 'simulator' | 'finished' | 'call_me' | 'account' | 'request'; n: number; share: number | null }
 
 /** من الزيارة للمطلب. الحسابات والمطالب من جداولها (نفس الأرقام اللي في الفوق)، فتنجّم وحدة تفوت اللي قبلها. */
 export function funnelOf(a: StatsAnswer): FunnelStep[] {
@@ -95,6 +120,7 @@ export function funnelOf(a: StatsAnswer): FunnelStep[] {
     ['visitors', visitors],
     ['simulator', rowOf(a, 'page', '/simulateur')?.visitors ?? 0],
     ['finished', rowOf(a, 'event', 'sim_done')?.visitors ?? 0],
+    ['call_me', bizCount(a, 'call_me')],
     ['account', bizCount(a, 'account')],
     ['request', bizCount(a, 'request')],
   ]

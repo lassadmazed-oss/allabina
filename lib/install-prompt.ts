@@ -23,16 +23,3 @@ export function browserOf(ua: string): Browser {
   if (/Safari/i.test(ua) && /iPhone|iPad|iPod|Macintosh/i.test(ua)) return 'safari'
   return 'other'
 }
-
-/** أثر الإشهار في الرابط: Google (gclid…)، Meta (fbclid)، TikTok (ttclid)، Microsoft (msclkid)، ولّا utm مدفوع */
-const AD_IDS = ['gclid', 'gbraid', 'wbraid', 'fbclid', 'ttclid', 'msclkid', 'twclid', 'li_fat_id']
-const PAID_MEDIUMS = /^(cpc|ppc|paid|paid[_-]?social|social[_-]?paid|paidsocial|ads?|cpm|cpv|display|retargeting|sponsored)$/i
-
-export function fromAd(search: string): boolean {
-  const params = new URLSearchParams(search)
-  if (AD_IDS.some((key) => params.has(key))) return true
-  return PAID_MEDIUMS.test(params.get('utm_medium') ?? '')
-}
-
-/** الإطار اللي ما نورّيوش فيه «ثبّت» وحدو: الإدارة، فضاء الشريك، الدخول — وصفحة /application (التعليمات فيها) */
-export const quietPath = (pathname: string): boolean => /^\/(ar|fr)\/(admin|fournisseur|connexion|interdit|application)(\/|$)/.test(pathname)

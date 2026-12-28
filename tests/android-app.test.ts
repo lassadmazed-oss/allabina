@@ -15,7 +15,9 @@ const GRADLE = read('android/app/build.gradle.kts')
 const MANIFEST = read('android/app/src/main/AndroidManifest.xml')
 const STRINGS = read('android/app/src/main/res/values/strings.xml')
 const LINKS = JSON.parse(read('public/.well-known/assetlinks.json')) as { relation: string[]; target: { namespace: string; package_name: string; sha256_cert_fingerprints: string[] } }[]
-const INSTALL = read('components/InstallApp.tsx')
+const SHELL = read('components/InstallApp.tsx')
+/** التثبيت الكلّ في صفحة /application (28/12/2026: لا شريط ولا ورقة) */
+const INSTALL = read('components/ds/v4/InstallV4.tsx')
 const CONFIG = read('next.config.mjs')
 const CSS = read('app/globals.css')
 const LAYOUT = read('app/[locale]/layout.tsx')
@@ -143,14 +145,13 @@ describe('زرّ «حمّل التطبيق» على أندرويد', () => {
   it('أندرويد ياخو الـAPK، موش نافذة Chrome', () => {
     expect(INSTALL).toContain('href={APK_PATH}')
     expect(INSTALL).toContain('id="install-apk"')
-    expect(INSTALL).toContain("canPrompt && device !== 'android'")
-    expect(INSTALL).not.toContain('!canPrompt && android')
+    // أندرويد قبل نافذة Chrome في الترتيب
+    expect(INSTALL).toMatch(/device === 'android'\) \{[\s\S]*else if \(canPrompt\)/)
   })
 
-  it('كلّ زائر أندرويد يلقى الشريط (حتّى التابلات بالعرض)، وداخل التطبيق ما يبان شيء', () => {
-    expect(INSTALL).toContain("dev === 'android' && visit.get('labina-install-later') !== '1'")
-    expect(INSTALL).toContain("device === 'android' ? 'lg:inset-x-auto")
-    expect(INSTALL).toMatch(/function standalone\(\): boolean \{\s+return inApp\(\) \|\|/)
+  it('ولا شريط ولا ورقة وحدهم (سيف 28/12/2026)؛ داخل التطبيق يتحسب مثبّت', () => {
+    expect(SHELL).not.toMatch(/fixed|setTimeout|banner"|role="dialog"/)
+    expect(SHELL).toMatch(/function standalone\(\): boolean \{\s+return inApp\(\) \|\|/)
   })
 
   it('النصوص بالزوز لغات', () => {

@@ -187,6 +187,8 @@ const HOSTS: readonly (readonly [RegExp, Source])[] = [
   [/(^|\.)(gemini\.google\.com|chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|copilot\.microsoft\.com)$/, 'ai'],
   [/(^|\.)(mail\.google\.com|outlook\.(live|office)\.com|mail\.yahoo\.com)$/, 'email'],
   [/(^|\.)google\.[a-z.]{2,6}$/, 'google'],
+  // تطبيق Google في الأندرويد (28/12/2026)
+  [/^com\.google\.android\.googlequicksearchbox$/, 'google'],
   [/(^|\.)(bing\.com|duckduckgo\.com|yahoo\.com|ecosia\.org|yandex\.[a-z]+|qwant\.com)$/, 'search'],
   [/(^|\.)instagram\.com$/, 'instagram'],
   [/(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com|m\.me)$/, 'facebook'],

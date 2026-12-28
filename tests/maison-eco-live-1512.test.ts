@@ -97,7 +97,7 @@ describe('the request reaches the team', () => {
   it('the admin inbox shows the origin and the chosen house, and reopens it on the page', () => {
     const list = read('app/[locale]/admin/consultations/page.tsx')
     expect(list).toContain(".select('id, full_name, phone, project_stage, start_when, status, created_at, source, house')")
-    expect(list).toContain("r.source === 'maison_eco' ? <Pill tone=\"gold\">{c.sources.maison_eco}</Pill>")
+    expect(list).toContain("<Pill tone={r.source === 'call_me' ? 'green' : 'gold'}>{c.sources[consultSource(r.source)]}</Pill>")
     const one = read('app/[locale]/admin/consultations/[id]/page.tsx')
     expect(one).toContain('<Card title={c.house}>')
     expect(one).toContain('<AmountWords amount={house.total} locale={locale}')

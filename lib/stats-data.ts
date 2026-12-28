@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { sb } from '@/lib/supabase'
 import { articleSlug } from '@/lib/choices'
 import { partnerSlug } from '@/lib/partners'
-import { KEEP_DAYS, NO_STATS, type PeopleSort, type PeopleType, type Person, type StatsAnswer } from '@/lib/stats'
+import { KEEP_DAYS, NO_STATS, type PeopleSort, type PeopleType, type Person, type DayUntil, type StatsAnswer } from '@/lib/stats'
 import { nameOf, type Locale } from '@/lib/i18n'
 
 /** «الإحصائيات»: القراءة (supabase/migrations/20270516090000_ihsaiyat.sql). كلّ صفحة تتثبّت من stats.read قبل ما تعرض. */
@@ -12,6 +12,13 @@ export async function loadStats(from: string, to: string): Promise<StatsAnswer> 
   const { data, error } = await sb().rpc('site_stats', { p_from: from, p_to: to })
   if (error) throw new Error(`site_stats: ${error.code}`)
   return { ...NO_STATS, ...(data as StatsAnswer | null) }
+}
+
+/** نهار واحد حتّى ساعة معيّنة، للمقارنة بنفس الساعة (الترحيل 20270519090000) */
+export async function loadDayUntil(until: Date): Promise<DayUntil | null> {
+  const { data, error } = await sb().rpc('site_day_until', { p_until: until.toISOString() })
+  if (error) throw new Error(`site_day_until: ${error.code}`)
+  return (data as DayUntil | null) ?? null
 }
 
 /**

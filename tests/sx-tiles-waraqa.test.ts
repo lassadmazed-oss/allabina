@@ -65,11 +65,13 @@ describe('«تحبّ تشوف زادة؟» tiles go to their page', () => {
   })
 })
 
-describe('inside the popup, no install prompt', () => {
-  it('the page inside the popup hides its own «زيد اللَّبنة لشاشة تليفونك» banner and sheet', () => {
-    expect(styleCss).toContain('html.is-embed #install-banner, html.is-embed #install-sheet { display: none !important; }')
-    const install = read('components/InstallApp.tsx')
-    expect(install).toContain('id="install-banner"')
-    expect(install).toContain('id="install-sheet"')
+describe('no install prompt over the page (Saif 28/12/2026: «نحّي شريط ثبّت»)', () => {
+  it('the floating strip and the automatic sheet are gone; the app is a tile after the estimate, on phones only', () => {
+    expect(read('components/InstallApp.tsx')).not.toMatch(/install-banner|install-sheet/)
+    expect(styleCss).not.toMatch(/install-banner|install-sheet/)
+    expect(sim).toContain('<Link className="sx-tile" id="sim-app" href={`/${locale}/application`}>')
+    const css = read('styles/v4/sim-steps.css')
+    expect(css).toContain('.sx-tile-app { display: none; }')
+    expect(css).toContain('html.in-app .sx-tile-app { display: none; }')
   })
 })

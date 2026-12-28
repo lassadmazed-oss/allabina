@@ -25,6 +25,11 @@ export const isConsultStage = (v: string): v is ConsultStage => (CONSULT_STAGES 
 export const isConsultStart = (v: string): v is ConsultStart => (CONSULT_STARTS as readonly string[]).includes(v)
 export const isConsultStatus = (v: string): v is ConsultStatus => (CONSULT_STATUSES as readonly string[]).includes(v)
 
+/** منين جا الطلب: «احجز استشارة» تحت الحاسبة، «دار صحيحة»، و«كلّموني» تحت السوم (28/12/2026، اسم ورقم برك) */
+export const CONSULT_SOURCES = ['simulator', 'maison_eco', 'call_me'] as const
+export type ConsultSource = (typeof CONSULT_SOURCES)[number]
+export const consultSource = (v: string): ConsultSource => ((CONSULT_SOURCES as readonly string[]).includes(v) ? (v as ConsultSource) : 'simulator')
+
 /** نفس الرقم يبعث أكثر من هكّا في الساعة: يشوف «وصل» وما يتسجّلش (كيما طلبات الشركاء) */
 export const CONSULT_PER_HOUR = 3
 
@@ -87,4 +92,11 @@ export function readEstimate(v: unknown): ConsultEstimate | null {
     tax_mode: e.tax_mode === 'ttc' ? 'ttc' : 'ht',
     query: consultQuery(typeof e.query === 'string' ? e.query : ''),
   }
+}
+
+/** «كلّموني» على السور: بلا «من… إلى…»، الطول برك (الثمن في الإدارة) */
+export type ConsultFence = { kind: 'cloture'; ml: number }
+export function readFence(v: unknown): ConsultFence | null {
+  const e = v && typeof v === 'object' ? (v as Record<string, unknown>) : null
+  return e?.kind === 'cloture' && typeof e.ml === 'number' && Number.isFinite(e.ml) && e.ml > 0 ? { kind: 'cloture', ml: e.ml } : null
 }

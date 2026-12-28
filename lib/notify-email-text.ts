@@ -3,6 +3,7 @@ import type { Dict, Locale } from '@/lib/i18n'
 import { workLabel } from '@/lib/work-kinds'
 import { describePool, describePoolShell, poolFromParam } from '@/lib/pool/estimate'
 import { wantedStartLabel } from '@/components/admin/requests/wanted'
+import { readEstimate, readFence } from '@/lib/consultation'
 
 /**
  * نصّ إيميلات الإشعار (المرحلة الثانية، 21/11/2026): «قبل ما تبعث حاجة، ملخّص بكلّ التفاصيل» — كلّ
@@ -134,6 +135,31 @@ export function buildNotice(q: QueueRow, c: Ctx): Notice | null {
           ...row(e.maisonEcoChoices, picksCount > 0 ? `${picksCount} · ${formatMoney(picksTotal ?? 0, c.locale)}` : null),
         ],
         next: [e.maisonEcoNext],
+        link: href ? [e.open, href] : null,
+      }
+    }
+    // «كلّموني» تحت السوم (28/12/2026): الاسم، الرقم، والتقدير اللي كان قدّامو
+    case 'team:call_me': {
+      const est = readEstimate(p.estimate)
+      const fence = readFence(p.estimate)
+      return {
+        subject: e.callMeSubject,
+        greet: null,
+        intro: [e.callMeIntro],
+        recap: [
+          ...row(e.client, s(p.name)),
+          ...row(e.phone, s(p.phone) ? ltr(String(p.phone).replace(/(\d{2})(\d{3})(\d{3})/, '$1 $2 $3')) : null),
+          ...row(
+            e.callMeProject,
+            est
+              ? [t.requests.types[est.type as keyof typeof t.requests.types], `${ltr(formatQuantity(est.area))} ${t.projects.squareMeters}`, t.sim.stages[est.stage as keyof typeof t.sim.stages]?.name].filter(Boolean).join(' · ')
+              : fence
+                ? `${t.works.kinds.cloture} · ${ltr(formatQuantity(fence.ml))} ${t.works.mlUnit}`
+                : null
+          ),
+          ...row(e.callMePrice, est ? `${t.sim.between} ${formatMoney(est.low, c.locale)} ${t.sim.and} ${formatMoney(est.high, c.locale)} ${est.tax_mode === 'ttc' ? t.sim.taxTtc : t.sim.taxHt}` : null),
+        ],
+        next: [e.callMeNext],
         link: href ? [e.open, href] : null,
       }
     }

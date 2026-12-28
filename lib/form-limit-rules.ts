@@ -27,6 +27,8 @@ export const FORM_LIMITS = {
   consultation: { windowMinutes: 60, perKey: 10, perDay: 200 },
   // «المنزل الاقتصادي السريع» (15/12/2026): نفس الاستشارة — ما يبعث شيء للزائر، الفريق يكلّمو
   maison_eco: { windowMinutes: 60, perKey: 10, perDay: 200 },
+  // «كلّموني» تحت السوم (28/12/2026): اسم ورقم، الفريق يكلّمو — ما يبعث شيء للزائر
+  call_me: { windowMinutes: 60, perKey: 10, perDay: 200 },
   // رفع الملفّات الكبار (روابط موقّعة إلى pending/): حدّ لكلّ حساب لمنع استنزاف التخزين
   large_upload: { windowMinutes: 60, perKey: 30, perDay: 500 },
 } as const satisfies Record<string, FormLimit>

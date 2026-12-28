@@ -108,6 +108,15 @@
   font-weight: 500;
   color: var(--ak-muted);
 }
+/* «كلّموني» under the new requests: a client who waits for a call (28/12/2026) */
+.st-kpis .st-also {
+  grid-column: 1 / -1;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+}
 @container (max-width: 30rem) {
   .st-kpis > div {
     padding: 7px 8px;
